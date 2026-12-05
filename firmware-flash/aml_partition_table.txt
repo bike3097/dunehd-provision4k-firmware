@@ -1,0 +1,4 @@
+# Aurora 4 Pro 原始分区表参考 (用户可在 USB burning tool 里查看)
+# 如果刷写失败显示 "partition too small"，先用 USB burning tool 读分区表再调整
+# 
+# 重要: 先备份 Aurora 原厂所有分区！
