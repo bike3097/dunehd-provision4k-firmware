@@ -45,3 +45,6 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# 代码审计修复前的源码快照（含已知缺陷，仅本地回滚用，不入库）
+backup/code-audit-fix-bak/

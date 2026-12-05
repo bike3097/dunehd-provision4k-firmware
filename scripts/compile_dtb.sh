@@ -18,7 +18,7 @@ cpp -E -P -nostdinc \
   -I "${SOC_ROOT}/include" \
   -undef -x assembler-with-cpp -D__linux__ \
   "${DTS_SRC}" > "${OUT_DIR}/step1_cpp.dts"
-echo "    $(wc -l < ${OUT_DIR}/step1_cpp.dts) 行"
+echo "    $(wc -l < "${OUT_DIR}/step1_cpp.dts") 行"
 
 echo
 echo "==> 2/4 Python 求值 <...> 内的 C 算术表达式"
@@ -32,7 +32,7 @@ dtc -I dts -O dtb \
   -o "${OUT_DIR}/sc2_s905x4_tencent_aurora4pro.dtb" \
   -b 8 \
   "${OUT_DIR}/step2_eval.dts"
-echo "    ✅ $(ls -lh ${OUT_DIR}/sc2_s905x4_tencent_aurora4pro.dtb | awk '{print $5}')"
+echo "    ✅ $(ls -lh "${OUT_DIR}/sc2_s905x4_tencent_aurora4pro.dtb" | awk '{print $5}')"
 
 echo
 echo "==> 4/4 verify关键属性"

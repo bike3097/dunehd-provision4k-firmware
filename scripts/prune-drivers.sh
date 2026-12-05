@@ -99,10 +99,13 @@ check_conflict() {
   echo "[检查] KEEP 与 DROP 冲突检测..."
   for k in $KEEP; do
     for d in $DROP; do
-      if [ "$d" = "$k" ] || [ "${d}/" = "${k}/"* ]; then
-        echo "  ❌ 冲突：DROP[$d] 命中保留项 KEEP[$k]" >&2
-        exit 1
-      fi
+      # [SC2081] [ ] 不支持 glob 匹配，父子路径冲突必须用 case 精确匹配
+      case "$d" in
+        "$k"|"$k"/*)
+          echo "  ❌ 冲突：DROP[$d] 命中保留项 KEEP[$k]" >&2
+          exit 1
+          ;;
+      esac
     done
   done
   echo "  ✅ 无冲突"
@@ -152,7 +155,8 @@ do_apply() {
     mkdir -p "$bkdir"
     cp -a "$SRC/$d" "$BK/$d" || { echo "备份失败：$d" >&2; exit 1; }
     echo "$d" >> "$MANIFEST"
-    rm -rf "$SRC/$d" || { echo "删除失败：$d" >&2; exit 1; }
+    # [SC2115] ${SRC:?} 防止 SRC 意外为空导致 rm -rf 根目录
+    rm -rf "${SRC:?}/$d" || { echo "删除失败：$d" >&2; exit 1; }
     echo "  [已删+已备份] $d"
     n=$((n+1))
   done

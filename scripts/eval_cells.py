@@ -84,7 +84,10 @@ def transform(text):
     return re.sub(r'<([^<>]+)>', replacer, text)
 
 if __name__ == '__main__':
-    src = open(sys.argv[1]).read()
+    # [SIM115] 用 with 确保句柄及时关闭（非 CPython 实现 / ResourceWarning 严格模式）
+    with open(sys.argv[1], encoding='utf-8') as f:
+        src = f.read()
     dst = transform(src)
-    open(sys.argv[2], 'w').write(dst)
+    with open(sys.argv[2], 'w', encoding='utf-8') as f:
+        f.write(dst)
     print(f"求值完成 → {sys.argv[2]}")

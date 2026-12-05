@@ -15,11 +15,8 @@ MANIFEST="$BACKUP/removed_manifest.txt"
 MODE="${1:---dry-run}"
 
 # ---- 待删配置死引用（改前先备份原文件；改为与设备 options 一致的干净白名单）----
+# 注：原文匹配串在 apply() 的 python heredoc 内联定义（SC2034 消除）
 CFG="$CE/distributions/CoreELEC/options"
-CFG_OLD_LINE64='  ADDITIONAL_DRIVERS="gpu-aml openvfd-driver media_modules-aml wifi_dummy-aml ap6xxx-aml'
-CFG_OLD_LINE65='                     uwe5631-aml RTL8812AU RTL8822BU-aml RTL8822CS-aml RTL8822CU-aml'
-CFG_OLD_LINE66='                     RTL8851BU RTL8852BS-aml RTL8152-aml RTL8723DS-aml w1-aml"'
-CFG_NEW='  ADDITIONAL_DRIVERS="gpu-aml media_modules-aml"'
 
 # ---- 孤儿补丁目录（源码已删 + 内核版本不匹配 + 零引用）----
 ORPHAN_PATCH_DIRS=(
@@ -106,7 +103,8 @@ PY
     if [ -e "$CE/$d" ]; then
       mkdir -p "$BACKUP/patches/$(dirname "$d")"
       cp -a "$CE/$d" "$BACKUP/patches/$d"
-      rm -rf "$CE/$d"
+      # [SC2115] ${CE:?} 防止 CE 为空导致 rm -rf 根目录
+      rm -rf "${CE:?}/$d"
       echo "patch|$d" >> "$MANIFEST"
       log "  已删补丁：$d"
     fi
@@ -126,7 +124,8 @@ PY
   # 4) 缓存：直接删（可重建，无需备份）
   for d in "${CACHE_DIRS[@]}"; do
     if [ -e "$ROOT/$d" ]; then
-      rm -rf "$ROOT/$d"
+      # [SC2115] ${ROOT:?} 防止 ROOT 为空导致 rm -rf 根目录
+      rm -rf "${ROOT:?}/$d"
       echo "cache|$d" >> "$MANIFEST"
       log "  已删缓存：$d"
     fi
