@@ -6,8 +6,8 @@ PKG_VERSION="21.0.0.0"
 PKG_SHA256="fde381b8ae701c93b57b23cfa95c56dcbbecee7e5e7b2cce5d8b5f97ed86a676"
 PKG_REV="0"
 PKG_LICENSE="MIT"
-PKG_SITE="https://github.com/awawa-dev/HyperHDR"
-PKG_URL="https://github.com/awawa-dev/HyperHDR/archive/v${PKG_VERSION}.tar.gz"
+PKG_SITE="https://ghfast.top/https://github.com/awawa-dev/HyperHDR"
+PKG_URL="https://ghfast.top/https://github.com/awawa-dev/HyperHDR/archive/v${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain flatbuffers:host alsa-lib libjpeg-turbo qt5 systemd rpi_ws281x zstd \
                     hyperhdr-linalg hyperhdr-lunasvg hyperhdr-mdns hyperhdr-nanopb hyperhdr-qmqtt \
                     hyperhdr-sdbus-cpp hyperhdr-stb"

@@ -15,7 +15,7 @@ To control the build behaviour of your package, use variables in the top-down or
 | PKG_VERSION | -       | yes | Version of the packaged software application. If the version is a githash, please use the full githash, not the abbreviated form. |
 | PKG_SHA256  | -       | yes | SHA256 hashsum of the application download file |
 | PKG_ARCH    | any     | no  | Architectures for which the package builds. `any` or a space separated list of `aarch64`, `arm` or `x86_64` |
-| PKG_LICENSE | -       | yes | License of the software application. [Reference](https://github.com/LibreELEC/LibreELEC.tv/tree/master/licenses) |
+| PKG_LICENSE | -       | yes | License of the software application. [Reference](https://ghfast.top/https://github.com/LibreELEC/LibreELEC.tv/tree/master/licenses) |
 | PKG_SITE    | -       | yes | Site of the software application |
 | PKG_URL     | -       | yes | Address at which the source of the software application can be retrieved |
 | PKG_MAINTAINER | -    | no  | Your name |
@@ -257,7 +257,7 @@ Use `tools/pkgcheck` to verify packages. It detects the following issues:
 
 Issue | Level | Meaning |
 | :--- | :----: | ---- |
-| late&nbsp;binding&nbsp;violation | FAIL | Late binding variables referenced outside of a function - see [late binding](https://github.com/LibreELEC/LibreELEC.tv/blob/master/packages/readme.md#late-binding-variable-assignment) |
+| late&nbsp;binding&nbsp;violation | FAIL | Late binding variables referenced outside of a function - see [late binding](https://ghfast.top/https://github.com/LibreELEC/LibreELEC.tv/blob/master/packages/readme.md#late-binding-variable-assignment) |
 | duplicate&nbsp;function&nbsp;def | FAIL | Function defined multiple times, only last definition will be used |
 | bad&nbsp;func&nbsp;-&nbsp;missing&nbsp;brace | FAIL | Opening brace (`{`) for function definition should be on same line as the function def, ie. `pre_configure_target() {` |
 | intertwined&nbsp;vars&nbsp;&&nbsp;funcs | WARN | Variable assignments and logic is intertwined with functions - this is cosmetic, but variables and logic should be specified before all functions |
@@ -294,7 +294,7 @@ PKG_VERSION="3.0.2"
 PKG_SHA256="f44f436fc35e081db3a56516de9e3bb11ae96838e75d58910be28ddd2bc56d88"
 PKG_LICENSE="LGPL"
 PKG_SITE="https://mariadb.org/"
-PKG_URL="https://github.com/MariaDB/mariadb-connector-c/archive/v$PKG_VERSION.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/MariaDB/mariadb-connector-c/archive/v$PKG_VERSION.tar.gz"
 PKG_DEPENDS_TARGET="toolchain zlib openssl"
 PKG_LONGDESC="mariadb-connector: library to connect to mariadb/mysql database server"
 PKG_BUILD_FLAGS="-gold"

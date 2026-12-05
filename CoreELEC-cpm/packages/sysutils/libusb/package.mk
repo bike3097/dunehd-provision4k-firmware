@@ -7,7 +7,7 @@ PKG_VERSION="1.0.29"
 PKG_SHA256="5977fc950f8d1395ccea9bd48c06b3f808fd3c2c961b44b0c2e6e29fc3a70a85"
 PKG_LICENSE="LGPLv2.1"
 PKG_SITE="http://libusb.info/"
-PKG_URL="https://github.com/libusb/libusb/releases/download/v${PKG_VERSION}/libusb-${PKG_VERSION}.tar.bz2"
+PKG_URL="https://ghfast.top/https://github.com/libusb/libusb/releases/download/v${PKG_VERSION}/libusb-${PKG_VERSION}.tar.bz2"
 PKG_DEPENDS_TARGET="toolchain systemd"
 PKG_LONGDESC="The libusb project's aim is to create a Library for use by user level applications to USB devices."
 

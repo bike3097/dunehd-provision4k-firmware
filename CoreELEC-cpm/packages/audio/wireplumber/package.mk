@@ -25,8 +25,8 @@ post_makeinstall_target() {
   sed '/^\[Service\]/a Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket' -i ${INSTALL}/usr/lib/systemd/system/wireplumber.service
 
   # ref https://gitlab.freedesktop.org/pipewire/wireplumber/-/commit/0da29f38181e391160fa8702623050b8544ec775
-  # ref https://github.com/PipeWire/wireplumber/blob/master/docs/rst/daemon/configuration/migration.rst
-  # ref https://github.com/PipeWire/wireplumber/blob/master/docs/rst/daemon/configuration/features.rst
+  # ref https://ghfast.top/https://github.com/PipeWire/wireplumber/blob/master/docs/rst/daemon/configuration/migration.rst
+  # ref https://ghfast.top/https://github.com/PipeWire/wireplumber/blob/master/docs/rst/daemon/configuration/features.rst
   cat >${INSTALL}/usr/share/wireplumber/wireplumber.conf.d/89-disable-session-dbus-dependent-features.conf <<EOF
 wireplumber.profiles = {
   main = {

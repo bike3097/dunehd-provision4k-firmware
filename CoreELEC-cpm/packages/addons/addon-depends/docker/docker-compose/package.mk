@@ -4,7 +4,7 @@
 PKG_NAME="docker-compose"
 PKG_VERSION="5.1.3"
 PKG_LICENSE="Apache-2.0"
-PKG_SITE="https://github.com/docker/compose"
+PKG_SITE="https://ghfast.top/https://github.com/docker/compose"
 PKG_LONGDESC="Define and run multi-container applications with Docker."
 PKG_TOOLCHAIN="manual"
 

@@ -3,10 +3,10 @@
 
 PKG_NAME="libdovi"
 PKG_VERSION="3ec01dccbf5a74dfc7c58e3864029187b715344f"
-PKG_SITE="https://github.com/quietvoid/dovi_tool"
+PKG_SITE="https://ghfast.top/https://github.com/quietvoid/dovi_tool"
 PKG_DEPENDS_TARGET="toolchain"
 PKG_SHA256="9483c81af5ca34ad8081ee71b0c31bdb92114d29bdcb664774ede4071c3fcea2"
-PKG_URL="https://github.com/quietvoid/dovi_tool/archive/${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/quietvoid/dovi_tool/archive/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET+=" cargo:host cbindgen:host"
 PKG_LICENSE="MIT"
 PKG_LONGDESC="dovi_tool is a CLI tool combining multiple utilities for working with Dolby Vision."

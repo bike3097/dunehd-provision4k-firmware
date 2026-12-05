@@ -2,7 +2,7 @@
 
 ## Canonical Sources
 - Upstream branch: `ce/coreelec-22`
-- Upstream browser reference: `https://github.com/CoreELEC/CoreELEC/tree/coreelec-22`
+- Upstream browser reference: `https://ghfast.top/https://github.com/CoreELEC/CoreELEC/tree/coreelec-22`
 - Local decision log: `CE22-NG-SYNC-PLAN.md`
 - Repo memory summary: `/memories/repo/coreelec-ce22-sync.md`
 

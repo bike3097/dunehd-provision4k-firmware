@@ -76,7 +76,7 @@ unpack() {
     -xf ${SOURCES}/${PKG_NAME}/${PKG_SOURCE_NAME} -C ${PKG_BUILD}
 
   # fix pcre2 detection
-  # https://github.com/ericLemanissier/cocorepo/commit/21abf03212100c1da7c17358b91732b624d4acc7
+  # https://ghfast.top/https://github.com/ericLemanissier/cocorepo/commit/21abf03212100c1da7c17358b91732b624d4acc7
   sed -e 's|PCRE2::16BIT|PCRE2::pcre2-16|' \
       -i ${PKG_BUILD}/qtbase/cmake/FindWrapSystemPCRE2.cmake
 }

@@ -8,7 +8,7 @@ PKG_SHA256="b10aceb30e93ddf13b2030eb70079574ba437be9b3b76065caf28a72c07e23e7"
 PKG_ARCH="x86_64"
 PKG_LICENSE="GPL"
 PKG_SITE="https://01.org/linuxmedia"
-PKG_URL="https://github.com/intel/libva/archive/${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/intel/libva/archive/${PKG_VERSION}.tar.gz"
 PKG_LONGDESC="Libva is an implementation for VA-API (VIdeo Acceleration API)."
 
 if [ "${DISPLAYSERVER}" = "x11" ]; then

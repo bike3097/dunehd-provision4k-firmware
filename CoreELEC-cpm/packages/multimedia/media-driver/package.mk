@@ -7,12 +7,12 @@ PKG_SHA256="32f984333d0804ec8f784f25cf443499ee86074a7da7791483d9a9afbfa97c74"
 PKG_ARCH="x86_64"
 PKG_LICENSE="MIT"
 PKG_SITE="https://01.org/linuxmedia"
-PKG_URL="https://github.com/intel/media-driver/archive/intel-media-${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/intel/media-driver/archive/intel-media-${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain libva libdrm gmmlib"
 PKG_LONGDESC="media-driver: The Intel(R) Media Driver for VAAPI is a new VA-API (Video Acceleration API) user mode driver supporting hardware accelerated decoding, encoding, and video post processing for GEN based graphics hardware."
 
 pre_configure_target() {
-  # intel media-driver triggers array-bounds errors; upstream bug: https://github.com/intel/media-driver/issues/1922
+  # intel media-driver triggers array-bounds errors; upstream bug: https://ghfast.top/https://github.com/intel/media-driver/issues/1922
   export CXXFLAGS+=" -Wno-error=array-bounds="
 }
 

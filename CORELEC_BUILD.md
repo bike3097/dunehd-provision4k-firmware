@@ -20,7 +20,7 @@
 ## 二、拉取源码
 
 ```bash
-git clone --depth 1 -b coreelec-21 https://github.com/CoreELEC/CoreELEC.git
+git clone --depth 1 -b coreelec-21 https://ghfast.top/https://github.com/CoreELEC/CoreELEC.git
 cd CoreELEC
 ```
 

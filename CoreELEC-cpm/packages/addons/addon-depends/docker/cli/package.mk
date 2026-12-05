@@ -5,13 +5,13 @@ PKG_NAME="cli"
 PKG_VERSION="$(get_pkg_version moby)"
 PKG_SHA256="e9341f05882778096d85f8cc34222b5b731bad9561980c377b9e8477dfb1ebc2"
 PKG_LICENSE="ASL"
-PKG_SITE="https://github.com/docker/cli"
-PKG_URL="https://github.com/docker/cli/archive/v${PKG_VERSION}.tar.gz"
+PKG_SITE="https://ghfast.top/https://github.com/docker/cli"
+PKG_URL="https://ghfast.top/https://github.com/docker/cli/archive/v${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain go:host"
 PKG_LONGDESC="The Docker CLI"
 PKG_TOOLCHAIN="manual"
 
-# Git commit of the matching tag https://github.com/docker/cli/tags
+# Git commit of the matching tag https://ghfast.top/https://github.com/docker/cli/tags
 export PKG_GIT_COMMIT="055a478ea9010a19d0d4674c0d0e87ade37a4223"
 
 configure_target() {

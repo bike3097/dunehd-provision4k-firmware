@@ -7,7 +7,7 @@ PKG_VERSION="455eb8ef8507acf899d4723c022de1c981bb697e"
 PKG_SHA256="985bd796995cd756b0edcc34a88e31392a21c04b6c9a4a46e20f4bca19ab1511"
 PKG_LICENSE="other"
 PKG_SITE="http://www.amlogic.com"
-PKG_URL="https://github.com/CoreELEC/amremote/archive/${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/CoreELEC/amremote/archive/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain usbutils"
 PKG_LONGDESC="amremote - IR remote configuration utility for Amlogic-based devices"
 

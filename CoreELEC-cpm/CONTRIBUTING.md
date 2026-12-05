@@ -70,7 +70,7 @@ Please follow this process; it's the best way to get your work included in the p
    # navigate to the newly cloned directory
    cd LibreELEC.tv
    # assign the original repo to a remote called "upstream"
-   git remote add upstream https://github.com/LibreELEC/LibreELEC.tv.git
+   git remote add upstream https://ghfast.top/https://github.com/LibreELEC/LibreELEC.tv.git
    ```
 
 - If you cloned a while ago, get the latest changes from upstream:
@@ -104,6 +104,6 @@ Please follow this process; it's the best way to get your work included in the p
     clear title and description.
 
 [Forum]: https://forum.libreelec.tv/
-[issue]: https://github.com/LibreELEC/LibreELEC.tv/issues
+[issue]: https://ghfast.top/https://github.com/LibreELEC/LibreELEC.tv/issues
 [logfiles]: https://wiki.libreelec.tv/index.php?title=LibreELEC_FAQ#Support_Logs
-[similar issue]: https://github.com/LibreELEC/LibreELEC.tv/search?&ref=cmdform&type=Issues
+[similar issue]: https://ghfast.top/https://github.com/LibreELEC/LibreELEC.tv/search?&ref=cmdform&type=Issues

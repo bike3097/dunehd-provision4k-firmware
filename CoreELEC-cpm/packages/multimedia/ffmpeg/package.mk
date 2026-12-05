@@ -20,7 +20,7 @@ case "${PROJECT}" in
     PKG_VERSION="272ffca8790f4a333d06d5ad0a7c503709f1735f"
     PKG_FFMPEG_BRANCH="dev/8.1/rpi_import_1"
     PKG_SHA256="bfc17be4447905694e5d1deefe5f57d316e39876aa1419835d43bc24d1c254f1"
-    PKG_URL="https://github.com/jc-kynesim/rpi-ffmpeg/archive/${PKG_VERSION}.tar.gz"
+    PKG_URL="https://ghfast.top/https://github.com/jc-kynesim/rpi-ffmpeg/archive/${PKG_VERSION}.tar.gz"
     ;;
   Generic|Amlogic-ce)
     PKG_FFMPEG_REQUEST_DISABLE=""

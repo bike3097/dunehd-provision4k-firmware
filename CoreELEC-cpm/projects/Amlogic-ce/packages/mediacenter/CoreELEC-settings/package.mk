@@ -6,7 +6,7 @@ PKG_VERSION="fe37ff477f39f182300f7b653278ad33d9ec83ea"
 PKG_SHA256="46330e94c78a19cbfa218fdbf0b89093d2df7cce60a066f8712f6779928d9d3f"
 PKG_LICENSE="GPL"
 PKG_SITE="https://coreelec.org"
-PKG_URL="https://github.com/CoreELEC/service.coreelec.settings/archive/${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/CoreELEC/service.coreelec.settings/archive/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain Python3 connman pygobject dbus-python bkeymaps"
 PKG_LONGDESC="CoreELEC-settings: is a settings dialog for CoreELEC"
 

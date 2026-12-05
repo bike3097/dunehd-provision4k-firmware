@@ -4,10 +4,10 @@
 
 PKG_NAME="libpng"
 PKG_VERSION="1.6.58"
-PKG_SHA256="28eb403f51f0f7405249132cecfe82ea5c0ef97f1b32c5a65828814ae0d34775"
+PKG_SHA256="a9d4df463d36a6e5f9c29bd6f4967312d17e996c1854f3511f833924eb1993cf"
 PKG_LICENSE="LibPNG2"
 PKG_SITE="http://www.libpng.org/"
-PKG_URL="${SOURCEFORGE_SRC}/libpng/${PKG_NAME}-${PKG_VERSION}.tar.xz"
+PKG_URL="https://mirrors.aliyun.com/debian/pool/main/libp/libpng1.6/libpng1.6_${PKG_VERSION}.orig.tar.gz"
 PKG_DEPENDS_HOST="zlib:host"
 PKG_DEPENDS_TARGET="toolchain zlib"
 PKG_LONGDESC="An extensible file format for the lossless, portable, well-compressed storage of raster images."

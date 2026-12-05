@@ -7,7 +7,7 @@ PKG_VERSION="2.1.12"
 PKG_SHA256="92e6de1be9ec176428fd2367677e61ceffc2ee1cb119035037a27d346b0403bb"
 PKG_LICENSE="BSD-3-Clause"
 PKG_SITE="https://libevent.org/"
-PKG_URL="https://github.com/libevent/libevent/releases/download/release-${PKG_VERSION}-stable/libevent-${PKG_VERSION}-stable.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/libevent/libevent/releases/download/release-${PKG_VERSION}-stable/libevent-${PKG_VERSION}-stable.tar.gz"
 PKG_DEPENDS_TARGET="toolchain"
 PKG_LONGDESC="libevent – an event notification library"
 
