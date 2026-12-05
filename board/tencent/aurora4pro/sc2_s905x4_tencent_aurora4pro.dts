@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * 腾讯极光盒子 4 Pro (Tencent Aurora 4 Pro / model A4111)
+ * CoreELEC Amlogic-ne DTS — 基于 sc2_s905x4_ugoos_x4 + 腾讯原厂 dt.img 修改
+ * 平台: Amlogic S905X4-J (Meson SC2)
+ * WiFi: Broadcom BCM43752 PCIe (驱动 dhdpci.ko)
+ * ETH : Amlogic 内置 RGMII PHY (internal_phy = <2>)
+ *
+ * 基于: linux-amlogic arch/arm64/boot/dts/amlogic/sc2_s905x4_ugoos_x4.dts
+ * 参照: 腾讯原厂 dt.img (反编译自 A4111 firmware 20210710)
+ */
+
+#include "sc2_s905x4_ugoos_x4.dts"
+
+/ {
+	model = "Tencent Aurora 4 Pro";
+	amlogic-dt-id = "sc2_s905x4_tencent_aurora4pro";
+	coreelec-dt-id = "sc2_s905x4_tencent_aurora4pro";
+
+	amhdmitx {
+		vend_data {
+			product_desc = "Tencent Aurora 4 Pro";
+		};
+	};
+};
+
+/* ============================================================
+ * PCIe — BCM43752 WiFi (原厂已启用, ah212_linux 禁用了, 必须改回)
+ * ============================================================ */
+&pcie {
+	status = "okay";
+	/* GPIO_ACTIVE_HIGH = 0 */
+	reset-gpio = <&gpio GPIOX_7 0>;
+};
+
+/* ============================================================
+ * SDIO WiFi — 腾讯极光4 Pro 没有 SDIO WiFi (用 PCIe BCM43752), 禁用
+ * 基类 ah212_linux 默认启用 SDIO + bcm4329-fmac, 这里整体关掉
+ * ============================================================ */
+&sd_emmc_a {
+	status = "disabled";
+};
+
+/* ============================================================
+ * SD 卡 — 腾讯极光4 Pro 没有 SD 卡槽, 禁用
+ * 基类 ugoos_x4 为了 Ugoos OTT 盒子启用了 SD 卡槽, 这里覆盖回来
+ * ============================================================ */
+&sd_emmc_b {
+	status = "disabled";
+};
+
+/* ============================================================
+ * Ethernet — 从 ah212 的 RMII + internal_ephy 改成 RGMII + 内置 PHY
+ * 参照腾讯原厂 dt.img:
+ *   internal_phy = <0x02>   // Amlogic SC2 内置 RGMII PHY
+ *   phy-mode     = "rgmii"
+ *   max-speed    = 1000 Mbps
+ *   tx-delay-ns  = 2 ns
+ * ============================================================ */
+&ethmac {
+	pinctrl-0 = <&eth_pins>, <&eth_rgmii_pins>;
+	pinctrl-names = "default";
+	phy-handle = <&external_phy>;
+	phy-mode = "rgmii";
+	internal_phy = <2>;
+	cali_val = <0x80000>;
+	amlogic,tx-delay-ns = <2>;
+	/delete-property/ mc_val;
+};
+
+&ext_mdio {
+	external_phy: ethernet-phy@0 {
+		max-speed = <1000>;
+		reset-assert-us = <10000>;
+		reset-deassert-us = <30000>;
+		/* 腾讯原厂用 GPIOX_21 作为 MDIO PHY reset
+		 * GPIO_ACTIVE_LOW(1) | GPIO_OPEN_DRAIN(6) = 7 */
+		reset-gpios = <&gpio GPIOX_21 7>;
+	};
+};

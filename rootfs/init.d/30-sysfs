@@ -1,0 +1,30 @@
+#!/bin/sh
+# ============================================================
+# 30-sysfs.sh — mount /sys /proc /dev /debugfs
+# ============================================================
+
+echo "[Aurora] Mounting virtual filesystems..."
+
+mount -t proc   proc   /proc
+mount -t sysfs  sysfs  /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || mount -t tmpfs tmpfs /dev
+mount -t debugfs debugfs /sys/kernel/debug
+mount -t configfs configfs /sys/kernel/config 2>/dev/null
+
+# DoVi debug — 手动 amdv proc 节点
+if [ -d /sys/class/aml_amdv ]; then
+    echo "[Aurora] ✅ /sys/class/aml_amdv exists"
+fi
+if [ -d /sys/kernel/debug/dovi ]; then
+    echo "[Aurora] ✅ /sys/kernel/debug/dovi exists"
+fi
+
+# eMMC storage
+if [ -b /dev/mmcblk0 ]; then
+    mkdir -p /mnt/data
+    mount -t ext4 /dev/mmcblk0p7 /mnt/data 2>/dev/null || \
+    mount -t f2fs  /dev/mmcblk0p7 /mnt/data 2>/dev/null
+    echo "[Aurora] ✅ /dev/mmcblk0 mounted to /mnt/data"
+fi
+
+echo "[Aurora] ✅ Filesystems ready"

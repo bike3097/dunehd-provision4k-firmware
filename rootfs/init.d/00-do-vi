@@ -1,0 +1,23 @@
+#!/bin/sh
+# ============================================================
+# 00-do-vi.sh — ⭐ 最先加载 dovi.ko (register_dv_functions)
+# 必须在 VPU/decoder 之前注册 DoVi function struct
+# ============================================================
+
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin
+
+echo "[Aurora] Loading DoVi driver..."
+
+# vermagic 5.4.61 vs kernel 5.4.210 → force
+modprobe dovi --force-vermagic --force-modversion 2>/dev/null || \
+    insmod /lib/modules/dovi.ko --force-vermagic --force-modversion 2>/dev/null
+
+if [ $? -eq 0 ]; then
+    echo "[Aurora] ✅ dovi.ko loaded, register_dv_functions()"
+else
+    echo "[Aurora] ❌ dovi.ko FAILED — DoVi will not work!"
+fi
+
+# 验证：/proc/modules 里应该有 dovi
+lsmod | grep -q dovi && echo "[Aurora] ✅ dovi in /proc/modules" || \
+    echo "[Aurora] ⚠️ dovi not in /proc/modules"

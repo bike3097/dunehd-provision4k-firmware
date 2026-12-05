@@ -1,0 +1,34 @@
+#!/bin/sh
+# ============================================================
+# 20-network.sh — ETH (RGMII) + WiFi (PCIe BCM43752)
+# ============================================================
+
+echo "[Aurora] Loading network drivers..."
+
+# DWMAC Ethernet (Amlogic SC2 内置 RGMII PHY)
+# ethmac@fdc00000, internal_phy=<2>, auto-negotiate gigabit
+modprobe dwmac_meson
+sleep 1
+
+# 等待 link up
+for i in 1 2 3 4 5; do
+    if link=$(cat /sys/class/net/eth0/carrier 2>/dev/null) && [ "$link" = "1" ]; then
+        echo "[Aurora] ✅ eth0 link up"
+        # 配置 IP (根据你的 LAN 环境调整)
+        udhcpc -i eth0 -q -f /etc/udhcpc.eth0.conf 2>/dev/null &
+        break
+    fi
+    sleep 1
+done
+
+# PCIe WiFi
+# dhdpci.ko 需要 Broadcom firmware — 从 Android system 分区提取或 brcmfmac 开源版
+modprobe dhdpci
+sleep 2
+
+if link=$(cat /sys/class/net/wlan0/carrier 2>/dev/null); then
+    echo "[Aurora] ✅ wlan0 present"
+fi
+
+# 创建网桥 (如果需要 ETH + WiFi 桥接)
+# brctl addbr aurora0 && brctl addif aurora0 eth0 wlan0

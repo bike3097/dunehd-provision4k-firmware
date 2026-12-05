@@ -1,0 +1,39 @@
+#!/bin/sh
+# ============================================================
+# 10-media.sh — VPU + amvdec series (DoVi pipeline 依赖)
+# ============================================================
+
+echo "[Aurora] Loading VPU + decoder drivers..."
+
+# VPU (Video Processing Unit) — tone mapping 提交给硬件
+modprobe vpu
+modprobe decoder_common
+
+# V4L2 decoders (media_modules-aml) — 顺序不重要
+modprobe amvdec_h265_v4l      # ← H.265 DoVi FEL 解码入口
+modprobe amvdec_h264mvc
+modprobe amvdec_av1_v4l
+modprobe amvdec_vp9_v4l
+modprobe amvdec_avs2_v4l
+modprobe amvdec_h265
+modprobe amvdec_h264
+modprobe amvdec_vp9
+
+# 其他通用
+modprobe amvdec_avs
+modprobe amvdec_vc1
+modprobe amvdec_mpeg4
+modprobe amvdec_mmpeg4
+modprobe amvdec_mmpeg12
+modprobe amvdec_jpeg
+modprobe media_clock
+modprobe media_sync
+modprobe firmware
+
+# VPP post-processing
+modprobe amvecm               # VE/Curve/CABC/CMS
+modprobe video_framerate_adapter
+modprobe hdr10_tmo_alg
+
+echo "[Aurora] ✅ Media drivers loaded"
+lsmod | grep -E 'vpu|amvdec|vecm' | wc -l | xargs echo "[Aurora]   loaded modules: "

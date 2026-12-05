@@ -1,0 +1,31 @@
+# 编译产物
+*.dtb
+*.dtbo
+*.dts.preprocessed
+*.dts.out
+*.log
+
+# 二进制固件分区 (proprietary, 不入库)
+*.img
+*.bin
+*.ko
+*.elf
+*.o
+*.a
+
+# 工具链 / 缓存
+*.tar.gz
+*.zip
+*.dff
+.download/
+.tmp/
+out/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
