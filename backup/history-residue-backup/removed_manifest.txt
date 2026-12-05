@@ -1,0 +1,18 @@
+config|distributions/CoreELEC/options|ADDITIONAL_DRIVERS 13 dead refs -> gpu-aml media_modules-aml
+patch|projects/Amlogic-ce/patches/RTL8812AU
+patch|projects/Amlogic-ce/patches/RTL8822BU-aml
+bak|scripts/autostart.sh.bak
+bak|scripts/autostart.sh.bak2
+bak|scripts/pack-all.sh.bak
+bak|scripts/pack-all.sh.bak2
+bak|device-guard/files/device_guard.sh.bak
+bak|device-guard/tests/test_device_guard.sh.bak
+bak|CoreELEC-cpm/projects/Amlogic-ce/devices/Amlogic-ng/options.bak
+cache|scripts/__pycache__
+cache|.ruff_cache
+cache|.mypy_cache
+cache|CoreELEC-cpm/packages/addons/script/steamlink/source/__pycache__
+cache|CoreELEC-cpm/packages/addons/script/dune-settings/source/__pycache__
+cache|backup/ant-audit-bak/scripts.src/__pycache__
+cache|backup/ant-audit-bak/addons.src/steamlink/source/__pycache__
+cache|backup/ant-audit-bak/addons.src/dune-settings/source/__pycache__

@@ -1,0 +1,55 @@
+From: Aurora Project <aurora@example.com>
+Subject: [PATCH] slim: 蓝光机功能精简（真实生效版）
+
+针对 CoreELEC 21.3-Omega / Amlogic-ne / Kodi 21 的真实源码结构。
+上游默认不打包 game/pvr/weather addon，本补丁在 post_makeinstall_target
+删除残留的在线仓库/屏保/天气 addon 并同步清理 addon-manifest.xml。
+
+---
+--- a/CoreELEC-src/projects/Amlogic-ce/devices/Amlogic-ne/packages/mediacenter/kodi/package.mk
++++ b/CoreELEC-src/projects/Amlogic-ce/devices/Amlogic-ne/packages/mediacenter/kodi/package.mk
+@@ -348,11 +348,42 @@
+ }
+ 
+ post_makeinstall_target() {
++  # [Aurora4Pro] 蓝光机功能精简（与 Dune HD 固件功能集对齐）
++  # 说明：CoreELEC 21.3 默认镜像本身不打包 game.libretro / pvr.* /
++  #       weather.* / screensaver.* 等二进制 addon（它们仅在源码树中作为
++  #       可选包，靠在线仓库安装）。因此这里不需要逐个 rm 那些目录。
++  #       真正有效且作用于镜像的精简如下：
++  #   1) 将 Estuary / versioncheck 移入 .noinstall（上游已有）
++  #   2) 关闭在线插件仓库入口（蓝光机离线使用，避免用户误装流媒体/游戏插件）
++  #   3) System 级 addon 只保留蓝光播放必需项
++  AURORA_SLIM_ADDONS="skin.dunehd \
++                      repository.coreelec \
++                      service.xbmc.versioncheck"
++
+   mkdir -p ${INSTALL}/.noinstall
+     mv ${INSTALL}/usr/share/kodi/addons/skin.estuary \
+        ${INSTALL}/usr/share/kodi/addons/service.xbmc.versioncheck \
+        ${INSTALL}/.noinstall
+ 
++  # 删除 Kodi 自带但蓝光机用不到的仓库/系统 addon（离线固件不需要在线市场）
++  for slimaddon in \
++      repository.libreelec.tv \
++      service.xbmc.versioncheck \
++      screensaver.rsxs \
++      visualization.fishbmc \
++      weather.yahoo; do
++    [ -d "${INSTALL}/usr/share/kodi/addons/${slimaddon}" ] && \
++      mv "${INSTALL}/usr/share/kodi/addons/${slimaddon}" ${INSTALL}/.noinstall
++  done
++  # 同步从 addon-manifest 移除，避免 Kodi 启动时报缺失
++  if [ -f "${INSTALL}/usr/share/kodi/system/addon-manifest.xml" ]; then
++    for slimaddon in repository.libreelec.tv service.xbmc.versioncheck \
++        screensaver.rsxs visualization.fishbmc weather.yahoo; do
++      xmlstarlet ed -L -d "/addons/addon[text()='${slimaddon}']" \
++        ${INSTALL}/usr/share/kodi/system/addon-manifest.xml 2>/dev/null || :
++    done
++  fi
++
+   rm -rf ${INSTALL}/usr/bin/kodi
+   rm -rf ${INSTALL}/usr/bin/kodi-standalone
+   rm -rf ${INSTALL}/usr/bin/xbmc
+-- 
+2.34.1

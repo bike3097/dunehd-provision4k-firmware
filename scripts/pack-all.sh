@@ -192,9 +192,10 @@ mount -t proc proc /proc 2>/dev/null
 mount -t sysfs sysfs /sys 2>/dev/null
 mount -t devtmpfs devtmpfs /dev 2>/dev/null
 
-# 先 DoVi!
-echo "[init] dovi.ko"
-insmod /lib/modules/dovi.ko --force-vermagic --force-modversion 2>/dev/null
+# DoVi (CE-NG 4.9): dovi.ko 由引导层从 /storage/dovi.ko 自动加载（CE-NG 官方机制）。
+# 本 init 不手动 insmod，避免重复加载/版本误配。
+# 打包用的 dovi.ko(4.9.y, SC2, stb2.4) 位于 kernel/vendors/dovi.ko，见 NG_MIGRATION.md。
+echo "[init] Dolby Vision (CE-NG: /storage/dovi.ko)"
 
 # 网络
 echo "[init] network"
@@ -438,7 +439,7 @@ Build: ${BUILD_DATE}
 Target: Tencent Aurora 4 Pro (A4111, S905X4-J)
 Kernel: linux-amlogic 5.4.210
 Media: media_modules-aml 5.4.210
-DoVi: dovi.ko (force-vermagic)
+DoVi: CE-NG loads dovi.ko(4.9.y) from /storage/dovi.ko
 WiFi: BCM43752 PCIe (dhdpci)
 Eth : Amlogic RGMII internal PHY
 EOF

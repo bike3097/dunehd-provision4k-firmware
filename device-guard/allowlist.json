@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "binding_scope": "model",
+  "collected_at": "TODO: 目标机实机采集后填写 ISO8601 时间",
+  "note": "型号级白名单（默认）。所有字段必须来自 A4111 实机采集，禁止凭推测填写。采集方法见 README.md。",
+  "model_scope": {
+    "emmc_manfid": "TODO: 读取 /sys/block/mmcblk0/device/manfid",
+    "emmc_name": "TODO: 读取 /sys/block/mmcblk0/device/name",
+    "pcie_bcm_vid_did": "TODO: lspci -nn | grep -i 14e4，期望 14e4:xxxx",
+    "eth_internal_phy": "TODO: 原厂 DTB internal_phy，期望 0x02",
+    "dtb_model": "TODO: cat /proc/device-tree/model"
+  }
+}

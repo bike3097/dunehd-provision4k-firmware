@@ -1,0 +1,37 @@
+From: Aurora Project <aurora@example.com>
+Subject: [PATCH] skin: 设置 skin.dunehd 为默认皮肤（NG 4.9 真实生效版）
+
+## 说明（2026-12-05 重写）
+
+旧版补丁目标 `CoreELEC-src/.../Amlogic-ne/packages/mediacenter/kodi/config/guisettings.xml`
+属于已删除的 NE 5.4 源码树，在 NG 4.9（CoreELEC-cpm/）上完全不生效（死补丁）。
+
+**NG 4.9 真实机制**（源码取证 kodi/package.mk:472 xml_merge）：
+  默认皮肤由设备级 guisettings.xml 参与合并决定：
+    ${PKG_DIR}/config/guisettings.xml                                (基础)
+    ${PROJECT_DIR}/${PROJECT}/kodi/guisettings.xml                   (项目级)
+    ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/guisettings.xml (设备级) ← 正确位置
+  合并后写入 /usr/share/kodi/config/guisettings.xml。
+
+**本补丁对应的改动已直接落地**（见工作区），此文件作为可重现记录：
+  1) 新增 devices/Amlogic-ng/kodi/guisettings.xml（设 lookandfeel.skin=skin.dunehd）
+  2) options 设 SKIN_DEFAULT="dunehd" + SKINS="" 拉入 kodi-theme-dunehd 包
+
+皮肤包本体：packages/mediacenter/kodi-theme-dunehd/（kodi-theme-<name> 机制，
+由 packages/virtual/mediacenter/package.mk 依据 SKIN_DEFAULT/SKINS 拉入）。
+
+---
+diff --git a/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml b/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml
+new file mode 100644
+--- /dev/null
++++ b/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml
+@@ -0,0 +1,7 @@
++<settings version="2">
++  <!-- [Aurora4Pro] 默认皮肤 = Dune HD Pro Vision 4K 仿制皮肤 -->
++  <!-- xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk:472）-->
++  <lookandfeel>
++    <setting id="lookandfeel.skin" value="skin.dunehd" />
++  </lookandfeel>
++</settings>
+--
+2.34.1

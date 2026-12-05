@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Aurora4Pro Golden Fingerprint Schema",
+  "description": "腾讯极光4 Pro (A4111) 设备绑定指纹字段规范。型号级绑定用 model_scope 字段；个体级用 unit_scope 字段（仅存哈希）。",
+  "type": "object",
+  "required": ["schema_version", "binding_scope", "model_scope"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "schema 版本"
+    },
+    "binding_scope": {
+      "type": "string",
+      "enum": ["model", "unit"],
+      "description": "绑定粒度：model=型号级（默认），unit=个体级（一机一码）"
+    },
+    "collected_at": {
+      "type": "string",
+      "description": "采集时间 ISO8601，实机采集时填写"
+    },
+    "model_scope": {
+      "type": "object",
+      "description": "型号级指纹：只读、出厂固化、跨同型号一致",
+      "required": ["emmc_manfid", "emmc_name", "pcie_bcm_vid_did", "eth_internal_phy"],
+      "properties": {
+        "emmc_manfid": {
+          "type": "string",
+          "description": "/sys/block/mmcblk0/device/manfid，eMMC 厂商 ID"
+        },
+        "emmc_name": {
+          "type": "string",
+          "description": "/sys/block/mmcblk0/device/name，eMMC 型号名"
+        },
+        "pcie_bcm_vid_did": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{4}:[0-9a-fA-F]{4}$",
+          "description": "lspci -nn 的 Broadcom WiFi VID:DID，期望 14e4:xxxx"
+        },
+        "eth_internal_phy": {
+          "type": "string",
+          "description": "DTB internal_phy 值，期望 0x02（内置 RGMII PHY）"
+        },
+        "dtb_model": {
+          "type": "string",
+          "description": "/proc/device-tree/model，辅助字段，可被 dtb.img 覆盖故不单独依赖"
+        }
+      }
+    },
+    "unit_scope": {
+      "type": "object",
+      "description": "个体级指纹（仅 binding_scope=unit 时必需）：唯一 ID 只存 SHA256，不明文",
+      "properties": {
+        "emmc_cid_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "description": "eMMC CID 完整值的 SHA256（64 位十六进制）"
+        },
+        "efuse_chipid_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "description": "SoC eFuse Chip ID 的 SHA256"
+        },
+        "mac_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "description": "烧录 MAC 地址的 SHA256"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog">
+  <defaultcontrol>50</defaultcontrol>
+  <allowoverlay>yes</allowoverlay>
+  <controls>
+    <include>DuneColors</include>
+
+    <!-- 半透明遮罩 -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="D0080C12">black.png</texture>
+    </control>
+    <!-- 主面板 -->
+    <control type="image">
+      <posx>120</posx><posy>70</posy><width>1680</width><height>940</height>
+      <texture colordiffuse="F0151E29">black.png</texture>
+    </control>
+    <control type="image">
+      <posx>120</posx><posy>70</posy><width>1680</width><height>4</height>
+      <texture colordiffuse="FF4A90D9">black.png</texture>
+    </control>
+
+    <!-- 海报 -->
+    <control type="image">
+      <posx>170</posx><posy>130</posy><width>420</width><height>620</height>
+      <texture background="true" fallback="special_icons/no_poster.png">$INFO[ListItem.Thumb]</texture>
+      <aspectratio>scale</aspectratio>
+      <bordertexture colordiffuse="40FFFFFF">cut_images/selection.png</bordertexture>
+      <bordersize>2</bordersize>
+    </control>
+
+    <!-- 标题 -->
+    <control type="label">
+      <posx>640</posx><posy>130</posy><width>1100</width><height>60</height>
+      <font>DunePosterTitle</font><label>$INFO[ListItem.Label]</label>
+      <textcolor>white</textcolor>
+    </control>
+    <control type="label">
+      <posx>640</posx><posy>190</posy><width>1100</width><height>40</height>
+      <font>DuneDetail</font>
+      <label>$INFO[ListItem.Year] · $INFO[ListItem.Genre] · $INFO[ListItem.Duration]</label>
+      <textcolor>steel</textcolor>
+    </control>
+
+    <!-- 评分与标识 -->
+    <control type="label">
+      <posx>640</posx><posy>240</posy><width>400</width><height>50</height>
+      <font>DuneTopBar</font><label>★ $INFO[ListItem.Rating]</label>
+      <textcolor>accent</textcolor>
+    </control>
+
+    <!-- 剧情简介 -->
+    <control type="textbox">
+      <posx>640</posx><posy>310</posy><width>1080</width><height>300</height>
+      <font>DuneDetail</font><label>$INFO[ListItem.Plot]</label>
+      <textcolor>dimwhite</textcolor>
+      <aligny>top</aligny>
+    </control>
+
+    <!-- 技术信息 -->
+    <control type="group">
+      <posx>640</posx><posy>630</posy>
+      <control type="label">
+        <posx>0</posx><posy>0</posy><width>1080</width><height>36</height>
+        <font>DuneDetail</font>
+        <label>视频: $INFO[ListItem.VideoResolution] $INFO[ListItem.VideoCodec] · HDR/DV</label>
+        <textcolor>steel</textcolor>
+      </control>
+      <control type="label">
+        <posx>0</posx><posy>40</posy><width>1080</width><height>36</height>
+        <font>DuneDetail</font>
+        <label>音频: $INFO[ListItem.AudioCodec] $INFO[ListItem.AudioChannels]</label>
+        <textcolor>steel</textcolor>
+      </control>
+      <control type="label">
+        <posx>0</posx><posy>80</posy><width>1080</width><height>36</height>
+        <font>DuneDetail</font>
+        <label>文件: $INFO[ListItem.FileName] · $INFO[ListItem.Size]</label>
+        <textcolor>steel</textcolor>
+      </control>
+    </control>
+
+    <!-- 操作按钮 -->
+    <control type="button" id="50">
+      <posx>640</posx><posy>790</posy><width>260</width><height>60</height>
+      <font>DuneIconLabel</font><label>播放</label>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <texturenofocus colordiffuse="40FFFFFF">cut_images/selection.png</texturenofocus>
+      <textcolor>white</textcolor><align>center</align>
+      <onclick>PlayMedia($INFO[ListItem.FileNameAndPath])</onclick>
+    
+      <onleft>51</onleft><onright>51</onright><onup>50</onup><ondown>50</ondown>
+    </control>
+    <control type="button" id="51">
+      <posx>920</posx><posy>790</posy><width>260</width><height>60</height>
+      <font>DuneIconLabel</font><label>返回</label>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <texturenofocus colordiffuse="40FFFFFF">cut_images/selection.png</texturenofocus>
+      <textcolor>white</textcolor><align>center</align>
+      <onclick>Close</onclick>
+    
+      <onleft>50</onleft><onright>50</onright><onup>51</onup><ondown>51</ondown>
+    </control>
+  </controls>
+</window>

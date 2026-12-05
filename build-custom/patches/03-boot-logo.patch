@@ -1,0 +1,44 @@
+From: Aurora Project <aurora@example.com>
+Subject: [PATCH] boot: Dune 风格开机 logo（NG 4.9 真实生效版）
+
+## 说明（2026-12-05 重写）
+
+旧版补丁目标 `CoreELEC-src/.../Amlogic-ne/bootloader/subdevice_config.sh` 及
+`DEVICE_BOOT_LOGO` 变量属于已删除的 NE 5.4 树，且 Amlogic-ng 的设备配置
+根本没有 subdevice_config.sh / DEVICE_BOOT_LOGO 机制（那是 Amlogic-no 用的）。
+旧补丁在 NG 4.9（CoreELEC-cpm/）上是死补丁。
+
+**NG 4.9 真实链路**（源码取证）：
+  U-Boot logo:
+    distributions/CoreELEC/splash/Amlogic-ng/boot-logo-1080.bmp.gz
+      -> devices/Amlogic-ng/packages/u-boot/package.mk:80 find_file_path 复制
+      -> /usr/share/bootloader/boot-logo-1080.bmp.gz
+      -> bootloader/update.sh:176 拷到启动分区
+  Kodi splash:
+    distributions/CoreELEC/splash/Amlogic-ng/splash-1080.png
+      -> mediacenter/kodi/package.mk:23 post_unpack 替换 media/splash.png
+
+**本补丁对应的改动已直接落地**（见工作区），此文件作为可重现记录：
+  1) 新增 splash/Amlogic-ng/boot-logo-1080.bmp.gz（Dune logo，1920x1080 8bit BMP.gz）
+  2) 替换 splash/Amlogic-ng/splash-1080.png（Dune logo，1920x1080 PNG）
+  3) u-boot/package.mk 增加通用 boot-logo 复制段
+  原 CoreELEC splash 备份于 backup/splash-1080.png.coreelec-orig
+
+---
+diff --git a/projects/Amlogic-ce/devices/Amlogic-ng/packages/u-boot/package.mk b/projects/Amlogic-ce/devices/Amlogic-ng/packages/u-boot/package.mk
+--- a/projects/Amlogic-ce/devices/Amlogic-ng/packages/u-boot/package.mk
++++ b/projects/Amlogic-ce/devices/Amlogic-ng/packages/u-boot/package.mk
+@@ -76,6 +76,11 @@
+ 	if find_file_path splash/${DEVICE}/radxa-boot-logo-1080.bmp.gz; then
+ 	  cp -av ${FOUND_PATH} $INSTALL/usr/share/bootloader
+ 	fi
++	# [Aurora4Pro] Copy generic boot logo (Dune HD 1:1, 1920x1080 8bit BMP.gz)
++	# update.sh 会把 /usr/share/bootloader/boot-logo-1080.bmp.gz 拷到启动分区
++	if find_file_path splash/${DEVICE}/boot-logo-1080.bmp.gz; then
++	  cp -av ${FOUND_PATH} $INSTALL/usr/share/bootloader
++	fi
+ 
+ 	true
+ }
+--
+2.34.1

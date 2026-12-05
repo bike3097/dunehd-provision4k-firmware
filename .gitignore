@@ -29,3 +29,19 @@ build/
 *.swo
 *~
 .DS_Store
+
+# 逆向提取的大体积资源（可从固件重新解包，不入库）
+backup/extracted/
+backup/dune_firmware/
+backup/tencent_firmware/
+backup/community_dtb/
+backup/dovi/
+backup/splash-1080.png.coreelec-orig
+
+# 本地调试证据 / Python 缓存（不入库）
+cache/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

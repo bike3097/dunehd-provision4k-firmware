@@ -1,0 +1,342 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: skin.dunehd\n"
+"Language: \n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30000"
+msgid "Dune HD"
+msgstr "Dune HD"
+
+msgctxt "#30001"
+msgid "Home"
+msgstr "首页"
+
+msgctxt "#30002"
+msgid "Video"
+msgstr "视频"
+
+msgctxt "#30003"
+msgid "Music and Radio"
+msgstr "音乐和广播"
+
+msgctxt "#30004"
+msgid "Collections"
+msgstr "收藏"
+
+msgctxt "#30005"
+msgid "TV"
+msgstr "电视"
+
+msgctxt "#30006"
+msgid "Favorites"
+msgstr "收藏夹"
+
+msgctxt "#30007"
+msgid "Files"
+msgstr "文件"
+
+msgctxt "#30008"
+msgid "Sources"
+msgstr "来源"
+
+msgctxt "#30009"
+msgid "Setup"
+msgstr "设定"
+
+msgctxt "#30010"
+msgid "General"
+msgstr "一般设定"
+
+msgctxt "#30011"
+msgid "Network"
+msgstr "网络"
+
+msgctxt "#30012"
+msgid "Audio"
+msgstr "音频设置"
+
+msgctxt "#30013"
+msgid "Playback"
+msgstr "播放"
+
+msgctxt "#30014"
+msgid "Appearance"
+msgstr "外观"
+
+msgctxt "#30015"
+msgid "Advanced"
+msgstr "高级设置"
+
+msgctxt "#30016"
+msgid "Date and Time"
+msgstr "日期和时间"
+
+msgctxt "#30017"
+msgid "Power Management"
+msgstr "电源管理"
+
+msgctxt "#30018"
+msgid "Parental Control"
+msgstr "童锁控制"
+
+msgctxt "#30019"
+msgid "Optical Drive"
+msgstr "光驱"
+
+msgctxt "#30020"
+msgid "Dune HD Information"
+msgstr "Dune HD 信息"
+
+msgctxt "#30021"
+msgid "Firmware Upgrade"
+msgstr "固件升级"
+
+msgctxt "#30022"
+msgid "Plugins"
+msgstr "插件"
+
+msgctxt "#30023"
+msgid "Miscellaneous"
+msgstr "其他"
+
+msgctxt "#30024"
+msgid "Network Browser"
+msgstr "网络浏览器"
+
+msgctxt "#30025"
+msgid "File Browser"
+msgstr "文件浏览器"
+
+msgctxt "#30026"
+msgid "Photo Viewer"
+msgstr "图片查看器"
+
+msgctxt "#30027"
+msgid "Choose Interface Language"
+msgstr "选择界面"
+
+msgctxt "#30028"
+msgid "OK"
+msgstr "确定"
+
+msgctxt "#30029"
+msgid "Apply"
+msgstr "应用"
+
+msgctxt "#30030"
+msgid "Cancel"
+msgstr "取消"
+
+msgctxt "#30031"
+msgid "Stop"
+msgstr "停止"
+
+msgctxt "#30032"
+msgid "Retry"
+msgstr "重试"
+
+msgctxt "#30033"
+msgid "Close"
+msgstr "关闭"
+
+msgctxt "#30034"
+msgid "Delete"
+msgstr "删除"
+
+msgctxt "#30035"
+msgid "Add"
+msgstr "添加"
+
+msgctxt "#30036"
+msgid "Continue"
+msgstr "继续"
+
+msgctxt "#30037"
+msgid "Exit"
+msgstr "退出"
+
+msgctxt "#30038"
+msgid "Enable"
+msgstr "开启"
+
+msgctxt "#30039"
+msgid "Disable"
+msgstr "关闭"
+
+msgctxt "#30040"
+msgid "Next"
+msgstr "下一个"
+
+msgctxt "#30041"
+msgid "Download"
+msgstr "下载"
+
+msgctxt "#30042"
+msgid "Tools..."
+msgstr "工具..."
+
+msgctxt "#30043"
+msgid "Menu"
+msgstr "菜单"
+
+msgctxt "#30044"
+msgid "Playlist"
+msgstr "播放列表"
+
+msgctxt "#30045"
+msgid "Audio tracks"
+msgstr "音频曲目"
+
+msgctxt "#30046"
+msgid "Subtitles"
+msgstr "字幕"
+
+msgctxt "#30047"
+msgid "Time search"
+msgstr "时间搜寻"
+
+msgctxt "#30048"
+msgid "Zoom"
+msgstr "缩放"
+
+msgctxt "#30049"
+msgid "Information"
+msgstr "信息"
+
+msgctxt "#30100"
+msgid "Dune HD"
+msgstr "Dune HD"
+
+msgctxt "#30101"
+msgid "Home / 首页"
+msgstr "Home / 首页"
+
+msgctxt "#30102"
+msgid "Video / 视频"
+msgstr "Video / 视频"
+
+msgctxt "#30103"
+msgid "Music and Radio / 音乐和广播"
+msgstr "Music and Radio / 音乐和广播"
+
+msgctxt "#30104"
+msgid "Collections / 收藏"
+msgstr "Collections / 收藏"
+
+msgctxt "#30105"
+msgid "TV / 电视"
+msgstr "TV / 电视"
+
+msgctxt "#30106"
+msgid "Favorites / 收藏夹"
+msgstr "Favorites / 收藏夹"
+
+msgctxt "#30107"
+msgid "Files / 文件"
+msgstr "Files / 文件"
+
+msgctxt "#30108"
+msgid "Sources / 来源"
+msgstr "Sources / 来源"
+
+msgctxt "#30109"
+msgid "Explorer / 浏览器"
+msgstr "Explorer / 浏览器"
+
+msgctxt "#30110"
+msgid "Apps / 应用程序"
+msgstr "Apps / 应用程序"
+
+msgctxt "#30111"
+msgid "Setup / 设定"
+msgstr "Setup / 设定"
+
+msgctxt "#30112"
+msgid "File Manager / 文件管理器"
+msgstr "File Manager / 文件管理器"
+
+msgctxt "#30113"
+msgid "General / 一般设定"
+msgstr "General / 一般设定"
+
+msgctxt "#30114"
+msgid "Network / 网络"
+msgstr "Network / 网络"
+
+msgctxt "#30115"
+msgid "Audio / 音频设置"
+msgstr "Audio / 音频设置"
+
+msgctxt "#30116"
+msgid "Playback / 播放"
+msgstr "Playback / 播放"
+
+msgctxt "#30117"
+msgid "Appearance / 外观"
+msgstr "Appearance / 外观"
+
+msgctxt "#30118"
+msgid "Advanced / 高级设置"
+msgstr "Advanced / 高级设置"
+
+msgctxt "#30119"
+msgid "Date and Time / 日期和时间"
+msgstr "Date and Time / 日期和时间"
+
+msgctxt "#30120"
+msgid "Power Management / 电源管理"
+msgstr "Power Management / 电源管理"
+
+msgctxt "#30121"
+msgid "Optical Drive / 光驱"
+msgstr "Optical Drive / 光驱"
+
+msgctxt "#30122"
+msgid "Dune HD Information / Dune HD 信息"
+msgstr "Dune HD Information / Dune HD 信息"
+
+msgctxt "#30123"
+msgid "Firmware Upgrade / 固件升级"
+msgstr "Firmware Upgrade / 固件升级"
+
+msgctxt "#30124"
+msgid "OK / 确定"
+msgstr "OK / 确定"
+
+msgctxt "#30125"
+msgid "Cancel / 取消"
+msgstr "Cancel / 取消"
+
+msgctxt "#30126"
+msgid "Yes / 是"
+msgstr "Yes / 是"
+
+msgctxt "#30127"
+msgid "No / 否"
+msgstr "No / 否"
+
+msgctxt "#30128"
+msgid "Play / 播放"
+msgstr "Play / 播放"
+
+msgctxt "#30129"
+msgid "Return / 返回"
+msgstr "Return / 返回"
+
+msgctxt "#30130"
+msgid "Sample Movie / 示例影片"
+msgstr "Sample Movie / 示例影片"
+
+msgctxt "#30131"
+msgid "Poster Wall View / 海报墙视图"
+msgstr "Poster Wall View / 海报墙视图"
+
+msgctxt "#30132"
+msgid "Dune HD Pro Vision 4K · S905X4-J"
+msgstr "Dune HD Pro Vision 4K · S905X4-J"
+
+msgctxt "#30133"
+msgid "Video Settings / 视频设置"
+msgstr "Video Settings / 视频设置"

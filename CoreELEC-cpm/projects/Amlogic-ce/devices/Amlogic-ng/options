@@ -1,0 +1,214 @@
+################################################################################
+# setup system defaults
+################################################################################
+
+  # The TARGET_CPU variable controls which processor should be targeted for
+  # generated code.
+    case $TARGET_ARCH in
+      aarch64)
+        # TARGET_CPU:
+        # arm2 arm250 arm3 arm6 arm60 arm600 arm610 arm620 arm7 arm7m arm7d
+        # arm7dm arm7di arm7dmi arm70 arm700 arm700i arm710 arm710c
+        # arm7100 arm720 arm7500 arm7500fe arm7tdmi arm7tdmi-s arm710t
+        # arm720t arm740t strongarm strongarm110 strongarm1100
+        # strongarm1110 arm8 arm810 arm9 arm9e arm920 arm920t arm922t
+        # arm946e-s arm966e-s arm968e-s arm926ej-s arm940t arm9tdmi
+        # arm10tdmi arm1020t arm1026ej-s arm10e arm1020e arm1022e
+        # arm1136j-s arm1136jf-s mpcore mpcorenovfp arm1156t2-s
+        # arm1176jz-s arm1176jzf-s cortex-a8 cortex-a9 cortex-r4
+        # cortex-r4f cortex-m3 cortex-m1 xscale iwmmxt iwmmxt2 ep9312.
+        #
+        TARGET_CPU="cortex-a53"
+        TARGET_CPU_FLAGS="+crc+fp+simd"
+
+        # Allow per-board tuning when the build targets a single A73/A53 subdevice.
+        case "${SUBDEVICE}" in
+          Ugoos_AM6|Ugoos_AM6B)
+            TARGET_CPU="cortex-a73.cortex-a53"
+            ;;
+        esac
+
+        KERNEL_CONFIG_FRAGMENTS=""
+        case "${SUBDEVICE}" in
+          Ugoos_AM6B)
+            KERNEL_CONFIG_FRAGMENTS+=" ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/linux/meson64_am6b_release.fragment"
+            ;;
+        esac
+        ;;
+      arm)
+        TARGET_KERNEL_ARCH="arm64"
+        TARGET_FLOAT="hard"
+        TARGET_CPU="cortex-a53"
+        TARGET_CPU_FLAGS="+crc"
+        TARGET_FPU="neon-fp-armv8"
+        ;;
+    esac
+
+  # Bootloader to use (syslinux / u-boot / atv-bootloader / bcm2835-bootloader)
+    BOOTLOADER="u-boot"
+
+  # Kernel target
+    KERNEL_TARGET="Image.lzo"
+
+  # Kernel extra targets to build
+    KERNEL_UBOOT_EXTRA_TARGET=""
+
+  # Build Android kernel image using mkbootimg
+    BUILD_ANDROID_BOOTIMG="yes"
+
+  # Additional options to be passed to Android mkbootimg
+    ANDROID_BOOTIMG_OPTIONS="--base 0x0 --kernel_offset 0x1080000"
+
+  # Additional kernel make parameters (for example to specify the u-boot loadaddress)
+    KERNEL_MAKE_EXTRACMD="dtbs"
+
+  # Additional kernel dependencies
+    KERNEL_EXTRA_DEPENDS_TARGET=""
+
+  # Kernel to use. values can be:
+  # default:  default mainline kernel
+    LINUX="amlogic-4.9"
+
+  # kernel image name
+    KERNEL_NAME="kernel.img"
+
+################################################################################
+# setup build defaults
+################################################################################
+
+  # Project CFLAGS
+    PROJECT_CFLAGS=""
+
+  # SquashFS compression method (gzip / lzo / xz)
+    SQUASHFS_COMPRESSION="lzo"
+
+################################################################################
+# setup project defaults
+################################################################################
+
+  # build and install ALSA Audio support (yes / no)
+    ALSA_SUPPORT="yes"
+
+  # [Aurora4Pro] 蓝光机皮肤：只用 DuneHD，去掉发行版默认 Estuary
+  # distributions/CoreELEC/options 定义 SKINS="Estuary" SKIN_DEFAULT="Estuary"，
+  # mediacenter virtual 包据此拉入 kodi-theme-Estuary；此处覆盖为 DuneHD 主题。
+    SKINS=""
+    SKIN_DEFAULT="dunehd"
+
+  # OpenGL(X) implementation to use (no / Mesa)
+    OPENGL="no"
+
+  # OpenGL-ES implementation to use (no / bcm2835-driver / gpu-viv-bin-mx6q / opengl-meson)
+    OPENGLES="opengl-meson"
+
+  # include uvesafb support (yes / no)
+    UVESAFB_SUPPORT="no"
+
+  # Displayserver to use (x11 / no)
+    DISPLAYSERVER="no"
+
+  # Windowmanager to use (fluxbox / none)
+    WINDOWMANAGER="none"
+
+  # Xorg Graphic drivers to use (all / i915,i965,r200,r300,r600,nvidia,nouveau)
+  # Space separated list is supported,
+  # e.g. GRAPHIC_DRIVERS="i915 i965 r300 r600 radeonsi nvidia nouveau"
+    GRAPHIC_DRIVERS=""
+
+  # Use a vendor specific KODI repo
+    KODI_VENDOR="amlogic-4.9"
+
+  # KODI Player implementation to use (default / bcm2835-driver / libfslvpuwrap / libamcodec)
+    KODIPLAYER_DRIVER="libamcodec"
+
+  # Modules to install in initramfs for early boot
+    INITRAMFS_MODULES="font softcursor bitblit fbcon"
+
+  # additional drivers to install:
+  # for a list of additinoal drivers see packages/linux-drivers
+  # Space separated list is supported,
+  # e.g. ADDITIONAL_DRIVERS="DRIVER1 DRIVER2"
+    # [Aurora4Pro] 驱动白名单精简：原厂 vendor/modules.load 仅 Broadcom WiFi，
+    #   其余 RTL/QCA/ssv/mt7668 USB WiFi 全家桶全部裁掉（减肥）。
+    #   WiFi 走内核态 brcmfmac（社区 DTB 已修节点，见 amlogic-ng-slim.sh）；
+    #   有线走内核 DWMAC_MESON。只保留 GPU + 硬解模块加载服务。
+    ADDITIONAL_DRIVERS="gpu-aml media_modules-aml"
+
+  # additional Firmware to use (dvb-firmware, misc-firmware, wlan-firmware)
+  # Space separated list is supported,
+  # e.g. FIRMWARE="dvb-firmware misc-firmware wlan-firmware"
+    # [Aurora4Pro] firmware 精简：保留 misc + brcmfmac(社区DTB WiFi)，
+    #   裁掉 wlan-firmware(第三方USB WiFi)/dvb-firmware/rtkbt/qca
+    FIRMWARE="misc-firmware brcmfmac_sdio-firmware-aml"
+
+  # build and install ATV IR remote support (yes / no)
+    ATVCLIENT_SUPPORT="no"
+
+  # Amlogic IR remote support (yes / no)
+    AMREMOTE_SUPPORT="yes"
+
+  # build and install iSCSI support - iscsistart (yes / no)
+    ISCSI_SUPPORT="no"
+
+  # build with installer (yes / no)
+    INSTALLER_SUPPORT="no"
+
+  # build and install driver addons (yes / no)
+    DRIVER_ADDONS_SUPPORT="no"
+
+  # driver addons to install:
+  # for a list of additinoal drivers see packages/linux-driver-addons
+  # Space separated list is supported,
+    DRIVER_ADDONS=""
+
+  # additional packages to install:
+  # [Aurora4Pro] 裁掉 tmate（远程调试，蓝光机不需要）；ffmpeg 由 Kodi 依赖自动带入
+  # [Phase P2] dune-settings = Dune 样式视频设置 addon（HDR/DV/VS10/帧率）
+  # [Phase P2] jre.zulu = BD-J 交互菜单 JRE（用户决定打包，+30~50MB，见 FUNCTION_GAP_ANALYSIS.md G6）
+    ADDITIONAL_PACKAGES+=" dune-settings jre.zulu"
+
+  # add OOTB support for IR remote
+  # IR_REMOTE_KEYMAPS+=""
+
+  # build with entware installer
+  # [Aurora4Pro] 关闭 entware：蓝光机无需 opkg 包管理器
+    ENTWARE_SUPPORT="no"
+    ENTWARE_ARCH="aarch64-k3.10"
+
+  # CoreELEC Subdevices
+  # [Aurora4Pro] 清空其他机型 subdevice：型号级绑定，仅腾讯极光4 Pro 可用
+    SUBDEVICES=""
+
+  # TEE supported SoC
+    TEE_SOC="S905X4"
+
+  # 品牌名：Kodi 设置入口显示 "Dune HD Configuration"（沿用 NE 时期成果）
+    DISTRONAME="Dune HD"
+
+################################################################################
+# [Aurora4Pro] 蓝光机功能精简覆盖（NG 4.9）
+#   参照 Dune HD 蓝光机功能集：只保留蓝光/原盘播放、海报墙(NAS读片)、DV、音频。
+#   发行版默认 yes 的投屏/网络管理/DLNA 在此覆盖为 no。
+#   变量名均来自 distributions/CoreELEC/options（已核实真实存在）。
+################################################################################
+
+  # --- 保留：蓝光播放核心 ---
+    KODI_BLURAY_SUPPORT="yes"        # libbluray 蓝光原盘/BD-J
+    KODI_OPTICAL_SUPPORT="yes"       # 光盘播放
+    KODI_DVDCSS_SUPPORT="yes"        # 加密光盘
+    KODI_SAMBA_SUPPORT="yes"         # 海报墙读 NAS(SMB)
+    KODI_NFS_SUPPORT="yes"           # 海报墙读 NAS(NFS)
+    KODI_ALSA_SUPPORT="yes"          # 音频输出
+    CEC_SUPPORT="yes"                # HDMI-CEC 电视遥控器联动
+    AMREMOTE_SUPPORT="yes"           # 红外遥控
+
+  # --- 关闭：投屏 / 网络服务 / 无用音频 ---
+    KODI_AIRPLAY_SUPPORT="no"
+    KODI_AIRTUNES_SUPPORT="no"
+    KODI_UPNP_SUPPORT="no"           # UPnP/DLNA
+    KODI_MYSQL_SUPPORT="no"          # MySQL 共享媒体库
+    KODI_WEBSERVER_SUPPORT="no"      # Web 管理界面
+    KODI_PULSEAUDIO_SUPPORT="no"
+    AVAHI_DAEMON="no"                # mDNS 发现
+    ATVCLIENT_SUPPORT="no"
+    ISCSI_SUPPORT="no"

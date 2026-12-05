@@ -3,7 +3,10 @@
 预处理 cpp 展开后的 DTS: 求值所有尖括号 <...> 内的 C 算术表达式。
 保留 &label 引用原样, 只把数字/算术部分算出来。
 """
-import sys, re, ast, operator
+import ast
+import operator
+import re
+import sys
 
 # DTS 里常见的 32-bit cell 求值
 BIN_OPS = {
@@ -31,7 +34,7 @@ def eval_cell_expr(expr):
             # 安全求值: 用 AST 只允许常量/二元运算/一元负号
             val = safe_eval(chunk)
             parts.append(str(val))
-        except Exception as e:
+        except Exception:  # noqa: BLE001 - 算不了就原样返回（AST 安全求值失败属预期分支）
             # 算不了就原样返回
             parts.append(chunk)
     return ', '.join(parts)

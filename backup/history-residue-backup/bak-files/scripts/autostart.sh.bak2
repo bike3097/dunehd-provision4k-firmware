@@ -1,0 +1,52 @@
+#!/bin/sh
+# ============================================================
+# CoreELEC 开机自启动 — 蓝光机驱动加载
+# 部署到: /storage/.config/autostart.sh  (chmod +x)
+# 平台: CoreELEC 21.3-Omega / S905X4-J (ohm)
+# ============================================================
+
+LOG=/storage/.config/aurora-autostart.log
+log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
+
+log "========== Aurora 启动开始 =========="
+
+EXTRA=/storage/.config/extra
+mkdir -p "$EXTRA"
+
+# ---------- 1. Dolby Vision FEL ----------
+# 内核已内置原生 DV（CONFIG_AMLOGIC_MEDIA_ENHANCEMENT_DOLBYVISION=y + CONFIG_DOLBY_FW=y），
+# 这是 CoreELEC 的 DV 正确路径。dovi.ko 是 Android 5.4.61 厂商模块，与本机 5.4.210 内核
+# vermagic 不符且内核 CONFIG_MODVERSIONS=y，裸 insmod 必然 Invalid module format，故默认不加载。
+if [ -d /sys/module/amdolby_vision ] || grep -qi 'dolbyvision' /proc/modules 2>/dev/null; then
+    log "Dolby Vision: 内核原生 DV 已就绪"
+elif grep -qi 'amlogic_media_enhancement_dolbyvision\|dolby_vision' /proc/config.gz 2>/dev/null \
+     || zcat /proc/config.gz 2>/dev/null | grep -qi 'DOLBYVISION'; then
+    log "Dolby Vision: 内核已编译 DV 支持（built-in）"
+else
+    log "Dolby Vision: 内核 DV 节点未检出，需实机确认 FEL 生效"
+fi
+
+# 实验性 force 加载：默认关闭。仅实机调试时设 AURORA_FORCE_DOVI=1，
+# 且需 insmod 支持 --force-vermagic/--force-modversion；符号 CRC 不符仍有内核崩溃风险。
+if [ "${AURORA_FORCE_DOVI:-0}" = "1" ] && [ -f "$EXTRA/dovi.ko" ]; then
+    log "警告: 实验性 force 加载 dovi.ko（vermagic 5.4.61 vs 内核 5.4.210，风险自负）"
+    insmod --force-vermagic --force-modversion "$EXTRA/dovi.ko" 2>>"$LOG" \
+        && log "dovi.ko force 加载成功（实验性）" \
+        || log "dovi.ko force 加载失败（预期，见 BOUNDARY_RESOLUTION.md）"
+fi
+[ -f "$EXTRA/dovi_fw.bin" ] && log "dovi_fw.bin 就绪（内核原生 DV 自行加载固件）"
+
+# ---------- 2. Broadcom PCIe WiFi 驱动 ----------
+if [ -f "$EXTRA/dhdpci.ko" ]; then
+    if ! lsmod | grep -q '^dhdpci'; then
+        insmod "$EXTRA/dhdpci.ko" 2>>"$LOG" && log "dhdpci.ko 加载成功" || log "dhdpci.ko 加载失败"
+    fi
+fi
+
+# ---------- 3. 其他按需加载的 Amlogic 模块 ----------
+for m in aml_chcon firmware; do
+    [ -f "$EXTRA/$m.ko" ] && insmod "$EXTRA/$m.ko" 2>>"$LOG" && log "$m.ko 加载"
+done
+
+# ---------- 4. 完成 ----------
+log "========== Aurora 启动完成 =========="

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """展开 DTS 文件的 #include "..." 指令（递归），保留其他内容原样输出。"""
-import sys, os, re
+import os
+import re
+import sys
 
 # 简单的 #include "path" 匹配（不处理 #include <path>，DTS 里不用）
 INC_RE = re.compile(r'^\s*#include\s+"([^"]+)"\s*$')
 
 def expand(path, search_dirs, seen=None):
-    if seen is None: seen = set()
+    if seen is None:
+        seen = set()
     path = os.path.abspath(path)
     if path in seen:
         return f"/* circular include: {path} */\n"

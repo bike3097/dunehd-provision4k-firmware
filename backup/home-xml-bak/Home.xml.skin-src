@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+  <defaultcontrol>50</defaultcontrol>
+  <allowoverlay>no</allowoverlay>
+  <controls>
+    <include>DuneColors</include>
+    <include>DuneBackground</include>
+    <include>DuneTopBar</include>
+
+    <!-- 主界面标题：Dune HD 品牌 + 双语 (逆向自原厂翻译表 product_name / general_root_node) -->
+    <control type="label">
+      <posx>60</posx><posy>120</posy><width>800</width><height>60</height>
+      <font>DunePosterTitle</font>
+      <label>$LOCALIZE[30101]</label>
+      <textcolor>white</textcolor><shadowcolor>black</shadowcolor>
+    </control>
+
+    <!-- 3x2 大图标网格：Dune 官方主导航，1:1 布局 + 英中双语标签 -->
+    <control type="group" id="50">
+      <posx>180</posx><posy>210</posy>
+      <include name="DuneLargeIconButton">
+        <param name="buttonid">50</param>
+        <param name="icon">large_icons/movie.png</param>
+        <param name="label">$LOCALIZE[30102]</param>
+        <param name="labelcolor">white</param>
+      </include>
+      <control type="button">
+        <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
+        <texturefocus>-</texturefocus><texturenofocus>-</texturenofocus>
+        <onclick>ActivateWindow(Videos)</onclick>
+      </control>
+    </control>
+
+    <control type="group" id="51">
+      <posx>560</posx><posy>210</posy>
+      <include name="DuneLargeIconButton">
+        <param name="buttonid">51</param>
+        <param name="icon">large_icons/tv.png</param>
+        <param name="label">$LOCALIZE[30105]</param>
+        <param name="labelcolor">white</param>
+      </include>
+      <control type="button">
+        <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
+        <texturefocus>-</texturefocus><texturenofocus>-</texturenofocus>
+        <onclick>ActivateWindow(TVGuide)</onclick>
+      </control>
+    </control>
+
+    <control type="group" id="52">
+      <posx>940</posx><posy>210</posy>
+      <include name="DuneLargeIconButton">
+        <param name="buttonid">52</param>
+        <param name="icon">large_icons/audio_file.png</param>
+        <param name="label">$LOCALIZE[30103]</param>
+        <param name="labelcolor">white</param>
+      </include>
+      <control type="button">
+        <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
+        <texturefocus>-</texturefocus><texturenofocus>-</texturenofocus>
+        <onclick>ActivateWindow(Music)</onclick>
+      </control>
+    </control>
+
+    <control type="group" id="53">
+      <posx>1320</posx><posy>210</posy>
+      <include name="DuneLargeIconButton">
+        <param name="buttonid">53</param>
+        <param name="icon">large_icons/photo_viewer.png</param>
+        <param name="label">$LOCALIZE[30104]</param>
+        <param name="labelcolor">white</param>
+      </include>
+      <control type="button">
+        <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
+        <texturefocus>-</texturefocus><texturenofocus>-</texturenofocus>
+        <onclick>ActivateWindow(Pictures)</onclick>
+      </control>
+    </control>
+
+    <control type="group" id="54">
+      <posx>180</posx><posy>560</posy>
+      <include name="DuneLargeIconButton">
+        <param name="buttonid">54</param>
+        <param name="icon">large_icons/favorites.png</param>
+        <param name="label">$LOCALIZE[30106]</param>
+        <param name="labelcolor">white</param>
+      </include>
+      <control type="button">
+        <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
+        <texturefocus>-</texturefocus><texturenofocus>-</texturenofocus>
+        <onclick>ActivateWindow(Favourites)</onclick>
+      </control>
+    </control>
+
+    <control type="group" id="55">
+      <posx>560</posx><posy>560</posy>
+      <include name="DuneLargeIconButton">
+        <param name="buttonid">55</param>
+        <param name="icon">large_icons/sources.png</param>
+        <param name="label">$LOCALIZE[30107]</param>
+        <param name="labelcolor">white</param>
+      </include>
+      <control type="button">
+        <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
+        <texturefocus>-</texturefocus><texturenofocus>-</texturenofocus>
+        <onclick>ActivateWindow(Videos,sources://)</onclick>
+      </control>
+    </control>
+
+    <control type="group" id="56">
+      <posx>940</posx><posy>560</posy>
+      <include name="DuneLargeIconButton">
+        <param name="buttonid">56</param>
+        <param name="icon">large_icons/apps.png</param>
+        <param name="label">$LOCALIZE[30110]</param>
+        <param name="labelcolor">white</param>
+      </include>
+      <control type="button">
+        <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
+        <texturefocus>-</texturefocus><texturenofocus>-</texturenofocus>
+        <onclick>ActivateWindow(Programs)</onclick>
+      </control>
+    </control>
+
+    <control type="group" id="57">
+      <posx>1320</posx><posy>560</posy>
+      <include name="DuneLargeIconButton">
+        <param name="buttonid">57</param>
+        <param name="icon">large_icons/setup.png</param>
+        <param name="label">$LOCALIZE[30112]</param>
+        <param name="labelcolor">white</param>
+      </include>
+      <control type="button">
+        <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
+        <texturefocus>-</texturefocus><texturenofocus>-</texturenofocus>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
+    </control>
+
+    <!-- 右侧信息面板（Dune exicons 右侧面板风格） -->
+    <control type="image">
+      <posx>1700</posx><posy>120</posy><width>190</width><height>880</height>
+      <texture colordiffuse="80151E29">black.png</texture>
+    </control>
+    <control type="label">
+      <posx>1720</posx><posy>140</posy><width>150</width><height>40</height>
+      <font>DuneLight</font><label>$LOCALIZE[30100]</label><textcolor>accent</textcolor>
+    </control>
+    <control type="label">
+      <posx>1720</posx><posy>200</posy><width>160</width><height>300</height>
+      <font>DuneDetail</font>
+      <label>$INFO[System.IPAddress]● $INFO[System.FreeSpace]● $INFO[System.Processor]● $INFO[System.MemoryUsage]</label>
+      <textcolor>steel</textcolor>
+    </control>
+
+    <include>DuneBottomBar</include>
+  </controls>
+</window>

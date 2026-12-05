@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * 腾讯极光盒子 4 Pro (Tencent Aurora 4 Pro / model A4111)
+ * CoreELEC Amlogic-ne DTS — 基于 CoreELEC sc2_s905x4_ugoos_x4 继承链
+ *   继承链: ugoos_x4 -> ugoos_am7 -> ah212_linux -> coreelec_sc2_common -> meson-sc2.dtsi
+ * 平台: Amlogic S905X4-J (Meson SC2)
+ * WiFi: Broadcom BCM43752 PCIe (dhdpci.ko)
+ * ETH : 外置 RGMII PHY (external_phy @ mdio@0, reset=GPIOZ_15)
+ *
+ * 对照依据: 腾讯原厂 firmware 20210714 的 dt.img 反编译
+ *   backup/tencent_firmware/dts/aurora4pro_original.dts
+ *   原厂 amlogic-dt-id = "sc2_s905x4_ah212"，印证 CoreELEC 的 ah212_linux 基线正确。
+ *
+ * 精简原则: 基类 am7/ah212_linux 已按 ah212(=4Pro 硬件型号)配好 ethmac/external_phy，
+ *   本文件只声明设备标识与原厂差异项，不重复定义以免引入非法 label/属性。
+ */
+
+#include "sc2_s905x4_ugoos_x4.dts"
+
+/ {
+	model = "Tencent Aurora 4 Pro";
+	amlogic-dt-id = "sc2_s905x4_tencent_aurora4pro";
+	coreelec-dt-id = "sc2_s905x4_tencent_aurora4pro";
+
+	amhdmitx {
+		vend_data {
+			product_desc = "Tencent Aurora 4 Pro";
+		};
+	};
+};
+
+/* ============================================================
+ * PCIe — BCM43752 WiFi
+ * 原厂 dt.img: status="okay", reset-gpio=<&gpio GPIOX_3 GPIO_ACTIVE_HIGH>
+ *   (原厂 DTB 原始值 0x35=53=GPIOX_3, flags=0=ACTIVE_HIGH)
+ * ah212_linux 基类写成 reset-gpio=GPIOX_7 且 status="disable"(拼写错误)，
+ *   与腾讯 4 Pro 原厂不符，此处按原厂修正。
+ * ============================================================ */
+&pcie {
+	reset-gpio = <&gpio GPIOX_3 GPIO_ACTIVE_HIGH>;
+	status = "okay";
+};
+
+/* ============================================================
+ * SDIO(8822cs 位置) / SD 卡槽 — 腾讯极光4 Pro 均未焊接
+ * 原厂 dt.img: sdio@fe088000 = disabled, sd@fe08a000 = disabled
+ * 基类 ah212_linux 默认 sd_emmc_a=okay、ugoos_x4 默认 sd_emmc_b=okay，
+ *   这里按原厂全部禁用，减少探测与功耗。
+ * ============================================================ */
+&sd_emmc_a {
+	status = "disabled";
+};
+
+&sd_emmc_b {
+	status = "disabled";
+};
+
+/*
+ * 以太网 external_phy 与 ethmac 不再重复定义：
+ *   基类 am7 已提供 external_phy(GPIOZ_15, flags=ACTIVE_LOW|OPEN_DRAIN=7)
+ *   与 &ethmac(phy-handle=<&external_phy>, phy-mode="rgmii", tx-delay=<2>, 删 mc_val)
+ *   这与原厂 dt.img 的 reset-gpios=<0x19 0x55 0x07>(0x55=85=GPIOZ_15) 完全一致。
+ * 原厂另有 internal_phy=<2>/cali_val=<0x80000>，但 am7 继承链未设且 CoreELEC
+ *   5.4 驱动走标准 dwmac 外部 PHY 路径，故不引入，避免与基类 external_phy 模式冲突。
+ */

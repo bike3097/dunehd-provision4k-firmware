@@ -3,6 +3,10 @@
 > **方案**: CoreELEC (Amlogic-ne, Kernel 5.4) + 原厂 dt.img + BCM43752 WiFi
 > **目标**: 移除 OTA/Launcher/腾讯全家桶/流媒体 — 只保留蓝光播放核心功能
 > **内核对齐**: 两边都是 Linux 5.4.x (TX=5.4.86, CE-NE=5.4.xx)
+>
+> **⚠️ 开发总纲以 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) 为准**：本文是硬件/驱动技术笔记，按阶段执行的路线、设备绑定（硬件锁）方案、验收标准均在主控文档中。
+> - **最终目标**：编译一套完整、可刷机、深度精简的固件
+> - **硬约束**：固件**只能在腾讯极光4 Pro (A4111) 上运行，其余盒子无法使用**（设备绑定方案见主控文档第 1 节）
 
 ---
 
@@ -445,7 +449,9 @@ sync
 
 ## 十、开发路线图
 
-### Phase 1: CoreELEC USB 启动验证（1天）
+> **本节为历史简版。完整、权威的分阶段路线（含设备绑定 Phase 3、完整固件编译 Phase 7、实机验收 Phase 8）以 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) 为准。** 下方旧 Phase 1~4 仅作技术要点速查。
+
+### （旧）Phase 1: CoreELEC USB 启动验证（1天）
 
 ```
 ✅ 下载 CoreELEC 21 Amlogic-ne
@@ -457,7 +463,7 @@ sync
 ✅ USB → 读蓝光原盘?
 ```
 
-### Phase 2: WiFi 适配（2天）
+### （旧）Phase 2: WiFi 适配（2天）
 
 ```
 ✅ 从腾讯 firmware use Amlogic driver module
@@ -468,7 +474,7 @@ sync
 ✅ WPA2 连接?
 ```
 
-### Phase 3: DV FEL + 蓝光导航（3天）
+### （旧）Phase 3: DV FEL + 蓝光导航（3天）
 
 ```
 ✅ 下载 dovi.ko (CE Forum)
@@ -479,7 +485,7 @@ sync
 ✅ DTS-HD/TrueHD 直通?
 ```
 
-### Phase 4: 精简与固化（2天）
+### （旧）Phase 4: 精简与固化（2天）
 
 ```
 ✅ KODI 移除流媒体/游戏/ tuner 插件

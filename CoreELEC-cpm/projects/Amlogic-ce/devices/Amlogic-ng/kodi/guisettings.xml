@@ -1,0 +1,7 @@
+<settings version="2">
+  <!-- [Aurora4Pro] 默认皮肤 = Dune HD Pro Vision 4K 仿制皮肤 -->
+  <!-- xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk:472）-->
+  <lookandfeel>
+    <setting id="lookandfeel.skin" value="skin.dunehd" />
+  </lookandfeel>
+</settings>
