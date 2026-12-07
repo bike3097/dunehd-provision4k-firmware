@@ -214,7 +214,9 @@
     KODI_AIRTUNES_SUPPORT="no"
     KODI_UPNP_SUPPORT="no"           # UPnP/DLNA
     KODI_MYSQL_SUPPORT="no"          # MySQL 共享媒体库
-    KODI_WEBSERVER_SUPPORT="no"      # Web 管理界面
+    # [Aurora4Pro] webserver 保留：8080 JSON-RPC 是后期遥控器 app 的控制通道，不可裁剪。
+    # 仅提供本机/局域网 HTTP JSON-RPC 接口，web 管理静态页面(addon)另行裁剪。
+    KODI_WEBSERVER_SUPPORT="yes"     # Web server (JSON-RPC over HTTP :8080) 供遥控器 app 接入
     KODI_PULSEAUDIO_SUPPORT="no"
     AVAHI_DAEMON="no"                # mDNS 发现
     ATVCLIENT_SUPPORT="no"

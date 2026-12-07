@@ -179,6 +179,16 @@
 - 硬件无关：内置显示/FIP、视频编码（amvenc/jpegenc/encoder）、摄像头、全家桶 USB WiFi
 - 服务：AirPlay/AirTunes、UPnP/DLNA、MySQL、Web 管理、mDNS、PulseAudio、Entware、tmate
 
+> **[2026-12-07 决策更新] Web 的裁剪边界澄清（重要，避免误裁控制通道）**：
+> "Web 管理"裁剪仅指**静态网页管理界面**（`webinterface.default` 10MB + `xbmc.webinterface`，已物理移除）。
+> **8080 webserver 本身不裁、且已恢复**——`KODI_WEBSERVER_SUPPORT="yes"`，提供免密 JSON-RPC over HTTP
+> （`services.webserver=true` / `port=8080` / `authentication=false` / 监听 `0.0.0.0`），
+> 这是**后期遥控器 app 的唯一控制通道**。`services.webskin` 置空用 Kodi 内建极简界面；
+> `/jsonrpc` 由 webserver 核心处理，不依赖任何 webinterface addon。
+> 新镜像模板 + 老用户 `/storage` 残留配置均通过 `webserver-selfheal.py` 强制开启，双保险。
+> 同类另移除：`game.controller.*`（4 游戏控制器）、`skin.estuary`（诊断残留官方皮肤）、
+> `repository.*`（在线仓库入口）。**保留** `metadata.*`（海报墙）与 `inputstream.*`（VS10/注入）不动。
+
 ---
 
 ## 4. 后续裁剪/完善建议（按优先级）

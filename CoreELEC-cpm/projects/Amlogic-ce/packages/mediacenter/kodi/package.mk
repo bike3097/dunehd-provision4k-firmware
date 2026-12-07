@@ -486,6 +486,20 @@ post_makeinstall_target() {
     xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${DISTRO_PKG_SETTINGS_ID}" ${ADDON_MANIFEST}
   fi
 
+  # [Aurora4Pro][裁剪] 移除不需要的 addon 清单项（保守裁剪，依赖已核）：
+  #   - game.controller.*        游戏控制器（游戏功能不需要）
+  #   - skin.estuary             官方皮肤诊断残留（自研 skin.dunehd 已就位）
+  #   - repository.xbmc.org      在线仓库入口（离线蓝光播放不需要）
+  #   - ${ADDON_REPO_ID}         构建期刚注入的 CoreELEC 在线仓库
+  #   - webinterface.default     默认网页管理界面（静态资源 10MB；/jsonrpc 由 webserver 核心处理，不依赖它）
+  #   - xbmc.webinterface        webinterface 类型 schema（伴随 webinterface.default 一并移除）
+  # 保留：metadata.*（海报墙刮削）、inputstream.*（VS10/流媒体注入）——用户确认不动。
+  for rmaddon in game.controller.default game.controller.keyboard game.controller.mouse \
+                 game.controller.snes skin.estuary repository.xbmc.org \
+                 "${ADDON_REPO_ID}" webinterface.default xbmc.webinterface; do
+    xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}'][not(@optional)]" ${ADDON_MANIFEST} 2>/dev/null || :
+  done
+
   # more binaddons cross compile badness meh
   sed -e "s:INCLUDE_DIR /usr/include/kodi:INCLUDE_DIR ${SYSROOT_PREFIX}/usr/include/kodi:g" \
       -e "s:CMAKE_MODULE_PATH /usr/lib/kodi /usr/share/kodi/cmake:CMAKE_MODULE_PATH ${SYSROOT_PREFIX}/usr/share/kodi/cmake:g" \
@@ -495,6 +509,13 @@ post_makeinstall_target() {
     mkdir -p ${INSTALL}/usr/share/kodi/media/Fonts
       cp ${PKG_DIR}/fonts/*.ttf ${INSTALL}/usr/share/kodi/media/Fonts
   fi
+
+  # [Aurora4Pro][裁剪] 物理移除不需要的 addon 目录（与 manifest 删除项一致）
+  for rmaddon in game.controller.default game.controller.keyboard game.controller.mouse \
+                 game.controller.snes skin.estuary repository.xbmc.org \
+                 "${ADDON_REPO_ID}" webinterface.default xbmc.webinterface; do
+    rm -rf "${INSTALL}/usr/share/kodi/addons/${rmaddon}"
+  done
 
   # Compile kodi Python site-packages to .pyc bytecode, and remove .py source code
   python_compile ${INSTALL}/usr/lib/${PKG_PYTHON_VERSION}/site-packages/kodi

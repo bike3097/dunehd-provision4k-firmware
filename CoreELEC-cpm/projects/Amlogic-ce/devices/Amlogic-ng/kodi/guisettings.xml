@@ -5,4 +5,15 @@
   <lookandfeel>
     <setting id="lookandfeel.skin" value="skin.dunehd" />
   </lookandfeel>
+  <!-- [Aurora4Pro] 8080 远程控制通道：免密 JSON-RPC over HTTP，供后期遥控器 app 接入。
+       webserver=yes + port=8080 + authentication=false + 监听 0.0.0.0(空 interface)。 -->
+  <services>
+    <setting id="services.webserver" value="true" />
+    <setting id="services.webserverport" value="8080" />
+    <setting id="services.webserverauthentication" value="false" />
+    <setting id="services.webserverusername" value="kodi" />
+    <setting id="services.webserverpassword" value="" />
+    <!-- webinterface.default 已裁剪；置空用 Kodi 内建极简界面，/jsonrpc 不受影响 -->
+    <setting id="services.webskin" value="" />
+  </services>
 </settings>

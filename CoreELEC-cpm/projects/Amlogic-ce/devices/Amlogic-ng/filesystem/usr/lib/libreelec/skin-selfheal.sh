@@ -9,10 +9,9 @@
 
 TARGET_SKIN="skin.dunehd"
 ADDONS_DIR="/usr/share/kodi/addons"
-FALLBACK_SKIN="skin.estuary"
-
-# 目标皮肤必须在镜像里存在，否则降级到官方 Estuary
-[ -d "$ADDONS_DIR/$TARGET_SKIN" ] || TARGET_SKIN="$FALLBACK_SKIN"
+# [Aurora4Pro][裁剪] skin.estuary 已移除，不再作为 fallback。
+# 自研 skin.dunehd 一定随镜像打包；若缺失则不做降级（保留原值），避免指向不存在的皮肤。
+FALLBACK_SKIN=""
 
 # 从 guisettings.xml 读取当前皮肤值（兼容属性式 value="..." 和标签式 >value<）
 get_skin() {
@@ -39,5 +38,11 @@ heal_file() {
 heal_file "/storage/.kodi/userdata/guisettings.xml"
 # safe-mode 的失败配置副本（避免下次从 .kodi.FAILED 恢复回坏值）
 heal_file "/storage/.kodi.FAILED/userdata/guisettings.xml"
+
+# [Aurora4Pro] 8080 远程控制通道自愈：强制开启免密 webserver，
+# 防止老用户 /storage 残留配置覆盖新镜像的 services.webserver 设置。
+if [ -x /usr/bin/python3 ] && [ -f /usr/lib/libreelec/webserver-selfheal.py ]; then
+  /usr/bin/python3 /usr/lib/libreelec/webserver-selfheal.py >/dev/null 2>&1
+fi
 
 exit 0
