@@ -21,8 +21,20 @@
        自动迁移为新名 ALSA:...:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND，迁移瞬间旧 PCM fd 失效，
        触发 snd_pcm_writei -77 (EBADFD) 20 次 + OutputSamples failed。预置新格式可直接消除该竞态。
        值取自实机日志中 Kodi 自动迁移后的目标格式；老用户 /storage 已有配置不受影响。 -->
+  <!-- [Aurora4Pro R11] DTS 音频源码透传默认全开：蓝光机核心需求。
+       实机日志显示旧配置里 DTS/DTS-HD/TrueHD/E-AC3 passthrough 全为 false（仅 AC3 true），
+       导致正版蓝光 DTS-HD MA / TrueHD 源码无法透传到功放，被强制降级为 PCM。
+       hdmi/iec958 设备能力已确认支持 AC3/DTS/DTS-HD/TrueHD/E-AC3 全格式。 -->
   <audiooutput>
     <setting id="audiooutput.audiodevice" value="ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND" />
     <setting id="audiooutput.passthroughdevice" value="ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND" />
+    <setting id="audiooutput.passthrough" value="true" />
+    <setting id="audiooutput.ac3passthrough" value="true" />
+    <setting id="audiooutput.eac3passthrough" value="true" />
+    <setting id="audiooutput.dtspassthrough" value="true" />
+    <setting id="audiooutput.dtshdpassthrough" value="true" />
+    <setting id="audiooutput.truehdpassthrough" value="true" />
+    <!-- 透传走 HDMI/SPDIF 时无需 Kodi 解码多声道，规避 surround71 PCM fd 竞态 -->
+    <setting id="audiooutput.channels" value="2" />
   </audiooutput>
 </settings>

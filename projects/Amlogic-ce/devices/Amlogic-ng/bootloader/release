@@ -5,3 +5,16 @@
 
 mkdir -p $RELEASE_DIR/3rdparty/bootloader
   cp -a $INSTALL/usr/share/bootloader/* $RELEASE_DIR/3rdparty/bootloader
+
+# [Aurora4Pro R11] DTS 源码适配：把源码化的 4Pro DTB 真正打进镜像 FAT 分区。
+# 历史遗留问题：linux package.mk 只把 device_trees/ 拷进 $INSTALL/usr/share/bootloader，
+# 根 dtb.img 从未进入镜像 -> 设备一直靠 u-boot `store dtb read` 读 eMMC 原厂 dtb，
+# 导致内核 field-fix 驱动与 DTB 不匹配（tdmc 缺 tdm_pins 等）。
+# 这里补齐项目 3rdparty/bootloader 下由 dts-source/ 编译生成的 dtb.img 与单板 dtb，
+# 使 u-boot cfgload 的 `fatload ... dtb.img` 优先加载我们适配过的 DTB。
+if [ -f "$ROOT/3rdparty/bootloader/dtb.img" ]; then
+  cp -a "$ROOT/3rdparty/bootloader/dtb.img" "$RELEASE_DIR/3rdparty/bootloader/dtb.img"
+fi
+for _d in "$ROOT"/3rdparty/bootloader/*.dtb; do
+  [ -e "$_d" ] && cp -a "$_d" "$RELEASE_DIR/3rdparty/bootloader/"
+done
