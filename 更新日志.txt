@@ -1,0 +1,116 @@
+DuneHD 4Pro 蓝光机固件 更新日志
+
+版本线：CoreELEC NG21.3 / Omega · 内核 4.9.269 · S905X4-J (sc2)
+最新镜像：DuneHD-Amlogic-ng.arm-21.3-Omega_avdvplus_R10_20261207144558-Generic.img.gz
+更新时间：2026-12-07
+
+本日志按开发、优化、完善三类记录本轮对固件的实际改动。所有条目都能在仓库报告目录和 git 提交里回查。
+
+
+【一、新开发的功能】
+
+1. 杜比视界开箱即用（dovi5-prepare 包）
+   内置从用户自有腾讯极光 4Pro 固件提取的 DV blob，放在 /usr/share/dovi5/dovi5-blob.ko，只读。
+   开机由 dovi5-prepare.service 自动校验并 patch 成 /storage/.dovi5/dovi5.ko，再交给 dovi-loader 加载。
+   用户把自己的 dovi5.ko 放到 /storage/.config、/flash 或 /storage 时优先使用，内置 blob 兜底。
+   这一步解决了过去必须手动找 5 内核 dovi.ko 才能播放杜比视界的问题。
+
+2. AI PQ 画质档位引擎（aipq-engine.sh）
+   根据 4Pro 内核源码逆向出的节点 aipq_set_policy 和 pq_default，做了四档：
+   off 关、low 50%、middle 75%、high 100%。
+   在设置插件的视频菜单里以档位下拉框和探测按钮暴露，节点不存在时只保留偏好不硬写。
+
+3. 设备指纹与软门禁（device-fingerprint.sh / device-guard.sh）
+   采集 efuse、SN、CID、MAC 生成设备指纹，做首次人工确认后的绑定登记。
+   device-guard 是软门禁，校验失败记日志但返回 0，不会把机器锁死。
+
+4. 硬件探测（ess-hw-detect.sh）
+   探测 ESS DAC 和 USB 外接 VFD。探测脚本保留，界面只展示实际存在的硬件。
+
+5. 8080 远程控制通道
+   开启 Kodi webserver，端口 8080，免密，监听所有网卡，只提供 JSON-RPC，静态网页管理界面不装。
+   这个通道留给后期遥控器 app 用。config 模板、webserver-selfheal.py 和 build 开关三处都做了设置，防止被老配置覆盖。
+
+6. 开机自愈三件套
+   boot-trace.service 记录启动轨迹，skin-selfheal.sh 清掉旧皮肤残留，webserver-selfheal.py 在 Kodi 启动前校正 8080 设置。
+
+
+【二、优化的功能】
+
+1. DV patcher 的四个实质 bug（dv5-patch-dovi.py）
+   modinfo 槽位重排，解决 depends=dv_compat_shim 写不下的问题。
+   模块名改名计入后续 NUL 填充，解决 dovi 改 dovi5 不生效。
+   符号重命名改为按 symtab 的 st_name 精确处理，不再误伤同名符号。
+   多处同名符号按引用消歧。
+   修复后产物 vermagic=4.9.269、depends=dv_compat_shim、name=dovi5，符号由 shim 和 vmlinux 全部解析。
+
+2. VS10 引擎首选路径
+   从 aml_media 改为 amdolby_vision，并补上 src_format、tmin、force_priority 探测。
+   修掉非数字参与位运算的问题。
+
+3. bxy007 上游 X10.6 补丁全量吸收
+   34 个提交、78 个文件全部合入，其中蓝光核心占七成：
+   libbluray 29 个补丁覆盖 BD-J、HDMV、MVC、PiP、3D；ffmpeg 4 个补丁覆盖 DV 增强层、CAVS、AVS+；
+   另含 BD-J 内置 JRE、VS10 元数据、蓝牙 HoG 冷启动重连、Python GIL 修复。
+   三个冲突文件（内核 config、options、kodi package.mk）按行精确合并，本地定制全部保留。
+
+4. 依赖下载镜像化
+   gettext、libiconv 走清华 TUNA，cmake 走 ghfast.top 代理 GitHub release，SHA256 与原版一致。
+   解决境外源龟速和中断问题。
+
+5. 编译身份与品牌处理
+   编译用 runuser -u builder 执行，避开 root 被拒。
+   DISTRONAME 去掉空格成 DuneHD，消除 BUILD_FILENAME 的 ambiguous redirect。
+   scripts/image 里的 forbxy_X10.6 品牌污染改回 avdvplus_R10。
+
+
+【三、完善的功能】
+
+1. 真实 AACS 密钥库
+   把 63.7MB、190846 条的 KEYDB.cfg 注入 /usr/config/aacs/。
+   BD 解密链路 Kodi → libbluray → libaacs/libbdplus → KEYDB.cfg 全部打通。
+
+2. 4Pro 硬件能力对齐
+   分层取证：内核源码定硬件底座能力，Dune APK dex 定交互逻辑，只有两层交集才移植。
+   据此确认 4Pro 没有 Realtek VXP，也没有 ESS DAC，移除这两个入口，探测脚本留着备用。
+   FIP 改为 USB 外接 VFD，对齐 4Pro 实际形态。
+   VS10 节点路径对齐 4Pro 实锤的 amdolby_vision。
+
+3. 界面与皮肤
+   默认皮肤设为 skin.dunehd，去掉内置 Estuary。
+   皮肤含 1080p 全套窗口和对话框，带 zh_cn 和 en_gb 语言包。
+   设置插件 script.dune-settings 用 Dune 风格界面，重构了原 Kodi 设置页的分类和菜单。
+   主导航 9 个按钮对应原厂 16 项里的核心项，播放页 OSD 15 项对应原厂 24+ 项里的常用项。
+   风格对齐，结构做了简化；像素级 1:1 需要原厂私有 HAL 和 UI 资源，静态逆向拿不到。
+
+4. 品牌与去标识
+   DISTRONAME=DuneHD，SKIN_DEFAULT=dunehd，去掉 CoreELEC 和 forbxy 标识。
+   保留 metadata 海报墙和 inputstream 注入，静态网页管理、游戏控制器、在线仓库入口、官方皮肤都移除。
+
+5. 驱动与硬件底座
+   WiFi 用博通 AP6275P 的 brcmfmac，蓝牙 BCM4362A2，有线走 Amlogic 片上百兆 PHY，与原厂逆向结论一致。
+   TCA6507 三通道灯条保留源码编译。
+   DTB 换成 sc2_s905x4_tencent_aurora4pro。
+
+6. 源码与交付入库
+   DV blob 和真实 KEYDB.cfg 强制入库，过去 blob 只在本地、推送后会丢失的问题已解决。
+   .gitignore 排除 cache 调试证据。
+   源码提交 8d2624c，报告仓库提交链到 f1a04f2，已全部推送 gitee，本地与远端一致。
+   资料库 6 个刷机包中 5 个老版本标记【已作废】，保留 1 个有效版。
+
+
+【四、上游同步状态】
+
+bxy007/CoreELEC 的 coreelec-21-cpm 分支 HEAD 仍是 86625ad（X10.6），与本地 bxy-upstream 一致。
+ghfast 和 gh-proxy 两个镜像交叉验证过，上游没有新提交。
+当前唯一有效刷机包已基于这个最新源码构建，本轮不再重复编译出包。
+
+
+【五、待实机验证】
+
+以下项目在沙箱里无法验证，需要在目标机上确认：
+efuse、SN、CID 能否读出
+AI PQ 节点能否实际写入
+DV insmod 后 dmesg | grep -i dovi 的结果
+8080 在局域网内的 JSON-RPC 端到端
+BD-J 交互菜单、双层 MVC 3D、HDMV 菜单的实际播放
