@@ -429,3 +429,7 @@ msgstr "Photos / 照片"
 msgctxt "#31155"
 msgid "Music Library / 音乐库"
 msgstr "Music Library / 音乐库"
+
+msgctxt "#31156"
+msgid "No items. Browse sources or add media to the library. / 没有内容，请浏览来源或添加媒体到资料库"
+msgstr "No items. Browse sources or add media to the library. / 没有内容，请浏览来源或添加媒体到资料库"

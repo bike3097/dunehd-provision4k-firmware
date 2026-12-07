@@ -135,13 +135,13 @@
       <include content="DuneLargeIconButton">
         <param name="buttonid" value="56" />
         <param name="icon" value="large_icons/folder.png" />
-        <param name="label" value="$LOCALIZE[31112]" />
+        <param name="label" value="$LOCALIZE[31110]" />
         <param name="labelcolor" value="white" />
       </include>
       <control type="button" id="56">
         <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
         <texturefocus></texturefocus><texturenofocus></texturenofocus>
-        <onclick>ActivateWindow(FileManager)</onclick>
+        <onclick>ActivateWindow(Programs)</onclick>
         <onleft>55</onleft>
         <onright>57</onright>
         <onup>52</onup>

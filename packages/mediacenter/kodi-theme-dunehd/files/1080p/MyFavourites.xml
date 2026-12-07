@@ -1,66 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
-  <defaultcontrol>50</defaultcontrol>
+  <defaultcontrol always="true">50</defaultcontrol>
+  <views>50</views>
   <allowoverlay>no</allowoverlay>
   <controls>
     <include>DuneColors</include>
     <include>DuneBackground</include>
     <include>DuneTopBar</include>
-    <!-- 收藏夹浏览窗口（Kodi Favorites 内置窗口） -->
     <control type="label">
-      <posx>50</posx><posy>110</posy><width>1200</width><height>50</height>
+      <posx>50</posx><posy>110</posy><width>1400</width><height>50</height>
       <font>DunePosterTitle</font>
       <label>$LOCALIZE[31106]</label>
       <textcolor>white</textcolor><shadowcolor>black</shadowcolor>
     </control>
+    <!-- 当前目录/项目数 -->
+    <control type="label">
+      <posx>50</posx><posy>155</posy><width>1200</width><height>32</height>
+      <font>DuneLight</font>
+      <label>$INFO[Container.FolderPath] - $INFO[Container.NumItems] items</label>
+      <textcolor>steel</textcolor>
+    </control>
     <control type="wraplist" id="50">
-      <posx>60</posx><posy>175</posy><width>1800</width><height>840</height>
+      <posx>60</posx><posy>200</posy><width>1800</width><height>800</height>
       <orientation>vertical</orientation>
       <focusposition>4</focusposition>
       <itemgap>2</itemgap>
+      <pagecontrol>60</pagecontrol>
       <onleft>50</onleft><onright>50</onright>
-      <itemlayout width="1800" height="64">
+      <itemlayout height="56" width="1800">
         <control type="image">
-          <posx>0</posx><posy>0</posy><width>1800</width><height>62</height>
-          <texture colordiffuse="20FFFFFF">black.png</texture>
+          <posx>0</posx><posy>0</posy><width>1800</width><height>54</height>
+          <texture colordiffuse="10FFFFFF">black.png</texture>
         </control>
         <control type="image">
-          <posx>8</posx><posy>6</posy><width>100</width><height>50</height>
+          <posx>10</posx><posy>2</posy><width>80</width><height>50</height>
           <texture background="true" fallback="special_icons/no_poster.png">$INFO[ListItem.Thumb]</texture>
           <aspectratio>keep</aspectratio>
         </control>
         <control type="label">
-          <posx>125</posx><posy>0</posy><width>1500</width><height>62</height>
+          <posx>110</posx><posy>0</posy><width>1500</width><height>54</height>
           <font>DuneDetail</font><label>$INFO[ListItem.Label]</label>
           <textcolor>dimwhite</textcolor><aligny>center</aligny>
         </control>
-        <control type="label">
-          <posx>1620</posx><posy>0</posy><width>170</width><height>62</height>
-          <font>DuneLight</font><label>$INFO[ListItem.Label2]</label>
-          <textcolor>steel</textcolor><align>right</align><aligny>center</aligny>
-        </control>
       </itemlayout>
-      <focusedlayout width="1800" height="64">
+      <focusedlayout height="56" width="1800">
         <control type="image">
-          <posx>0</posx><posy>0</posy><width>1800</width><height>62</height>
+          <posx>0</posx><posy>0</posy><width>1800</width><height>54</height>
           <texture colordiffuse="804A90D9">cut_images/selection.png</texture>
         </control>
         <control type="image">
-          <posx>8</posx><posy>6</posy><width>100</width><height>50</height>
+          <posx>10</posx><posy>2</posy><width>80</width><height>50</height>
           <texture background="true" fallback="special_icons/no_poster.png">$INFO[ListItem.Thumb]</texture>
           <aspectratio>keep</aspectratio>
         </control>
         <control type="label">
-          <posx>125</posx><posy>0</posy><width>1500</width><height>62</height>
+          <posx>110</posx><posy>0</posy><width>1500</width><height>54</height>
           <font>DuneDetail</font><label>$INFO[ListItem.Label]</label>
           <textcolor>white</textcolor><aligny>center</aligny>
         </control>
-        <control type="label">
-          <posx>1620</posx><posy>0</posy><width>170</width><height>62</height>
-          <font>DuneLight</font><label>$INFO[ListItem.Label2]</label>
-          <textcolor>accent</textcolor><align>right</align><aligny>center</aligny>
-        </control>
       </focusedlayout>
+    </control>
+    <!-- 空库提示：NumItems=0 时显示 -->
+    <control type="label">
+      <posx>60</posx><posy>500</posy><width>1800</width><height>60</height>
+      <font>DuneDetail</font>
+      <label>$LOCALIZE[31156]</label>
+      <textcolor>steel</textcolor><align>center</align>
+      <visible>Container.NumItems = 0</visible>
+    </control>
+    <control type="scrollbar" id="60">
+      <posx>1870</posx><posy>200</posy><width>12</width><height>800</height>
+      <onleft>50</onleft><onright>50</onright>
+      <orientation>vertical</orientation>
     </control>
     <include>DuneBottomBar</include>
   </controls>
