@@ -2543,7 +2543,13 @@
 		vend-data = <0x2a>;
 		pinctrl-names = "default";
 		pinctrl-0 = <0x2b 0x2c>;
-		clock-names = "venci_top_gate\0venci_0_gate\0venci_1_gate\0hdmi_vapb_clk\0hdmi_vpu_clk";
+		/* [4Pro R14] 对齐 4Pro 原厂安卓 DTB 的 clock 契约：原厂 hdmitx 虽有
+		 * clock-names 但无 clocks，clock 经 clk_get_sys(NULL,name) 全局查找；
+		 * 社区 DTB 的 clock-names 触发 clkdev.c:80 "could not get clock"。
+		 * 保留 compatible="amlogic, amhdmitx"（CoreELEC 4.9 内核驱动唯一识别值，
+		 * 原厂 "amhdmitx-sc2" 在本内核无对应驱动，照搬会导致 HDMI 无法 probe）。
+		 * 删除多余 clock-names：hdmi_tx_main.c:amhdmitx_clktree_probe 对 clock
+		 * 获取失败为 IS_ERR 静默容错，功能不受影响。 */
 		interrupts = <0x00 0xcc 0x04 0x00 0xc5 0x01>;
 		interrupt-names = "hdmitx_hpd\0viu1_vsync";
 		ic_type = <0x0f>;
@@ -3422,7 +3428,10 @@
 	cvbsout {
 		compatible = "amlogic, cvbsout-sc2";
 		status = "okay";
-		clock-names = "venci_top_gate\0venci_0_gate\0venci_1_gate\0vdac_clk_gate";
+		/* [4Pro R14] 对齐 4Pro 原厂安卓 DTB：原厂 cvbsout 无 clock-names。
+		 * 社区 DTB 误加 clock-names 却无 clocks -> clkdev.c:80 打印
+		 * "ERROR: could not get clock /cvbsout:venci_top_gate(0)"。
+		 * 删除该属性后驱动经 clk_get_sys(NULL,name) 全局表查找，与原厂一致。 */
 		clk_path = <0x00>;
 		performance_pal = <0x1bf0 0x03 0x1b56 0x333 0x1b12 0x8180 0x1b05 0xf0 0x1c59 0xed66 0xffff 0x00>;
 	};
@@ -4017,7 +4026,11 @@
 		interrupt-names = "irq";
 		frequency = <0x2ebae40>;
 		dividor = <0x31>;
-		status = "okay";
+		/* [4Pro R14] 对齐 4Pro 原厂安卓 DTB：原厂 locker 为 disabled，
+		 * 社区 DTB 误置 okay 且无 clocks -> clkdev.c:80 "could not get clock /locker:*"。
+		 * audiolocker 为可选音频锁相功能，禁用后由 audio 主引擎正常工作，
+		 * 与原厂一致。 */
+		status = "disabled";
 		phandle = <0x11d>;
 	};
 

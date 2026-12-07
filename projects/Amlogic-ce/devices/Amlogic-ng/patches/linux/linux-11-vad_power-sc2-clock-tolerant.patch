@@ -1,0 +1,98 @@
+From: CoreELEC-cpm <builder@local>
+Subject: [PATCH] pm: vad_power: tolerate missing switch_clk81/clk81 on sc2
+
+On Amlogic sc2 (S905X4-J) the clock controller (drivers/amlogic/clk/sc2/sc2.c)
+does not provide "switch_clk81" or "clk81" clocks; those names only exist on
+older gx/tl1 platforms. The shared vad_power.c driver is compiled in on sc2
+via CONFIG_AMLOGIC_GX_SUSPEND, so every boot prints:
+
+  aml_pm amlogic, pm: Can't get switch_clk81
+  aml_pm amlogic, pm: Can't get clk81
+
+and vad_wakeup_power_init() returns early, leaving xtal/fixed_pll unset.
+
+The DT node "aml_pm" has no vad_wakeup_disable property, so
+p_data->vad_wakeup_disable defaults to 1 and vad_wakeup_power_suspend/resume()
+return immediately - those optional clocks are never actually used on sc2.
+
+Make the four optional clock lookups tolerant: on failure log at debug level,
+set the pointer to NULL, and continue probing the remaining clocks. Add NULL
+guards to the suspend/resume clock operations so the driver is also safe if
+vad_wakeup_disable is ever cleared on a platform lacking these clocks.
+
+Consistent with the 4Pro stock Android DTB, which also provides none of these
+clocks on the pm node. No functional change on platforms that do provide the
+clocks (all lookups still succeed as before).
+
+---
+--- a/drivers/amlogic/pm/vad_power.c
++++ b/drivers/amlogic/pm/vad_power.c
+@@ -97,27 +97,25 @@
+ 
+ 	p_data->switch_clk81 = devm_clk_get(&pdev->dev, "switch_clk81");
+ 	if (IS_ERR(p_data->switch_clk81)) {
+-		dev_err(&pdev->dev,
+-			"Can't get switch_clk81\n");
+-		return PTR_ERR(p_data->switch_clk81);
++		/* sc2 has no switch_clk81 clock; optional on newer SoCs */
++		dev_dbg(&pdev->dev, "Can't get switch_clk81 (optional on sc2)\n");
++		p_data->switch_clk81 = NULL;
+ 	}
+ 	p_data->clk81 = devm_clk_get(&pdev->dev, "clk81");
+ 	if (IS_ERR(p_data->clk81)) {
+-		dev_err(&pdev->dev,
+-			"Can't get clk81\n");
+-		return PTR_ERR(p_data->clk81);
++		/* sc2 has no clk81 clock; optional on newer SoCs */
++		dev_dbg(&pdev->dev, "Can't get clk81 (optional on sc2)\n");
++		p_data->clk81 = NULL;
+ 	}
+ 	p_data->xtal = devm_clk_get(&pdev->dev, "xtal");
+ 	if (IS_ERR(p_data->xtal)) {
+-		dev_err(&pdev->dev,
+-			"Can't get xtal\n");
+-		return PTR_ERR(p_data->xtal);
++		dev_dbg(&pdev->dev, "Can't get xtal\n");
++		p_data->xtal = NULL;
+ 	}
+ 	p_data->fixed_pll = devm_clk_get(&pdev->dev, "fixed_pll");
+ 	if (IS_ERR(p_data->fixed_pll)) {
+-		dev_err(&pdev->dev,
+-			"Can't get fixed_pll\n");
+-		return PTR_ERR(p_data->fixed_pll);
++		dev_dbg(&pdev->dev, "Can't get fixed_pll\n");
++		p_data->fixed_pll = NULL;
+ 	}
+ 
+ 	return 0;
+@@ -174,7 +172,8 @@
+ 	if (!is_pm_freeze_mode() || p_data->vad_wakeup_disable)
+ 		return 0;
+ 
+-	clk_set_parent(p_data->switch_clk81, p_data->xtal);
++	if (p_data->switch_clk81 && p_data->xtal)
++		clk_set_parent(p_data->switch_clk81, p_data->xtal);
+ 	pr_info("switch clk81 to 24M.\n");
+ 
+ 	/*cpu clk switch to gp1*/
+@@ -183,7 +182,8 @@
+ 		pr_info("cpu clk switch to gp1.\n");
+ 	}
+ 
+-	fixed_pll_cnt = __clk_get_enable_count(p_data->fixed_pll);
++	fixed_pll_cnt = p_data->fixed_pll ?
++		__clk_get_enable_count(p_data->fixed_pll) : 0;
+ 	if (fixed_pll_cnt > 1)
+ 		dev_warn(dev,
+ 			 "Now fixed pll enable count = %d\n",
+@@ -231,7 +231,8 @@
+ 		cpu_clk_switch_to_gp1(1, p_data->reg_table[AML_PM_CPU]);
+ 		pr_info("cpu clk restore.\n");
+ 	}
+-	clk_set_parent(p_data->switch_clk81, p_data->clk81);
++	if (p_data->switch_clk81 && p_data->clk81)
++		clk_set_parent(p_data->switch_clk81, p_data->clk81);
+ 	pr_info("switch clk81 to 166M.\n");
+ 
+ 	return 0;
+2.39.2
