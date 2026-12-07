@@ -186,6 +186,16 @@ if [ "${SUBDEVICE:0:10}" == "Radxa_Zero" ]; then
   fi
 fi
 
+# [Aurora4Pro][FIX] 4Pro 走 SUBDEVICE=Generic，上面各分支都不覆盖它，
+# 导致启动分区一直是旧的 8-bit 索引色 boot-logo，U-Boot 32bpp 解码错位 -> 蓝条花屏。
+# 新的 boot-logo-1080.bmp.gz 为 24-bit BMP（U-Boot bmp_bpix=24/bpix=32 官方支持组合）。
+if [ "${SUBDEVICE}" == "Generic" ]; then
+  if [ -f /usr/share/bootloader/boot-logo-1080.bmp.gz ]; then
+    echo "Updating boot logos (Aurora4Pro Generic)..."
+    cp -p /usr/share/bootloader/boot-logo-1080.bmp.gz $BOOT_ROOT/boot-logo-1080.bmp.gz
+  fi
+fi
+
 if [ -f /usr/share/bootloader/${SUBDEVICE}_u-boot -a ! -e /dev/env ]; then
   echo "Updating u-boot on: $BOOT_DISK..."
   dd if=/usr/share/bootloader/${SUBDEVICE}_u-boot of=$BOOT_DISK conv=fsync bs=1 count=112 status=none
