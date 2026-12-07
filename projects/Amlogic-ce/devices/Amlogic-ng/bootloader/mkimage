@@ -71,4 +71,12 @@ if [ "${SUBDEVICE}" != "Generic" ]; then
     fi
   fi
 
+  # [Aurora4Pro][FIX] 4Pro=Generic，上述分支都不覆盖；把 24-bit Dune boot-logo
+  # 直接写进刷机包启动分区，确保 U-Boot 32bpp 正确显示（旧 8bit 图会花屏）。
+  if [ "${SUBDEVICE}" == "Generic" ]; then
+    if [ -f "$RELEASE_DIR/3rdparty/bootloader/boot-logo-1080.bmp.gz" ]; then
+      mcopy $RELEASE_DIR/3rdparty/bootloader/boot-logo-1080.bmp.gz "::/boot-logo-1080.bmp.gz"
+    fi
+  fi
+
 fi
