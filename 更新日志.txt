@@ -137,3 +137,20 @@ Home.xml 8 处调用改成 content= 加 param value=。
 新包：DuneHD-Amlogic-ng.arm-21.3-Omega_avdvplus_R10_20261207205318-Generic.img.gz
 sha256：0e4e4e8a9c86a462e4decf5c58e8e2ccf53e00d59307fd56061c5cca076589bb
 详细定位报告：cache/SKIN_ROOTCAUSE_FIX_R7.md
+
+
+【七、R8 皮肤文字与主菜单点击修复】
+
+R7 刷入后 8 个图标能显示了，但文字全没了，点图标也没反应。用户反馈后继续定位。
+
+文字消失的根因：R7 把语言目录改成了 language/en_GB，这是错的。Kodi 21 加载皮肤字符串时，界面语言取值是 addon ID 形式 resource.language.en_gb，实际查找路径是 language/resource.language.en_gb/strings.po。官方皮肤也是这个命名。R7 的目录不在查找路径上，所有 $LOCALIZE 串都读不到，所以文字全空。顶栏那行字是写死的常量，不依赖语言包，所以还在。这次改回 resource.language.en_gb 和 resource.language.zh_cn。
+
+点击图标没反应的根因：为了品牌化，之前把官方皮肤 skin.estuary 从镜像物理删除并从清单移除。而 Kodi 的窗口 XML 只从当前皮肤目录找，不会跨皮肤回退。8 个图标里，音乐、照片、收藏、来源、文件夹指向的窗口 XML 都不存在，点了直接失效；照片图标的 onclick 还指错了视频窗口。
+
+这次补了四个窗口 XML：音乐库、图片库、收藏夹、文件管理器，都用 Dune 风格、自包含结构，用 Kodi 约定的列表控件 id=50，能读取真实媒体库内容。照片图标改成打开图片窗口，并新增照片、音乐库的双语字符串。
+
+验证：19 个 XML 全过校验；脚本核对 8 个图标的目标窗口全部存在；从最终镜像解包确认语言目录命名正确、四个新窗口都在、照片 onclick 正确、新字符串在镜像里。编译退出码 0，零错误。
+
+新包：DuneHD-Amlogic-ng.arm-21.3-Omega_avdvplus_R10_20261207211226-Generic.img.gz
+sha256：7719f4fca31d3adacd24eaaac6b378479b5b0759437a0816fc5445b697f451fa
+定位报告：cache/SKIN_TEXT_CLICK_FIX_R8.md
