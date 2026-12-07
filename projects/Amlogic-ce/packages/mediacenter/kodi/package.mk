@@ -432,6 +432,16 @@ post_makeinstall_target() {
 
   mkdir -p ${INSTALL}/usr/share/kodi/system/settings
 
+  # [Aurora4Pro][FIX 进桌面] Kodi settings.xml 里 lookandfeel.skin 的 <default>
+  # 是上游遗留的 skin.avdvplus.estuary（该皮肤不在镜像）。用户配置缺失/失效时
+  # Kodi 回退到它 -> 加载失败 -> 崩溃循环。安装期改成镜像中真实存在的 skin.dunehd。
+  if [ -f ${INSTALL}/usr/share/kodi/system/settings/settings.xml ]; then
+    sed -i 's|<default>skin\.avdvplus\.estuary</default>|<default>skin.dunehd</default>|g' \
+      ${INSTALL}/usr/share/kodi/system/settings/settings.xml
+    sed -i 's|<default>skin\.estuary</default>|<default>skin.dunehd</default>|g' \
+      ${INSTALL}/usr/share/kodi/system/settings/settings.xml
+  fi
+
   ${PKG_DIR}/scripts/xml_merge.py ${PKG_DIR}/config/guisettings.xml \
                                 ${PROJECT_DIR}/${PROJECT}/kodi/guisettings.xml \
                                 ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/guisettings.xml \

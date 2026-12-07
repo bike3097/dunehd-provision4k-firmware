@@ -240,8 +240,12 @@ for p in $SEARCH; do
   esac
 
   if [ "$ENABLE" != "yes" ]; then
-    log "$p is usable but ENABLE=no in ${CONF_USER}; not preparing it"
-    publish_existing && log "loading the previously prepared ${OUTPUT}"
+    # [Aurora4Pro][FIX 进桌面] ENABLE=no 必须彻底熔断：
+    # 旧逻辑会 publish_existing() 把上次生成的 dovi5.ko 再次交给 loader，
+    # 而该模块在 4.9 内核 insmod 时会 Oops（bad PC value）。这里清掉 path 文件，
+    # 让 dovi-loader 拿不到模块路径，从而不加载；保留 /storage 上的文件本身不动。
+    rm -f "$PATHFILE" 2>/dev/null
+    log "$p is usable but ENABLE=no in ${CONF_USER}; not preparing it (dovi5 disabled, no module will be loaded)"
     exit 0
   fi
 
