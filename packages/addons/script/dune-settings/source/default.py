@@ -311,6 +311,7 @@ GUARD_SCRIPT = os.path.join(ADDON_DIR, 'device-guard.sh')
 VXP_SCRIPT = os.path.join(ADDON_DIR, 'vxp-engine.sh')
 ESS_SCRIPT = os.path.join(ADDON_DIR, 'ess-hw-detect.sh')
 AIPQ_SCRIPT = os.path.join(ADDON_DIR, 'aipq-engine.sh')  # [4Pro逆向] AI PQ 画质引擎
+DV_TUNE_SCRIPT = os.path.join(ADDON_DIR, 'dv-tune.sh')  # [R13] Dune r24/r25 DV 调校引擎
 CORELEC_GUARD = '/usr/lib/coreelec/device-guard.sh'
 
 
@@ -407,15 +408,54 @@ def _aipq_probe():
     return (L(31526) if ok else L(30023)), out or (L(30023))
 
 
+# [R13][Dune HD Pro Vision 4K r24/r25] DV 调校档位：LLDV-HDR / colorspace。
+# 语义来自 dune-hd.com 官方更新日志，落地用 4Pro 内核 amdolby_vision 真实节点。
+DV_TUNE_PRESETS = [
+    (L(31530), 'auto'),
+    (L(31531), 'llldv-hdr'),
+    (L(31532), 'llldv-rgb'),
+    (L(31533), 'native-dv'),
+    (L(31534), 'range-limited'),
+    (L(31535), 'range-full'),
+]
+
+
+def _dvtune_get():
+    ok, out = _run_cli(DV_TUNE_SCRIPT, ['--current'])
+    cur = (out or '').split('\n')[0].strip() if ok else ''
+    for label, value in DV_TUNE_PRESETS:
+        if value == cur or cur.startswith(value + ' '):
+            return value
+    return 'auto'
+
+
+def _dvtune_set(mode):
+    ok, out = _run_cli(DV_TUNE_SCRIPT, ['--preset', mode, '--apply'])
+    if ok:
+        _notify(L(30024) + ': ' + mode)
+    return ok
+
+
+def _dvtune_probe():
+    """DV 调校节点探测：4Pro 内核 amdolby_vision 可写节点 + 只读元数据节点。"""
+    ok, out = _run_cli(DV_TUNE_SCRIPT, ['--probe'])
+    return (L(31536) if ok else L(30023)), out or (L(30023))
+
+
 def _system_info():
     ip = xbmc.getInfoLabel('System.IPAddress') or '-'
     ver = xbmc.getInfoLabel('System.Version') or '-'
     free = xbmc.getInfoLabel('System.FreeSpace') or '-'
     kernel = _sys('uname -r') or '-'
     uptime = _sys('uptime -p') or '-'
+    # [R13] 固件版本取自 /etc/os-release VERSION（对标官方 260724_0207_r24），
+    # 与 Kodi 版本分开显示；读取失败时回退 /etc/release，再回退未知。
+    fw = _sys("sed -n 's/^VERSION=\"\\(.*\\)\"/\\1/p' /etc/os-release 2>/dev/null") or ''
+    if not fw:
+        fw = _sys('cat /etc/release 2>/dev/null') or 'unknown'
     text = ('Dune HD Pro Vision 4K\n'
-            'Blu-ray Player · CoreELEC NG 4.9\n\n'
-            f'Kodi: {ver}\nKernel: {kernel}\nIP: {ip}\nFree: {free}\nUptime: {uptime}\n')
+            'Blu-ray Player · Dune HD Official Edition\n\n'
+            f'Firmware: {fw}\nKodi: {ver}\nKernel: {kernel}\nIP: {ip}\nFree: {free}\nUptime: {uptime}\n')
     return L(30600), text
 
 
@@ -515,6 +555,10 @@ def cat_video():
         info(L(31518), L(31524)),
         combo(L(31525), AIPQ_PRESETS, _aipq_get, _aipq_set),
         action(L(31526), _aipq_probe),
+        # [R13][Dune r24/r25] DV 调校：LLDV-HDR + colorspace（内核节点实锤）
+        info(L(31537), L(31538)),
+        combo(L(31539), DV_TUNE_PRESETS, _dvtune_get, _dvtune_set),
+        action(L(31536), _dvtune_probe),
     ]
 
 
@@ -603,7 +647,7 @@ def cat_misc():
     return [
         info('Date / Time', _sys('date "+%Y-%m-%d %H:%M:%S %Z"') or '-'),
         info('Uptime', _sys('uptime -p') or '-'),
-        info('Build', 'Dune HD Pro Vision 4K · CoreELEC NG 4.9'),
+        info('Build', 'Dune HD Pro Vision 4K · Dune HD Official Edition'),
     ]
 
 

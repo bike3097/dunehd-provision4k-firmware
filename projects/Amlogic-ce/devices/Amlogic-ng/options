@@ -192,7 +192,22 @@
     TEE_SOC="S905X4"
 
   # 品牌名：Kodi 设置入口显示 "Dune HD Configuration"（沿用 NE 时期成果）
+  # [R13] 注意：DISTRONAME 必须保持 "DuneHD" 无空格——config/path:19 用它派生
+  #   BUILD 目录（build.DuneHD-*，内含 285 个 stamp）。改为 "Dune HD" 会新建
+  #   build.Dune HD-* 目录并触发全量重编。对外品牌/型号/版本改由下面 CUSTOM_* 钩子承载。
     DISTRONAME="DuneHD"
+
+  # [R13][Dune HD Pro Vision 4K 官方身份对标]
+  #   对标机型 Dune HD Pro Vision 4K（固件代号 tv184a，S905X4-J，与本机同平台），
+  #   官方最新稳定版 260724_0207_r24（dune-hd.com/firmware/provision4k 实锤）。
+  #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116），
+  #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
+    CUSTOM_VERSION="260724_0207_r24"
+    CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_260724_0207_r24"
+    DUNE_BRAND="Dune HD"
+    DUNE_MODEL="Pro Vision 4K"
+  # [R13] 内置发布说明（scripts/image:213-214 拷到 /etc/release-notes）
+    RELEASE_NOTES="${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/release-notes-R13"
 
 ################################################################################
 # [Aurora4Pro] 蓝光机功能精简覆盖（NG 4.9）

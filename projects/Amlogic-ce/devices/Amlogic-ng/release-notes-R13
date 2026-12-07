@@ -1,0 +1,36 @@
+Dune HD Pro Vision 4K — Firmware 260724_0207_r24 (R13)
+======================================================
+
+Identity (aligned with Dune HD Pro Vision 4K official firmware):
+  Brand / Model : Dune HD Pro Vision 4K (tv184a platform, S905X4-J)
+  Firmware      : 260724_0207_r24
+  Base          : CoreELEC 21.3 Omega / Kodi 21.3, Amlogic-ng 4.9
+
+Reference changelog source: https://dune-hd.com/firmware/provision4k/
+Latest stable upstream version this release aligns to: 260724_0207_r24.
+
+Changes in this build (R13):
+  * Identity: image name, /etc/release, /etc/os-release and settings UI now
+    report "Dune HD Pro Vision 4K" / firmware "260724_0207_r24", matching
+    the reference player's brand, model and version format.
+  * DV tuning (Dune r24/r25 changelog): added dv-tune.sh with LLDV-HDR,
+    LLDV-RGB444, native-DV and colorspace range presets, mapped to real
+    writable 4Pro kernel amdolby_vision nodes. Peak/black-level nodes are
+    stream metadata (kernel overwrites during playback) and are probe-only.
+  * HDR10+ priority (Dune r22 240930_r22): when an HDR10+ TV plays a source
+    carrying both HDR10+ and DV, VS10 decision now keeps native HDR10+
+    BYPASS instead of routing to DV conversion. Player-layer decision only;
+    no sysfs write.
+  * Retained from R12: aucpu_fw.bin (from 4Pro Android firmware), patched
+    dovi5.ko (5.15.170-android14 blob, 4.9.269 vermagic), community DTB
+    with tdm_pins fix, full audio passthrough (AC3/E-AC3/DTS/DTS-HD/TrueHD).
+  * Retained from R10/R11: Estuary MOD V2 Omega skin, 8080 JSON-RPC, SSH,
+    factory boot logo, VS10/DV, NAS poster-wall reading (SMB/NFS).
+
+Settings entry: Dune HD Settings > Video > Dolby Vision Tuning.
+Diagnostics:    Dune HD Settings > Misc > Export diagnostics log.
+
+Honest-boundary note: this firmware is a CoreELEC/Kodi based custom build
+for the Tencent Aurora 4 Pro (same S905X4-J platform as Dune HD Pro Vision
+4K). It mirrors the reference player's identity and documented feature
+semantics; it is not Dune's proprietary Dune HD shell/firmware.

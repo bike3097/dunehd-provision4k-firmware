@@ -16,6 +16,9 @@
 #   --apply         实际写 sysfs（默认 dry-run）
 #   --probe         仅探测并打印能力
 #
+# [R13][Dune r22 对齐] HDR10+ 片源 + HDR10+ 电视 -> 原生 BYPASS（优先 HDR10+ 而非
+#   DV 转换），仅决策层，不写内核节点——片源层选择属 Kodi videoplayer。
+#
 # 测试: 用 VS10_SYSROOT 覆盖 sysfs 根（见 scripts/tests/test_vs10-engine.sh）
 #   VS10_SYSROOT=/tmp/mock sh vs10-engine.sh --source dv --dry-run
 #
@@ -165,7 +168,25 @@ decide() {
         out=$MODE_SDR10             # DV→SDR
       fi
       ;;
-    hdr10|hdr10plus)
+    hdr10plus)
+      # [Dune r22 240930_2300] "HDR was played instead of HDR10+ when an HDR10+
+      # TV is used and the file supports both HDR10+ and DV. Now the player uses
+      # the HDR10+ version instead of DV." 属片源层选择（Kodi videoplayer 决定
+      # 读哪一层 HDR 元数据），不是内核 VS10 输出节点。本引擎对齐方式：
+      # HDR10+ 片源 + 电视 PQ/HDR10+ 能力 → 原生 BYPASS，绝不降级走 DV 转换；
+      # 不写任何 sysfs（避免把片源选择伪装成内核调校）。
+      if [ "$HDR_PQ" -eq 1 ]; then
+        out=$MODE_BYPASS            # HDR10+ 原生直出（r22 对齐：优先 HDR10+ 而非 DV）
+        # 注意：decide() 的 stdout 必须只有模式数字（调用方 MODE=$(decide ...) 捕获），
+        # 诊断信息走 stderr，否则污染 MODE 导致 mode_name 识别为 UNKNOWN。
+        echo "[vs10] r22-align: HDR10+ source + HDR10+ TV -> native BYPASS (not DV conversion)" >&2
+      elif [ "$DV_SUPPORT" -eq 1 ]; then
+        out=$MODE_BYPASS            # 仅 DV 电视：HDR10+ 仍原生直出，让电视处理
+      else
+        out=$MODE_SDR10             # 电视既不支持 PQ 也不支持 DV：转 SDR
+      fi
+      ;;
+    hdr10)
       if [ "$HDR_PQ" -eq 1 ] || [ "$DV_SUPPORT" -eq 1 ]; then
         out=$MODE_BYPASS            # 电视支持 HDR10/DV，原生直出
       else

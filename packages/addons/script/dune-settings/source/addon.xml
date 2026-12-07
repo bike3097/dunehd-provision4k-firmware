@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.dune-settings"
        name="Dune HD Settings"
-       version="4.2.3"
+       version="4.3.0"
        provider-name="Dune HD">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
