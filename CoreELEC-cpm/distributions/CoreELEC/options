@@ -1,19 +1,18 @@
 ### DISTRO INFORMATION ###
 
-# Distro name (full name, without special characters)
+# Name of the Distro to build (full name, without special characters)
   DISTRONAME="CoreELEC"
 
-# Short distro description
+# short project description
   DESCRIPTION="CoreELEC is a fast and user-friendly Kodi Entertainment Center distribution."
 
-  BUILDER_NAME="cpm"
-  ORIGIN_URL="https://github.com/cpm-code/CoreELEC"
-  BUG_REPORT_URL="https://github.com/cpm-code/CoreELEC"
-  GHTOKEN=""
+BUILDER_NAME="avdvplus"
+ORIGIN_URL="https://github.com/avdvplus/CoreELEC"
+BUG_REPORT_URL="https://github.com/avdvplus/CoreELEC"
 
 ### USER INTERFACE SETTINGS ###
 
-# Welcome Message for SSH Server (up to 5 Lines)
+# Welcome Message for e.g. SSH Server (up to 5 Lines)
   GREETING0="##############################################"
   GREETING1="#                  CoreELEC                  #"
   GREETING2="#            https://coreelec.org            #"
@@ -61,7 +60,9 @@
 # for a list of additional drivers see packages/linux-drivers
 # Space separated list is supported,
 # e.g. ADDITIONAL_DRIVERS="DRIVER1 DRIVER2"
-  ADDITIONAL_DRIVERS="gpu-aml media_modules-aml"
+  ADDITIONAL_DRIVERS="gpu-aml openvfd-driver media_modules-aml wifi_dummy-aml ap6xxx-aml
+                     uwe5631-aml RTL8812AU RTL8822BU-aml RTL8822CS-aml RTL8822CU-aml
+                     RTL8851BU RTL8852BS-aml RTL8152-aml RTL8723DS-aml w1-aml"
 
 # Default size of system partition, in MB, eg. 512
   SYSTEM_SIZE=512
@@ -89,10 +90,12 @@
 # Skins to install (Estuary)
 # Space separated list is supported,
 # e.g. SKINS="Estuary"
-  SKINS="Estuary"
+# [Aurora4Pro][FIX] 移除不存在的 avdvplus.estuary（源码树无此包，Kodi 加载失败导致崩溃循环）
+  SKINS="Estuary dunehd"
 
-# Default Skin (Estuary)
-  SKIN_DEFAULT="Estuary"
+# Default Skin
+# [Aurora4Pro][FIX] 原为 avdvplus.estuary（镜像中不存在），改为自研 dunehd
+  SKIN_DEFAULT="dunehd"
 
 # install extra subtitle Fonts for KODI (yes / no)
   KODI_EXTRA_FONTS="yes"
@@ -136,7 +139,7 @@
 # build with MySQL support (mariadb / none)
   KODI_MYSQL_SUPPORT="mariadb"
 
-# build Kodi with optical drive support (yes / no)
+# build xbmc with optical drive support (yes / no)
   KODI_OPTICAL_SUPPORT="yes"
 
 # build with AirPlay support (stream videos from iDevices to KODI) (yes / no)
@@ -164,7 +167,7 @@
 
 # Distribution Specific source location
   DISTRO_MIRROR="http://sources.coreelec.org http://sources.libreelec.tv/mirror"
-  DISTRO_SRC="http://sources.libreelec.tv/$DISTRO_VERSION"
+  DISTRO_SRC="http://sources.libreelec.tv/$LIBREELEC_VERSION"
 
 # Addon Server Url
   ADDON_SERVER_URL="https://addons.coreelec.org"
@@ -179,8 +182,9 @@
   ADDON_PATH="$DEVICE/$ADDON_VERSION/$TARGET_ARCH"
 
 # Settings package name - blank if not required
-  DISTRO_PKG_SETTINGS="CoreELEC-settings"
-  DISTRO_PKG_SETTINGS_ID="service.coreelec.settings"
+  # [Aurora4Pro] 官方设置插件已物理删除，改用自研 script.dune-settings（skin 入口 RunAddon）
+  DISTRO_PKG_SETTINGS=""
+  DISTRO_PKG_SETTINGS_ID="script.dune-settings"
 
 
 ### ADDITIONAL PROGRAMS / FUNCTIONS ###
@@ -222,7 +226,7 @@
 # mediacenter also automount internally drives at boottime via udev (yes / no)
   UDEVIL="yes"
 
-# Support for partitioning and formatting disks in initramfs (yes / no)
+# Support for partitioning and formating disks in initramfs (yes / no)
 # This adds support for parted and mkfs.ext3/4 to initramfs for OEM usage
   INITRAMFS_PARTED_SUPPORT="no"
 
@@ -269,4 +273,4 @@
 # Space separated list is supported,
 # e.g. ADDITIONAL_PACKAGES="PACKAGE1 PACKAGE2"
   ADDITIONAL_PACKAGES="u-boot-script dtc CoreELEC-Debug-Scripts inject_bl301 ceemmc
-                       nfs-utils dtb-xml megatools"
+                       nfs-utils dtb-xml megatools htop binutils"

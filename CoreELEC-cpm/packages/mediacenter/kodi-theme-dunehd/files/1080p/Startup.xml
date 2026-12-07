@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window type="dialog">
+  <!-- [Aurora4Pro][FIX] 对齐蓝光机首次开机进桌面：品牌 logo 闪过后立即跳转 Home，
+       不再停留在启动画面（原文件缺 onload，Kodi 停在此窗口，表现为首次进系统卡在“向导/启动画面”）。
+       写法与 Kodi 官方 skin.estuary/xml/Startup.xml 一致。 -->
+  <onload>ReplaceWindow($INFO[System.StartupWindow])</onload>
   <controls>
     <include>DuneColors</include>
     <control type="image">

@@ -12,7 +12,7 @@
     KERNEL_TARGET="zImage"
 
   # Additional kernel dependencies
-    KERNEL_EXTRA_DEPENDS_TARGET=""
+    KERNEL_EXTRA_DEPENDS_TARGET="lz4:host"
 
   # Additional kernel make parameters (for example to specify the u-boot loadaddress)
     KERNEL_MAKE_EXTRACMD="dtbs"
@@ -72,6 +72,14 @@
   # Space separated list is supported,
   # e.g. ADDITIONAL_DRIVERS+=" DRIVER1 DRIVER2"
     ADDITIONAL_DRIVERS+=""
+
+  # build and install driver addons (yes / no)
+    DRIVER_ADDONS_SUPPORT="no"
+
+  # driver addons to install:
+  # for a list of additional drivers see packages/linux-driver-addons
+  # Space separated list is supported,
+    DRIVER_ADDONS="crazycat dvb-latest"
 
   # use the kernel CEC framework for libcec (yes / no)
     CEC_FRAMEWORK_SUPPORT="yes"

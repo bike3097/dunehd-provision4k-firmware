@@ -27,3 +27,27 @@ addon() {
   # 复制 Python 入口 + 本地化资源 + VS10 引擎脚本
   cp -PR ${PKG_DIR}/source/. ${ADDON_BUILD}/${PKG_ADDON_ID}/
 }
+
+# [Aurora4Pro] 该 addon 通过 ADDITIONAL_PACKAGES 走普通 INSTALL 流程（非 packadd），
+# 因此必须提供 makeinstall_target() 才能进入 system 镜像；addon() 仅 packadd 时用。
+makeinstall_target() {
+  local DEST="${INSTALL}/usr/share/kodi/addons/script.dune-settings"
+  mkdir -p "${DEST}"
+  cp -PR "${PKG_DIR}/source/." "${DEST}/"
+  # 移除开发期缓存，不进入镜像
+  rm -rf "${DEST}/.ruff_cache" "${DEST}/.mypy_cache" "${DEST}/__pycache__"
+  find "${DEST}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+}
+
+# [Aurora4Pro] 承接原厂 CoreELEC-settings 的备份恢复/恢复出厂系统服务（设置插件已物理删除）
+post_makeinstall_target() {
+  mkdir -p ${INSTALL}/usr/lib/coreelec
+  cp ${PKG_DIR}/scripts/backup-restore ${PKG_DIR}/scripts/factory-reset ${INSTALL}/usr/lib/coreelec/
+  mkdir -p ${INSTALL}/usr/lib/systemd/system
+  cp ${PKG_DIR}/system.d/* ${INSTALL}/usr/lib/systemd/system/
+}
+
+post_install() {
+  enable_service backup-restore.service
+  enable_service factory-reset.service
+}

@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="visualization.spectrum"
-PKG_VERSION="22.0.3-Piers"
-PKG_SHA256="fc834825fa3f919e8fef5eb7a1475031058236f051c947ce3515222452fb1ad6"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="7b6635789d226ee4cd4e17d54d57e880731d0762835802835d0d5ac4f0084b99"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/visualization.spectrum"

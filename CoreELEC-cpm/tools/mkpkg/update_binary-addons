@@ -241,6 +241,4 @@ done
 
 rm -rf "${TMPDIR}"
 
-if [ -d "${TMP_REPO_DIR}" ]; then
-  rm -rf "${TMP_REPO_DIR}"
-fi
+[ -d "${TMP_REPO_DIR}" ] && rm -rf "${TMP_REPO_DIR}"

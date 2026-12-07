@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.dinothawr"
-PKG_VERSION="1.0.0.43-Omega"
-PKG_SHA256="b8d9ce7f1fbf3463a16628e9f2107123b8519b55780f275cb8491870c2adc842"
+PKG_VERSION="1.0.0.40-Omega"
+PKG_SHA256="de7bfba864facdc066cd47ce8e2ca522075c520b5f3434c75bffe213568760ce"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

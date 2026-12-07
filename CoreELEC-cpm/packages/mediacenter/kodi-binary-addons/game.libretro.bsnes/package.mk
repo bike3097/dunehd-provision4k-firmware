@@ -2,8 +2,8 @@
 # Copyright (C) 2023-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.bsnes"
-PKG_VERSION="115.0.0.24-Omega"
-PKG_SHA256="5e92c2e0f343e1eccab30d69dbf04901e313967768b1b96538b84f25586ce7ee"
+PKG_VERSION="115.0.0.18-Omega"
+PKG_SHA256="98aaef739d1bc8ec19baf90eafeb4421cd8f9631168fdbcd9f7da0fbca1ec093"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPLv3"

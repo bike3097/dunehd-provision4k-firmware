@@ -1,23 +1,23 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2009-2016 Stephan Raue (stephan@openelec.tv)
 # Copyright (C) 2017-2018 Team LibreELEC (https://libreelec.tv)
-# Copyright (C) 2022-present Team CoreELEC (https://coreelec.tv)
+# Copyright (C) 2020-present Team CoreELEC (https://coreelec.tv)
 
 PKG_NAME="kodi"
-PKG_VERSION="b5b3eb1f9b66b3bffe01a6a9dfd13228663eb640"
-PKG_SHA256=""
+PKG_VERSION="e0614d7a6713369bbcfe42152223f1cdaec3dbf1"
+PKG_SHA256="a4dc38e5e4b1582991dea7e8031cd4e4d5722855173b99a6d98c61a4b371d3b5"
 PKG_LICENSE="GPL"
 PKG_SITE="http://www.kodi.tv"
-PKG_URL="https://api.github.com/repos/cpm-code/xbmc/tarball/${PKG_VERSION}"
-PKG_USETOKEN="yes"
-PKG_SOURCE_NAME="kodi-${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_TARGET="toolchain JsonSchemaBuilder:host TexturePacker:host Python3 zlib systemd lzo pcre pcre2 swig:host libass curl exiv2 fontconfig fribidi tinyxml tinyxml2 libjpeg-turbo freetype libcdio taglib libxml2 libxslt rapidjson nlohmann-json sqlite ffmpeg crossguid libfmt lirc libfstrcmp flatbuffers:host flatbuffers libudfread spdlog obu_util libdovi"
+PKG_URL="https://ghfast.top/https://github.com/avdvplus/xbmc/archive/${PKG_VERSION}.tar.gz"
+# [bxy X10.5 PGS OCR] onnxruntime/pgs-ocr-model 源码已移植保留，但 onnxruntime 主包为 GitHub
+#   超大仓库(>1GB)，archive tarball 在所有镜像均不可达(404)，SHA256 锁定原版无法用 git clone 替代。
+#   沙箱构建环境摘除该依赖链以避免拖垮全量编译；蓝光核心播放/BD-J/字幕功能不受影响。
+#   如需启用 PGS OCR：在有正常 GitHub 网络的环境恢复下方两处 onnxruntime/pgs-ocr-model 即可。
+PKG_DEPENDS_TARGET="toolchain JsonSchemaBuilder:host TexturePacker:host Python3 zlib systemd lzo pcre swig:host libass curl fontconfig fribidi tinyxml tinyxml2 libjpeg-turbo freetype libcdio taglib libxml2 libxslt rapidjson sqlite ffmpeg crossguid libfmt libfstrcmp flatbuffers:host flatbuffers libudfread spdlog obu_util libdovi hdmi-recover debug-capture dtb-autoupdate kodi-fs-maintain jre-zulu-fix inputstream.ffmpegdirect inputstream.adaptive kodi-addon-sidedata kodi-addon-tinyppi kodi-language-zh_cn"
 PKG_DEPENDS_UNPACK="commons-lang3 commons-text groovy"
 PKG_DEPENDS_HOST="toolchain"
 PKG_LONGDESC="A free and open source cross-platform media player."
 PKG_BUILD_FLAGS="+speed"
-# Follow Kodi's build log live because package-level progress is too coarse.
-PKG_BUILD_OUTPUT="follow"
 
 post_unpack() {
   if [ -f ${DISTRO_DIR}/${DISTRO}/splash/${DEVICE}/splash-1080.png ]; then
@@ -81,13 +81,6 @@ configure_package() {
 
   if [ "${OPENGLES_SUPPORT}" = yes ]; then
     PKG_DEPENDS_TARGET+=" ${OPENGLES}"
-
-    # Amlogic's proprietary Mali GLES stack (opengl-meson) does not ship GBM
-    # headers/libs, but Kodi's Amlogic windowing code uses GBM for DRM.
-    # Pull in Mesa to provide gbm.h + libgbm.
-    if [ "${OPENGLES}" = "opengl-meson" ]; then
-      PKG_DEPENDS_TARGET+=" mesa"
-    fi
   fi
 
   if [ "${KODI_ALSA_SUPPORT}" = yes ]; then
@@ -95,7 +88,7 @@ configure_package() {
     KODI_ALSA="-DENABLE_ALSA=ON"
   else
     KODI_ALSA="-DENABLE_ALSA=OFF"
-  fi
+ fi
 
   if [ "${KODI_PULSEAUDIO_SUPPORT}" = yes ]; then
     PKG_DEPENDS_TARGET+=" pulseaudio"
@@ -151,17 +144,13 @@ configure_package() {
   fi
 
   case "${KODI_MYSQL_SUPPORT}" in
-    mysql)
-      PKG_DEPENDS_TARGET+=" mysql"
-      KODI_MYSQL="-DENABLE_MYSQLCLIENT=ON -DENABLE_MARIADBCLIENT=OFF"
-      ;;
-    mariadb)
-      PKG_DEPENDS_TARGET+=" mariadb-connector-c"
-      KODI_MYSQL="-DENABLE_MARIADBCLIENT=ON -DENABLE_MYSQLCLIENT=OFF"
-      ;;
-    *)
-      KODI_MYSQL="-DENABLE_MYSQLCLIENT=OFF -DENABLE_MARIADBCLIENT=OFF"
-      ;;
+    mysql)   PKG_DEPENDS_TARGET+=" mysql"
+             KODI_MYSQL="-DENABLE_MYSQLCLIENT=ON -DENABLE_MARIADBCLIENT=OFF"
+             ;;
+    mariadb) PKG_DEPENDS_TARGET+=" mariadb-connector-c"
+             KODI_MYSQL="-DENABLE_MARIADBCLIENT=ON -DENABLE_MYSQLCLIENT=OFF"
+             ;;
+    *)       KODI_MYSQL="-DENABLE_MYSQLCLIENT=OFF -DENABLE_MARIADBCLIENT=OFF"
   esac
 
   if [ "${KODI_AIRPLAY_SUPPORT}" = yes ]; then
@@ -245,7 +234,8 @@ configure_package() {
       fi
     elif [ "${KODIPLAYER_DRIVER}" = libamcodec ]; then
       KODI_PLATFORM="-DCORE_PLATFORM_NAME=aml -DAPP_RENDER_SYSTEM=gles"
-      PKG_DEPENDS_TARGET+=" wayland"
+      PKG_APPLIANCE_XML_G12X="${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/g12x/appliance.xml"
+      PKG_APPLIANCE_XML_GXX="${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/gxx/appliance.xml"
     fi
   fi
 
@@ -254,32 +244,30 @@ configure_package() {
                          -DWITH_JSONSCHEMABUILDER=${TOOLCHAIN}/bin/JsonSchemaBuilder \
                          -DSWIG_EXECUTABLE=${TOOLCHAIN}/bin/swig \
                          -DPYTHON_EXECUTABLE=${TOOLCHAIN}/bin/${PKG_PYTHON_VERSION} \
+                         -DPYTHON_INCLUDE_DIRS=${SYSROOT_PREFIX}/usr/include/${PKG_PYTHON_VERSION} \
                          -DGIT_VERSION=${PKG_VERSION} \
                          -DFFMPEG_PATH=${SYSROOT_PREFIX}/usr \
-                         -DENABLE_INTERNAL_CROSSGUID=OFF \
-                         -DENABLE_INTERNAL_EXIV2=OFF \
                          -DENABLE_INTERNAL_FFMPEG=OFF \
-                         -DDISABLE_FFMPEG_SOURCE_PLUGINS=ON \
-                         -DENABLE_INTERNAL_FLATBUFFERS=OFF \
-                         -DENABLE_INTERNAL_MARIADBCLIENT=OFF \
-                         -DENABLE_INTERNAL_NLOHMANNJSON=OFF \
+                         -DENABLE_INTERNAL_CROSSGUID=OFF \
+                         -DENABLE_INTERNAL_UDFREAD=OFF \
                          -DENABLE_INTERNAL_SPDLOG=OFF \
+                         -DENABLE_INTERNAL_RapidJSON=OFF \
                          -DENABLE_UDEV=ON \
                          -DENABLE_DBUS=ON \
                          -DENABLE_XSLT=ON \
                          -DENABLE_CCACHE=OFF \
-                         -DENABLE_LIRCCLIENT=ON \
+                         -DENABLE_LIRCCLIENT=OFF \
                          -DENABLE_EVENTCLIENTS=ON \
                          -DENABLE_DEBUGFISSION=OFF \
                          -DENABLE_APP_AUTONAME=OFF \
                          -DENABLE_TESTING=OFF \
+                         -DENABLE_INTERNAL_FLATBUFFERS=OFF \
                          -DENABLE_LCMS2=OFF \
                          -DADDONS_CONFIGURE_AT_STARTUP=OFF \
                          -DENABLE_LIBDOVI=ON \
                          -Dgroovy_SOURCE_DIR=$(get_build_dir groovy) \
                          -Dapache-commons-lang_SOURCE_DIR=$(get_build_dir commons-lang3) \
                          -Dapache-commons-text_SOURCE_DIR=$(get_build_dir commons-text) \
-                         -DPCRE2_USE_STATIC_LIBS=ON \
                          ${PKG_KODI_USE_LTO} \
                          ${PKG_KODI_LINKER} \
                          ${KODI_ARCH} \
@@ -319,13 +307,13 @@ prepare_libdvd_library() {
 configure_host() {
   setup_toolchain target:cmake
   cmake ${CMAKE_GENERATOR_NINJA} \
-    -DCMAKE_TOOLCHAIN_FILE=${CMAKE_CONF} \
-    -DCMAKE_INSTALL_PREFIX=/usr \
-    -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} \
-    -DHEADERS_ONLY=ON \
-    ${KODI_ARCH} \
-    ${KODI_NEON} \
-    ${KODI_PLATFORM} ..
+        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_CONF} \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} \
+        -DHEADERS_ONLY=ON \
+        ${KODI_ARCH} \
+        ${KODI_NEON} \
+        ${KODI_PLATFORM} ..
 }
 
 make_host() {
@@ -367,39 +355,10 @@ post_make_target() {
 
 post_makeinstall_target() {
   mkdir -p ${INSTALL}/.noinstall
-  mv ${INSTALL}/usr/share/kodi/addons/skin.estuary \
-     ${INSTALL}/usr/share/kodi/addons/service.xbmc.versioncheck \
-     ${INSTALL}/.noinstall
-
-  # Ensure required FFmpeg runtime libraries are included in SYSTEM.
-  # Note: during builds SYSROOT_PREFIX is temporarily set to a per-package
-  # sysroot; the global sysroot is available as PKG_ORIG_SYSROOT_PREFIX.
-  FFMPEG_SYSROOT_PREFIX="${PKG_ORIG_SYSROOT_PREFIX:-${SYSROOT_PREFIX}}"
-  mkdir -p ${INSTALL}/usr/lib
-
-  # Kodi is dynamically linked to FFmpeg libs; ensure required sonames exist in SYSTEM.
-  # We always copy the real (versioned) .so and create the soname symlink, so the
-  # package doesn't end up shipping an unversioned regular file (which can prevent
-  # updates from taking effect if it isn't overwritten).
-  for so in libavcodec.so.62 libavfilter.so.11 libavformat.so.62 libavutil.so.60 libswscale.so.9 libswresample.so.6 libpostproc.so.59; do
-    src="${FFMPEG_SYSROOT_PREFIX}/usr/lib/${so}"
-    [ -e "${src}" ] || continue
-
-    real="$(readlink -f "${src}" 2>/dev/null || true)"
-    [ -n "${real}" -a -e "${real}" ] || real="${src}"
-
-    cp -p "${real}" ${INSTALL}/usr/lib/
-    ln -sf "$(basename "${real}")" "${INSTALL}/usr/lib/${so}"
-  done
-
-  # Kodi is linked against PCRE1 (libpcre.so.1), not PCRE2.
-  src_pcre="${FFMPEG_SYSROOT_PREFIX}/usr/lib/libpcre.so.1"
-  if [ -e "${src_pcre}" ]; then
-    real_pcre="$(readlink -f "${src_pcre}" 2>/dev/null || true)"
-    [ -n "${real_pcre}" -a -e "${real_pcre}" ] || real_pcre="${src_pcre}"
-    cp -p "${real_pcre}" ${INSTALL}/usr/lib/
-    ln -sf "$(basename "${real_pcre}")" "${INSTALL}/usr/lib/libpcre.so.1"
-  fi
+  # [Aurora4Pro][诊断临时] 保留官方 skin.estuary 用于进桌面验证；仅移走 versioncheck
+  # 诊断完成后用 cache/rollback/skin-ab-20261206-223518 恢复
+    mv ${INSTALL}/usr/share/kodi/addons/service.xbmc.versioncheck \
+       ${INSTALL}/.noinstall
 
   rm -rf ${INSTALL}/usr/bin/kodi
   rm -rf ${INSTALL}/usr/bin/kodi-standalone
@@ -412,56 +371,60 @@ post_makeinstall_target() {
   rm -rf ${INSTALL}/usr/share/xsessions
 
   mkdir -p ${INSTALL}/usr/lib/kodi
-  cp ${PKG_DIR}/scripts/kodi-config ${INSTALL}/usr/lib/kodi
-  cp ${PKG_DIR}/scripts/kodi-after ${INSTALL}/usr/lib/kodi
-  cp ${PKG_DIR}/scripts/kodi-safe-mode ${INSTALL}/usr/lib/kodi
-  cp ${PKG_DIR}/scripts/kodi.sh ${INSTALL}/usr/lib/kodi
+    cp ${PKG_DIR}/scripts/kodi-config ${INSTALL}/usr/lib/kodi
+    cp ${PKG_DIR}/scripts/kodi-after ${INSTALL}/usr/lib/kodi
+    cp ${PKG_DIR}/scripts/kodi-safe-mode ${INSTALL}/usr/lib/kodi
+    cp ${PKG_DIR}/scripts/kodi.sh ${INSTALL}/usr/lib/kodi
 
-  # Configure safe mode triggers - default 5 restarts within 900 seconds/15 minutes
-  sed -e "s|@KODI_MAX_RESTARTS@|${KODI_MAX_RESTARTS:-5}|g" \
-      -e "s|@KODI_MAX_SECONDS@|${KODI_MAX_SECONDS:-900}|g" \
-      -i ${INSTALL}/usr/lib/kodi/kodi.sh
-
-  if [ "${KODI_PIPEWIRE_SUPPORT}" = "yes" ]; then
-    KODI_AE_SINK="PIPEWIRE"
-  elif [ "${KODI_PULSEAUDIO_SUPPORT}" = "yes" -a "${KODI_ALSA_SUPPORT}" = "yes" ]; then
-    KODI_AE_SINK="ALSA+PULSE"
-  elif [ "${KODI_PULSEAUDIO_SUPPORT}" = "yes" -a "${KODI_ALSA_SUPPORT}" != "yes" ]; then
-    KODI_AE_SINK="PULSE"
-  elif [ "${KODI_PULSEAUDIO_SUPPORT}" != "yes" -a "${KODI_ALSA_SUPPORT}" = "yes" ]; then
-    KODI_AE_SINK="ALSA"
+  if [ "${PROJECT}" = "Amlogic-ce" ]; then
+    cp ${PKG_DIR}/scripts/aml-wait-for-dispcap.sh ${INSTALL}/usr/lib/kodi
   fi
 
-  # adjust audio output device to what was built
-  sed "s/@KODI_AE_SINK@/${KODI_AE_SINK}/" ${PKG_DIR}/config/kodi.conf.in > ${INSTALL}/usr/lib/kodi/kodi.conf
+    # Configure safe mode triggers - default 5 restarts within 900 seconds/15 minutes
+    sed -e "s|@KODI_MAX_RESTARTS@|${KODI_MAX_RESTARTS:-5}|g" \
+        -e "s|@KODI_MAX_SECONDS@|${KODI_MAX_SECONDS:-900}|g" \
+        -i ${INSTALL}/usr/lib/kodi/kodi.sh
 
-  # set default display environment
-  if [ "${DISPLAYSERVER}" = "x11" ]; then
-    echo "DISPLAY=:0.0" >>${INSTALL}/usr/lib/kodi/kodi.conf
-  elif [ "${DISPLAYSERVER}" = "wl" ]; then
-    echo "WAYLAND_DISPLAY=wayland-1" >>${INSTALL}/usr/lib/kodi/kodi.conf
-  fi
+    if [ "${KODI_PIPEWIRE_SUPPORT}" = "yes" ]; then
+      KODI_AE_SINK="PIPEWIRE"
+    elif [ "${KODI_PULSEAUDIO_SUPPORT}" = "yes" -a "${KODI_ALSA_SUPPORT}" = "yes" ]; then
+      KODI_AE_SINK="ALSA+PULSE"
+    elif [ "${KODI_PULSEAUDIO_SUPPORT}" = "yes" -a "${KODI_ALSA_SUPPORT}" != "yes" ]; then
+      KODI_AE_SINK="PULSE"
+    elif [ "${KODI_PULSEAUDIO_SUPPORT}" != "yes" -a "${KODI_ALSA_SUPPORT}" = "yes" ]; then
+      KODI_AE_SINK="ALSA"
+    fi
 
-  # nvidia: Enable USLEEP to reduce CPU load while rendering
-  if listcontains "${GRAPHIC_DRIVERS}" "nvidia" || listcontains "${GRAPHIC_DRIVERS}" "nvidia-legacy"; then
-    echo "__GL_YIELD=USLEEP" >>${INSTALL}/usr/lib/kodi/kodi.conf
-  fi
+    # adjust audio output device to what was built
+    sed "s/@KODI_AE_SINK@/${KODI_AE_SINK}/" ${PKG_DIR}/config/kodi.conf.in > ${INSTALL}/usr/lib/kodi/kodi.conf
+
+    # set default display environment
+    if [ "${DISPLAYSERVER}" = "x11" ]; then
+      echo "DISPLAY=:0.0" >> ${INSTALL}/usr/lib/kodi/kodi.conf
+    elif [ "${DISPLAYSERVER}" = "wl" ]; then
+      echo "WAYLAND_DISPLAY=wayland-1" >> ${INSTALL}/usr/lib/kodi/kodi.conf
+    fi
+
+    # nvidia: Enable USLEEP to reduce CPU load while rendering
+    if listcontains "${GRAPHIC_DRIVERS}" "nvidia" || listcontains "${GRAPHIC_DRIVERS}" "nvidia-legacy"; then
+      echo "__GL_YIELD=USLEEP" >> ${INSTALL}/usr/lib/kodi/kodi.conf
+    fi
 
   mkdir -p ${INSTALL}/usr/sbin
-  cp ${PKG_DIR}/scripts/service-addon-wrapper ${INSTALL}/usr/sbin
+    cp ${PKG_DIR}/scripts/service-addon-wrapper ${INSTALL}/usr/sbin
 
   mkdir -p ${INSTALL}/usr/bin
-  cp ${PKG_DIR}/scripts/kodi-remote ${INSTALL}/usr/bin
-  cp ${PKG_DIR}/scripts/setwakeup.sh ${INSTALL}/usr/bin
-  cp ${PKG_DIR}/scripts/pastekodi ${INSTALL}/usr/bin
-  ln -sf /usr/bin/pastekodi ${INSTALL}/usr/bin/pastecrash
+    cp ${PKG_DIR}/scripts/kodi-remote ${INSTALL}/usr/bin
+    cp ${PKG_DIR}/scripts/setwakeup.sh ${INSTALL}/usr/bin
+    cp ${PKG_DIR}/scripts/pastekodi ${INSTALL}/usr/bin
+    ln -sf /usr/bin/pastekodi ${INSTALL}/usr/bin/pastecrash
 
   mkdir -p ${INSTALL}/usr/share/kodi/addons
-  cp -R ${PKG_DIR}/config/repository.coreelec ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}
-  sed -e "s|@ADDON_URL@|${ADDON_URL}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
-  sed -e "s|@ADDON_REPO_ID@|${ADDON_REPO_ID}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
-  sed -e "s|@ADDON_REPO_NAME@|${ADDON_REPO_NAME}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
-  sed -e "s|@ADDON_VERSION@|${ADDON_VERSION}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
+    cp -R ${PKG_DIR}/config/repository.coreelec ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}
+    sed -e "s|@ADDON_URL@|${ADDON_URL}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
+    sed -e "s|@ADDON_REPO_ID@|${ADDON_REPO_ID}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
+    sed -e "s|@ADDON_REPO_NAME@|${ADDON_REPO_NAME}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
+    sed -e "s|@ADDON_VERSION@|${ADDON_VERSION}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
 
   mkdir -p ${INSTALL}/usr/share/kodi/config
 
@@ -470,31 +433,55 @@ post_makeinstall_target() {
   mkdir -p ${INSTALL}/usr/share/kodi/system/settings
 
   ${PKG_DIR}/scripts/xml_merge.py ${PKG_DIR}/config/guisettings.xml \
-                                  ${PROJECT_DIR}/${PROJECT}/kodi/guisettings.xml \
-                                  ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/guisettings.xml \
-                                  >${INSTALL}/usr/share/kodi/config/guisettings.xml
+                                ${PROJECT_DIR}/${PROJECT}/kodi/guisettings.xml \
+                                ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/guisettings.xml \
+                                > ${INSTALL}/usr/share/kodi/config/guisettings.xml
 
   ${PKG_DIR}/scripts/xml_merge.py ${PKG_DIR}/config/sources.xml \
-                                  ${PROJECT_DIR}/${PROJECT}/kodi/sources.xml \
-                                  ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/sources.xml \
-                                  >${INSTALL}/usr/share/kodi/config/sources.xml
+                                ${PROJECT_DIR}/${PROJECT}/kodi/sources.xml \
+                                ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/sources.xml \
+                                > ${INSTALL}/usr/share/kodi/config/sources.xml
 
   ${PKG_DIR}/scripts/xml_merge.py ${PKG_DIR}/config/advancedsettings.xml \
-                                  ${PROJECT_DIR}/${PROJECT}/kodi/advancedsettings.xml \
-                                  ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/advancedsettings.xml \
-                                  >${INSTALL}/usr/share/kodi/system/advancedsettings.xml
+                                ${PROJECT_DIR}/${PROJECT}/kodi/advancedsettings.xml \
+                                ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/advancedsettings.xml \
+                                > ${INSTALL}/usr/share/kodi/system/advancedsettings.xml
+
+  ln -sf /var/share/kodi/system/settings/appliance.xml ${INSTALL}/usr/share/kodi/system/settings/appliance.xml
 
   ${PKG_DIR}/scripts/xml_merge.py ${PKG_DIR}/config/appliance.xml \
-                                  ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/appliance.xml \
-                                  >${INSTALL}/usr/share/kodi/system/settings/appliance.xml
+                                ${PKG_APPLIANCE_XML_G12X} \
+                                ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/appliance.xml \
+                                > ${INSTALL}/usr/share/kodi/system/settings/appliance.g12x.xml
+
+  ${PKG_DIR}/scripts/xml_merge.py ${PKG_DIR}/config/appliance.xml \
+                                ${PKG_APPLIANCE_XML_GXX} \
+                                ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/kodi/appliance.xml \
+                                > ${INSTALL}/usr/share/kodi/system/settings/appliance.gxx.xml
 
   mkdir -p ${INSTALL}/usr/cache/coreelec
-  cp ${PKG_DIR}/config/network_wait ${INSTALL}/usr/cache/coreelec
+    cp ${PKG_DIR}/config/network_wait ${INSTALL}/usr/cache/coreelec
 
   # update addon manifest
   ADDON_MANIFEST=${INSTALL}/usr/share/kodi/system/addon-manifest.xml
   xmlstarlet ed -L -d "/addons/addon[text()='service.xbmc.versioncheck']" ${ADDON_MANIFEST}
+  # [Aurora4Pro][诊断临时] 保留 skin.estuary 在 manifest 中（皮肤文件已保留）；仍删除 avdvplus.estuary 与官方设置插件
+  # 诊断完成后用 cache/rollback/skin-ab-20261206-223518 恢复
+  for rmaddon in skin.avdvplus.estuary service.coreelec.settings service.libreelec.settings; do
+    xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}']" ${ADDON_MANIFEST} 2>/dev/null || :
+  done
+  # [Aurora4Pro] 注入自研设置插件到 manifest
+  xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "script.dune-settings" ${ADDON_MANIFEST}
   xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${ADDON_REPO_ID}" ${ADDON_MANIFEST}
+  for addon in script.module.sidedata script.tinyppi; do
+    xmlstarlet ed -L -d "/addons/addon[text()='${addon}']" ${ADDON_MANIFEST}
+    xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${addon}" ${ADDON_MANIFEST}
+    xmlstarlet ed -L -i "/addons/addon[text()='${addon}' and not(@optional)]" -t attr -n "optional" -v "true" ${ADDON_MANIFEST}
+    if [ "$(xmlstarlet sel -t -v "count(/addons/addon[text()='${addon}'][@optional='true'])" ${ADDON_MANIFEST})" != "1" ]; then
+      echo "ERROR: ${addon} missing or not optional in addon-manifest.xml"
+      exit 1
+    fi
+  done
   if [ -n "${DISTRO_PKG_SETTINGS}" ]; then
     xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${DISTRO_PKG_SETTINGS_ID}" ${ADDON_MANIFEST}
   fi
@@ -506,7 +493,7 @@ post_makeinstall_target() {
 
   if [ "${KODI_EXTRA_FONTS}" = yes ]; then
     mkdir -p ${INSTALL}/usr/share/kodi/media/Fonts
-    cp ${PKG_DIR}/fonts/*.ttf ${INSTALL}/usr/share/kodi/media/Fonts
+      cp ${PKG_DIR}/fonts/*.ttf ${INSTALL}/usr/share/kodi/media/Fonts
   fi
 
   # Compile kodi Python site-packages to .pyc bytecode, and remove .py source code
@@ -524,6 +511,7 @@ post_install() {
   enable_service kodi-reboot.service
   enable_service kodi-waitonnetwork.service
   enable_service kodi.service
-  enable_service kodi-lirc-suspend.service
+  # [Aurora4Pro] 4Pro用amremote原生遥控，禁用lirc
+  # enable_service kodi-lirc-suspend.service
   enable_service kodi-cleanpackagecache.service
 }

@@ -2,8 +2,8 @@
 # Copyright (C) 2022-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="tbb"
-PKG_VERSION="2023.0.0"
-PKG_SHA256="f8767b971ec6aea25dde58ae0f593e94e7aa75a739a86f67967012f69e2199b1"
+PKG_VERSION="2021.11.0"
+PKG_SHA256="782ce0cab62df9ea125cdea253a50534862b563f1d85d4cda7ad4e77550ac363"
 PKG_LICENSE="Apache-2.0"
 PKG_SITE="https://ghfast.top/https://github.com/oneapi-src/oneTBB"
 PKG_URL="https://ghfast.top/https://github.com/oneapi-src/oneTBB/archive/refs/tags/v${PKG_VERSION}.tar.gz"

@@ -2,9 +2,9 @@
 # Copyright (C) 2020-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="visualization.goom"
-PKG_VERSION="22.0.3-Piers"
-PKG_SHA256="d0ea493bbd0d7db72ac8517060110deffb3354ddee7b16577f10f74e5a3e8391"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="f87356122f91ea40d096d559d1180571e701e39867448768d14d6c2ba3b2e264"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/visualization.goom"

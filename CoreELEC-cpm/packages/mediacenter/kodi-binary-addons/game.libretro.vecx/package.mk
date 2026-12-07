@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.vecx"
-PKG_VERSION="1.2.0.49-Omega"
-PKG_SHA256="28ca9a2b598f39cd1eac4ceee2a8dd32c6827e98e3b8f728ab1655a9a284ba8f"
+PKG_VERSION="1.2.0.45-Omega"
+PKG_SHA256="23ab55f8f7881a4df479ac2cdfcd1fb1a9ae750746dbcff1b3fa23d4a066bc51"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="pvr.njoy"
-PKG_VERSION="22.2.3-Piers"
-PKG_SHA256="3e555eaab1b29bb44c4b2ceb6013b90d777122a35bf005bd5dd963a565dc919b"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="62d856e14b76aa6900c28d4679b13d79d891dc040c4ea87331b0eee373542644"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/kodi-pvr/pvr.njoy"

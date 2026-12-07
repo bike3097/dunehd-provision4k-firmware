@@ -2,9 +2,9 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="oscam"
-PKG_VERSION="11958"
-PKG_SHA256="0a305c6871260d79a2f928c5d72835206bd20aa3a3fddaf4130f77ffa1600d5a"
-PKG_REV="0"
+PKG_VERSION="11799"
+PKG_SHA256="10e7ffb153c66b4f29c21dd5a239d1186f988e918e8ff2673a4ea5fb9073a209"
+PKG_REV="2"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://git.streamboard.tv/common/oscam/-/wikis"
@@ -26,7 +26,7 @@ PKG_CMAKE_OPTS_TARGET="\
   `#Readers` \
   -DCARDREADER_DB2COM=OFF \
   -DCARDREADER_DRECAS=ON \
-  -DCARDREADER_INTERNAL=ON \
+  -DCARDREADER_INTERNAL=OFF \
   -DCARDREADER_MP35=ON \
   -DCARDREADER_PHOENIX=ON \
   -DCARDREADER_SC8IN1=ON \
@@ -57,19 +57,14 @@ PKG_CMAKE_OPTS_TARGET="\
   -DCW_CYCLE_CHECK=ON \
   -DHAVE_DVBAPI=1 \
   -DHAVE_LIBCRYPTO=1 \
-  -DSTATIC_LIBCRYPTO=0 \
-  -DHAVE_LIBUSB=1 \
   -DSTATIC_LIBUSB=1 \
-  -DHAVE_PCSC=1 \
-  -DSTATIC_PCSC=0 \
+  -DTOUCH=ON \
   -DWEBIF=1 \
   -DWEBIF_LIVELOG=1 \
   -DWEBIF_JQUERY=1 \
   -DWITH_DEBUG=0 \
   -DWITH_SSL=1 \
-  -DSTATIC_SSL=0 \
-  -DWITH_STAPI=0 \
-  -DOSCAM_SYSTEM_NAME=Amsmc"
+  -DWITH_STAPI=0"
 
 makeinstall_target() {
   :
@@ -82,6 +77,6 @@ addon() {
     cp -L $(get_install_dir pcsc-lite)/usr/lib/libpcsclite.so.1 ${ADDON_BUILD}/${PKG_ADDON_ID}/lib.private
     cp -L $(get_install_dir pcsc-lite)/usr/lib/libpcsclite_real.so.1 ${ADDON_BUILD}/${PKG_ADDON_ID}/lib.private
 
-  patchelf --add-rpath '${ORIGIN}/../lib.private' ${ADDON_BUILD}/${PKG_ADDON_ID}/bin/oscam
-  patchelf --add-rpath '${ORIGIN}/../lib.private' ${ADDON_BUILD}/${PKG_ADDON_ID}/lib.private/libpcsclite.so.1
+    patchelf --add-rpath '${ORIGIN}/../lib.private' ${ADDON_BUILD}/${PKG_ADDON_ID}/bin/oscam
+    patchelf --add-rpath '${ORIGIN}/../lib.private' ${ADDON_BUILD}/${PKG_ADDON_ID}/lib.private/libpcsclite.so.1
 }

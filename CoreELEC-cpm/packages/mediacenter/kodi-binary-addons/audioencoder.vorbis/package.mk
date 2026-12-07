@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="audioencoder.vorbis"
-PKG_VERSION="22.0.2-Piers"
-PKG_SHA256="4c991528619881ffb023e430f680ef213656e51a455b4a8f05d92279c14b7213"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="5acd05c5e90459c1f07abe60c1df40f72ebcb3519287f104968c7cad17aca07d"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/audioencoder.vorbis"

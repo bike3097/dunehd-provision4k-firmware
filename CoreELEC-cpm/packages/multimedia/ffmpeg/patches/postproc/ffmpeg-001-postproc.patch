@@ -1,90 +1,5 @@
-From 2cafb7afd5117fa168c254f337b35336bd938600 Mon Sep 17 00:00:00 2001
-From: Matthias Reichl <hias@horus.com>
-Date: Sat, 28 Mar 2026 12:25:00 +0100
-Subject: [PATCH] add sourcepluin-libpostproc from michaelni
-
-Rebased version of
-https://github.com/michaelni/FFmpeg/tree/sourceplugin-libpostproc-8.0
-
-Signed-off-by: Matthias Reichl <hias@horus.com>
----
- LICENSE.md                                 |    2 +
- MAINTAINERS                                |    2 +
- Makefile                                   |    2 +
- configure                                  |   13 +-
- doc/filters.texi                           |  175 ++
- fftools/ffprobe.c                          |    3 +
- fftools/opt_common.c                       |    3 +
- libavfilter/Makefile                       |    1 +
- libavfilter/allfilters.c                   |    1 +
- libavfilter/vf_pp.c                        |  191 ++
- libavutil/avutil.h                         |    1 +
- libpostproc/Makefile                       |   23 +
- libpostproc/libpostproc.v                  |    7 +
- libpostproc/postprocess.c                  |  992 ++++++
- libpostproc/postprocess.h                  |  109 +
- libpostproc/postprocess_altivec_template.c | 1214 ++++++++
- libpostproc/postprocess_internal.h         |  185 ++
- libpostproc/postprocess_template.c         | 3293 ++++++++++++++++++++
- libpostproc/postprocres.rc                 |   55 +
- libpostproc/tests/.gitignore               |    3 +
- libpostproc/tests/blocktest.c              |  113 +
- libpostproc/tests/stripetest.c             |  115 +
- libpostproc/tests/temptest.c               |  106 +
- libpostproc/tests/test_utils.c             |   38 +
- libpostproc/tests/test_utils.h             |   27 +
- libpostproc/version.c                      |   45 +
- libpostproc/version.h                      |   48 +
- libpostproc/version_major.h                |   33 +
- tests/Makefile                             |    1 +
- tests/fate/filter-video.mak                |   16 +
- tests/fate/libpostproc.mak                 |   14 +
- tests/ref/fate/blocktest                   | 1800 +++++++++++
- tests/ref/fate/filter-pp                   |   10 +
- tests/ref/fate/filter-pp1                  |    1 +
- tests/ref/fate/filter-pp2                  |    1 +
- tests/ref/fate/filter-pp3                  |    1 +
- tests/ref/fate/filter-pp4                  |    1 +
- tests/ref/fate/filter-pp5                  |    1 +
- tests/ref/fate/filter-pp6                  |    1 +
- tests/ref/fate/filter-qp                   |    1 +
- tests/ref/fate/stripetest                  |  360 +++
- tests/ref/fate/temptest                    |  336 ++
- tools/gen-rc                               |    1 +
- 43 files changed, 9344 insertions(+), 1 deletion(-)
- create mode 100644 libavfilter/vf_pp.c
- create mode 100644 libpostproc/Makefile
- create mode 100644 libpostproc/libpostproc.v
- create mode 100644 libpostproc/postprocess.c
- create mode 100644 libpostproc/postprocess.h
- create mode 100644 libpostproc/postprocess_altivec_template.c
- create mode 100644 libpostproc/postprocess_internal.h
- create mode 100644 libpostproc/postprocess_template.c
- create mode 100644 libpostproc/postprocres.rc
- create mode 100644 libpostproc/tests/.gitignore
- create mode 100644 libpostproc/tests/blocktest.c
- create mode 100644 libpostproc/tests/stripetest.c
- create mode 100644 libpostproc/tests/temptest.c
- create mode 100644 libpostproc/tests/test_utils.c
- create mode 100644 libpostproc/tests/test_utils.h
- create mode 100644 libpostproc/version.c
- create mode 100644 libpostproc/version.h
- create mode 100644 libpostproc/version_major.h
- create mode 100644 tests/fate/libpostproc.mak
- create mode 100644 tests/ref/fate/blocktest
- create mode 100644 tests/ref/fate/filter-pp
- create mode 100644 tests/ref/fate/filter-pp1
- create mode 100644 tests/ref/fate/filter-pp2
- create mode 100644 tests/ref/fate/filter-pp3
- create mode 100644 tests/ref/fate/filter-pp4
- create mode 100644 tests/ref/fate/filter-pp5
- create mode 100644 tests/ref/fate/filter-pp6
- create mode 100644 tests/ref/fate/filter-qp
- create mode 100644 tests/ref/fate/stripetest
- create mode 100644 tests/ref/fate/temptest
-
 diff --git a/LICENSE.md b/LICENSE.md
-index 371b0913ce7c..613070e1b631 100644
+index 371b0913ce7c1..613070e1b631a 100644
 --- a/LICENSE.md
 +++ b/LICENSE.md
 @@ -12,6 +12,7 @@ configure to activate them. In this case, FFmpeg's license changes to GPL v2+.
@@ -104,7 +19,7 @@ index 371b0913ce7c..613070e1b631 100644
      - `vf_pullup.c`
      - `vf_repeatfields.c`
 diff --git a/MAINTAINERS b/MAINTAINERS
-index e47f6c98e9b8..708872f8ef9e 100644
+index e47f6c98e9b84..708872f8ef9ed 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
 @@ -138,6 +138,8 @@ Generic Parts:
@@ -117,7 +32,7 @@ index e47f6c98e9b8..708872f8ef9e 100644
      tableprint.c, tableprint.h          Reimar Doeffinger
    fixed point FFT:
 diff --git a/Makefile b/Makefile
-index f296e87ed4fc..c45c886a122b 100644
+index f296e87ed4fc1..c45c886a122bb 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -27,6 +27,7 @@ ALLFFLIBS =            \
@@ -137,7 +52,7 @@ index f296e87ed4fc..c45c886a122b 100644
  FFLIBS-$(CONFIG_SWSCALE)    += swscale
  
 diff --git a/configure b/configure
-index 17596942749a..9d8db691a460 100755
+index 17596942749ab..9d8db691a4600 100755
 --- a/configure
 +++ b/configure
 @@ -131,6 +131,7 @@ Component options:
@@ -217,7 +132,7 @@ index 17596942749a..9d8db691a460 100755
  extralibs_swresample="$swresample_extralibs"
  EOF
 diff --git a/doc/filters.texi b/doc/filters.texi
-index 5d222c6b96fd..5a8bf1e18f01 100644
+index 5d222c6b96fd3..5a8bf1e18f01c 100644
 --- a/doc/filters.texi
 +++ b/doc/filters.texi
 @@ -19976,6 +19976,181 @@ Set window Y position, relative offset on Y axis.
@@ -403,7 +318,7 @@ index 5d222c6b96fd..5a8bf1e18f01 100644
  Apply Postprocessing filter 7. It is variant of the @ref{spp} filter,
  similar to spp = 6 with 7 point DCT, where only the center sample is
 diff --git a/fftools/ffprobe.c b/fftools/ffprobe.c
-index 3c29fc255791..731cfd362050 100644
+index 3c29fc255791b..731cfd3620506 100644
 --- a/fftools/ffprobe.c
 +++ b/fftools/ffprobe.c
 @@ -63,6 +63,8 @@
@@ -424,7 +339,7 @@ index 3c29fc255791..731cfd362050 100644
  }
  
 diff --git a/fftools/opt_common.c b/fftools/opt_common.c
-index 2c1f956551db..57de4b7b89fd 100644
+index 2c1f956551db8..57de4b7b89fd7 100644
 --- a/fftools/opt_common.c
 +++ b/fftools/opt_common.c
 @@ -61,6 +61,8 @@
@@ -445,7 +360,7 @@ index 2c1f956551db..57de4b7b89fd 100644
  
  static void print_program_info(int flags, int level)
 diff --git a/libavfilter/Makefile b/libavfilter/Makefile
-index a530cfae29be..de6f6aaea1b7 100644
+index a530cfae29be9..de6f6aaea1b7c 100644
 --- a/libavfilter/Makefile
 +++ b/libavfilter/Makefile
 @@ -440,6 +440,7 @@ OBJS-$(CONFIG_PHOTOSENSITIVITY_FILTER)       += vf_photosensitivity.o
@@ -457,7 +372,7 @@ index a530cfae29be..de6f6aaea1b7 100644
  OBJS-$(CONFIG_PREMULTIPLY_DYNAMIC_FILTER)    += vf_premultiply.o framesync.o
  OBJS-$(CONFIG_PREMULTIPLY_FILTER)            += vf_premultiply.o framesync.o
 diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
-index e26859e15914..154ea71d97c0 100644
+index e26859e159145..154ea71d97c0e 100644
 --- a/libavfilter/allfilters.c
 +++ b/libavfilter/allfilters.c
 @@ -412,6 +412,7 @@ extern const FFFilter ff_vf_photosensitivity;
@@ -470,7 +385,7 @@ index e26859e15914..154ea71d97c0 100644
  extern const FFFilter ff_vf_premultiply_dynamic;
 diff --git a/libavfilter/vf_pp.c b/libavfilter/vf_pp.c
 new file mode 100644
-index 000000000000..9e9903eb9746
+index 0000000000000..9e9903eb97461
 --- /dev/null
 +++ b/libavfilter/vf_pp.c
 @@ -0,0 +1,191 @@
@@ -666,7 +581,7 @@ index 000000000000..9e9903eb9746
 +    .process_command = pp_process_command,
 +};
 diff --git a/libavutil/avutil.h b/libavutil/avutil.h
-index c8ae114ab6f3..ee709fbb2abe 100644
+index c8ae114ab6f37..ee709fbb2abe7 100644
 --- a/libavutil/avutil.h
 +++ b/libavutil/avutil.h
 @@ -41,6 +41,7 @@
@@ -679,7 +594,7 @@ index c8ae114ab6f3..ee709fbb2abe 100644
   * @section ffmpeg_versioning Versioning and compatibility
 diff --git a/libpostproc/Makefile b/libpostproc/Makefile
 new file mode 100644
-index 000000000000..d78fc0277f41
+index 0000000000000..d78fc0277f413
 --- /dev/null
 +++ b/libpostproc/Makefile
 @@ -0,0 +1,23 @@
@@ -708,7 +623,7 @@ index 000000000000..d78fc0277f41
 +$(SUBDIR)tests/temptest$(EXESUF):  $(SUBDIR)tests/test_utils.o
 diff --git a/libpostproc/libpostproc.v b/libpostproc/libpostproc.v
 new file mode 100644
-index 000000000000..27381c6aca3c
+index 0000000000000..27381c6aca3ca
 --- /dev/null
 +++ b/libpostproc/libpostproc.v
 @@ -0,0 +1,7 @@
@@ -721,7 +636,7 @@ index 000000000000..27381c6aca3c
 +};
 diff --git a/libpostproc/postprocess.c b/libpostproc/postprocess.c
 new file mode 100644
-index 000000000000..eab222891926
+index 0000000000000..eab2228919265
 --- /dev/null
 +++ b/libpostproc/postprocess.c
 @@ -0,0 +1,992 @@
@@ -1719,7 +1634,7 @@ index 000000000000..eab222891926
 +}
 diff --git a/libpostproc/postprocess.h b/libpostproc/postprocess.h
 new file mode 100644
-index 000000000000..d2adb6ccad75
+index 0000000000000..d2adb6ccad754
 --- /dev/null
 +++ b/libpostproc/postprocess.h
 @@ -0,0 +1,109 @@
@@ -1834,7 +1749,7 @@ index 000000000000..d2adb6ccad75
 +#endif /* POSTPROC_POSTPROCESS_H */
 diff --git a/libpostproc/postprocess_altivec_template.c b/libpostproc/postprocess_altivec_template.c
 new file mode 100644
-index 000000000000..feddab50356b
+index 0000000000000..feddab50356b9
 --- /dev/null
 +++ b/libpostproc/postprocess_altivec_template.c
 @@ -0,0 +1,1214 @@
@@ -3054,7 +2969,7 @@ index 000000000000..feddab50356b
 +}
 diff --git a/libpostproc/postprocess_internal.h b/libpostproc/postprocess_internal.h
 new file mode 100644
-index 000000000000..5d1aee362ea6
+index 0000000000000..5d1aee362ea60
 --- /dev/null
 +++ b/libpostproc/postprocess_internal.h
 @@ -0,0 +1,185 @@
@@ -3245,7 +3160,7 @@ index 000000000000..5d1aee362ea6
 +#endif /* POSTPROC_POSTPROCESS_INTERNAL_H */
 diff --git a/libpostproc/postprocess_template.c b/libpostproc/postprocess_template.c
 new file mode 100644
-index 000000000000..3dfe701b5dce
+index 0000000000000..3dfe701b5dce5
 --- /dev/null
 +++ b/libpostproc/postprocess_template.c
 @@ -0,0 +1,3293 @@
@@ -6544,7 +6459,7 @@ index 000000000000..3dfe701b5dce
 +#undef TEMPLATE_PP_SSE2
 diff --git a/libpostproc/postprocres.rc b/libpostproc/postprocres.rc
 new file mode 100644
-index 000000000000..e6104ac88bfe
+index 0000000000000..e6104ac88bfea
 --- /dev/null
 +++ b/libpostproc/postprocres.rc
 @@ -0,0 +1,55 @@
@@ -6605,7 +6520,7 @@ index 000000000000..e6104ac88bfe
 +}
 diff --git a/libpostproc/tests/.gitignore b/libpostproc/tests/.gitignore
 new file mode 100644
-index 000000000000..60dc67fa74f1
+index 0000000000000..60dc67fa74f13
 --- /dev/null
 +++ b/libpostproc/tests/.gitignore
 @@ -0,0 +1,3 @@
@@ -6614,7 +6529,7 @@ index 000000000000..60dc67fa74f1
 +/temptest
 diff --git a/libpostproc/tests/blocktest.c b/libpostproc/tests/blocktest.c
 new file mode 100644
-index 000000000000..e91fb0b56946
+index 0000000000000..e91fb0b569461
 --- /dev/null
 +++ b/libpostproc/tests/blocktest.c
 @@ -0,0 +1,113 @@
@@ -6733,7 +6648,7 @@ index 000000000000..e91fb0b56946
 +}
 diff --git a/libpostproc/tests/stripetest.c b/libpostproc/tests/stripetest.c
 new file mode 100644
-index 000000000000..def7aa375630
+index 0000000000000..def7aa3756303
 --- /dev/null
 +++ b/libpostproc/tests/stripetest.c
 @@ -0,0 +1,115 @@
@@ -6854,7 +6769,7 @@ index 000000000000..def7aa375630
 +}
 diff --git a/libpostproc/tests/temptest.c b/libpostproc/tests/temptest.c
 new file mode 100644
-index 000000000000..26414a1ce3a7
+index 0000000000000..26414a1ce3a7b
 --- /dev/null
 +++ b/libpostproc/tests/temptest.c
 @@ -0,0 +1,106 @@
@@ -6966,7 +6881,7 @@ index 000000000000..26414a1ce3a7
 +}
 diff --git a/libpostproc/tests/test_utils.c b/libpostproc/tests/test_utils.c
 new file mode 100644
-index 000000000000..f1642c0c81f6
+index 0000000000000..f1642c0c81f68
 --- /dev/null
 +++ b/libpostproc/tests/test_utils.c
 @@ -0,0 +1,38 @@
@@ -7010,7 +6925,7 @@ index 000000000000..f1642c0c81f6
 +}
 diff --git a/libpostproc/tests/test_utils.h b/libpostproc/tests/test_utils.h
 new file mode 100644
-index 000000000000..d73ea6cab84c
+index 0000000000000..d73ea6cab84cb
 --- /dev/null
 +++ b/libpostproc/tests/test_utils.h
 @@ -0,0 +1,27 @@
@@ -7043,7 +6958,7 @@ index 000000000000..d73ea6cab84c
 +#endif /* POSTPROC_TESTS_TEST_UTILS_H */
 diff --git a/libpostproc/version.c b/libpostproc/version.c
 new file mode 100644
-index 000000000000..304abe08e6ac
+index 0000000000000..304abe08e6ac2
 --- /dev/null
 +++ b/libpostproc/version.c
 @@ -0,0 +1,45 @@
@@ -7094,7 +7009,7 @@ index 000000000000..304abe08e6ac
 +}
 diff --git a/libpostproc/version.h b/libpostproc/version.h
 new file mode 100644
-index 000000000000..111f07553690
+index 0000000000000..111f075536906
 --- /dev/null
 +++ b/libpostproc/version.h
 @@ -0,0 +1,48 @@
@@ -7148,7 +7063,7 @@ index 000000000000..111f07553690
 +#endif /* POSTPROC_VERSION_H */
 diff --git a/libpostproc/version_major.h b/libpostproc/version_major.h
 new file mode 100644
-index 000000000000..b9946912db38
+index 0000000000000..b9946912db383
 --- /dev/null
 +++ b/libpostproc/version_major.h
 @@ -0,0 +1,33 @@
@@ -7186,7 +7101,7 @@ index 000000000000..b9946912db38
 +
 +#endif /* POSTPROC_VERSION_MAJOR_H */
 diff --git a/tests/Makefile b/tests/Makefile
-index 4b3fa6a54ab7..c81a0e7df5bf 100644
+index 4b3fa6a54ab7b..c81a0e7df5bf1 100644
 --- a/tests/Makefile
 +++ b/tests/Makefile
 @@ -214,6 +214,7 @@ include $(SRC_PATH)/tests/fate/libavformat.mak
@@ -7198,7 +7113,7 @@ index 4b3fa6a54ab7..c81a0e7df5bf 100644
  include $(SRC_PATH)/tests/fate/lossless-video.mak
  include $(SRC_PATH)/tests/fate/matroska.mak
 diff --git a/tests/fate/filter-video.mak b/tests/fate/filter-video.mak
-index 07b8632c6f0d..4436f14a4f64 100644
+index 07b8632c6f0d6..4436f14a4f64b 100644
 --- a/tests/fate/filter-video.mak
 +++ b/tests/fate/filter-video.mak
 @@ -555,6 +555,19 @@ fate-filter-idet: CMD = framecrc -flags bitexact -idct simple -i $(SRC) -vf idet
@@ -7233,7 +7148,7 @@ index 07b8632c6f0d..4436f14a4f64 100644
  
 diff --git a/tests/fate/libpostproc.mak b/tests/fate/libpostproc.mak
 new file mode 100644
-index 000000000000..07fb3dcd07b2
+index 0000000000000..07fb3dcd07b2c
 --- /dev/null
 +++ b/tests/fate/libpostproc.mak
 @@ -0,0 +1,14 @@
@@ -7253,7 +7168,7 @@ index 000000000000..07fb3dcd07b2
 +fate-libpostproc: $(FATE_LIBPOSTPROC)
 diff --git a/tests/ref/fate/blocktest b/tests/ref/fate/blocktest
 new file mode 100644
-index 000000000000..38cf195c95a9
+index 0000000000000..38cf195c95a9b
 --- /dev/null
 +++ b/tests/ref/fate/blocktest
 @@ -0,0 +1,1800 @@
@@ -9059,7 +8974,7 @@ index 000000000000..38cf195c95a9
 +blocktest 224x304 be,vi,ha,va b:16 q:15 result 9B150165
 diff --git a/tests/ref/fate/filter-pp b/tests/ref/fate/filter-pp
 new file mode 100644
-index 000000000000..5c0e2994c64d
+index 0000000000000..5c0e2994c64da
 --- /dev/null
 +++ b/tests/ref/fate/filter-pp
 @@ -0,0 +1,10 @@
@@ -9075,56 +8990,56 @@ index 000000000000..5c0e2994c64d
 +0,          5,          5,        1,   152064, 0x262de352
 diff --git a/tests/ref/fate/filter-pp1 b/tests/ref/fate/filter-pp1
 new file mode 100644
-index 000000000000..8c6b7ba18e32
+index 0000000000000..8c6b7ba18e32c
 --- /dev/null
 +++ b/tests/ref/fate/filter-pp1
 @@ -0,0 +1 @@
 +pp1                 1a45041dd20a941e36b7729116950107
 diff --git a/tests/ref/fate/filter-pp2 b/tests/ref/fate/filter-pp2
 new file mode 100644
-index 000000000000..ed5e77322ab9
+index 0000000000000..ed5e77322ab9b
 --- /dev/null
 +++ b/tests/ref/fate/filter-pp2
 @@ -0,0 +1 @@
 +pp2                 566d48ad25dfa7a9680de933cbdf66d9
 diff --git a/tests/ref/fate/filter-pp3 b/tests/ref/fate/filter-pp3
 new file mode 100644
-index 000000000000..536bf8e9d2d9
+index 0000000000000..536bf8e9d2d96
 --- /dev/null
 +++ b/tests/ref/fate/filter-pp3
 @@ -0,0 +1 @@
 +pp3                 586fc14a52699540a865c070dd113229
 diff --git a/tests/ref/fate/filter-pp4 b/tests/ref/fate/filter-pp4
 new file mode 100644
-index 000000000000..efa9c8a2f208
+index 0000000000000..efa9c8a2f2082
 --- /dev/null
 +++ b/tests/ref/fate/filter-pp4
 @@ -0,0 +1 @@
 +pp4                 8a072806ae6b5c68c5c3c57197641e4a
 diff --git a/tests/ref/fate/filter-pp5 b/tests/ref/fate/filter-pp5
 new file mode 100644
-index 000000000000..682e8481ff20
+index 0000000000000..682e8481ff201
 --- /dev/null
 +++ b/tests/ref/fate/filter-pp5
 @@ -0,0 +1 @@
 +pp5                 5695b8193095a63b9f397fff8343d1a6
 diff --git a/tests/ref/fate/filter-pp6 b/tests/ref/fate/filter-pp6
 new file mode 100644
-index 000000000000..3280a6900457
+index 0000000000000..3280a69004575
 --- /dev/null
 +++ b/tests/ref/fate/filter-pp6
 @@ -0,0 +1 @@
 +pp6                 f823b3330935cd1824d526041b429d9a
 diff --git a/tests/ref/fate/filter-qp b/tests/ref/fate/filter-qp
 new file mode 100644
-index 000000000000..3dd4c958746a
+index 0000000000000..3dd4c958746af
 --- /dev/null
 +++ b/tests/ref/fate/filter-qp
 @@ -0,0 +1 @@
 +qp                  2d4da13e883e073084d547a6b41ba688
 diff --git a/tests/ref/fate/stripetest b/tests/ref/fate/stripetest
 new file mode 100644
-index 000000000000..31c30c8e5984
+index 0000000000000..31c30c8e59845
 --- /dev/null
 +++ b/tests/ref/fate/stripetest
 @@ -0,0 +1,360 @@
@@ -9490,7 +9405,7 @@ index 000000000000..31c30c8e5984
 +striptest 224x304 T:be,l5 m:15 result 3503C609
 diff --git a/tests/ref/fate/temptest b/tests/ref/fate/temptest
 new file mode 100644
-index 000000000000..e90fc46f81ee
+index 0000000000000..e90fc46f81eea
 --- /dev/null
 +++ b/tests/ref/fate/temptest
 @@ -0,0 +1,336 @@
@@ -9831,7 +9746,7 @@ index 000000000000..e90fc46f81ee
 +temptest 88741 88741 88741 40 result FC31041053B7B237
 +temptest 88741 88741 88741 121 result CB3E66FC05552055
 diff --git a/tools/gen-rc b/tools/gen-rc
-index 797e0baafadb..a28b013aaeb7 100755
+index 797e0baafadbc..a28b013aaeb7a 100755
 --- a/tools/gen-rc
 +++ b/tools/gen-rc
 @@ -42,6 +42,7 @@ EOF

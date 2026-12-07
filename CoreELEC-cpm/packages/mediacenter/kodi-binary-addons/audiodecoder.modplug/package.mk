@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="audiodecoder.modplug"
-PKG_VERSION="22.0.2-Piers"
-PKG_SHA256="9a0b5bfce44d937726529a5c32d1f33e4d70261eeed5ace443dffd1d159641f1"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="b2828685f1c353bf7123d0f9e88b28f53064388f6ea3ee357b8fb22d5c237ac8"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/audiodecoder.modplug"

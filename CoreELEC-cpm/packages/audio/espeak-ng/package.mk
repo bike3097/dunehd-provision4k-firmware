@@ -2,36 +2,31 @@
 # Copyright (C) 2021-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="espeak-ng"
-PKG_VERSION="fbe4b3764285c35b1f035cb8d09ad9fc19f71c30"
-PKG_SHA256="8a997899a38d55a5035b934539b497ff033a15976ce99377d708929a686ba4c3"
+PKG_VERSION="1.51.1"
+PKG_SHA256="0823df5648659dcb67915baaf99118dcc8853639f47cadaa029c174bdd768d20"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/espeak-ng/espeak-ng"
-PKG_URL="https://ghfast.top/https://github.com/espeak-ng/espeak-ng/archive/${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_HOST="cmake:host ninja:host sonic:host"
-PKG_DEPENDS_TARGET="toolchain espeak-ng:host sonic"
+PKG_URL="https://ghfast.top/https://github.com/espeak-ng/espeak-ng/archive/refs/tags/${PKG_VERSION}.tar.gz"
+PKG_DEPENDS_HOST="gcc:host"
+PKG_DEPENDS_TARGET="toolchain espeak-ng:host"
 PKG_LONGDESC="eSpeak NG is an open source speech synthesizer that supports more than a hundred languages and accents"
-PKG_BUILD_FLAGS="+pic"
+PKG_TOOLCHAIN="autotools"
 
-PKG_CMAKE_OPTS_HOST="-DBUILD_SHARED_LIBS=OFF \
-                     -DCOMPILE_INTONATIONS=OFF \
-                     -DENABLE_TESTS=OFF \
-                     -DESPEAK_COMPAT=OFF \
-                     -DUSE_LIBSONIC=ON"
-
-PKG_CMAKE_OPTS_TARGET="-DBUILD_SHARED_LIBS=ON \
-                       -DCOMPILE_INTONATIONS=ON \
-                       -DENABLE_TESTS=OFF \
-                       -DESPEAK_COMPAT=OFF \
-                       -DUSE_LIBSONIC=ON \
-                       -DNativeBuild_DIR=${TOOLCHAIN}/bin"
-
-pre_configure_target() {
-  unset VALGRIND
+make_host() {
+  mkdir phsource dictsource
+  (cd dictsource; ln -s ../../dictsource/* .)
+  (cd phsource; ln -s ../../phsource/* .)
+  cp -aP ../espeak-ng-data .
+  make DESTDIR=`pwd` -j1
 }
 
-post_makeinstall_target() {
-  safe_remove ${INSTALL}/usr/share/vim
+make_target() {
+  make src/espeak-ng src/speak-ng
+}
 
-  # add symlink for backwards compatibility with old programs
-  ln -sf espeak-ng ${INSTALL}/usr/bin/espeak
+makeinstall_target() {
+  make src/espeak-ng src/speak-ng
+  make install-exec DESTDIR=${INSTALL}
+  mkdir -p ${INSTALL}/usr/share/espeak-ng-data
+  cp -prf ${TOOLCHAIN}/share/espeak-ng-data ${INSTALL}/usr/share
 }

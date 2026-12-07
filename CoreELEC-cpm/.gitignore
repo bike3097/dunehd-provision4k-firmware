@@ -1,4 +1,4 @@
-# build directories
+# build directorys
 /build.*/
 /builds
 /.fakeroot.*
@@ -14,7 +14,6 @@ mkpkg-temp
 
 # options
 /.libreelec
-/.coreelec
 
 # private working directory
 /.work/
@@ -29,9 +28,6 @@ mkpkg-temp
 # ccache
 /.ccache/
 
-# local build logs
-/build-logs/
-
 # backup files
 *.orig
 
@@ -45,8 +41,8 @@ tools/mkpkg/*.git
 # ignore old linux configs
 projects/**/*.old
 
-# misc
-CoreELEC.code-workspace
-.config
-.vscode/settings.json
-.vscode/tasks.json
+# 本地回滚备份 / AI 工作记忆（不入库，仅本地保留）
+/backup-connman-patches/
+/backup-driver-prune/
+/backup-splash-orig/
+/.ai-memory/

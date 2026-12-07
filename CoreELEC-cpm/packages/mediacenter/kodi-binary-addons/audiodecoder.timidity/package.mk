@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="audiodecoder.timidity"
-PKG_VERSION="22.0.2-Piers"
-PKG_SHA256="b7d2a61b09e9cd8742391452d4f9b176892aca99353aab1515bd987d1909df7d"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="eb7bee9453825f86275ae05c4561fb52ee7fd9fa21857e303933cb57d28ccc4b"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/audiodecoder.timidity"

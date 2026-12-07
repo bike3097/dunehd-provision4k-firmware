@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="visualization.projectm"
-PKG_VERSION="22.0.3-Piers"
-PKG_SHA256="4e62c07bc3519b91e60f7c83dded3e37fc423d6bf6b18a2974df24a56fb3a285"
-PKG_REV="2"
+PKG_VERSION="21.0.3-Omega"
+PKG_SHA256="aee6c038a48c68868edb1178e9ae980b1082de82db2e4b36c6b99c65ec5e88ca"
+PKG_REV="1"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/visualization.projectm"
 PKG_URL="https://ghfast.top/https://github.com/xbmc/visualization.projectm/archive/${PKG_VERSION}.tar.gz"
@@ -16,10 +16,6 @@ PKG_LONGDESC="visualization.projectm"
 
 PKG_IS_ADDON="yes"
 PKG_ADDON_TYPE="xbmc.player.musicviz"
-
-if [ "${OPENGL_SUPPORT}" = "yes" ]; then
-  PKG_DEPENDS_TARGET+=" ${OPENGL}"
-fi
 
 pre_configure_target() {
   export LDFLAGS=$(echo ${LDFLAGS} | sed -e "s|-Wl,--as-needed||")

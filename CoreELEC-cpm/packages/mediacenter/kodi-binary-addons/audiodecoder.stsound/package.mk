@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="audiodecoder.stsound"
-PKG_VERSION="22.0.2-Piers"
-PKG_SHA256="caba5d9c08b3e6f2253aab3b5ecc584f2a3b1d1545b52b7b5132d54191afb12e"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="089ddd6c890e571f69eda0a85077d8ffe91c4b31fd0f9e20f47d4053c1e984a8"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/audiodecoder.stsound"

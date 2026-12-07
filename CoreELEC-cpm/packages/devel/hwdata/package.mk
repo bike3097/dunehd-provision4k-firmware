@@ -2,18 +2,19 @@
 # Copyright (C) 2022-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="hwdata"
-PKG_VERSION="0.407"
-PKG_SHA256="6a88f6f5cb510fbfaa9c49488348b7fcd7aa209b0a331f24dfebb1c8c339568b"
+PKG_VERSION="0.380"
+PKG_SHA256="e5ca061d9e0b9b177bed8d16f94b4cd54ce9eebd1ec115f7cf2174d3a6052049"
 PKG_LICENSE="GPL-2.0"
 PKG_SITE="https://ghfast.top/https://github.com/vcrhonek/hwdata"
 PKG_URL="https://ghfast.top/https://github.com/vcrhonek/hwdata/archive/refs/tags/v${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_HOST="toolchain:host"
+PKG_DEPENDS_TARGET="toolchain"
 PKG_LONGDESC="hwdata contains various hardware identification and configuration data, such as the pci.ids and usb.ids databases"
 
-configure_host() {
-  # hwdata fails to build in subdirs
+pre_configure_target() {
+# hwdata fails to build in subdirs
   cd ${PKG_BUILD}
     rm -rf .${TARGET_NAME}
 
-  ./configure --prefix=${TOOLCHAIN} --libexecdir=${TOOLCHAIN}/lib
+    sed -i "s&@prefix@|&@prefix@|${PKG_INSTALL}&" Makefile
+    sed -i "s&prefix=@prefix@&prefix=/usr&" hwdata.pc.in
 }

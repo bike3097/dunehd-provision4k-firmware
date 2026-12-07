@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.gw"
-PKG_VERSION="1.6.3.36-Omega"
-PKG_SHA256="ed859279139f0f69601e049e4d49cf9be84e97c36957a52861546741f70c0794"
+PKG_VERSION="1.6.3.34-Omega"
+PKG_SHA256="5ead6a3bae68027c2cbbaf3251ef203265f2511a530149d19b99e1dd6d58f5dc"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

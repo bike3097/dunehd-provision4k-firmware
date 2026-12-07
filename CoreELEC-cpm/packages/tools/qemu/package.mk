@@ -2,12 +2,12 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="qemu"
-PKG_VERSION="11.0.0"
-PKG_SHA256="c04ca36012653f32d11c674d370cf52a710e7d3f18c2d8b63e4932052a4854d6"
+PKG_VERSION="8.0.5"
+PKG_SHA256="91d3024d51e441c235dcb1b0c87cb3aab302283166e8d3d5f8282aa06c346be1"
 PKG_LICENSE="GPL"
 PKG_SITE="https://www.qemu.org"
 PKG_URL="https://download.qemu.org/qemu-${PKG_VERSION}.tar.xz"
-PKG_DEPENDS_HOST="toolchain:host distlib:host glib:host pixman:host Python3:host zlib:host"
+PKG_DEPENDS_HOST="toolchain:host glib:host pixman:host Python3:host zlib:host"
 PKG_LONGDESC="QEMU is a generic and open source machine emulator and virtualizer."
 PKG_TOOLCHAIN="configure"
 
@@ -40,8 +40,6 @@ pre_configure_host() {
     --disable-xkbcommon \
     --disable-zstd \
     --target-list=$TARGET_ARCH-linux-user"
-
-  export DONT_BUILD_LEGACY_PYC=1
 }
 
 makeinstall_host() {

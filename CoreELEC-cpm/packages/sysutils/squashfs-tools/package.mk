@@ -3,22 +3,21 @@
 # Copyright (C) 2017-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="squashfs-tools"
-PKG_VERSION="4.7.5"
-PKG_SHA256="547b7b7f4d2e44bf91b6fc554664850c69563701deab9fd9cd7e21f694c88ea6"
+PKG_VERSION="4.6.1"
+PKG_SHA256="94201754b36121a9f022a190c75f718441df15402df32c2b520ca331a107511c"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/plougher/squashfs-tools"
 PKG_URL="https://ghfast.top/https://github.com/plougher/squashfs-tools/releases/download/${PKG_VERSION}/${PKG_NAME}-${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_HOST="ccache:host zlib:host lzo:host zstd:host"
-PKG_NEED_UNPACK="$(get_pkg_directory zlib) $(get_pkg_directory lzo) $(get_pkg_directory zstd)"
+PKG_DEPENDS_HOST="ccache:host zlib:host lzo:host xz:host zstd:host"
+PKG_NEED_UNPACK="$(get_pkg_directory zlib) $(get_pkg_directory lzo) $(get_pkg_directory xz) $(get_pkg_directory zstd)"
 PKG_LONGDESC="Tools for squashfs, a highly compressed read-only filesystem for Linux."
 PKG_TOOLCHAIN="manual"
 
 make_host() {
   make -C squashfs-tools \
           mksquashfs \
-          XZ_SUPPORT=0 \
+          XZ_SUPPORT=1 \
           LZO_SUPPORT=1 \
-          LZ4_SUPPORT=0 \
           ZSTD_SUPPORT=1 \
           XATTR_SUPPORT=0 \
           XATTR_DEFAULT=0 \

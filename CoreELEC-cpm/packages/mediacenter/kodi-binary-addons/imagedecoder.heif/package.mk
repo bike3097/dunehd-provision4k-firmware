@@ -2,9 +2,9 @@
 # Copyright (C) 2019-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="imagedecoder.heif"
-PKG_VERSION="22.0.2-Piers"
-PKG_SHA256="09a5e35fd2eee28cdf530f439e29e7cf1f4d0eee72f501e3e4f059c66cec7acc"
-PKG_REV="2"
+PKG_VERSION="21.0.3-Omega"
+PKG_SHA256="4502522c6e71439114a57cf51f444e38b32c7f786636ca6c361c94aaf5ffe066"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/imagedecoder.heif"

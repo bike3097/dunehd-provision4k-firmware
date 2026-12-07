@@ -1,0 +1,13 @@
+[Unit]
+Description=Aurora4Pro skin config self-heal (fix stale skin id before Kodi)
+DefaultDependencies=no
+Before=kodi.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/libreelec/skin-selfheal.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

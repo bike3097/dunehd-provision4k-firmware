@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="pvr.demo"
-PKG_VERSION="22.4.4-Piers"
-PKG_SHA256="f32c1efe2bd0ca4a8856ecc8739aaa608b7f18e4c81eab311513d33eab6e26a9"
-PKG_REV="2"
+PKG_VERSION="21.0.3-Omega"
+PKG_SHA256="3c23283d0b1c41164c20377190bcad9065efd1519e490e691df370142e349372"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/kodi-pvr/pvr.demo"

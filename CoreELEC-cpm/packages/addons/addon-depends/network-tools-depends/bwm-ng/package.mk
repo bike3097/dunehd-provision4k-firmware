@@ -10,7 +10,7 @@ PKG_URL="https://ghfast.top/https://github.com/vgropp/bwm-ng/archive/v${PKG_VERS
 PKG_DEPENDS_TARGET="toolchain ncurses libstatgrab"
 PKG_LONGDESC="A small and simple console-based live network and disk io bandwidth monitor."
 PKG_TOOLCHAIN="autotools"
-PKG_BUILD_FLAGS="-sysroot -cfg-libs"
+PKG_BUILD_FLAGS="-sysroot"
 
 PKG_CONFIGURE_OPTS_TARGET="--with-libstatgrab \
                            --with-time \

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Dune HD — 原生风格信息/结果窗口
+  替代 xbmcgui.Dialog().textviewer()，用于探测结果、决策预览、系统信息、分类说明。
+  由 script.dune-settings 的 DuneInfoWindow 设置 id=7 标题、id=8 正文。
+-->
+<window type="dialog">
+  <defaultcontrol>900</defaultcontrol>
+  <allowoverlay>no</allowoverlay>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture>black.png</texture><colordiffuse>A0080C12</colordiffuse>
+    </control>
+    <!-- 主面板 -->
+    <control type="image">
+      <posx>240</posx><posy>150</posy><width>1440</width><height>780</height>
+      <texture border="15,25,15,25">dune_dialog_bg.png</texture>
+    </control>
+    <control type="image">
+      <posx>255</posx><posy>214</posy><width>1410</width><height>2</height>
+      <texture>black.png</texture><colordiffuse>804A90D9</colordiffuse>
+    </control>
+    <!-- 标题 -->
+    <control type="label" id="7">
+      <posx>285</posx><posy>170</posy><width>1200</width><height>56</height>
+      <font>DuneTitleBig</font><label>Info</label>
+      <textcolor>FFFFFFFF</textcolor><aligny>center</aligny>
+    </control>
+    <!-- 正文 -->
+    <control type="textbox" id="8">
+      <posx>290</posx><posy>250</posy><width>1340</width><height>570</height>
+      <font>DuneDetail</font><textcolor>FFD0D4DA</textcolor>
+      <label></label>
+    </control>
+    <!-- 返回按钮 -->
+    <control type="button" id="900">
+      <posx>760</posx><posy>855</posy><width>400</width><height>56</height>
+      <texturefocus border="19,0,44,0">dune_combo_active.png</texturefocus>
+      <texturenofocus border="19,0,37,0">dune_combo_selected.png</texturenofocus>
+      <label>30101</label><font>DuneDetail</font>
+      <textcolor>FFD0D4DA</textcolor><textcolordiffuse>FFFFFFFF</textcolordiffuse>
+      <align>center</align><aligny>center</aligny>
+      <onup>900</onup><ondown>900</ondown><onleft>900</onleft><onright>900</onright>
+    </control>
+  </controls>
+</window>

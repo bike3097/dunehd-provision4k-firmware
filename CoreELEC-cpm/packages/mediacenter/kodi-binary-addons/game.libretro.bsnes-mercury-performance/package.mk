@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.bsnes-mercury-performance"
-PKG_VERSION="0.94.0.39-Omega"
-PKG_SHA256="f29919563dfbe1953cf2899d38563e4af64a3552035b5171685f265cdec93ea8"
+PKG_VERSION="0.94.0.37-Omega"
+PKG_SHA256="1c3cd80e9129abd36eead10ad65f1aaaf9f02ec6f925a1f2981d3465680c0ef9"
 PKG_REV="1"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/kodi-game/game.libretro.bsnes-mercury-performance"

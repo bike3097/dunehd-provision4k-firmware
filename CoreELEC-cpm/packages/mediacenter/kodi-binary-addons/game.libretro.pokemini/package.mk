@@ -2,8 +2,8 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.pokemini"
-PKG_VERSION="0.60.0.45-Omega"
-PKG_SHA256="563ff2067ec5f8f6fefab3dad260f2d4b0145ba1af0bd705f3d4609c0a2aea5f"
+PKG_VERSION="0.60.0.42-Omega"
+PKG_SHA256="5e26b6f8b3f3d544a02ecf994da60366d5e0d5f19aa768329c7d0478d2fd3cd7"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

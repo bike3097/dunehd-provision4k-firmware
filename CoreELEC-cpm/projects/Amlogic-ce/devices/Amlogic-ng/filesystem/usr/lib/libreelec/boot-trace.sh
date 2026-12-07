@@ -1,0 +1,103 @@
+#!/bin/sh
+
+# SPDX-License-Identifier: GPL-2.0-or-later
+# [Aurora4Pro][DIAG] 启动取证守护进程 —— 只记录、不改动任何系统功能
+# 证据写入 /flash/boot-trace/（/flash 是引导分区，整机重启不丢失，
+# 断电后把 U 盘插到电脑即可直接读取 FAT 分区里的 boot-trace 目录）
+
+TRACE_DIR=/flash/boot-trace
+COUNT_FILE=$TRACE_DIR/boot-count
+MAX_LINES=2000
+INTERVAL=3
+
+# 等 /flash 挂载就绪（initramfs 阶段以 ro 挂载）
+i=0
+while ! mountpoint -q /flash 2>/dev/null && [ $i -lt 30 ]; do
+  sleep 1
+  i=$((i + 1))
+done
+mount -o remount,rw /flash 2>/dev/null
+mkdir -p "$TRACE_DIR" 2>/dev/null
+
+# 启动次数：跨重启累加，用于量化"定时重启"的频率
+n=1
+if [ -f "$COUNT_FILE" ]; then
+  c=$(cat "$COUNT_FILE" 2>/dev/null)
+  case "$c" in ''|*[!0-9]*) n=1 ;; *) n=$((c + 1)) ;; esac
+fi
+echo "$n" > "$COUNT_FILE" 2>/dev/null
+sync
+
+BOOTLOG="$TRACE_DIR/boot-$n.log"
+
+stamp() {
+  printf '[%s up=%s] %s\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)" \
+    "$(cut -d' ' -f1 /proc/uptime 2>/dev/null)" \
+    "$*"
+}
+
+# 每次启动的头信息：一次性锁定内核/DTB/启动标志等关键证据
+{
+  stamp "=== BOOT #$n ==="
+  stamp "kernel=$(uname -r) $(uname -v)"
+  stamp "dtb_model=$(tr -d '\000' < /proc/device-tree/model 2>/dev/null)"
+  stamp "cmdline=$(tr '\000' ' ' < /proc/cmdline 2>/dev/null)"
+  stamp "boot_status=$(cat /storage/.config/boot.status 2>/dev/null)"
+  stamp "kodi_FAILED=$([ -d /storage/.kodi.FAILED ] && echo YES || echo no)"
+  stamp "please_resize_me=$([ -f /storage/.please_resize_me ] && echo YES || echo no)"
+  stamp "reset_hard=$([ -f /storage/.cache/reset_hard ] && echo YES || echo no)"
+  stamp "reset_soft=$([ -f /storage/.cache/reset_soft ] && echo YES || echo no)"
+} >> "$BOOTLOG" 2>/dev/null
+sync
+
+kodi_was_alive=0
+crash_n=0
+prev_crash=0
+
+while :; do
+  if pidof kodi.bin >/dev/null 2>&1; then
+    kodi_alive=1
+  else
+    kodi_alive=0
+  fi
+
+  crashes=$(wc -l < /run/libreelec/crashes.dat 2>/dev/null | tr -d ' ')
+  [ -z "$crashes" ] && crashes=0
+
+  memfree=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)
+  stamp "kodi_alive=$kodi_alive crashes=$crashes boot_status=$(cat /storage/.config/boot.status 2>/dev/null) memfree=${memfree:-?}" >> "$BOOTLOG" 2>/dev/null
+
+  # 崩溃计数增长（core dump 路径）→ 立即归档现场
+  if [ "$crashes" -gt "$prev_crash" ] 2>/dev/null; then
+    crash_n=$((crash_n + 1))
+    {
+      stamp "=== CRASH EVENT #$crash_n (crashes.dat=$crashes) ==="
+      stamp "--- dmesg tail ---"
+      dmesg 2>/dev/null | tail -n 100
+      stamp "--- kodi.log tail ---"
+      tail -n 150 /storage/.kodi/temp/kodi.log 2>/dev/null
+      stamp "--- kodi_crash.log ---"
+      tail -n 100 /storage/.kodi/temp/kodi_crash.log 2>/dev/null
+    } >> "$TRACE_DIR/crash-$n-$crash_n.log" 2>/dev/null
+    sync
+  fi
+  prev_crash=$crashes
+
+  # kodi 由"活"转"死"且未走崩溃计数 → 记录退出瞬间（重启/safe-mode 路径）
+  if [ "$kodi_was_alive" = 1 ] && [ "$kodi_alive" = 0 ] && [ "$crashes" -le "$prev_crash" ] 2>/dev/null; then
+    stamp "!!! kodi.bin DISAPPEARED (no crash increment) - likely systemctl restart or OOM-kill" >> "$BOOTLOG" 2>/dev/null
+    dmesg 2>/dev/null | tail -n 60 >> "$TRACE_DIR/exit-$n-$crash_n.log" 2>/dev/null
+    sync
+  fi
+  kodi_was_alive=$kodi_alive
+
+  # 环形裁剪，避免写满 /flash（FAT 分区）
+  lines=$(wc -l < "$BOOTLOG" 2>/dev/null | tr -d ' ')
+  if [ "${lines:-0}" -gt "$MAX_LINES" ]; then
+    tail -n 1200 "$BOOTLOG" > "$BOOTLOG.tmp" 2>/dev/null && mv "$BOOTLOG.tmp" "$BOOTLOG" 2>/dev/null
+  fi
+
+  sync
+  sleep "$INTERVAL"
+done

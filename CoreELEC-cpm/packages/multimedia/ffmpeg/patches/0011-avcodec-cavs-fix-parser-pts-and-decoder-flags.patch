@@ -1,0 +1,937 @@
+Subject: [PATCH] avcodec/cavs: keep access units and preserve frame metadata
+
+diff --git a/libavcodec/cavs.h b/libavcodec/cavs.h
+--- a/libavcodec/cavs.h
++++ b/libavcodec/cavs.h
+@@ -41,6 +41,8 @@
+ #define CAVS_START_CODE         0x000001b0
+ #define PIC_I_START_CODE        0x000001b3
+ #define PIC_PB_START_CODE       0x000001b6
++#define VIDEO_EDIT_CODE         0x000001b7
++#define SEQ_END_CODE            0x000001b1
+ 
+ #define A_AVAIL                          1
+ #define B_AVAIL                          2
+@@ -181,7 +183,17 @@
+     int aspect_ratio;
+     int mb_width, mb_height;
+     int width, height;
+-    int stream_revision; ///<0 for samples from 2006, 1 for rm52j encoder
++    int stream_revision; ///< -1 unknown, 0 early draft, 1 standardized
++    int progressive_sequence;
++    int draft_sequence;
++    int sequence_prefix;
++    int pending_reference;
++    AVRational container_sar;
++    uint8_t *deemulated_buf;
++    unsigned deemulated_buf_size;
++    int *slice_offsets;
++    unsigned slice_offsets_size;
++    int nb_slice_offsets;
+     int progressive;
+     int pic_structure;
+     int skip_mode_flag; ///< select between skip_count or one skip_flag per MB
+diff --git a/libavcodec/cavs_headers.h b/libavcodec/cavs_headers.h
+new file mode 100644
+--- /dev/null
++++ b/libavcodec/cavs_headers.h
+@@ -0,0 +1,51 @@
++/*
++ * Chinese AVS video (AVS1-P2, JiZhun profile) parser.
++ * Copyright (c) 2006  Stefan Gehrer <stefan.gehrer@gmx.de>
++ *
++ * This file is part of FFmpeg.
++ *
++ * FFmpeg is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * FFmpeg is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with FFmpeg; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
++ */
++
++#ifndef AVCODEC_CAVS_HEADERS_H
++#define AVCODEC_CAVS_HEADERS_H
++
++#include "cavs.h"
++#include "mpeg12data.h"
++#include "startcode.h"
++
++/* Return the prefix, so readers can be limited to a single syntax unit. */
++static inline const uint8_t *cavs_find_start_code(const uint8_t *buf,
++                                                  const uint8_t *end,
++                                                  unsigned *code)
++{
++    uint32_t state = -1;
++    const uint8_t *next = avpriv_find_start_code(buf, end, &state);
++
++    if (next - buf >= 4 && (state >> 8) == 1) {
++        *code = state;
++        return next - 4;
++    }
++    *code = 0;
++    return end;
++}
++
++/* Annex A replaces the low two bits of 00 00 02 with no payload bits. */
++static inline int cavs_is_pseudo_code(const uint8_t *buf, int i)
++{
++    return i >= 2 && buf[i] == 2 && !buf[i - 1] && !buf[i - 2];
++}
++
++#endif
+diff --git a/libavcodec/cavs_parser.c b/libavcodec/cavs_parser.c
+--- a/libavcodec/cavs_parser.c
++++ b/libavcodec/cavs_parser.c
+@@ -26,11 +26,13 @@
+  */
+ 
+ #include "parser.h"
+-#include "cavs.h"
+-#include "get_bits.h"
+-#include "mpeg12data.h"
++#include "cavs_headers.h"
++#include "put_bits.h"
+ #include "parser_internal.h"
+-#include "startcode.h"
++typedef struct CAVSParseContext {
++    ParseContext pc;
++    int profile;
++} CAVSParseContext;
+ 
+ 
+ /**
+@@ -64,7 +66,7 @@
+         for(; i<buf_size; i++){
+             state= (state<<8) | buf[i];
+             if (state == PIC_I_START_CODE || state == PIC_PB_START_CODE ||
+-                    state == CAVS_START_CODE) {
++                    state == CAVS_START_CODE || state == VIDEO_EDIT_CODE) {
+                 pc->frame_start_found=0;
+                 pc->state=-1;
+                 return i-3;
+@@ -76,83 +78,107 @@
+     return END_NOT_FOUND;
+ }
+ 
+-static int parse_seq_header(AVCodecParserContext *s, AVCodecContext *avctx,
+-                            GetBitContext *gb)
++static void parse_seq_header(AVCodecParserContext *s, AVCodecContext *avctx,
++                             const uint8_t *buf, int size)
+ {
+-    int frame_rate_code;
+-    int width, height;
+-    int mb_width, mb_height;
+-
+-    skip_bits(gb, 8); // profile
+-    skip_bits(gb, 8); // level
+-    skip_bits1(gb);   // progressive sequence
+-
+-    width  = get_bits(gb, 14);
+-    height = get_bits(gb, 14);
+-    if (width <= 0 || height <= 0) {
+-        av_log(avctx, AV_LOG_ERROR, "Dimensions invalid\n");
+-        return AVERROR_INVALIDDATA;
+-    }
+-    mb_width  = (width  + 15) >> 4;
+-    mb_height = (height + 15) >> 4;
+-
+-    skip_bits(gb, 2); // chroma format
+-    skip_bits(gb, 3); // sample_precision
+-    skip_bits(gb, 4); // aspect_ratio
+-    frame_rate_code = get_bits(gb, 4);
+-    if (frame_rate_code == 0 || frame_rate_code > 13) {
+-        av_log(avctx, AV_LOG_WARNING,
+-               "frame_rate_code %d is invalid\n", frame_rate_code);
+-        frame_rate_code = 1;
+-    }
+-
+-    skip_bits(gb, 18); // bit_rate_lower
+-    skip_bits1(gb);    // marker_bit
+-    skip_bits(gb, 12); // bit_rate_upper
+-    skip_bits1(gb);    // low_delay
++    CAVSParseContext *cpc = s->priv_data;
++    GetBitContext gb;
++    int profile, level, width, height, rate, low_delay;
+ 
+-    s->width  = width;
+-    s->height = height;
+-    s->coded_width  = 16 * mb_width;
+-    s->coded_height = 16 * mb_height;
+-    avctx->framerate = ff_mpeg12_frame_rate_tab[frame_rate_code];
++    if (size < 14 || init_get_bits8(&gb, buf, size) < 0)
++        return;
+ 
+-    return 0;
++    profile = get_bits(&gb, 8);
++    level   = get_bits(&gb, 8);
++    skip_bits1(&gb);               // progressive_sequence
++    width   = get_bits(&gb, 14);
++    height  = get_bits(&gb, 14);
++    if (!width || !height)
++        return;
++
++    skip_bits(&gb, 9);             // chroma_format, sample_precision, aspect_ratio
++    rate = get_bits(&gb, 4);
++    skip_bits(&gb, 18);           // bit_rate_lower
++    if (!get_bits1(&gb))
++        return;
++    skip_bits(&gb, 12);           // bit_rate_upper
++    low_delay = get_bits1(&gb);
++    if (!get_bits1(&gb))
++        return;
++    /* Retain the maximum reorder delay encountered by the demuxer. */
++    avctx->has_b_frames = FFMAX(avctx->has_b_frames, !low_delay);
++    if (rate >= 1 && rate <= 8)
++        avctx->framerate = ff_mpeg12_frame_rate_tab[rate];
++    cpc->profile = avctx->profile = profile;
++    avctx->level = level;
++    s->width = width;
++    s->height = height;
++    s->coded_width = FFALIGN(width, 16);
++    s->coded_height = FFALIGN(height, 16);
+ }
+ 
+-static int cavs_parse_frame(AVCodecParserContext *s, AVCodecContext *avctx,
+-                            const uint8_t *buf, int buf_size)
++static int parse_pb_type(const uint8_t *buf, int size, int profile)
+ {
++    uint8_t header[8 + AV_INPUT_BUFFER_PADDING_SIZE] = { 0 };
++    PutBitContext pb;
+     GetBitContext gb;
+-    const uint8_t *buf_end;
+-    const uint8_t *buf_ptr;
+-    uint32_t stc = -1;
++    const int broadcasting = profile == 0x48;
++    int i, bits;
+ 
+-    s->key_frame = 0;
+-    s->pict_type = AV_PICTURE_TYPE_NONE;
+-
+-    if (buf_size == 0)
+-        return 0;
++    init_put_bits(&pb, header, 8);
++    for (i = 0; i < FFMIN(size, 8); i++) {
++        const int pseudo = cavs_is_pseudo_code(buf, i);
++        put_bits(&pb, pseudo ? 6 : 8, pseudo ? buf[i] >> 2 : buf[i]);
++    }
++    bits = put_bits_count(&pb);
++    flush_put_bits(&pb);
++    if (bits < (broadcasting ? 26 : 18) || init_get_bits(&gb, header, bits) < 0)
++        return AV_PICTURE_TYPE_NONE;
++    skip_bits(&gb, 16);            // bbv_delay
++    if (broadcasting) {
++        if (!get_bits1(&gb))       // marker_bit
++            return AV_PICTURE_TYPE_NONE;
++        skip_bits(&gb, 7);         // bbv_delay_extension
++    }
++
++    switch (get_bits(&gb, 2)) {
++    case 1: return AV_PICTURE_TYPE_P;
++    case 2: return AV_PICTURE_TYPE_B;
++    default: return AV_PICTURE_TYPE_NONE;
++    }
++}
+ 
+-    buf_ptr = buf;
+-    buf_end = buf + buf_size;
+-    for (;;) {
+-        buf_ptr = avpriv_find_start_code(buf_ptr, buf_end, &stc);
+-        if ((stc & 0xFFFFFE00) || buf_ptr == buf_end)
+-            return 0;
+-        switch (stc) {
+-        case CAVS_START_CODE:
+-            if (init_get_bits8(&gb, buf_ptr, buf_end - buf_ptr) < 0)
+-                return 0;
+-            parse_seq_header(s, avctx, &gb);
+-            break;
+-        case PIC_I_START_CODE:
+-            s->key_frame = 1;
+-            s->pict_type = AV_PICTURE_TYPE_I;
+-            break;
+-        default:
+-            break;
++static void cavs_parse_headers(AVCodecParserContext *s, AVCodecContext *avctx,
++                               const uint8_t *buf, int size, int extradata)
++{
++    CAVSParseContext *cpc = s->priv_data;
++    const uint8_t *end = buf + size;
++    unsigned code, next_code;
++    const uint8_t *start = cavs_find_start_code(buf, end, &code);
++
++    while (start < end) {
++        const uint8_t *payload = start + 4;
++        const uint8_t *next = cavs_find_start_code(payload, end, &next_code);
++        const int payload_size = next - payload;
++
++        if (code == CAVS_START_CODE) {
++            parse_seq_header(s, avctx, payload, payload_size);
++        } else if (code == PIC_I_START_CODE || code == PIC_PB_START_CODE) {
++            if (extradata)
++                return;
++            if (code == PIC_I_START_CODE && payload_size >= 4) {
++                s->key_frame = 1;
++                s->pict_type = AV_PICTURE_TYPE_I;
++            } else if (code == PIC_PB_START_CODE) {
++                s->pict_type = parse_pb_type(payload, payload_size,
++                                  cpc->profile ? cpc->profile : avctx->profile);
++                if (s->pict_type == AV_PICTURE_TYPE_B)
++                    avctx->has_b_frames = FFMAX(avctx->has_b_frames, 1);
++            }
++            return;
+         }
++        start = next;
++        code = next_code;
+     }
+ }
+ 
+@@ -161,7 +187,8 @@
+                            const uint8_t **poutbuf, int *poutbuf_size,
+                            const uint8_t *buf, int buf_size)
+ {
+-    ParseContext *pc = s->priv_data;
++    CAVSParseContext *cpc = s->priv_data;
++    ParseContext *pc = &cpc->pc;
+     int next;
+ 
+     if(s->flags & PARSER_FLAG_COMPLETE_FRAMES){
+@@ -176,7 +203,12 @@
+         }
+     }
+ 
+-    cavs_parse_frame(s, avctx, buf, buf_size);
++    s->key_frame = 0;
++    s->pict_type = AV_PICTURE_TYPE_NONE;
++    if (!cpc->profile && avctx->extradata && avctx->extradata_size > 0)
++        cavs_parse_headers(s, avctx, avctx->extradata, avctx->extradata_size, 1);
++    if (buf_size > 0)
++        cavs_parse_headers(s, avctx, buf, buf_size, 0);
+ 
+     *poutbuf = buf;
+     *poutbuf_size = buf_size;
+@@ -185,7 +217,7 @@
+ 
+ const FFCodecParser ff_cavsvideo_parser = {
+     PARSER_CODEC_LIST(AV_CODEC_ID_CAVS),
+-    .priv_data_size = sizeof(ParseContext),
++    .priv_data_size = sizeof(CAVSParseContext),
+     .parse          = cavsvideo_parse,
+     .close          = ff_parse_close,
+ };
+diff --git a/libavcodec/cavsdec.c b/libavcodec/cavsdec.c
+--- a/libavcodec/cavsdec.c
++++ b/libavcodec/cavsdec.c
+@@ -32,12 +32,11 @@
+ #include "avcodec.h"
+ #include "get_bits.h"
+ #include "golomb.h"
+-#include "cavs.h"
++#include "cavs_headers.h"
+ #include "codec_internal.h"
+ #include "decode.h"
+ #include "mathops.h"
+-#include "mpeg12data.h"
+-#include "startcode.h"
++#include "put_bits.h"
+ 
+ static const uint8_t mv_scan[4] = {
+     MV_FWD_X0, MV_FWD_X1,
+@@ -956,24 +955,66 @@
+     return 0;
+ }
+ 
++static int is_slice_offset(const AVSContext *h, int offset)
++{
++    int lo = 0, hi = h->nb_slice_offsets;
++
++    if (h->gb.buffer != h->deemulated_buf)
++        return 1;
++
++    while (lo < hi) {
++        const int mid = lo + (hi - lo) / 2;
++
++        if (h->slice_offsets[mid] == offset)
++            return 1;
++        if (h->slice_offsets[mid] < offset)
++            lo = mid + 1;
++        else
++            hi = mid;
++    }
++    return 0;
++}
++
+ static inline int check_for_slice(AVSContext *h)
+ {
+     GetBitContext *gb = &h->gb;
+-    int align;
++    const int pos = get_bits_count(gb);
++    int offset = (pos + 7) >> 3;
++    int size = gb->size_in_bits >> 3;
++    const uint8_t *buf = gb->buffer;
+ 
+     if (h->mbx)
+         return 0;
+-    align = (-get_bits_count(gb)) & 7;
+-    /* check for stuffing byte */
+-    if (!align && (show_bits(gb, 8) == 0x80))
+-        align = 8;
+-    if ((show_bits_long(gb, 24 + align) & 0xFFFFFF) == 0x000001) {
+-        skip_bits_long(gb, 24 + align);
+-        h->stc = get_bits(gb, 8);
+-        if (h->stc >= h->mb_height)
+-            return 0;
+-        decode_slice_header(h, gb);
+-        return 1;
++
++    /* The stuffing bit is present even when the syntax ends on a byte. */
++    if (!(pos & 7) && offset < size && buf[offset] == 0x80)
++        offset++;
++    for (;;) {
++        unsigned code;
++
++        while (offset + 4 <= size && !buf[offset] && !buf[offset + 1] &&
++               !buf[offset + 2])
++            offset++;
++        if (offset + 4 > size || AV_RB24(buf + offset) != 1 ||
++            !is_slice_offset(h, offset))
++            break;
++        code = AV_RB32(buf + offset);
++        if (code > SLICE_MAX_START_CODE) {
++            if (code != EXT_START_CODE && code != USER_START_CODE)
++                break;
++            /* These units can appear between the picture header and the slices. */
++            do {
++                offset = cavs_find_start_code(buf + offset + 4, buf + size, &code) - buf;
++            } while (offset + 4 <= size && !is_slice_offset(h, offset));
++            continue;
++        }
++        if (buf[offset + 3] == h->mby && h->mby < h->mb_height) {
++            skip_bits_long(gb, (offset + 4) * 8 - pos);
++            h->stc = buf[offset + 3];
++            decode_slice_header(h, gb);
++            return 1;
++        }
++        break;
+     }
+     return 0;
+ }
+@@ -997,13 +1038,16 @@
+ 
+     av_frame_unref(h->cur.f);
+ 
+-    skip_bits(&h->gb, 16);//bbv_dwlay
++    if (get_bits_left(&h->gb) < 18)
++        return AVERROR_INVALIDDATA;
++    skip_bits(&h->gb, 16); // bbv_delay
+     if (h->stc == PIC_PB_START_CODE) {
+-        h->cur.f->pict_type = get_bits(&h->gb, 2) + AV_PICTURE_TYPE_I;
+-        if (h->cur.f->pict_type > AV_PICTURE_TYPE_B) {
++        const int type = get_bits(&h->gb, 2);
++        if (type != 1 && type != 2) {
+             av_log(h->avctx, AV_LOG_ERROR, "illegal picture type\n");
+             return AVERROR_INVALIDDATA;
+         }
++        h->cur.f->pict_type = type + AV_PICTURE_TYPE_I;
+         /* make sure we have the reference frames we need */
+         if (!h->DPB[0].f->data[0] ||
+            (!h->DPB[1].f->data[0] && h->cur.f->pict_type == AV_PICTURE_TYPE_B))
+@@ -1012,15 +1056,20 @@
+         h->cur.f->pict_type = AV_PICTURE_TYPE_I;
+         if (get_bits1(&h->gb))
+             skip_bits(&h->gb, 24);//time_code
+-        /* old sample clips were all progressive and no low_delay,
+-           bump stream revision if detected otherwise */
+-        if (h->low_delay || !(show_bits(&h->gb, 9) & 1))
+-            h->stream_revision = 1;
+-        /* similarly test top_field_first and repeat_first_field */
+-        else if (show_bits(&h->gb, 11) & 3)
++        if (get_bits_left(&h->gb) < 10)
++            return AVERROR_INVALIDDATA;
++        /* With the marker present, progressive_frame is the tenth bit.
++         * Draft JiZhun omitted the marker and put it at bit nine.
++         * Keep an earlier draft detection when both layouts fit. */
++        const unsigned header = show_bits(&h->gb, 10);
++        if (h->draft_sequence ||
++            (h->progressive_sequence && !h->low_delay &&
++             (header & 2) && (h->stream_revision == 0 || (header & 0x201) != 0x201)))
++            h->stream_revision = 0;
++        else if (get_bits1(&h->gb))
+             h->stream_revision = 1;
+-        if (h->stream_revision > 0)
+-            skip_bits(&h->gb, 1); //marker_bit
++        else
++            return AVERROR_INVALIDDATA;
+     }
+ 
+     if (get_bits_left(&h->gb) < 23)
+@@ -1031,6 +1080,9 @@
+     if (ret < 0)
+         return ret;
+ 
++    if (h->cur.f->pict_type == AV_PICTURE_TYPE_I)
++        h->cur.f->flags |= AV_FRAME_FLAG_KEY;
++
+     if (!h->edge_emu_buffer) {
+         int alloc_size = FFALIGN(FFABS(h->cur.f->linesize[0]) + 32, 32);
+         h->edge_emu_buffer = av_mallocz(alloc_size * 2 * 24);
+@@ -1062,8 +1114,8 @@
+         h->direct_den[1] = h->dist[1] ? 16384 / h->dist[1] : 0;
+     }
+ 
+-    if (h->low_delay)
+-        get_ue_golomb(&h->gb); //bbv_check_times
++    if (h->low_delay && get_ue_golomb_long(&h->gb) >= 65535) // bbv_check_times
++        return AVERROR_INVALIDDATA;
+     h->progressive   = get_bits1(&h->gb);
+     h->pic_structure = 1;
+     if (!h->progressive)
+@@ -1176,149 +1228,330 @@
+  *
+  ****************************************************************************/
+ 
++static AVRational cavs_sar(int aspect, int width, int height)
++{
++    static const AVRational dar[] = { { 0, 1 }, { 1, 1 }, { 4, 3 },
++                                      { 16, 9 }, { 221, 100 } };
++    AVRational sar = { 0, 1 };
++
++    if (aspect == 1)
++        return dar[aspect];
++    if (aspect >= 2 && aspect <= 4 && width > 0 && height > 0)
++        av_reduce(&sar.num, &sar.den, dar[aspect].num * (int64_t)height,
++                  dar[aspect].den * (int64_t)width, INT_MAX);
++    return sar;
++}
++
+ static int decode_seq_header(AVSContext *h)
+ {
+-    int frame_rate_code;
+-    int width, height;
+-    int ret;
++    AVCodecContext *avctx = h->avctx;
++    int profile, level, width, height, progressive, chroma, precision;
++    int aspect, rate, low_delay, ret;
+ 
+-    h->profile = get_bits(&h->gb, 8);
+-    if (h->profile != 0x20) {
+-        avpriv_report_missing_feature(h->avctx,
+-                                      "only support JiZhun profile");
++    if (get_bits_left(&h->gb) < 112)
++        return AVERROR_INVALIDDATA;
++    profile = get_bits(&h->gb, 8);
++    if (profile != 0x20) {
++        avpriv_report_missing_feature(avctx, "only support JiZhun profile");
+         return AVERROR_PATCHWELCOME;
+     }
+-    h->level   = get_bits(&h->gb, 8);
+-    skip_bits1(&h->gb); //progressive sequence
+-
++    level = get_bits(&h->gb, 8);
++    progressive = get_bits1(&h->gb);
+     width  = get_bits(&h->gb, 14);
+     height = get_bits(&h->gb, 14);
+-    if ((h->width || h->height) && (h->width != width || h->height != height)) {
+-        avpriv_report_missing_feature(h->avctx,
+-                                      "Width/height changing in CAVS");
++    if (h->width && (h->width != width || h->height != height)) {
++        avpriv_report_missing_feature(avctx, "Width/height changing in CAVS");
+         return AVERROR_PATCHWELCOME;
+     }
+-    if (width <= 0 || height <= 0) {
+-        av_log(h->avctx, AV_LOG_ERROR, "Dimensions invalid\n");
+-        return AVERROR_INVALIDDATA;
++    chroma = get_bits(&h->gb, 2);
++    precision = get_bits(&h->gb, 3);
++    if (chroma > 1 || precision > 1) {
++        avpriv_report_missing_feature(avctx, "only support 8-bit 4:2:0");
++        return AVERROR_PATCHWELCOME;
+     }
+-    skip_bits(&h->gb, 2); //chroma format
+-    skip_bits(&h->gb, 3); //sample_precision
+-    h->aspect_ratio = get_bits(&h->gb, 4);
+-    frame_rate_code = get_bits(&h->gb, 4);
+-    if (frame_rate_code == 0 || frame_rate_code > 13) {
+-        av_log(h->avctx, AV_LOG_WARNING,
+-               "frame_rate_code %d is invalid\n", frame_rate_code);
+-        frame_rate_code = 1;
+-    }
+-
+-    skip_bits(&h->gb, 18); //bit_rate_lower
+-    skip_bits1(&h->gb);    //marker_bit
+-    skip_bits(&h->gb, 12); //bit_rate_upper
+-    h->low_delay =  get_bits1(&h->gb);
++    aspect = get_bits(&h->gb, 4);
++    rate = get_bits(&h->gb, 4);
++    skip_bits(&h->gb, 18); // bit_rate_lower
++    if (!get_bits1(&h->gb))
++        return AVERROR_INVALIDDATA;
++    skip_bits(&h->gb, 12); // bit_rate_upper
++    low_delay = get_bits1(&h->gb);
++    if (!get_bits1(&h->gb))
++        return AVERROR_INVALIDDATA;
+ 
+-    ret = ff_set_dimensions(h->avctx, width, height);
++    if (!width || !height)
++        return AVERROR_INVALIDDATA;
++    ret = ff_set_dimensions(avctx, width, height);
+     if (ret < 0)
+         return ret;
+ 
+-    h->width  = width;
++    h->profile = avctx->profile = profile;
++    h->level = avctx->level = level;
++    h->aspect_ratio = aspect;
++    h->progressive_sequence = progressive;
++    h->draft_sequence = !chroma || !precision;
++    h->stream_revision = h->draft_sequence ? 0 : -1;
++    h->sequence_prefix = 1;
++    h->low_delay = low_delay;
++    avctx->has_b_frames = FFMAX(avctx->has_b_frames, !low_delay);
++    avctx->sample_aspect_ratio = cavs_sar(aspect, width, height);
++    if (!avctx->sample_aspect_ratio.num)
++        avctx->sample_aspect_ratio = h->container_sar;
++
++    h->width = width;
+     h->height = height;
+-    h->mb_width  = (h->width  + 15) >> 4;
+-    h->mb_height = (h->height + 15) >> 4;
+-    h->avctx->framerate = ff_mpeg12_frame_rate_tab[frame_rate_code];
++    h->mb_width  = (width  + 15) >> 4;
++    h->mb_height = (height + 15) >> 4;
++    if (rate >= 1 && rate <= 8)
++        avctx->framerate = ff_mpeg12_frame_rate_tab[rate];
+     if (!h->top_qp)
+         return ff_cavs_init_top_lines(h);
+     return 0;
+ }
+ 
+-static av_cold void cavs_flush(AVCodecContext * avctx)
++static void decode_display_extension(AVSContext *h)
++{
++    GetBitContext *gb = &h->gb;
++    int width, height;
++
++    if (get_bits_left(gb) < 40 || get_bits(gb, 4) != 2)
++        return;
++    skip_bits(gb, 4); // video_format, video_range
++    if (get_bits1(gb)) {
++        if (get_bits_left(gb) < 55)
++            return;
++        skip_bits(gb, 24); // colour description
++    }
++    width = get_bits(gb, 14);
++    if (!get_bits1(gb))
++        return;
++    height = get_bits(gb, 14);
++    if (width > 0 && height > 0 && h->aspect_ratio >= 2 && h->aspect_ratio <= 4)
++        h->avctx->sample_aspect_ratio = cavs_sar(h->aspect_ratio, width, height);
++}
++
++/* Repack picture and slice payloads separately so each start code stays
++ * byte aligned. Record real start codes, since de-emulation can create
++ * the same byte pattern within an entropy-coded payload. */
++static void copy_cavs_region(PutBitContext *pb, const uint8_t *buf, int size,
++                             int unescape)
++{
++    int i, trailing = size;
++
++    if (unescape) {
++        for (i = 2; i < size && !cavs_is_pseudo_code(buf, i); i++)
++            ;
++        unescape = i < size;
++    }
++    if (unescape)
++        while (trailing && !buf[trailing - 1])
++            trailing--;
++
++    for (i = 0; i < (unescape ? trailing - 1 : size); i++) {
++        const int pseudo = unescape && cavs_is_pseudo_code(buf, i);
++        put_bits(pb, pseudo ? 6 : 8, pseudo ? buf[i] >> 2 : buf[i]);
++    }
++    if (unescape && trailing) {
++        const int pad = ff_ctz(buf[trailing - 1]) + 1;
++        if (pad < 8)
++            put_bits(pb, 8 - pad, buf[trailing - 1] >> pad);
++        put_bits(pb, 1, 1);
++    }
++    align_put_bits(pb);
++}
++
++static int init_picture_bits(AVSContext *h, const uint8_t *buf, int size)
++{
++    const uint8_t *end = buf + size;
++    PutBitContext pb;
++    unsigned code;
++    int i, unescape = 1;
++
++    /* In the normal case no copy is needed. A pseudo code in adjacent
++     * user data may also trigger a copy, but is left intact. */
++    if (size > INT_MAX / 8)
++        return AVERROR_INVALIDDATA;
++    for (i = 2; i < size && !cavs_is_pseudo_code(buf, i); i++)
++        ;
++    if (i >= size)
++        return init_get_bits8(&h->gb, buf, size);
++
++    av_fast_padded_malloc(&h->deemulated_buf, &h->deemulated_buf_size, size);
++    av_fast_malloc(&h->slice_offsets, &h->slice_offsets_size,
++                   (size / 4 + 1) * sizeof(*h->slice_offsets));
++    if (!h->deemulated_buf || !h->slice_offsets)
++        return AVERROR(ENOMEM);
++
++    h->nb_slice_offsets = 0;
++    init_put_bits(&pb, h->deemulated_buf, size);
++    while (buf < end) {
++        const uint8_t *next = cavs_find_start_code(buf, end, &code);
++
++        copy_cavs_region(&pb, buf, next - buf, unescape);
++        if (next == end)
++            break;
++
++        h->slice_offsets[h->nb_slice_offsets++] = put_bits_count(&pb) >> 3;
++        put_bits32(&pb, code);
++        unescape = code <= SLICE_MAX_START_CODE;
++        buf = next + 4;
++    }
++    flush_put_bits(&pb);
++    size = put_bytes_output(&pb);
++    memset(h->deemulated_buf + size, 0, AV_INPUT_BUFFER_PADDING_SIZE);
++    return init_get_bits8(&h->gb, h->deemulated_buf, size);
++}
++
++static int cavs_decode_extradata(AVSContext *h)
++{
++    const uint8_t *buf = h->avctx->extradata;
++    int size = h->avctx->extradata_size;
++    unsigned code, next_code;
++
++    if (!buf || size <= 0)
++        return 0;
++
++    const uint8_t *end = buf + size;
++    const uint8_t *start = cavs_find_start_code(buf, end, &code);
++
++    while (start < end) {
++        const uint8_t *payload = start + 4;
++        const uint8_t *next = cavs_find_start_code(payload, end, &next_code);
++        int ret = init_get_bits8(&h->gb, payload, next - payload);
++
++        if (ret < 0)
++            return ret;
++        if (code == CAVS_START_CODE) {
++            ret = decode_seq_header(h);
++            if (ret < 0)
++                return ret;
++        } else if (code == EXT_START_CODE && h->sequence_prefix) {
++            decode_display_extension(h);
++        } else if (code != USER_START_CODE) {
++            break;
++        }
++        start = next;
++        code = next_code;
++    }
++    return 0;
++}
++
++static av_cold int cavs_init(AVCodecContext *avctx)
++{
++    AVSContext *h = avctx->priv_data;
++
++    h->container_sar = avctx->sample_aspect_ratio;
++    return ff_cavs_init(avctx);
++}
++
++static av_cold int cavs_close(AVCodecContext *avctx)
++{
++    AVSContext *h = avctx->priv_data;
++
++    av_freep(&h->deemulated_buf);
++    av_freep(&h->slice_offsets);
++    return ff_cavs_end(avctx);
++}
++
++static void cavs_flush(AVCodecContext *avctx)
+ {
+     AVSContext *h = avctx->priv_data;
++
+     h->got_keyframe = 0;
++    h->pending_reference = 0;
++    h->sequence_prefix = 0;
++    av_frame_unref(h->cur.f);
++    av_frame_unref(h->DPB[0].f);
++    av_frame_unref(h->DPB[1].f);
+ }
+ 
+ static int cavs_decode_frame(AVCodecContext *avctx, AVFrame *rframe,
+                              int *got_frame, AVPacket *avpkt)
+ {
+-    AVSContext *h      = avctx->priv_data;
+-    const uint8_t *buf = avpkt->data;
+-    int buf_size       = avpkt->size;
+-    uint32_t stc       = -1;
+-    int input_size, ret;
+-    const uint8_t *buf_end;
+-    const uint8_t *buf_ptr;
+-    int frame_start = 0;
++    AVSContext *h = avctx->priv_data;
++    const uint8_t *buf = avpkt->data, *end, *start;
++    unsigned code, next_code;
++    int ret;
+ 
+-    if (buf_size == 0) {
+-        if (!h->low_delay && h->DPB[0].f->data[0]) {
++    if (!avpkt->size) {
++        if (h->pending_reference && h->DPB[0].f->data[0]) {
+             *got_frame = 1;
+             av_frame_move_ref(rframe, h->DPB[0].f);
++            h->pending_reference = 0;
+         }
+         return 0;
+     }
+ 
+-    h->stc = 0;
++    end = buf + avpkt->size;
++    start = cavs_find_start_code(buf, end, &code);
++    while (start < end) {
++        const uint8_t *payload = start + 4;
++        const uint8_t *next = cavs_find_start_code(payload, end, &next_code);
+ 
+-    buf_ptr = buf;
+-    buf_end = buf + buf_size;
+-    for(;;) {
+-        buf_ptr = avpriv_find_start_code(buf_ptr, buf_end, &stc);
+-        if ((stc & 0xFFFFFE00) || buf_ptr == buf_end) {
+-            if (!h->stc)
+-                av_log(h->avctx, AV_LOG_WARNING, "no frame decoded\n");
+-            return FFMAX(0, buf_ptr - buf);
+-        }
+-        input_size = (buf_end - buf_ptr) * 8;
+-        switch (stc) {
+-        case CAVS_START_CODE:
+-            init_get_bits(&h->gb, buf_ptr, input_size);
+-            decode_seq_header(h);
+-            break;
+-        case PIC_I_START_CODE:
+-            if (!h->got_keyframe) {
+-                av_frame_unref(h->DPB[0].f);
+-                av_frame_unref(h->DPB[1].f);
+-                h->got_keyframe = 1;
++        if (code == CAVS_START_CODE || (code == EXT_START_CODE && h->sequence_prefix)) {
++            ret = init_get_bits8(&h->gb, payload, next - payload);
++            if (ret < 0)
++                return ret;
++            if (code == CAVS_START_CODE) {
++                ret = decode_seq_header(h);
++                if (ret < 0)
++                    return ret;
++            } else {
++                decode_display_extension(h);
+             }
+-        case PIC_PB_START_CODE:
+-            if (frame_start > 1)
+-                return AVERROR_INVALIDDATA;
+-            frame_start ++;
+-            if (*got_frame)
+-                av_frame_unref(rframe);
+-            *got_frame = 0;
+-            if (!h->got_keyframe)
+-                break;
+-            init_get_bits(&h->gb, buf_ptr, input_size);
+-            h->stc = stc;
+-            if (decode_pic(h))
+-                break;
+-            *got_frame = 1;
+-            if (h->cur.f->pict_type != AV_PICTURE_TYPE_B) {
+-                if (h->DPB[!h->low_delay].f->data[0]) {
+-                    if ((ret = av_frame_ref(rframe, h->DPB[!h->low_delay].f)) < 0)
+-                        return ret;
++        } else if (code == PIC_I_START_CODE || code == PIC_PB_START_CODE) {
++            const int new_reference_chain = !h->got_keyframe;
++            if (!h->top_qp) {
++                ret = cavs_decode_extradata(h);
++                if (ret < 0)
++                    return ret;
++            }
++            h->sequence_prefix = 0;
++            if (code == PIC_PB_START_CODE && !h->got_keyframe)
++                return avpkt->size;
++
++            ret = init_picture_bits(h, payload, end - payload);
++            if (ret < 0)
++                return ret;
++            h->stc = code;
++            ret = decode_pic(h);
++            if (ret >= 0) {
++                if (code == PIC_I_START_CODE)
++                    h->got_keyframe = 1;
++                if (h->cur.f->pict_type == AV_PICTURE_TYPE_B) {
++                    av_frame_move_ref(rframe, h->cur.f);
++                    *got_frame = 1;
+                 } else {
+-                    *got_frame = 0;
++                    const int output_previous = h->pending_reference;
++                    h->pending_reference = output_previous || !h->low_delay;
++                    if (output_previous || h->low_delay) {
++                        ret = av_frame_ref(rframe, h->DPB[output_previous].f);
++                        if (ret < 0)
++                            return ret;
++                        *got_frame = 1;
++                    }
++                    if (new_reference_chain)
++                        av_frame_unref(h->DPB[1].f);
+                 }
+-            } else {
+-                av_frame_move_ref(rframe, h->cur.f);
+-            }
+-            break;
+-        case EXT_START_CODE:
+-            //mpeg_decode_extension(avctx, buf_ptr, input_size);
+-            break;
+-        case USER_START_CODE:
+-            //mpeg_decode_user_data(avctx, buf_ptr, input_size);
+-            break;
+-        default:
+-            if (stc <= SLICE_MAX_START_CODE) {
+-                init_get_bits(&h->gb, buf_ptr, input_size);
+-                decode_slice_header(h, &h->gb);
++            } else if (ret != AVERROR_INVALIDDATA) {
++                return ret;
+             }
+-            break;
++            /* A sequence end can be the last unit of the picture packet. */
++            while (end - next > 0 && !end[-1])
++                end--;
++            if (end - payload >= 4 && AV_RB32(end - 4) == SEQ_END_CODE)
++                h->got_keyframe = 0;
++            return avpkt->size;
++        } else if (code == SEQ_END_CODE || code == VIDEO_EDIT_CODE) {
++            h->got_keyframe = 0;
++            h->sequence_prefix = 0;
++        } else if (code != USER_START_CODE) {
++            h->sequence_prefix = 0;
+         }
++        start = next;
++        code = next_code;
+     }
++    return avpkt->size;
+ }
+ 
+ const FFCodec ff_cavs_decoder = {
+@@ -1327,8 +1560,8 @@
+     .p.type         = AVMEDIA_TYPE_VIDEO,
+     .p.id           = AV_CODEC_ID_CAVS,
+     .priv_data_size = sizeof(AVSContext),
+-    .init           = ff_cavs_init,
+-    .close          = ff_cavs_end,
++    .init           = cavs_init,
++    .close          = cavs_close,
+     FF_CODEC_DECODE_CB(cavs_decode_frame),
+     .p.capabilities = AV_CODEC_CAP_DR1 | AV_CODEC_CAP_DELAY,
+     .flush          = cavs_flush,

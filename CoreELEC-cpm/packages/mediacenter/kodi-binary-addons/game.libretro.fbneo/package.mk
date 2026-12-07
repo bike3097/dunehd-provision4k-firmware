@@ -2,8 +2,8 @@
 # Copyright (C) 2021-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.fbneo"
-PKG_VERSION="1.0.0.96-Omega"
-PKG_SHA256="6264c1cd50eabb3ab7b6a7e29de0c70b7238a4f606dc1855020c7e624277e485"
+PKG_VERSION="1.0.0.78-Omega"
+PKG_SHA256="15b6e7fb2d8dc661f3782c07383e158f988308d1d5b5716fae0351a56d122721"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

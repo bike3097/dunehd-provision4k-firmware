@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="libva-utils"
-PKG_VERSION="2.23.0"
-PKG_SHA256="fa7ff29847b55010fbbb775b35382f97f29b7b97abe9a2f6fb3e22b36db5440a"
+PKG_VERSION="2.20.1"
+PKG_SHA256="97413a7ec27ec479b97ffc7ab8acebe053615224a4b051602859cf9f88e4e889"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/01org/libva-utils"
 PKG_URL="https://ghfast.top/https://github.com/intel/libva-utils/archive/${PKG_VERSION}.tar.gz"

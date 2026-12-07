@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="screensaver.stars"
-PKG_VERSION="22.0.4-Piers"
-PKG_SHA256="f8a5b876314fb58253be3b32dfbde01bbc0527dc996c89c38087f4e7a37b845c"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="86a479a4c6d0b27723a701330b83704f223566eabe7a25302ecf8f0a66e5b27e"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/screensaver.stars"

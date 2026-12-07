@@ -3,8 +3,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="alsa-utils"
-PKG_VERSION="1.2.15.2"
-PKG_SHA256="7aaaafbfb01942113ec0c31e51f705910e81079205088ca2f8f137a3869e1a3a"
+PKG_VERSION="1.2.11"
+PKG_SHA256="9ac6ca3a883f151e568dcf979b8d2e5cbecc51b819bb0e6bb8a2e9b34cc428a7"
 PKG_LICENSE="GPL"
 PKG_SITE="https://www.alsa-project.org/"
 PKG_URL="https://www.alsa-project.org/files/pub/utils/alsa-utils-${PKG_VERSION}.tar.bz2"
@@ -31,17 +31,14 @@ post_makeinstall_target() {
   rm -rf ${INSTALL}/usr/share/sounds
   rm -rf ${INSTALL}/usr/lib/systemd/system
 
-  # remove default udev rule to restore mixer configs, we install our own.
-  # so we avoid resetting our soundconfig
+# remove default udev rule to restore mixer configs, we install our own.
+# so we avoid resetting our soundconfig
   rm -rf ${INSTALL}/usr/lib/udev/rules.d/90-alsa-restore.rules
 
   mkdir -p ${INSTALL}/.noinstall
-  for i in aconnect amidi aplaymidi arecordmidi aseqdump aseqnet iecset; do
+  for i in aconnect alsamixer amidi aplaymidi arecord arecordmidi aseqdump aseqnet iecset; do
     mv ${INSTALL}/usr/bin/${i} ${INSTALL}/.noinstall
   done
-
-  # temp fix until multimedia-tools addon is bumped
-  cp ${INSTALL}/usr/bin/alsamixer ${INSTALL}/.noinstall
 
   mkdir -p ${INSTALL}/usr/lib/udev
     cp ${PKG_DIR}/scripts/soundconfig ${INSTALL}/usr/lib/udev

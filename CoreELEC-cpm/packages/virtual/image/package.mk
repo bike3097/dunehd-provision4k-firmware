@@ -4,15 +4,12 @@
 PKG_NAME="image"
 PKG_LICENSE="GPL"
 PKG_SITE="https://libreelec.tv"
-PKG_DEPENDS_TARGET="toolchain squashfs-tools:host pigz:host dosfstools:host fakeroot:host kmod:host mtools:host populatefs:host libc gcc linux linux-drivers linux-firmware ${BOOTLOADER} busybox util-linux corefonts network misc-packages debug hdparm hd-idle parted dosfstools e2fsprogs exfatprogs usbutils procps-ng"
+PKG_DEPENDS_TARGET="toolchain squashfs-tools:host dosfstools:host fakeroot:host kmod:host mtools:host populatefs:host libc gcc linux linux-drivers linux-firmware ${BOOTLOADER} busybox util-linux corefonts network misc-packages debug exfatprogs"
 PKG_SECTION="virtual"
 PKG_LONGDESC="Root package used to build and create complete image"
 
 # Bash is default shell
 PKG_DEPENDS_TARGET+=" bash"
-
-# nano text editor
-[ "${NANO_EDITOR}" = "yes" ] && PKG_DEPENDS_TARGET+=" nano"
 
 # Graphic support
 [ ! "${DISPLAYSERVER}" = "no" ] && PKG_DEPENDS_TARGET+=" ${DISPLAYSERVER}"
@@ -54,8 +51,5 @@ fi
 
 # OEM packages
 [ "${OEM_SUPPORT}" = "yes" ] && PKG_DEPENDS_TARGET+=" oem"
-
-# NTFS programs for all except RPi until RPi is updated to kernel > 6.18
-[ ! "${PROJECT}" = "RPi" ] && PKG_DEPENDS_TARGET+=" ntfsprogs-plus"
 
 true

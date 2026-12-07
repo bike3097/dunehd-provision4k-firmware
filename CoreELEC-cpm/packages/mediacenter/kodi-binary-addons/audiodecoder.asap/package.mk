@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="audiodecoder.asap"
-PKG_VERSION="22.0.2-Piers"
-PKG_SHA256="9a9bc5f4caf09c430c0a852109a8fa0aeb9082ad24d7acab312df326be987a01"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="3de7386ada364ad67531b0548f86f0827c81538168b34113a2115404a760a54c"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/audiodecoder.asap"

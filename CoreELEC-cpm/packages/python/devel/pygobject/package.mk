@@ -4,14 +4,13 @@
 # Copyright (C) 2022-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="pygobject"
-PKG_VERSION="3.50.0"
-PKG_SHA256="8d836e75b5a881d457ee1622cae4a32bcdba28a0ba562193adb3bbb472472212"
+PKG_VERSION="3.46.0"
+PKG_SHA256="426008b2dad548c9af1c7b03b59df0440fde5c33f38fb5406b103a43d653cafc"
 PKG_ARCH="any"
 PKG_LICENSE="LGPL"
 PKG_SITE="http://www.pygtk.org/"
 PKG_URL="http://ftp.gnome.org/pub/GNOME/sources/pygobject/$(get_pkg_version_maj_min)/${PKG_NAME}-${PKG_VERSION}.tar.xz"
-PKG_DEPENDS_TARGET="toolchain Python3 glib libffi pgi gobject-introspection"
-PKG_NEED_UNPACK="$(get_pkg_directory glib) $(get_build_dir glib)"
+PKG_DEPENDS_TARGET="toolchain Python3 glib libffi gobject-introspection pgi"
 PKG_LONGDESC="A convenient wrapper for the GObject+ library for use in Python programs."
 PKG_TOOLCHAIN="meson"
 

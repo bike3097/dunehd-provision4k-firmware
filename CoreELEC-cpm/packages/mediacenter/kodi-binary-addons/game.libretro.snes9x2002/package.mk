@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.snes9x2002"
-PKG_VERSION="7.2.0.48-Omega"
-PKG_SHA256="3bbafcd9ded466b31f27b374584caadae4d63333efdcdc85b9da0040a2dd055c"
+PKG_VERSION="7.2.0.46-Omega"
+PKG_SHA256="ed3b8e94d58070728ef70d04fec37f9b708b0e6401a6d7ee2ca64b85067aac82"
 PKG_REV="1"
 # neon optimizations make it only useful for arm
 PKG_ARCH="arm"

@@ -104,7 +104,7 @@ mkdir -p $BASEDIR/$LOGDIR
     getlog_cmd cat /storage/.config/shutdown.sh
   fi
   getlog_cmd ls -laR /storage/.config/system.d
-  # note: we dont add .mount units here as they may contain
+  # note: we dont add .mount units here as they may contan
   # login credentials
   for i in /storage/.config/system.d/*.service ; do
     if [ -f "$i" ] && [ ! -L "$i" ]; then
@@ -157,13 +157,13 @@ mkdir -p $BASEDIR/$LOGDIR
 
 # Journal (current)
   LOGFILE="09_Journal-cur.log"
-  getlog_cmd journalctl --no-pager -b -0
+  getlog_cmd journalctl -o short-precise --no-pager -b -0
 
 # Journal (prev)
 # only exists if using persistent journal
   if [ -f "/storage/.cache/journald.conf.d/00_settings.conf" ]; then
     LOGFILE="10_Journal-prev.log"
-    getlog_cmd journalctl --no-pager -b -1
+    getlog_cmd journalctl -o short-precise --no-pager -b -1
   fi
 
 # addons
@@ -178,7 +178,7 @@ mkdir -p $BASEDIR/$LOGDIR
 
 # pack logfiles
   mkdir -p /storage/logfiles
-  simple_zip.py -j -f "/storage/logfiles/log-${DATE}.zip" -i "${BASEDIR}/${LOGDIR}"
+  zip -jq /storage/logfiles/log-$DATE.zip $BASEDIR/$LOGDIR/*
 
 # remove logdir
   rm -rf ${BASEDIR:?}/$LOGDIR

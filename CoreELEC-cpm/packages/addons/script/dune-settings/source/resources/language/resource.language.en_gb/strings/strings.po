@@ -3,19 +3,14 @@ msgstr ""
 "Project-Id-Version: script.dune-settings\n"
 "Language: en_GB\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgctxt "#30000"
-msgid "Dune HD Video Settings"
-msgstr "Dune HD Video Settings"
+msgid "Dune HD Settings"
+msgstr "Dune HD Settings"
 
 msgctxt "#30001"
 msgid "HDR and Dolby Vision settings"
 msgstr "HDR and Dolby Vision settings"
-
-msgctxt "#30002"
-msgid "SDR/HDR conversion"
-msgstr "SDR/HDR conversion"
 
 msgctxt "#30003"
 msgid "Auto"
@@ -41,41 +36,13 @@ msgctxt "#30008"
 msgid "Conversion policy"
 msgstr "Conversion policy"
 
-msgctxt "#30009"
-msgid "Probe TV / chip capability"
-msgstr "Probe TV / chip capability"
-
-msgctxt "#30010"
-msgid "Preview decision (dry-run)"
-msgstr "Preview decision (dry-run)"
-
-msgctxt "#30011"
-msgid "Apply now"
-msgstr "Apply now"
-
 msgctxt "#30012"
 msgid "Auto framerate"
 msgstr "Auto framerate"
 
-msgctxt "#30013"
-msgid "Auto resolution"
-msgstr "Auto resolution"
-
-msgctxt "#30015"
-msgid "Disabled"
-msgstr "Disabled"
-
 msgctxt "#30016"
 msgid "Current"
 msgstr "Current"
-
-msgctxt "#30017"
-msgid "On (start/stop)"
-msgstr "On (start/stop)"
-
-msgctxt "#30018"
-msgid "Always"
-msgstr "Always"
 
 msgctxt "#30020"
 msgid "Decision result"
@@ -120,3 +87,389 @@ msgstr "SDR10"
 msgctxt "#30032"
 msgid "Apply this setting?"
 msgstr "Apply this setting?"
+
+msgctxt "#30100"
+msgid "Enable"
+msgstr "Enable"
+
+msgctxt "#30101"
+msgid "Disable"
+msgstr "Disable"
+
+msgctxt "#30110"
+msgid "Off"
+msgstr "Off"
+
+# 已废弃：Kodi adjustrefreshrate 无值 1（仅 0/2/3）
+msgctxt "#30111"
+msgid "Always"
+msgstr "Always"
+
+msgctxt "#30112"
+msgid "On (start/stop)"
+msgstr "On (playback start/stop)"
+
+msgctxt "#30113"
+msgid "On (start)"
+msgstr "On (playback start only)"
+
+msgctxt "#30120"
+msgid "Auto"
+msgstr "Auto"
+
+msgctxt "#30121"
+msgid "VS10"
+msgstr "VS10"
+
+msgctxt "#30122"
+msgid "Dolby Vision"
+msgstr "Dolby Vision"
+
+msgctxt "#30123"
+msgid "Bypass"
+msgstr "Bypass"
+
+msgctxt "#30200"
+msgid "Auto framerate"
+msgstr "Auto framerate"
+
+msgctxt "#30201"
+msgid "HDR / Dolby Vision settings"
+msgstr "HDR / Dolby Vision settings"
+
+msgctxt "#30202"
+msgid "SDR/HDR conversion"
+msgstr "SDR/HDR conversion"
+
+msgctxt "#30203"
+msgid "Probe TV / chip capability"
+msgstr "Probe TV / chip capability"
+
+msgctxt "#30204"
+msgid "Preview decision"
+msgstr "Preview decision"
+
+msgctxt "#30205"
+msgid "HDR10 limiter"
+msgstr "HDR10 limiter"
+
+msgctxt "#30210"
+msgid "Video settings"
+msgstr "Video settings"
+
+msgctxt "#30211"
+msgid "Dolby Vision mode"
+msgstr "Dolby Vision mode"
+
+msgctxt "#30212"
+msgid "VS10 for Dolby Vision"
+msgstr "VS10 for Dolby Vision"
+
+msgctxt "#30213"
+msgid "VS10 for HDR10"
+msgstr "VS10 for HDR10"
+
+msgctxt "#30214"
+msgid "VS10 for HDR10+"
+msgstr "VS10 for HDR10+"
+
+msgctxt "#30215"
+msgid "VS10 for HLG"
+msgstr "VS10 for HLG"
+
+msgctxt "#30216"
+msgid "VS10 for SDR8"
+msgstr "VS10 for SDR8"
+
+msgctxt "#30217"
+msgid "VS10 for SDR10"
+msgstr "VS10 for SDR10"
+
+msgctxt "#30218"
+msgid "CMv4.0 enhancement"
+msgstr "CMv4.0 enhancement"
+
+msgctxt "#30300"
+msgid "Audio passthrough"
+msgstr "Audio passthrough"
+
+msgctxt "#30301"
+msgid "Channels"
+msgstr "Channels"
+
+msgctxt "#30302"
+msgid "Dynamic range control"
+msgstr "Dynamic range control"
+
+msgctxt "#30303"
+msgid "TrueHD passthrough"
+msgstr "TrueHD passthrough"
+
+msgctxt "#30304"
+msgid "DTS-HD passthrough"
+msgstr "DTS-HD passthrough"
+
+msgctxt "#30305"
+msgid "AC3 passthrough"
+msgstr "AC3 passthrough"
+
+msgctxt "#30306"
+msgid "E-AC3 passthrough"
+msgstr "E-AC3 passthrough"
+
+msgctxt "#30310"
+msgid "Audio settings"
+msgstr "Audio settings"
+
+msgctxt "#30320"
+msgid "Stereo (2.0)"
+msgstr "Stereo (2.0)"
+
+msgctxt "#30321"
+msgid "5.1"
+msgstr "5.1"
+
+msgctxt "#30322"
+msgid "7.1"
+msgstr "7.1"
+
+msgctxt "#30330"
+msgid "Off"
+msgstr "Off"
+
+msgctxt "#30331"
+msgid "On"
+msgstr "On"
+
+msgctxt "#30332"
+msgid "Auto"
+msgstr "Auto"
+
+msgctxt "#30400"
+msgid "Audio language"
+msgstr "Audio language"
+
+msgctxt "#30401"
+msgid "Subtitle language"
+msgstr "Subtitle language"
+
+msgctxt "#30402"
+msgid "Subtitle font size"
+msgstr "Subtitle font size"
+
+msgctxt "#30403"
+msgid "Subtitle vertical position"
+msgstr "Subtitle vertical position"
+
+msgctxt "#30404"
+msgid "Subtitle sync"
+msgstr "Subtitle sync"
+
+msgctxt "#30405"
+msgid "During playback, use OSD > Subtitle sync to adjust"
+msgstr "During playback, use OSD > Subtitle sync to adjust"
+
+msgctxt "#30410"
+msgid "Playback settings"
+msgstr "Playback settings"
+
+msgctxt "#30420"
+msgid "Small"
+msgstr "Small"
+
+msgctxt "#30421"
+msgid "Medium"
+msgstr "Medium"
+
+msgctxt "#30422"
+msgid "Large"
+msgstr "Large"
+
+msgctxt "#30423"
+msgid "Extra large"
+msgstr "Extra large"
+
+msgctxt "#30424"
+msgid "Huge"
+msgstr "Huge"
+
+msgctxt "#30500"
+msgid "Screen saver timeout"
+msgstr "Screen saver timeout"
+
+msgctxt "#30501"
+msgid "Screen saver mode"
+msgstr "Screen saver mode"
+
+msgctxt "#30502"
+msgid "Interface language"
+msgstr "Interface language"
+
+msgctxt "#30503"
+msgid "GUI sounds"
+msgstr "GUI sounds"
+
+msgctxt "#30504"
+msgid "Interface language: change in Kodi Settings > Interface"
+msgstr "Interface language: change in Kodi Settings > Interface"
+
+msgctxt "#30510"
+msgid "General settings"
+msgstr "General settings"
+
+msgctxt "#30600"
+msgid "System information"
+msgstr "System information"
+
+msgctxt "#30700"
+msgid "Video"
+msgstr "Video"
+
+msgctxt "#30701"
+msgid "Audio"
+msgstr "Audio"
+
+msgctxt "#30702"
+msgid "Playback"
+msgstr "Playback"
+
+msgctxt "#30703"
+msgid "General"
+msgstr "General"
+
+msgctxt "#30704"
+msgid "System"
+msgstr "System"
+
+msgctxt "#31200"
+msgid "Setup"
+msgstr "Setup"
+
+msgctxt "#31201"
+msgid "General"
+msgstr "General"
+
+msgctxt "#31202"
+msgid "Video"
+msgstr "Video"
+
+msgctxt "#31203"
+msgid "Audio"
+msgstr "Audio"
+
+msgctxt "#31204"
+msgid "Network"
+msgstr "Network"
+
+msgctxt "#31205"
+msgid "System"
+msgstr "System"
+
+msgctxt "#31206"
+msgid "Advanced"
+msgstr "Advanced"
+
+msgctxt "#31207"
+msgid "Playback"
+msgstr "Playback"
+
+msgctxt "#31208"
+msgid "Subtitles"
+msgstr "Subtitles"
+
+msgctxt "#31209"
+msgid "Miscellaneous"
+msgstr "Miscellaneous"
+
+msgctxt "#31210"
+msgid "Bookmarks"
+msgstr "Bookmarks"
+
+msgctxt "#31211"
+msgid "OK Select "
+msgstr "OK Select "
+
+msgctxt "#31220"
+msgid "This category is not available on this player. Blu-ray playback, HDR/DV/VS10, audio and subtitle settings are under Video"
+msgstr "This category is not available on this player. Blu-ray playback, HDR/DV/VS10, audio and subtitle settings are under Video"
+
+# ---- Native settings window ----
+msgctxt "#31300"
+msgid "Setting"
+msgstr "Setting"
+
+msgctxt "#31301"
+msgid "Current value"
+msgstr "Current value"
+
+msgctxt "#31302"
+msgid "OK Confirm  /  Left Right Change"
+msgstr "OK Confirm  /  Left Right Change"
+
+msgctxt "#31303"
+msgid "Back Return"
+msgstr "Back Return"
+
+msgctxt "#31400"
+msgid "Auto"
+msgstr "Auto"
+
+msgctxt "#31401"
+msgid "Dolby VS10 engine always"
+msgstr "Dolby VS10 engine always"
+
+msgctxt "#31402"
+msgid "Dolby VS10 engine for SDR video"
+msgstr "Dolby VS10 engine for SDR video"
+
+msgctxt "#31403"
+msgid "Dolby VS10 engine for HDR video"
+msgstr "Dolby VS10 engine for HDR video"
+
+msgctxt "#31404"
+msgid "Dolby VS10 engine for DV video"
+msgstr "Dolby VS10 engine for DV video"
+
+msgctxt "#31405"
+msgid "Dolby VS10 engine for SDR, HDR video"
+msgstr "Dolby VS10 engine for SDR, HDR video"
+
+msgctxt "#31406"
+msgid "Dolby VS10 engine for SDR, DV video"
+msgstr "Dolby VS10 engine for SDR, DV video"
+
+msgctxt "#31407"
+msgid "Dolby VS10 engine for HDR, DV video"
+msgstr "Dolby VS10 engine for HDR, DV video"
+
+msgctxt "#31408"
+msgid "Dolby VS10 engine for SDR, HDR, DV video"
+msgstr "Dolby VS10 engine for SDR, HDR, DV video"
+
+msgctxt "#31409"
+msgid "HDR always"
+msgstr "HDR always"
+
+msgctxt "#31410"
+msgid "SDR always"
+msgstr "SDR always"
+
+msgctxt "#31411"
+msgid "HLG always"
+msgstr "HLG always"
+
+msgctxt "#31412"
+msgid "SDR BT.2020 for BT.2020 video"
+msgstr "SDR BT.2020 for BT.2020 video"
+
+msgctxt "#31420"
+msgid "HDR processing mode"
+msgstr "HDR processing mode"
+
+msgctxt "#31421"
+msgid "VS10 for menu"
+msgstr "VS10 for menu"
+
+msgctxt "#31422"
+msgid "VS10 rendering of the menu is decided automatically by the VS10 engine based on source and TV capabilities; no separate setting is needed."
+msgstr "VS10 rendering of the menu is decided automatically by the VS10 engine based on source and TV capabilities; no separate setting is needed."

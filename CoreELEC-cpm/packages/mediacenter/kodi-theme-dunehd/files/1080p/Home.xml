@@ -46,7 +46,7 @@
       <control type="button" id="51">
         <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
         <texturefocus></texturefocus><texturenofocus></texturenofocus>
-        <onclick>ActivateWindow(TVGuide)</onclick>
+        <onclick>ActivateWindow(Videos,sources://)</onclick>
         <onleft>50</onleft>
         <onright>52</onright>
         <onup>55</onup>
@@ -84,7 +84,7 @@
       <control type="button" id="53">
         <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
         <texturefocus></texturefocus><texturenofocus></texturenofocus>
-        <onclick>ActivateWindow(Pictures)</onclick>
+        <onclick>ActivateWindow(Videos)</onclick>
         <onleft>52</onleft>
         <onright>50</onright>
         <onup>57</onup>
@@ -122,7 +122,7 @@
       <control type="button" id="55">
         <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
         <texturefocus></texturefocus><texturenofocus></texturenofocus>
-        <onclick>ActivateWindow(Videos,sources://)</onclick>
+        <onclick>ActivateWindow(FileManager)</onclick>
         <onleft>54</onleft>
         <onright>56</onright>
         <onup>51</onup>
@@ -160,7 +160,7 @@
       <control type="button" id="57">
         <posx>0</posx><posy>0</posy><width>280</width><height>290</height>
         <texturefocus></texturefocus><texturenofocus></texturenofocus>
-        <onclick>ActivateWindow(Settings)</onclick>
+        <onclick>RunAddon(script.dune-settings)</onclick>
         <onleft>56</onleft>
         <onright>54</onright>
         <onup>53</onup>
@@ -189,7 +189,7 @@
       <font>DuneLight</font><label>$LOCALIZE[31133]</label>
       <textcolor>accent</textcolor><aligny>center</aligny>
       <texturefocus></texturefocus><texturenofocus></texturenofocus>
-      <onclick>RunAddon(script.dune-settings)</onclick>
+      <onclick>RunAddon(script.dune-settings, video)</onclick>
       <onleft>58</onleft><onright>58</onright><onup>58</onup><ondown>58</ondown>
     </control>
 

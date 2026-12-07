@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.fmsx"
-PKG_VERSION="6.0.0.47-Omega"
-PKG_SHA256="157f275a0199ef52681ed5310e990769e8f7cbc6add08878324a3bc30d58cb61"
+PKG_VERSION="6.0.0.44-Omega"
+PKG_SHA256="9b5c4757321731400d83870cadf3455fee952c8c86f64083a3791123a0208ec6"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

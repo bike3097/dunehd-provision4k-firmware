@@ -16,7 +16,7 @@ if [ "${MOLD_SUPPORT}" = "yes" ]; then
 fi
 
 PKG_CONFIGURE_OPTS_HOST="--target=arm-none-eabi \
-                         --with-sysroot=${TOOLCHAIN}/arm-none-eabi/sysroot \
+                         --with-sysroot=${SYSROOT_PREFIX} \
                          --with-gmp=${TOOLCHAIN} \
                          --with-mpfr=${TOOLCHAIN} \
                          --with-mpc=${TOOLCHAIN} \
@@ -56,13 +56,6 @@ unpack() {
   tar --strip-components=1 -xf ${SOURCES}/gcc/gcc-${PKG_VERSION}.tar.xz -C ${PKG_BUILD}
 }
 
-pre_configure_host() {
-  unset CPPFLAGS
-  unset CFLAGS
-  unset CXXFLAGS
-  unset LDFLAGS
-}
-
 post_makeinstall_host() {
   PKG_GCC_PREFIX="${TOOLCHAIN}/bin/arm-none-eabi-"
   GCC_VERSION=$(${PKG_GCC_PREFIX}gcc -dumpversion)
@@ -71,7 +64,7 @@ post_makeinstall_host() {
 
   rm -f ${PKG_GCC_PREFIX}gcc
 
-  cat >${PKG_GCC_PREFIX}gcc <<EOF
+cat > ${PKG_GCC_PREFIX}gcc <<EOF
 #!/bin/sh
 ${TOOLCHAIN}/bin/ccache ${CROSS_CC} "\$@"
 EOF

@@ -2,8 +2,8 @@
 # Copyright (C) 2023-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.cannonball"
-PKG_VERSION="0.0.1.39-Omega"
-PKG_SHA256="af9b77bebdfcce96cf24aa7cef11101a0cf65ea53549706aa464f55b010c101b"
+PKG_VERSION="0.0.1.37-Omega"
+PKG_SHA256="c504c8576af743ad95e098dc2a78eaad410fcbf9227e15b83da825acbb87a413"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="Non-commercial"

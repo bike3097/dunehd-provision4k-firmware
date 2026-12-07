@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.prosystem"
-PKG_VERSION="1.3.0.46-Omega"
-PKG_SHA256="e537414057bc6d3a670d472e6273abc1bd393ac94e38be0d621f91cebbeb4cbb"
+PKG_VERSION="1.3.0.44-Omega"
+PKG_SHA256="dfc492f3c5bbc0ac11c0bf465f630ab163443c4297036b4fd0792ffd26827097"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

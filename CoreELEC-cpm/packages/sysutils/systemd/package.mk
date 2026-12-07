@@ -3,12 +3,12 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="systemd"
-PKG_VERSION="256.6"
-PKG_SHA256="c085f162dec001407dd32f00abbf20b7e6ed7043dcfaf8ed954787d86707f409"
+PKG_VERSION="255.4"
+PKG_SHA256="96e75bd08c57ad401677456fb88ef54a9f05bb1695693013bc6ecce839640fd5"
 PKG_LICENSE="LGPL2.1+"
 PKG_SITE="http://www.freedesktop.org/wiki/Software/systemd"
-PKG_URL="https://ghfast.top/https://github.com/systemd/systemd/archive/v${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_TARGET="meson:host ninja:host gcc:host libcap kmod util-linux entropy libidn2 wait-time-sync Jinja2:host"
+PKG_URL="https://ghfast.top/https://github.com/systemd/systemd-stable/archive/v${PKG_VERSION}.tar.gz"
+PKG_DEPENDS_TARGET="toolchain libcap kmod util-linux entropy libidn2 wait-time-sync Jinja2:host"
 PKG_LONGDESC="A system and session manager for Linux, compatible with SysV and LSB init scripts."
 
 PKG_MESON_OPTS_TARGET="--libdir=/usr/lib \
@@ -64,7 +64,6 @@ PKG_MESON_OPTS_TARGET="--libdir=/usr/lib \
                        -Dhostnamed=true \
                        -Dlocaled=false \
                        -Dmachined=false \
-                       -Dnsresourced=false \
                        -Dportabled=false \
                        -Duserdb=false \
                        -Dhomed=disabled \
@@ -160,9 +159,6 @@ post_makeinstall_target() {
   safe_remove ${INSTALL}/usr/bin/systemd-nspawn
   safe_remove ${INSTALL}/usr/lib/systemd/system/systemd-nspawn@.service
 
-  # remove timedatectl
-  safe_remove ${INSTALL}/usr/bin/timedatectl
-
   # remove unneeded generators
   for gen in ${INSTALL}/usr/lib/systemd/system-generators/*; do
     case "${gen}" in
@@ -184,10 +180,10 @@ post_makeinstall_target() {
 
   # distro preset policy
   safe_remove ${INSTALL}/usr/lib/systemd/system-preset/*
-  echo "disable *" >${INSTALL}/usr/lib/systemd/system-preset/99-default.preset
+  echo "disable *" > ${INSTALL}/usr/lib/systemd/system-preset/99-default.preset
 
   safe_remove ${INSTALL}/usr/lib/systemd/user-preset/*
-  echo "disable *" >${INSTALL}/usr/lib/systemd/user-preset/90-systemd.preset
+  echo "disable *" > ${INSTALL}/usr/lib/systemd/user-preset/90-systemd.preset
 
   # remove networkd
   safe_remove ${INSTALL}/usr/lib/systemd/network

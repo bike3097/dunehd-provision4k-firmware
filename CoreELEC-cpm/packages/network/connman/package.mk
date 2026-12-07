@@ -3,12 +3,12 @@
 # Copyright (C) 2019-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="connman"
-PKG_VERSION="2.0"
-PKG_SHA256="e0f879af3dfe6c1e4ec1cc31d71af34ee01ed87892be6c596ee42990a17bac53"
+PKG_VERSION="1.44"
+PKG_SHA256="2be2b00321632b775f9eff713acd04ef21e31fbf388f6ebf45512ff4289574ff"
 PKG_LICENSE="GPL"
 PKG_SITE="http://www.connman.net"
-PKG_URL="https://git.kernel.org/pub/scm/network/connman/connman.git/snapshot/connman-${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_TARGET="autotools:host gcc:host dbus glib iptables nftables readline"
+PKG_URL="https://mirrors.aliyun.com/debian/pool/main/c/connman/connman_${PKG_VERSION}.orig.tar.xz"
+PKG_DEPENDS_TARGET="toolchain glib readline dbus iptables"
 PKG_LONGDESC="A modular network connection manager."
 PKG_TOOLCHAIN="autotools"
 
@@ -67,10 +67,6 @@ esac
 PKG_MAKE_OPTS_TARGET="storagedir=/storage/.cache/connman \
                       vpn_storagedir=/storage/.config/wireguard \
                       statedir=/run/connman"
-
-post_unpack() {
-  mkdir ${PKG_BUILD}/build-aux
-}
 
 post_configure_target() {
   libtool_remove_rpath libtool

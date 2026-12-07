@@ -2,14 +2,14 @@
 # Copyright (C) 2021-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="pvr.plutotv"
-PKG_VERSION="22.3.1-Piers"
-PKG_SHA256="d2b99876fbfa5b9a5e97abde467d9c6f8d07e4809013132562cf67b90963f0fd"
-PKG_REV="2"
+PKG_VERSION="21.3.3-Omega"
+PKG_SHA256="9b65a30f4a5c0cfbf1ab669f06a3afb0cc7b2732ed6d6d4e768d16fd10a0da02"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/kodi-pvr/pvr.plutotv"
 PKG_URL="https://ghfast.top/https://github.com/kodi-pvr/pvr.plutotv/archive/${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_TARGET="toolchain kodi-platform nlohmann-json"
+PKG_DEPENDS_TARGET="toolchain kodi-platform rapidjson"
 PKG_SECTION=""
 PKG_SHORTDESC="pvr.plutotv"
 PKG_LONGDESC="pvr.plutotv"

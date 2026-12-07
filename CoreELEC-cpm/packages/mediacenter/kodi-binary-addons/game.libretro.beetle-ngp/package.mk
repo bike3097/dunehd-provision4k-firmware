@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.beetle-ngp"
-PKG_VERSION="1.29.0.43-Omega"
-PKG_SHA256="4ade707719e8741ca048da5a4deed62c01fa6b0b0fd72bd832fc1e942a40f9ac"
+PKG_VERSION="1.29.0.41-Omega"
+PKG_SHA256="2b2a00f3a14605cc8730813cfb2e216419c215016dbf3b877378d600cb2be9a6"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

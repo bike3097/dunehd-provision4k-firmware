@@ -2,16 +2,15 @@
 # Copyright (C) 2020-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="visualization.matrix"
-PKG_VERSION="22.0.3-Piers"
-PKG_SHA256="da5420976975f52ef247f5c4447f26584348f28fcc7585b85caca432ad6290ef"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="b1d1f3da5470d657e70c4b914a77445fe1d0a0ba35007fc402982a8b1b4cf9b0"
+PKG_REV="1"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/visualization.matrix"
 PKG_URL="https://ghfast.top/https://github.com/xbmc/visualization.matrix/archive/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain kodi-platform glm"
 PKG_SECTION=""
-PKG_SHORTDESC="Matrix digital rain music visualization"
-PKG_LONGDESC="Matrix digital rain music visualization"
+PKG_LONGDESC="visualization.matrix"
 
 PKG_IS_ADDON="yes"
 PKG_ADDON_TYPE="xbmc.player.musicviz"

@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="pvr.mediaportal.tvserver"
-PKG_VERSION="22.2.4-Piers"
-PKG_SHA256="c6ff60b6f45e93542a48e2bebaf172618b62371c3b60802dc6d8ae7f56b05daa"
-PKG_REV="2"
+PKG_VERSION="21.0.5-Omega"
+PKG_SHA256="38727f8ea1ac350ced769b21919eb4b1409479f82ceeadf5140dbbdb7d5af415"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/kodi-pvr/pvr.mediaportal.tvserver"

@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="pvr.dvblink"
-PKG_VERSION="22.3.1-Piers"
-PKG_SHA256="514ddd5d853918f43f8379c038f9e91ca438b658b6bca4b01790cc42e66307b4"
-PKG_REV="2"
+PKG_VERSION="21.1.3-Omega"
+PKG_SHA256="7c436b7a9a4e991f99c01e1fbe69761a1792e4aa703ec95e29ecdb9b7f251ae6"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/kodi-pvr/pvr.dvblink"

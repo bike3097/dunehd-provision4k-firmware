@@ -2,68 +2,56 @@
 # Copyright (C) 2023-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="libdovi"
-PKG_VERSION="3ec01dccbf5a74dfc7c58e3864029187b715344f"
 PKG_SITE="https://ghfast.top/https://github.com/quietvoid/dovi_tool"
 PKG_DEPENDS_TARGET="toolchain"
-PKG_SHA256="9483c81af5ca34ad8081ee71b0c31bdb92114d29bdcb664774ede4071c3fcea2"
-PKG_URL="https://ghfast.top/https://github.com/quietvoid/dovi_tool/archive/${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_TARGET+=" cargo:host cbindgen:host"
+BUILD_FROM_SRC="${BUILD_FROM_SRC:-yes}"
+if [ "${BUILD_FROM_SRC}" = "yes" ]; then
+  PKG_VERSION="d1abe0e27ff2c7ab3339614d06db9f8a058af6b2"
+  PKG_SHA256="0ebd39fa1ff4c5e74df6fab2695876aa145365beb4be93b153144358a282dbe9"
+  PKG_URL="https://ghfast.top/https://github.com/quietvoid/dovi_tool/archive/${PKG_VERSION}.tar.gz"
+  PKG_DEPENDS_TARGET+=" cargo-c:host"
+else
+  PKG_VERSION="3.3.1"
+  case "${TARGET_ARCH}" in
+    "arm")
+      PKG_SHA256="9dc360de883c627014e8f36fe92950033e49ade1f94d596f58f0b26aab978fe1"
+      ;;
+    "aarch64")
+      PKG_SHA256="e6e0bb82198a58a58cd38bbb2a6d286ff9d024ad35f490ff4b127ea415521457"
+      ;;
+  esac
+  PKG_SOURCE_NAME="${PKG_NAME}-${ARCH}-${PKG_VERSION}.tar.xz"
+  PKG_URL="https://sources.coreelec.org/${PKG_SOURCE_NAME}"
+fi
 PKG_LICENSE="MIT"
 PKG_LONGDESC="dovi_tool is a CLI tool combining multiple utilities for working with Dolby Vision."
 PKG_TOOLCHAIN="manual"
 
+if [ "${BUILD_FROM_SRC}" = "yes" ]; then
 pre_make_target() {
-  CARGO_CRATE_DIR="${PKG_BUILD}/dolby_vision"
-  CARGO_TARGET="${TARGET_NAME}"
-  CARGO_TARGET_DIR_NAME="${TARGET_NAME}"
-  CARGO_STATICLIB="${PKG_BUILD}/.${TARGET_NAME}/target/${CARGO_TARGET_DIR_NAME}/release/libdolby_vision.a"
-  CARGO_HEADER="${PKG_BUILD}/.${TARGET_NAME}/target/${CARGO_TARGET_DIR_NAME}/release/rpu_parser.h"
-  export RUSTC_BOOTSTRAP="1"
-  case " ${RUSTFLAGS} " in
-    *" -Zunstable-options "*) ;;
-    *) export RUSTFLAGS="${RUSTFLAGS:+${RUSTFLAGS} }-Zunstable-options" ;;
-  esac
-  CARGO_PKG_VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' ${CARGO_CRATE_DIR}/Cargo.toml | head -n 1)"
-  CARGO_FETCH_OPTS="--manifest-path ${CARGO_CRATE_DIR}/Cargo.toml"
-  CARGO_BASE_OPTS="--manifest-path ${CARGO_CRATE_DIR}/Cargo.toml \
-                   --target ${CARGO_TARGET} \
-                   --features capi"
-  CARGO_BUILD_OPTS="--lib \
+  CARGO_BASE_OPTS="--manifest-path ${PKG_BUILD}/dolby_vision/Cargo.toml \
+                   --target ${TARGET_NAME}"
+  CARGO_BUILD_OPTS="--library-type staticlib --library-type cdylib \
                     --profile release \
+                    --prefix /usr \
                     ${CARGO_BASE_OPTS}"
-
-  if ! grep -q '^crate-type = ' ${CARGO_CRATE_DIR}/Cargo.toml; then
-    sed -i '/^\[lib\]$/a crate-type = ["rlib", "staticlib"]' ${CARGO_CRATE_DIR}/Cargo.toml
-  fi
 }
 
 make_target() {
-  cargo fetch ${CARGO_FETCH_OPTS}
-  cargo build ${CARGO_BUILD_OPTS}
-  ${TOOLCHAIN}/bin/cbindgen ${CARGO_CRATE_DIR} \
-    --config ${CARGO_CRATE_DIR}/cbindgen.toml \
-    --crate dolby_vision \
-    --output ${CARGO_HEADER}
+  cargo fetch ${CARGO_BASE_OPTS}
+  cargo cbuild ${CARGO_BUILD_OPTS}
 }
 
 makeinstall_target() {
-  for destdir in ${SYSROOT_PREFIX} ${INSTALL}; do
-    mkdir -p ${destdir}/usr/include/libdovi ${destdir}/usr/lib/pkgconfig
-
-    cp ${CARGO_STATICLIB} ${destdir}/usr/lib/libdovi.a
-    cp ${CARGO_HEADER} ${destdir}/usr/include/libdovi/rpu_parser.h
-
-    cat >${destdir}/usr/lib/pkgconfig/dovi.pc <<EOF
-prefix=/usr
-exec_prefix=${prefix}
-libdir=${exec_prefix}/lib
-includedir=${prefix}/include
-
-Name: dovi
-Description: Dolby Vision metadata parsing and writing library
-Version: ${CARGO_PKG_VERSION}
-Libs: -L${libdir} -ldovi
-Cflags: -I${includedir}
-EOF
-  done
+  cargo cinstall ${CARGO_BUILD_OPTS} --destdir ${SYSROOT_PREFIX}
+  cargo cinstall ${CARGO_BUILD_OPTS} --destdir ${INSTALL}
 }
+else
+make_target() {
+  cp -PR * ${SYSROOT_PREFIX}
+}
+
+makeinstall_target() {
+  : #
+}
+fi

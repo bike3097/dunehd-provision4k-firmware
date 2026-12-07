@@ -1,0 +1,15 @@
+[Unit]
+Description=Aurora4Pro boot evidence trace (diagnostic only)
+DefaultDependencies=no
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/libreelec/boot-trace.sh
+Restart=always
+RestartSec=2
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

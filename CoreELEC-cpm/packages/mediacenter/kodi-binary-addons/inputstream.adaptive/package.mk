@@ -2,14 +2,14 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="inputstream.adaptive"
-PKG_VERSION="22.3.10-Piers"
-PKG_SHA256="18de503ef9b36eccd3c502ef607e785be1754e828ba0cefbe699c4470a70ab9b"
-PKG_REV="2"
+PKG_VERSION="21.5.22-Omega"
+PKG_SHA256="8c9132597fc5d047657f10873c09f9f6837b73f140b7a59b8d72929d37fc79f2"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/inputstream.adaptive"
 PKG_URL="https://ghfast.top/https://github.com/xbmc/inputstream.adaptive/archive/${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_TARGET="toolchain kodi-platform bento4 nlohmann-json nss pugixml"
+PKG_DEPENDS_TARGET="toolchain kodi-platform bento4 nss pugixml rapidjson"
 PKG_SECTION=""
 PKG_SHORTDESC="inputstream.adaptive"
 PKG_LONGDESC="inputstream.adaptive"

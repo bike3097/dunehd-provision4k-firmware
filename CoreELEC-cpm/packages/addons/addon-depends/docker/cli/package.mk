@@ -3,7 +3,7 @@
 
 PKG_NAME="cli"
 PKG_VERSION="$(get_pkg_version moby)"
-PKG_SHA256="e9341f05882778096d85f8cc34222b5b731bad9561980c377b9e8477dfb1ebc2"
+PKG_SHA256="abd16e3911bc7bbd00596ebe4f58baf3d577160d99eefd749a908507ddfc587b"
 PKG_LICENSE="ASL"
 PKG_SITE="https://ghfast.top/https://github.com/docker/cli"
 PKG_URL="https://ghfast.top/https://github.com/docker/cli/archive/v${PKG_VERSION}.tar.gz"
@@ -12,7 +12,7 @@ PKG_LONGDESC="The Docker CLI"
 PKG_TOOLCHAIN="manual"
 
 # Git commit of the matching tag https://ghfast.top/https://github.com/docker/cli/tags
-export PKG_GIT_COMMIT="055a478ea9010a19d0d4674c0d0e87ade37a4223"
+export PKG_GIT_COMMIT="9f9e4058019a37304dc6572ffcbb409d529b59d8"
 
 configure_target() {
   go_configure
@@ -24,7 +24,7 @@ configure_target() {
   export VERSION=${PKG_VERSION}
   export BUILDTIME="$(date --utc)"
 
-  cat >"${PKG_BUILD}/go.mod" <<EOF
+  cat > "${PKG_BUILD}/go.mod" << EOF
 module github.com/docker/cli
 
 go 1.18

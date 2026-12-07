@@ -3,16 +3,15 @@
 # Copyright (C) 2019-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="nano"
-PKG_VERSION="9.0"
-PKG_SHA256="9f384374b496110a25b73ad5a5febb384783c6e3188b37063f677ac908013fde"
+PKG_VERSION="7.2"
+PKG_SHA256="86f3442768bd2873cec693f83cdf80b4b444ad3cc14760b74361474fc87a4526"
 PKG_LICENSE="GPL"
 PKG_SITE="https://www.nano-editor.org/"
-PKG_URL="https://www.nano-editor.org/dist/v${PKG_VERSION%%.*}/${PKG_NAME}-${PKG_VERSION}.tar.xz"
+PKG_URL="https://mirrors.tuna.tsinghua.edu.cn/gnu/nano/${PKG_NAME}-${PKG_VERSION}.tar.xz"
 PKG_DEPENDS_TARGET="toolchain ncurses"
 PKG_LONGDESC="Nano is an enhanced clone of the Pico text editor."
-PKG_BUILD_FLAGS="-cfg-libs"
 
-PKG_CONFIGURE_OPTS_TARGET="--enable-utf8 \
+PKG_CONFIGURE_OPTS_TARGET="--disable-utf8 \
                            --disable-nls \
                            --disable-libmagic \
                            --disable-wrapping"
@@ -24,9 +23,17 @@ post_makeinstall_target() {
   cp -a ${PKG_DIR}/config/* ${INSTALL}/etc/
 
   mkdir -p ${INSTALL}/usr/share/nano
-
-  PKG_FILE_LIST="css html java javascript json php python sh xml"
-  for PKG_FILE_TYPES in ${PKG_FILE_LIST}; do
-    cp -a ${PKG_BUILD}/syntax/${PKG_FILE_TYPES}.nanorc ${INSTALL}/usr/share/nano/
+  for FILE_TYPES in \
+    css \
+    html \
+    java \
+    javascript \
+    json \
+    php \
+    python \
+    sh \
+    xml
+  do
+    cp -a ${PKG_BUILD}/syntax/${FILE_TYPES}.nanorc ${INSTALL}/usr/share/nano/
   done
 }

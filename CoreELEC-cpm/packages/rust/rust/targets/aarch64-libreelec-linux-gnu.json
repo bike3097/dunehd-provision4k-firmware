@@ -28,3 +28,4 @@
   "target-mcount": "\u0001_mcount",
   "target-pointer-width": 64
 }
+

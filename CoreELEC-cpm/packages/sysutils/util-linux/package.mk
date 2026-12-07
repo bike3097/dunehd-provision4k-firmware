@@ -3,13 +3,13 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="util-linux"
-PKG_VERSION="2.42"
-PKG_SHA256="3452b260bbaa775d6e749ac3bb22111785003fc1f444970025c8da26dfa758e9"
+PKG_VERSION="2.39.3"
+PKG_SHA256="7b6605e48d1a49f43cc4b4cfc59f313d0dd5402fa40b96810bd572e167dfed0f"
 PKG_LICENSE="GPL"
 PKG_URL="https://www.kernel.org/pub/linux/utils/util-linux/v$(get_pkg_version_maj_min)/${PKG_NAME}-${PKG_VERSION}.tar.xz"
 PKG_DEPENDS_HOST="ccache:host autoconf:host automake:host intltool:host libtool:host pkg-config:host"
-PKG_DEPENDS_TARGET="autotools:host gcc:host"
-PKG_DEPENDS_INIT="autotools:host gcc:host"
+PKG_DEPENDS_TARGET="toolchain"
+PKG_DEPENDS_INIT="toolchain"
 PKG_LONGDESC="A large variety of low-level system utilities that are necessary for a Linux system to function."
 PKG_TOOLCHAIN="autotools"
 PKG_BUILD_FLAGS="+pic:host"
@@ -56,17 +56,7 @@ PKG_CONFIGURE_OPTS_TARGET="${UTILLINUX_CONFIG_DEFAULT} \
                            --enable-blkid \
                            --enable-lscpu \
                            --enable-lsfd \
-                           --enable-lsblk \
-                           --enable-mount \
-                           --enable-nologin"
-
-if [ "${LOCAL_LOGIN}" = "yes" ]; then
-  PKG_CONFIGURE_OPTS_TARGET+=" --enable-agetty"
-fi
-
-if [ "${LINUX}" = "amlogic-4.9" ]; then
-  PKG_CONFIGURE_OPTS_TARGET+=" --disable-lsfd"
-fi
+                           --enable-mount"
 
 if [ "${SWAP_SUPPORT}" = "yes" ]; then
   PKG_CONFIGURE_OPTS_TARGET+=" --enable-swapon"
@@ -95,14 +85,14 @@ post_makeinstall_target() {
       cp -PR ${PKG_DIR}/scripts/mount-swap ${INSTALL}/usr/lib/libreelec
 
     mkdir -p ${INSTALL}/etc
-      cat ${PKG_DIR}/config/swap.conf |
+      cat ${PKG_DIR}/config/swap.conf | \
         sed -e "s,@SWAPFILESIZE@,${SWAPFILESIZE},g" \
             -e "s,@SWAP_ENABLED_DEFAULT@,${SWAP_ENABLED_DEFAULT},g" \
-            >${INSTALL}/etc/swap.conf
+            > ${INSTALL}/etc/swap.conf
   fi
 }
 
-post_install()  {
+post_install () {
   if [ "${SWAP_SUPPORT}" = "yes" ]; then
     enable_service swap.service
   fi

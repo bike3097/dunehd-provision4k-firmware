@@ -2,8 +2,8 @@
 # Copyright (C) 2023-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="utfcpp"
-PKG_VERSION="4.0.9"
-PKG_SHA256="397a9a2a6ed5238f854f490b0177b840abc6b62571ec3e07baa0bb94d3f14d5a"
+PKG_VERSION="4.0.4"
+PKG_SHA256="7c8a403d0c575d52473c8644cd9eb46c6ba028d2549bc3e0cdc2d45f5cfd78a0"
 PKG_LICENSE="BSL"
 PKG_SITE="https://ghfast.top/https://github.com/nemtrif/utfcpp"
 PKG_URL="https://ghfast.top/https://github.com/nemtrif/utfcpp/archive/refs/tags/v${PKG_VERSION}.tar.gz"

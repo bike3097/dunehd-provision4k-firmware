@@ -6,16 +6,12 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 msgctxt "#30000"
-msgid "Dune HD Video Settings"
-msgstr "Dune HD 视频设置"
+msgid "Dune HD Settings"
+msgstr "Dune HD 设置"
 
 msgctxt "#30001"
 msgid "HDR and Dolby Vision settings"
 msgstr "HDR 与杜比视界设置"
-
-msgctxt "#30002"
-msgid "SDR/HDR conversion"
-msgstr "SDR/HDR 转换"
 
 msgctxt "#30003"
 msgid "Auto"
@@ -41,41 +37,13 @@ msgctxt "#30008"
 msgid "Conversion policy"
 msgstr "转换策略"
 
-msgctxt "#30009"
-msgid "Probe TV / chip capability"
-msgstr "探测电视/芯片能力"
-
-msgctxt "#30010"
-msgid "Preview decision (dry-run)"
-msgstr "预览决策（试运行）"
-
-msgctxt "#30011"
-msgid "Apply now"
-msgstr "立即应用"
-
 msgctxt "#30012"
 msgid "Auto framerate"
 msgstr "自动帧率"
 
-msgctxt "#30013"
-msgid "Auto resolution"
-msgstr "自动分辨率"
-
-msgctxt "#30015"
-msgid "Disabled"
-msgstr "关闭"
-
 msgctxt "#30016"
 msgid "Current"
 msgstr "当前"
-
-msgctxt "#30017"
-msgid "On (start/stop)"
-msgstr "开启（播放时）"
-
-msgctxt "#30018"
-msgid "Always"
-msgstr "始终"
 
 msgctxt "#30020"
 msgid "Decision result"
@@ -120,3 +88,390 @@ msgstr "SDR10"
 msgctxt "#30032"
 msgid "Apply this setting?"
 msgstr "应用此设置？"
+
+msgctxt "#30100"
+msgid "Enable"
+msgstr "开启"
+
+msgctxt "#30101"
+msgid "Disable"
+msgstr "关闭"
+
+msgctxt "#30110"
+msgid "Off"
+msgstr "关闭"
+
+# 已废弃：Kodi adjustrefreshrate 无值 1（仅 0/2/3）
+msgctxt "#30111"
+msgid "Always"
+msgstr "始终"
+
+msgctxt "#30112"
+msgid "On (start/stop)"
+msgstr "开启（播放开始/结束时）"
+
+msgctxt "#30113"
+msgid "On (start)"
+msgstr "开启（仅播放开始时）"
+
+msgctxt "#30120"
+msgid "Auto"
+msgstr "自动"
+
+msgctxt "#30121"
+msgid "VS10"
+msgstr "VS10"
+
+msgctxt "#30122"
+msgid "Dolby Vision"
+msgstr "杜比视界"
+
+msgctxt "#30123"
+msgid "Bypass"
+msgstr "直通"
+
+msgctxt "#30200"
+msgid "Auto framerate"
+msgstr "自动帧率"
+
+msgctxt "#30201"
+msgid "HDR / Dolby Vision settings"
+msgstr "HDR / 杜比视界设置"
+
+msgctxt "#30202"
+msgid "SDR/HDR conversion"
+msgstr "SDR/HDR 转换"
+
+msgctxt "#30203"
+msgid "Probe TV / chip capability"
+msgstr "探测电视/芯片能力"
+
+msgctxt "#30204"
+msgid "Preview decision"
+msgstr "预览决策"
+
+msgctxt "#30205"
+msgid "HDR10 limiter"
+msgstr "HDR10 限幅"
+
+msgctxt "#30210"
+msgid "Video settings"
+msgstr "视频设置"
+
+msgctxt "#30211"
+msgid "Dolby Vision mode"
+msgstr "杜比视界模式"
+
+msgctxt "#30212"
+msgid "VS10 for Dolby Vision"
+msgstr "杜比视界用 VS10"
+
+msgctxt "#30213"
+msgid "VS10 for HDR10"
+msgstr "HDR10 用 VS10"
+
+msgctxt "#30214"
+msgid "VS10 for HDR10+"
+msgstr "HDR10+ 用 VS10"
+
+msgctxt "#30215"
+msgid "VS10 for HLG"
+msgstr "HLG 用 VS10"
+
+msgctxt "#30216"
+msgid "VS10 for SDR8"
+msgstr "SDR8 用 VS10"
+
+msgctxt "#30217"
+msgid "VS10 for SDR10"
+msgstr "SDR10 用 VS10"
+
+msgctxt "#30218"
+msgid "CMv4.0 enhancement"
+msgstr "CMv4.0 增强"
+
+msgctxt "#30300"
+msgid "Audio passthrough"
+msgstr "音频源码透传"
+
+msgctxt "#30301"
+msgid "Channels"
+msgstr "声道"
+
+msgctxt "#30302"
+msgid "Dynamic range control"
+msgstr "动态范围控制"
+
+msgctxt "#30303"
+msgid "TrueHD passthrough"
+msgstr "TrueHD 透传"
+
+msgctxt "#30304"
+msgid "DTS-HD passthrough"
+msgstr "DTS-HD 透传"
+
+msgctxt "#30305"
+msgid "AC3 passthrough"
+msgstr "AC3 透传"
+
+msgctxt "#30306"
+msgid "E-AC3 passthrough"
+msgstr "E-AC3 透传"
+
+msgctxt "#30310"
+msgid "Audio settings"
+msgstr "音频设置"
+
+msgctxt "#30320"
+msgid "Stereo (2.0)"
+msgstr "立体声 (2.0)"
+
+msgctxt "#30321"
+msgid "5.1"
+msgstr "5.1"
+
+msgctxt "#30322"
+msgid "7.1"
+msgstr "7.1"
+
+msgctxt "#30330"
+msgid "Off"
+msgstr "关闭"
+
+msgctxt "#30331"
+msgid "On"
+msgstr "开启"
+
+msgctxt "#30332"
+msgid "Auto"
+msgstr "自动"
+
+msgctxt "#30400"
+msgid "Audio language"
+msgstr "音频语言"
+
+msgctxt "#30401"
+msgid "Subtitle language"
+msgstr "字幕语言"
+
+msgctxt "#30402"
+msgid "Subtitle font size"
+msgstr "字幕字号"
+
+msgctxt "#30403"
+msgid "Subtitle vertical position"
+msgstr "字幕垂直位置"
+
+msgctxt "#30404"
+msgid "Subtitle sync"
+msgstr "字幕同步"
+
+msgctxt "#30405"
+msgid "During playback, use OSD > Subtitle sync to adjust"
+msgstr "播放中通过 OSD > 字幕同步 调整"
+
+msgctxt "#30410"
+msgid "Playback settings"
+msgstr "播放设置"
+
+msgctxt "#30420"
+msgid "Small"
+msgstr "小"
+
+msgctxt "#30421"
+msgid "Medium"
+msgstr "中"
+
+msgctxt "#30422"
+msgid "Large"
+msgstr "大"
+
+msgctxt "#30423"
+msgid "Extra large"
+msgstr "超大"
+
+msgctxt "#30424"
+msgid "Huge"
+msgstr "巨大"
+
+msgctxt "#30500"
+msgid "Screen saver timeout"
+msgstr "屏保时间"
+
+msgctxt "#30501"
+msgid "Screen saver mode"
+msgstr "屏保模式"
+
+msgctxt "#30502"
+msgid "Interface language"
+msgstr "界面语言"
+
+msgctxt "#30503"
+msgid "GUI sounds"
+msgstr "界面音效"
+
+msgctxt "#30504"
+msgid "Interface language: change in Kodi Settings > Interface"
+msgstr "界面语言：请在 Kodi 设置 > 界面 中切换"
+
+msgctxt "#30510"
+msgid "General settings"
+msgstr "常规设置"
+
+msgctxt "#30600"
+msgid "System information"
+msgstr "系统信息"
+
+msgctxt "#30700"
+msgid "Video"
+msgstr "视频"
+
+msgctxt "#30701"
+msgid "Audio"
+msgstr "音频"
+
+msgctxt "#30702"
+msgid "Playback"
+msgstr "播放"
+
+msgctxt "#30703"
+msgid "General"
+msgstr "常规"
+
+msgctxt "#30704"
+msgid "System"
+msgstr "系统"
+
+# ---- B档 图形设置界面 分类标签（取自 Dune 原厂 setup 翻译表）----
+msgctxt "#31200"
+msgid "Setup / 设定"
+msgstr "Setup / 设定"
+
+msgctxt "#31201"
+msgid "General / 常规"
+msgstr "General / 常规"
+
+msgctxt "#31202"
+msgid "Video / 视频"
+msgstr "Video / 视频"
+
+msgctxt "#31203"
+msgid "Audio / 音频"
+msgstr "Audio / 音频"
+
+msgctxt "#31204"
+msgid "Network / 网络"
+msgstr "Network / 网络"
+
+msgctxt "#31205"
+msgid "System / 系统"
+msgstr "System / 系统"
+
+msgctxt "#31206"
+msgid "Advanced / 高级"
+msgstr "Advanced / 高级"
+
+msgctxt "#31207"
+msgid "Playback / 播放"
+msgstr "Playback / 播放"
+
+msgctxt "#31208"
+msgid "Subtitles / 字幕"
+msgstr "Subtitles / 字幕"
+
+msgctxt "#31209"
+msgid "Miscellaneous / 其他"
+msgstr "Miscellaneous / 其他"
+
+msgctxt "#31210"
+msgid "Bookmarks / 书签"
+msgstr "Bookmarks / 书签"
+
+msgctxt "#31211"
+msgid "OK Select  /  Return Back  /  Navigate"
+msgstr "OK 选择  /  返回键返回  /  方向键导航"
+
+msgctxt "#31220"
+msgid "This category is not available on this player. Blu-ray playback, HDR/DV/VS10, audio and subtitle settings are under Video / Audio / Playback."
+msgstr "本类别在此播放器上不可用。蓝光播放、HDR/DV/VS10、音频与字幕设置请见 视频 / 音频 / 播放 分类。"
+
+# ---- 原生设置窗口 ----
+msgctxt "#31300"
+msgid "Setting"
+msgstr "设置项"
+
+msgctxt "#31301"
+msgid "Current value"
+msgstr "当前值"
+
+msgctxt "#31302"
+msgid "OK Confirm  /  Left Right Change"
+msgstr "OK 确认  /  左右键修改"
+
+msgctxt "#31303"
+msgid "Back Return"
+msgstr "返回键返回"
+
+msgctxt "#31400"
+msgid "Auto"
+msgstr "自动"
+
+msgctxt "#31401"
+msgid "Dolby VS10 engine always"
+msgstr "Dolby VS10 引擎一直开启"
+
+msgctxt "#31402"
+msgid "Dolby VS10 engine for SDR video"
+msgstr "Dolby VS10 引擎针对 SDR 视频开启"
+
+msgctxt "#31403"
+msgid "Dolby VS10 engine for HDR video"
+msgstr "Dolby VS10 引擎针对 HDR 视频开启"
+
+msgctxt "#31404"
+msgid "Dolby VS10 engine for DV video"
+msgstr "Dolby VS10 引擎针对 DV 视频开启"
+
+msgctxt "#31405"
+msgid "Dolby VS10 engine for SDR, HDR video"
+msgstr "Dolby VS10 引擎针对 SDR、HDR 视频开启"
+
+msgctxt "#31406"
+msgid "Dolby VS10 engine for SDR, DV video"
+msgstr "Dolby VS10 引擎针对 SDR、DV 视频开启"
+
+msgctxt "#31407"
+msgid "Dolby VS10 engine for HDR, DV video"
+msgstr "Dolby VS10 引擎针对 HDR、DV 视频开启"
+
+msgctxt "#31408"
+msgid "Dolby VS10 engine for SDR, HDR, DV video"
+msgstr "Dolby VS10 引擎针对 SDR、HDR、DV 视频开启"
+
+msgctxt "#31409"
+msgid "HDR always"
+msgstr "HDR 一直开启"
+
+msgctxt "#31410"
+msgid "SDR always"
+msgstr "SDR 一直开启"
+
+msgctxt "#31411"
+msgid "HLG always"
+msgstr "HLG 一直开启"
+
+msgctxt "#31412"
+msgid "SDR BT.2020 for BT.2020 video"
+msgstr "SDR BT.2020 用于 BT.2020 视频"
+
+msgctxt "#31420"
+msgid "HDR processing mode"
+msgstr "HDR 处理模式"
+
+msgctxt "#31421"
+msgid "VS10 for menu"
+msgstr "菜单 VS10"
+
+msgctxt "#31422"
+msgid "VS10 rendering of the menu is decided automatically by the VS10 engine based on source and TV capabilities; no separate setting is needed."
+msgstr "菜单界面的 VS10 渲染由 VS10 引擎层根据片源与电视能力自动决定，无需单独设置。"

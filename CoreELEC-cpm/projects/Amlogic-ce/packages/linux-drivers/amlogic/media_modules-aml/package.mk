@@ -2,13 +2,11 @@
 # Copyright (C) 2018-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="media_modules-aml"
-PKG_VERSION="403586e2e90eda16f24968c253d8191b68b8ba82"
-PKG_SHA256=""
+PKG_VERSION="097866c9a45f63eaf5020e00e217e349b1f216f8"
+PKG_SHA256="0db10e572fdc598f5929c8ffe4936568bb7da348637a5b19b60518c9247b1d06"
 PKG_LICENSE="GPL"
 PKG_SITE="https://coreelec.org"
-PKG_URL="https://api.github.com/repos/cpm-code/media_modules-aml/tarball/$PKG_VERSION"
-PKG_USETOKEN="yes"
-PKG_SOURCE_NAME="media_modules-aml-${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/avdvplus/media_modules-aml/archive/$PKG_VERSION.tar.gz"
 PKG_DEPENDS_TARGET="toolchain linux"
 PKG_NEED_UNPACK="$LINUX_DEPENDS"
 PKG_LONGDESC="$PKG_NAME: Linux driver"

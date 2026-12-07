@@ -2,8 +2,8 @@
 # Copyright (C) 2021-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="exfatprogs"
-PKG_VERSION="1.3.2"
-PKG_SHA256="67ddb50543636292df8fde58117eefd54210d6cd7bf1eea5e91d2c4dccbc425e"
+PKG_VERSION="1.2.2"
+PKG_SHA256="61d517231f8ec177eeb5955fd6edb89748d3f88ba412c48bcb32741b430e359a"
 PKG_LICENSE="GPLv2"
 PKG_SITE="https://ghfast.top/https://github.com/exfatprogs/exfatprogs"
 PKG_URL="https://ghfast.top/https://github.com/exfatprogs/exfatprogs/releases/download/${PKG_VERSION}/${PKG_NAME}-${PKG_VERSION}.tar.xz"

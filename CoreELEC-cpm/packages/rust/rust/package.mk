@@ -2,12 +2,15 @@
 # Copyright (C) 2017-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="rust"
-PKG_VERSION="1.95.0"
-PKG_SHA256="ea9b82a83e46967537c3569ce9d6fa16811c043a96e651376c349e70241ca515"
+PKG_VERSION="1.94.1"
+PKG_SHA256="4c142a625f12e3cdf716c68ae19f4f60d98ad1482627b08579b15838e95ad514"
 PKG_LICENSE="MIT"
 PKG_SITE="https://www.rust-lang.org"
 PKG_URL="https://static.rust-lang.org/dist/rustc-${PKG_VERSION}-src.tar.gz"
-PKG_DEPENDS_HOST="toolchain llvm:host"
+# CI artifacts for this release are no longer available. Build the LLVM bundled
+# with Rust: the standalone LLVM 19 recipe is too old for Rust 1.94 (needs >=20).
+LLVM_CI_DOWNLOAD="${LLVM_CI_DOWNLOAD:-no}"
+PKG_DEPENDS_HOST="toolchain"
 PKG_DEPENDS_UNPACK="rustc-snapshot rust-std-snapshot cargo-snapshot"
 PKG_LONGDESC="A systems programming language that prevents segfaults, and guarantees thread safety."
 PKG_TOOLCHAIN="manual"
@@ -32,36 +35,39 @@ configure_host() {
       ;;
   esac
 
+  # Save cross-compiler paths before host environment overrides them
+  local _TARGET_CC="${TOOLCHAIN}/bin/${TARGET_NAME}-gcc"
+  local _TARGET_CXX="${TOOLCHAIN}/bin/${TARGET_NAME}-g++"
+  local _HOST_CC="${TOOLCHAIN}/bin/host-gcc"
+  local _HOST_CXX="${TOOLCHAIN}/bin/host-g++"
+
   cat >${PKG_BUILD}/config.toml  <<END
 change-id = 148671
 
 [llvm]
-download-ci-llvm = false
+download-ci-llvm = $([ "${LLVM_CI_DOWNLOAD}" = "yes" ] && echo "true" || echo "false")
+$([ "${LLVM_CI_DOWNLOAD}" != "yes" ] && printf 'targets = "X86;ARM;AArch64"\nlink-jobs = 2')
 
 [target.${TARGET_NAME}]
-llvm-config = "${TOOLCHAIN}/bin/llvm-config"
-cxx = "${TARGET_PREFIX}g++"
-cc = "${TARGET_PREFIX}gcc"
+cxx = "${_TARGET_CXX}"
+cc = "${_TARGET_CC}"
 
 [target.${RUST_HOST}]
-llvm-config = "${TOOLCHAIN}/bin/llvm-config"
-cxx = "${CXX}"
-cc = "${CC}"
+cxx = "${_HOST_CXX}"
+cc = "${_HOST_CC}"
 
 [rust]
 rpath = true
 channel = "stable"
 codegen-tests = false
 optimize = true
-download-rustc = false
+llvm-tools = false
 
 [build]
 submodules = false
 docs = false
 profiler = true
 vendor = true
-extended = true
-tools = ["clippy", "rustfmt"]
 
 rustc = "${PKG_BUILD}/rust-snapshot/bin/rustc"
 cargo = "${PKG_BUILD}/rust-snapshot/bin/cargo"
@@ -91,10 +97,10 @@ END
 
   cat >${CARGO_HOME}/config.toml <<END
 [target.${TARGET_NAME}]
-linker = "${TARGET_PREFIX}gcc"
+linker = "${_TARGET_CC}"
 
 [target.${RUST_HOST}]
-linker = "${CC}"
+linker = "${_HOST_CC}"
 rustflags = ["-C", "link-arg=-Wl,-rpath,${TOOLCHAIN}/lib"]
 
 [build]
@@ -115,18 +121,17 @@ make_host() {
   unset CPPFLAGS
   unset LDFLAGS
 
+  unset CC
+  unset CXX
+  unset AR
+
   export RUST_TARGET_PATH="${PKG_BUILD}/targets/"
   export HOST_CMAKE="${TOOLCHAIN}/bin/cmake"
-  export HOST_CMAKE_TOOLCHAIN_FILE="${CMAKE_CONF}"
 
   python3 src/bootstrap/bootstrap.py -j ${CONCURRENCY_MAKE_LEVEL} build --stage 2 --verbose
 }
 
 makeinstall_host() {
-  rm -f ${TOOLCHAIN}/bin/{cargo-clippy,cargo-fmt,clippy-driver,rustc,rustdoc,rustfmt}
-  rm -rf ${TOOLCHAIN}/lib/rustlib
-  rm -f ${TOOLCHAIN}/lib/librustc_driver-*.so
-
   mkdir -p ${TOOLCHAIN}/bin
     cp -a build/${RUST_HOST}/stage2/bin/* ${TOOLCHAIN}/bin
 

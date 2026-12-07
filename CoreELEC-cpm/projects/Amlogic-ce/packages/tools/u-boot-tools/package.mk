@@ -3,9 +3,9 @@
 
 PKG_NAME="u-boot-tools"
 PKG_VERSION="2016.03"
-PKG_SHA256="e49337262ecac44dbdeac140f2c6ebd1eba345e0162b0464172e7f05583ed7bb"
+PKG_SHA256="23271a90ffa65ebdeb6591429e6b6e78b468abc02e4654d9477dfc0751f99f9e"
 PKG_SITE="https://www.denx.de/wiki/U-Boot"
-PKG_URL="ftp://ftp.denx.de/pub/u-boot/u-boot-$PKG_VERSION.tar.bz2"
+PKG_URL="https://ghfast.top/https://github.com/u-boot/u-boot/archive/refs/tags/v${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_HOST="gcc:host"
 PKG_DEPENDS_TARGET="toolchain u-boot-tools:host"
 PKG_LICENSE="GPL"

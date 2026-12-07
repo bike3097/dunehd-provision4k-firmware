@@ -2,8 +2,8 @@
 # Copyright (C) 2023-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="netavark"
-PKG_VERSION="1.17.2"
-PKG_SHA256="284faa7cc525b869cbac4053e0a4127ac743ca7da1457c49fffb35558ea9c78d"
+PKG_VERSION="1.14.0"
+PKG_SHA256="d2ded5412e5037e84f79a28c774378c864aa6f6e43023dd88891c70cfaf963ef"
 PKG_LICENSE="Apache-2.0"
 PKG_SITE="https://ghfast.top/https://github.com/containers/netavark"
 PKG_URL="https://ghfast.top/https://github.com/containers/netavark/archive/v${PKG_VERSION}.tar.gz"
@@ -13,7 +13,7 @@ PKG_TOOLCHAIN="manual"
 
 make_target() {
   cargo build \
-    --target ${TARGET_NAME} \
+    --target ${RUST_TARGET_SPEC:-${TARGET_NAME}} \
     --release \
     --locked \
     --all-features

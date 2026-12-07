@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="screensaver.greynetic"
-PKG_VERSION="22.0.5-Piers"
-PKG_SHA256="9fba301d255f5bfa51c9fcb016a61f973cb77d133b03678fc71ebcf6ab114db8"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="9ed9dba2040268bfd82648856b3e07da5cf51f39909c71c2579475221477e3a6"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/screensaver.greynetic"

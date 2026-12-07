@@ -2,8 +2,8 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="dtv-scan-tables"
-PKG_VERSION="2026-03-16-7a595d06a6b0"
-PKG_SHA256="1de931966450983fd0e85d1b4198ac475f895839f26e686796c2ad31ffc5fe6f"
+PKG_VERSION="2024-03-24-7098bdd27548"
+PKG_SHA256="562b362f04a83940d1882049488c0c3c4f9dd5d1c2129d1af5b00cfa24493007"
 PKG_LICENSE="GPL"
 PKG_SITE="https://git.linuxtv.org/dtv-scan-tables.git"
 PKG_URL="https://linuxtv.org/downloads/dtv-scan-tables/dtv-scan-tables-${PKG_VERSION}.tar.bz2"

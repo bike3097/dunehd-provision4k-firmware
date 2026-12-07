@@ -17,19 +17,17 @@ PKG_PATCH_DIRS="$LINUX"
 
 case "$LINUX" in
   amlogic-4.9)
-    PKG_VERSION="bbb2b4a39ea651ab130ccdb96de4a37f9a59c5e0"
-    PKG_SHA256=""
-    PKG_URL="https://api.github.com/repos/cpm-code/linux-amlogic/tarball/$PKG_VERSION"
-    PKG_USETOKEN="yes"
+    PKG_VERSION="fb3ddc33631576a725322e2fd53aff03f4f626b8"
+    PKG_SHA256="9ebee293970dbfc02b3c0739ab343ffff51c98b5f698756d08e3cc15565c78fd"
+    PKG_URL="https://ghfast.top/https://github.com/avdvplus/linux-amlogic/archive/$PKG_VERSION.tar.gz"
     PKG_SOURCE_NAME="linux-$LINUX-$PKG_VERSION.tar.gz"
     PKG_DEPENDS_TARGET="$PKG_DEPENDS_TARGET aml-dtbtools:host"
     PKG_BUILD_PERF="no"
-    PKG_GIT_BRANCH="amlogic-4.9-20"
+    PKG_GIT_BRANCH="field-fix"
     ;;
 esac
 
 PKG_KERNEL_CFG_FILE=$(kernel_config_path) || die
-[ -n "$KERNEL_CONFIG_FRAGMENTS" ] && PKG_NEED_UNPACK+=" $KERNEL_CONFIG_FRAGMENTS"
 
 if [ -n "$KERNEL_TOOLCHAIN" ]; then
   PKG_DEPENDS_HOST="$PKG_DEPENDS_HOST gcc-$KERNEL_TOOLCHAIN:host"
@@ -112,14 +110,6 @@ post_patch() {
     if [ ! "$WIREGUARD_SUPPORT" = yes ]; then
       sed -e "s|^CONFIG_WIREGUARD=.*$|# CONFIG_WIREGUARD is not set|" -i $PKG_BUILD/.config
     fi
-
-    if [ -n "$KERNEL_CONFIG_FRAGMENTS" ]; then
-      for fragment in $KERNEL_CONFIG_FRAGMENTS; do
-        [ -r "$fragment" ] || die "ERROR: kernel config fragment not found: $fragment"
-      done
-
-      $PKG_BUILD/scripts/kconfig/merge_config.sh -m $PKG_BUILD/.config $KERNEL_CONFIG_FRAGMENTS
-    fi
   fi
 }
 
@@ -166,8 +156,6 @@ pre_make_target() {
 }
 
 make_target() {
-  local kernel_make_jobs=""
-
   # arm64 target does not support creating uImage.
   # Build Image first, then wrap it using u-boot's mkimage.
   if [[ "$TARGET_KERNEL_ARCH" = "arm64" && "$KERNEL_TARGET" = uImage* ]]; then
@@ -178,13 +166,7 @@ make_target() {
     KERNEL_TARGET="${KERNEL_TARGET/uImage/Image}"
   fi
 
-  # The 4.9 Amlogic tree can drop generated intermediates under modern parallel
-  # make, so keep its module passes serialized.
-  if [ "$LINUX" = "amlogic-4.9" ]; then
-    kernel_make_jobs="-j1"
-  fi
-
-  kernel_make $kernel_make_jobs modules
+  kernel_make modules
   kernel_make INSTALL_MOD_PATH=$INSTALL/$(get_kernel_overlay_dir) modules_install
   rm -f $INSTALL/$(get_kernel_overlay_dir)/lib/modules/*/build
   rm -f $INSTALL/$(get_kernel_overlay_dir)/lib/modules/*/source
@@ -214,7 +196,7 @@ make_target() {
   # the modules target is required to get a proper Module.symvers
   # file with symbols from built-in and external modules.
   # Without that it'll contain only the symbols from the kernel
-  kernel_make $kernel_make_jobs $KERNEL_TARGET $KERNEL_MAKE_EXTRACMD modules
+  kernel_make $KERNEL_TARGET $KERNEL_MAKE_EXTRACMD modules
 
   # collect all device tree in 'coreelec' subfolders
   DTB_PATH="arch/$TARGET_KERNEL_ARCH/boot/dts/amlogic"
@@ -325,7 +307,9 @@ makeinstall_target() {
     mkdir -p $INSTALL/usr/share/bootloader/device_trees
     if [ -d arch/$TARGET_KERNEL_ARCH/boot/dts/amlogic ]; then
       cp arch/$TARGET_KERNEL_ARCH/boot/*dtb.img $INSTALL/usr/share/bootloader/ 2>/dev/null || :
-      cp arch/$TARGET_KERNEL_ARCH/boot/dts/amlogic/*.dtb $INSTALL/usr/share/bootloader/device_trees 2>/dev/null || :
+      # [Aurora4Pro] 仅保留 4Pro (sc2_s905x4 / S905X4-J) 的 DTB，删除其他机型，避免编译期混入无关设备树
+      rm -f $INSTALL/usr/share/bootloader/device_trees/*.dtb 2>/dev/null || :
+      cp arch/$TARGET_KERNEL_ARCH/boot/dts/amlogic/sc2_s905x4*.dtb $INSTALL/usr/share/bootloader/device_trees 2>/dev/null || :
     fi
   elif [ "$BOOTLOADER" = "bcm2835-bootloader" ]; then
     mkdir -p $INSTALL/usr/share/bootloader/overlays

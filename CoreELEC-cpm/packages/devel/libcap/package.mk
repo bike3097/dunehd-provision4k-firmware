@@ -4,13 +4,13 @@
 # Copyright (C) 2019-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="libcap"
-PKG_VERSION="2.78"
-PKG_SHA256="0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11"
+PKG_VERSION="2.69"
+PKG_SHA256="f311f8f3dad84699d0566d1d6f7ec943a9298b28f714cae3c931dfd57492d7eb"
 PKG_LICENSE="GPL"
 PKG_SITE="https://git.kernel.org/pub/scm/libs/libcap/libcap.git/log/"
 PKG_URL="https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/${PKG_NAME}-${PKG_VERSION}.tar.xz"
 PKG_DEPENDS_HOST="ccache:host"
-PKG_DEPENDS_TARGET="make:host gcc:host"
+PKG_DEPENDS_TARGET="toolchain"
 PKG_LONGDESC="A library for getting and setting POSIX.1e capabilities."
 PKG_BUILD_FLAGS="+pic"
 
@@ -28,7 +28,6 @@ make_host() {
        RANLIB=${RANLIB} \
        CFLAGS="${HOST_CFLAGS}" \
        BUILD_CFLAGS="${HOST_CFLAGS} -I${PKG_BUILD}/libcap/include" \
-       BUILD_LDFLAGS="${HOST_LDFLAGS}" \
        PAM_CAP=no \
        lib=/lib \
        USE_GPERF=no \
@@ -43,7 +42,6 @@ make_target() {
        CFLAGS="${TARGET_CFLAGS}" \
        BUILD_CC=${HOST_CC} \
        BUILD_CFLAGS="${HOST_CFLAGS} -I${PKG_BUILD}/libcap/include" \
-       BUILD_LDFLAGS="${HOST_LDFLAGS}" \
        PAM_CAP=no \
        lib=/lib \
        USE_GPERF=no \

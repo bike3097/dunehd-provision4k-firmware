@@ -3,15 +3,15 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="openssh"
-PKG_VERSION="10.3p1"
-PKG_SHA256="56682a36bb92dcf4b4f016fd8ec8e74059b79a8de25c15d670d731e7d18e45f4"
+PKG_VERSION="9.9p2"
+PKG_SHA256="91aadb603e08cc285eddf965e1199d02585fa94d994d6cae5b41e1721e215673"
 PKG_LICENSE="OSS"
 PKG_SITE="https://www.openssh.com/"
 PKG_URL="https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/${PKG_NAME}-${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain openssl zlib"
 PKG_LONGDESC="An open re-implementation of the SSH package."
 PKG_TOOLCHAIN="autotools"
-PKG_BUILD_FLAGS="+lto -cfg-libs"
+PKG_BUILD_FLAGS="+lto"
 
 PKG_CONFIGURE_OPTS_TARGET="ac_cv_header_rpc_types_h=no \
                            --sysconfdir=/etc/ssh \
@@ -24,7 +24,7 @@ PKG_CONFIGURE_OPTS_TARGET="ac_cv_header_rpc_types_h=no \
                            --disable-wtmp \
                            --disable-wtmpx \
                            --without-rpath \
-                           --without-ssl-engine \
+                           --with-ssl-engine \
                            --with-privsep-user=nobody \
                            --disable-pututline \
                            --disable-pututxline \
@@ -55,8 +55,5 @@ post_makeinstall_target() {
 }
 
 post_install() {
-  if [ "${SSH_ENABLED_DEFAULT}" = "yes" ]; then
-    sed -e "\|^Condition.*|d" -i ${INSTALL}/usr/lib/systemd/system/sshd.service
-  fi
   enable_service sshd.service
 }

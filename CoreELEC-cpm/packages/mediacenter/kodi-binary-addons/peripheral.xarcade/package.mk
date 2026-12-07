@@ -2,9 +2,9 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="peripheral.xarcade"
-PKG_VERSION="22.0.3-Piers"
-PKG_SHA256="ca391349b0184083ee76918ae37359f2df541597812476c4a18b0c5e0b3d62d1"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="5f74b0493e0f17e297f271b0befd01406dcaae121305bc7cb9d0ece6200cc675"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/kodi-game/peripheral.xarcade"

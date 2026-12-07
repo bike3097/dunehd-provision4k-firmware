@@ -2,8 +2,8 @@
 # Copyright (C) 2023-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="cargo-c"
-PKG_VERSION="v0.10.12"
-PKG_SHA256="ae118882067e1e7dcd8106933329cf018ddc6ea56cabfea7642a7699d6ce700f"
+PKG_VERSION="v0.10.22"
+PKG_SHA256="a7b00539437932f2a17a72b97d9c2142367a2d70ee20f9f1692a8b13c7255332"
 PKG_LICENSE="MIT"
 PKG_SITE="https://ghfast.top/https://github.com/lu-zero/cargo-c"
 PKG_URL="https://ghfast.top/https://github.com/lu-zero/cargo-c/archive/refs/tags/${PKG_VERSION}.tar.gz"
@@ -12,9 +12,9 @@ PKG_LONGDESC="Use Cargo-c to build and install C-compatible libraries"
 PKG_TOOLCHAIN="manual"
 
 make_host() {
-  cargo build --release --manifest-path ${PKG_BUILD}/Cargo.toml
+  CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo build --release --manifest-path ${PKG_BUILD}/Cargo.toml
 }
 
 makeinstall_host() {
-  cargo install --profile release --path ${PKG_BUILD}
+  CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo install --profile release --path ${PKG_BUILD}
 }

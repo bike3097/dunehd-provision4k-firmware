@@ -2,9 +2,9 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="syncthing"
-PKG_VERSION="2.0.16"
-PKG_SHA256="f93836f943967c8fe608e90fd6dc2c419ce00cfa0ca5266caa86c22ae290f169"
-PKG_REV="0"
+PKG_VERSION="2.0.3"
+PKG_SHA256="80ef0589c3949b2b48ae703106e4ce95474a111625923fb7d568f73c2537fe5d"
+PKG_REV="5"
 PKG_ARCH="any"
 PKG_LICENSE="MPLv2"
 PKG_SITE="https://syncthing.net/"
@@ -28,6 +28,12 @@ configure_target() {
 
 make_target() {
   ${GOLANG} build -a -ldflags "${LDFLAGS}" -o bin/syncthing -v ./cmd/syncthing
+}
+
+post_make_target() {
+  # fix wrong permissions which prevents folder to be removed without sudo
+  find ${PKG_BUILD} -type f -perm 0444 -exec chmod 0644 {} +
+  find ${PKG_BUILD} -type d -perm 0555 -exec chmod 0755 {} +
 }
 
 addon() {

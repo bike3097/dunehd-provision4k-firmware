@@ -24,3 +24,7 @@ pre_configure_target() {
   # build also jar
   PKG_MESON_OPTS_TARGET="${PKG_MESON_OPTS_TARGET/bdj_jar=disabled/bdj_jar=enabled}"
 }
+
+post_makeinstall_target() {
+  rm -rf ${INSTALL}/usr/lib ${INSTALL}/usr/include
+}

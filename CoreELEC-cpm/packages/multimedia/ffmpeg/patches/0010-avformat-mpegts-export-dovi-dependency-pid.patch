@@ -1,0 +1,25 @@
+Subject: [PATCH] avformat/mpegts: export Dolby Vision dependency PID
+
+Expose the base-layer PID already parsed from the Dolby Vision descriptor.
+A player can then associate the enhancement layer within its program.
+
+diff --git a/libavformat/mpegts.c b/libavformat/mpegts.c
+--- a/libavformat/mpegts.c
++++ b/libavformat/mpegts.c
+@@ -2440,6 +2440,16 @@
+                 return AVERROR(ENOMEM);
+             }
+ 
++            {
++                int ret;
++                if (dependency_pid >= 0)
++                    ret = av_dict_set_int(&st->metadata, "dovi_dependency_pid", dependency_pid, 0);
++                else
++                    ret = av_dict_set(&st->metadata, "dovi_dependency_pid", NULL, 0);
++                if (ret < 0)
++                    return ret;
++            }
++
+             av_log(fc, AV_LOG_TRACE, "DOVI, version: %d.%d, profile: %d, level: %d, "
+                    "rpu flag: %d, el flag: %d, bl flag: %d, dependency_pid: %d, "
+                    "compatibility id: %d, compression: %d\n",

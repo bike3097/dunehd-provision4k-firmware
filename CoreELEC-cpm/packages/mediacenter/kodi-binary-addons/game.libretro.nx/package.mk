@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.nx"
-PKG_VERSION="1.0.0.45-Omega"
-PKG_SHA256="caa622edba8f404da04ad33d4eed3c46b782134fe65035f426d747a75cc28483"
+PKG_VERSION="1.0.0.43-Omega"
+PKG_SHA256="f97cee3bc8c412818ff49dc8efd59adc45bbacf2200ac4aecb0573c957c894ce"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

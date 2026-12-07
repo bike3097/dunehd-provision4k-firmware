@@ -2,14 +2,14 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="pvr.sledovanitv.cz"
-PKG_VERSION="22.6.1-Piers"
-PKG_SHA256="a1e3474be90932dcded66a2043db53e91c0fc19c4573598dba2d1478c2d51758"
-PKG_REV="3"
+PKG_VERSION="21.6.1-Omega"
+PKG_SHA256="b2b85a1c35db1b8c1eb270fc9d2b4ba4fa90e3af99b3c622b45ce2db0353514a"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPLv2"
 PKG_SITE="https://ghfast.top/https://github.com/palinek/pvr.sledovanitv.cz"
 PKG_URL="https://ghfast.top/https://github.com/palinek/pvr.sledovanitv.cz/archive/${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_TARGET="toolchain kodi-platform jsoncpp nlohmann-json"
+PKG_DEPENDS_TARGET="toolchain kodi-platform jsoncpp"
 PKG_SECTION=""
 PKG_SHORTDESC="pvr.sledovanitv.cz"
 PKG_LONGDESC="pvr.sledovanitv.cz"

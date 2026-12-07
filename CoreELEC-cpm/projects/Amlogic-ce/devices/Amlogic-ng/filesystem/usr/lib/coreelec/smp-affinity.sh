@@ -14,22 +14,15 @@ AOCEC="`find /proc/irq/ -name hdmi_aocec*`"
 USB3="`find /proc/irq/ -name xhci-hcd:usb1`"
 IRQ="$AOCEC $ETH0 $USB3 $VDEC0 $VDEC1 $AFIFO0 $MESONIR $PREDI"
 
-cpu_idx=0
+cpu=1
 for i in $IRQ; do
     if [ -f "$i/$SMP" ];then
-                case "$cpu_idx" in
-                    0) cpu=0 ;;
-                    1) cpu=1 ;;
-                    2) cpu=2 ;;
-                    *) cpu=4 ;;
-                esac
-
-        aff=$((1 << cpu))
+        [ ! -d "/sys/devices/system/cpu/cpu$cpu" ] && cpu=1
+        aff=$((1 << $cpu))
         haff=`printf '%x\n' $aff`
         echo "echo $haff > $i/$SMP"
         echo $haff > $i/$SMP
-        cpu_idx=$((cpu_idx + 1))
-                [ $cpu_idx -ge 4 ] && cpu_idx=0
+        cpu=$((cpu + 1))
     fi
 done
 

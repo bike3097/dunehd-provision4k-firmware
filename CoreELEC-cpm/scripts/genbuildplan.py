@@ -9,10 +9,9 @@ import sys, os, codecs, json, argparse, re
 ROOT_PKG = "__root__"
 
 class LibreELEC_Package:
-    def __init__(self, name, section, build_output=""):
+    def __init__(self, name, section):
         self.name = name
         self.section = section
-        self.build_output = build_output
         self.deps = {"bootstrap": [],
                      "init":      [],
                      "host":      [],
@@ -146,7 +145,7 @@ def loadPackages():
 
 # Create a fully formed LibreELEC_Package object
 def initPackage(package):
-    pkg = LibreELEC_Package(package["name"], package["section"], package.get("build_output", ""))
+    pkg = LibreELEC_Package(package["name"], package["section"])
 
     for target in ["bootstrap", "init", "host", "target"]:
         pkg.addDependencies(target, package[target])
@@ -256,8 +255,7 @@ def processPackages(args, packages):
             "init": "",
             "host": " ".join(get_packages_by_target("host", args.build)),
             "target": " ".join(get_packages_by_target("target", args.build)),
-            "unpack": "",
-            "build_output": ""
+            "unpack": ""
           }
 
     packages[pkg["name"]] = initPackage(pkg)
@@ -353,7 +351,7 @@ parser.add_argument("-b", "--build", nargs="+", metavar="PACKAGE", required=True
                     help="Space-separated list of build trigger packages, either for host or target. Required property - specify at least one package.")
 
 parser.add_argument("--warn-invalid", action="store_true", default=False, \
-                    help="Warn about invalid/missing dependency packages, perhaps excluded by a PKG_ARCH incompatibility. Default is to abort.")
+                    help="Warn about invalid/missing dependency packages, perhaps excluded by a PKG_ARCH incompatability. Default is to abort.")
 
 parser.add_argument("--ignore-invalid", action="store_true", default=False, \
                     help="Ignore invalid packages.")
@@ -392,8 +390,7 @@ if args.with_json:
                      "name": step[1],
                      "section": ALL_PACKAGES[pkg_name].section,
                      "wants": [d.fqname for d in REQUIRED_PKGS[step[1]].edges],
-                     "unpacks": ALL_PACKAGES[pkg_name].unpacks if pkg_name in ALL_PACKAGES else [],
-                     "build_output": ALL_PACKAGES[pkg_name].build_output if pkg_name in ALL_PACKAGES else ""})
+                     "unpacks": ALL_PACKAGES[pkg_name].unpacks if pkg_name in ALL_PACKAGES else []})
 
     with open(args.with_json, "w") as out:
         print(json.dumps(plan, indent=2, sort_keys=False), file=out)

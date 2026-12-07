@@ -2,9 +2,9 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="inputstream.rtmp"
-PKG_VERSION="22.1.2-Piers"
-PKG_SHA256="5119f2442c9bf61170f1aefb33435ca572b2fb9e5058583ea05e2a92fab77e98"
-PKG_REV="2"
+PKG_VERSION="21.1.2-Omega"
+PKG_SHA256="b7223a30d2774e4c7cbd6c4f8a266bf4d186d160590077be627bd0490d80645c"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/inputstream.rtmp"

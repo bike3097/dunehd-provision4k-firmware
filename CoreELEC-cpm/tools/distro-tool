@@ -9,7 +9,7 @@ export NOONEXIT=yes
 
 [ -z "${DEBUG_LOG}" ] && DEBUG_LOG=/tmp/distro-tool.log
 
-DISTRO_DIR=$HOME/LibreELEC.tv
+LIBREELEC_DIR=$HOME/LibreELEC.tv
 TARGET_DIR=$HOME/sources
 DOWNLOAD_DIR=$HOME/download
 REVISION=
@@ -348,7 +348,7 @@ class MyUtility(object):
       raise
       return ""
 
-  # Use same get command as scripts/get_archive is using
+  # Use wget with same parameters as scripts/get is using
   @staticmethod
   def download_file(msgs, filename_data, filename_log, url):
     retries=10
@@ -357,7 +357,10 @@ class MyUtility(object):
     while attempts < retries:
       if stopped.is_set(): break
       attempts += 1
-      (result, output) = MyUtility.runcommand(msgs, f"curl --silent --show-error --fail --connect-timeout 30 --retry 3 --continue-at - --location --max-redirs 5 --output {filename_data} {url}", logfile=filename_log)
+      if url.startswith("ftp:"):
+        (result, output) = MyUtility.runcommand(msgs, "wget --output-file=- --timeout=30 --tries=3 --no-check-certificate -O %s %s" % (filename_data, url), logfile=filename_log)
+      else
+        (result, output) = MyUtility.runcommand(msgs, "wget --output-file=- --timeout=30 --tries=3 --passive-ftp --no-check-certificate -O %s %s" % (filename_data, url), logfile=filename_log)
       if result == 0:
         return True
 
@@ -696,7 +699,7 @@ if __name__ == "__main__":
 '
 
 [ -z "${PROJECT}" ] && PROJECT=Generic
-[ -z "${ARCH}" ] && ARCH=x86_64
+[ -z "${ARCH}" ]    && ARCH=x86_64
 
 help() {
   [ -n "$1" ] && echo -e "ERROR: Unknown argument [$1]\n"
@@ -737,15 +740,15 @@ Options:
 EOF
 }
 
-get_distro_branch() {
-  cd $DISTRO_DIR
+get_libreelec_branch() {
+  cd $LIBREELEC_DIR
   git rev-parse --abbrev-ref HEAD
 }
 
-# 1: LibreELEC variable, eg. DISTRO_VERSION
-get_distro_option() {
+# 1: LibreELEC variable, eg. LIBREELEC_VERSION
+get_libreelec_option() {
   local variable="$1"
-  cd $DISTRO_DIR
+  cd $LIBREELEC_DIR
   source config/options ""
   echo "${!variable}"
 }
@@ -827,7 +830,7 @@ generate_work_worker() {
       :
     }
 
-    cd $DISTRO_DIR
+    cd $LIBREELEC_DIR
 
     source config/options ""
 
@@ -845,8 +848,8 @@ generate_work_worker() {
       fi
 
       PKG_IS_ADDON=No
-      [[ ${PKG_DIR/${DISTRO_DIR}/} =~ ^/packages/addons/.* ]] && PKG_IS_ADDON=Yes
-      [[ ${PKG_DIR/${DISTRO_DIR}/} =~ ^/packages/mediacenter/kodi-binary-addons/.* ]] && PKG_IS_ADDON=Yes
+      [[ ${PKG_DIR/${LIBREELEC_DIR}/} =~ ^/packages/addons/.* ]] && PKG_IS_ADDON=Yes
+      [[ ${PKG_DIR/${LIBREELEC_DIR}/} =~ ^/packages/mediacenter/kodi-binary-addons/.* ]] && PKG_IS_ADDON=Yes
 
       echo "  {" >>${workfile_o}
       for var in ${wanted_vars}; do
@@ -854,7 +857,7 @@ generate_work_worker() {
         echo "    \"${var}\": \"${!var}\"${comma}" >>${workfile_o}
       done
       echo "  }," >>${workfile_o}
-    done <${workfile_i}
+    done < ${workfile_i}
   )
 }
 
@@ -883,7 +886,7 @@ get_packages() {
   local anchor="@?+?@"
 
   (
-    cd $DISTRO_DIR
+    cd $LIBREELEC_DIR
 
     # Generate package caches...
     source config/options ""
@@ -909,17 +912,17 @@ get_packages() {
 }
 
 init_progress() {
-  echo 0 >${LOCKFILE}
+  echo 0 > ${LOCKFILE}
 }
 
 progress() {
   local count
   (
     flock -x 9
-    count=$(($(<${LOCKFILE}) + 1))
+    count=$(($(< ${LOCKFILE}) + 1))
     echo "${count}" >${LOCKFILE}
     printf "Generating workload... %3d%% (%d of %d)\r" $((count * 100 / $1)) ${count} $1 >&2
-  ) 9<"${LOCKFILE}"
+  ) 9< "${LOCKFILE}"
 }
 
 end_progress() {
@@ -930,52 +933,52 @@ end_progress() {
 exec_worker_prog() {
   echo "${PYTHON_PROG}" >/tmp/distro-tool.py
   python3 /tmp/distro-tool.py "${DOWNLOAD_DIR}" "${TARGET_DIR}" "${DISTRO_SOURCE}" "${DISTRO_MIRROR}" \
-    "${IS_MIRROR}" "${IGNORE_ERRORS}" "${DRY_RUN}" "${CHECK_NEWER}" \
-    "${PROGRESS}" "${WORKER_THREADS}" "${GIT_USERNAME}" "${GIT_PASSWORD}" \
-    "${CHECK_FILTER_CLASS}" "${CHECK_FILTER_TYPE}" ${VERIFY_CHECKSUM} "${VERBOSE}"
+                              "${IS_MIRROR}" "${IGNORE_ERRORS}" "${DRY_RUN}" "${CHECK_NEWER}" \
+                              "${PROGRESS}" "${WORKER_THREADS}" "${GIT_USERNAME}" "${GIT_PASSWORD}" \
+                              "${CHECK_FILTER_CLASS}" "${CHECK_FILTER_TYPE}" ${VERIFY_CHECKSUM} "${VERBOSE}"
   rm -f /tmp/distro-tool.py
 }
 
 while [ : ]; do
   [ -z "$1" ] && break
   case $1 in
-    -d | --download)
+    -d|--download)
       shift
       DOWNLOAD_DIR=$1
       ;;
-    -l | --libreelec)
+    -l|--libreelec)
       shift
-      DISTRO_DIR=$1
+      LIBREELEC_DIR=$1
       ;;
-    -t | --target)
+    -t|--target)
       shift
       TARGET_DIR=$1
       ;;
-    -a | --all)
+    -a|--all)
       IGNORE_ERRORS=yes
       ;;
-    -p | --package)
+    -p|--package)
       shift
       PACKAGE=$1
       ;;
-    -r | --revision)
+    -r|--revision)
       shift
       REVISION=$1
       ;;
-    -m | --mirror)
+    -m|--mirror)
       IS_MIRROR=yes
       ;;
-    -s | --source)
+    -s|--source)
       IS_MIRROR=no
       ;;
-    --dry-run | --dryrun)
+    --dry-run|--dryrun)
       DRY_RUN=yes
       LINE_PREFIX="**DRY-RUN** "
       ;;
     --git)
       DOGIT=yes
       ;;
-    -n | --notnewer)
+    -n|--notnewer)
       CHECK_NEWER=no
       ;;
     --check-ver)
@@ -990,19 +993,19 @@ while [ : ]; do
     --check-main)
       CHECK_FILTER_CLASS=Main
       ;;
-    -T | --threads)
+    -T|--threads)
       shift
       [ $1 -gt 0 ] && WORKER_THREADS=$1
       ;;
-    -U | --gituser)
+    -U|--gituser)
       shift
       GIT_USERNAME=$1
       ;;
-    -P | --gitpass)
+    -P|--gitpass)
       shift
       GIT_PASSWORD=$1
       ;;
-    -v | --verbose)
+    -v|--verbose)
       VERBOSE=$((VERBOSE + 1))
       ;;
     --no-progress)
@@ -1015,7 +1018,7 @@ while [ : ]; do
     --verify-checksum)
       VERIFY_CHECKSUM=yes
       ;;
-    -h | --help)
+    -h|--help)
       help
       exit 0
       ;;
@@ -1031,33 +1034,33 @@ done
 
 if [ ${DOGIT} = yes ]; then
   (
-    if [ -d ${DISTRO_DIR}/.git ]; then
-      cd ${DISTRO_DIR}
+    if [ -d ${LIBREELEC_DIR}/.git ]; then
+      cd ${LIBREELEC_DIR}
       git pull
     else
-      mkdir -p $(dirname "${DISTRO_DIR}") 2>/dev/null
-      cd $(dirname "${DISTRO_DIR}")
-      git clone https://github.com/LibreELEC/LibreELEC.tv.git $(basename "${DISTRO_DIR}")
+      mkdir -p $(dirname "${LIBREELEC_DIR}") 2>/dev/null
+      cd $(dirname "${LIBREELEC_DIR}")
+      git clone https://github.com/LibreELEC/LibreELEC.tv.git $(basename "${LIBREELEC_DIR}")
     fi
   )
 fi
 
-check_exists DISTRO_DIR || exit
-DISTRO_DIR="$(get_abs_path "${DISTRO_DIR}")"
+check_exists LIBREELEC_DIR || exit
+LIBREELEC_DIR="$(get_abs_path "${LIBREELEC_DIR}")"
 
-DISTRO_SOURCE="$(get_distro_option DISTRO_SRC)"
-DISTRO_MIRROR="$(get_distro_option DISTRO_MIRROR)"
-DISTRO_VER="$(get_distro_option DISTRO_VERSION)"
+DISTRO_SOURCE="$(get_libreelec_option DISTRO_SRC)"
+DISTRO_MIRROR="$(get_libreelec_option DISTRO_MIRROR)"
+LIBREELEC_VER="$(get_libreelec_option LIBREELEC_VERSION)"
 
 if [ ${IS_MIRROR} = no ]; then
-  TARGET_DIR="$(get_abs_path "${TARGET_DIR}/${DISTRO_VER}")"
+  TARGET_DIR="$(get_abs_path "${TARGET_DIR}/${LIBREELEC_VER}")"
 else
   TARGET_DIR="$(get_abs_path "${TARGET_DIR}/mirror")"
 fi
 check_exists TARGET_DIR || exit
 
 if [ ${IS_MIRROR} = no ]; then
-  DOWNLOAD_DIR="$(get_abs_path "${DOWNLOAD_DIR}/${DISTRO_VER}")"
+  DOWNLOAD_DIR="$(get_abs_path "${DOWNLOAD_DIR}/${LIBREELEC_VER}")"
 else
   DOWNLOAD_DIR="$(get_abs_path "${DOWNLOAD_DIR}/mirror")"
 fi
@@ -1070,9 +1073,9 @@ fi
 
 echo
 if [ ${IS_MIRROR} = yes ]; then
-  echo "Synchronising (branch: $(get_distro_branch), version: ${DISTRO_VER}) with MIRROR server ${TARGET_DIR}"
+  echo "Synchronising LibreELEC.tv (branch: $(get_libreelec_branch), version: ${LIBREELEC_VER}) with MIRROR server ${TARGET_DIR}"
 else
-  echo "Synchronising (branch: $(get_distro_branch), version: ${DISTRO_VER}) with SOURCE server ${TARGET_DIR}"
+  echo "Synchronising LibreELEC.tv (branch: $(get_libreelec_branch), version: ${LIBREELEC_VER}) with SOURCE server ${TARGET_DIR}"
 fi
 echo
 echo "Distro Source is: ${DISTRO_SOURCE}"

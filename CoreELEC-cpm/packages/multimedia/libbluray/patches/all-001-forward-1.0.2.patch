@@ -50,16 +50,13 @@ index b3b55f75..40eaff2c 100644
 +    }
 +    return 0;
 +}
-diff --git a/src/libbluray/bluray.h b/src/libbluray/bluray.h
-index 41cd4f6a..1e61fb62 100644
+diff -u a/src/libbluray/bluray.h b/src/libbluray/bluray.h
 --- a/src/libbluray/bluray.h
 +++ b/src/libbluray/bluray.h
-@@ -1179,6 +1179,19 @@ void bd_stop_bdj(BLURAY *bd);
-  */
- int bd_read_file(BLURAY *bd, const char *path, void **data, int64_t *size);
+@@ -1260,6 +1260,19 @@
  
-+/**
-+ *
+ /**
+  *
 + * Get information about the clip
 + *
 + * @param bd  BLURAY object
@@ -71,9 +68,8 @@ index 41cd4f6a..1e61fb62 100644
 + */
 +int bd_get_clip_infos(BLURAY *bd, unsigned clip, uint64_t *clip_start_time, uint64_t *stream_start_time, uint64_t *pos, uint64_t *duration);
 +
- /**
-  *
++/**
++ *
   *  Open a directory from BluRay Virtual File System.
--- 
-2.34.1
-
+  *
+  *  Caller must close with dir->close().

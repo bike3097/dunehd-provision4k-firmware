@@ -2,8 +2,8 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="game.libretro.prboom"
-PKG_VERSION="2.5.0.56-Omega"
-PKG_SHA256="2682e58832f1ddab3d558d0635b78d78f618109b65ca6174275d9c56cab5c82d"
+PKG_VERSION="2.5.0.51-Omega"
+PKG_SHA256="1ef7a2f6c17845ea95d32210c3a4572cae851b5c99c25cd40e72afcee93e7235"
 PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"

@@ -14,7 +14,7 @@ onexitcleanup() {
   [ $? -eq 0 ] && return
 
   local _BASH_COMMAND="${BASH_COMMAND}"
-
+ 
   if [ -n "${PKG_CURRENT_CALL}" ]; then
     print_color CLR_ERROR "FAILURE: $* during ${PKG_CURRENT_CALL} (${PKG_CURRENT_CALL_TYPE})"
     echo
@@ -189,46 +189,6 @@ safe_remove() {
      log_qa_check "safe_remove" "path does not exist: ${path}"
     fi
   done
-}
-
-load_key_value_file() {
-  local file="${1}"
-  shift
-
-  local var
-
-  [ -f "${file}" ] || return 1
-
-  for var in "$@"; do
-    unset "${var}"
-  done
-
-  . "${file}" 2>/dev/null || return 1
-
-  for var in "$@"; do
-    [ -n "${!var}" ] || return 1
-  done
-
-  return 0
-}
-
-write_key_value_file() {
-  local file="${1}"
-  local prefix="${2}"
-  local tmp_file="${file}.tmp.$$"
-  shift 2
-
-  : >"${tmp_file}" || return 1
-
-  local var
-  for var in "$@"; do
-    printf '%s="%s"\n' "${prefix}${var}" "${!var}" >>"${tmp_file}" || {
-      rm -f "${tmp_file}"
-      return 1
-    }
-  done
-
-  mv -f "${tmp_file}" "${file}"
 }
 
 ### BUILDSYSTEM HELPERS ###
@@ -429,20 +389,12 @@ setup_toolchain() {
   fi
   export MAKEFLAGS
 
-  local HOST_BUILD_CC="${TOOLCHAIN}/bin/host-gcc"
-  local HOST_BUILD_CXX="${TOOLCHAIN}/bin/host-g++"
-
-  if [ ! -x "${HOST_BUILD_CC}" -o ! -x "${HOST_BUILD_CXX}" ]; then
-    HOST_BUILD_CC="${LOCAL_CC}"
-    HOST_BUILD_CXX="${LOCAL_CXX}"
-  fi
-
   case "$1:$2" in
     target:meson|init:meson)
       export DESTIMAGE="target"
       export AWK="gawk"
-      export CC="${HOST_BUILD_CC}"
-      export CXX="${HOST_BUILD_CXX}"
+      export CC="$TOOLCHAIN/bin/host-gcc"
+      export CXX="$TOOLCHAIN/bin/host-g++"
       export CPP="cpp"
       export LD="ld"
       export AS="as"
@@ -519,8 +471,8 @@ setup_toolchain() {
           fi
         fi
       fi
-      export HOST_CC="${HOST_BUILD_CC}"
-      export HOST_CXX="${HOST_BUILD_CXX}"
+      export HOST_CC="$TOOLCHAIN/bin/host-gcc"
+      export HOST_CXX="$TOOLCHAIN/bin/host-g++"
       export HOSTCC="$HOST_CC"
       export HOSTCXX="$HOST_CXX"
       export CC_FOR_BUILD="$HOST_CC"
@@ -550,8 +502,8 @@ setup_toolchain() {
           export CXX="${LOCAL_CCACHE} ${CXX}";
         fi
       else
-        export CC="${HOST_BUILD_CC}"
-        export CXX="${HOST_BUILD_CXX}"
+        export CC="$TOOLCHAIN/bin/host-gcc"
+        export CXX="$TOOLCHAIN/bin/host-g++"
       fi
       export CPP="cpp"
       export LD="ld"
@@ -1089,14 +1041,15 @@ get_pkg_version_maj_min() {
 }
 
 get_pkg_directory() {
-  local _PKG_ROOT_NAME=${1%:*} _FOUND=0 _ANCHOR="@?+?@" _PKG_DIR _DIR
-  local -a _DIRS=()
+  local _PKG_ROOT_NAME=${1%:*} _ALL_DIRS _FOUND=0 _ANCHOR="@?+?@" _PKG_DIR _DIR
 
   # Check for any available local_device package in preference to a global package
   for _DIR in $(grep -F "/${_PKG_ROOT_NAME}${_ANCHOR}" "${_CACHE_PACKAGE_LOCAL_DEVICE}"); do
     _DIR="${_DIR%${_ANCHOR}}"
-    [ -z "${_PKG_DIR}" ] && _PKG_DIR="$_DIR"
-    _DIRS+=("${_DIR}")
+    # found first, set $_PKG_DIR
+    _PKG_DIR="$_DIR"
+    # keep track of dirs with package.mk for detecting multiple folders
+    _ALL_DIRS+="${_DIR}\n"
     _FOUND=$((_FOUND+1))
   done
 
@@ -1105,8 +1058,10 @@ get_pkg_directory() {
   # Check for any available local package in preference to a global package
   for _DIR in $(grep -F "/${_PKG_ROOT_NAME}${_ANCHOR}" "${_CACHE_PACKAGE_LOCAL}"); do
     _DIR="${_DIR%${_ANCHOR}}"
-    [ -z "${_PKG_DIR}" ] && _PKG_DIR="$_DIR"
-    _DIRS+=("${_DIR}")
+    # found first, set $_PKG_DIR
+    _PKG_DIR="$_DIR"
+    # keep track of dirs with package.mk for detecting multiple folders
+    _ALL_DIRS+="${_DIR}\n"
     _FOUND=$((_FOUND+1))
   done
   fi
@@ -1115,31 +1070,19 @@ get_pkg_directory() {
   if [ $_FOUND -eq 0 ]; then
     for _DIR in $(grep -F "/${_PKG_ROOT_NAME}${_ANCHOR}" "${_CACHE_PACKAGE_GLOBAL}"); do
       _DIR="${_DIR%${_ANCHOR}}"
-      [ -z "${_PKG_DIR}" ] && _PKG_DIR="$_DIR"
-      _DIRS+=("${_DIR}")
+      # found first, set $_PKG_DIR
+      _PKG_DIR="$_DIR"
+      # keep track of dirs with package.mk for detecting multiple folders
+      _ALL_DIRS+="${_DIR}\n"
       _FOUND=$((_FOUND+1))
     done
   fi
 
   # _FOUND multiple packages? fail
   if [ $_FOUND -gt 1 ]; then
-    local -a _NON_ADDON_DEP_DIRS=()
-    local _d
-    for _d in "${_DIRS[@]}"; do
-      if [[ "${_d}" != *"/packages/addons/addon-depends/"* ]]; then
-        _NON_ADDON_DEP_DIRS+=("${_d}")
-      fi
-    done
-
-    # Common case: an addon-depends duplicate exists alongside the "real" package.
-    # Prefer the non-addon-depends package for normal builds.
-    if [ ${#_NON_ADDON_DEP_DIRS[@]} -eq 1 ]; then
-      _PKG_DIR="${_NON_ADDON_DEP_DIRS[0]}"
-    else
-      echo "Error - multiple package folders for package ${_PKG_ROOT_NAME}:" >&2
-      printf '%s\n' "${_DIRS[@]}" >&2
-      die
-    fi
+    echo "Error - multiple package folders for package ${_PKG_ROOT_NAME}:" >&2
+    echo -e "$_ALL_DIRS" >&2
+    die
   fi
 
   echo "$_PKG_DIR"
@@ -1374,6 +1317,11 @@ source_package() {
       done
     fi
 
+    # Opt-in workspace sources and their content stamps (see R10/build.sh).
+    if [ -n "${R10_LOCAL_SOURCES_DIR}" ]; then
+      . "${ROOT}/config/r10-local-sources"
+    fi
+
     # Automatically set PKG_SOURCE_NAME unless it is already defined.
     # PKG_SOURCE_NAME will be automatically set to a name based on
     # the $PKG_NAME-$PKG_VERSION convention.
@@ -1468,15 +1416,6 @@ python_fix_abi() {
   done
 }
 
-# arg1: python command for target
-python_target_env() {
-  _PYTHON_HOST_PLATFORM="linux-${TARGET_ARCH}" \
-  _PYTHON_PROJECT_BASE="$(get_install_dir Python3)" \
-  _PYTHON_SYSCONFIGDATA_NAME="_sysconfigdata__linux_${TARGET_ARCH}-linux-gnu${TARGET_ABI}" \
-  PYTHONPATH="$(get_install_dir Python3)/usr/lib/${PKG_PYTHON_VERSION}" \
-  PYTHONNOUSERSITE=1 $@
-}
-
 ### KERNEL HELPERS ###
 kernel_path() {
   get_build_dir linux
@@ -1531,34 +1470,18 @@ kernel_make() {
   (
     setup_pkg_config_host
 
-    if [ "${KERNEL_COMPILER}" = "clang" ]; then
-      export PATH=${TOOLCHAIN}/lib/clang/bin:${PATH}
+    export KBUILD_BUILD_USER="avdvplus"
+    export KBUILD_BUILD_HOST="avdvplus"
 
-      # subfolder when building with clang
-      [ -n "${CCACHE_DIR}" ] && export CCACHE_DIR+="/clang"
-
-      LDFLAGS="" make CROSS_COMPILE=${TARGET_KERNEL_PREFIX} \
-        CC="${LOCAL_CCACHE} clang" \
-        LLVM=1 \
-        ARCH="${TARGET_KERNEL_ARCH}" \
-        HOSTCC="${TOOLCHAIN}/bin/host-gcc" \
-        HOSTCXX="${TOOLCHAIN}/bin/host-g++" \
-        HOSTCFLAGS="${HOST_CFLAGS}" \
-        HOSTLDFLAGS="${HOST_LDFLAGS}" \
-        HOSTCXXFLAGS="${HOST_CXXFLAGS}" \
-        DEPMOD="${TOOLCHAIN}/bin/depmod" \
-        "$@"
-    else
-      LDFLAGS="" make CROSS_COMPILE=${TARGET_KERNEL_PREFIX} \
-        ARCH="${TARGET_KERNEL_ARCH}" \
-        HOSTCC="${TOOLCHAIN}/bin/host-gcc" \
-        HOSTCXX="${TOOLCHAIN}/bin/host-g++" \
-        HOSTCFLAGS="${HOST_CFLAGS}" \
-        HOSTLDFLAGS="${HOST_LDFLAGS}" \
-        HOSTCXXFLAGS="${HOST_CXXFLAGS}" \
-        DEPMOD="${TOOLCHAIN}/bin/depmod" \
-        "$@"
-    fi
+    LDFLAGS="" make CROSS_COMPILE=$TARGET_KERNEL_PREFIX \
+      ARCH="$TARGET_KERNEL_ARCH" \
+      HOSTCC="$TOOLCHAIN/bin/host-gcc" \
+      HOSTCXX="$TOOLCHAIN/bin/host-g++" \
+      HOSTCFLAGS="$HOST_CFLAGS" \
+      HOSTLDFLAGS="$HOST_LDFLAGS" \
+      HOSTCXXFLAGS="$HOST_CXXFLAGS" \
+      DEPMOD="$TOOLCHAIN/bin/depmod" \
+      "$@"
   )
 }
 

@@ -3,9 +3,9 @@
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="audiodecoder.vgmstream"
-PKG_VERSION="22.0.2-Piers"
-PKG_SHA256="6f8ddd1bec16bb59a14dc8fa2252ecc45e9e52f1360fbdd17322394639813ed0"
-PKG_REV="2"
+PKG_VERSION="21.0.2-Omega"
+PKG_SHA256="6f5dddc0e6161426b8c40bfd1136ca555588db27ae78c02178b6ac5da93b377c"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/audiodecoder.vgmstream"
