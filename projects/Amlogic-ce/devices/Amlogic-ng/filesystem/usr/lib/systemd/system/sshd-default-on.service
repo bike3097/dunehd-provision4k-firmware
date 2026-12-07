@@ -1,0 +1,13 @@
+[Unit]
+Description=Aurora4Pro enable SSH daemon by default (create sshd.conf switch)
+DefaultDependencies=no
+Before=sshd.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/libreelec/sshd-default-on.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
