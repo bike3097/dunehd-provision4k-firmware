@@ -2,6 +2,12 @@
 
 ## 当前状态（2026-12-07 · 源码全量入库 + 资料库老版本作废轮）
 
+### ✅ gitee 推送已完成（2026-12-07 15:10）
+- 远端：`https://gitee.com/ml1508511/blu-ray-player-system-backup.git`
+- 分支 `master`：`e8bcc27..f4f3ec3` 推送成功
+- 本地 HEAD 与远端 `refs/heads/master` 均为 `f4f3ec305d2e1846d27a327d341322dce88bb4f0`，状态 `## master...origin/master`（无领先/落后）
+- 凭据通过内联临时 helper 传入，未写入任何配置文件
+
 ### 源码仓库（CoreELEC-cpm，分支 `coreelec-21-cpm`）
 - 已提交：`8d2624c` Aurora4Pro R10: 内置 DV blob 开箱即用 + 4Pro 逆向裁决 + 源码全量入库
 - 工作区：干净
