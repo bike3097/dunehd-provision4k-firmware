@@ -16,4 +16,13 @@
     <!-- webinterface.default 已裁剪；置空用 Kodi 内建极简界面，/jsonrpc 不受影响 -->
     <setting id="services.webskin" value="" />
   </services>
+  <!-- [Aurora4Pro][次要修复] 预置 Kodi 21 ALSA 设备名新格式（带 |AML-AUGESOUND 卡描述后缀）。
+       实机 boot-trace 证据：首次启动 ValidateOutputDevices 把旧名 ALSA:...:CARD=AMLAUGESOUND,DEV=0
+       自动迁移为新名 ALSA:...:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND，迁移瞬间旧 PCM fd 失效，
+       触发 snd_pcm_writei -77 (EBADFD) 20 次 + OutputSamples failed。预置新格式可直接消除该竞态。
+       值取自实机日志中 Kodi 自动迁移后的目标格式；老用户 /storage 已有配置不受影响。 -->
+  <audiooutput>
+    <setting id="audiooutput.audiodevice" value="ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND" />
+    <setting id="audiooutput.passthroughdevice" value="ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND" />
+  </audiooutput>
 </settings>
