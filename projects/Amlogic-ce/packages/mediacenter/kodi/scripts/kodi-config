@@ -48,8 +48,8 @@ if [ ! -f $KODI_ROOT/userdata/guisettings.xml ] ; then
   fi
 fi
 
-# [Aurora4Pro][FIX 进桌面] 强制纠正当前皮肤为镜像中真实存在的 skin.dunehd。
-# 实机 boot-trace 证实：用户 /storage 残留 lookandfeel.skin=skin.avdvplus.estuary，
+# [Aurora4Pro][FIX 进桌面] 强制纠正当前皮肤为镜像中真实存在的 skin.estuary.modv2。
+# 实机 boot-trace 证实：用户 /storage 残留失效皮肤 ID（skin.avdvplus.estuary / skin.dunehd），
 # 该皮肤不在镜像里，Kodi 加载失败 -> critical Terminating -> 反复重启进不了桌面。
 # skin-selfheal.service 属 multi-user.target，与 kodi.target 并行，Before=kodi.service
 # 不保证跨 target 顺序；此处作为 ExecStartPre 每次启动前必执行，是最后一道保险。
@@ -59,20 +59,22 @@ if [ -f "$GS" ]; then
   [ -n "$cur" ] || cur=$(sed -n 's:.*<setting[^>]*id="lookandfeel.skin"[^>]*>\([^<]*\)</setting>.*:\1:p' "$GS" | head -1)
   if [ -n "$cur" ] && [ ! -d "/usr/share/kodi/addons/$cur" ] && [ ! -d "$KODI_ROOT/addons/$cur" ]; then
     cp -f "$GS" "$GS.kodi-config.bak" 2>/dev/null
-    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*value=\"\)[^\"]*\(\".*\):\1skin.dunehd\2:" "$GS" 2>/dev/null
-    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*>\)\([^<]*\)\(</setting>.*\):\1skin.dunehd\3:" "$GS" 2>/dev/null
+    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*value=\"\)[^\"]*\(\".*\):\1skin.estuary.modv2\2:" "$GS" 2>/dev/null
+    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*>\)\([^<]*\)\(</setting>.*\):\1skin.estuary.modv2\3:" "$GS" 2>/dev/null
   fi
 fi
 
-# [Aurora4Pro][FIX 进桌面] 兜底：强制在 addon 数据库里 enable skin.dunehd。
+# [Aurora4Pro][FIX 进桌面] 兜底：强制在 addon 数据库里 enable skin.estuary.modv2 及其依赖。
 # 根因：Kodi 只对 addon-manifest.xml(system/optional) 内的 addon 置 enabled=1；
-# 老用户 /storage 的 Addons*.db 里 skin.dunehd 记录为 enabled=0 时，LoadSkin 的
+# 老用户 /storage 的 Addons*.db 里皮肤记录为 enabled=0 时，LoadSkin 的
 # GetAddon(SKIN, OnlyEnabled::YES) 返回 false -> 皮肤加载失败 -> 进不了桌面。
 # manifest 修复负责新装/首次，这里负责已有 /storage 的存量升级场景。
 if command -v sqlite3 >/dev/null 2>&1; then
   for ADB in "$KODI_ROOT/userdata/Database"/Addons*.db; do
     [ -f "$ADB" ] || continue
-    sqlite3 "$ADB" "UPDATE installed SET enabled=1 WHERE addonID='skin.dunehd';" 2>/dev/null || :
+    for A in skin.estuary.modv2 script.skinshortcuts script.module.unidecode script.module.simpleeval script.image.resource.select; do
+      sqlite3 "$ADB" "UPDATE installed SET enabled=1 WHERE addonID='${A}';" 2>/dev/null || :
+    done
   done
 fi
 

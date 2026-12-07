@@ -11,16 +11,16 @@
   <controls>
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
-      <texture>black.png</texture><colordiffuse>A0080C12</colordiffuse>
+      <texture>black_cb423.png</texture><colordiffuse>A0080C12</colordiffuse>
     </control>
     <!-- 主面板 -->
     <control type="image">
       <posx>240</posx><posy>150</posy><width>1440</width><height>780</height>
-      <texture border="15,25,15,25">dune_dialog_bg.png</texture>
+      <texture border="15,25,15,25">dune_dialog_bg_cb423.png</texture>
     </control>
     <control type="image">
       <posx>255</posx><posy>214</posy><width>1410</width><height>2</height>
-      <texture>black.png</texture><colordiffuse>804A90D9</colordiffuse>
+      <texture>black_cb423.png</texture><colordiffuse>804A90D9</colordiffuse>
     </control>
     <!-- 标题 -->
     <control type="label" id="7">

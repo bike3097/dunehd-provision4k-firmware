@@ -1,9 +1,9 @@
 <settings version="2">
-  <!-- [Aurora4Pro][FIX] 默认皮肤对齐蓝光机：首次开机使用自研 Dune 皮肤。
-       Startup.xml 已补 onload，品牌 logo 闪过后直接跳 Home（进桌面）。
-       xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk:472）-->
+  <!-- [Aurora4Pro] 默认皮肤：成熟第三方 Estuary MOD V2 (Omega)，兼容 Kodi 21.3，
+       支持 21:9/18:9 超宽屏与 PPI/DV/VS10 状态显示。自研 dunehd 已删除。
+       xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk）-->
   <lookandfeel>
-    <setting id="lookandfeel.skin" value="skin.dunehd" />
+    <setting id="lookandfeel.skin" value="skin.estuary.modv2" />
   </lookandfeel>
   <!-- [Aurora4Pro] 8080 远程控制通道：免密 JSON-RPC over HTTP，供后期遥控器 app 接入。
        webserver=yes + port=8080 + authentication=false + 监听 0.0.0.0(空 interface)。 -->

@@ -89,13 +89,11 @@
   # build and install ALSA Audio support (yes / no)
     ALSA_SUPPORT="yes"
 
-  # [Aurora4Pro] 蓝光机皮肤：只用 DuneHD，去掉发行版默认 Estuary
-  # distributions/CoreELEC/options 定义 SKINS="Estuary" SKIN_DEFAULT="Estuary"，
-  # mediacenter virtual 包据此拉入 kodi-theme-Estuary；此处覆盖为 DuneHD 主题。
-  # [诊断说明] 诊断版仅通过 guisettings 把默认皮肤指向 skin.estuary，SKINS 保持不变，
-  # 避免 mediacenter 去拉已被删除的 kodi-theme-Estuary 包导致构建失败。
-    SKINS="dunehd"
-    SKIN_DEFAULT="dunehd"
+  # [Aurora4Pro] 蓝光机皮肤：改用成熟的 Estuary MOD V2 (Omega)，删除自研 dunehd。
+  # mediacenter virtual 包据 SKIN_DEFAULT/SKINS 拉入 kodi-theme-modv2，
+  # 皮肤 addon id = skin.estuary.modv2，兼容 Kodi 21.3 且支持超宽屏与 PPI/DV/VS10 状态显示。
+    SKINS="modv2"
+    SKIN_DEFAULT="modv2"
   # [Aurora4Pro] libdovi 用 CoreELEC 官方预编译包，绕过 rust/cargo 工具链（CI 源不可达）
   BUILD_FROM_SRC="no"
 
@@ -174,7 +172,8 @@
     # [Aurora4Pro] TCA6507 灯条驱动加载（内核主线源码编译，替代 bxy 预编译 .ko）
     # [2026-12-07] dovi5-prepare: 内置用户自有 4Pro 的 DV blob + 开机自动 patch 成 4.9.269
     #   并加载 dv_compat_shim（修复原 patcher 的 4 个 bug），让 DV 开箱可用
-    ADDITIONAL_PACKAGES+=" dune-settings jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare"
+    # [Aurora4Pro] skin-deps = Estuary MOD V2 皮肤运行时依赖（skinshortcuts/unidecode/simpleeval/image.resource.select）
+    ADDITIONAL_PACKAGES+=" dune-settings jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps"
 
   # add OOTB support for IR remote
   # IR_REMOTE_KEYMAPS+=""

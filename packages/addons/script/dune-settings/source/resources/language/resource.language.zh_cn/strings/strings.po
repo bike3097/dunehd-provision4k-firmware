@@ -559,3 +559,15 @@ msgstr "AI PQ 画质档位"
 msgctxt "#31526"
 msgid "Probe AI PQ engine"
 msgstr "探测 AI PQ 引擎"
+
+msgctxt "#31601"
+msgid "Export diagnostics log"
+msgstr "导出诊断日志"
+
+msgctxt "#31602"
+msgid "Diagnostics log exported to:"
+msgstr "诊断日志已导出到："
+
+msgctxt "#31603"
+msgid "Please provide this file to technical support when reporting a problem."
+msgstr "反馈问题时请把此文件提供给技术支持。"
