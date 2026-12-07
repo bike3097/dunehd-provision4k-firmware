@@ -64,6 +64,18 @@ if [ -f "$GS" ]; then
   fi
 fi
 
+# [Aurora4Pro][FIX 进桌面] 兜底：强制在 addon 数据库里 enable skin.dunehd。
+# 根因：Kodi 只对 addon-manifest.xml(system/optional) 内的 addon 置 enabled=1；
+# 老用户 /storage 的 Addons*.db 里 skin.dunehd 记录为 enabled=0 时，LoadSkin 的
+# GetAddon(SKIN, OnlyEnabled::YES) 返回 false -> 皮肤加载失败 -> 进不了桌面。
+# manifest 修复负责新装/首次，这里负责已有 /storage 的存量升级场景。
+if command -v sqlite3 >/dev/null 2>&1; then
+  for ADB in "$KODI_ROOT/userdata/Database"/Addons*.db; do
+    [ -f "$ADB" ] || continue
+    sqlite3 "$ADB" "UPDATE installed SET enabled=1 WHERE addonID='skin.dunehd';" 2>/dev/null || :
+  done
+fi
+
 KODI_ARGS=""
 
 echo "KODI_ARGS=\"$KODI_ARGS\"" > /run/libreelec/kodi.conf

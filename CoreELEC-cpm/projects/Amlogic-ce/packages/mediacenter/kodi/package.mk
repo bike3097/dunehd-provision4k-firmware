@@ -475,8 +475,15 @@ post_makeinstall_target() {
   # update addon manifest
   ADDON_MANIFEST=${INSTALL}/usr/share/kodi/system/addon-manifest.xml
   xmlstarlet ed -L -d "/addons/addon[text()='service.xbmc.versioncheck']" ${ADDON_MANIFEST}
-  # [Aurora4Pro][诊断临时] 保留 skin.estuary 在 manifest 中（皮肤文件已保留）；仍删除 avdvplus.estuary 与官方设置插件
-  # 诊断完成后用 cache/rollback/skin-ab-20261206-223518 恢复
+  # [Aurora4Pro][FIX 进桌面] 关键修复：把自研皮肤注入 addon-manifest.xml 的 system 清单。
+  # Kodi 的 CAddonDatabase::SyncInstalled() 只对 manifest(system/optional) 内的 addon 置 enabled=1；
+  # skin.dunehd 物理存在且 FindAddons 识别为 installed，但不在 manifest -> enabled=0 ->
+  # LoadSkin() 的 GetAddon(SKIN, OnlyEnabled::YES) 返回 false -> 主/默认皮肤均加载失败 -> Terminating。
+  # 必须先将上游 skin.estuary 从 manifest 删除，再注入 skin.dunehd，否则会残留一个不存在的系统皮肤。
+  xmlstarlet ed -L -d "/addons/addon[text()='skin.estuary']" ${ADDON_MANIFEST} 2>/dev/null || :
+  xmlstarlet ed -L -d "/addons/addon[text()='skin.dunehd']" ${ADDON_MANIFEST} 2>/dev/null || :
+  xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "skin.dunehd" ${ADDON_MANIFEST}
+  # 删除上游遗留的坏皮肤与官方设置插件
   for rmaddon in skin.avdvplus.estuary service.coreelec.settings service.libreelec.settings; do
     xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}']" ${ADDON_MANIFEST} 2>/dev/null || :
   done
