@@ -139,9 +139,10 @@
   # additional Firmware to use (dvb-firmware, misc-firmware, wlan-firmware)
   # Space separated list is supported,
   # e.g. FIRMWARE="dvb-firmware misc-firmware wlan-firmware"
-    # [Aurora4Pro] firmware 精简：保留 misc + brcmfmac(社区DTB WiFi)，
+    # [Aurora4Pro] firmware 精简：保留 misc + brcmfmac(社区DTB WiFi) + aucpu(DVB音频CPU固件)，
     #   裁掉 wlan-firmware(第三方USB WiFi)/dvb-firmware/rtkbt/qca
-    FIRMWARE="misc-firmware brcmfmac_sdio-firmware-aml"
+    #   aucpu-firmware: 从4pro原厂安卓vendor.img提取的aucpu_fw.bin，修复AUCPU驱动 -2 加载失败
+    FIRMWARE="misc-firmware brcmfmac_sdio-firmware-aml aucpu-firmware"
 
   # build and install ATV IR remote support (yes / no)
     ATVCLIENT_SUPPORT="no"

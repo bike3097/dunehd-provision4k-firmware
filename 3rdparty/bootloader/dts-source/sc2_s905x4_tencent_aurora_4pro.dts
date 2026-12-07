@@ -2380,7 +2380,7 @@
 				clocks = <0x23 0x26 0x02 0x0e>;
 				clock-names = "mclk\0clk_srcpll";
 				i2s2hdmi = <0x01>;
-				/* [Aurora4Pro R11] DTS 适配：tdmc(i2s2hdmi) 补齐 tdm_pins pinctrl state。
+				/* [Aurora4Pro R12] DTS 适配：tdmc(i2s2hdmi) 补齐 tdm_pins pinctrl state。
 				 * field-fix 内核 tdm.c 用 devm_pinctrl_get_select(dev,"tdm_pins")，
 				 * 原厂 dtb 的 tdmc 缺该 state -> 开机 "aml_tdm_get_pins error!"，
 				 * HDMI 音频 TDM 引脚未配置，影响 DTS-HD/TrueHD 透传。
