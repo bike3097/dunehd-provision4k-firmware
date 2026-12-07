@@ -5,7 +5,10 @@ CONF_SYS=/etc/dovi5.conf
 CONF_USER=/storage/.config/dovi5.conf
 ENABLE=yes
 
-SEARCH="/storage/.config/dovi5.ko /flash/dovi5.ko /storage/dovi5.ko"
+# User-supplied blobs take priority; the bundled read-only blob from the user's
+# own Tencent Aurora 4 Pro firmware is the last-resort fallback so DV works
+# out of the box. It is never modified (SEARCH sources are read-only inputs).
+SEARCH="/storage/.config/dovi5.ko /flash/dovi5.ko /storage/dovi5.ko /usr/share/dovi5/dovi5-blob.ko"
 STATE_DIR=/storage/.dovi5
 OUTPUT=${STATE_DIR}/dovi5.ko
 STAMP=${STATE_DIR}/state
@@ -187,10 +190,10 @@ for p in $SEARCH; do
 done
 if [ "$FOUND" = "no" ]; then
   if publish_existing; then
-    log "no dovi5.ko in /storage/.config /flash or /storage; loading the previously prepared ${OUTPUT}"
+    log "no dovi5.ko in /storage/.config /flash /storage or built-in; loading the previously prepared ${OUTPUT}"
     exit 0
   fi
-  log "no dovi5.ko found in /storage/.config /flash or /storage; Dolby Vision will be unavailable"
+  log "no dovi5.ko found in /storage/.config /flash /storage or built-in; Dolby Vision will be unavailable"
   rm -f "$PATHFILE" 2>/dev/null
   notify missing
   exit 0

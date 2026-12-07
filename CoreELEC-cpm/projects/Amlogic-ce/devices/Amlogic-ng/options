@@ -172,7 +172,9 @@
   # [bxy X10.5] jre-zulu-builtin = 内置系统级 JRE (/usr/lib/jvm/jre)，与 addon 版并存形成 BD-J 双保险；
   #             配合上游 libbluray-40 JAVA_HOME fallback 补丁，addon 缺失时自动回退到系统 JVM
     # [Aurora4Pro] TCA6507 灯条驱动加载（内核主线源码编译，替代 bxy 预编译 .ko）
-    ADDITIONAL_PACKAGES+=" dune-settings jre.zulu jre-zulu-builtin aurora4pro-led"
+    # [2026-12-07] dovi5-prepare: 内置用户自有 4Pro 的 DV blob + 开机自动 patch 成 4.9.269
+    #   并加载 dv_compat_shim（修复原 patcher 的 4 个 bug），让 DV 开箱可用
+    ADDITIONAL_PACKAGES+=" dune-settings jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare"
 
   # add OOTB support for IR remote
   # IR_REMOTE_KEYMAPS+=""
