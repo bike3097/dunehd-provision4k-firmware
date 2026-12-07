@@ -14,21 +14,30 @@
   </include>
 
   <!-- ==================== 通用背景 ==================== -->
+  <!-- [Aurora4Pro][FIX] 物理删除蓝色拉丝 bg.jpg：改用纯色渐变背景，
+       不再引用任何位图，彻底消除整屏蓝色竖条纹。black.png 为 16x16 纯黑
+       RGBA 贴图，colordiffuse 叠加出 Dune 深蓝灰底色，稳定且不依赖外部图。 -->
   <include name="DuneBackground">
     <control type="image">
       <posx>0</posx>
       <posy>0</posy>
       <width>1920</width>
       <height>1080</height>
-      <texture>bg.jpg</texture>
-      <aspectratio>stretch</aspectratio>
+      <texture colordiffuse="FF0E1622">black.png</texture>
     </control>
     <control type="image">
       <posx>0</posx>
       <posy>0</posy>
       <width>1920</width>
-      <height>1080</height>
-      <texture colordiffuse="60101822">black.png</texture>
+      <height>460</height>
+      <texture colordiffuse="FF152438">black.png</texture>
+    </control>
+    <control type="image">
+      <posx>0</posx>
+      <posy>1020</posy>
+      <width>1920</width>
+      <height>60</height>
+      <texture colordiffuse="FF0A1018">black.png</texture>
     </control>
   </include>
 
@@ -114,46 +123,55 @@
   </include>
 
   <!-- ==================== 主界面大图标按钮模板 ==================== -->
+  <!-- [Aurora4Pro][FIX 主菜单消失] Kodi21 参数化 include 必须用 <definition>
+       包裹 + <param default> 声明；旧写法（无 definition、调用处 name=）在 Kodi21
+       的 CGUIIncludes 中不被识别，导致 6 个大图标全部不渲染（整屏只剩背景）。 -->
   <include name="DuneLargeIconButton">
-    <control type="group">
-      <width>280</width>
-      <height>300</height>
-      <!-- 选中背景 -->
-      <control type="image">
-        <posx>10</posx>
-        <posy>0</posy>
-        <width>260</width>
-        <height>240</height>
-        <texture colordiffuse="804A90D9">cut_images/selection.png</texture>
-        <visible>Control.HasFocus($PARAM[buttonid])</visible>
-      </control>
-      <!-- 图标（按需在窗口覆盖 texture）-->
-      <control type="image">
-        <posx>60</posx>
-        <posy>15</posy>
-        <width>160</width>
-        <height>200</height>
-        <texture>$PARAM[icon]</texture>
-        <aspectratio>keep</aspectratio>
-        <animations>
-          <animation type="Focus" reversible="false">
-            <effect type="zoom" center="auto" start="100" end="112" time="150" easing="out"/>
-          </animation>
-        </animations>
-      </control>
-      <!-- 标题 -->
-      <control type="label">
-        <posx>0</posx>
-        <posy>245</posy>
+    <param name="buttonid" default="0" />
+    <param name="icon" default="large_icons/movie.png" />
+    <param name="label" default="" />
+    <param name="labelcolor" default="white" />
+    <definition>
+      <control type="group">
         <width>280</width>
-        <height>45</height>
-        <font>DuneIconLabel</font>
-        <label>$PARAM[label]</label>
-        <textcolor>$PARAM[labelcolor]</textcolor>
-        <align>center</align>
-        <aligny>center</aligny>
+        <height>300</height>
+        <!-- 选中背景 -->
+        <control type="image">
+          <posx>10</posx>
+          <posy>0</posy>
+          <width>260</width>
+          <height>240</height>
+          <texture colordiffuse="804A90D9">cut_images/selection.png</texture>
+          <visible>Control.HasFocus($PARAM[buttonid])</visible>
+        </control>
+        <!-- 图标（按需在窗口覆盖 texture）-->
+        <control type="image">
+          <posx>60</posx>
+          <posy>15</posy>
+          <width>160</width>
+          <height>200</height>
+          <texture>$PARAM[icon]</texture>
+          <aspectratio>keep</aspectratio>
+          <animations>
+            <animation type="Focus" reversible="false">
+              <effect type="zoom" center="auto" start="100" end="112" time="150" easing="out"/>
+            </animation>
+          </animations>
+        </control>
+        <!-- 标题 -->
+        <control type="label">
+          <posx>0</posx>
+          <posy>245</posy>
+          <width>280</width>
+          <height>45</height>
+          <font>DuneIconLabel</font>
+          <label>$PARAM[label]</label>
+          <textcolor>$PARAM[labelcolor]</textcolor>
+          <align>center</align>
+          <aligny>center</aligny>
+        </control>
       </control>
-    </control>
+    </definition>
   </include>
 
   <!-- ==================== 焦点选中框（Dune 蓝色玻璃）==================== -->

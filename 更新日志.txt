@@ -114,3 +114,26 @@ AI PQ 节点能否实际写入
 DV insmod 后 dmesg | grep -i dovi 的结果
 8080 在局域网内的 JSON-RPC 端到端
 BD-J 交互菜单、双层 MVC 3D、HDMV 菜单的实际播放
+
+
+【六、R7 皮肤主菜单与开机 logo 修复】
+
+用户拍的照片是带 Aurora Project 署名的蓝色拉丝 DUNE HD 画面，这是自制的开机 logo，不是原厂。用户要求物理删除它和皮肤里的蓝条纹背景，把开机换成原厂黑底 DUNE HD，并修好进桌面后没有主菜单的问题。
+
+根因查实：
+进桌面后整屏蓝条纹、只有顶栏没有图标，不是 DV shim 也不是显示层问题。实机 boot-trace 日志里有 Failed to load skin skin.dunehd。对照 Kodi 21 源码 GUIIncludes.cpp，参数化 include 必须用 definition 包裹定义、用 content= 调用；原皮肤两处都写反了，导致 DuneLargeIconButton 整个不展开，6 个主菜单图标控件根本没生成。顶栏和右侧面板用的是普通 include，不受影响，所以还在。语言包路径也错了，strings.po 多套了一层目录，双语标签读不到。
+
+改了这些：
+开机 logo 换成黑底 DUNE HD + LOADING，保留 24bit 位深避免花屏。开机画面物理删除旧的自制蓝色拉丝图。
+皮肤 media/bg.jpg 物理删除，背景改用纯色渐变，不再引用位图。
+Includes.xml 给 DuneLargeIconButton 加 definition 和 param default。
+Home.xml 8 处调用改成 content= 加 param value=。
+语言目录从 language/resource.language.en_gb/strings/strings.po 改成 language/en_GB/strings.po，zh_cn 同理。
+
+验证：用脚本模拟 Kodi 的 include 解析，8 处调用全部展开、参数齐全；16 个 XML 全过校验；从最终镜像解包核对，logo 是新的 70177 字节 24bit、sha256 与源码一致，Home.xml 有 8 处 content=，bg.jpg 不在镜像里。编译零错误零警告，退出码 0。
+
+磁盘清理：target 里堆了 25G 历史产物导致打包报 No space left on device，清掉旧版本，只留最近一个可用包回滚，target 降到 838M，腾出 24G。
+
+新包：DuneHD-Amlogic-ng.arm-21.3-Omega_avdvplus_R10_20261207205318-Generic.img.gz
+sha256：0e4e4e8a9c86a462e4decf5c58e8e2ccf53e00d59307fd56061c5cca076589bb
+详细定位报告：cache/SKIN_ROOTCAUSE_FIX_R7.md
