@@ -294,6 +294,7 @@ FP_SCRIPT = os.path.join(ADDON_DIR, 'device-fingerprint.sh')
 GUARD_SCRIPT = os.path.join(ADDON_DIR, 'device-guard.sh')
 VXP_SCRIPT = os.path.join(ADDON_DIR, 'vxp-engine.sh')
 ESS_SCRIPT = os.path.join(ADDON_DIR, 'ess-hw-detect.sh')
+AIPQ_SCRIPT = os.path.join(ADDON_DIR, 'aipq-engine.sh')  # [4Pro逆向] AI PQ 画质引擎
 CORELEC_GUARD = '/usr/lib/coreelec/device-guard.sh'
 
 
@@ -355,6 +356,39 @@ def _vxp_set(mode):
     if ok:
         _notify(L(30024) + ': ' + mode)
     return ok
+
+
+# [2026-12-07 4Pro 逆向] AI PQ 画质档位：移植 Dune 官方 Amlogic 分支档位语义
+# （off=-1/low=1/middle=2/high=3，jadx 反编译实锤）到 4Pro 内核真实节点
+# （aipq_set_policy + pq_default，内核源码实锤）。backend 缺口时优雅降级。
+AIPQ_PRESETS = [
+    (L(31520), 'off'),      # 关闭
+    (L(31521), 'low'),      # 低
+    (L(31522), 'middle'),   # 中
+    (L(31523), 'high'),     # 高
+]
+
+
+def _aipq_get():
+    ok, out = _run_cli(AIPQ_SCRIPT, ['--current'])
+    cur = (out or '').split('\n')[0].strip() if ok else ''
+    for label, value in AIPQ_PRESETS:
+        if value == cur:
+            return value
+    return 'off'
+
+
+def _aipq_set(mode):
+    ok, out = _run_cli(AIPQ_SCRIPT, ['--preset', mode, '--apply'])
+    if ok:
+        _notify(L(30024) + ': ' + mode)
+    return ok
+
+
+def _aipq_probe():
+    """AI PQ 节点探测：输出 4Pro 内核 AI PQ 引擎可用性与档位语义来源。"""
+    ok, out = _run_cli(AIPQ_SCRIPT, ['--probe'])
+    return (L(31526) if ok else L(30023)), out or (L(30023))
 
 
 def _system_info():
@@ -447,11 +481,14 @@ def cat_video():
         action(L(30203), _vs10_probe),
         action(L(30204), _vs10_preview),
         action(L(30202), _conversion_action),
-        # [2026-12-07 4Pro 逆向裁决] 移除 VXP 档位入口：
-        # 原厂 VXP 是 Realtek RTD1619DR 专有硬件引擎，4Pro(Amlogic S905X4) Dune APK
-        # 零实现、DTS 无节点。继续暴露档位会误导用户以为具备原厂画质增强。
-        # vxp-engine.sh 保留为通用画质偏好工具，但不再以 VXP 名义进入菜单。
-        info(L(31518), L(31516)),
+        # [2026-12-07 4Pro 分层取证] 用 AI PQ 画质档位替代旧 VXP 档位：
+        # 原厂 VXP 是 Realtek RTD1619DR 专有硬件，4Pro(Amlogic)不支持——已移除。
+        # AI PQ 则不同：Dune 官方 Amlogic 分支有画质档位语义（jadx 反编译实锤），
+        # 且 4Pro 内核实锤有对应 AI PQ 引擎节点（vpp_pq_process/pq_default）。
+        # 本档位是两者交集的真实移植，节点缺失时优雅降级为偏好保存。
+        info(L(31518), L(31524)),
+        combo(L(31525), AIPQ_PRESETS, _aipq_get, _aipq_set),
+        action(L(31526), _aipq_probe),
     ]
 
 

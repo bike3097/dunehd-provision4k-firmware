@@ -529,3 +529,31 @@ msgstr "Picture quality"
 msgctxt "#31519"
 msgid "Display / audio hardware probe"
 msgstr "Display / audio hardware probe"
+
+msgctxt "#31520"
+msgid "Off"
+msgstr "Off"
+
+msgctxt "#31521"
+msgid "Low"
+msgstr "Low"
+
+msgctxt "#31522"
+msgid "Middle"
+msgstr "Middle"
+
+msgctxt "#31523"
+msgid "High"
+msgstr "High"
+
+msgctxt "#31524"
+msgid "AI PQ engine (Dune Amlogic picture quality): off/low/middle/high maps to the 4Pro kernel AI-PQ nodes. Preference is always saved; sysfs is written only when the nodes exist."
+msgstr "AI PQ engine (Dune Amlogic picture quality): off/low/middle/high maps to the 4Pro kernel AI-PQ nodes. Preference is always saved; sysfs is written only when the nodes exist."
+
+msgctxt "#31525"
+msgid "AI PQ quality level"
+msgstr "AI PQ quality level"
+
+msgctxt "#31526"
+msgid "Probe AI PQ engine"
+msgstr "Probe AI PQ engine"

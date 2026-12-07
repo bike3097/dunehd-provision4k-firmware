@@ -30,9 +30,12 @@ APPLY=0
 PROBE_ONLY=0
 
 # sysfs 路径（经 SYSROOT 前缀，便于 mock）
-# [2026-12-07 4Pro 逆向校准] 来源：4Pro Dune 移植 APK classes.dex 静态取证，
-# 实锤引用 /sys/module/aml_media/parameters/dolby_vision_mode 与
-# /sys/class/amhdmitx/amhdmitx0/dv_cap。原路径保留为 fallback 兼容不同内核版本。
+# [2026-12-07 分层取证校准] 首选路径来自 4Pro 内核源码实锤，而非 Dune APK：
+#   - 4Pro 内核 drivers/amlogic/media/enhancement/amdolby_vision/amdolby_vision.c
+#     以 module_param_cb 注册 dolby_vision_mode，节点在 amdolby_vision 模块。
+#   - 4Pro 内核无 aml_media 模块（那是 Dune 官方其它 Amlogic 机型的路径，
+#     由 Dune APK 的 Amlogic 分支引用，不能套用到 4Pro 内核）。
+# 因此 amdolby_vision 为首选，aml_media 仅作其它内核 fallback。
 first_existing() {
   for _p in "$@"; do
     [ -e "${SYSROOT}${_p}" ] && { echo "${SYSROOT}${_p}"; return 0; }
@@ -45,17 +48,17 @@ DV_CAP=$(first_existing \
   /sys/devices/virtual/amhdmitx/amhdmitx0/dv_cap)
 HDR_CAP=$(first_existing \
   /sys/class/amhdmitx/amhdmitx0/hdr_cap \
-  /sys/class/amhdmitx/amhdmitx0/hdr_cap)
-# 4Pro APK 实锤首选 aml_media 模块；amdolby_vision 作为旧内核 fallback
+  /sys/devices/virtual/amhdmitx/amhdmitx0/hdr_cap)
+# 4Pro 内核实锤首选 amdolby_vision；aml_media 为其它 Amlogic 机型 fallback
 DV_MODE=$(first_existing \
-  /sys/module/aml_media/parameters/dolby_vision_mode \
-  /sys/module/amdolby_vision/parameters/dolby_vision_mode)
+  /sys/module/amdolby_vision/parameters/dolby_vision_mode \
+  /sys/module/aml_media/parameters/dolby_vision_mode)
 DV_FLAGS=$(first_existing \
-  /sys/module/aml_media/parameters/dolby_vision_flags \
-  /sys/module/amdolby_vision/parameters/dolby_vision_flags)
+  /sys/module/amdolby_vision/parameters/dolby_vision_flags \
+  /sys/module/aml_media/parameters/dolby_vision_flags)
 DV_LL_POLICY=$(first_existing \
-  /sys/module/aml_media/parameters/dolby_vision_ll_policy \
-  /sys/module/amdolby_vision/parameters/dolby_vision_ll_policy)
+  /sys/module/amdolby_vision/parameters/dolby_vision_ll_policy \
+  /sys/module/aml_media/parameters/dolby_vision_ll_policy)
 # support_info 必须是数值位掩码，不能用 src_format(字符串片源)做 fallback，
 # 否则 $((SI & 7)) 会因非数字报错。src_format 单独保留供探测诊断。
 SUPPORT_INFO=$(first_existing \
