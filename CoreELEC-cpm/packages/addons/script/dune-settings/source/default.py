@@ -285,6 +285,75 @@ def _vs10_preview():
     return (L(30020) if ok else L(30023)), out or (L(30023) + ': --dry-run')
 
 
+# ------------------------------------------------------------------
+# [Aurora4Pro] 未开发功能补齐：设备指纹 / VXP 画质档位 / ESS 硬件探测
+# 三个后端均为随插件打包的本地 shell 工具，调用方式与 _run_vs10 一致，
+# 全部为固定脚本 + 固定参数，无外部输入拼接。
+# ------------------------------------------------------------------
+FP_SCRIPT = os.path.join(ADDON_DIR, 'device-fingerprint.sh')
+GUARD_SCRIPT = os.path.join(ADDON_DIR, 'device-guard.sh')
+VXP_SCRIPT = os.path.join(ADDON_DIR, 'vxp-engine.sh')
+ESS_SCRIPT = os.path.join(ADDON_DIR, 'ess-hw-detect.sh')
+CORELEC_GUARD = '/usr/lib/coreelec/device-guard.sh'
+
+
+def _run_cli(script, args, timeout=15):
+    """调用本地 shell 工具，返回 (成功?, 输出)。缺脚本明确报错，不静默失败。"""
+    if not os.path.isfile(script):
+        return False, '{} missing'.format(os.path.basename(script))
+    try:
+        p = subprocess.Popen(['sh', script] + args,  # nosec B603 - 固定脚本+参数
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             universal_newlines=True)
+        out, _ = p.communicate(timeout=timeout)
+        return p.returncode == 0, (out or '').strip()
+    except Exception as e:  # noqa: BLE001
+        return False, str(e)
+
+
+def _fingerprint_action():
+    """设备指纹探测：输出硬件标识字段与稳定指纹。"""
+    ok, out = _run_cli(FP_SCRIPT, ['--probe'])
+    return (L(31500) if ok else L(30023)), out or (L(30023))
+
+
+def _device_guard_action():
+    """设备管理：展示当前绑定状态；注册/校验由 CLI 提供，UI 这里展示状态。"""
+    script = CORELEC_GUARD if os.path.isfile(CORELEC_GUARD) else GUARD_SCRIPT
+    ok, out = _run_cli(script, ['--status'])
+    if not ok or not out:
+        return L(31501), L(31502)  # 未注册/观察模式说明
+    return L(31501), out
+
+
+def _ess_detect_action():
+    """ESS DAC / FIP 硬件探测：无硬件明确显示 not_present。"""
+    ok, out = _run_cli(ESS_SCRIPT, ['--probe'])
+    return (L(31503) if ok else L(30023)), out or (L(30023))
+
+
+VXP_PRESETS = [
+    (L(31510), 'standard'),
+    (L(31511), 'movie'),
+    (L(31512), 'vivid'),
+    (L(31513), 'game'),
+    (L(31514), 'off'),
+]
+
+
+def _vxp_get():
+    ok, out = _run_cli(VXP_SCRIPT, ['--current'])
+    cur = (out or '').split('\n')[0].strip() if ok else ''
+    return cur if cur else 'standard'
+
+
+def _vxp_set(mode):
+    ok, out = _run_cli(VXP_SCRIPT, ['--preset', mode, '--apply'])
+    if ok:
+        _notify(L(30024) + ': ' + mode)
+    return ok
+
+
 def _system_info():
     ip = xbmc.getInfoLabel('System.IPAddress') or '-'
     ver = xbmc.getInfoLabel('System.Version') or '-'
@@ -375,6 +444,9 @@ def cat_video():
         action(L(30203), _vs10_probe),
         action(L(30204), _vs10_preview),
         action(L(30202), _conversion_action),
+        # [Aurora4Pro] VXP 画质档位（Amlogic 软件近似，非 Realtek 1:1）
+        info(L(31515), L(31516)),
+        combo(L(31517), VXP_PRESETS, _vxp_get, _vxp_set),
     ]
 
 
@@ -434,6 +506,9 @@ def cat_system():
         # [Aurora4Pro] 安卓蓝牙配对导入（原生 dialog 交互；需重启生效）
         action('导入安卓蓝牙配对', _bluetooth_import),
         action('恢复原 CE 蓝牙地址', _bluetooth_address_restore),
+        # [Aurora4Pro] 设备指纹 / device-guard 绑定状态
+        action(L(31500), _fingerprint_action),
+        action(L(31501), _device_guard_action),
     ]
 
 
@@ -447,6 +522,8 @@ def cat_advanced():
         info('System', adv_text()),
         action('Probe TV / chip', _vs10_probe),
         action('Preview decision', _vs10_preview),
+        # [Aurora4Pro] ESS DAC / FIP 硬件探测（4Pro 无硬件 -> not_present）
+        action(L(31503), _ess_detect_action),
     ]
 
 

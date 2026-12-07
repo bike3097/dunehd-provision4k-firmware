@@ -1,0 +1,13 @@
+[Unit]
+Description=Aurora4Pro device identity guard (soft, fingerprint check)
+DefaultDependencies=no
+After=local-fs.target
+Before=kodi.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/lib/coreelec/device-guard.sh --check
+
+[Install]
+WantedBy=multi-user.target

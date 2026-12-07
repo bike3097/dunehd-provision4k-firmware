@@ -43,6 +43,10 @@ makeinstall_target() {
 post_makeinstall_target() {
   mkdir -p ${INSTALL}/usr/lib/coreelec
   cp ${PKG_DIR}/scripts/backup-restore ${PKG_DIR}/scripts/factory-reset ${INSTALL}/usr/lib/coreelec/
+  # [Aurora4Pro] device-guard 系统服务：默认校验（软门禁），配合插件内的指纹/管理工具
+  cp ${PKG_DIR}/source/device-guard.sh ${INSTALL}/usr/lib/coreelec/device-guard.sh
+  cp ${PKG_DIR}/source/device-fingerprint.sh ${INSTALL}/usr/lib/coreelec/device-fingerprint.sh
+  chmod 755 ${INSTALL}/usr/lib/coreelec/device-guard.sh ${INSTALL}/usr/lib/coreelec/device-fingerprint.sh
   mkdir -p ${INSTALL}/usr/lib/systemd/system
   cp ${PKG_DIR}/system.d/* ${INSTALL}/usr/lib/systemd/system/
 }
@@ -50,4 +54,5 @@ post_makeinstall_target() {
 post_install() {
   enable_service backup-restore.service
   enable_service factory-reset.service
+  enable_service device-guard.service
 }

@@ -1,0 +1,167 @@
+#!/bin/sh
+# ============================================================
+# VXP 画质档位引擎（软件近似实现 · Amlogic S905X4 / CoreELEC）
+# ------------------------------------------------------------
+# 重要声明（诚实边界）：
+#   原厂 Dune HD 的 VXP 是 Realtek RTD1619DR 专有画质引擎硬件，
+#   Amlogic S905X4 平台无对应硬件/API，无法 1:1 移植。
+#   本引擎基于内核已启用的 Amlogic 视频处理器
+#   (CONFIG_AMLOGIC_MEDIA_VIDEO_PROCESSOR / DEINTERLACE) 与可用的
+#   sysfs 画质节点，实现"档位化画质偏好"的软件近似：
+#     - 探测优先：逐个尝试已知 Amlogic PP/PQ sysfs 节点
+#     - 档位映射原厂维度：ACE(自适应对比)/shadows/highlights/去隔行
+#     - 节点不存在 -> 明确返回 unsupported/no-op，绝不伪造效果或写无效节点
+#   已注册档位偏好持久化到 /storage/.config/vxp/preset（供 Kodi/播放器读取），
+#   即使当前内核无对应节点，偏好也被保留，未来内核支持即可生效。
+#
+# 用法:
+#   sh vxp-engine.sh --probe                 # 探测可用画质节点与原厂维度支持
+#   sh vxp-engine.sh --preset standard       # 标准|电影|鲜艳|游戏|关
+#   sh vxp-engine.sh --preset movie --apply  # 应用档位到 sysfs（dry-run 默认）
+#   sh vxp-engine.sh --list                  # 列出档位及其参数
+#   sh vxp-engine.sh --current               # 显示当前档位
+#
+# 测试: SYSROOT 覆盖 sysfs/storage 根做 mock（与 vs10-engine.sh 同范式）
+#   SYSROOT=/tmp/vxp-mock sh vxp-engine.sh --probe
+#
+# 输出模式：档位是"偏好集合"，每个维度取值 0-100 或 enable/disable。
+# ============================================================
+
+SYSROOT="${SYSROOT:-}"
+PRESET_DIR="${SYSROOT}/storage/.config/vxp"
+PRESET_FILE="${PRESET_DIR}/preset"
+
+log() { echo "[vxp] $*"; }
+read_node() { [ -r "$1" ] && head -n1 "$1" 2>/dev/null | tr -d '\0\r\n' || echo ""; }
+
+# ---------- 候选画质节点（Amlogic 常见 PP/PQ sysfs，探测优先）----------
+# 这些节点是否存在取决于内核/amvpp 版本；不存在即跳过，不强行创建。
+CANDIDATE_NODES="
+/sys/class/amvideo/sharpness
+/sys/class/amvideo/contrast
+/sys/class/amvideo/saturation
+/sys/class/amvideo/brightness
+/sys/module/amvpp/parameters/enhance_enable
+/sys/module/amdolby_vision/parameters/dolby_vision_mode
+"
+
+# 档位定义：维度 = ACE / shadows / highlights / deinterlace / saturation
+# 值与原厂 vxp_* 维度语义对齐（Off..Max）
+preset_params() {
+  case "$1" in
+    standard) echo "ace=1|shadows=25|highlights=25|deinterlace=auto|saturation=50" ;;
+    movie)    echo "ace=1|shadows=35|highlights=15|deinterlace=auto|saturation=45" ;;
+    vivid)    echo "ace=1|shadows=45|highlights=45|deinterlace=auto|saturation=70" ;;
+    game)     echo "ace=0|shadows=20|highlights=20|deinterlace=off|saturation=55" ;;
+    off)      echo "ace=0|shadows=0|highlights=0|deinterlace=auto|saturation=50" ;;
+    *) echo "" ;;
+  esac
+}
+
+list_presets() {
+  log "可用档位（原厂 VXP 维度的软件近似）："
+  for p in standard movie vivid game off; do
+    log "  ${p}: $(preset_params "$p")"
+  done
+  log "说明: Amlogic 无 Realtek VXP 硬件，档位为画质偏好近似，节点存在才写入。"
+}
+
+probe_nodes() {
+  log "探测 Amlogic 画质节点："
+  found=0
+  for n in $CANDIDATE_NODES; do
+    p="${SYSROOT}${n}"
+    if [ -e "$p" ]; then
+      v=$(read_node "$p")
+      log "  [OK]   ${n} = ${v:-<empty>}"
+      found=$((found+1))
+    else
+      log "  [MISS] ${n}"
+    fi
+  done
+  log "可用节点数: ${found}"
+  # 内核能力（只读 /proc/config.gz 或 boot config）
+  if [ -r "${SYSROOT}/proc/config.gz" ]; then
+    log "内核: 见 /proc/config.gz（CONFIG_AMLOGIC_MEDIA_VIDEO_PROCESSOR/DEINTERLACE）"
+  fi
+  echo "$found"
+}
+
+# 写单个节点：值映射（档位维度 -> 节点原始值），简化为直接写 0-100
+apply_dim() {
+  node="$1"; val="$2"
+  [ -e "${SYSROOT}${node}" ] || { log "  跳过 ${node}（节点不存在）"; return 0; }
+  if [ -w "${SYSROOT}${node}" ]; then
+    echo "$val" > "${SYSROOT}${node}" 2>/dev/null \
+      && log "  写入 ${node} = ${val}" \
+      || log "  写入失败 ${node}（权限/内核拒绝）"
+  else
+    log "  只读 ${node}（跳过）"
+  fi
+}
+
+apply_preset() {
+  p="$1"; do_apply="$2"
+  params=$(preset_params "$p")
+  [ -z "$params" ] && { log "错误: 未知档位 ${p}"; return 1; }
+  log "档位 ${p}: ${params}"
+
+  # 持久化偏好（一定做，即使无节点）
+  mkdir -p "$PRESET_DIR" 2>/dev/null
+  printf '%s\n' "$p" > "$PRESET_FILE" 2>/dev/null
+  log "已保存偏好到 ${PRESET_FILE}"
+
+  if [ "$do_apply" != "1" ]; then
+    log "dry-run：未写 sysfs（加 --apply 应用）"
+    return 0
+  fi
+
+  # 解析档位 -> 维度值
+  ace=0; shadows=0; highlights=0; deint="auto"; sat=50
+  IFS='|'
+  for kv in $params; do
+    key=${kv%%=*}; value=${kv#*=}
+    case "$key" in
+      ace) ace=$([ "$value" = "1" ] && echo 1 || echo 0) ;;
+      shadows) shadows="$value" ;;
+      highlights) highlights="$value" ;;
+      deinterlace) deint="$value" ;;
+      saturation) sat="$value" ;;
+    esac
+  done
+  unset IFS
+
+  log "应用档位（探测到节点才写）："
+  apply_dim /sys/class/amvideo/sharpness "$shadows"
+  apply_dim /sys/class/amvideo/contrast "$ace"
+  apply_dim /sys/class/amvideo/saturation "$sat"
+  apply_dim /sys/module/amvpp/parameters/enhance_enable "$ace"
+  # 去隔行 off 时记录偏好；实际节点由播放器侧处理，不在此强写
+  [ "$deint" = "off" ] && log "  去隔行偏好=off（播放器侧生效，此处不写节点）"
+  return 0
+}
+
+current_preset() {
+  if [ -r "$PRESET_FILE" ]; then
+    cat "$PRESET_FILE"
+  else
+    echo "standard (default, not persisted)"
+  fi
+}
+
+P=""
+APPLY=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --preset)   P="$2"; shift 2 ;;
+    --apply)    APPLY=1; shift ;;
+    --dry-run)  APPLY=0; shift ;;
+    --probe)    probe_nodes; exit 0 ;;
+    --list)     list_presets; exit 0 ;;
+    --current)  current_preset; exit 0 ;;
+    -h|--help)  sed -n '2,34p' "$0"; exit 0 ;;
+    *) log "未知参数: $1"; shift ;;
+  esac
+done
+
+[ -n "$P" ] && apply_preset "$P" "$APPLY" || list_presets

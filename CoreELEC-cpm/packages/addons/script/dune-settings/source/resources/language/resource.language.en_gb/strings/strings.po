@@ -473,3 +473,51 @@ msgstr "VS10 for menu"
 msgctxt "#31422"
 msgid "VS10 rendering of the menu is decided automatically by the VS10 engine based on source and TV capabilities; no separate setting is needed."
 msgstr "VS10 rendering of the menu is decided automatically by the VS10 engine based on source and TV capabilities; no separate setting is needed."
+
+msgctxt "#31500"
+msgid "Device fingerprint"
+msgstr "Device fingerprint"
+
+msgctxt "#31501"
+msgid "Device binding status"
+msgstr "Device binding status"
+
+msgctxt "#31502"
+msgid "Not enrolled (observation mode). Device binding is soft: mismatch only logs a warning and never blocks boot. Use device-guard.sh --enroll on the device to register."
+msgstr "Not enrolled (observation mode). Device binding is soft: mismatch only logs a warning and never blocks boot. Use device-guard.sh --enroll on the device to register."
+
+msgctxt "#31503"
+msgid "ESS DAC / FIP hardware probe"
+msgstr "ESS DAC / FIP hardware probe"
+
+msgctxt "#31510"
+msgid "Standard"
+msgstr "Standard"
+
+msgctxt "#31511"
+msgid "Movie"
+msgstr "Movie"
+
+msgctxt "#31512"
+msgid "Vivid"
+msgstr "Vivid"
+
+msgctxt "#31513"
+msgid "Game"
+msgstr "Game"
+
+msgctxt "#31514"
+msgid "Off"
+msgstr "Off"
+
+msgctxt "#31515"
+msgid "Picture quality preset"
+msgstr "Picture quality preset"
+
+msgctxt "#31516"
+msgid "VXP-style picture presets are a software approximation on Amlogic (no Realtek VXP hardware). Preference is always saved; sysfs nodes are written only when present."
+msgstr "VXP-style picture presets are a software approximation on Amlogic (no Realtek VXP hardware). Preference is always saved; sysfs nodes are written only when present."
+
+msgctxt "#31517"
+msgid "Quality preset"
+msgstr "Quality preset"

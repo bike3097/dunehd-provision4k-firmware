@@ -475,3 +475,51 @@ msgstr "菜单 VS10"
 msgctxt "#31422"
 msgid "VS10 rendering of the menu is decided automatically by the VS10 engine based on source and TV capabilities; no separate setting is needed."
 msgstr "菜单界面的 VS10 渲染由 VS10 引擎层根据片源与电视能力自动决定，无需单独设置。"
+
+msgctxt "#31500"
+msgid "Device fingerprint"
+msgstr "设备指纹"
+
+msgctxt "#31501"
+msgid "Device binding status"
+msgstr "设备绑定状态"
+
+msgctxt "#31502"
+msgid "Not enrolled (observation mode). Device binding is soft: mismatch only logs a warning and never blocks boot. Use device-guard.sh --enroll on the device to register."
+msgstr "未注册（观察模式）。设备绑定为软门禁：指纹不匹配仅记录告警，绝不阻止开机。设备上执行 device-guard.sh --enroll 可注册。"
+
+msgctxt "#31503"
+msgid "ESS DAC / FIP hardware probe"
+msgstr "ESS DAC / FIP 硬件探测"
+
+msgctxt "#31510"
+msgid "Standard"
+msgstr "标准"
+
+msgctxt "#31511"
+msgid "Movie"
+msgstr "电影"
+
+msgctxt "#31512"
+msgid "Vivid"
+msgstr "鲜艳"
+
+msgctxt "#31513"
+msgid "Game"
+msgstr "游戏"
+
+msgctxt "#31514"
+msgid "Off"
+msgstr "关闭"
+
+msgctxt "#31515"
+msgid "Picture quality preset"
+msgstr "画质档位"
+
+msgctxt "#31516"
+msgid "VXP-style picture presets are a software approximation on Amlogic (no Realtek VXP hardware). Preference is always saved; sysfs nodes are written only when present."
+msgstr "VXP 风格画质档位在 Amlogic 平台为软件近似（无 Realtek VXP 硬件）。偏好始终保存，仅当 sysfs 节点存在时才写入。"
+
+msgctxt "#31517"
+msgid "Quality preset"
+msgstr "画质档位"
