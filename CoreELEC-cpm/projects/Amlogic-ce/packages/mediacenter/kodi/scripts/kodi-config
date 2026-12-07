@@ -48,6 +48,22 @@ if [ ! -f $KODI_ROOT/userdata/guisettings.xml ] ; then
   fi
 fi
 
+# [Aurora4Pro][FIX 进桌面] 强制纠正当前皮肤为镜像中真实存在的 skin.dunehd。
+# 实机 boot-trace 证实：用户 /storage 残留 lookandfeel.skin=skin.avdvplus.estuary，
+# 该皮肤不在镜像里，Kodi 加载失败 -> critical Terminating -> 反复重启进不了桌面。
+# skin-selfheal.service 属 multi-user.target，与 kodi.target 并行，Before=kodi.service
+# 不保证跨 target 顺序；此处作为 ExecStartPre 每次启动前必执行，是最后一道保险。
+GS="$KODI_ROOT/userdata/guisettings.xml"
+if [ -f "$GS" ]; then
+  cur=$(sed -n 's:.*<setting[^>]*id="lookandfeel.skin"[^>]*value="\([^"]*\)".*:\1:p' "$GS" | head -1)
+  [ -n "$cur" ] || cur=$(sed -n 's:.*<setting[^>]*id="lookandfeel.skin"[^>]*>\([^<]*\)</setting>.*:\1:p' "$GS" | head -1)
+  if [ -n "$cur" ] && [ ! -d "/usr/share/kodi/addons/$cur" ] && [ ! -d "$KODI_ROOT/addons/$cur" ]; then
+    cp -f "$GS" "$GS.kodi-config.bak" 2>/dev/null
+    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*value=\"\)[^\"]*\(\".*\):\1skin.dunehd\2:" "$GS" 2>/dev/null
+    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*>\)\([^<]*\)\(</setting>.*\):\1skin.dunehd\3:" "$GS" 2>/dev/null
+  fi
+fi
+
 KODI_ARGS=""
 
 echo "KODI_ARGS=\"$KODI_ARGS\"" > /run/libreelec/kodi.conf
