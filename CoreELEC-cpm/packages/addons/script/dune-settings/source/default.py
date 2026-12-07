@@ -327,11 +327,14 @@ def _device_guard_action():
 
 
 def _ess_detect_action():
-    """ESS DAC / FIP 硬件探测：无硬件明确显示 not_present。"""
+    """[4Pro 逆向] 音频/显示硬件探测：ESS/内置 FIP 恒 not_present，
+    输出含 4Pro 支持的 usb_vfd(USB 外接 VFD) 与 led_indicator(TCA6507 蓝灯)。"""
     ok, out = _run_cli(ESS_SCRIPT, ['--probe'])
-    return (L(31503) if ok else L(30023)), out or (L(30023))
+    return (L(31519) if ok else L(30023)), out or (L(30023))
 
 
+# [2026-12-07 4Pro 逆向] VXP_PRESETS / _vxp_get / _vxp_set 保留供脚本层与历史调用兼容，
+# 但已从视频菜单移除（4Pro 无 Realtek VXP 硬件，APK 零实现）。
 VXP_PRESETS = [
     (L(31510), 'standard'),
     (L(31511), 'movie'),
@@ -444,9 +447,11 @@ def cat_video():
         action(L(30203), _vs10_probe),
         action(L(30204), _vs10_preview),
         action(L(30202), _conversion_action),
-        # [Aurora4Pro] VXP 画质档位（Amlogic 软件近似，非 Realtek 1:1）
-        info(L(31515), L(31516)),
-        combo(L(31517), VXP_PRESETS, _vxp_get, _vxp_set),
+        # [2026-12-07 4Pro 逆向裁决] 移除 VXP 档位入口：
+        # 原厂 VXP 是 Realtek RTD1619DR 专有硬件引擎，4Pro(Amlogic S905X4) Dune APK
+        # 零实现、DTS 无节点。继续暴露档位会误导用户以为具备原厂画质增强。
+        # vxp-engine.sh 保留为通用画质偏好工具，但不再以 VXP 名义进入菜单。
+        info(L(31518), L(31516)),
     ]
 
 
@@ -522,8 +527,10 @@ def cat_advanced():
         info('System', adv_text()),
         action('Probe TV / chip', _vs10_probe),
         action('Preview decision', _vs10_preview),
-        # [Aurora4Pro] ESS DAC / FIP 硬件探测（4Pro 无硬件 -> not_present）
-        action(L(31503), _ess_detect_action),
+        # [2026-12-07 4Pro 逆向裁决] ESS DAC 已从菜单移除（4Pro 无 ESS 芯片）。
+        # 保留"显示/音频硬件探测"入口：输出含 4Pro 逆向证实的 usb_vfd（USB 外接 VFD）
+        # 与 led_indicator（TCA6507 蓝灯），ESS/内置 FIP 恒 not_present。
+        action(L(31519), _ess_detect_action),
     ]
 
 

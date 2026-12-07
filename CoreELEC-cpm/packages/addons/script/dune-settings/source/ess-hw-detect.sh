@@ -9,7 +9,13 @@
 #
 # 探测维度：
 #   ess_dac : I2C 0x48/0x50 器件 + /proc/asound 声卡名含 ESS/SABRE/ES90xx
-#   fip_display : framebuffer 名含 fip/vfd + /sys/class/display 面板节点
+#   fip_display : framebuffer 名含 fip/vfd + /sys/class/display 面板节点（内置 FIP 遗留探测）
+#   usb_vfd : [2026-12-07 4Pro 逆向新增] USB 外接 VFD（FD650/TM1628）
+#             来源：4Pro Dune 移植 APK classes.dex 实锤节点：
+#               /sys/devices/platform/fd650_dev/leds/fd650_dev/write
+#               /sys/class/tm1628_leds/write
+#             设备：VID 0x1a86(CH340/CH341) PID 0x5512/0x5523
+#             4Pro 无内置 FIP，但支持 USB 外接 VFD 模块 → 探测这些节点
 #   led_indicator : TCA6507 (I2C 0x45) 蓝灯 —— 4Pro 实际的"本机指示"能力
 #
 # 用法:
@@ -56,9 +62,21 @@ detect_ess() {
   fi
 }
 
-# FIP 显示屏：framebuffer/vfd 面板节点
+# FIP 显示屏：framebuffer/vfd 面板节点（内置 FIP 遗留探测）
 detect_fip() {
   if exists_any /sys/class/display/fip /sys/class/display/vfd /dev/fb1 /sys/class/vfd; then
+    echo "present"
+  else
+    echo "not_present"
+  fi
+}
+
+# USB 外接 VFD：4Pro APK 实锤的 FD650/TM1628 节点（外置模块插入后才出现）
+detect_usb_vfd() {
+  if exists_any \
+    /sys/devices/platform/fd650_dev/leds/fd650_dev/write \
+    /sys/devices/platform/fd650_dev/leds/fd650_dev/led_light \
+    /sys/class/tm1628_leds/write; then
     echo "present"
   else
     echo "not_present"
@@ -76,6 +94,7 @@ detect_led() {
 
 ESS=$(detect_ess)
 FIP=$(detect_fip)
+USBVFD=$(detect_usb_vfd)
 LED=$(detect_led)
 
 json_val() { [ "$1" = "present" ] && echo "true" || echo "false"; }
@@ -88,25 +107,28 @@ emit_json() {
   "capabilities": {
     "ess_dac": "${ESS}",
     "fip_display": "${FIP}",
+    "usb_vfd": "${USBVFD}",
     "led_indicator": "${LED}"
   },
   "present": {
     "ess_dac": $(json_val "$ESS"),
     "fip_display": $(json_val "$FIP"),
+    "usb_vfd": $(json_val "$USBVFD"),
     "led_indicator": $(json_val "$LED")
   },
-  "note": "ESS DAC/FIP 无硬件时返回 not_present，设置插件据此隐藏不可用项；led_indicator 为 4Pro 实际的 TCA6507 蓝灯能力。"
+  "note": "ESS DAC/内置 FIP 无硬件时返回 not_present 并隐藏；usb_vfd 为 4Pro 逆向证实的 USB 外接 VFD 能力（FD650/TM1628，插入模块后出现）；led_indicator 为 4Pro 实际 TCA6507 蓝灯。"
 }
 EOF
 }
 
 emit_probe() {
-  log "ESS DAC / FIP 硬件探测："
-  log "  ess_dac       = ${ESS}"
-  log "  fip_display   = ${FIP}"
+  log "ESS DAC / 显示硬件探测："
+  log "  ess_dac       = ${ESS}          (4Pro 无 ESS 芯片，恒 not_present)"
+  log "  fip_display   = ${FIP}          (内置 FIP，4Pro 无)"
+  log "  usb_vfd       = ${USBVFD}       (USB 外接 VFD：FD650/TM1628，4Pro 逆向证实支持)"
   log "  led_indicator = ${LED}  (4Pro TCA6507 蓝灯)"
-  if [ "$ESS" = "not_present" ] && [ "$FIP" = "not_present" ]; then
-    log "结论: 本机无 ESS DAC/FIP 硬件，相关设置项应隐藏（抽象层保留供未来硬件复用）。"
+  if [ "$ESS" = "not_present" ] && [ "$FIP" = "not_present" ] && [ "$USBVFD" = "not_present" ]; then
+    log "结论: 本机无 ESS DAC/内置 FIP，未检测到 USB VFD 模块；相关设置项隐藏（未插外接模块属正常）。"
   fi
 }
 
@@ -118,6 +140,7 @@ while [ $# -gt 0 ]; do
       case "$2" in
         ess_dac)       [ "$ESS" = "present" ] && exit 0 || exit 1 ;;
         fip_display)   [ "$FIP" = "present" ] && exit 0 || exit 1 ;;
+        usb_vfd)       [ "$USBVFD" = "present" ] && exit 0 || exit 1 ;;
         led_indicator) [ "$LED" = "present" ] && exit 0 || exit 1 ;;
         *) log "未知能力: $2"; exit 2 ;;
       esac

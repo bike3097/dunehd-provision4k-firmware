@@ -30,12 +30,43 @@ APPLY=0
 PROBE_ONLY=0
 
 # sysfs 路径（经 SYSROOT 前缀，便于 mock）
-DV_CAP="${SYSROOT}/sys/devices/virtual/amhdmitx/amhdmitx0/dv_cap"
-HDR_CAP="${SYSROOT}/sys/class/amhdmitx/amhdmitx0/hdr_cap"
-DV_MODE="${SYSROOT}/sys/module/amdolby_vision/parameters/dolby_vision_mode"
-DV_FLAGS="${SYSROOT}/sys/module/amdolby_vision/parameters/dolby_vision_flags"
-DV_LL_POLICY="${SYSROOT}/sys/module/amdolby_vision/parameters/dolby_vision_ll_policy"
-SUPPORT_INFO="${SYSROOT}/sys/class/amdolby_vision/support_info"
+# [2026-12-07 4Pro 逆向校准] 来源：4Pro Dune 移植 APK classes.dex 静态取证，
+# 实锤引用 /sys/module/aml_media/parameters/dolby_vision_mode 与
+# /sys/class/amhdmitx/amhdmitx0/dv_cap。原路径保留为 fallback 兼容不同内核版本。
+first_existing() {
+  for _p in "$@"; do
+    [ -e "${SYSROOT}${_p}" ] && { echo "${SYSROOT}${_p}"; return 0; }
+  done
+  echo "${SYSROOT}$1"  # 全不存在时返回首候选，供探测/写入降级处理
+}
+
+DV_CAP=$(first_existing \
+  /sys/class/amhdmitx/amhdmitx0/dv_cap \
+  /sys/devices/virtual/amhdmitx/amhdmitx0/dv_cap)
+HDR_CAP=$(first_existing \
+  /sys/class/amhdmitx/amhdmitx0/hdr_cap \
+  /sys/class/amhdmitx/amhdmitx0/hdr_cap)
+# 4Pro APK 实锤首选 aml_media 模块；amdolby_vision 作为旧内核 fallback
+DV_MODE=$(first_existing \
+  /sys/module/aml_media/parameters/dolby_vision_mode \
+  /sys/module/amdolby_vision/parameters/dolby_vision_mode)
+DV_FLAGS=$(first_existing \
+  /sys/module/aml_media/parameters/dolby_vision_flags \
+  /sys/module/amdolby_vision/parameters/dolby_vision_flags)
+DV_LL_POLICY=$(first_existing \
+  /sys/module/aml_media/parameters/dolby_vision_ll_policy \
+  /sys/module/amdolby_vision/parameters/dolby_vision_ll_policy)
+# support_info 必须是数值位掩码，不能用 src_format(字符串片源)做 fallback，
+# 否则 $((SI & 7)) 会因非数字报错。src_format 单独保留供探测诊断。
+SUPPORT_INFO=$(first_existing \
+  /sys/class/amdolby_vision/support_info \
+  /sys/module/amdolby_vision/parameters/support_info)
+# src_format 为 APK 实锤的片源格式节点，单独保留供探测诊断（只读，不参与位运算）
+SRC_FORMAT="${SYSROOT}/sys/class/amdolby_vision/src_format"
+# 4Pro APK 还引用 tmin_lum/tmin_pq/force_priority（DV 亮度/优先级），仅探测不写
+DV_TMIN_LUM="${SYSROOT}/sys/class/amdolby_vision/amdv_tmin_lum"
+DV_TMIN_PQ="${SYSROOT}/sys/class/amdolby_vision/amdv_tmin_pq"
+DV_FORCE_PRIO="${SYSROOT}/sys/class/amdolby_vision/force_priority"
 
 MODE_BYPASS=5
 MODE_HDR10=2
@@ -74,9 +105,18 @@ probe_sink() {
   esac
 
   SI=$(read_node "$SUPPORT_INFO")
-  [ -n "$SI" ] && [ $((SI & 7)) -eq 7 ] 2>/dev/null && CHIP_DV=1
+  # 仅当内容是十进制数值才做位运算，避免 src_format 等字符串节点误入导致报错
+  case "$SI" in
+    ''|*[!0-9]*) : ;;
+    *) [ $((SI & 7)) -eq 7 ] && CHIP_DV=1 ;;
+  esac
 
   log "SINK: dv=$DV_SUPPORT dv_std=$DV_STD dv_ll=$DV_LL hdr_pq=$HDR_PQ hdr_hlg=$HDR_HLG chip_dv=$CHIP_DV"
+  log "PATH: dv_mode=$(basename "$DV_MODE") dv_cap=$(basename "$DV_CAP") support=$(basename "$SUPPORT_INFO")"
+  # [4Pro 逆向] APK 实锤节点在线状态（只读诊断，不参与决策，避免误判）
+  for _n in "$SRC_FORMAT" "$DV_TMIN_LUM" "$DV_TMIN_PQ" "$DV_FORCE_PRIO"; do
+    [ -e "$_n" ] && log "NODE: $(basename "$_n") = $(read_node "$_n")" || log "NODE: $(basename "$_n") <absent>"
+  done
 }
 
 # ---------- 片源类型探测（auto 模式尽力从 Kodi 状态文件读）----------

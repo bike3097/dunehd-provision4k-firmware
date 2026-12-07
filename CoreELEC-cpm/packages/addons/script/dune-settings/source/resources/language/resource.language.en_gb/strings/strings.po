@@ -521,3 +521,11 @@ msgstr "VXP-style picture presets are a software approximation on Amlogic (no Re
 msgctxt "#31517"
 msgid "Quality preset"
 msgstr "Quality preset"
+
+msgctxt "#31518"
+msgid "Picture quality"
+msgstr "Picture quality"
+
+msgctxt "#31519"
+msgid "Display / audio hardware probe"
+msgstr "Display / audio hardware probe"

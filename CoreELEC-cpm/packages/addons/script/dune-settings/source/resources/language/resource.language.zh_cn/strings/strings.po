@@ -523,3 +523,11 @@ msgstr "VXP 风格画质档位在 Amlogic 平台为软件近似（无 Realtek VX
 msgctxt "#31517"
 msgid "Quality preset"
 msgstr "画质档位"
+
+msgctxt "#31518"
+msgid "Picture quality"
+msgstr "画质"
+
+msgctxt "#31519"
+msgid "Display / audio hardware probe"
+msgstr "显示/音频硬件探测"
