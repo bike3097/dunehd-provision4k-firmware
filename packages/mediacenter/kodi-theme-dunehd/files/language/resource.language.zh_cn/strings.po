@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: skin.dunehd\n"
-"Language: en_GB\n"
+"Language: zh_CN\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
 
 msgctxt "#30000"
 msgid "Dune HD"
@@ -11,199 +11,199 @@ msgstr "Dune HD"
 
 msgctxt "#30001"
 msgid "Home"
-msgstr "Home"
+msgstr "首页"
 
 msgctxt "#30002"
 msgid "Video"
-msgstr "Video"
+msgstr "视频"
 
 msgctxt "#30003"
 msgid "Music and Radio"
-msgstr "Music and Radio"
+msgstr "音乐和广播"
 
 msgctxt "#30004"
 msgid "Collections"
-msgstr "Collections"
+msgstr "收藏"
 
 msgctxt "#30005"
 msgid "TV"
-msgstr "TV"
+msgstr "电视"
 
 msgctxt "#30006"
 msgid "Favorites"
-msgstr "Favorites"
+msgstr "收藏夹"
 
 msgctxt "#30007"
 msgid "Files"
-msgstr "Files"
+msgstr "文件"
 
 msgctxt "#30008"
 msgid "Sources"
-msgstr "Sources"
+msgstr "来源"
 
 msgctxt "#30009"
 msgid "Setup"
-msgstr "Setup"
+msgstr "设定"
 
 msgctxt "#30010"
 msgid "General"
-msgstr "General"
+msgstr "一般设定"
 
 msgctxt "#30011"
 msgid "Network"
-msgstr "Network"
+msgstr "网络"
 
 msgctxt "#30012"
 msgid "Audio"
-msgstr "Audio"
+msgstr "音频设置"
 
 msgctxt "#30013"
 msgid "Playback"
-msgstr "Playback"
+msgstr "播放"
 
 msgctxt "#30014"
 msgid "Appearance"
-msgstr "Appearance"
+msgstr "外观"
 
 msgctxt "#30015"
 msgid "Advanced"
-msgstr "Advanced"
+msgstr "高级设置"
 
 msgctxt "#30016"
 msgid "Date and Time"
-msgstr "Date and Time"
+msgstr "日期和时间"
 
 msgctxt "#30017"
 msgid "Power Management"
-msgstr "Power Management"
+msgstr "电源管理"
 
 msgctxt "#30018"
 msgid "Parental Control"
-msgstr "Parental Control"
+msgstr "童锁控制"
 
 msgctxt "#30019"
 msgid "Optical Drive"
-msgstr "Optical Drive"
+msgstr "光驱"
 
 msgctxt "#30020"
 msgid "Dune HD Information"
-msgstr "Dune HD Information"
+msgstr "Dune HD 信息"
 
 msgctxt "#30021"
 msgid "Firmware Upgrade"
-msgstr "Firmware Upgrade"
+msgstr "固件升级"
 
 msgctxt "#30022"
 msgid "Plugins"
-msgstr "Plugins"
+msgstr "插件"
 
 msgctxt "#30023"
 msgid "Miscellaneous"
-msgstr "Miscellaneous"
+msgstr "其他"
 
 msgctxt "#30024"
 msgid "Network Browser"
-msgstr "Network Browser"
+msgstr "网络浏览器"
 
 msgctxt "#30025"
 msgid "File Browser"
-msgstr "File Browser"
+msgstr "文件浏览器"
 
 msgctxt "#30026"
 msgid "Photo Viewer"
-msgstr "Photo Viewer"
+msgstr "图片查看器"
 
 msgctxt "#30027"
 msgid "Choose Interface Language"
-msgstr "Choose Interface Language"
+msgstr "选择界面"
 
 msgctxt "#30028"
 msgid "OK"
-msgstr "OK"
+msgstr "确定"
 
 msgctxt "#30029"
 msgid "Apply"
-msgstr "Apply"
+msgstr "应用"
 
 msgctxt "#30030"
 msgid "Cancel"
-msgstr "Cancel"
+msgstr "取消"
 
 msgctxt "#30031"
 msgid "Stop"
-msgstr "Stop"
+msgstr "停止"
 
 msgctxt "#30032"
 msgid "Retry"
-msgstr "Retry"
+msgstr "重试"
 
 msgctxt "#30033"
 msgid "Close"
-msgstr "Close"
+msgstr "关闭"
 
 msgctxt "#30034"
 msgid "Delete"
-msgstr "Delete"
+msgstr "删除"
 
 msgctxt "#30035"
 msgid "Add"
-msgstr "Add"
+msgstr "添加"
 
 msgctxt "#30036"
 msgid "Continue"
-msgstr "Continue"
+msgstr "继续"
 
 msgctxt "#30037"
 msgid "Exit"
-msgstr "Exit"
+msgstr "退出"
 
 msgctxt "#30038"
 msgid "Enable"
-msgstr "Enable"
+msgstr "开启"
 
 msgctxt "#30039"
 msgid "Disable"
-msgstr "Disable"
+msgstr "关闭"
 
 msgctxt "#30040"
 msgid "Next"
-msgstr "Next"
+msgstr "下一个"
 
 msgctxt "#30041"
 msgid "Download"
-msgstr "Download"
+msgstr "下载"
 
 msgctxt "#30042"
 msgid "Tools..."
-msgstr "Tools..."
+msgstr "工具..."
 
 msgctxt "#30043"
 msgid "Menu"
-msgstr "Menu"
+msgstr "菜单"
 
 msgctxt "#30044"
 msgid "Playlist"
-msgstr "Playlist"
+msgstr "播放列表"
 
 msgctxt "#30045"
 msgid "Audio tracks"
-msgstr "Audio tracks"
+msgstr "音频曲目"
 
 msgctxt "#30046"
 msgid "Subtitles"
-msgstr "Subtitles"
+msgstr "字幕"
 
 msgctxt "#30047"
 msgid "Time search"
-msgstr "Time search"
+msgstr "时间搜寻"
 
 msgctxt "#30048"
 msgid "Zoom"
-msgstr "Zoom"
+msgstr "缩放"
 
 msgctxt "#30049"
 msgid "Information"
-msgstr "Information"
+msgstr "信息"
 
 msgctxt "#31100"
 msgid "Dune HD"
@@ -420,3 +420,12 @@ msgstr "View / 浏览"
 msgctxt "#31153"
 msgid "Close / 关闭"
 msgstr "Close / 关闭"
+
+
+msgctxt "#31154"
+msgid "Photos / 照片"
+msgstr "Photos / 照片"
+
+msgctxt "#31155"
+msgid "Music Library / 音乐库"
+msgstr "Music Library / 音乐库"

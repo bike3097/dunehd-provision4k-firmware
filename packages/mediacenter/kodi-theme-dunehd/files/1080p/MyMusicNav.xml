@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+  <defaultcontrol>50</defaultcontrol>
+  <allowoverlay>no</allowoverlay>
+  <controls>
+    <include>DuneColors</include>
+    <include>DuneBackground</include>
+    <include>DuneTopBar</include>
+    <!-- 音乐库浏览窗口（Kodi Music 内置窗口） -->
+    <control type="label">
+      <posx>50</posx><posy>110</posy><width>1200</width><height>50</height>
+      <font>DunePosterTitle</font>
+      <label>$LOCALIZE[31155]</label>
+      <textcolor>white</textcolor><shadowcolor>black</shadowcolor>
+    </control>
+    <control type="wraplist" id="50">
+      <posx>60</posx><posy>175</posy><width>1800</width><height>840</height>
+      <orientation>vertical</orientation>
+      <focusposition>4</focusposition>
+      <itemgap>2</itemgap>
+      <onleft>50</onleft><onright>50</onright>
+      <itemlayout width="1800" height="64">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>1800</width><height>62</height>
+          <texture colordiffuse="20FFFFFF">black.png</texture>
+        </control>
+        <control type="image">
+          <posx>8</posx><posy>6</posy><width>100</width><height>50</height>
+          <texture background="true" fallback="special_icons/no_poster.png">$INFO[ListItem.Thumb]</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>125</posx><posy>0</posy><width>1500</width><height>62</height>
+          <font>DuneDetail</font><label>$INFO[ListItem.Label]</label>
+          <textcolor>dimwhite</textcolor><aligny>center</aligny>
+        </control>
+        <control type="label">
+          <posx>1620</posx><posy>0</posy><width>170</width><height>62</height>
+          <font>DuneLight</font><label>$INFO[ListItem.Label2]</label>
+          <textcolor>steel</textcolor><align>right</align><aligny>center</aligny>
+        </control>
+      </itemlayout>
+      <focusedlayout width="1800" height="64">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>1800</width><height>62</height>
+          <texture colordiffuse="804A90D9">cut_images/selection.png</texture>
+        </control>
+        <control type="image">
+          <posx>8</posx><posy>6</posy><width>100</width><height>50</height>
+          <texture background="true" fallback="special_icons/no_poster.png">$INFO[ListItem.Thumb]</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>125</posx><posy>0</posy><width>1500</width><height>62</height>
+          <font>DuneDetail</font><label>$INFO[ListItem.Label]</label>
+          <textcolor>white</textcolor><aligny>center</aligny>
+        </control>
+        <control type="label">
+          <posx>1620</posx><posy>0</posy><width>170</width><height>62</height>
+          <font>DuneLight</font><label>$INFO[ListItem.Label2]</label>
+          <textcolor>accent</textcolor><align>right</align><aligny>center</aligny>
+        </control>
+      </focusedlayout>
+    </control>
+    <include>DuneBottomBar</include>
+  </controls>
+</window>
