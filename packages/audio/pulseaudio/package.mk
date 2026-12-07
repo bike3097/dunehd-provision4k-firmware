@@ -4,12 +4,13 @@
 
 PKG_NAME="pulseaudio"
 PKG_VERSION="17.0"
-PKG_SHA256="053794d6671a3e397d849e478a80b82a63cb9d8ca296bd35b73317bb5ceb87b5"
+PKG_SHA256="ed36c8a0cdff7b57382a258d3e1a916f42500fbafd64dd3c2e258ed8f017ee90"
 PKG_LICENSE="GPL"
 PKG_SITE="http://pulseaudio.org/"
-PKG_URL="http://www.freedesktop.org/software/pulseaudio/releases/${PKG_NAME}-${PKG_VERSION}.tar.xz"
+PKG_URL="https://gh-proxy.com/https://github.com/pulseaudio/pulseaudio/archive/refs/tags/v${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain alsa-lib dbus glib libcap libsndfile libtool openssl soxr speexdsp systemd"
 PKG_LONGDESC="PulseAudio is a sound system for POSIX OSes, meaning that it is a proxy for your sound applications."
+
 
 if [ "${BLUETOOTH_SUPPORT}" = "yes" ]; then
   PKG_DEPENDS_TARGET+=" sbc bluez"
@@ -74,6 +75,8 @@ PKG_MESON_OPTS_TARGET="-Ddaemon=true \
                        -Dwebrtc-aec=disabled"
 
 pre_configure_target() {
+  # [Aurora4Pro] GitHub tarball 缺 .tarball-version，meson 版本解析会失败
+  echo "${PKG_VERSION}" > ${PKG_BUILD}/.tarball-version
   sed -e 's|; remixing-use-all-sink-channels = yes|; remixing-use-all-sink-channels = no|' \
       -i ${PKG_BUILD}/src/daemon/daemon.conf.in
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog">
+  <controls>
+    <include>DuneColors</include>
+    <control type="image"><posx>861</posx><posy>491</posy><width>198</width><height>98</height><texture colordiffuse="FF0A1018">black.png</texture></control>
+    <control type="image"><posx>911</posx><posy>506</posy><width>68</width><height>68</height><texture>osd_icons/wait.png</texture><animation type="Rotate" loop="true"><effect type="rotate" end="360" time="1200" center="auto"/></animation></control>
+  </controls>
+</window>

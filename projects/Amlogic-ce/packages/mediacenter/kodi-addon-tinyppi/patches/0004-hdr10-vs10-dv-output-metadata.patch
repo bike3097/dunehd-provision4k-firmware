@@ -1,0 +1,1607 @@
+--- a/resources/language/resource.language.en_gb/strings.po
++++ b/resources/language/resource.language.en_gb/strings.po
+@@ -1638,3 +1638,43 @@ msgstr ""
+ msgctxt "#32518"
+ msgid "Volume up"
+ msgstr ""
++
++msgctxt "#32519"
++msgid "Dolby Vision Output (VS10)"
++msgstr ""
++
++msgctxt "#32520"
++msgid "Dynamic L1 · Synthesized RPU P8.1"
++msgstr ""
++
++msgctxt "#32521"
++msgid "Legacy VS10 (no public per-frame RPU)"
++msgstr ""
++
++msgctxt "#32522"
++msgid "Single-frame fallback (no dynamic L1)"
++msgstr ""
++
++msgctxt "#32523"
++msgid "Show expanded synthesized DV output details"
++msgstr ""
++
++msgctxt "#32524"
++msgid "Show synthesized RPU mastering display (Source/L6 MDL) and L6 MaxCLL/FALL rows under the Dolby Vision Output block when converting HDR10 to Dolby Vision."
++msgstr ""
++
++msgctxt "#32525"
++msgid "Mode"
++msgstr ""
++
++msgctxt "#32526"
++msgid "Synthesized"
++msgstr ""
++
++msgctxt "#32527"
++msgid "Static HDR10 converted to Dolby Vision by VS10 without per-frame RPU synthesis."
++msgstr ""
++
++msgctxt "#32528"
++msgid "Dynamic L1 synthesis is enabled, but this frame fell back to static HDR10 mapping."
++msgstr ""
+--- a/resources/language/resource.language.zh_cn/strings.po
++++ b/resources/language/resource.language.zh_cn/strings.po
+@@ -1638,3 +1638,43 @@ msgstr "音量减小"
+ msgctxt "#32518"
+ msgid "Volume up"
+ msgstr "音量增大"
++
++msgctxt "#32519"
++msgid "Dolby Vision Output (VS10)"
++msgstr "杜比视界输出 (VS10)"
++
++msgctxt "#32520"
++msgid "Dynamic L1 · Synthesized RPU P8.1"
++msgstr "动态 L1 · 合成 RPU P8.1"
++
++msgctxt "#32521"
++msgid "Legacy VS10 (no public per-frame RPU)"
++msgstr "传统 VS10（无公开逐帧 RPU）"
++
++msgctxt "#32522"
++msgid "Single-frame fallback (no dynamic L1)"
++msgstr "本帧未使用动态 L1（回退）"
++
++msgctxt "#32523"
++msgid "Show expanded synthesized DV output details"
++msgstr "显示扩展合成杜比视界输出详情"
++
++msgctxt "#32524"
++msgid "Show synthesized RPU mastering display (Source/L6 MDL) and L6 MaxCLL/FALL rows under the Dolby Vision Output block when converting HDR10 to Dolby Vision."
++msgstr "将 HDR10 转换为杜比视界时，在杜比视界输出区块下额外显示合成 RPU 母版显示亮度（Source/L6 MDL）与 L6 MaxCLL/FALL。"
++
++msgctxt "#32525"
++msgid "Mode"
++msgstr "模式"
++
++msgctxt "#32526"
++msgid "Synthesized"
++msgstr "合成"
++
++msgctxt "#32527"
++msgid "Static HDR10 converted to Dolby Vision by VS10 without per-frame RPU synthesis."
++msgstr "通过传统 VS10 将静态 HDR10 转换为杜比视界，未启用逐帧动态 RPU 合成。"
++
++msgctxt "#32528"
++msgid "Dynamic L1 synthesis is enabled, but this frame fell back to static HDR10 mapping."
++msgstr "已启用动态 L1 合成，但当前帧回退至静态 HDR10 映射。"
+--- a/resources/lib/info/dvinfo.py
++++ b/resources/lib/info/dvinfo.py
+@@ -42,6 +42,7 @@ CoreELEC 22 on Amlogic only; on anything else the label stays empty and every
+ field degrades to its N/A label, exactly as an absent metadata block does.
+ """
+ 
++import json
+ import re
+ import threading
+ import time
+@@ -73,9 +74,14 @@ _LABEL_NA = 32033
+ L5_EMPTY = "0 | 0 | 0 | 0"
+ L1_EMPTY = "0 | 0 | 0"
+ 
+-_SIDEDATA_LABEL   = "Player.Process(video.sidedata)"
+-_HDR_TYPE_LABEL   = "VideoPlayer.HdrType"
+-_HDR_DETAIL_LABEL = "VideoPlayer.HdrDetail"
++_SIDEDATA_LABEL        = "Player.Process(video.sidedata)"
++_OUTPUT_SIDEDATA_LABEL = "Player.Process(video.dovi.output.sidedata)"
++_HDR_TYPE_LABEL        = "VideoPlayer.HdrType"
++_HDR_DETAIL_LABEL      = "VideoPlayer.HdrDetail"
++
++_LABEL_SYNTH_ACTIVE   = 32520
++_LABEL_SYNTH_LEGACY   = 32521
++_LABEL_SYNTH_FALLBACK = 32522
+ 
+ # What is playing, which is what the latched fields are kept against: they
+ # describe this title's grade and nothing of the next one's (see _hold_static).
+@@ -120,6 +126,16 @@ _FIELDS = (
+     "dv_el_type",
+     "bit_depth",
+     "hdr10plus_present",
++    "synth_active",
++    "synth_state",
++    "synth_profile",
++    "synth_cm_version",
++    "synth_l5_offsets",
++    "synth_l1_nits",
++    "synth_l1_pq",
++    "synth_l6_mdl",
++    "synth_l6_max_cll_fall",
++    "synth_source_mdl",
+ )
+ 
+ # Fields the stream carries only now and then rather than in every frame; see
+@@ -138,6 +154,8 @@ _lock              = threading.Lock()
+ _snapshot_key      = None
+ _snapshot_info: dict[str, str] = dict.fromkeys(_FIELDS, "")
+ _snapshot_parsed: dict | None  = None
++_snapshot_output_meta: dict | None   = None
++_snapshot_output_parsed: dict | None = None
+ _snapshot_playing  = False
+ _snapshot_until    = 0.0
+ 
+@@ -234,7 +252,140 @@ def _parse(raw: str, mapping: bool = False) -> dict:
+     return parsed if isinstance(parsed, dict) else _empty_sidedata()
+ 
+ 
+-def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str]]:
++def _pq_to_nits(pq) -> float | None:
++    """Convert a 12-bit ST 2084 PQ code (0..4095) to luminance in cd/m²."""
++    if isinstance(pq, bool) or not isinstance(pq, (int, float)):
++        return None
++    if pq <= 0:
++        return 0.0
++    m1 = 2610.0 / 16384.0
++    m2 = 2523.0 / 4096.0 * 128.0
++    c1 = 3424.0 / 4096.0
++    c2 = 2413.0 / 4096.0 * 32.0
++    c3 = 2392.0 / 4096.0 * 32.0
++    v = min(max(float(pq) / 4095.0, 0.0), 1.0)
++    vp = v ** (1.0 / m2)
++    num = max(vp - c1, 0.0)
++    den = c2 - c3 * vp
++    if den <= 0.0:
++        return 10000.0
++    return 10000.0 * ((num / den) ** (1.0 / m1))
++
++
++def _parse_output_sidedata(raw_out: str, mapping: bool = False) -> tuple[dict | None, dict | None]:
++    """Parse ``Player.Process(video.dovi.output.sidedata)`` JSON and optional
++    synthesized RPU payload, never raising."""
++    if not raw_out:
++        return None, None
++    try:
++        obj = json.loads(raw_out)
++    except (TypeError, ValueError):
++        return None, None
++    if not isinstance(obj, dict) or not obj.get("active"):
++        return None, None
++    state = str(obj.get("state") or "").strip().lower()
++    if state not in ("synth", "legacy", "fallback"):
++        return None, None
++
++    out_parsed = None
++    if state == "synth":
++        rpu_b64 = obj.get("rpu")
++        if isinstance(rpu_b64, str) and rpu_b64:
++            out_parsed = _parse(json.dumps({"dovi.rpu": rpu_b64}), mapping)
++    return obj, out_parsed
++
++
++def _apply_output_info(
++    info: dict[str, str], out_meta: dict | None, out_parsed: dict | None
++) -> None:
++    """Populate synthesized VS10 Dolby Vision output fields without modifying
++    any source-side fields."""
++    if not out_meta or info.get("hdr_format") == "dolbyvision":
++        return
++
++    state = str(out_meta.get("state") or "").strip().lower()
++    if state not in ("synth", "legacy", "fallback"):
++        return
++
++    info["synth_active"] = "true"
++    info["synth_state"] = state
++    if state != "synth":
++        return
++
++    rpu = (out_parsed or {}).get("rpu")
++    prof = out_meta.get("profile")
++    compat = out_meta.get("bl_compat_id")
++    if isinstance(prof, int) and prof > 0:
++        if isinstance(compat, int) and compat >= 0:
++            info["synth_profile"] = f"{prof}.{compat}"
++        else:
++            info["synth_profile"] = str(prof)
++    else:
++        info["synth_profile"] = "8.1"
++
++    cm_ver = _cm_version(rpu)
++    if not cm_ver:
++        raw_cm = str(out_meta.get("cm_version") or "").strip()
++        cm_ver = raw_cm.replace("CM v", "CMv") if raw_cm else ""
++    info["synth_cm_version"] = cm_ver
++
++    l5 = (rpu or {}).get("l5")
++    if l5:
++        info["synth_l5_offsets"] = _joined([
++            _fmt_num(l5.get(edge)) for edge in ("left", "right", "top", "bottom")
++        ])
++    elif out_meta.get("has_l5"):
++        info["synth_l5_offsets"] = _joined([
++            _fmt_num(out_meta.get(key))
++            for key in ("l5_left", "l5_right", "l5_top", "l5_bottom")
++        ])
++
++    l1 = (rpu or {}).get("l1")
++    if l1:
++        info["synth_l1_nits"] = _joined([
++            _fmt_lum(l1.get(key), 3) for key in ("min_nits", "max_nits", "avg_nits")
++        ])
++        info["synth_l1_pq"] = _joined([
++            _fmt_num(l1.get(key)) for key in ("min_pq", "max_pq", "avg_pq")
++        ])
++    elif out_meta.get("has_l1"):
++        pqs = [out_meta.get(k) for k in ("l1_min_pq", "l1_max_pq", "l1_avg_pq")]
++        info["synth_l1_pq"] = _joined([_fmt_num(v) for v in pqs])
++        info["synth_l1_nits"] = _joined([_fmt_lum(_pq_to_nits(v), 3) for v in pqs])
++
++    l6 = (rpu or {}).get("l6")
++    if l6:
++        info["synth_l6_mdl"] = _joined([
++            _fmt_lum(l6.get("max_lum_nits")), _fmt_lum(l6.get("min_lum_nits")),
++        ])
++        info["synth_l6_max_cll_fall"] = _joined([
++            _fmt_num(l6.get("max_cll")), _fmt_num(l6.get("max_fall")),
++        ])
++    elif out_meta.get("has_l6"):
++        min_lum = out_meta.get("l6_min_lum")
++        min_nits = (min_lum * 0.0001) if isinstance(min_lum, (int, float)) else None
++        info["synth_l6_mdl"] = _joined([
++            _fmt_lum(out_meta.get("l6_max_lum")), _fmt_lum(min_nits),
++        ])
++        info["synth_l6_max_cll_fall"] = _joined([
++            _fmt_num(out_meta.get("l6_max_cll")), _fmt_num(out_meta.get("l6_max_fall")),
++        ])
++
++    source = (rpu or {}).get("source")
++    if source:
++        info["synth_source_mdl"] = _joined([
++            _fmt_lum(source.get("max_nits")), _fmt_lum(source.get("min_nits")),
++        ])
++    elif out_meta.get("has_l1") and out_meta.get("source_max_pq"):
++        info["synth_source_mdl"] = _joined([
++            _fmt_lum(_pq_to_nits(out_meta.get("source_max_pq"))),
++            _fmt_lum(_pq_to_nits(out_meta.get("source_min_pq"))),
++        ])
++
++
++def _derive(
++    key: tuple[str, str, str, bool, str]
++) -> tuple[dict | None, dict[str, str], dict | None, dict | None]:
+     """Parse one raw payload and derive the fields, never raising.
+ 
+     Returns the parse result alongside the derived fields, so a caller after
+@@ -251,9 +402,15 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
+     global _logged_derive_error
+ 
+     parsed = None
++    out_meta = None
++    out_parsed = None
+     try:
+         parsed = _parse(key[0], key[3])
+-        return parsed, _build_info(parsed, key[1], key[2])
++        fields = _build_info(parsed, key[1], key[2])
++        if fields.get("hdr_format") != "dolbyvision" and key[4]:
++            out_meta, out_parsed = _parse_output_sidedata(key[4], key[3])
++            _apply_output_info(fields, out_meta, out_parsed)
++        return parsed, fields, out_meta, out_parsed
+     except Exception as exc:
+         if not _logged_derive_error:
+             _logged_derive_error = True
+@@ -262,7 +419,7 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
+                 "DV/HDR fields stay empty for now",
+                 xbmc.LOGWARNING,
+             )
+-        return parsed, _empty_info()
++        return parsed, _empty_info(), out_meta, out_parsed
+ 
+ 
+ def _hold_static(fields: dict[str, str], source: str) -> None:
+@@ -321,6 +478,7 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+     the subtree again is the ordinary one the next changed frame would cost.
+     """
+     global _snapshot_key, _snapshot_info, _snapshot_parsed
++    global _snapshot_output_meta, _snapshot_output_parsed
+     global _snapshot_playing, _snapshot_until, _latched_source
+ 
+     now = time.monotonic()
+@@ -331,11 +489,13 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+     if not xbmc.getCondVisibility("Player.HasVideo"):
+         empty = _empty_info()
+         with _lock:
+-            _snapshot_key     = None
+-            _snapshot_info    = empty
+-            _snapshot_parsed  = None
+-            _snapshot_playing = False
+-            _snapshot_until   = now + _SNAPSHOT_TTL
++            _snapshot_key           = None
++            _snapshot_info          = empty
++            _snapshot_parsed        = None
++            _snapshot_output_meta   = None
++            _snapshot_output_parsed = None
++            _snapshot_playing       = False
++            _snapshot_until         = now + _SNAPSHOT_TTL
+             _latched.clear()
+             _latched_source = ""
+         return empty, False
+@@ -345,6 +505,7 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+         xbmc.getInfoLabel(_HDR_TYPE_LABEL),
+         xbmc.getInfoLabel(_HDR_DETAIL_LABEL),
+         now < _mapping_until,
++        xbmc.getInfoLabel(_OUTPUT_SIDEDATA_LABEL),
+     )
+ 
+     with _lock:
+@@ -353,18 +514,20 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+             _snapshot_until   = now + _SNAPSHOT_TTL
+             return _snapshot_info, True
+ 
+-    parsed, fields = _derive(key)
++    parsed, fields, out_meta, out_parsed = _derive(key)
+     # Read out here with the parse rather than inside _hold_static: everything
+     # under the lock below is assignment, and a Kodi call is not that.
+     source = xbmc.getInfoLabel(_SOURCE_LABEL)
+ 
+     with _lock:
+         _hold_static(fields, source)
+-        _snapshot_key     = key
+-        _snapshot_info    = fields
+-        _snapshot_parsed  = parsed
+-        _snapshot_playing = True
+-        _snapshot_until   = time.monotonic() + _SNAPSHOT_TTL
++        _snapshot_key           = key
++        _snapshot_info          = fields
++        _snapshot_parsed        = parsed
++        _snapshot_output_meta   = out_meta
++        _snapshot_output_parsed = out_parsed
++        _snapshot_playing       = True
++        _snapshot_until         = time.monotonic() + _SNAPSHOT_TTL
+     return fields, True
+ 
+ 
+@@ -399,6 +562,19 @@ def get_sidedata(mapping: bool = False) -> dict | None:
+         return _snapshot_parsed
+ 
+ 
++def get_output_sidedata(mapping: bool = False) -> tuple[dict | None, dict | None]:
++    """Return ``(output_meta, parsed_rpu_sidedata)`` for an active VS10 Dolby
++    Vision output on a non-DV source, or ``(None, None)`` otherwise."""
++    global _mapping_until
++
++    if mapping:
++        with _lock:
++            _mapping_until = time.monotonic() + _MAPPING_TTL
++    _snapshot()
++    with _lock:
++        return _snapshot_output_meta, _snapshot_output_parsed
++
++
+ # --- Value formatting ------------------------------------------------------
+ 
+ def _fmt_num(value) -> str:
+@@ -411,18 +587,20 @@ def _fmt_num(value) -> str:
+     return str(value)
+ 
+ 
+-def _fmt_lum(value) -> str:
++def _fmt_lum(value, decimals: int = 4) -> str:
+     """Format a luminance in nits.
+ 
+-    Whole numbers at or above 1 cd/m², four decimals below it (a mastering
+-    display's minimum is of the order of 0.0001), with the trailing-zero tail
+-    trimmed so ``0.0050`` reads as ``0.005``.  Mirrors the reference
+-    diagnostic's number formatting.
++    Whole numbers at or above 1 cd/m², up to ``decimals`` decimals below it
++    (four for mastering display minimums down to 0.0001, three for L1 per-frame
++    readings), with the trailing-zero tail trimmed so ``0.0050`` reads as
++    ``0.005``.  Sub-millinit non-zero values that round to zero at ``decimals``
++    still report ``"0"`` rather than ``""``.
+     """
+     if isinstance(value, bool) or not isinstance(value, (int, float)):
+         return ""
+     if value and abs(value) < 1.0:
+-        return f"{value:.4f}".rstrip("0").rstrip(".")
++        trimmed = f"{value:.{decimals}f}".rstrip("0").rstrip(".")
++        return "0" if trimmed in ("", "-") else trimmed
+     return str(int(round(value)))
+ 
+ 
+@@ -701,7 +879,7 @@ def _build_info(parsed: dict, hdr_label: str, hdr_detail: str) -> dict[str, str]
+     l1 = (rpu or {}).get("l1")
+     if l1:
+         info["l1_nits"] = _joined([
+-            _fmt_lum(l1.get(key)) for key in ("min_nits", "max_nits", "avg_nits")
++            _fmt_lum(l1.get(key), 3) for key in ("min_nits", "max_nits", "avg_nits")
+         ])
+         info["l1_pq"] = _joined([
+             _fmt_num(l1.get(key)) for key in ("min_pq", "max_pq", "avg_pq")
+@@ -919,3 +1097,77 @@ def get_bit_depth() -> str:
+     enhancement layer reports the reconstructed VDR depth, every other stream
+     its base-layer depth."""
+     return _value("bit_depth")
++
++
++def get_synth_active() -> str:
++    """Return ``true`` when HDR10 -> DV VS10 output metadata is active, else ``''``."""
++    return _raw("synth_active")
++
++
++def get_synth_state() -> str:
++    """Return the VS10 DV output state: ``synth``, ``legacy``, ``fallback``, or ``''``."""
++    return _raw("synth_state")
++
++
++def get_synth_status() -> str:
++    """Return the localized status text for the current VS10 DV output state."""
++    state = _raw("synth_state")
++    if state == "synth":
++        return _localized(_LABEL_SYNTH_ACTIVE, "Dynamic L1 · Synthesized RPU P8.1")
++    if state == "legacy":
++        return _localized(_LABEL_SYNTH_LEGACY, "Legacy VS10 (no public per-frame RPU)")
++    if state == "fallback":
++        return _localized(_LABEL_SYNTH_FALLBACK, "Single-frame fallback (no dynamic L1)")
++    return ""
++
++
++def get_synth_header_badge() -> str:
++    """Return a compact header badge for the Dolby Vision Output (VS10) block."""
++    state = _raw("synth_state")
++    if state == "synth":
++        prof = _raw("synth_profile") or "8.1"
++        cm = _raw("synth_cm_version")
++        return f"P{prof} · {cm}" if cm else f"P{prof}"
++    if state in ("legacy", "fallback"):
++        return "VS10"
++    return ""
++
++
++def get_synth_profile() -> str:
++    """Return the synthesized DV profile (e.g. ``8.1``) when active, else ``''``."""
++    return _raw("synth_profile")
++
++
++def get_synth_cm_version() -> str:
++    """Return the synthesized CM version (e.g. ``CMv4.0``) when active, else ``''``."""
++    return _raw("synth_cm_version")
++
++
++def get_synth_l1_nits() -> str:
++    """Return synthesized L1 luminance in nits (``min | max | avg``), or ``''``."""
++    return _raw("synth_l1_nits")
++
++
++def get_synth_l1_pq() -> str:
++    """Return synthesized L1 raw PQ codes (``min | max | avg``), or ``''``."""
++    return _raw("synth_l1_pq")
++
++
++def get_synth_l5_offsets() -> str:
++    """Return synthesized L5 active-area offsets (``l | r | t | b``), or ``''``."""
++    return _raw("synth_l5_offsets")
++
++
++def get_synth_rpu_mdl() -> str:
++    """Return synthesized RPU mastering display (source range or L6), or ``''``."""
++    return _raw("synth_source_mdl") or _raw("synth_l6_mdl")
++
++
++def get_synth_rpu_mdl_from_source() -> str:
++    """Return ``true`` when ``get_synth_rpu_mdl`` reads the source PQ range."""
++    return "true" if _raw("synth_source_mdl") else ""
++
++
++def get_synth_l6_max_cll_fall() -> str:
++    """Return synthesized L6 MaxCLL/MaxFALL (``cll | fall``), or ``''``."""
++    return _raw("synth_l6_max_cll_fall")
+--- a/resources/lib/info/dvmetadata.py
++++ b/resources/lib/info/dvmetadata.py
+@@ -43,7 +43,13 @@ nothing.
+ import xbmc
+ import xbmcaddon
+ 
+-from info.dvinfo import get_sidedata
++from info.dvinfo import (
++    _localized,
++    _pq_to_nits,
++    get_output_sidedata,
++    get_sidedata,
++    get_synth_status,
++)
+ 
+ # Row kinds, which ui.dvmetadata turns into the fields of a list item: a heading,
+ # a name / value pair, one line of text across the full width -- for a value
+@@ -127,14 +133,15 @@ def _num(value) -> str:
+     return str(value)
+ 
+ 
+-def _lum(value) -> str:
+-    """Format a luminance in nits: whole numbers at or above 1 cd/m², four
+-    decimals below it, trailing zeros trimmed.  Mirrors dvinfo's formatting so
+-    a value reads the same here as it does on the overlay."""
++def _lum(value, decimals: int = 4) -> str:
++    """Format a luminance in nits: whole numbers at or above 1 cd/m², up to
++    ``decimals`` decimals below it, trailing zeros trimmed.  Mirrors dvinfo's
++    formatting so a value reads the same here as it does on the overlay."""
+     if isinstance(value, bool) or not isinstance(value, (int, float)):
+         return EMPTY
+     if value and abs(value) < 1.0:
+-        return f"{value:.4f}".rstrip("0").rstrip(".")
++        trimmed = f"{value:.{decimals}f}".rstrip("0").rstrip(".")
++        return "0" if trimmed in ("", "-") else trimmed
+     return str(int(round(value)))
+ 
+ 
+@@ -249,7 +256,7 @@ def _stream_pairs(parsed: dict, carried: str) -> list:
+     (see _hold), and this row is where a reader can tell.
+     """
+     flags = parsed.get("flags") or []
+-    return [
++    pairs = [
+         ("HDR type (Kodi)", _text(xbmc.getInfoLabel("VideoPlayer.HdrType"))),
+         ("HDR detail (Kodi)", _text(xbmc.getInfoLabel("VideoPlayer.HdrDetail"))),
+         ("Side data", carried),
+@@ -257,6 +264,115 @@ def _stream_pairs(parsed: dict, carried: str) -> list:
+         ("Structure", _text(parsed.get("structure"))),
+         ("Parser module", _module_version()),
+     ]
++    out_meta = parsed.get("_vs10_out_meta")
++    if isinstance(out_meta, dict) and out_meta.get("active"):
++        pairs.append(("VS10 synthesized RPU", _flag(out_meta.get("state") == "synth")))
++    return pairs
++
++
++def _vs10_output_pairs(out_meta: dict | None) -> list:
++    """Summary rows for an active VS10 HDR10 -> Dolby Vision output."""
++    if not isinstance(out_meta, dict) or not out_meta.get("active"):
++        return []
++    state = str(out_meta.get("state") or "").strip().lower()
++    if state not in ("synth", "legacy", "fallback"):
++        return []
++
++    status = get_synth_status()
++    if not status:
++        status = {
++            "synth": _localized(32520, "Dynamic L1 · Synthesized RPU P8.1"),
++            "legacy": _localized(32521, "Legacy VS10 (no public per-frame RPU)"),
++            "fallback": _localized(32522, "Single-frame fallback (no dynamic L1)"),
++        }[state]
++
++    transport = (
++        "LLDV"
++        if out_meta.get("lldv")
++        else ("DV-Std (Tunnel)" if out_meta.get("tunnel") else "DV-Std")
++    )
++    pairs = [
++        ("Output mode", _text(status)),
++        ("Transport", _text(transport)),
++    ]
++    if state == "synth":
++        prof = out_meta.get("profile")
++        compat = out_meta.get("bl_compat_id")
++        prof_str = (
++            f"{prof}.{compat}"
++            if isinstance(prof, int) and prof > 0 and isinstance(compat, int) and compat >= 0
++            else (_num(prof) if prof else "8.1")
++        )
++        cm_ver = str(out_meta.get("cm_version") or "").replace("CM v", "CMv")
++        pairs.extend([
++            ("Synthesized profile", _text(prof_str)),
++            ("CM version", _text(cm_ver)),
++            ("L1 mode", _num(out_meta.get("l1_mode"))),
++        ])
++    elif state == "legacy":
++        pairs.append((
++            "Detail",
++            _text(_localized(
++                32527,
++                "Static HDR10 converted to Dolby Vision by VS10 without per-frame RPU synthesis.",
++            )),
++        ))
++    elif state == "fallback":
++        pairs.append((
++            "Detail",
++            _text(_localized(
++                32528,
++                "Dynamic L1 synthesis is enabled, but this frame fell back to static HDR10 mapping.",
++            )),
++        ))
++    return pairs
++
++
++def _fallback_synth_rpu(out_meta: dict) -> dict:
++    """Build a minimal RPU-shaped dict from scalar output metadata when libdovi
++    is unavailable or did not parse the synthesized RPU bytes."""
++    cm = str(out_meta.get("cm_version") or "").replace("CM v", "").replace("CMv", "").strip()
++    rpu: dict = {
++        "profile": out_meta.get("profile") or 8,
++        "cm_version": cm or None,
++    }
++    if out_meta.get("has_l1"):
++        min_pq = out_meta.get("l1_min_pq")
++        max_pq = out_meta.get("l1_max_pq")
++        avg_pq = out_meta.get("l1_avg_pq")
++        rpu["l1"] = {
++            "min_pq": min_pq,
++            "max_pq": max_pq,
++            "avg_pq": avg_pq,
++            "min_nits": _pq_to_nits(min_pq),
++            "max_nits": _pq_to_nits(max_pq),
++            "avg_nits": _pq_to_nits(avg_pq),
++        }
++        src_max = out_meta.get("source_max_pq")
++        src_min = out_meta.get("source_min_pq")
++        if src_max:
++            rpu["source"] = {
++                "min_pq": src_min,
++                "max_pq": src_max,
++                "min_nits": _pq_to_nits(src_min),
++                "max_nits": _pq_to_nits(src_max),
++            }
++    if out_meta.get("has_l5"):
++        rpu["l5"] = {
++            "left": out_meta.get("l5_left"),
++            "right": out_meta.get("l5_right"),
++            "top": out_meta.get("l5_top"),
++            "bottom": out_meta.get("l5_bottom"),
++        }
++    if out_meta.get("has_l6"):
++        min_lum = out_meta.get("l6_min_lum")
++        rpu["l6"] = {
++            "max_cll": out_meta.get("l6_max_cll"),
++            "max_fall": out_meta.get("l6_max_fall"),
++            "max_lum_nits": out_meta.get("l6_max_lum"),
++            "min_lum_nits": (min_lum * 0.0001) if isinstance(min_lum, (int, float)) else None,
++        }
++    return rpu
+ 
+ 
+ def _config_pairs(config: dict | None) -> list:
+@@ -347,7 +463,7 @@ def _l1_pairs(rpu: dict | None) -> list:
+     decodes to.  Per frame: these move with the picture."""
+     l1 = (rpu or {}).get("l1") or {}
+     return [
+-        (name, _joined(_num(l1.get(pq)), _lum(l1.get(nits))))
++        (name, _joined(_num(l1.get(pq)), _lum(l1.get(nits), 3)))
+         for name, pq, nits in (
+             ("Min (PQ | nits)", "min_pq", "min_nits"),
+             ("Max (PQ | nits)", "max_pq", "max_nits"),
+@@ -1185,12 +1301,50 @@ def build_scene_rows(
+     # block is precisely one that is not in it.
+     carried = _payload_summary(parsed)
+     origin: dict = {}
++    out_meta = None
++    out_parsed = None
++    if live:
++        out_meta, out_parsed = get_output_sidedata(mapping=True)
++
++    vs10_mode = (
++        isinstance(out_meta, dict)
++        and out_meta.get("active")
++        and not parsed.get("rpu")
++    )
+     if live:
+-        parsed, origin = _hold(parsed)
++        if vs10_mode:
++            # Hold only source static blocks (MDCV/CLL/HDR10+); never hold a
++            # previously synthesized RPU across legacy or single-frame fallback.
++            held_source_only = {k: v for k, v in parsed.items() if k != "rpu"}
++            source_label = xbmc.getInfoLabel(_SOURCE_LABEL)
++            global _held_source
++            if source_label != _held_source:
++                _held.clear()
++                _held_source = source_label
++            parsed, origin = _fill_in(held_source_only, ("mdcv", "cll", "hdr10plus"), "")
++            parsed["_vs10_out_meta"] = out_meta
++            if out_meta.get("state") == "synth":
++                synth_rpu = (out_parsed or {}).get("rpu") or _fallback_synth_rpu(out_meta)
++                parsed["rpu"] = synth_rpu
++                origin["rpu"] = LIVE
++            else:
++                parsed["rpu"] = None
++        else:
++            parsed, origin = _hold(parsed)
++    else:
++        out_meta = parsed.get("_vs10_out_meta")
++        vs10_mode = isinstance(out_meta, dict) and bool(out_meta.get("active"))
+ 
+     rpu = parsed.get("rpu")
+     rows: list[tuple[str, str, str]] = []
+ 
++    if vs10_mode:
++        _section(
++            rows,
++            _localized(32519, "Dolby Vision Output (VS10)"),
++            _vs10_output_pairs(out_meta),
++        )
++
+     # What moves with the picture, first, and the trims ahead of the rest of
+     # it: L1 says how bright the frame is, L2 and L8 say what was done about
+     # it, and those three are what there is to watch.
+@@ -1331,8 +1485,10 @@ def static_signature(parsed: dict, origin: dict, carried: str) -> tuple:
+     interval instead, as they always did.
+     """
+     rpu = parsed.get("rpu") or {}
++    out_meta = parsed.get("_vs10_out_meta") or {}
+     return (
+         carried,
++        out_meta.get("state"),
+         parsed.get("flags"),
+         parsed.get("structure"),
+         parsed.get("config"),
+--- a/resources/lib/info/properties.py
++++ b/resources/lib/info/properties.py
+@@ -57,6 +57,18 @@ from info.dvinfo import (
+     get_rpu_mdl,
+     get_rpu_mdl_from_source,
+     get_structure,
++    get_synth_active,
++    get_synth_cm_version,
++    get_synth_header_badge,
++    get_synth_l1_nits,
++    get_synth_l1_pq,
++    get_synth_l5_offsets,
++    get_synth_l6_max_cll_fall,
++    get_synth_profile,
++    get_synth_rpu_mdl,
++    get_synth_rpu_mdl_from_source,
++    get_synth_state,
++    get_synth_status,
+     is_status_label,
+ )
+ 
+@@ -659,7 +671,9 @@ def publish_channel_visibility(home=None, published=None) -> None:
+     """
+     home = home or xbmcgui.Window(10000)
+     setting = _channel_setting_for(home.getProperty("TinyPPI.EffectiveHdrType"))
+-    enabled = xbmcaddon.Addon().getSetting(setting) == "true"
++    addon = xbmcaddon.Addon()
++    enabled = addon.getSetting(setting) == "true"
++    synth_details = addon.getSetting("show_synth_dv_details") == "true"
+     if published is None:
+         published = {}
+     set_changed_properties(
+@@ -667,6 +681,7 @@ def publish_channel_visibility(home=None, published=None) -> None:
+         published,
+         (
+             ("TinyPPI.ShowChannelIcon", "1" if enabled else "0"),
++            ("TinyPPI.ShowSynthDvDetails", "1" if synth_details else "0"),
+         ),
+     )
+ 
+@@ -840,11 +855,28 @@ def publish_scene_properties(window, published=None) -> None:
+         _separated(get_hdr10_max_cll_fall(l6_fallback)), unit
+     )
+ 
++    synth_active              = get_synth_active()
++    synth_state               = get_synth_state()
++    synth_l5_offsets          = get_synth_l5_offsets()
++    synth_l5_icon_visible     = (
++        "true" if synth_l5_offsets and not is_status_label(synth_l5_offsets) else "false"
++    )
++    synth_l1_fll              = _with_unit(_separated(get_synth_l1_nits()), unit)
++    synth_l1_pq               = _with_unit(_separated(get_synth_l1_pq()), pq_unit)
++    synth_rpu_mdl             = _with_unit(_separated(get_synth_rpu_mdl()), unit)
++    synth_rpu_mdl_from_source = get_synth_rpu_mdl_from_source()
++    synth_l6_max_cll_fall     = _with_unit(_separated(get_synth_l6_max_cll_fall()), unit)
++
++    if not is_effective_dv() and synth_state == "synth" and synth_l5_offsets:
++        aspect_ratio = get_AspectRatioVar(synth_l5_offsets, is_dv=True)
++    else:
++        aspect_ratio = get_AspectRatioVar(l5_offsets)
++
+     set_changed_properties(
+         window,
+         published,
+         (
+-            ("AspectRatioVar", get_AspectRatioVar(l5_offsets)),
++            ("AspectRatioVar", aspect_ratio),
+             ("DoviLevel5OffsetsVar", _separated(l5_offsets)),
+             ("DoviLevel5OffsetsIconVisible", l5_icon_visible),
+             ("DoviCmVersionVar", get_cm_version()),
+@@ -856,6 +888,19 @@ def publish_scene_properties(window, published=None) -> None:
+             ("DoviLevel6RpuMaxCllFallVar", l6_rpu_max_cll_fall),
+             ("Hdr10MdlVar", hdr10_mdl),
+             ("Hdr10MaxCllFallVar", hdr10_max_cll_fall),
++            ("DoviSynthActiveVar", synth_active),
++            ("DoviSynthStateVar", synth_state),
++            ("DoviSynthStatusVar", get_synth_status()),
++            ("DoviSynthHeaderBadgeVar", get_synth_header_badge()),
++            ("DoviSynthProfileVar", get_synth_profile()),
++            ("DoviSynthCmVersionVar", get_synth_cm_version()),
++            ("DoviSynthL1FllVar", synth_l1_fll),
++            ("DoviSynthL1PqVar", synth_l1_pq),
++            ("DoviSynthL5OffsetsVar", _separated(synth_l5_offsets)),
++            ("DoviSynthL5IconVisible", synth_l5_icon_visible),
++            ("DoviSynthRpuMdlVar", synth_rpu_mdl),
++            ("DoviSynthRpuMdlFromSourceVar", synth_rpu_mdl_from_source),
++            ("DoviSynthL6MaxCllFallVar", synth_l6_max_cll_fall),
+             # Format facts, not scene-variant, but overlay.py's
+             # _DV_VALUE_PROPERTIES highlights both, and a highlight is only as
+             # current as the reading behind it: on the slow cadence a profile
+--- a/resources/lib/ui/overlay.py
++++ b/resources/lib/ui/overlay.py
+@@ -94,6 +94,11 @@ _DV_VALUE_PROPERTIES = (
+     "DoviLevel6RpuMaxCllFallVar",
+     "Hdr10MdlVar",
+     "Hdr10MaxCllFallVar",
++    "DoviSynthL1FllVar",
++    "DoviSynthL1PqVar",
++    "DoviSynthL5OffsetsVar",
++    "DoviSynthRpuMdlVar",
++    "DoviSynthL6MaxCllFallVar",
+ )
+ 
+ _DV_CHANGED_COLOR    = "TinyPPI.OutputChangedColor"
+@@ -339,7 +344,8 @@ class TinyPPIDialog(xbmcgui.WindowXMLDialog):
+             name: self.published.get(name, "") for name in _DV_VALUE_PROPERTIES
+         }
+         hdr_type = self.published.get("TinyPPI.HdrType", "").lower()
+-        color = self._dv_changed_color() if "dolby" in hdr_type else ""
++        synth_on = self.published.get("DoviSynthStateVar") == "synth"
++        color = self._dv_changed_color() if ("dolby" in hdr_type or synth_on) else ""
+         now   = time.monotonic()
+         for name, value in current.items():
+             highlighted = self._highlighter.mark(name, value, color, now)
+@@ -488,7 +494,12 @@ class TinyPPIDialog(xbmcgui.WindowXMLDialog):
+         what the VS10 dialog does with a picked mode, for the same reason --
+         an action fired while a modal is still closing is dropped.
+         """
+-        if not _dv_metadata_enabled() or not self._is_dv_source():
++        has_dv_meta = (
++            self._is_dv_source()
++            or self.published.get("DoviSynthActiveVar") == "true"
++            or self.getProperty("DoviSynthActiveVar") == "true"
++        )
++        if not _dv_metadata_enabled() or not has_dv_meta:
+             return
+         self.next_view = _VIEW_DV_METADATA
+         self.close_dialog()
+--- a/resources/lib/web/snapshot.py
++++ b/resources/lib/web/snapshot.py
+@@ -33,6 +33,8 @@ from info.dvinfo import (
+     L5_EMPTY,
+     get_l1_nits,
+     get_l5_offsets,
++    get_synth_l1_nits,
++    get_synth_l5_offsets,
+     is_status_label,
+ )
+ from info import dvmetadata
+@@ -160,22 +162,33 @@ _DV_METADATA = (
+     (32030, (S("DoviLevel5OffsetsVar"),), ()),
+ )
+ 
+-def _always(source: str) -> bool:
++_DV_SYNTH_OUT = (
++    (32525, (S("DoviSynthStatusVar"),), ()),
++    (32290, (S("DoviSynthProfileVar"),), ()),
++    (32379, (S("DoviSynthCmVersionVar"),), ()),
++    (32425, (S("DoviSynthRpuMdlVar"),), ()),
++    (32426, (S("DoviSynthL6MaxCllFallVar"),), ()),
++    (32375, (S("DoviSynthL1FllVar"),), ()),
++    (32376, (S("DoviSynthL1PqVar"),), ()),
++    (32030, (S("DoviSynthL5OffsetsVar"),), ()),
++)
++
++def _always(source: str, values: dict[str, str] | None = None) -> bool:
+     return True
+ 
+ 
+-def _is_dv(source: str) -> bool:
++def _is_dv(source: str, values: dict[str, str] | None = None) -> bool:
+     """Dolby Vision, the only source with an RPU behind these rows."""
+     return "dolby" in source
+ 
+ 
+-def _is_hdr(source: str) -> bool:
++def _is_hdr(source: str, values: dict[str, str] | None = None) -> bool:
+     """Any HDR source.  ``publish_hdr_type`` leaves the property empty for
+     SDR, which is what the skin's own ``String.IsEmpty`` branch tests."""
+     return bool(source)
+ 
+ 
+-def _is_plain_hdr(source: str) -> bool:
++def _is_plain_hdr(source: str, values: dict[str, str] | None = None) -> bool:
+     """HDR that is not Dolby Vision, where the static metadata is all there
+     is and stands under its own heading -- as the overlay draws it.  A Dolby
+     Vision title carries the same two readings, but there they are the first
+@@ -184,6 +197,11 @@ def _is_plain_hdr(source: str) -> bool:
+     return _is_hdr(source) and not _is_dv(source)
+ 
+ 
++def _is_synth_dv_out(source: str, values: dict[str, str] | None = None) -> bool:
++    """Non-DV source converted to Dolby Vision via VS10."""
++    return not _is_dv(source) and bool((values or {}).get("DoviSynthActiveVar") == "true")
++
++
+ # (group id, title string ID, rows, applies-to).  The ids travel to the browser
+ # so the page can style a group without matching on a translated title.
+ #
+@@ -199,11 +217,12 @@ def _is_plain_hdr(source: str) -> bool:
+ # The overlay solves this by not drawing those panels at all; the groups here
+ # are left out for the same reason.
+ _GROUPS = (
+-    ("video",      32054, _VIDEO,       _always),
+-    ("processing", 32007, _PROCESSING,  _always),
+-    ("audio",      32056, _AUDIO,       _always),
+-    ("system",     32088, _SYSTEM,      _always),
+-    ("hdr",        32300, _HDR_STATIC,  _is_plain_hdr),
++    ("video",      32054, _VIDEO,        _always),
++    ("processing", 32007, _PROCESSING,   _always),
++    ("audio",      32056, _AUDIO,        _always),
++    ("system",     32088, _SYSTEM,       _always),
++    ("hdr",        32300, _HDR_STATIC,   _is_plain_hdr),
++    ("dv_out",     32519, _DV_SYNTH_OUT, _is_synth_dv_out),
+     ("dv",         32472, _DOLBY_VISION, _is_dv),
+     # One card out of two entries: what the file declares statically and what
+     # the RPU says, in that order, which is the order the overlay's own
+@@ -1001,6 +1020,7 @@ class SnapshotBuilder:
+         self._sequence  = 0
+         self._meta_static: list = []
+         self._meta_static_at = 0.0
++        self._meta_static_sig = None
+         #: The running title's history and totals; read by /api/history.
+         self.session    = SessionLog()
+         # The switchable side of the player, refreshed on the static clock:
+@@ -1058,10 +1078,20 @@ class SnapshotBuilder:
+         can actually carry them, and only when they read as something other
+         than that padding.
+         """
+-        raw_nits = get_l1_nits()
+-        raw_bars = get_l5_offsets()
+-        nits = _numbers(raw_nits) if is_dv and raw_nits != L1_EMPTY else []
+-        bars = _numbers(raw_bars) if is_dv and raw_bars != L5_EMPTY else []
++        synth_on = (not is_dv) and values.get("DoviSynthStateVar") == "synth"
++        if is_dv:
++            raw_nits = get_l1_nits()
++            raw_bars = get_l5_offsets()
++            nits = _numbers(raw_nits) if raw_nits != L1_EMPTY else []
++            bars = _numbers(raw_bars) if raw_bars != L5_EMPTY else []
++        elif synth_on:
++            raw_nits = get_synth_l1_nits()
++            raw_bars = get_synth_l5_offsets()
++            nits = _numbers(raw_nits) if raw_nits else []
++            bars = _numbers(raw_bars) if raw_bars and raw_bars != L5_EMPTY else []
++        else:
++            nits = []
++            bars = []
+         # ``FpsInfoVar`` is the "input - drop" pair; ``FpsDropVar`` is what is
+         # left over, i.e. the output rate (see core.helpers.fps_display_texts).
+         fps  = _numbers(values.get("FpsInfoVar", ""))
+@@ -1103,12 +1133,19 @@ class SnapshotBuilder:
+         if not (is_dv and enabled):
+             self._meta_static = []
+             self._meta_static_at = 0.0
++            self._meta_static_sig = None
+             return []
+ 
+         scene, parsed, origin, carried = dvmetadata.build_scene_rows()
++        signature = dvmetadata.static_signature(parsed, origin, carried)
+         now = time.monotonic()
+-        if not self._meta_static or now - self._meta_static_at >= self.STATIC_INTERVAL:
++        if (
++            not self._meta_static
++            or signature != self._meta_static_sig
++            or now - self._meta_static_at >= self.STATIC_INTERVAL
++        ):
+             self._meta_static_at = now
++            self._meta_static_sig = signature
+             self._meta_static = dvmetadata.build_static_rows(parsed, origin, carried)
+ 
+         rows = dvmetadata.join_rows(scene, self._meta_static)
+@@ -1131,7 +1168,7 @@ class SnapshotBuilder:
+         groups: list[dict] = []
+         by_id: dict[str, dict] = {}
+         for group_id, title_id, rows, applies in _GROUPS:
+-            if not applies(source):
++            if not applies(source, values):
+                 continue
+             rendered = []
+             for label_id, segments, detail in rows:
+@@ -1198,6 +1235,7 @@ class SnapshotBuilder:
+             self._static_at = 0.0
+             self._meta_static = []
+             self._meta_static_at = 0.0
++            self._meta_static_sig = None
+             self._controls = {}
+             self._controls_at = 0.0
+             self._track_state = {
+@@ -1224,7 +1262,8 @@ class SnapshotBuilder:
+         source = home.getProperty(_PROP_HDR_TYPE)
+         # Lower-cased once: every branch below asks the same question of it.
+         source_key = source.strip().lower()
+-        is_dv      = _is_dv(source_key)
++        is_dv        = _is_dv(source_key)
++        synth_active = values.get("DoviSynthActiveVar") == "true"
+ 
+         metrics  = self._metrics(values, is_dv)
+         vs10     = vs10_state(
+@@ -1277,7 +1316,7 @@ class SnapshotBuilder:
+             "duration":  values.get("PlayerDuration", ""),
+             "metrics":   metrics,
+             "groups":    self._groups(values, addon, source_key),
+-            "metadata":  self._metadata(is_dv, metadata),
++            "metadata":  self._metadata(is_dv or synth_active, metadata),
+             "vs10":      vs10,
+             # What the overlay draws for this format, for the page to draw too.
+             "logos":     _logos(values),
+--- a/resources/settings.xml
++++ b/resources/settings.xml
+@@ -87,6 +87,11 @@
+                     <default>true</default>
+                     <control type="toggle" />
+                 </setting>
++                <setting id="show_synth_dv_details" type="boolean" label="32523" help="32524">
++                    <level>0</level>
++                    <default>false</default>
++                    <control type="toggle" />
++                </setting>
+             </group>
+         </category>
+         <category id="TinyPPIOverlay" label="32327" help="32101">
+--- a/resources/skins/Default/1080i/script-tinyppi-main.xml
++++ b/resources/skins/Default/1080i/script-tinyppi-main.xml
+@@ -542,7 +542,17 @@
+ 						<font>font23_narrow</font>
+ 						<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
+ 						<aligny>top</aligny>
+-						<visible>[String.IsEmpty(Window(10000).Property(TinyPPI.HdrType)) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10plus) | String.Contains(Window(10000).Property(TinyPPI.HdrType),hlg)] + String.Contains(Player.Process(amlogic.eoft_gamut),DV)</visible>
++						<visible>[String.IsEqual(Window().Property(DoviSynthStateVar),synth) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10plus)] + String.Contains(Player.Process(amlogic.eoft_gamut),DV)</visible>
++					</control>
++					<control type="label">
++						<left>280</left>
++						<top>60</top>
++						<width>380</width>
++						<label>→  Dolby Vision</label>
++						<font>font23_narrow</font>
++						<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++						<aligny>top</aligny>
++						<visible>[String.IsEmpty(Window(10000).Property(TinyPPI.HdrType)) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10) | String.Contains(Window(10000).Property(TinyPPI.HdrType),hlg)] + !String.IsEqual(Window().Property(DoviSynthStateVar),synth) + String.Contains(Player.Process(amlogic.eoft_gamut),DV)</visible>
+ 					</control>
+ 					<control type="label">
+ 						<left>280</left>
+@@ -1315,8 +1325,9 @@
+ 				<visible>String.Contains(Window(10000).Property(TinyPPI.EffectiveHdrType),hdr) | String.Contains(Window(10000).Property(TinyPPI.EffectiveHdrType),hlg)</visible>
+ 					<left>1315</left>
+ 					
++					<!-- HDR Static Metadata + Channels (plain HDR / non-VS10 DV output) -->
+ 					<control type="group">
+-						<visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),1) + !String.IsEmpty(Window().Property(ChannelIconVar))</visible>
++						<visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),1) + !String.IsEmpty(Window().Property(ChannelIconVar)) + String.IsEmpty(Window().Property(DoviSynthActiveVar))</visible>
+ 						<top>30</top>
+ 						
+ 						<!-- HDR Static Metadata Icon -->
+@@ -1395,9 +1406,222 @@
+ 							</control>
+ 						</control>
+ 					</control>
++
++					<!-- HDR Static Metadata + VS10 Dolby Vision Output + Channels (fixed height, zero flicker) -->
++					<control type="group">
++						<visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),1) + !String.IsEmpty(Window().Property(ChannelIconVar)) + !String.IsEmpty(Window().Property(DoviSynthActiveVar))</visible>
++						<top>10</top>
++						
++						<!-- HDR Static Metadata Icon -->
++						<control type="image">
++							<top>4</top>
++							<width>26</width>
++							<height>26</height>
++							<texture>icons/layer-group.png</texture>
++							<colordiffuse>$INFO[Window(10000).Property(TinyPPI.IconColor)]</colordiffuse>
++							<aligny>top</aligny>
++						</control>
++						
++						<!-- HDR Static Metadata -->
++						<control type="label">
++							<label>[B][UPPERCASE]$ADDON[script.tinyppi 32300][/UPPERCASE][/B]</label>
++							<left>35</left>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.TitleColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++						
++						<!-- HDR10 MDL -->
++						<control type="label">
++							<top>26</top>
++							<label>$ADDON[script.tinyppi 32296]:</label>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++						<control type="label">
++							<left>225</left>
++							<top>26</top>
++							<width>270</width>
++							<align>right</align>
++							<label>$INFO[Window().Property(Hdr10MdlVar)]</label>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++						
++						<!-- HDR10 MaxCLL/FALL -->
++						<control type="label">
++							<top>52</top>
++							<label>$ADDON[script.tinyppi 32297]:</label>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++						<control type="label">
++							<left>225</left>
++							<top>52</top>
++							<width>270</width>
++							<align>right</align>
++							<label>$INFO[Window().Property(Hdr10MaxCllFallVar)]</label>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++
++						<!-- Dolby Vision Output (VS10) -->
++						<control type="group">
++							<top>86</top>
++							<control type="image">
++								<texture colordiffuse="$INFO[Window(10000).Property(TinyPPI.IconColor)]">icons/dv-logo.png</texture>
++								<aspectratio align="left">keep</aspectratio>
++								<height>20</height>
++								<top>5</top>
++								<aligny>top</aligny>
++							</control>
++							<control type="label">
++								<left>32</left>
++								<width>310</width>
++								<label>[B][UPPERCASE]$ADDON[script.tinyppi 32519][/UPPERCASE][/B]</label>
++								<font>font23_narrow</font>
++								<textcolor>$INFO[Window(10000).Property(TinyPPI.TitleColor)]</textcolor>
++								<aligny>top</aligny>
++							</control>
++							<control type="label">
++								<left>335</left>
++								<width>160</width>
++								<align>right</align>
++								<label>$INFO[Window().Property(DoviSynthHeaderBadgeVar)]</label>
++								<font>font23_narrow</font>
++								<textcolor>$INFO[Window(10000).Property(TinyPPI.AccentColor)]</textcolor>
++								<aligny>top</aligny>
++							</control>
++
++							<!-- Dynamic L1 rows -->
++							<control type="group">
++								<visible>String.IsEqual(Window().Property(DoviSynthStateVar),synth)</visible>
++								<control type="label">
++									<top>26</top>
++									<label>$ADDON[script.tinyppi 32375]:</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++								<control type="label">
++									<left>190</left>
++									<top>26</top>
++									<width>305</width>
++									<align>right</align>
++									<label>$INFO[Window().Property(DoviSynthL1FllVar)]</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++
++								<control type="label">
++									<top>52</top>
++									<label>$ADDON[script.tinyppi 32376]:</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++								<control type="label">
++									<left>225</left>
++									<top>52</top>
++									<width>270</width>
++									<align>right</align>
++									<label>$INFO[Window().Property(DoviSynthL1PqVar)]</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++
++								<control type="label">
++									<top>78</top>
++									<label>$ADDON[script.tinyppi 32030]:</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++								<control type="grouplist">
++									<left>50</left>
++									<top>78</top>
++									<width>445</width>
++									<height>31</height>
++									<orientation>horizontal</orientation>
++									<align>right</align>
++									<itemgap>10</itemgap>
++									<control type="label">
++										<width>auto</width>
++										<height>31</height>
++										<label>$INFO[Window.Property(DoviSynthL5OffsetsVar)]</label>
++										<font>font23_narrow</font>
++										<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++										<aligny>top</aligny>
++									</control>
++									<control type="group">
++										<visible>String.IsEqual(Window.Property(DoviSynthL5IconVisible),true) + String.IsEqual(Window(10000).Property(TinyPPI.ShowL5Icon),1)</visible>
++										<width>57</width>
++										<height>27</height>
++										<control type="image">
++											<top>4</top>
++											<width>57</width>
++											<height>27</height>
++											<texture>icons/lrtb.png</texture>
++											<colordiffuse>$INFO[Window(10000).Property(TinyPPI.IconColor)]</colordiffuse>
++											<aspectratio>keep</aspectratio>
++										</control>
++									</control>
++								</control>
++							</control>
++
++							<!-- Legacy / single-frame fallback status row (preserves channel anchor) -->
++							<control type="group">
++								<visible>!String.IsEqual(Window().Property(DoviSynthStateVar),synth)</visible>
++								<control type="label">
++									<top>26</top>
++									<label>$ADDON[script.tinyppi 32525]:</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++								<control type="label">
++									<left>90</left>
++									<top>26</top>
++									<width>405</width>
++									<align>right</align>
++									<scroll>true</scroll>
++									<label>$INFO[Window().Property(DoviSynthStatusVar)]</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++							</control>
++						</control>
++
++						<!-- Channel layout anchored at fixed offset -->
++						<control type="group">
++							<top>202</top>
++							<control type="image">
++								<width>495</width>
++								<height>298</height>
++								<aspectratio>keep</aspectratio>
++								<texture colordiffuse="$INFO[Window(10000).Property(TinyPPI.ChannelLayoutColor)]">$INFO[Window().Property(ChannelLayerVar)]</texture>
++								<aligny>top</aligny>
++							</control>
++							<control type="image">
++								<width>495</width>
++								<height>298</height>
++								<aspectratio>keep</aspectratio>
++								<texture colordiffuse="$INFO[Window(10000).Property(TinyPPI.ChannelIconColor)]">$INFO[Window().Property(ChannelIconVar)]</texture>
++								<aligny>top</aligny>
++							</control>
++						</control>
++					</control>
+ 					
++					<!-- HDR Static Metadata without Channels (plain HDR) -->
+ 					<control type="group">
+-						<visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),0) | String.IsEmpty(Window().Property(ChannelIconVar))</visible>
++						<visible>[String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),0) | String.IsEmpty(Window().Property(ChannelIconVar))] + String.IsEmpty(Window().Property(DoviSynthActiveVar))</visible>
+ 						<top>207</top>
+ 						
+ 						<!-- HDR Static Metadata Icon -->
+@@ -1457,6 +1681,255 @@
+ 							<aligny>top</aligny>
+ 						</control>
+ 					</control>
++
++					<!-- HDR Static Metadata + VS10 Dolby Vision Output without Channels -->
++					<control type="group">
++						<visible>[String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),0) | String.IsEmpty(Window().Property(ChannelIconVar))] + !String.IsEmpty(Window().Property(DoviSynthActiveVar))</visible>
++						<top>70</top>
++
++						<!-- HDR Static Metadata Icon -->
++						<control type="image">
++							<top>4</top>
++							<width>26</width>
++							<height>26</height>
++							<texture>icons/layer-group.png</texture>
++							<colordiffuse>$INFO[Window(10000).Property(TinyPPI.IconColor)]</colordiffuse>
++							<aligny>top</aligny>
++						</control>
++						
++						<!-- HDR Static Metadata -->
++						<control type="label">
++							<label>[B][UPPERCASE]$ADDON[script.tinyppi 32300][/UPPERCASE][/B]</label>
++							<left>35</left>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.TitleColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++						
++						<!-- HDR10 MDL -->
++						<control type="label">
++							<top>30</top>
++							<label>$ADDON[script.tinyppi 32296]:</label>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++						<control type="label">
++							<left>225</left>
++							<top>30</top>
++							<width>270</width>
++							<align>right</align>
++							<label>$INFO[Window().Property(Hdr10MdlVar)]</label>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++						
++						<!-- HDR10 MaxCLL/FALL -->
++						<control type="label">
++							<top>60</top>
++							<label>$ADDON[script.tinyppi 32297]:</label>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++						<control type="label">
++							<left>225</left>
++							<top>60</top>
++							<width>270</width>
++							<align>right</align>
++							<label>$INFO[Window().Property(Hdr10MaxCllFallVar)]</label>
++							<font>font23_narrow</font>
++							<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++							<aligny>top</aligny>
++						</control>
++
++						<!-- Dolby Vision Output (VS10) -->
++						<control type="group">
++							<top>115</top>
++							<control type="image">
++								<texture colordiffuse="$INFO[Window(10000).Property(TinyPPI.IconColor)]">icons/dv-logo.png</texture>
++								<aspectratio align="left">keep</aspectratio>
++								<height>22</height>
++								<top>5</top>
++								<aligny>top</aligny>
++							</control>
++							<control type="label">
++								<left>35</left>
++								<width>305</width>
++								<label>[B][UPPERCASE]$ADDON[script.tinyppi 32519][/UPPERCASE][/B]</label>
++								<font>font23_narrow</font>
++								<textcolor>$INFO[Window(10000).Property(TinyPPI.TitleColor)]</textcolor>
++								<aligny>top</aligny>
++							</control>
++							<control type="label">
++								<left>335</left>
++								<width>160</width>
++								<align>right</align>
++								<label>$INFO[Window().Property(DoviSynthHeaderBadgeVar)]</label>
++								<font>font23_narrow</font>
++								<textcolor>$INFO[Window(10000).Property(TinyPPI.AccentColor)]</textcolor>
++								<aligny>top</aligny>
++							</control>
++
++							<!-- Output Mode -->
++							<control type="label">
++								<top>30</top>
++								<label>$ADDON[script.tinyppi 32525]:</label>
++								<font>font23_narrow</font>
++								<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++								<aligny>top</aligny>
++							</control>
++							<control type="label">
++								<left>90</left>
++								<top>30</top>
++								<width>405</width>
++								<align>right</align>
++								<scroll>true</scroll>
++								<label>$INFO[Window().Property(DoviSynthStatusVar)]</label>
++								<font>font23_narrow</font>
++								<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++								<aligny>top</aligny>
++							</control>
++
++							<!-- Dynamic L1 live readings -->
++							<control type="group">
++								<visible>String.IsEqual(Window().Property(DoviSynthStateVar),synth)</visible>
++
++								<control type="label">
++									<top>65</top>
++									<label>$ADDON[script.tinyppi 32375]:</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++								<control type="label">
++									<left>190</left>
++									<top>65</top>
++									<width>305</width>
++									<align>right</align>
++									<label>$INFO[Window().Property(DoviSynthL1FllVar)]</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++
++								<control type="label">
++									<top>95</top>
++									<label>$ADDON[script.tinyppi 32376]:</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++								<control type="label">
++									<left>225</left>
++									<top>95</top>
++									<width>270</width>
++									<align>right</align>
++									<label>$INFO[Window().Property(DoviSynthL1PqVar)]</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++
++								<control type="label">
++									<top>125</top>
++									<label>$ADDON[script.tinyppi 32030]:</label>
++									<font>font23_narrow</font>
++									<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++									<aligny>top</aligny>
++								</control>
++								<control type="grouplist">
++									<left>50</left>
++									<top>125</top>
++									<width>445</width>
++									<height>31</height>
++									<orientation>horizontal</orientation>
++									<align>right</align>
++									<itemgap>10</itemgap>
++									<control type="label">
++										<width>auto</width>
++										<height>31</height>
++										<label>$INFO[Window.Property(DoviSynthL5OffsetsVar)]</label>
++										<font>font23_narrow</font>
++										<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++										<aligny>top</aligny>
++									</control>
++									<control type="group">
++										<visible>String.IsEqual(Window.Property(DoviSynthL5IconVisible),true) + String.IsEqual(Window(10000).Property(TinyPPI.ShowL5Icon),1)</visible>
++										<width>57</width>
++										<height>27</height>
++										<control type="image">
++											<top>4</top>
++											<width>57</width>
++											<height>27</height>
++											<texture>icons/lrtb.png</texture>
++											<colordiffuse>$INFO[Window(10000).Property(TinyPPI.IconColor)]</colordiffuse>
++											<aspectratio>keep</aspectratio>
++										</control>
++									</control>
++								</control>
++
++								<!-- Optional expanded details: Source/L6 MDL & L6 MaxCLL/FALL -->
++								<control type="group">
++									<visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowSynthDvDetails),1)</visible>
++									<control type="label">
++										<top>165</top>
++										<label>$ADDON[script.tinyppi 32425]:</label>
++										<font>font23_narrow</font>
++										<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++										<aligny>top</aligny>
++										<visible>!String.IsEmpty(Window().Property(DoviSynthRpuMdlFromSourceVar))</visible>
++									</control>
++									<control type="label">
++										<top>165</top>
++										<label>$ADDON[script.tinyppi 32298]:</label>
++										<font>font23_narrow</font>
++										<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++										<aligny>top</aligny>
++										<visible>String.IsEmpty(Window().Property(DoviSynthRpuMdlFromSourceVar))</visible>
++									</control>
++									<control type="label">
++										<left>225</left>
++										<top>165</top>
++										<width>270</width>
++										<align>right</align>
++										<label>$INFO[Window().Property(DoviSynthRpuMdlVar)]</label>
++										<font>font23_narrow</font>
++										<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++										<aligny>top</aligny>
++									</control>
++
++									<control type="label">
++										<top>195</top>
++										<label>$ADDON[script.tinyppi 32426]:</label>
++										<font>font23_narrow</font>
++										<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++										<aligny>top</aligny>
++										<visible>!String.IsEmpty(Window().Property(DoviSynthRpuMdlFromSourceVar))</visible>
++									</control>
++									<control type="label">
++										<top>195</top>
++										<label>$ADDON[script.tinyppi 32299]:</label>
++										<font>font23_narrow</font>
++										<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
++										<aligny>top</aligny>
++										<visible>String.IsEmpty(Window().Property(DoviSynthRpuMdlFromSourceVar))</visible>
++									</control>
++									<control type="label">
++										<left>225</left>
++										<top>195</top>
++										<width>270</width>
++										<align>right</align>
++										<label>$INFO[Window().Property(DoviSynthL6MaxCllFallVar)]</label>
++										<font>font23_narrow</font>
++										<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
++										<aligny>top</aligny>
++									</control>
++								</control>
++							</control>
++						</control>
++					</control>
+ 				</control>
+ 				
+ 				<!-- Group: Dolby Vision -->
+@@ -1915,9 +2388,9 @@
+ 						<aligny>top</aligny>
+ 					</control>
+ 					<control type="label">
+-						<left>225</left>
++						<left>190</left>
+ 						<top>170</top>
+-						<width>270</width>
++						<width>305</width>
+ 						<align>right</align>
+ 						<label>$INFO[Window().Property(DoviLevel1FllVar)]</label>
+ 						<font>font23_narrow</font>
+--- a/resources/web/js/dashboard.js
++++ b/resources/web/js/dashboard.js
+@@ -39,10 +39,12 @@ let rowNodes = new Map();  /* row id -> {element, key, value, last}     */
+ let groupNodes = new Map();
+ let pending = null;        /* the VS10 mode a button is waiting on      */
+ 
+-/* Only the two per-frame L1 summaries use the transient change colour. */
+-const FLASH_ROWS = new Set(["metadata.32375", "metadata.32376"]);
++/* Only the per-frame L1 summaries use the transient change colour. */
++const FLASH_ROWS = new Set([
++  "metadata.32375", "metadata.32376", "dv_out.32375", "dv_out.32376"
++]);
+ const DEFAULT_OPEN_GROUPS = new Set([
+-  "video", "audio", "processing", "dv", "system", "metadata"
++  "video", "audio", "processing", "dv", "dv_out", "system", "metadata"
+ ]);
+ 
+ TinyPPI.bindDisclosure(el.vs10Card, "dashboard.vs10", false);
+@@ -219,7 +221,7 @@ async function switchMode(mode, button) {
+    The static HDR card is last because it only appears at all on an HDR title
+    that is not Dolby Vision (see snapshot.py). */
+ const GROUP_ORDER =
+-  ["video", "audio", "processing", "dv", "system", "metadata", "hdr"];
++  ["video", "audio", "processing", "dv", "dv_out", "system", "metadata", "hdr"];
+ 
+ function ordered(groups) {
+   const rank = (group) => {

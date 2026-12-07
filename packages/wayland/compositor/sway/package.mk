@@ -6,7 +6,7 @@ PKG_VERSION="1.9"
 PKG_SHA256="b6e4e8d74af744278201792bcc4447470fcb91e15bbda475c647d475bf8e7b0b"
 PKG_LICENSE="MIT"
 PKG_SITE="https://swaywm.org/"
-PKG_URL="https://github.com/swaywm/sway/archive/${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/swaywm/sway/archive/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain wayland wayland-protocols libdrm libxkbcommon libinput cairo pango libjpeg-turbo dbus json-c wlroots gdk-pixbuf swaybg foot bemenu"
 PKG_LONGDESC="i3-compatible Wayland compositor"
 

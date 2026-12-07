@@ -6,12 +6,12 @@ PKG_VERSION="5.4.0"
 PKG_SHA256="e5efb825558624d0539dac94847c39aafec68e6d4dd712435ff4ec1b17044b69"
 PKG_LICENSE="Apache-2.0"
 PKG_SITE="https://podman.io/"
-PKG_URL="https://github.com/containers/podman/archive/v${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/containers/podman/archive/v${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain go:host gpgme libassuan libseccomp systemd"
 PKG_LONGDESC="Podman: A tool for managing OCI containers and pods."
 PKG_TOOLCHAIN="manual"
 
-# Git commit of the matching release https://github.com/containers/podman
+# Git commit of the matching release https://ghfast.top/https://github.com/containers/podman
 export PKG_GIT_COMMIT="f9f7d48b24b1ca4403f189caaeab1cb8ff4a9aa2"
 
 PKG_PODMAN_BUILDTAGS="exclude_graphdriver_devicemapper \

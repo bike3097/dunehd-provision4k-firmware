@@ -20,6 +20,20 @@
         #
         TARGET_CPU="cortex-a53"
         TARGET_CPU_FLAGS="+crc+fp+simd"
+
+        # Allow per-board tuning when the build targets a single A73/A53 subdevice.
+        case "${SUBDEVICE}" in
+          Ugoos_AM6|Ugoos_AM6B)
+            TARGET_CPU="cortex-a73.cortex-a53"
+            ;;
+        esac
+
+        KERNEL_CONFIG_FRAGMENTS=""
+        case "${SUBDEVICE}" in
+          Ugoos_AM6B)
+            KERNEL_CONFIG_FRAGMENTS+=" ${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/linux/meson64_am6b_release.fragment"
+            ;;
+        esac
         ;;
       arm)
         TARGET_KERNEL_ARCH="arm64"
@@ -75,6 +89,16 @@
   # build and install ALSA Audio support (yes / no)
     ALSA_SUPPORT="yes"
 
+  # [Aurora4Pro] 蓝光机皮肤：只用 DuneHD，去掉发行版默认 Estuary
+  # distributions/CoreELEC/options 定义 SKINS="Estuary" SKIN_DEFAULT="Estuary"，
+  # mediacenter virtual 包据此拉入 kodi-theme-Estuary；此处覆盖为 DuneHD 主题。
+  # [诊断说明] 诊断版仅通过 guisettings 把默认皮肤指向 skin.estuary，SKINS 保持不变，
+  # 避免 mediacenter 去拉已被删除的 kodi-theme-Estuary 包导致构建失败。
+    SKINS="dunehd"
+    SKIN_DEFAULT="dunehd"
+  # [Aurora4Pro] libdovi 用 CoreELEC 官方预编译包，绕过 rust/cargo 工具链（CI 源不可达）
+  BUILD_FROM_SRC="no"
+
   # OpenGL(X) implementation to use (no / Mesa)
     OPENGL="no"
 
@@ -108,15 +132,18 @@
   # for a list of additinoal drivers see packages/linux-drivers
   # Space separated list is supported,
   # e.g. ADDITIONAL_DRIVERS="DRIVER1 DRIVER2"
-    ADDITIONAL_DRIVERS+=" RTL8192CU RTL8192DU RTL8192EU RTL8188EU RTL8821CU
-                        ssv6xxx-aml mt7668-wifi-bt RTL8188FTV-aml RTL8189ES-aml RTL8189FS-aml
-                        RTL8723BS-aml RTL8822BS-aml RTL8821CS-aml qca9377-aml
-                        qca6174-aml smartchip uas"
+    # [Aurora4Pro] 驱动白名单精简：原厂 vendor/modules.load 仅 Broadcom WiFi，
+    #   其余 RTL/QCA/ssv/mt7668 USB WiFi 全家桶全部裁掉（减肥）。
+    #   WiFi 走内核态 brcmfmac（社区 DTB 已修节点，见 amlogic-ng-slim.sh）；
+    #   有线走内核 DWMAC_MESON。只保留 GPU + 硬解模块加载服务。
+    ADDITIONAL_DRIVERS="gpu-aml media_modules-aml"
 
   # additional Firmware to use (dvb-firmware, misc-firmware, wlan-firmware)
   # Space separated list is supported,
   # e.g. FIRMWARE="dvb-firmware misc-firmware wlan-firmware"
-    FIRMWARE="misc-firmware wlan-firmware dvb-firmware brcmfmac_sdio-firmware-aml rtkbt-firmware-aml qca-firmware-aml"
+    # [Aurora4Pro] firmware 精简：保留 misc + brcmfmac(社区DTB WiFi)，
+    #   裁掉 wlan-firmware(第三方USB WiFi)/dvb-firmware/rtkbt/qca
+    FIRMWARE="misc-firmware brcmfmac_sdio-firmware-aml"
 
   # build and install ATV IR remote support (yes / no)
     ATVCLIENT_SUPPORT="no"
@@ -139,22 +166,60 @@
     DRIVER_ADDONS=""
 
   # additional packages to install:
-  # Space separated list is supported,
-  # e.g. ADDITIONAL_PACKAGES="PACKAGE1 PACKAGE2"
-    ADDITIONAL_PACKAGES+=" tmate log-axis zram kodi-tmpfs-log kodi-data-ram boot-sanity dovi5-prepare pulseaudio-modules-bt"
-
-    ZRAM_SIZE_MB="1024"
-    ZRAM_ENABLED_DEFAULT="yes"
+  # [Aurora4Pro] 裁掉 tmate（远程调试，蓝光机不需要）；ffmpeg 由 Kodi 依赖自动带入
+  # [Phase P2] dune-settings = Dune 样式视频设置 addon（HDR/DV/VS10/帧率）
+  # [Phase P2] jre.zulu = BD-J 交互菜单 JRE（用户决定打包，+30~50MB，见 FUNCTION_GAP_ANALYSIS.md G6）
+  # [bxy X10.5] jre-zulu-builtin = 内置系统级 JRE (/usr/lib/jvm/jre)，与 addon 版并存形成 BD-J 双保险；
+  #             配合上游 libbluray-40 JAVA_HOME fallback 补丁，addon 缺失时自动回退到系统 JVM
+    # [Aurora4Pro] TCA6507 灯条驱动加载（内核主线源码编译，替代 bxy 预编译 .ko）
+    # [2026-12-07] dovi5-prepare: 内置用户自有 4Pro 的 DV blob + 开机自动 patch 成 4.9.269
+    #   并加载 dv_compat_shim（修复原 patcher 的 4 个 bug），让 DV 开箱可用
+    ADDITIONAL_PACKAGES+=" dune-settings jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare"
 
   # add OOTB support for IR remote
   # IR_REMOTE_KEYMAPS+=""
 
   # build with entware installer
-    ENTWARE_SUPPORT="yes"
+  # [Aurora4Pro] 关闭 entware：蓝光机无需 opkg 包管理器
+    ENTWARE_SUPPORT="no"
     ENTWARE_ARCH="aarch64-k3.10"
 
   # CoreELEC Subdevices
-    SUBDEVICES="Odroid_N2 Odroid_N2L Odroid_C4 Odroid_HC4 LePotato LaFrite Radxa_Zero Radxa_Zero2"
+  # [Aurora4Pro] 清空其他机型 subdevice：型号级绑定，仅腾讯极光4 Pro 可用
+    SUBDEVICES=""
 
   # TEE supported SoC
     TEE_SOC="S905X4"
+
+  # 品牌名：Kodi 设置入口显示 "Dune HD Configuration"（沿用 NE 时期成果）
+    DISTRONAME="DuneHD"
+
+################################################################################
+# [Aurora4Pro] 蓝光机功能精简覆盖（NG 4.9）
+#   参照 Dune HD 蓝光机功能集：只保留蓝光/原盘播放、海报墙(NAS读片)、DV、音频。
+#   发行版默认 yes 的投屏/网络管理/DLNA 在此覆盖为 no。
+#   变量名均来自 distributions/CoreELEC/options（已核实真实存在）。
+################################################################################
+
+  # --- 保留：蓝光播放核心 ---
+    KODI_BLURAY_SUPPORT="yes"        # libbluray 蓝光原盘/BD-J
+    KODI_OPTICAL_SUPPORT="yes"       # 光盘播放
+    KODI_DVDCSS_SUPPORT="yes"        # 加密光盘
+    KODI_SAMBA_SUPPORT="yes"         # 海报墙读 NAS(SMB)
+    KODI_NFS_SUPPORT="yes"           # 海报墙读 NAS(NFS)
+    KODI_ALSA_SUPPORT="yes"          # 音频输出
+    CEC_SUPPORT="yes"                # HDMI-CEC 电视遥控器联动
+    AMREMOTE_SUPPORT="yes"           # 红外遥控
+
+  # --- 关闭：投屏 / 网络服务 / 无用音频 ---
+    KODI_AIRPLAY_SUPPORT="no"
+    KODI_AIRTUNES_SUPPORT="no"
+    KODI_UPNP_SUPPORT="no"           # UPnP/DLNA
+    KODI_MYSQL_SUPPORT="no"          # MySQL 共享媒体库
+    # [Aurora4Pro] webserver 保留：8080 JSON-RPC 是后期遥控器 app 的控制通道，不可裁剪。
+    # 仅提供本机/局域网 HTTP JSON-RPC 接口，web 管理静态页面(addon)另行裁剪。
+    KODI_WEBSERVER_SUPPORT="yes"     # Web server (JSON-RPC over HTTP :8080) 供遥控器 app 接入
+    KODI_PULSEAUDIO_SUPPORT="no"
+    AVAHI_DAEMON="no"                # mDNS 发现
+    ATVCLIENT_SUPPORT="no"
+    ISCSI_SUPPORT="no"

@@ -1,0 +1,94 @@
+Subject: [PATCH] bluray: preload a partial HDMV menu unit
+
+Some clear IG sub-paths end with complete M2TS packets but lack the final
+6144-byte unit padding. Read the actual tail and pad the graphics buffer
+with null packets. Leave main streams and TextST on the existing path.
+
+--- a/src/libbluray/bluray.c
++++ b/src/libbluray/bluray.c
+@@ -960,6 +960,33 @@
+ 
+ #define PRELOAD_SIZE_LIMIT  (512*1024*1024)  /* do not preload clips larger than 512M */
+ 
++static int _read_preload_ig_tail(BD_STREAM *st, uint8_t *buf, size_t size)
++{
++    if (file_read(st->fp, buf, size) != size || (buf[0] & 0xc0)) {
++        return 0;
++    }
++
++    /* Verify every real packet before adding any padding. */
++    for (size_t offset = 0; offset < size; offset += 192) {
++        if (buf[offset + 4] != 0x47 || (buf[offset + 7] & 0xc0)) {
++            return 0;
++        }
++    }
++
++    /* The graphics decoder takes whole units of 32 M2TS packets. */
++    for (size_t offset = size; offset < 6144; offset += 192) {
++        uint8_t *packet = buf + offset;
++        memset(packet, 0xff, 192);
++        memset(packet, 0, 4);
++        packet[4] = 0x47;
++        packet[5] = 0x1f;
++        packet[6] = 0xff;
++        packet[7] = 0x10;
++    }
++
++    return 1;
++}
++
+ static int _preload_m2ts(BLURAY *bd, BD_PRELOAD *p)
+ {
+     /* setup and open BD_STREAM */
+@@ -969,17 +996,24 @@
+     memset(&st, 0, sizeof(st));
+     st.clip = p->clip;
+ 
+-    if (st.clip_size > PRELOAD_SIZE_LIMIT) {
+-        BD_DEBUG(DBG_BLURAY|DBG_CRIT, "_preload_m2ts(): too large clip (%" PRId64 ")\n", st.clip_size);
++    if (!_open_m2ts(bd, &st)) {
+         return 0;
+     }
+ 
+-    if (!_open_m2ts(bd, &st)) {
++    if (st.clip_size > PRELOAD_SIZE_LIMIT) {
++        BD_DEBUG(DBG_BLURAY|DBG_CRIT, "_preload_m2ts(): too large clip (%" PRIu64 ")\n", st.clip_size);
++        _close_m2ts(&st);
+         return 0;
+     }
+ 
+-    /* allocate buffer */
+-    p->clip_size = (size_t)st.clip_size;
++    const size_t size = (size_t)st.clip_size;
++    const size_t tail = size % 6144;
++    const int pad_ig_tail = p == &bd->st_ig && tail && !(tail % 192) && !st.clip_block_pos &&
++                            !bd->disc_info.aacs_detected && !bd->disc_info.bdplus_detected &&
++                            st.clip->cl && st.clip->cl->clip.num_source_packets == size / 192;
++
++    /* Only the graphics buffer sees the synthetic packets. */
++    p->clip_size = pad_ig_tail ? size + 6144 - tail : size;
+     uint8_t* tmp = (uint8_t*)realloc(p->buf, p->clip_size);
+     if (!tmp) {
+         BD_DEBUG(DBG_BLURAY | DBG_CRIT, "_preload_m2ts(): out of memory\n");
+@@ -996,7 +1030,9 @@
+     uint8_t *end = p->buf + p->clip_size;
+ 
+     for (; buf < end; buf += 6144) {
+-        if (_read_block(bd, &st, buf) <= 0) {
++        const int ok = pad_ig_tail && end - buf == 6144 ? _read_preload_ig_tail(&st, buf, tail)
++                                                       : _read_block(bd, &st, buf) > 0;
++        if (!ok) {
+             BD_DEBUG(DBG_BLURAY|DBG_CRIT, "_preload_m2ts(): error loading %s at %" PRIu64 "\n",
+                   st.clip->name, (uint64_t)(buf - p->buf));
+             _close_m2ts(&st);
+@@ -1005,7 +1041,9 @@
+         }
+     }
+ 
+-    /* */
++    if (pad_ig_tail) {
++        BD_DEBUG(DBG_BLURAY, "_preload_m2ts(): padded IG tail of %zu bytes in %s\n", tail, st.clip->name);
++    }
+ 
+     BD_DEBUG(DBG_BLURAY, "_preload_m2ts(): loaded %" PRIu64 " bytes from %s\n",
+           st.clip_size, st.clip->name);

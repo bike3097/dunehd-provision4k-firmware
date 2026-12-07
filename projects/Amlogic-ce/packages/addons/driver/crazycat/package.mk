@@ -5,7 +5,7 @@
 PKG_NAME="crazycat"
 PKG_REV="1"
 PKG_LICENSE="GPL"
-PKG_SITE="https://github.com/crazycat69/media_build"
+PKG_SITE="https://ghfast.top/https://github.com/crazycat69/media_build"
 PKG_DEPENDS_TARGET="toolchain linux media_tree_cc"
 PKG_NEED_UNPACK="${LINUX_DEPENDS} $(get_pkg_directory media_tree_cc)"
 PKG_SECTION="driver.dvb"
@@ -23,7 +23,7 @@ case "${LINUX}" in
   amlogic-4.9)
     PKG_VERSION="ca1ea9fc2cfaedfc32bd0ac628e03e9aa379e3ad"
     PKG_SHA256="6b44a96d82c4a3e052864a995baceaede46b37c048c5718a6f62a009492d08ff"
-    PKG_URL="https://github.com/crazycat69/media_build/archive/${PKG_VERSION}.tar.gz"
+    PKG_URL="https://ghfast.top/https://github.com/crazycat69/media_build/archive/${PKG_VERSION}.tar.gz"
     PKG_DEPENDS_TARGET+=" media_tree_aml"
     PKG_NEED_UNPACK+=" $(get_pkg_directory media_tree_aml)"
     PKG_PATCH_DIRS="amlogic-4.9"
@@ -31,7 +31,7 @@ case "${LINUX}" in
   amlogic-5.4)
     PKG_VERSION="b8d777fd6c5a274f5f87cb7e67dae22e543d6554"
     PKG_SHA256="7a886032177fc7ca12abd120a14f81af5ff0ebffc225e8538d8cc332bb5cd765"
-    PKG_URL="https://github.com/crazycat69/media_build/archive/${PKG_VERSION}.tar.gz"
+    PKG_URL="https://ghfast.top/https://github.com/crazycat69/media_build/archive/${PKG_VERSION}.tar.gz"
     PKG_PATCH_DIRS="amlogic-5.4"
     ;;
 esac

@@ -6,7 +6,7 @@ PKG_VERSION="1"
 PKG_LICENSE="GPL"
 PKG_SITE="http://www.openelec.tv"
 PKG_URL=""
-PKG_DEPENDS_TARGET="toolchain eventlircd libirman v4l-utils evrepeat"
+PKG_DEPENDS_TARGET="toolchain v4l-utils evrepeat"  # [Aurora4Pro] 用amremote原生遥控，移除lirc系eventlircd/libirman
 PKG_SECTION="virtual"
 PKG_LONGDESC="Meta package for installing various tools needed for remote support"
 

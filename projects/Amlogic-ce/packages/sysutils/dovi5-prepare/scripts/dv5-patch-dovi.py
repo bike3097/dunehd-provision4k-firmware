@@ -137,6 +137,45 @@ def modinfo_get(buf, base, size, key):
     return None, None, None
 
 
+def modinfo_entries(buf, base, size):
+    """Parse all NUL-separated K=V entries in a .modinfo section, preserving order."""
+    entries = []  # list of (key, value, slot_start, slot_len)
+    pos = base
+    limit = base + size
+    while pos < limit:
+        end = buf.find(b"\x00", pos, limit)
+        if end < 0:
+            end = limit
+        field = bytes(buf[pos:end])
+        if b"=" in field:
+            k, v = field.split(b"=", 1)
+            entries.append([k, v, pos, end - pos + 1])  # +1 for NUL terminator
+        pos = end + 1
+    return entries
+
+
+def repack_modinfo(buf, base, size, updates):
+    """Rebuild .modinfo compactly so an oversized value (e.g. depends=dv_compat_shim)
+    fits even when its original slot was tiny (8 bytes). Serializes all surviving
+    K=V entries back-to-back at the section start, pads the rest with NULs. Never
+    changes the section size or any file offset outside [base, base+size)."""
+    entries = modinfo_entries(buf, base, size)
+    if not entries:
+        return False
+    # apply updates by key
+    for e in entries:
+        if e[0] in updates:
+            e[1] = updates[e[0]]
+    packed = bytearray()
+    for k, v, _s, _l in entries:
+        packed += k + b"=" + v + b"\x00"
+    if len(packed) > size:
+        return False
+    buf[base:base + len(packed)] = packed
+    buf[base + len(packed):base + size] = b"\x00" * (size - len(packed))
+    return True
+
+
 def patch_modinfo_kv(buf, base, size, key, newval, required=True):
     old, at, full_len = modinfo_get(buf, base, size, key)
     if old is None:
@@ -147,9 +186,18 @@ def patch_modinfo_kv(buf, base, size, key, newval, required=True):
         note("%s: already %r" % (key.decode(), newval.decode(errors="replace")))
         return old
     repl = key + b"=" + newval
-    if len(repl) > full_len:
-        fail("new %s too long (%d > %d)" % (key.decode(), len(repl), full_len), RC_INVALID)
-    buf[at:at + full_len] = repl + b"\x00" * (full_len - len(repl))
+    if len(repl) <= full_len:
+        # fast path: fits in original slot
+        buf[at:at + full_len] = repl + b"\x00" * (full_len - len(repl))
+    else:
+        # slow path: slot too small (e.g. depends= was empty on the 5.4.210 blob).
+        # Compact-repack the whole section; description= has ~38 bytes of slack.
+        if not repack_modinfo(buf, base, size, {key: newval}):
+            fail("new %s too long (%d > slot %d) and .modinfo repack failed"
+                 % (key.decode(), len(repl), full_len), RC_INVALID)
+        note("%s: %r -> %r (via .modinfo repack)" % (key.decode(),
+             old.decode(errors="replace"), newval.decode(errors="replace")))
+        _changed.append("modinfo-repack")
     note("%s: %r -> %r" % (key.decode(), old.decode(errors="replace"),
                            newval.decode(errors="replace")))
     _changed.append(key.decode())
@@ -164,7 +212,14 @@ def module_name(buf, byname):
     m = re.search(rb"[ -~]{3,}", memoryview(buf)[lo:hi])
     if not m:
         return None, None, None
-    return m.group(), lo + m.start(), len(m.group())
+    # Slot = printable name + immediately following NUL padding. On the 5.4.210
+    # blob 'dovi' is followed by 4 NUL bytes, so the usable slot is 8 bytes,
+    # enough to grow to 'dovi5' without touching any non-zero struct field.
+    nstart, nend = lo + m.start(), lo + m.end()
+    p = nend
+    while p < hi and buf[p] == 0:
+        p += 1
+    return m.group(), nstart, p - nstart
 
 
 def patch_module_name(buf, byname, newname):
@@ -178,7 +233,8 @@ def patch_module_name(buf, byname, newname):
     if len(newname) > length:
         fail("new module name longer than slot (%d > %d)" % (len(newname), length), RC_INVALID)
     buf[start:start + length] = newname + b"\x00" * (length - len(newname))
-    note("module-name: %r -> %r (struct module .name)" % (old.decode(), newname.decode()))
+    note("module-name: %r -> %r (struct module .name, slot=%d)"
+         % (old.decode(), newname.decode(), length))
     _changed.append("module-name")
 
 
@@ -468,20 +524,60 @@ def do_patch(buf, byname, vermagic, init_off, exit_off):
 
     st = byname[".strtab"]
     lo, hi = st["off"], st["off"] + st["size"]
-    idx = buf.find(STRTAB_OLD, lo, hi)
-    if idx < 0:
-        if count_between(buf, STRTAB_NEW, lo, hi) >= 1:
-            note("strtab: already %r" % STRTAB_NEW.decode())
-        else:
-            fail("%r not found in .strtab" % STRTAB_OLD.decode(), RC_INVALID)
-    else:
-        if buf.find(STRTAB_OLD, idx + len(STRTAB_OLD), hi) >= 0:
-            fail("multiple %r in .strtab; aborting (suffix-share assumption broken)"
-                 % STRTAB_OLD.decode(), RC_INVALID)
-        buf[idx:idx + len(STRTAB_NEW)] = STRTAB_NEW
-        note("strtab: %r -> %r at 0x%x; shared register symbol -> %r"
-             % (STRTAB_OLD.decode(), STRTAB_NEW.decode(), idx, STRTAB_NEW[2:].decode()))
-        _changed.append("strtab")
+    # Rename every DV registration symbol independently. The original code relied
+    # on "register_dv_functions" being a suffix of "unregister_dv_functions" so a
+    # single overwrite handled both. On the 5.4.210 Tencent blob the two are
+    # SEPARATE NUL-terminated strings (register at 0x188a72, unregister at
+    # 0x188a88), so that assumption breaks and register survives the rename.
+    # Each mapping here is in-place; a new name may be at most len(old)+1 bytes
+    # provided the byte right after the old string is NUL padding (true here).
+    # Collect the exact absolute offsets of .symtab st_name entries whose string
+    # equals each old symbol. This disambiguates a standalone
+    # "register_dv_functions" from the "register_dv_functions" substring that
+    # occurs inside "unregister_dv_functions" (the suffix-share case).
+    sym = byname.get(".symtab")
+    ref_offsets = {}  # name(bytes) -> set(absolute offsets in buf)
+    if sym:
+        for i in range(sym["size"] // 24):
+            so = sym["off"] + i * 24
+            if so + 24 > len(buf):
+                break
+            st_name = struct.unpack_from("<I", buf, so)[0]
+            if st_name == 0 or st_name >= st["size"]:
+                continue
+            ns = lo + st_name
+            if ns < lo or ns >= hi:
+                continue
+            ne = buf.find(b"\x00", ns, hi)
+            if ne < 0:
+                continue
+            s = bytes(buf[ns:ne])
+            if s in RENAME_MAP:
+                ref_offsets.setdefault(s, set()).add(ns)
+
+    for old_name, new_name in RENAME_MAP.items():
+        offsets = sorted(ref_offsets.get(old_name, set()))
+        already = count_between(buf, new_name, lo, hi)
+        if not offsets:
+            if already >= 1:
+                note("strtab: already %r (no symtab ref)" % new_name.decode())
+                continue
+            fail("%r not referenced by any .symtab entry" % old_name.decode(), RC_INVALID)
+        for idx in offsets:
+            end = idx + len(old_name)
+            if end >= hi or buf[end] != 0:
+                fail("%r at 0x%x is not NUL-terminated in .strtab; refusing overwrite"
+                     % (old_name.decode(), idx), RC_INVALID)
+            if len(new_name) > len(old_name):
+                need = len(new_name) - len(old_name)
+                if end + need >= hi or any(buf[end + 1:end + 1 + need]):
+                    fail("no NUL padding to grow %r -> %r at 0x%x"
+                         % (old_name.decode(), new_name.decode(), idx), RC_INVALID)
+            buf[idx:idx + len(new_name)] = new_name
+            if len(new_name) < len(old_name):
+                buf[idx + len(new_name):end] = b"\x00" * (len(old_name) - len(new_name))
+            note("strtab: %r -> %r at 0x%x (symtab-ref)" % (old_name.decode(), new_name.decode(), idx))
+            _changed.append("strtab:" + old_name.decode())
 
     ver = byname.get("__versions")
     if not ver:

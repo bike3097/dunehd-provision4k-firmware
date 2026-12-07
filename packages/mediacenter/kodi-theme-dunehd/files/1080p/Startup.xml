@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog">
+  <!-- [Aurora4Pro][FIX] 对齐蓝光机首次开机进桌面：品牌 logo 闪过后立即跳转 Home，
+       不再停留在启动画面（原文件缺 onload，Kodi 停在此窗口，表现为首次进系统卡在“向导/启动画面”）。
+       写法与 Kodi 官方 skin.estuary/xml/Startup.xml 一致。 -->
+  <onload>ReplaceWindow($INFO[System.StartupWindow])</onload>
+  <controls>
+    <include>DuneColors</include>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="FF0A1018">black.png</texture>
+    </control>
+    <control type="image">
+      <posx>761</posx><posy>391</posy><width>398</width><height>298</height>
+      <texture>special_icons/logo.png</texture>
+      <aspectratio>keep</aspectratio>
+    </control>
+    <control type="label">
+      <posx>0</posx><posy>760</posy><width>1920</width><height>50</height>
+      <font>DunePosterTitle</font><label>DUNE HD PRO VISION 4K</label>
+      <textcolor>white</textcolor><align>center</align>
+    </control>
+    <control type="label">
+      <posx>0</posx><posy>820</posy><width>1920</width><height>40</height>
+      <font>DuneLight</font><label>$LOCALIZE[31132]</label>
+      <textcolor>steel</textcolor><align>center</align>
+    </control>
+  </controls>
+</window>

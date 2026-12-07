@@ -63,17 +63,23 @@ else
   TARGET_KERNEL_PREFIX=$TARGET_PREFIX
 fi
 
+# [Aurora4Pro] ccache 缓存独立存放到项目根 cache/ 目录，不在 build 目录下，
+# 避免清理/重建 build 目录时丢失编译缓存。$ROOT 即 CoreELEC-cpm 目录。
+  PROJECT_CACHE_ROOT="${ROOT}/../cache"
+
 if [ -z "$CCACHE_DIR" ]; then
-  export CCACHE_DIR=$BUILD/.ccache
+  export CCACHE_DIR=${PROJECT_CACHE_ROOT}/ccache
 fi
+mkdir -p "${CCACHE_DIR}"
 
 # keep a copy of ccache dir used for toolchain ccache
 export BUILD_CCACHE_DIR="${CCACHE_DIR}"
 
 # local ccache dir in case we build early packages with local ccache
 if [ -z "${LOCAL_CCACHE_DIR}" ]; then
-  export LOCAL_CCACHE_DIR="${BUILD}/.ccache-local"
+  export LOCAL_CCACHE_DIR="${PROJECT_CACHE_ROOT}/ccache-local"
 fi
+mkdir -p "${LOCAL_CCACHE_DIR}"
 
 if [[ -z "$PATH" || ( "$PATH" != "$TOOLCHAIN/bin:$TOOLCHAIN/sbin" && "$PATH" = "${PATH#$TOOLCHAIN/bin:$TOOLCHAIN/sbin:}" ) ]]; then
   export PATH="$TOOLCHAIN/bin:$TOOLCHAIN/sbin${PATH:+":$PATH"}"

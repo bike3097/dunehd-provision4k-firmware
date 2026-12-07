@@ -6,7 +6,7 @@ PKG_VERSION="1.0.0"
 PKG_SHA256="e51f6c89ff33b7cfb19daafb215f293d106cd900f8d681b9b1295312ccadbd23"
 PKG_LICENSE="MIT"
 PKG_SITE="https://glm.g-truc.net/"
-PKG_URL="https://github.com/g-truc/glm/archive/refs/tags/${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/g-truc/glm/archive/refs/tags/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain"
 PKG_LONGDESC="OpenGL Mathematics (GLM)"
 

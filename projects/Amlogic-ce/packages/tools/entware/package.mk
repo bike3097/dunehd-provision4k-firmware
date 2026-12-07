@@ -4,7 +4,7 @@
 PKG_NAME="entware"
 PKG_VERSION=""
 PKG_LICENSE="GPL"
-PKG_SITE="https://github.com/Entware/Entware"
+PKG_SITE="https://ghfast.top/https://github.com/Entware/Entware"
 PKG_URL=""
 PKG_DEPENDS_TARGET="toolchain"
 PKG_SECTION="tools"

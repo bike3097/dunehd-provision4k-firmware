@@ -1,0 +1,547 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog">
+  <defaultcontrol>50</defaultcontrol>
+  <controls>
+    <include>DuneColors</include>
+    <control type="image"><posx>0</posx><posy>0</posy><width>1920</width><height>1080</height><texture colordiffuse="90080C12">black.png</texture></control>
+    <control type="image"><posx>360</posx><posy>150</posy><width>1200</width><height>850</height><texture colordiffuse="F0151E29">black.png</texture></control>
+    <control type="image"><posx>360</posx><posy>150</posy><width>1200</width><height>4</height><texture colordiffuse="FF4A90D9">black.png</texture></control>
+    <control type="label"><posx>400</posx><posy>180</posy><width>1120</width><height>50</height><font>DuneTopBar</font><label>$INFO[Window.Property(header)]</label><textcolor>white</textcolor></control>
+    <control type="edit" id="50"><posx>400</posx><posy>250</posy><width>1120</width><height>64</height><font>DuneOSD</font><texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus colordiffuse="40FFFFFF">cut_images/selection.png</texturenofocus><textcolor>white</textcolor><onup>300</onup><ondown>120</ondown></control>
+    <control type="button" id="120">
+      <posx>420</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'Q'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>120</onleft>
+      <onright>121</onright>
+      <onup>120</onup>
+      <ondown>130</ondown>
+    </control>
+    <control type="button" id="121">
+      <posx>522</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'W'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>120</onleft>
+      <onright>122</onright>
+      <onup>121</onup>
+      <ondown>131</ondown>
+    </control>
+    <control type="button" id="122">
+      <posx>624</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'E'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>121</onleft>
+      <onright>123</onright>
+      <onup>122</onup>
+      <ondown>132</ondown>
+    </control>
+    <control type="button" id="123">
+      <posx>726</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'R'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>122</onleft>
+      <onright>124</onright>
+      <onup>123</onup>
+      <ondown>133</ondown>
+    </control>
+    <control type="button" id="124">
+      <posx>828</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'T'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>123</onleft>
+      <onright>125</onright>
+      <onup>124</onup>
+      <ondown>134</ondown>
+    </control>
+    <control type="button" id="125">
+      <posx>930</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'Y'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>124</onleft>
+      <onright>126</onright>
+      <onup>125</onup>
+      <ondown>135</ondown>
+    </control>
+    <control type="button" id="126">
+      <posx>1032</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'U'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>125</onleft>
+      <onright>127</onright>
+      <onup>126</onup>
+      <ondown>136</ondown>
+    </control>
+    <control type="button" id="127">
+      <posx>1134</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'I'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>126</onleft>
+      <onright>128</onright>
+      <onup>127</onup>
+      <ondown>137</ondown>
+    </control>
+    <control type="button" id="128">
+      <posx>1236</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'O'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>127</onleft>
+      <onright>129</onright>
+      <onup>128</onup>
+      <ondown>138</ondown>
+    </control>
+    <control type="button" id="129">
+      <posx>1338</posx><posy>340</posy><width>94</width><height>84</height>
+      <label>'P'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>128</onleft>
+      <onright>301</onright>
+      <onup>129</onup>
+      <ondown>138</ondown>
+    </control>
+    <control type="button" id="130">
+      <posx>436</posx><posy>432</posy><width>94</width><height>84</height>
+      <label>'A'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>120</onleft>
+      <onright>131</onright>
+      <onup>120</onup>
+      <ondown>139</ondown>
+    </control>
+    <control type="button" id="131">
+      <posx>538</posx><posy>432</posy><width>94</width><height>84</height>
+      <label>'S'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>130</onleft>
+      <onright>132</onright>
+      <onup>121</onup>
+      <ondown>140</ondown>
+    </control>
+    <control type="button" id="132">
+      <posx>640</posx><posy>432</posy><width>94</width><height>84</height>
+      <label>'D'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>131</onleft>
+      <onright>133</onright>
+      <onup>122</onup>
+      <ondown>141</ondown>
+    </control>
+    <control type="button" id="133">
+      <posx>742</posx><posy>432</posy><width>94</width><height>84</height>
+      <label>'F'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>132</onleft>
+      <onright>134</onright>
+      <onup>123</onup>
+      <ondown>142</ondown>
+    </control>
+    <control type="button" id="134">
+      <posx>844</posx><posy>432</posy><width>94</width><height>84</height>
+      <label>'G'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>133</onleft>
+      <onright>135</onright>
+      <onup>124</onup>
+      <ondown>143</ondown>
+    </control>
+    <control type="button" id="135">
+      <posx>946</posx><posy>432</posy><width>94</width><height>84</height>
+      <label>'H'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>134</onleft>
+      <onright>136</onright>
+      <onup>125</onup>
+      <ondown>144</ondown>
+    </control>
+    <control type="button" id="136">
+      <posx>1048</posx><posy>432</posy><width>94</width><height>84</height>
+      <label>'J'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>135</onleft>
+      <onright>137</onright>
+      <onup>126</onup>
+      <ondown>145</ondown>
+    </control>
+    <control type="button" id="137">
+      <posx>1150</posx><posy>432</posy><width>94</width><height>84</height>
+      <label>'K'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>136</onleft>
+      <onright>138</onright>
+      <onup>127</onup>
+      <ondown>107</ondown>
+    </control>
+    <control type="button" id="138">
+      <posx>1252</posx><posy>432</posy><width>94</width><height>84</height>
+      <label>'L'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>137</onleft>
+      <onright>129</onright>
+      <onup>128</onup>
+      <ondown>108</ondown>
+    </control>
+    <control type="button" id="139">
+      <posx>460</posx><posy>524</posy><width>94</width><height>84</height>
+      <label>'Z'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>130</onleft>
+      <onright>140</onright>
+      <onup>130</onup>
+      <ondown>100</ondown>
+    </control>
+    <control type="button" id="140">
+      <posx>562</posx><posy>524</posy><width>94</width><height>84</height>
+      <label>'X'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>139</onleft>
+      <onright>141</onright>
+      <onup>131</onup>
+      <ondown>101</ondown>
+    </control>
+    <control type="button" id="141">
+      <posx>664</posx><posy>524</posy><width>94</width><height>84</height>
+      <label>'C'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>140</onleft>
+      <onright>142</onright>
+      <onup>132</onup>
+      <ondown>102</ondown>
+    </control>
+    <control type="button" id="142">
+      <posx>766</posx><posy>524</posy><width>94</width><height>84</height>
+      <label>'V'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>141</onleft>
+      <onright>143</onright>
+      <onup>133</onup>
+      <ondown>103</ondown>
+    </control>
+    <control type="button" id="143">
+      <posx>868</posx><posy>524</posy><width>94</width><height>84</height>
+      <label>'B'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>142</onleft>
+      <onright>144</onright>
+      <onup>134</onup>
+      <ondown>104</ondown>
+    </control>
+    <control type="button" id="144">
+      <posx>970</posx><posy>524</posy><width>94</width><height>84</height>
+      <label>'N'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>143</onleft>
+      <onright>145</onright>
+      <onup>135</onup>
+      <ondown>105</ondown>
+    </control>
+    <control type="button" id="145">
+      <posx>1072</posx><posy>524</posy><width>94</width><height>84</height>
+      <label>'M'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>144</onleft>
+      <onright>107</onright>
+      <onup>136</onup>
+      <ondown>106</ondown>
+    </control>
+    <control type="button" id="100">
+      <posx>420</posx><posy>616</posy><width>94</width><height>84</height>
+      <label>'1'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>100</onleft>
+      <onright>101</onright>
+      <onup>139</onup>
+      <ondown>109</ondown>
+    </control>
+    <control type="button" id="101">
+      <posx>522</posx><posy>616</posy><width>94</width><height>84</height>
+      <label>'2'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>100</onleft>
+      <onright>102</onright>
+      <onup>140</onup>
+      <ondown>302</ondown>
+    </control>
+    <control type="button" id="102">
+      <posx>624</posx><posy>616</posy><width>94</width><height>84</height>
+      <label>'3'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>101</onleft>
+      <onright>103</onright>
+      <onup>141</onup>
+      <ondown>304</ondown>
+    </control>
+    <control type="button" id="103">
+      <posx>726</posx><posy>616</posy><width>94</width><height>84</height>
+      <label>'4'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>102</onleft>
+      <onright>104</onright>
+      <onup>142</onup>
+      <ondown>310</ondown>
+    </control>
+    <control type="button" id="104">
+      <posx>828</posx><posy>616</posy><width>94</width><height>84</height>
+      <label>'5'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>103</onleft>
+      <onright>105</onright>
+      <onup>143</onup>
+      <ondown>310</ondown>
+    </control>
+    <control type="button" id="105">
+      <posx>930</posx><posy>616</posy><width>94</width><height>84</height>
+      <label>'6'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>104</onleft>
+      <onright>106</onright>
+      <onup>144</onup>
+      <ondown>305</ondown>
+    </control>
+    <control type="button" id="106">
+      <posx>1032</posx><posy>616</posy><width>94</width><height>84</height>
+      <label>'7'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>105</onleft>
+      <onright>107</onright>
+      <onup>145</onup>
+      <ondown>306</ondown>
+    </control>
+    <control type="button" id="107">
+      <posx>1134</posx><posy>616</posy><width>94</width><height>84</height>
+      <label>'8'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>106</onleft>
+      <onright>108</onright>
+      <onup>137</onup>
+      <ondown>8</ondown>
+    </control>
+    <control type="button" id="108">
+      <posx>1236</posx><posy>616</posy><width>94</width><height>84</height>
+      <label>'9'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>107</onleft>
+      <onright>300</onright>
+      <onup>138</onup>
+      <ondown>300</ondown>
+    </control>
+    <control type="button" id="109">
+      <posx>420</posx><posy>708</posy><width>94</width><height>84</height>
+      <label>'0'</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>109</onleft>
+      <onright>302</onright>
+      <onup>100</onup>
+      <ondown>109</ondown>
+    </control>
+    <control type="button" id="302">
+      <posx>522</posx><posy>708</posy><width>94</width><height>84</height>
+      <label>Shift</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+      <onclick>Shift</onclick>
+            <onleft>109</onleft>
+      <onright>304</onright>
+      <onup>101</onup>
+      <ondown>302</ondown>
+    </control>
+    <control type="button" id="304">
+      <posx>624</posx><posy>708</posy><width>94</width><height>84</height>
+      <label>Symbols</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+      <onclick>Symbols</onclick>
+            <onleft>302</onleft>
+      <onright>310</onright>
+      <onup>102</onup>
+      <ondown>304</ondown>
+    </control>
+    <control type="button" id="310">
+      <posx>726</posx><posy>708</posy><width>196</width><height>84</height>
+      <label>' '</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+            <onleft>304</onleft>
+      <onright>305</onright>
+      <onup>142</onup>
+      <ondown>310</ondown>
+    </control>
+    <control type="button" id="305">
+      <posx>930</posx><posy>708</posy><width>94</width><height>84</height>
+      <label>◀</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+      <onclick>CursorLeft</onclick>
+            <onleft>310</onleft>
+      <onright>306</onright>
+      <onup>105</onup>
+      <ondown>305</ondown>
+    </control>
+    <control type="button" id="306">
+      <posx>1032</posx><posy>708</posy><width>94</width><height>84</height>
+      <label>▶</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+      <onclick>CursorRight</onclick>
+            <onleft>305</onleft>
+      <onright>8</onright>
+      <onup>106</onup>
+      <ondown>306</ondown>
+    </control>
+    <control type="button" id="8">
+      <posx>1134</posx><posy>708</posy><width>102</width><height>84</height>
+      <label>Bksp</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+      <onclick>BackSpace</onclick>
+            <onleft>306</onleft>
+      <onright>300</onright>
+      <onup>107</onup>
+      <ondown>8</ondown>
+    </control>
+    <control type="button" id="300">
+      <posx>1244</posx><posy>708</posy><width>94</width><height>84</height>
+      <label>Done</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+      <onclick>Enter</onclick>
+            <onleft>8</onleft>
+      <onright>301</onright>
+      <onup>108</onup>
+      <ondown>300</ondown>
+    </control>
+    <control type="button" id="301">
+      <posx>1346</posx><posy>708</posy><width>94</width><height>84</height>
+      <label>Cancel</label>
+      <font>DuneIconLabel</font><align>center</align><aligny>center</aligny>
+      <texturenofocus colordiffuse="60FFFFFF">cut_images/selection.png</texturenofocus>
+      <texturefocus colordiffuse="FF4A90D9">cut_images/selection.png</texturefocus>
+      <textcolor>white</textcolor><textcolordim>dimwhite</textcolordim>
+      <onclick>Close</onclick>
+            <onleft>300</onleft>
+      <onright>301</onright>
+      <onup>129</onup>
+      <ondown>301</ondown>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="@PKG_ADDON_ID@"
+       name="@ADDON_NAME@"
+       version="@ADDON_VERSION@"
+       provider-name="Aurora Project">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.script" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Dune HD style video settings</summary>
+    <summary lang="zh_CN">Dune HD 样式视频设置</summary>
+    <description lang="en_GB">HDR / Dolby Vision / VS10 conversion / auto framerate settings for Tencent Aurora 4Pro (Amlogic SC2).</description>
+    <description lang="zh_CN">针对腾讯极光 4Pro（Amlogic SC2）的 HDR / 杜比视界 / VS10 转换 / 自动帧率设置。</description>
+    <platform>all</platform>
+    <assets>
+      <icon>resources/icon.png</icon>
+    </assets>
+  </extension>
+</addon>

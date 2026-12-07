@@ -4,10 +4,10 @@
 
 PKG_NAME="dtc"
 PKG_VERSION="1.7.0"
-PKG_SHA256="8bca9b594702267d84453e530cc974b7f8e06aea7e60d65614d4bf23be3167d2"
+PKG_SHA256="70d9c156ec86d63de0f7bdae50540ffa492b25ec1d69491c7520845c860b9a62"
 PKG_LICENSE="GPL"
 PKG_SITE="https://git.kernel.org/pub/scm/utils/dtc/dtc.git/"
-PKG_URL="https://git.kernel.org/pub/scm/utils/dtc/dtc.git/snapshot/${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/dgibson/dtc/archive/refs/tags/v${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_HOST="toolchain:host zlib:host"
 PKG_DEPENDS_TARGET="toolchain zlib"
 PKG_LONGDESC="The Device Tree Compiler"

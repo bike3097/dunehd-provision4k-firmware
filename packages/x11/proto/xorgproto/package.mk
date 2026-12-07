@@ -6,7 +6,7 @@ PKG_VERSION="2023.2"
 PKG_SHA256="b61fbc7db82b14ce2dc705ab590efc32b9ad800037113d1973811781d5118c2c"
 PKG_LICENSE="OSS"
 PKG_SITE="https://www.X.org"
-PKG_URL="https://xorg.freedesktop.org/archive/individual/proto/${PKG_NAME}-${PKG_VERSION}.tar.xz"
+PKG_URL="https://www.x.org/archive/individual/proto/${PKG_NAME}-${PKG_VERSION}.tar.xz"
 PKG_DEPENDS_TARGET="toolchain util-macros"
 PKG_LONGDESC="combined X.Org X11 Protocol headers"
 

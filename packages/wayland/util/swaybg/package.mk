@@ -6,7 +6,7 @@ PKG_VERSION="1.2.0"
 PKG_SHA256="cfeab55b983da24352407279556c035b495890422578812d9a9c0bba1dc3ce75"
 PKG_LICENSE="MIT"
 PKG_SITE="https://swaywm.org/"
-PKG_URL="https://github.com/swaywm/swaybg/archive/v${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/swaywm/swaybg/archive/v${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain wayland wayland-protocols cairo pango gdk-pixbuf"
 PKG_LONGDESC="Wallpaper tool for Wayland compositors"
 

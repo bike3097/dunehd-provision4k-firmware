@@ -11,10 +11,10 @@ PKG_LONGDESC="Das U-Boot is a cross-platform bootloader for embedded systems."
 PKG_TOOLCHAIN="manual"
 
 PKG_CANUPDATE="${PROJECT}*"
-PKG_NEED_UNPACK="$PROJECT_DIR/$PROJECT/bootloader $PROJECT_DIR/$PROJECT/devices/$DEVICE/bootloader "
+PKG_NEED_UNPACK="$PROJECT_DIR/$PROJECT/bootloader "
 
 for PKG_SUBDEVICE in $SUBDEVICES; do
-  if [ "${PKG_SUBDEVICE}" != "Odroid_HC4" ]; then
+  if [ "${PKG_SUBDEVICE}" != "Odroid_HC4" ] && [ "${PKG_SUBDEVICE}" != "Ugoos_AM6" ] && [ "${PKG_SUBDEVICE}" != "Ugoos_AM6B" ]; then
     PKG_DEPENDS_TARGET+=" u-boot-${PKG_SUBDEVICE}"
     PKG_NEED_UNPACK+=" $(get_pkg_directory u-boot-${PKG_SUBDEVICE})"
   fi
@@ -55,18 +55,31 @@ makeinstall_target() {
     elif [ "${PKG_SUBDEVICE}" = "LaFrite" ]; then
         PKG_CHAINUBOOTBIN=$(get_build_dir u-boot-${PKG_SUBDEVICE})/build/u-boot.bin
     fi
-    if [ ${PKG_UBOOTBIN} ]; then
+    if [ -n "${PKG_UBOOTBIN}" ]; then
         cp -av ${PKG_UBOOTBIN} $INSTALL/usr/share/bootloader/${PKG_SUBDEVICE}_u-boot
     fi
-    if [ ${PKG_CHAINUBOOTBIN} ]; then
+    if [ -n "${PKG_CHAINUBOOTBIN}" ]; then
         cp -av ${PKG_CHAINUBOOTBIN} $INSTALL/usr/share/bootloader/${PKG_SUBDEVICE}_chain_u-boot
     fi
   done
   find_file_path bootloader/config.ini && cp -av ${FOUND_PATH} $INSTALL/usr/share/bootloader
+  if [ -f "$INSTALL/usr/share/bootloader/canupdate.sh" ]; then
     sed -e "s/@PROJECT@/${PKG_CANUPDATE}/g" \
         -i $INSTALL/usr/share/bootloader/canupdate.sh
+  fi
   # Copy Hardkernel boot logo
-  find_file_path splash/${DEVICE}/hk-boot-logo-1080.bmp.gz && cp -av ${FOUND_PATH} $INSTALL/usr/share/bootloader
+	if find_file_path splash/${DEVICE}/hk-boot-logo-1080.bmp.gz; then
+	  cp -av ${FOUND_PATH} $INSTALL/usr/share/bootloader
+	fi
 	# Copy Radxa boot logo
-  find_file_path splash/${DEVICE}/radxa-boot-logo-1080.bmp.gz && cp -av ${FOUND_PATH} $INSTALL/usr/share/bootloader
+	if find_file_path splash/${DEVICE}/radxa-boot-logo-1080.bmp.gz; then
+	  cp -av ${FOUND_PATH} $INSTALL/usr/share/bootloader
+	fi
+	# [Aurora4Pro] Copy generic boot logo (Dune HD 1:1, 1920x1080 8bit BMP.gz)
+	# update.sh 会把 /usr/share/bootloader/boot-logo-1080.bmp.gz 拷到启动分区
+	if find_file_path splash/${DEVICE}/boot-logo-1080.bmp.gz; then
+	  cp -av ${FOUND_PATH} $INSTALL/usr/share/bootloader
+	fi
+
+	true
 }

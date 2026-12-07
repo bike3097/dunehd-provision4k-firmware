@@ -2,13 +2,13 @@
 # Copyright (C) 2023-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="libdovi"
-PKG_SITE="https://github.com/quietvoid/dovi_tool"
+PKG_SITE="https://ghfast.top/https://github.com/quietvoid/dovi_tool"
 PKG_DEPENDS_TARGET="toolchain"
 BUILD_FROM_SRC="${BUILD_FROM_SRC:-yes}"
 if [ "${BUILD_FROM_SRC}" = "yes" ]; then
   PKG_VERSION="d1abe0e27ff2c7ab3339614d06db9f8a058af6b2"
   PKG_SHA256="0ebd39fa1ff4c5e74df6fab2695876aa145365beb4be93b153144358a282dbe9"
-  PKG_URL="https://github.com/quietvoid/dovi_tool/archive/${PKG_VERSION}.tar.gz"
+  PKG_URL="https://ghfast.top/https://github.com/quietvoid/dovi_tool/archive/${PKG_VERSION}.tar.gz"
   PKG_DEPENDS_TARGET+=" cargo-c:host"
 else
   PKG_VERSION="3.3.1"

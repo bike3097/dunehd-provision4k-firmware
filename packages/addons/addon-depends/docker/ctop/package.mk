@@ -6,12 +6,12 @@ PKG_VERSION="0.7.7"
 PKG_SHA256="0db439f2030af73ad5345884b08a33a762c3b41b30604223dd0ebddde72d2741"
 PKG_LICENSE="MIT"
 PKG_SITE="https://ctop.sh"
-PKG_URL="https://github.com/bcicen/ctop/archive/v${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/bcicen/ctop/archive/v${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain go:host"
 PKG_LONGDESC="Top-like interface for container metrics"
 PKG_TOOLCHAIN="manual"
 
-# Git commit of the matching release https://github.com/bcicen/ctop/releases
+# Git commit of the matching release https://ghfast.top/https://github.com/bcicen/ctop/releases
 export PKG_GIT_COMMIT="11a1cb10f416b4ca5e36c22c1acc2d11dbb24fb4"
 
 pre_make_target() {

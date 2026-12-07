@@ -4,7 +4,7 @@
 PKG_NAME="RTL8822CS-aml"
 PKG_ARCH="arm aarch64"
 PKG_LICENSE="GPL"
-PKG_SITE="https://github.com/CoreELEC/RTL8822CS-aml"
+PKG_SITE="https://ghfast.top/https://github.com/CoreELEC/RTL8822CS-aml"
 PKG_DEPENDS_TARGET="toolchain linux"
 PKG_NEED_UNPACK="${LINUX_DEPENDS}"
 PKG_LONGDESC="Realtek RTL8822CS Linux driver"
@@ -22,7 +22,7 @@ case "${LINUX}" in
     ;;
 esac
 
-PKG_URL="https://github.com/CoreELEC/RTL8822CS-aml/archive/${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/CoreELEC/RTL8822CS-aml/archive/${PKG_VERSION}.tar.gz"
 
 post_unpack() {
   sed -i 's/-DCONFIG_CONCURRENT_MODE//g; s/^CONFIG_POWER_SAVING.*$/CONFIG_POWER_SAVING = n/g; s/^CONFIG_RTW_DEBUG.*/CONFIG_RTW_DEBUG = n/g' ${PKG_BUILD}/rtl88x2CS/Makefile

@@ -19,7 +19,7 @@ case "$LINUX" in
   amlogic-4.9)
     PKG_VERSION="fb3ddc33631576a725322e2fd53aff03f4f626b8"
     PKG_SHA256="9ebee293970dbfc02b3c0739ab343ffff51c98b5f698756d08e3cc15565c78fd"
-    PKG_URL="https://github.com/avdvplus/linux-amlogic/archive/$PKG_VERSION.tar.gz"
+    PKG_URL="https://ghfast.top/https://github.com/avdvplus/linux-amlogic/archive/$PKG_VERSION.tar.gz"
     PKG_SOURCE_NAME="linux-$LINUX-$PKG_VERSION.tar.gz"
     PKG_DEPENDS_TARGET="$PKG_DEPENDS_TARGET aml-dtbtools:host"
     PKG_BUILD_PERF="no"
@@ -307,7 +307,9 @@ makeinstall_target() {
     mkdir -p $INSTALL/usr/share/bootloader/device_trees
     if [ -d arch/$TARGET_KERNEL_ARCH/boot/dts/amlogic ]; then
       cp arch/$TARGET_KERNEL_ARCH/boot/*dtb.img $INSTALL/usr/share/bootloader/ 2>/dev/null || :
-      cp arch/$TARGET_KERNEL_ARCH/boot/dts/amlogic/*.dtb $INSTALL/usr/share/bootloader/device_trees 2>/dev/null || :
+      # [Aurora4Pro] 仅保留 4Pro (sc2_s905x4 / S905X4-J) 的 DTB，删除其他机型，避免编译期混入无关设备树
+      rm -f $INSTALL/usr/share/bootloader/device_trees/*.dtb 2>/dev/null || :
+      cp arch/$TARGET_KERNEL_ARCH/boot/dts/amlogic/sc2_s905x4*.dtb $INSTALL/usr/share/bootloader/device_trees 2>/dev/null || :
     fi
   elif [ "$BOOTLOADER" = "bcm2835-bootloader" ]; then
     mkdir -p $INSTALL/usr/share/bootloader/overlays

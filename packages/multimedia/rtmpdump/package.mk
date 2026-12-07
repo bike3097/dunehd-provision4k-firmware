@@ -4,10 +4,10 @@
 
 PKG_NAME="rtmpdump"
 PKG_VERSION="f1b83c10d8beb43fcc70a6e88cf4325499f25857"
-PKG_SHA256="c68e05989a93c002e3ba8df3baef0021c17099aa2123a9c096a5cc8e029caf95"
+PKG_SHA256="97b0d3d20d980ac38aa9729e60e926f101854b59960fd50c82686bfdd3d420ff"
 PKG_LICENSE="GPL"
 PKG_SITE="http://rtmpdump.mplayerhq.hu/"
-PKG_URL="http://repo.or.cz/rtmpdump.git/snapshot/${PKG_VERSION}.tar.gz"
+PKG_URL="https://ghfast.top/https://github.com/mirror/rtmpdump/archive/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain zlib openssl"
 PKG_LONGDESC="rtmpdump is a toolkit for RTMP streams."
 PKG_BUILD_FLAGS="+pic"

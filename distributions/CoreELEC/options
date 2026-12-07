@@ -90,10 +90,12 @@ BUG_REPORT_URL="https://github.com/avdvplus/CoreELEC"
 # Skins to install (Estuary)
 # Space separated list is supported,
 # e.g. SKINS="Estuary"
-  SKINS="Estuary avdvplus.estuary"
+# [Aurora4Pro][FIX] 移除不存在的 avdvplus.estuary（源码树无此包，Kodi 加载失败导致崩溃循环）
+  SKINS="Estuary dunehd"
 
-# Default Skin (Estuary)
-  SKIN_DEFAULT="avdvplus.estuary"
+# Default Skin
+# [Aurora4Pro][FIX] 原为 avdvplus.estuary（镜像中不存在），改为自研 dunehd
+  SKIN_DEFAULT="dunehd"
 
 # install extra subtitle Fonts for KODI (yes / no)
   KODI_EXTRA_FONTS="yes"
@@ -180,8 +182,9 @@ BUG_REPORT_URL="https://github.com/avdvplus/CoreELEC"
   ADDON_PATH="$DEVICE/$ADDON_VERSION/$TARGET_ARCH"
 
 # Settings package name - blank if not required
-  DISTRO_PKG_SETTINGS="CoreELEC-settings"
-  DISTRO_PKG_SETTINGS_ID="service.coreelec.settings"
+  # [Aurora4Pro] 官方设置插件已物理删除，改用自研 script.dune-settings（skin 入口 RunAddon）
+  DISTRO_PKG_SETTINGS=""
+  DISTRO_PKG_SETTINGS_ID="script.dune-settings"
 
 
 ### ADDITIONAL PROGRAMS / FUNCTIONS ###

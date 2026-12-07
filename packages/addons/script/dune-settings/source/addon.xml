@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.dune-settings"
+       name="Dune HD Settings"
+       version="4.1.0"
+       provider-name="Dune HD">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+    <import addon="xbmc.gui" version="5.17.0"/>
+  </requires>
+  <extension point="xbmc.python.script" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Dune HD Blu-ray Player Settings</summary>
+    <summary lang="zh_CN">Dune HD 蓝光机设置</summary>
+    <description lang="en_GB">Dune HD Pro Vision 4K native GUI settings: 6x2 large-icon home plus native-style category windows (left label + combobox value, left/right to change). Video / Audio / Playback / General / Network / System / Advanced / Subtitles / Misc / Bookmarks. Every item maps to a real Kodi or CoreELEC setting.</description>
+    <description lang="zh_CN">仿 Dune HD Pro Vision 4K 蓝光机原生 GUI：6x2 大图标主界面 + 原生风格二级设置窗口（左标签+右 combobox 当前值，上下选行/左右改值/OK 确认）。常规/视频/音频/网络/系统/高级/播放/字幕/其他/书签，每项对应真实设置，无空壳。</description>
+    <platform>all</platform>
+    <assets>
+      <icon>resources/icon.png</icon>
+    </assets>
+  </extension>
+</addon>

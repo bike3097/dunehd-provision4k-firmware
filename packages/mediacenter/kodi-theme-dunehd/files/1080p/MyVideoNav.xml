@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+  <defaultcontrol>50</defaultcontrol>
+  <allowoverlay>no</allowoverlay>
+  <controls>
+    <include>DuneColors</include>
+    <include>DuneBackground</include>
+    <include>DuneTopBar</include>
+
+    <!-- 标题栏：当前路径 + 视图切换 -->
+    <control type="label">
+      <posx>50</posx><posy>110</posy><width>1000</width><height>50</height>
+      <font>DunePosterTitle</font>
+      <label>$INFO[Container.FolderPath]</label>
+      <textcolor>white</textcolor>
+      <shadowcolor>black</shadowcolor>
+    </control>
+    <control type="label">
+      <posx>1500</posx><posy>115</posy><width>370</width><height>45</height>
+      <font>DuneLight</font>
+      <label>$INFO[Container.NumItems] 项 · $INFO[Container.CurrentItem]+1/$INFO[Container.NumItems]</label>
+      <textcolor>steel</textcolor><align>right</align>
+    </control>
+
+    <!-- ============ 海报墙（Dune My Collection 风格）============ -->
+    <control type="fixedlist" id="50">
+      <posx>60</posx><posy>180</posy><width>1800</width><height>820</height>
+      <orientation>horizontal</orientation>
+      <movement>0</movement>
+      <focusposition>3</focusposition>
+      <itemgap>10</itemgap>
+      <pagecontrol>60</pagecontrol>
+      <onleft>50</onleft><onright>50</onright>
+      <onup>50</onup><ondown>50</ondown>
+      <itemlayout width="240" height="360">
+        <include name="DunePosterItem"/>
+      </itemlayout>
+      <focusedlayout width="260" height="380">
+        <control type="group">
+          <width>260</width><height>380</height>
+          <control type="image">
+            <posx>10</posx><posy>8</posy><width>240</width><height>330</height>
+            <texture background="true" fallback="special_icons/no_poster.png">$INFO[ListItem.Thumb]</texture>
+            <aspectratio>scale</aspectratio>
+            <bordertexture colordiffuse="FFFFFFFF">cut_images/selection.png</bordertexture>
+            <bordersize>4</bordersize>
+          </control>
+          <control type="label">
+            <posx>0</posx><posy>344</posy><width>260</width><height>34</height>
+            <font>DuneIconLabel</font><label>$INFO[ListItem.Label]</label>
+            <textcolor>white</textcolor><align>center</align>
+          </control>
+          <control type="label">
+            <posx>0</posx><posy>378</posy><width>260</width><height>24</height>
+            <font>DuneLight</font><label>$INFO[ListItem.Year]</label>
+            <textcolor>steel</textcolor><align>center</align>
+          </control>
+        </control>
+      </focusedlayout>
+      <content>
+        <item>
+          <label>$LOCALIZE[31130]</label>
+          <thumb>special_icons/no_poster.png</thumb>
+        </item>
+      </content>
+    </control>
+
+    <!-- 分页指示 -->
+    <control type="label">
+      <posx>60</posx><posy>1005</posy><width>300</width><height>24</height>
+      <font>DuneLight</font><label>$LOCALIZE[31131]</label><textcolor>steel</textcolor>
+    </control>
+  </controls>
+</window>

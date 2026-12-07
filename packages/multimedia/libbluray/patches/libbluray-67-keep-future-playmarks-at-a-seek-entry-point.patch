@@ -1,0 +1,502 @@
+Subject: [PATCH] bluray: keep future playmarks at a seek entry point
+
+The CPI can map several authored marks to the same random access packet.
+On a mark, chapter or time seek, keep strictly later marks from the same
+playitem at that packet, comparing against the requested title time and
+the logical packet before transport preroll. On a playitem seek, keep
+every mark of the target playitem from its in-point. A byte seek has only
+a packet cutoff, and a plain playlist open starts from mark zero even at
+packet zero.
+
+Track eligibility by mark ID across angle changes, keep outstanding held
+marks across seamless angle switches, and hold chapter advancement on
+unreached pending marks while preserving BDJ_EVENT_CHAPTER on non-mark
+chapter changes.
+
+--- a/src/libbluray/bdnav/navigation.h
++++ b/src/libbluray/bdnav/navigation.h
+@@ -52,6 +52,9 @@
+     uint32_t title_pkt;
+     uint32_t title_time;
+     uint32_t duration;
++
++    /* Playback cursor eligibility survives a change of angle/packet coordinates. */
++    uint8_t  skip_after_seek;
+ };
+ 
+ typedef struct nav_mark_list_s NAV_MARK_LIST;
+--- a/src/libbluray/bdnav/navigation.c
++++ b/src/libbluray/bdnav/navigation.c
+@@ -544,6 +544,7 @@
+ 
+     plm = &pl->play_mark[entry];
+ 
++    mark->number = entry; /* index in the full mark list, including for chapters */
+     mark->mark_type = plm->mark_type;
+     mark->clip_ref = plm->play_item_ref;
+     if (mark->clip_ref >= title->clip_list.count) {
+@@ -605,7 +606,6 @@
+ 
+             mark = &title->chap_list.mark[jj];
+             _fill_mark(title, mark, ii);
+-            mark->number = jj;
+ 
+             // Calculate duration of "entry" marks (chapters)
+             if (plm->duration != 0) {
+@@ -620,7 +620,6 @@
+         }
+         mark = &title->mark_list.mark[ii];
+         _fill_mark(title, mark, ii);
+-        mark->number = ii;
+     }
+     title->chap_list.count = jj;
+     if (prev != NULL && prev->duration == 0) {
+--- a/src/libbluray/bluray.c
++++ b/src/libbluray/bluray.c
+@@ -152,6 +152,7 @@
+     /* mark tracking */
+     uint64_t       next_mark_pos;
+     int            next_mark;
++    uint8_t        tracking_chapter; /* automatic PSR 5 write, protected by the register lock */
+ 
+     /* player state */
+     BD_REGISTERS   *regs;            /* player registers */
+@@ -519,11 +520,42 @@
+     return 0;
+ }
+ 
+-static void _update_chapter_psr(BLURAY *bd)
++static uint32_t _current_chapter(BLURAY *bd)
++{
++    if (bd->title && bd->title->chap_list.count > 0) {
++        const uint32_t title_pkt = SPN(bd->s_pos);
++        const int hold_pending = bd->next_mark >= 0 && bd->s_pos <= bd->next_mark_pos;
++        uint32_t current = 0;
++
++        for (uint32_t ii = 0; ii < bd->title->chap_list.count; ii++) {
++            const NAV_MARK *mark = &bd->title->chap_list.mark[ii];
++            if (mark->title_pkt > title_pkt) {
++                break;
++            }
++            if (hold_pending && (unsigned)mark->number >= (unsigned)bd->next_mark) {
++                break;
++            }
++            current = ii;
++        }
++        return current;
++    }
++    return 0;
++}
++
++static void _update_chapter_psr(BLURAY *bd, int notify_bdj)
+ {
+     if (!_is_interactive_title(bd) && bd->title->chap_list.count > 0) {
+-        uint32_t current_chapter = bd_get_current_chapter(bd);
+-        bd_psr_write(bd->regs, PSR_CHAPTER,  current_chapter + 1);
++        uint32_t current_chapter = _current_chapter(bd);
++        const NAV_MARK *chap = &bd->title->chap_list.mark[current_chapter];
++        int pending_mark = bd->next_mark >= 0 && bd->s_pos <= bd->next_mark_pos &&
++                           (unsigned)chap->number >= (unsigned)bd->next_mark;
++        /* Playback reads deliver timed MARK events directly; user/player seeks
++         * into an already-passed chapter notify BD-J via BDJ_EVENT_CHAPTER. */
++        bd_psr_lock(bd->regs);
++        bd->tracking_chapter = !notify_bdj || pending_mark;
++        bd_psr_write(bd->regs, PSR_CHAPTER, current_chapter + 1);
++        bd->tracking_chapter = 0;
++        bd_psr_unlock(bd->regs);
+     }
+ }
+ 
+@@ -2026,14 +2058,20 @@
+ }
+ 
+ /* the registers have moved, so the last state change of each kind is delivered unless the
+- * discontinuity raised that kind itself. Marks and the end are never shown. */
+-static void _pres_flush_end(BLURAY *bd)
++ * discontinuity raised that kind itself. A seamless angle switch continues
++ * the same playback pass, including marks already waiting for presentation. */
++static void _pres_flush_end(BLURAY *bd, int keep_marks)
+ {
++    unsigned kept = 0;
+     unsigned end = bd->pres_first + bd->pres_count;
+     unsigned i, j;
+ 
+     for (i = bd->pres_first; i < end; i++) {
+         BD_HELD_EVENT held = bd->pres_events[i];
++        if (keep_marks && held.kind == PRES_BDJ && held.ev == BDJ_EVENT_MARK) {
++            bd->pres_events[kept++] = held;
++            continue;
++        }
+         if (held.kind != PRES_BDJ || !_pres_state_bit(held.ev) || (bd->pres_raised & _pres_state_bit(held.ev))) {
+             continue;
+         }
+@@ -2047,13 +2085,13 @@
+         }
+     }
+     bd->pres_first = 0;
+-    bd->pres_count = 0;
++    bd->pres_count = kept;
+ }
+ 
+ static void _pres_flush(BLURAY *bd)
+ {
+     _pres_flush_begin(bd);
+-    _pres_flush_end(bd);
++    _pres_flush_end(bd, 0);
+ }
+ 
+ /*
+@@ -2281,22 +2319,52 @@
+  * PlayMark tracking
+  */
+ 
+-static void _find_next_playmark(BLURAY *bd)
+-{
+-    unsigned ii;
++typedef struct {
++    int64_t  time;             /* 45 kHz title time, or -1 if only the packet is known */
++    unsigned first_mark;       /* mark searches resume at or after this index */
++    uint32_t requested_pkt;    /* a byte seek can round down to an earlier access point */
++    uint8_t  playitem_open;    /* 1 on PlayItem seeks: keep marks in clip_ref from in_time */
++    uint8_t  suppress_chapter; /* 1 when BD-J/HDMV explicitly sought by mark/playitem */
++} PLAYMARK_SEEK;
++
++static void _find_next_playmark(BLURAY *bd, unsigned first)
++{
++    const NAV_MARK_LIST *list = &bd->title->mark_list;
++
++    for (unsigned i = first; i < list->count; i++) {
++        const NAV_MARK *mark = &list->mark[i];
++        if (mark->skip_after_seek) {
++            continue;
++        }
+ 
++        bd->next_mark = i;
++        bd->next_mark_pos = (uint64_t)mark->title_pkt * 192;
++        return;
++    }
+     bd->next_mark = -1;
+     bd->next_mark_pos = (uint64_t)-1;
+-    for (ii = 0; ii < bd->title->mark_list.count; ii++) {
+-        uint64_t pos = (uint64_t)bd->title->mark_list.mark[ii].title_pkt * 192L;
+-        if (pos > bd->s_pos) {
+-            bd->next_mark = ii;
+-            bd->next_mark_pos = pos;
+-            break;
++}
++
++/* Resolve the target in the current angle. A subsequent angle can map these
++ * same authored marks to different packet numbers. */
++static void _seek_playmarks(BLURAY *bd, const NAV_CLIP *clip, uint32_t title_pkt, const PLAYMARK_SEEK *target)
++{
++    NAV_MARK_LIST *list = &bd->title->mark_list;
++    uint32_t pkt = BD_MAX(title_pkt, target->requested_pkt);
++
++    for (unsigned i = 0; i < list->count; i++) {
++        NAV_MARK *mark = &list->mark[i];
++        if (i < target->first_mark) {
++            mark->skip_after_seek = 1;
++        } else if (target->playitem_open) {
++            mark->skip_after_seek = mark->clip_ref < clip->ref || mark->title_pkt < pkt ||
++                (mark->clip_ref == clip->ref && mark->clip_time < clip->in_time);
++        } else {
++            mark->skip_after_seek = mark->title_time <= target->time || mark->title_pkt < pkt ||
++                (mark->title_pkt == pkt && (target->time < 0 || mark->clip_ref != clip->ref));
+         }
+     }
+-
+-    _update_chapter_psr(bd);
++    _find_next_playmark(bd, target->first_mark);
+ }
+ 
+ static void _playmark_reached(BLURAY *bd)
+@@ -2309,19 +2377,11 @@
+         _pres_set_due(bd, bd->title->mark_list.mark[bd->next_mark].title_time);
+         _bdj_event(bd, BDJ_EVENT_MARK, bd->next_mark);
+ 
+-        /* update next mark */
+-        bd->next_mark++;
+-        if ((unsigned)bd->next_mark < bd->title->mark_list.count) {
+-            bd->next_mark_pos = (uint64_t)bd->title->mark_list.mark[bd->next_mark].title_pkt * 192L;
+-        } else {
+-            /* no marks left */
+-            bd->next_mark = -1;
+-            bd->next_mark_pos = (uint64_t)-1;
+-        }
++        _find_next_playmark(bd, bd->next_mark + 1);
+     };
+ 
+     /* chapter tracking */
+-    _update_chapter_psr(bd);
++    _update_chapter_psr(bd, 0);
+     bd->pres_due = -1;
+ }
+ 
+@@ -2329,8 +2389,8 @@
+  * seeking and current position
+  */
+ 
+-static int64_t _seek_internal(BLURAY *bd,
+-                           const NAV_CLIP *clip, uint32_t title_pkt, uint32_t clip_pkt)
++static int64_t _seek_internal(BLURAY *bd, const NAV_CLIP *clip, uint32_t title_pkt,
++                              uint32_t clip_pkt, const PLAYMARK_SEEK *target)
+ {
+     uint32_t video_spn, el_spn, lead = 0;
+     uint16_t el_pid = 0;
+@@ -2384,8 +2444,11 @@
+         _queue_event(bd, BD_EVENT_SEEK, media_time);
+         _bdj_event(bd, BDJ_EVENT_SEEK, media_time);
+ 
+-        /* playmark tracking */
+-        _find_next_playmark(bd);
++        /* Use the logical access point before either transport rewind. */
++        if (target) {
++            _seek_playmarks(bd, clip, title_pkt, target);
++        }
++        _update_chapter_psr(bd, target != NULL && !target->suppress_chapter);
+ 
+         /* read from the dual-layer video entry point */
+         bd->s_pos -= (uint64_t)lead * 192;
+@@ -2404,16 +2467,24 @@
+     bd->pres_start = start ? 1 : 0;
+     bd->pres_seek = seek ? 1 : 0;
+     if (result >= 0) {
+-        _pres_flush_end(bd);
++        _pres_flush_end(bd, target == NULL);
+     }
+     return result;
+ }
+ 
++static void _set_angle(BLURAY *bd, unsigned angle)
++{
++    nav_set_angle(bd->title, angle);
++    if (bd->title && bd->next_mark >= 0) {
++        _find_next_playmark(bd, bd->next_mark);
++    }
++}
++
+ /* _change_angle() should be used only before call to _seek_internal() ! */
+ static void _change_angle(BLURAY *bd)
+ {
+     if (bd->seamless_angle_change) {
+-        nav_set_angle(bd->title, bd->request_angle);
++        _set_angle(bd, bd->request_angle);
+         bd->seamless_angle_change = 0;
+         bd_psr_write(bd->regs, PSR_ANGLE_NUMBER, bd->title->angle + 1);
+ 
+@@ -2454,7 +2525,9 @@
+         // Find the closest access unit to the requested position
+         clip = nav_time_search(bd->title, (uint32_t)tick, &clip_pkt, &out_pkt);
+ 
+-        _seek_internal(bd, clip, out_pkt, clip_pkt);
++        if (clip) {
++            _seek_internal(bd, clip, out_pkt, clip_pkt, &(PLAYMARK_SEEK){ .time = (int64_t)tick });
++        }
+ 
+     } else {
+         BD_DEBUG(DBG_BLURAY | DBG_CRIT, "bd_seek_time(%" PRIu64 ") failed\n", tick);
+@@ -2519,7 +2592,9 @@
+             // Find the closest access unit to the requested position
+             clip = nav_chapter_search(bd->title, chapter, &clip_pkt, &out_pkt);
+ 
+-            _seek_internal(bd, clip, out_pkt, clip_pkt);
++            const NAV_MARK *entry = &bd->title->chap_list.mark[chapter];
++            _seek_internal(bd, clip, out_pkt, clip_pkt,
++                           &(PLAYMARK_SEEK){ .time = entry->title_time, .first_mark = entry->number + 1 });
+             ret_pos = bd->s_pos; // Update
+         }
+     } else {
+@@ -2558,7 +2633,7 @@
+     bd_mutex_lock(&bd->mutex);
+ 
+     if (bd->title) {
+-        ret = nav_chapter_get_current(bd->title, SPN(bd->s_pos));
++        ret = _current_chapter(bd);
+     }
+ 
+     bd_mutex_unlock(&bd->mutex);
+@@ -2582,7 +2657,10 @@
+       clip_pkt = clip->start_pkt;
+       out_pkt  = clip->title_pkt;
+ 
+-      _seek_internal(bd, clip, out_pkt, clip_pkt);
++      _seek_internal(bd, clip, out_pkt, clip_pkt,
++                     &(PLAYMARK_SEEK){ .time = clip->title_time,
++                                       .playitem_open = 1,
++                                       .suppress_chapter = 1 });
+ 
+     } else {
+         BD_DEBUG(DBG_BLURAY | DBG_CRIT, "bd_seek_playitem(%u) failed\n", clip_ref);
+@@ -2608,7 +2686,10 @@
+         // Find the closest access unit to the requested position
+         clip = nav_mark_search(bd->title, mark, &clip_pkt, &out_pkt);
+ 
+-        _seek_internal(bd, clip, out_pkt, clip_pkt);
++        _seek_internal(bd, clip, out_pkt, clip_pkt,
++                       &(PLAYMARK_SEEK){ .time = bd->title->mark_list.mark[mark].title_time,
++                                         .first_mark = mark + 1,
++                                         .suppress_chapter = 1 });
+ 
+     } else {
+         BD_DEBUG(DBG_BLURAY | DBG_CRIT, "bd_seek_mark(%u) failed\n", mark);
+@@ -2629,14 +2710,17 @@
+     if (bd->title &&
+         pos < (uint64_t)bd->title->packets * 192) {
+ 
+-        pkt = SPN(pos);
++        pkt = (uint32_t)(pos / 192);
+ 
+         _change_angle(bd);
+ 
+         // Find the closest access unit to the requested position
+         clip = nav_packet_search(bd->title, pkt, &clip_pkt, &out_pkt, &out_time);
+ 
+-        _seek_internal(bd, clip, out_pkt, clip_pkt);
++        if (clip) {
++            _seek_internal(bd, clip, out_pkt, clip_pkt,
++                           &(PLAYMARK_SEEK){ .time = -1, .requested_pkt = pkt });
++        }
+     }
+ 
+     bd_mutex_unlock(&bd->mutex);
+@@ -2684,25 +2768,31 @@
+  * read
+  */
+ 
+-static int64_t _clip_seek_time(BLURAY *bd, uint32_t tick)
++static int64_t _clip_seek_time(BLURAY *bd, uint32_t tick, int seamless)
+ {
+     uint32_t clip_pkt, out_pkt;
++    const NAV_CLIP *clip = bd->st0.clip;
+ 
+-    if (!bd->title || !bd->st0.clip) {
++    if (!bd->title || !clip) {
+         BD_DEBUG(DBG_BLURAY | DBG_CRIT, "_clip_seek_time(): no playlist playing\n");
+         return -1;
+     }
+ 
+-    if (tick >= bd->st0.clip->out_time) {
++    if (tick >= clip->out_time) {
+         BD_DEBUG(DBG_BLURAY | DBG_CRIT, "_clip_seek_time(): timestamp after clip end (%u < %u)\n",
+-                 bd->st0.clip->out_time, tick);
++                 clip->out_time, tick);
+         return -1;
+     }
+ 
+     // Find the closest access unit to the requested position
+-    nav_clip_time_search(bd->st0.clip, tick, &clip_pkt, &out_pkt);
++    nav_clip_time_search(clip, tick, &clip_pkt, &out_pkt);
+ 
+-    _seek_internal(bd, bd->st0.clip, out_pkt, clip_pkt);
++    /* A seamless angle change keeps both the pending mark ID and any marks
++     * already read for the current playback pass. */
++    PLAYMARK_SEEK target = {
++        .time = (int64_t)clip->title_time + (BD_MAX(tick, clip->in_time) - clip->in_time)
++    };
++    _seek_internal(bd, clip, out_pkt, clip_pkt, seamless ? NULL : &target);
+ 
+     return bd->s_pos;
+ }
+@@ -2731,7 +2821,7 @@
+                         bd->s_pos = (uint64_t)st->clip->title_pkt * 192L;
+                     } else {
+                         _change_angle(bd);
+-                        _clip_seek_time(bd, bd->angle_change_time);
++                        _clip_seek_time(bd, bd->angle_change_time, 1);
+                     }
+                     bd->seamless_angle_change = 0;
+                 } else {
+@@ -2828,7 +2918,8 @@
+                     st->seek_flag = 0;
+ 
+                     /* rewind if previous packets contain PAT/PMT/PCR */
+-                    while (st->int_buf_off >= 192 && TS_PID(bd->int_buf + st->int_buf_off - 192) <= HDMV_PID_PCR) {
++                    while (bd->s_pos >= 192 && st->int_buf_off >= 192 &&
++                           TS_PID(bd->int_buf + st->int_buf_off - 192) <= HDMV_PID_PCR) {
+                         st->clip_pos -= 192;
+                         st->int_buf_off -= 192;
+                         bd->s_pos -= 192;
+@@ -3179,7 +3270,7 @@
+     memset(&bd->gc_uo_mask,  0, sizeof(BD_UO_MASK));
+     _update_uo_mask(bd);
+ 
+-    _pres_flush_end(bd);
++    _pres_flush_end(bd, 0);
+ 
+     return ig_kept;
+ }
+@@ -3261,7 +3352,9 @@
+     if (_open_m2ts(bd, &bd->st0)) {
+         BD_DEBUG(DBG_BLURAY, "Title %s selected\n", f_name);
+ 
+-        _find_next_playmark(bd);
++        /* On a plain open, the first read can cross a mark at packet zero. */
++        _find_next_playmark(bd, 0);
++        _update_chapter_psr(bd, 0);
+ 
+         _preload_subpaths(bd);
+ 
+@@ -3316,7 +3409,7 @@
+ {
+     bd_mutex_lock(&bd->mutex);
+ 
+-    if (playitem > 0) {
++    if (playitem >= 0) {
+         bd_seek_playitem(bd, playitem);
+     }
+     if (playmark >= 0) {
+@@ -3345,7 +3438,7 @@
+ 
+     bd->bdj_wait_start = 1;  /* playback is triggered by bdpriv_select_rate() */
+ 
+-    bdpriv_seek(bd, playitem, playmark, time);
++    bdpriv_seek(bd, playitem > 0 ? playitem : -1, playmark, time);
+ 
+     return 1;
+ }
+@@ -3421,7 +3514,7 @@
+ 
+     orig_angle = bd->title->angle;
+ 
+-    nav_set_angle(bd->title, angle);
++    _set_angle(bd, angle);
+ 
+     if (orig_angle == bd->title->angle) {
+         return 1;
+@@ -3433,6 +3526,8 @@
+         BD_DEBUG(DBG_BLURAY | DBG_CRIT, "Error selecting angle %d !\n", angle);
+         return 0;
+     }
++    /* _open_m2ts starts reading at this angle's clip start. */
++    bd->s_pos = (uint64_t)bd->st0.clip->title_pkt * 192;
+ 
+     return 1;
+ }
+@@ -4066,13 +4161,13 @@
+             return;
+         case PSR_PLAYLIST:
+             bd_select_playlist(bd, ev->new_val);
+-            nav_set_angle(bd->title, bd_psr_read(bd->regs, PSR_ANGLE_NUMBER) - 1);
++            _set_angle(bd, bd_psr_read(bd->regs, PSR_ANGLE_NUMBER) - 1);
+             return;
+         case PSR_PLAYITEM:
+             bd_seek_playitem(bd, ev->new_val);
+             return;
+         case PSR_TIME:
+-            _clip_seek_time(bd, ev->new_val);
++            _clip_seek_time(bd, ev->new_val, 0);
+             _init_ig_stream(bd);
+             _run_gc(bd, GC_CTRL_INIT_MENU, 0);
+             return;
+@@ -4147,8 +4242,10 @@
+             break;
+ 
+         case PSR_CHAPTER:
+-            _bdj_event  (bd, BDJ_EVENT_CHAPTER, ev->new_val);
+             if (ev->new_val != 0xffff) {
++                if (!bd->tracking_chapter) {
++                    _bdj_event(bd, BDJ_EVENT_CHAPTER, ev->new_val);
++                }
+                 _queue_event(bd, BD_EVENT_CHAPTER,  ev->new_val);
+             }
+             break;

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Dune 风格播放 OSD 菜单；菜单项取自 Dune 官方翻译表，action 取自 Kodi 21 官方 Action/Window IDs -->
+<window type="dialog">
+  <defaultcontrol>50</defaultcontrol>
+  <allowoverlay>yes</allowoverlay>
+  <controls>
+    <include>DuneColors</include>
+    <control type="image"><posx>0</posx><posy>0</posy><width>1920</width><height>1080</height><texture colordiffuse="C0080C12">black.png</texture></control>
+    <control type="image"><posx>480</posx><posy>120</posy><width>960</width><height>840</height><texture colordiffuse="F0151E29">black.png</texture></control>
+    <control type="image"><posx>480</posx><posy>120</posy><width>960</width><height>4</height><texture colordiffuse="FF4A90D9">black.png</texture></control>
+    <control type="label"><posx>520</posx><posy>150</posy><width>880</width><height>60</height><font>DunePosterTitle</font><label>$LOCALIZE[31134]</label><textcolor>accent</textcolor><align>center</align></control>
+    <!-- osd_menu_action_playlist -->
+    <control type="button" id="50">
+      <posx>520</posx><posy>240</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31135]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>ActivateWindow(videoplaylist)</onclick>
+      <onleft>58</onleft><onright>58</onright><onup>57</onup><ondown>51</ondown>
+    </control>
+    <!-- osd_menu_action_audio -->
+    <control type="button" id="51">
+      <posx>520</posx><posy>292</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31136]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Action(AudioNextLanguage)</onclick>
+      <onleft>59</onleft><onright>59</onright><onup>50</onup><ondown>52</ondown>
+    </control>
+    <!-- osd_menu_action_subtitles -->
+    <control type="button" id="52">
+      <posx>520</posx><posy>344</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31137]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Action(NextSubtitle)</onclick>
+      <onleft>60</onleft><onright>60</onright><onup>51</onup><ondown>53</ondown>
+    </control>
+    <!-- osd_menu_action_time_search -->
+    <control type="button" id="53">
+      <posx>520</posx><posy>396</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31138]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>ActivateWindow(seekbar)</onclick>
+      <onleft>61</onleft><onright>61</onright><onup>52</onup><ondown>54</ondown>
+    </control>
+    <!-- osd_menu_action_zoom -->
+    <control type="button" id="54">
+      <posx>520</posx><posy>448</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31139]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Action(AspectRatio)</onclick>
+      <onleft>62</onleft><onright>62</onright><onup>53</onup><ondown>55</ondown>
+    </control>
+    <!-- osd_menu_action_picadj -->
+    <control type="button" id="55">
+      <posx>520</posx><posy>500</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31140]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>ActivateWindow(osdvideosettings)</onclick>
+      <onleft>63</onleft><onright>63</onright><onup>54</onup><ondown>56</ondown>
+    </control>
+    <!-- osd_menu_action_av_offset -->
+    <control type="button" id="56">
+      <posx>520</posx><posy>552</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31141]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Action(audiodelay)</onclick>
+      <onleft>64</onleft><onright>64</onright><onup>55</onup><ondown>57</ondown>
+    </control>
+    <!-- osd_menu_action_deinterlacing_mode -->
+    <control type="button" id="57">
+      <posx>520</posx><posy>604</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31142]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>ActivateWindow(osdvideosettings)</onclick>
+      <onleft>57</onleft><onright>57</onright><onup>56</onup><ondown>50</ondown>
+    </control>
+    <!-- osd_menu_action_teletext -->
+    <control type="button" id="58">
+      <posx>960</posx><posy>240</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31143]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>ActivateWindow(teletext)</onclick>
+      <onleft>50</onleft><onright>50</onright><onup>64</onup><ondown>59</ondown>
+    </control>
+    <!-- osd_menu_action_3d_mode -->
+    <control type="button" id="59">
+      <posx>960</posx><posy>292</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31144]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Action(StereoMode)</onclick>
+      <onleft>51</onleft><onright>51</onright><onup>58</onup><ondown>60</ondown>
+    </control>
+    <!-- osd_menu_action_info -->
+    <control type="button" id="60">
+      <posx>960</posx><posy>344</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31145]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Action(CodecInfo)</onclick>
+      <onleft>52</onleft><onright>52</onright><onup>59</onup><ondown>61</ondown>
+    </control>
+    <!-- osd_menu_action_ext_epg -->
+    <control type="button" id="61">
+      <posx>960</posx><posy>396</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31146]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Action(PlayerProcessInfo)</onclick>
+      <onleft>53</onleft><onright>53</onright><onup>60</onup><ondown>62</ondown>
+    </control>
+    <!-- osd_menu_action_dvd_root_menu -->
+    <control type="button" id="62">
+      <posx>960</posx><posy>448</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31147]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Action(ShowVideoMenu)</onclick>
+      <onleft>54</onleft><onright>54</onright><onup>61</onup><ondown>63</ondown>
+    </control>
+    <!-- osd_menu_action_dvd_angle_switching -->
+    <control type="button" id="63">
+      <posx>960</posx><posy>500</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31148]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Action(ShowVideoMenu)</onclick>
+      <onleft>55</onleft><onright>55</onright><onup>62</onup><ondown>64</ondown>
+    </control>
+    <!-- close -->
+    <control type="button" id="64">
+      <posx>960</posx><posy>552</posy><width>420</width><height>46</height>
+      <font>DuneIconLabel</font><label>$LOCALIZE[31153]</label><textcolor>white</textcolor>
+      <texturefocus colordiffuse="804A90D9">cut_images/selection.png</texturefocus><texturenofocus></texturenofocus>
+      <align>center</align><aligny>center</aligny>
+      <onclick>Close</onclick>
+      <onleft>56</onleft><onright>56</onright><onup>63</onup><ondown>58</ondown>
+    </control>
+  </controls>
+</window>

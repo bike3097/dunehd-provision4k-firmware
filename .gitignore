@@ -40,3 +40,12 @@ tools/mkpkg/*.git
 
 # ignore old linux configs
 projects/**/*.old
+
+# 本地回滚备份 / AI 工作记忆（不入库，仅本地保留）
+/backup-connman-patches/
+/backup-driver-prune/
+/backup-splash-orig/
+/.ai-memory/
+
+# 本轮调试证据 / 回滚缓存（不入库，仅本地保留）
+/cache/

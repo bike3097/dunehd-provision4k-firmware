@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fonts>
+  <fontset id="Default" idloc="15109">
+    <font>
+      <name>font13</name>
+      <filename>OpenSans-Regular.ttf</filename>
+      <size>30</size>
+    </font>
+    <font>
+      <name>DuneRegular</name>
+      <filename>OpenSans-Regular.ttf</filename>
+      <size>28</size>
+    </font>
+    <font>
+      <name>DuneLight</name>
+      <filename>OpenSans-Light.ttf</filename>
+      <size>24</size>
+    </font>
+    <font>
+      <name>DuneCondensed</name>
+      <filename>OpenSans-Regular.ttf</filename>
+      <size>30</size>
+    </font>
+    <font>
+      <name>DuneIconLabel</name>
+      <filename>OpenSans-Regular.ttf</filename>
+      <size>26</size>
+    </font>
+    <font>
+      <name>DuneTopBar</name>
+      <filename>OpenSans-Regular.ttf</filename>
+      <size>32</size>
+    </font>
+    <font>
+      <name>DunePosterTitle</name>
+      <filename>OpenSans-Regular.ttf</filename>
+      <size>36</size>
+    </font>
+    <font>
+      <name>DuneOSD</name>
+      <filename>OpenSans-Light.ttf</filename>
+      <size>44</size>
+    </font>
+    <font>
+      <name>DuneDetail</name>
+      <filename>OpenSans-Regular.ttf</filename>
+      <size>22</size>
+    </font>
+  </fontset>
+</fonts>

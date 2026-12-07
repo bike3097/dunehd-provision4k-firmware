@@ -8,8 +8,12 @@ PKG_VERSION="e0614d7a6713369bbcfe42152223f1cdaec3dbf1"
 PKG_SHA256="a4dc38e5e4b1582991dea7e8031cd4e4d5722855173b99a6d98c61a4b371d3b5"
 PKG_LICENSE="GPL"
 PKG_SITE="http://www.kodi.tv"
-PKG_URL="https://github.com/avdvplus/xbmc/archive/${PKG_VERSION}.tar.gz"
-PKG_DEPENDS_TARGET="toolchain JsonSchemaBuilder:host TexturePacker:host Python3 zlib systemd lzo pcre swig:host libass curl fontconfig fribidi tinyxml tinyxml2 libjpeg-turbo freetype libcdio taglib libxml2 libxslt rapidjson sqlite ffmpeg crossguid libfmt lirc libfstrcmp flatbuffers:host flatbuffers libudfread spdlog obu_util libdovi hdmi-recover debug-capture dtb-autoupdate kodi-fs-maintain jre-zulu-fix inputstream.ffmpegdirect inputstream.adaptive kodi-addon-sidedata kodi-addon-tinyppi"
+PKG_URL="https://ghfast.top/https://github.com/avdvplus/xbmc/archive/${PKG_VERSION}.tar.gz"
+# [bxy X10.5 PGS OCR] onnxruntime/pgs-ocr-model 源码已移植保留，但 onnxruntime 主包为 GitHub
+#   超大仓库(>1GB)，archive tarball 在所有镜像均不可达(404)，SHA256 锁定原版无法用 git clone 替代。
+#   沙箱构建环境摘除该依赖链以避免拖垮全量编译；蓝光核心播放/BD-J/字幕功能不受影响。
+#   如需启用 PGS OCR：在有正常 GitHub 网络的环境恢复下方两处 onnxruntime/pgs-ocr-model 即可。
+PKG_DEPENDS_TARGET="toolchain JsonSchemaBuilder:host TexturePacker:host Python3 zlib systemd lzo pcre swig:host libass curl fontconfig fribidi tinyxml tinyxml2 libjpeg-turbo freetype libcdio taglib libxml2 libxslt rapidjson sqlite ffmpeg crossguid libfmt libfstrcmp flatbuffers:host flatbuffers libudfread spdlog obu_util libdovi hdmi-recover debug-capture dtb-autoupdate kodi-fs-maintain jre-zulu-fix inputstream.ffmpegdirect inputstream.adaptive kodi-addon-sidedata kodi-addon-tinyppi kodi-language-zh_cn"
 PKG_DEPENDS_UNPACK="commons-lang3 commons-text groovy"
 PKG_DEPENDS_HOST="toolchain"
 PKG_LONGDESC="A free and open source cross-platform media player."
@@ -252,7 +256,7 @@ configure_package() {
                          -DENABLE_DBUS=ON \
                          -DENABLE_XSLT=ON \
                          -DENABLE_CCACHE=OFF \
-                         -DENABLE_LIRCCLIENT=ON \
+                         -DENABLE_LIRCCLIENT=OFF \
                          -DENABLE_EVENTCLIENTS=ON \
                          -DENABLE_DEBUGFISSION=OFF \
                          -DENABLE_APP_AUTONAME=OFF \
@@ -351,8 +355,9 @@ post_make_target() {
 
 post_makeinstall_target() {
   mkdir -p ${INSTALL}/.noinstall
-    mv ${INSTALL}/usr/share/kodi/addons/skin.estuary \
-       ${INSTALL}/usr/share/kodi/addons/service.xbmc.versioncheck \
+  # [Aurora4Pro][诊断临时] 保留官方 skin.estuary 用于进桌面验证；仅移走 versioncheck
+  # 诊断完成后用 cache/rollback/skin-ab-20261206-223518 恢复
+    mv ${INSTALL}/usr/share/kodi/addons/service.xbmc.versioncheck \
        ${INSTALL}/.noinstall
 
   rm -rf ${INSTALL}/usr/bin/kodi
@@ -460,8 +465,14 @@ post_makeinstall_target() {
   # update addon manifest
   ADDON_MANIFEST=${INSTALL}/usr/share/kodi/system/addon-manifest.xml
   xmlstarlet ed -L -d "/addons/addon[text()='service.xbmc.versioncheck']" ${ADDON_MANIFEST}
+  # [Aurora4Pro][诊断临时] 保留 skin.estuary 在 manifest 中（皮肤文件已保留）；仍删除 avdvplus.estuary 与官方设置插件
+  # 诊断完成后用 cache/rollback/skin-ab-20261206-223518 恢复
+  for rmaddon in skin.avdvplus.estuary service.coreelec.settings service.libreelec.settings; do
+    xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}']" ${ADDON_MANIFEST} 2>/dev/null || :
+  done
+  # [Aurora4Pro] 注入自研设置插件到 manifest
+  xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "script.dune-settings" ${ADDON_MANIFEST}
   xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${ADDON_REPO_ID}" ${ADDON_MANIFEST}
-  xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "skin.avdvplus.estuary" ${ADDON_MANIFEST}
   for addon in script.module.sidedata script.tinyppi; do
     xmlstarlet ed -L -d "/addons/addon[text()='${addon}']" ${ADDON_MANIFEST}
     xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${addon}" ${ADDON_MANIFEST}
@@ -475,6 +486,20 @@ post_makeinstall_target() {
     xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${DISTRO_PKG_SETTINGS_ID}" ${ADDON_MANIFEST}
   fi
 
+  # [Aurora4Pro][裁剪] 移除不需要的 addon 清单项（保守裁剪，依赖已核）：
+  #   - game.controller.*        游戏控制器（游戏功能不需要）
+  #   - skin.estuary             官方皮肤诊断残留（自研 skin.dunehd 已就位）
+  #   - repository.xbmc.org      在线仓库入口（离线蓝光播放不需要）
+  #   - ${ADDON_REPO_ID}         构建期刚注入的 CoreELEC 在线仓库
+  #   - webinterface.default     默认网页管理界面（静态资源 10MB；/jsonrpc 由 webserver 核心处理，不依赖它）
+  #   - xbmc.webinterface        webinterface 类型 schema（伴随 webinterface.default 一并移除）
+  # 保留：metadata.*（海报墙刮削）、inputstream.*（VS10/流媒体注入）——用户确认不动。
+  for rmaddon in game.controller.default game.controller.keyboard game.controller.mouse \
+                 game.controller.snes skin.estuary repository.xbmc.org \
+                 "${ADDON_REPO_ID}" webinterface.default xbmc.webinterface; do
+    xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}'][not(@optional)]" ${ADDON_MANIFEST} 2>/dev/null || :
+  done
+
   # more binaddons cross compile badness meh
   sed -e "s:INCLUDE_DIR /usr/include/kodi:INCLUDE_DIR ${SYSROOT_PREFIX}/usr/include/kodi:g" \
       -e "s:CMAKE_MODULE_PATH /usr/lib/kodi /usr/share/kodi/cmake:CMAKE_MODULE_PATH ${SYSROOT_PREFIX}/usr/share/kodi/cmake:g" \
@@ -484,6 +509,13 @@ post_makeinstall_target() {
     mkdir -p ${INSTALL}/usr/share/kodi/media/Fonts
       cp ${PKG_DIR}/fonts/*.ttf ${INSTALL}/usr/share/kodi/media/Fonts
   fi
+
+  # [Aurora4Pro][裁剪] 物理移除不需要的 addon 目录（与 manifest 删除项一致）
+  for rmaddon in game.controller.default game.controller.keyboard game.controller.mouse \
+                 game.controller.snes skin.estuary repository.xbmc.org \
+                 "${ADDON_REPO_ID}" webinterface.default xbmc.webinterface; do
+    rm -rf "${INSTALL}/usr/share/kodi/addons/${rmaddon}"
+  done
 
   # Compile kodi Python site-packages to .pyc bytecode, and remove .py source code
   python_compile ${INSTALL}/usr/lib/${PKG_PYTHON_VERSION}/site-packages/kodi
@@ -500,6 +532,7 @@ post_install() {
   enable_service kodi-reboot.service
   enable_service kodi-waitonnetwork.service
   enable_service kodi.service
-  enable_service kodi-lirc-suspend.service
+  # [Aurora4Pro] 4Pro用amremote原生遥控，禁用lirc
+  # enable_service kodi-lirc-suspend.service
   enable_service kodi-cleanpackagecache.service
 }

@@ -1,0 +1,17 @@
+--- a/xbmc/utils/BitstreamConverterDoVi.cpp
++++ b/xbmc/utils/BitstreamConverterDoVi.cpp
+@@ -388,7 +388,14 @@
+   DoviRpuOpaque* opaque = dovi_parse_unspec62_nalu(nalBuf, nalSize);
+   if (!opaque) return nullptr;
+ 
++  #if RPU_PARSER_MINOR >= 4
+   addResult = dovi_rpu_add_cmv40_safe_default_metadata(opaque);
++  #else
++  // [Aurora4Pro] libdovi < 3.4.0 has no dovi_rpu_add_cmv40_safe_default_metadata.
++  // Gracefully skip CMv4.0 default-metadata injection; core VS10 / Profile 7->8.1
++  // conversion is independent of this optional enhancement.
++  addResult = -1;
++  #endif
+   if (addResult != 1)
+   {
+     dovi_rpu_free(opaque);
