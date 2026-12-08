@@ -33,7 +33,7 @@ int main(int argc,char **argv) {
  struct stat st;int fd=open(argv[1],O_RDONLY),ro=0;
  if(fd<0 || fstat(fd,&st))return 2;
  if(S_ISBLK(st.st_mode)) {if(ioctl(fd,BLKROGET,&ro)||ro!=1)return 2;}
- else if(!S_ISREG(st.st_mode)||strncmp(argv[1],"/storage/aurora-emmc-staging/",sizeof("/storage/aurora-emmc-staging/")-1))return 2;
+ else if(!S_ISREG(st.st_mode)||strncmp(argv[1],"/storage/aurora-emmc-staging/",sizeof("/storage/aurora-emmc-staging/")-1)!=0)return 2;
  close(fd);initialize_ext2_error_table();ext2_filsys fs;ck(ext2fs_open(argv[1],EXT2_FLAG_64BITS,0,0,unix_io_manager,&fs),"open");ck(ext2fs_read_bitmaps(fs),"bitmaps");
  printf("{\"super\":{\"block_size\":%u,\"block_count\":%llu,\"uuid\":",fs->blocksize,(unsigned long long)ext2fs_blocks_count(fs->super));
  hex(fs->super->s_uuid,16);
@@ -54,8 +54,8 @@ int main(int argc,char **argv) {
    hex(i.i_block,i.i_size);
   } else printf("null");
   printf(",\"project_id\":%u,\"atime_extra\":%u,\"ctime_extra\":%u,\"mtime_extra\":%u,\"crtime_extra\":%u,\"extents\":[",i.i_projid,i.i_atime_extra,i.i_ctime_extra,i.i_mtime_extra,i.i_crtime_extra);
-  int first_extent=1;
   if((i.i_flags&EXT4_EXTENTS_FL) && (LINUX_S_ISREG(i.i_mode)||LINUX_S_ISLNK(i.i_mode))) {
+   int first_extent=1;
    ext2_extent_handle_t eh;struct ext2fs_extent e;ck(ext2fs_extent_open(fs,ino,&eh),"extent_open");
    errcode_t err=ext2fs_extent_get(eh,EXT2_EXTENT_ROOT,&e);
    while(!err) {
