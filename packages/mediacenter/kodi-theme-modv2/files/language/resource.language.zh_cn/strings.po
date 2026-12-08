@@ -2806,3 +2806,12 @@ msgstr "当原始 CDArt 不可用时，显示替换功能"
 msgctxt "#31673"
 msgid "Default button on Video/Audio OSD"
 msgstr "视频/音频 OSD 上的默认按钮"
+
+
+msgctxt "#31800"
+msgid "About"
+msgstr "关于"
+
+msgctxt "#31801"
+msgid "LibreELEC settings"
+msgstr "LibreELEC 设置"

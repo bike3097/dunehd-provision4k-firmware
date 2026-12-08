@@ -171,15 +171,17 @@
         <visible>String.IsEmpty(Weather.Plugin)</visible>
     </shortcut>
     <shortcut>
-        <label>LibreELEC</label>
+        <label>31801</label>
         <label2>Common Shortcut</label2>
         <defaultID>libreelec</defaultID>
         <icon>icons/sidemenu/libreelec.png</icon>
         <action>RunAddon(service.libreelec.settings)</action>
         <visible>System.HasAddon(service.libreelec.settings)</visible>
     </shortcut>
+    <!-- [R23] 原 <label>关于</label> 硬编码中文，不支持中英文切换。
+         改用皮肤字符串 ID 31800（strings.po 定义 About/关于），跟随系统语言。 -->
     <shortcut>
-        <label>关于</label>
+        <label>31800</label>
         <label2>Common Shortcut</label2>
         <defaultID>coreelec</defaultID>
         <icon>icons/sidemenu/coreelec.png</icon>

@@ -24,16 +24,26 @@ makeinstall_target() {
   # 移除开发期缓存
   find "${DEST}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
-  # [R21 修复] Skin Shortcuts 主菜单 includes 写入重定向到可写分区。
-  # script.skinshortcuts 会把 script-skinshortcuts-includes.xml 写回皮肤目录，
-  # 但 /usr/share/kodi/addons 是只读 squashfs → OSError [Errno 30]，主菜单构建失败
-  # (日志: xmlfunctions.py:761 tree.write → Read-only file system)。
-  # 方案：把该文件做成符号链接指向 /storage/.kodi/userdata/（可写，且 Kodi 启动必建）。
-  # Python tree.write()/open() 与 Kodi <include file> 均跟随符号链接，
-  # 因此写入自动落到可写区、读取仍按原相对路径，皮肤与插件代码都无需改动。
+  # [R23 修复] Skin Shortcuts 主菜单 includes 断链回归。
+  # R21 把该文件做成指向 /storage/.kodi/userdata/ 的符号链接（为了绕开只读 squashfs
+  # 的 Errno30），但新刷机时 userdata 里没有目标文件 → 断链 → Kodi 加载皮肤时
+  # <include file="script-skinshortcuts-includes.xml"> 报 "Failed to open file"，
+  # 主菜单 shortcut 全部 invalid，"关于"等按钮没有 onclick → 点击无反应。
+  #
+  # R23 保留符号链接（写入仍需落到可写区），但在构建期生成一个完整有效的初始模板
+  # 放到 /usr/share/kodi/config/script-skinshortcuts-includes.xml；kodi-config 在
+  # Kodi 启动前若 userdata 目标不存在则复制过去，保证符号链接从第一帧起不断链。
+  # 之后 script.skinshortcuts 在 Home onload 用真实数据覆盖它（写入经符号链接落到
+  # 可写区），用户自定义主菜单也能持久保存。皮肤与插件代码都无需改动。
   rm -f "${DEST}/xml/script-skinshortcuts-includes.xml"
   ln -s /storage/.kodi/userdata/script-skinshortcuts-includes.xml \
         "${DEST}/xml/script-skinshortcuts-includes.xml"
+
+  # 生成初始模板到 kodi config 目录（kodi-config 启动前复制到 userdata）
+  mkdir -p ${INSTALL}/usr/share/kodi/config
+  python3 ${PKG_DIR}/scripts/gen-skinshortcuts-bootstrap.py \
+    ${PKG_DIR}/files/shortcuts/mainmenu.DATA.xml \
+    ${INSTALL}/usr/share/kodi/config/script-skinshortcuts-includes.xml
 
   # 注册皮肤进 addon-manifest.xml（若机制存在）
   ADDON_MANIFEST=${INSTALL}/usr/share/kodi/system/addon-manifest.xml

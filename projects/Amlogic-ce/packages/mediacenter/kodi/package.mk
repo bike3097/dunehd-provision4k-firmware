@@ -425,6 +425,27 @@ post_makeinstall_target() {
     sed -e "s|@ADDON_REPO_ID@|${ADDON_REPO_ID}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
     sed -e "s|@ADDON_REPO_NAME@|${ADDON_REPO_NAME}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
     sed -e "s|@ADDON_VERSION@|${ADDON_VERSION}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
+    # [R22] CoreELEC 仓库 URL 纠偏：ADDON_URL 展开为 ${ADDON_SERVER_URL}/${ADDON_PATH}
+    #   = addons.coreelec.org/Amlogic-ng/21.3/arm，该 device 路径已 404；
+    #   CoreELEC 21.3(Omega) 现行有效仓库统一在 addons.coreelec.org/omega（实测 HTTP 200）。
+    sed -i "s|${ADDON_URL}|https://addons.coreelec.org/omega|g" \
+      ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
+
+  # [R22] Kodi 官方在线插件仓库（离线蓝光机也要能装插件/防后期出问题）。
+  #   R16 精简把 repository.xbmc.org 与 repository.coreelec 从 manifest 删掉，
+  #   导致「插件→安装插件」无官方仓库可用。R22 恢复双仓库：
+  #   - repository.xbmc.org  -> https://mirrors.kodi.tv/addons/omega   （Kodi 官方 Omega 全集）
+  #   - repository.coreelec   -> https://addons.coreelec.org/omega     （CoreELEC 维护镜像）
+  #   Kodi 构建时 cmake 已按 version.txt 的 ADDON_REPOS 自动生成 repository.xbmc.org
+  #   物理目录（默认指向 addons.coreelec.org/omega）。这里不重复 cp 模板（会嵌套），
+  #   而是把它指向 Kodi 官方 Omega 源，与 CoreELEC 仓库差异化，避免插件列表重复。
+  #   两个 URL 均已实测 HTTP 200；addon.xml 自带完整多语言翻译与图标，未改皮肤/插件代码。
+  if [ -f ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/addon.xml ]; then
+    # 防御：清理上一版误 cp 模板产生的嵌套目录 repository.xbmc.org/repository.xbmc.org/
+    rm -rf ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/repository.xbmc.org
+    sed -i "s|https://addons.coreelec.org/omega|https://mirrors.kodi.tv/addons/omega|g" \
+      ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/addon.xml
+  fi
 
   mkdir -p ${INSTALL}/usr/share/kodi/config
 
@@ -510,8 +531,6 @@ post_makeinstall_target() {
   # [Aurora4Pro][裁剪] 移除不需要的 addon 清单项（保守裁剪，依赖已核）：
   #   - game.controller.*        游戏控制器（游戏功能不需要）
   #   - skin.estuary             官方皮肤不用（默认皮肤 skin.estuary.modv2 是独立 addon，不受影响）
-  #   - repository.xbmc.org      在线仓库入口（离线蓝光播放不需要）
-  #   - ${ADDON_REPO_ID}         构建期刚注入的 CoreELEC 在线仓库
   #   - webinterface.default     默认网页管理界面（静态资源 10MB；/jsonrpc 由 webserver 核心处理，不依赖它）
   #   - xbmc.webinterface        webinterface 类型 schema（伴随 webinterface.default 一并移除）
   #   - screensaver.xbmc.builtin.black/dim  内置屏保（蓝光机常亮播放，用不到）
@@ -519,15 +538,22 @@ post_makeinstall_target() {
   #   - audioencoder.kodi.builtin.aac/wma    音频编码（只做源码透传/解码，不转录，用不到）
   # 保留：metadata.*（海报墙刮削）、inputstream.*（VS10/流媒体注入）、
   #       kodi.binary.*（Kodi 核心二进制接口，含 instance.game 一律不动）——用户确认不动。
+  # [R22] 在线仓库回归：不再删除 repository.xbmc.org 与 ${ADDON_REPO_ID}。
+  #   R16 曾把两者当作"离线蓝光不需要"裁掉，导致用户无法在线装插件、出问题无法恢复。
+  #   R22 保留两个仓库的物理目录 + manifest 项，恢复「插件→安装插件」官方仓库入口。
   DUNE_RM_ADDONS="game.controller.default game.controller.keyboard game.controller.mouse \
-                  game.controller.snes skin.estuary repository.xbmc.org \
-                  ${ADDON_REPO_ID} webinterface.default xbmc.webinterface \
+                  game.controller.snes skin.estuary webinterface.default xbmc.webinterface \
                   screensaver.xbmc.builtin.black screensaver.xbmc.builtin.dim \
                   resource.images.weathericons.default \
                   audioencoder.kodi.builtin.aac audioencoder.kodi.builtin.wma"
   for rmaddon in ${DUNE_RM_ADDONS}; do
     xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}'][not(@optional)]" ${ADDON_MANIFEST} 2>/dev/null || :
   done
+
+  # [R22] 显式注册 Kodi 官方仓库到 manifest（CoreELEC 仓库已由上方 ${ADDON_REPO_ID} 注册）。
+  #   必须先删后加，避免重复；不加 optional 属性，确保 SyncInstalled 置 enabled=1。
+  xmlstarlet ed -L -d "/addons/addon[text()='repository.xbmc.org']" ${ADDON_MANIFEST} 2>/dev/null || :
+  xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "repository.xbmc.org" ${ADDON_MANIFEST}
 
   # more binaddons cross compile badness meh
   sed -e "s:INCLUDE_DIR /usr/include/kodi:INCLUDE_DIR ${SYSROOT_PREFIX}/usr/include/kodi:g" \

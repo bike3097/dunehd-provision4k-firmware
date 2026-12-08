@@ -1,0 +1,52 @@
+Dune HD Pro Vision 4K — 发布说明 R23
+========================================
+版本：260724_0207_r24-R23
+平台：Amlogic-ng / S905X4-J (sc2) / Linux 4.9.269 / Kodi 21.3 Omega
+适用：腾讯极光4 Pro (A4111) / Dune HD Pro Vision 4K 对标机型
+
+[R23] 修复「关于」点击无反应 + 默认简体中文 + 「关于」支持中英文切换
+----------------------------------------
+依据：用户真机反馈「问题不少，点击关于没有反应」「不支持中英文显示、要求汉化但默认英文」，
+      并上传 6 份系统日志与 kodi.log。系统化核查后定位三处固件层问题并修复。
+
+一、「关于」点击无反应 —— R21 断链符号链接回归
+  根因（kodi.log 铁证）：
+    - 行339  Error loading include file .../script-skinshortcuts-includes.xml: Failed to open file
+    - 行397-413  一连串 Skin has invalid include: skinshortcuts-mainmenu / submenu / template-*
+    - 行418/421  Control 9000/1500 asked to focus, but it can't
+  R21 曾把皮肤目录里的 script-skinshortcuts-includes.xml 做成指向
+  /storage/.kodi/userdata/ 的符号链接（为绕开只读 squashfs 的 Errno30 写入失败），
+  但新刷机时 userdata 里没有该目标文件 → 断链 → Kodi 加载皮肤时读不到 include →
+  主菜单 shortcut 体系整体失效。「关于」正是主菜单 shortcut（<action>RunAddon(
+  service.coreelec.settings)</action>），onclick 没绑定 → 点击无反应。
+  排除项：service.coreelec.settings 插件本身正常（行422 WAITING 主循环在跑）、
+  manifest 已注册、dbussy 依赖齐全、pyc 字节码匹配 3.11、socket 路径两端一致。
+  修复：
+    - 保留符号链接（写入仍需落到可写区），但在构建期根据 mainmenu.DATA.xml 生成一个
+      完整有效的初始 includes 模板（24 项 shortcut，格式对齐 script.skinshortcuts
+      的 build_element 输出），放到 /usr/share/kodi/config/。
+    - kodi-config 在 Kodi 启动前若 userdata 目标不存在则复制该模板过去，保证符号链接
+      从第一帧起不断链。之后 script.skinshortcuts 在 Home onload 用真实数据覆盖它，
+      用户自定义主菜单仍能持久保存。皮肤与插件代码均不改动。
+
+二、默认英文 / 未汉化
+  根因：kodi.log 行246/248 加载 resource.language.en_gb，行47 userdata guisettings
+        加载失败回退默认；guisettings 里未设置 locale.language。中文语言包
+        resource.language.zh_cn（locale=zh_CN）其实已在镜像里，只是没被设为默认。
+  修复：kodi-config 在 locale.language 缺项时注入 zh_CN（不覆盖用户已手动选择的语言），
+        首次启动与存量升级都生效。
+
+三、「关于」不支持中英文切换
+  根因：mainmenu.DATA.xml 里「关于」与「LibreELEC」两项 label 是硬编码文本（非语言 ID），
+        其余 22 项都用数字 ID。写死文本自然不跟随系统语言切换。
+  修复：两项 label 改用皮肤字符串 ID 31800（About/关于）与 31801（LibreELEC settings），
+        在皮肤 en_gb / zh_cn 两套 strings.po 补全翻译。生成的 includes 里是
+        $LOCALIZE[31800]，随系统语言自动显示 About 或 关于。
+
+四、保持不变
+  - R22 的 Kodi 官方 + CoreELEC 双仓库、R21 的 WiFi(dhdpci)/Skin 写入、音频源码透传
+    默认值、8080 JSON-RPC、SSH、DV/VS10、DuneHD 品牌与原厂 logo 全部保留。
+  - 音频透传：kodi-config 已有存量强制开启逻辑，本轮不动。
+
+验证：双包 SHA256 OK、DTB 与源一致、MBR 55aa；镜像回读确认初始 includes 模板已内置、
+kodi-config 含中文注入与断链补齐逻辑、strings.po 含 31800/31801。

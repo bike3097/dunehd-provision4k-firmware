@@ -1,0 +1,45 @@
+Dune HD Pro Vision 4K — 发布说明 R22
+========================================
+版本：260724_0207_r24-R22
+平台：Amlogic-ng / S905X4-J (sc2) / Linux 4.9.269 / Kodi 21.3 Omega
+适用：腾讯极光4 Pro (A4111) / Dune HD Pro Vision 4K 对标机型
+
+[R22] 官方在线插件库恢复：从 Kodi 官方 + CoreELEC 双仓库在线安装插件
+----------------------------------------
+依据：用户反馈「装插件不方便、后期出问题无法恢复」。系统化核查 R21 镜像发现：
+      整个系统没有任何插件仓库（repository）——Kodi「插件→安装插件」页面无官方
+      仓库可选，只能手动塞 zip，坏了无法从线上重装。
+
+一、根因（R16 精简误伤）
+  - R16「插件精简」时把 repository.xbmc.org（Kodi 官方）与 repository.coreelec
+    （CoreELEC 维护）同时从 addon-manifest.xml 的 DUNE_RM_ADDONS 列表删除，
+    注释写的是「离线蓝光播放不需要在线仓库」。
+  - 核查铁证：R21 系统镜像 usr/share/kodi/addons/ 下无任何 repository 物理目录，
+    system/addon-manifest.xml 里也没有任何 repository 条目。
+  - 结果：蓝光机离线可用，但一旦需要装新插件/重装坏插件，只能本地 zip 侧载，
+    没有官方在线源，与「防止后期出问题」的诉求冲突。
+
+二、本轮修复（恢复双仓库，不动皮肤/插件代码）
+  - 恢复 repository.xbmc.org：Kodi 官方 Omega 插件全集，指向
+    https://mirrors.kodi.tv/addons/omega （实测 HTTP 200，目录索引 467KB）。
+    模板含完整多语言翻译与官方图标，纯 addon 数据，非自研替代。
+  - 恢复 repository.coreelec：CoreELEC 维护的 Omega 镜像，指向
+    https://addons.coreelec.org/omega （实测 HTTP 200，目录索引 303KB）。
+    纠正原 device 路径 addons.coreelec.org/Amlogic-ng/21.3/arm（已 404）为 omega 路径。
+  - 两个仓库的物理目录写回镜像，并注册进 addon-manifest.xml（不加 optional，
+    确保 Kodi SyncInstalled 置 enabled=1，开机即可在「安装插件」里看到）。
+  - 保留 R16 其余精简项（游戏控制器、webinterface、内置屏保、天气图标、
+    音频编码等）——只把在线仓库这一项加回来，不扩大改动面。
+
+三、使用方式
+  - Kodi 主界面 → 插件 → 安装插件 → 全部仓库 / Kodi Add-on repository /
+    CoreELEC Add-ons，即可在线浏览安装（需联网，DNS 能解析上述两个域名）。
+  - 装过的插件缓存在 /storage/.kodi/addons/，系统升级不清除。
+
+四、未改动项（说明）
+  - 官方设置插件 service.coreelec.settings、Estuary MOD V2 皮肤、DuneHD 品牌、
+    DV/VS10、音频透传、SSH、8080 JSON-RPC、卷标 DUNEHD、WiFi(dhdpci)/BT 均维持 R21 状态。
+  - 双包交付：tar 升级包 + img.gz 固件包，均通过 SHA256 校验与镜像回读验证。
+
+回退：在 kodi/package.mk 的 DUNE_RM_ADDONS 加回 repository.xbmc.org 与
+      ${ADDON_REPO_ID}，删除 repository.xbmc.org 模板目录即可。

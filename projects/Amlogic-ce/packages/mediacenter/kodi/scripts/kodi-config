@@ -48,6 +48,32 @@ if [ ! -f $KODI_ROOT/userdata/guisettings.xml ] ; then
   fi
 fi
 
+# [R23][默认中文] 让界面默认显示简体中文。Kodi 21 语言值走 locale.language=zh_CN
+# （镜像内 resource.language.zh_cn addon 的 locale 属性实测为 zh_CN）。
+# 真机日志证据：kodi.log 行246/248 加载 en_gb，行47 userdata guisettings 加载失败
+# 回退默认英文。这里只在用户尚未显式设置 locale.language 时注入 zh_CN（缺项则补，
+# 不覆盖用户手动选择的语言），首次启动与存量升级都生效。
+GS_LANG="$KODI_ROOT/userdata/guisettings.xml"
+if [ -f "$GS_LANG" ] && ! grep -q 'id="locale.language"' "$GS_LANG" 2>/dev/null; then
+  if grep -q '<locale>' "$GS_LANG" 2>/dev/null; then
+    sed -i 's:\(<locale>\):\1\n    <setting id="locale.language" value="zh_CN" />:' "$GS_LANG" 2>/dev/null
+  else
+    sed -i 's:\(</settings>\):  <locale>\n    <setting id="locale.language" value="zh_CN" />\n  </locale>\n\1:' "$GS_LANG" 2>/dev/null
+  fi
+fi
+
+# [R23][修「关于」点击无反应] 保证 script-skinshortcuts-includes.xml 符号链接不断链。
+# 皮肤目录里该文件是指向 /storage/.kodi/userdata/ 的符号链接（R21 起，为绕开只读
+# squashfs 的 Errno30）；新刷机时 userdata 目标不存在 → 断链 → Kodi 加载皮肤
+# <include> 报 "Failed to open file"、主菜单 shortcut 全失效、"关于"按钮无 onclick。
+# 这里在 Kodi 启动前用构建期生成的完整模板补齐目标文件；之后 script.skinshortcuts
+# 在 Home onload 会用真实数据覆盖它，用户自定义主菜单仍可持久保存。
+SC_TARGET="$KODI_ROOT/userdata/script-skinshortcuts-includes.xml"
+SC_TPL="/usr/share/kodi/config/script-skinshortcuts-includes.xml"
+if [ ! -f "$SC_TARGET" ] && [ -f "$SC_TPL" ]; then
+  cp "$SC_TPL" "$SC_TARGET" 2>/dev/null || :
+fi
+
 # [Aurora4Pro][FIX 进桌面] 强制纠正当前皮肤为镜像中真实存在的 skin.estuary.modv2。
 # 实机 boot-trace 证实：用户 /storage 残留失效皮肤 ID（skin.avdvplus.estuary / skin.dunehd），
 # 该皮肤不在镜像里，Kodi 加载失败 -> critical Terminating -> 反复重启进不了桌面。

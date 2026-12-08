@@ -49,3 +49,4 @@ projects/**/*.old
 
 # 本轮调试证据 / 回滚缓存（不入库，仅本地保留）
 /cache/
+scripts/__pycache__/

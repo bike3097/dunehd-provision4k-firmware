@@ -1,0 +1,14 @@
+Dune HD Pro Vision 4K R22 双包 SHA256 校验清单
+版本：260724_0207_r24-R22
+日期：2026-12-08
+
+升级包 tar:
+  Dune-HD-Pro-Vision-4K_260724_0207_r24-R22.tar
+  439cbb8e45fbc88f175bcc6c512e8147f9f3d06d1ab217d2259f051e8bf9fb03
+
+固件包 img.gz:
+  Dune-HD-Pro-Vision-4K_260724_0207_r24-R22-Generic.img.gz
+  828ce5eb4e6488499ae5e009766a39126fe8fe6ac71bca9a15a7416308f3306a
+
+验证：双包 SHA256 OK / DTB 与源一致 (ec3af44350c5...) / MBR 55aa
+镜像回读：两个官方仓库物理目录 + manifest 两条 entry + URL 差异化 + release-notes R22 内置
