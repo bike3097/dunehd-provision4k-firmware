@@ -1,0 +1,23 @@
+Dune HD Pro Vision 4K — Release Notes R17
+
+Version: 260724_0207_r24 (build R17)
+Date: 2026-12-08
+Platform: Amlogic S905X4-J (sc2) / Kodi 21.3 Omega / kernel 4.9.269
+
+Changes since R16:
+
+Removed the in-house script.dune-settings add-on and returned to the official
+CoreELEC settings add-on (service.coreelec.settings), matching stock Kodi 21.3
+behaviour. All settings entries — backup/restore, factory reset, network,
+services, system, updates — are again maintained by the official add-on.
+
+Branding: the on-screen "CoreELEC" name is now DuneHD everywhere it is shown.
+The home menu and Settings entry that used to read "CoreELEC" now read "About".
+The About page keeps the DuneHD identity: version, architecture, and a
+Dune HD Pro Vision 4K description replace the stock CoreELEC text and links.
+The add-on name and its localized strings carry the DuneHD brand via the
+DISTRONAME placeholder.
+
+Unchanged from R16: add-on trimming and Omega-version alignment (inputstream.adaptive
+21.5.24, inputstream.ffmpegdirect 21.3.8), kernel, device tree (ec3af443),
+DV/VS10 tuning, audio passthrough, KEYDB, 8080 JSON-RPC, and the C tool hardening.

@@ -2363,7 +2363,7 @@ msgid "LibreELEC"
 msgstr ""
 
 msgctxt "#31569"
-msgid "CoreELEC"
+msgid "DuneHD"
 msgstr ""
 
 msgctxt "#31570"

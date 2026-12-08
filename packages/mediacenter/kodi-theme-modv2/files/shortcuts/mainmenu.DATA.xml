@@ -179,7 +179,7 @@
         <visible>System.HasAddon(service.libreelec.settings)</visible>
     </shortcut>
     <shortcut>
-        <label>CoreELEC</label>
+        <label>关于</label>
         <label2>Common Shortcut</label2>
         <defaultID>coreelec</defaultID>
         <icon>icons/sidemenu/coreelec.png</icon>

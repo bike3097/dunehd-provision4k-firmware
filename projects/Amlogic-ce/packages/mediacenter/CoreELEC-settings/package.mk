@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2018-present Team CoreELEC (https://coreelec.org)
+
+PKG_NAME="CoreELEC-settings"
+PKG_VERSION="533453227da6930d7f192788c602a6a14553defa"
+PKG_SHA256="30556fbfc3083ca9004e985b1ea95ce1fd83576f7ff306adbfbb269b9d4ca947"
+PKG_LICENSE="GPL"
+PKG_SITE="https://coreelec.org"
+PKG_URL="https://github.com/avdvplus/service.coreelec.settings/archive/${PKG_VERSION}.tar.gz"
+PKG_DEPENDS_TARGET="toolchain Python3 connman dbussy"
+PKG_LONGDESC="CoreELEC-settings: is a settings dialog for CoreELEC"
+
+PKG_MAKE_OPTS_TARGET="DISTRONAME=${DISTRONAME} ADDON_VERSION=${ADDON_VERSION} ROOT_PASSWORD=${ROOT_PASSWORD}"
+
+# [R17] 官方插件 Makefile 用 `cp textures/$(DISTRONAME)/*.{png,jpg}` 取 logo 素材，
+# 但上游源码只随包附带 textures/CoreELEC/。本机 DISTRONAME=DuneHD，直接编译会因
+# 找不到 textures/DuneHD/ 而失败（这正是当初弃用官方插件的原因之一）。
+# 这里为 DISTRONAME 建软链接指向 CoreELEC 素材，既不改上游源码，又让品牌目录名对齐。
+post_patch() {
+  if [ -d "${PKG_BUILD}/textures/CoreELEC" ] && [ ! -e "${PKG_BUILD}/textures/${DISTRONAME}" ]; then
+    ln -s CoreELEC "${PKG_BUILD}/textures/${DISTRONAME}"
+  fi
+}
+
+if [ "${DISPLAYSERVER}" = "x11" ]; then
+  PKG_DEPENDS_TARGET="${PKG_DEPENDS_TARGET} setxkbmap"
+else
+  PKG_DEPENDS_TARGET="${PKG_DEPENDS_TARGET} bkeymaps"
+fi
+
+post_makeinstall_target() {
+  mkdir -p ${INSTALL}/usr/lib/coreelec
+    cp ${PKG_DIR}/scripts/* ${INSTALL}/usr/lib/coreelec
+
+  ADDON_INSTALL_DIR=${INSTALL}/usr/share/kodi/addons/service.coreelec.settings
+
+  # [R17] 品牌去 CoreELEC 化：官方插件 about 页 #609/#610 是硬编码的 CoreELEC 介绍与支持链接，
+  #   @DISTRONAME@ 占位符只覆盖 #600 等带占位符的条目，覆盖不到这两条。
+  #   这里把各语言 strings.po 里这两条的文案改成 DuneHD 蓝光机内容，界面 about 页不再出现 CoreELEC。
+  for po in ${ADDON_INSTALL_DIR}/resources/language/*/strings.po; do
+    [ -f "${po}" ] || continue
+    sed -i \
+      -e 's|CoreELEC is created by a global team of Linux and Kodi enthusiasts who contribute time and effort to manage the project, write code, and provide support. We have fun making it. We hope you have fun using it!|DuneHD Pro Vision 4K is a premium 4K Blu-ray player built for cinema-grade playback: Dolby Vision, HDR10+, VS10 processing and lossless audio passthrough, with a native Dune HD experience.|g' \
+      -e 's|CoreELEC由一群全球 Linux 和 Kodi 爱好者组成的团队创建，他们贡献时间和精力管理项目、编写代码并提供支持。我们在创造它的过程中乐在其中，也希望您在使用时能享受乐趣！|Dune HD Pro Vision 4K 是面向影院级播放的高端 4K 蓝光机，支持杜比视界、HDR10+、VS10 画质处理与无损音频透传，带来原生 Dune HD 体验。|g' \
+      -e 's|https://discourse.coreelec.org|https://www.dune-hd.com|g' \
+      -e 's|https://coreelec.org|https://www.dune-hd.com|g' \
+      -e 's|https://wiki.coreelec.org|https://www.dune-hd.com|g' \
+      -e 's|https://github.com/CoreELEC|https://www.dune-hd.com|g' \
+      -e 's|discourse.coreelec.org|www.dune-hd.com|g' \
+      -e 's|coreelec.org|www.dune-hd.com|g' \
+      -e 's|CoreELEC Team|Dune HD Team|g' \
+      "${po}"
+  done
+
+  # addon.xml 提供者标识去掉 CoreELEC（插件详情页可见）
+  sed -i 's|provider-name="CoreELEC"|provider-name="DuneHD"|g' \
+    ${ADDON_INSTALL_DIR}/addon.xml
+
+  ${TOOLCHAIN}/bin/python -Wi -t -B ${TOOLCHAIN}/lib/${PKG_PYTHON_VERSION}/compileall.py ${ADDON_INSTALL_DIR}/resources/lib/ -f
+  rm -rf $(find ${ADDON_INSTALL_DIR}/resources/lib/ -name "*.py")
+
+  ${TOOLCHAIN}/bin/python -Wi -t -B ${TOOLCHAIN}/lib/${PKG_PYTHON_VERSION}/compileall.py ${ADDON_INSTALL_DIR}/oe.py -f
+  rm -rf ${ADDON_INSTALL_DIR}/oe.py
+}
+
+post_install() {
+  enable_service backup-restore.service
+  enable_service factory-reset.service
+}

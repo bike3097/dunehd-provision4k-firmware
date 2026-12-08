@@ -96,7 +96,7 @@
 						<visible>System.HasAddon(service.libreelec.settings)</visible>
 					</item>
 					<item>
-						<label>CoreELEC</label>
+						<label>关于</label>
 						<onclick>RunAddon(service.coreelec.settings)</onclick>
 						<icon>icons/settings/coreelec.png</icon>
 						<visible>System.HasAddon(service.coreelec.settings)</visible>

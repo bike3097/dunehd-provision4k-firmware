@@ -482,7 +482,9 @@ post_makeinstall_target() {
   # 皮肤/依赖物理存在但不在 manifest -> enabled=0 -> LoadSkin() 的
   # GetAddon(SKIN, OnlyEnabled::YES) 返回 false -> 加载失败 -> Terminating。
   # 皮肤 addon id 为 skin.estuary.modv2（自研 skin.dunehd 已删除）。
-  for rmaddon in skin.estuary skin.dunehd skin.avdvplus.estuary service.coreelec.settings service.libreelec.settings; do
+  # [R17] 保留官方默认设置插件 service.coreelec.settings（由 DISTRO_PKG_SETTINGS 注入，
+  #   见下方 if 块），不再删除；自研 script.dune-settings 已从 manifest 与源码移除。
+  for rmaddon in skin.estuary skin.dunehd skin.avdvplus.estuary service.libreelec.settings; do
     xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}']" ${ADDON_MANIFEST} 2>/dev/null || :
   done
   # 默认皮肤 + 运行时依赖（skinshortcuts 及其 unidecode/simpleeval、image.resource.select）
@@ -490,8 +492,7 @@ post_makeinstall_target() {
                script.module.simpleeval script.image.resource.select; do
     xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${addon}" ${ADDON_MANIFEST}
   done
-  # [Aurora4Pro] 注入自研设置插件到 manifest
-  xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "script.dune-settings" ${ADDON_MANIFEST}
+  # [R17] 官方设置插件 service.coreelec.settings 由下方 DISTRO_PKG_SETTINGS 块注入
   xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${ADDON_REPO_ID}" ${ADDON_MANIFEST}
   for addon in script.module.sidedata script.tinyppi; do
     xmlstarlet ed -L -d "/addons/addon[text()='${addon}']" ${ADDON_MANIFEST}
