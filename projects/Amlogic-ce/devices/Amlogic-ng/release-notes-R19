@@ -1,0 +1,22 @@
+Dune HD Pro Vision 4K — Release Notes R19
+
+Version: 260724_0207_r24 (build R19)
+Date: 2026-12-08
+Platform: Amlogic S905X4-J (sc2) / Kodi 21.3 Omega / kernel 4.9.269
+
+Changes since R18:
+
+Renamed the boot filesystem volume label from COREELEC to DuneHD. When the
+device is connected to a computer, the boot partition now shows the Dune HD
+brand instead of the CoreELEC name.
+
+The label is written in mixed case so the file manager displays "DuneHD",
+while the boot loader matches the uppercase form "DUNEHD" — the form that
+blkid returns for FAT volumes — so the device still boots straight to the
+desktop. Both the image writer and every boot-time label reference were
+updated together, including the u-boot cfgload script, the initramfs fallback
+path and the extlinux append lines. HDMI CEC and u-boot boot labels were also
+set to the Dune HD brand.
+
+No change to boot flow, partition layout or existing data. Systems upgrading
+from R18 keep their settings and storage.
