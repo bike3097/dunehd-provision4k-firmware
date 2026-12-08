@@ -1,0 +1,26 @@
+Dune HD Pro Vision 4K - R15 (internal maintenance build)
+=========================================================
+
+Model identity (aligned with official Dune HD Pro Vision 4K):
+  Brand / Model : Dune HD Pro Vision 4K
+  Firmware ver  : 260724_0207_r24
+  Platform      : Amlogic S905X4-J (sc2_ah212 / ohm)
+
+R15 changes (internal maintenance):
+  - C/C++ static-analysis hardening on in-tree utilities (commit b4b2aa5):
+      * wait-time-sync.c: add POSIX feature macro _DEFAULT_SOURCE for strict
+        C11 usleep declaration; usage() param -> const; explicit strcmp != 0.
+      * full_manifest.c: explicit strncmp != 0; tighten first_extent scope.
+  - Verification: cppcheck zero error/warning; clang-tidy core checks clean;
+    ASan/UBSan clean across argument vectors and real ext4 image parsing.
+  - No DTS/DTB change from R14 (DTS clock-node fix already in R14);
+    R14 device tree retained byte-for-byte (dtb.img ec3af443...ffe6).
+
+Carried forward from R14:
+  - DTS aligned with 4Pro stock: removed redundant clock-names on amhdmitx /
+    cvbsout, locker -> disabled; i2s2hdmi tdm_pins restored.
+  - Kernel vad_power patch tolerates missing switch_clk81/clk81 on sc2.
+  - aucpu_fw.bin extracted from 4Pro vendor image; dovi5.ko ABI patched.
+
+Note: R15 only changes userland C utilities, so the incremental build rebuilds
+those packages; kernel and DTB are unchanged from R14.
