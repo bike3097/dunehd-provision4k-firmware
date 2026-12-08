@@ -513,10 +513,18 @@ post_makeinstall_target() {
   #   - ${ADDON_REPO_ID}         构建期刚注入的 CoreELEC 在线仓库
   #   - webinterface.default     默认网页管理界面（静态资源 10MB；/jsonrpc 由 webserver 核心处理，不依赖它）
   #   - xbmc.webinterface        webinterface 类型 schema（伴随 webinterface.default 一并移除）
-  # 保留：metadata.*（海报墙刮削）、inputstream.*（VS10/流媒体注入）——用户确认不动。
-  for rmaddon in game.controller.default game.controller.keyboard game.controller.mouse \
-                 game.controller.snes skin.estuary repository.xbmc.org \
-                 "${ADDON_REPO_ID}" webinterface.default xbmc.webinterface; do
+  #   - screensaver.xbmc.builtin.black/dim  内置屏保（蓝光机常亮播放，用不到）
+  #   - resource.images.weathericons.default 天气图标（无天气插件，用不到）
+  #   - audioencoder.kodi.builtin.aac/wma    音频编码（只做源码透传/解码，不转录，用不到）
+  # 保留：metadata.*（海报墙刮削）、inputstream.*（VS10/流媒体注入）、
+  #       kodi.binary.*（Kodi 核心二进制接口，含 instance.game 一律不动）——用户确认不动。
+  DUNE_RM_ADDONS="game.controller.default game.controller.keyboard game.controller.mouse \
+                  game.controller.snes skin.estuary repository.xbmc.org \
+                  ${ADDON_REPO_ID} webinterface.default xbmc.webinterface \
+                  screensaver.xbmc.builtin.black screensaver.xbmc.builtin.dim \
+                  resource.images.weathericons.default \
+                  audioencoder.kodi.builtin.aac audioencoder.kodi.builtin.wma"
+  for rmaddon in ${DUNE_RM_ADDONS}; do
     xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}'][not(@optional)]" ${ADDON_MANIFEST} 2>/dev/null || :
   done
 
@@ -530,10 +538,8 @@ post_makeinstall_target() {
       cp ${PKG_DIR}/fonts/*.ttf ${INSTALL}/usr/share/kodi/media/Fonts
   fi
 
-  # [Aurora4Pro][裁剪] 物理移除不需要的 addon 目录（与 manifest 删除项一致）
-  for rmaddon in game.controller.default game.controller.keyboard game.controller.mouse \
-                 game.controller.snes skin.estuary repository.xbmc.org \
-                 "${ADDON_REPO_ID}" webinterface.default xbmc.webinterface; do
+  # [Aurora4Pro][裁剪] 物理移除不需要的 addon 目录（与 manifest 删除项 DUNE_RM_ADDONS 一致）
+  for rmaddon in ${DUNE_RM_ADDONS}; do
     rm -rf "${INSTALL}/usr/share/kodi/addons/${rmaddon}"
   done
 

@@ -1,4 +1,4 @@
-PORTED from pannal af8a9d0568, rebased here onto inputstream.adaptive 21.5.22
+PORTED from pannal af8a9d0568, rebased here onto inputstream.adaptive 21.5.24
 (his targets 21.5.18) and extended with pool-id validation in DecryptSampleData.
 Two of his inline comments were not carried over in that rebase.
 His diffstat is omitted because it no longer matches this rebased patch.
@@ -35,7 +35,7 @@ index a550d04..a47e3ca 100644
  <?xml version="1.0" encoding="UTF-8"?>
  <addon
    id="inputstream.adaptive"
--  version="21.5.22"
+-  version="21.5.24"
 +  version="21.5.99"
    name="InputStream Adaptive"
    provider-name="peak3d, Team Kodi">
@@ -45,15 +45,15 @@ index 7c3c01b..af9c4c3 100644
 --- a/inputstream.adaptive/changelog.txt
 +++ b/inputstream.adaptive/changelog.txt
 @@ -1,3 +1,9 @@
-+v21.5.99.2 (2026-08-13)
++v21.5.99.3 (2026-12-08)
 +- [ClearKey] Backport CBCS support so HLS+ClearKey (SAMPLE-AES) plays (port of upstream master 37e01a06)
 +- [ClearKey] Drop AES_CTR-only gate in CreateSingleSampleDecrypter; accept AES_CBC and NONE
-+- Rebased onto upstream 21.5.22 (TS PSI CRC validation, large H264 SPS/PPS extradata)
++- Rebased onto upstream 21.5.24 (multi-period live manifest fix, HLS update intervals)
 +- Custom build; not an upstream release
 +
- v21.5.22 (2026-07-01)
- - Fix TS demuxer to validate PSI sections, prevent possible crashes
- - Fix TS demuxer to support large H264 SPS/PPS extradata, cause of broken playback (e.g. Wowza)
+ v21.5.24 (2026-08-30)
+ - Fix potential crashes on multi-periods live streams when updating manifest
+ - [HLS] Fix manifest update intervals when a manifest update fails
 diff --git a/src/decrypters/clearkey/ClearKeyCencSingleSampleDecrypter.cpp b/src/decrypters/clearkey/ClearKeyCencSingleSampleDecrypter.cpp
 index bb31e8d..755b5c9 100644
 --- a/src/decrypters/clearkey/ClearKeyCencSingleSampleDecrypter.cpp
