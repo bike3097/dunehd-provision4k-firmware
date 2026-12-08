@@ -1,6 +1,6 @@
 Dune HD Pro Vision 4K 固件更新日志
 
-版本号：260724_0207_r24（内部修订 R18）
+版本号：260724_0207_r24（内部修订 R19）
 更新时间：2026-12-08
 平台：Amlogic S905X4-J（sc2）· 内核 4.9.269 · CoreELEC 21.3 Omega / Kodi 21.3
 
@@ -83,6 +83,8 @@ aucpu 固件（R12）。aucpu_fw.bin 从用户自有 4Pro 原厂安卓固件的 
 界面图标换成原厂 Dune HD logo（R18）。皮肤贴图包里的 CoreELEC 红色 C 图标全部换成从解包蓝光机固件提取的原厂 Dune HD logo，关于页、侧边栏、设置页、开机向导、菜单品牌图标都统一。贴图包解包后按原尺寸替换再重新打包，其余贴图不变。
 
 画质与设备功能脚本补回（R18）。DV 调校、VS10 转换、VXP 与 AI PQ 画质档位、ESS 音频与前面板探测、设备指纹采集、设备绑定软门禁，作为系统工具装到 /usr/lib/coreelec，保留 R17 的官方设置界面不变。设备门禁只记录状态不锁机。
+
+启动盘卷标改成 DuneHD（R19）。接电脑时启动分区不再显示 COREELEC，改为 Dune HD 品牌。卷标写入 DuneHD，引导侧按 FAT 规范用全大写 DUNEHD 匹配，写入端与引导端同步修改，开机照常进桌面。HDMI CEC 名称和 u-boot 启动标签一并改成 DuneHD。分区结构和已有数据不变，从 R18 升级保留设置。
 
 插件精简与版本对齐（R16）。移除用不到的屏保、天气图标、音频编码插件，metadata 海报墙和 inputstream 注入保留。inputstream.adaptive 升到 21.5.24、inputstream.ffmpegdirect 对齐到 21.3.8，跟 Kodi 21.3 Omega 匹配。
 

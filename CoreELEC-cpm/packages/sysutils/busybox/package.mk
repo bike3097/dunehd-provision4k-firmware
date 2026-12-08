@@ -204,6 +204,8 @@ makeinstall_init() {
 
   if find_file_path initramfs/platform_init; then
     cp ${FOUND_PATH} ${INSTALL}
+    # [DuneHD] DISTRO_BOOTLABEL 已为全大写 DUNEHD（FAT 卷标内部规范），
+    #   boot=LABEL= 匹配大小写敏感，兜底路径据此挂载 boot 分区。
     sed -e "s/@BOOT_LABEL@/${DISTRO_BOOTLABEL}/g" \
         -e "s/@DISK_LABEL@/${DISTRO_DISKLABEL}/g" \
         -i ${INSTALL}/platform_init

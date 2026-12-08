@@ -23,7 +23,10 @@ BUG_REPORT_URL="https://github.com/avdvplus/CoreELEC"
   ROOT_PASSWORD="coreelec"
 
 # Partition labels for USB/SD installation media
-  DISTRO_BOOTLABEL="COREELEC"
+  # [DuneHD] 卷标品牌化：FAT 卷标在文件系统内部必须为全大写（fsck.fat 会校验
+  #   boot sector 与根目录条目一致），故写入与引导统一用 DUNEHD；
+  #   这与上游 COREELEC 全大写惯例一致，blkid 返回 DUNEHD，引导 boot=LABEL=DUNEHD 匹配。
+  DISTRO_BOOTLABEL="DUNEHD"
   DISTRO_DISKLABEL="STORAGE"
 
 
