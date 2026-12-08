@@ -1,0 +1,45 @@
+Dune HD Pro Vision 4K — 发布说明 R25
+========================================
+版本：260724_0207_r24-R25
+平台：Amlogic-ng / S905X4-J (sc2) / Linux 4.9.269 / Kodi 21.3 Omega
+适用：腾讯极光4 Pro (A4111) / Dune HD Pro Vision 4K 对标机型
+
+[R25] 修复 AUCPU 固件加载失败（aucpu_fw.bin -2）— 内核固件内置根治
+----------------------------------------
+依据：用户上传 10 份真机日志（dmesg / dune-selftest / kodi.log / ce-debug_info 等），
+      系统化定位 + 内核驱动源码逆向，确认 DTB 引导已正常、AUCPU 固件为加载时序竞态。
+
+一、DTB 引导核查（结论：已修复，无需再改）
+  - 内核首行 dt-id: sc2_s905x4_tencent_aurora_4pro、Machine model: Tencent Aurora Box 4pro；
+  - boot-trace 两次启动均 dtb_model 正确，全量 dmesg 无任何 fdt/dtb 校验错误；
+  - WiFi(PCIe 14e4:449d)、蓝牙 hci0、sysled 均正常枚举，R21 DTB 修复持续有效。
+
+二、aucpu_fw.bin 加载失败 —— 根因：内建驱动固件加载时序竞态
+  真机 dmesg 铁证：
+    - 0.746s  aml_aucpu aucpu: Direct firmware load for aucpu_fw.bin failed with error -2
+    - 0.746s  load aucpu_fw.bin fail / load start_aucpu_fw fail
+    - 4.280s  kernel-overlays-setup: added firmware from /usr/lib/kernel-overlays/base/lib/firmware
+  逆向内核驱动 aml_aucpu.c 确认：
+    - CONFIG_AMLOGIC_AUCPU=y 为内建驱动，probe() 内直接 request_firmware("aucpu_fw.bin")；
+    - 固件文件 SHA256 与原厂提取版一致（dune-selftest 亦 PASS），文件本身无损；
+    - 失败点不在文件，而在时机：驱动 0.75s 去读 /lib/firmware 时该目录尚未被填充（4.3s），
+      返回 -2(ENOENT) 致 probe 失败、AUCPU 协处理器未启动。
+  对照自证：同为 kernel-overlays 提供的 WiFi brcm 固件是外建模块、9.98s 才加载，
+  晚于 4.3s 故成功；唯一变量即加载时刻，坐实时序竞态。
+
+三、修复方案 —— 内核固件段内置（治本，不动驱动逻辑）
+  利用内核既有 CONFIG_FIRMWARE_IN_KERNEL=y 机制：
+    - 将原厂 aucpu_fw.bin 编入内核 firmware 段（CONFIG_EXTRA_FIRMWARE="aucpu_fw.bin"
+      + CONFIG_EXTRA_FIRMWARE_DIR="firmware"）；
+    - request_firmware 在 built-in 阶段即从内核内置固件命中，完全不依赖 /lib/firmware
+      的就绪时序，-2 根因消除；
+    - 不改驱动代码、不新增依赖，可随 package.mk 一行回滚。
+
+影响范围：AUCPU 为音频/DVB 协处理器；声卡 AML-AUGESOUND、HDMI/SPDIF/TDM 音频枚举
+          正常，Kodi 常规播放与音频透传不受影响，仅 DVB/TS 硬件卸载路径此前未启动。
+
+保留：R24 默认中文/VS10-DV 设置界面/关于中英文、R22 双在线插件仓库、R21 WiFi(dhdpci)
+      修复、DV/VS10、音频透传、SSH、8080、原厂品牌与开机画面全部保留。
+
+验证：双包 SHA256 / DTB 一致 / MBR 55aa；镜像回读确认 aucpu_fw.bin 已编入内核固件段，
+      真机 dmesg 应不再出现 aucpu_fw.bin load fail，改为 Amlogic Aucpu driver installed。

@@ -152,6 +152,32 @@ pre_make_target() {
     sed -i "s|CONFIG_EXTRA_FIRMWARE=.*|CONFIG_EXTRA_FIRMWARE=\"${FW_LIST}\"|" $PKG_BUILD/.config
   fi
 
+  # [R25] Amlogic 4.9 built-in AUCPU 固件时序根治:
+  #   CONFIG_AMLOGIC_AUCPU=y 为内建驱动, 在内核 init 阶段约 0.75s 即 probe 并调用
+  #   request_firmware("aucpu_fw.bin") 读 /lib/firmware; 但 /lib/firmware 由
+  #   kernel-overlays-setup 服务到约 4.3s 才填充, 导致 -2(ENOENT)、probe 失败。
+  #   修复: 借内核 CONFIG_FIRMWARE_IN_KERNEL=y + CONFIG_EXTRA_FIRMWARE 机制,
+  #   将原厂 aucpu_fw.bin 编入内核固件段, request_firmware 在 built-in 阶段即命中,
+  #   彻底不依赖 /lib/firmware 就绪时序。文件落在 firmware/ 目录, EXTRA_FIRMWARE_DIR=firmware。
+  if [ "$LINUX" = "amlogic-4.9" ]; then
+    AUCPU_FW_SRC="$(get_pkg_directory aucpu-firmware 2>/dev/null)/files/aucpu_fw.bin"
+    # fallback: 直接从项目 packages 树取(避免构建时序下 get_pkg_directory 解析为空)
+    if [ ! -f "$AUCPU_FW_SRC" ]; then
+      AUCPU_FW_SRC="$(find $PROJECT_DIR -path '*/linux-firmware/aucpu-firmware/files/aucpu_fw.bin' 2>/dev/null | head -1)"
+    fi
+    if [ -f "$AUCPU_FW_SRC" ]; then
+      mkdir -p $PKG_BUILD/firmware
+      cp -f "$AUCPU_FW_SRC" $PKG_BUILD/firmware/aucpu_fw.bin
+      # 统一清理旧的固件目录键(含注释行)后重写, 保证唯一且值正确
+      sed -i '/^CONFIG_EXTRA_FIRMWARE_DIR=/d; /^# CONFIG_EXTRA_FIRMWARE_DIR is not set$/d' $PKG_BUILD/.config
+      echo 'CONFIG_EXTRA_FIRMWARE_DIR="firmware"' >> $PKG_BUILD/.config
+      sed -i "s|^CONFIG_EXTRA_FIRMWARE=.*|CONFIG_EXTRA_FIRMWARE=\"aucpu_fw.bin\"|" $PKG_BUILD/.config
+      echo "[R25] built-in aucpu_fw.bin enabled: CONFIG_EXTRA_FIRMWARE=aucpu_fw.bin"
+    else
+      echo "[R25][WARN] aucpu_fw.bin not found at $AUCPU_FW_SRC, skip in-kernel firmware"
+    fi
+  fi
+
   kernel_make oldconfig
 }
 
