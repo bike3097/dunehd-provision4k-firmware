@@ -1,0 +1,11 @@
+[Unit]
+Description=[R27] Retry applying DV FEL/output-mode settings after boot
+
+[Timer]
+OnBootSec=15s
+OnBootSec=45s
+AccuracySec=1s
+Unit=dovi5-apply.service
+
+[Install]
+WantedBy=timers.target

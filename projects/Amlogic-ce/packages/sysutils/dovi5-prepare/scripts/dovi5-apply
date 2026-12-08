@@ -1,0 +1,86 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# [R27] Apply Dolby Vision FEL / output-mode settings via amdolby_vision sysfs.
+# Runs after dovi5 blob load (dovi-loader / opentee). All settings are runtime
+# sysfs writes — no kernel rebuild, fully reversible by editing dovi5.conf.
+
+CONF_SYS=/etc/dovi5.conf
+CONF_USER=/storage/.config/dovi5.conf
+LOG=/storage/dovi5-apply.log
+DV_CLASS=/sys/class/amdolby_vision
+FEL=yes
+DV_OUTPUT=hdr10
+ENABLE=yes
+
+log() {
+  printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG" 2>/dev/null || true
+  echo "dovi5-apply: $1" >&2
+}
+
+# 解析 KEY=VALUE（忽略注释/空行，用户配置优先）
+read_conf() {
+  [ -f "$1" ] || return 0
+  [ -r "$1" ] || return 0
+  while IFS= read -r line; do
+    case "$line" in
+      ''|'#'*) continue ;;
+    esac
+    key=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*/\1/p')
+    [ -z "$key" ] && continue
+    val=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*"\{0,1\}'"'"'\{0,1\}\([^"'"'"']*\).*/\1/p' | sed 's/[[:space:]]*$//')
+    case "$key" in
+      ENABLE)   [ -n "$val" ] && ENABLE=$val ;;
+      FEL)      [ -n "$val" ] && FEL=$val ;;
+      DV_OUTPUT)[ -n "$val" ] && DV_OUTPUT=$val ;;
+    esac
+  done < "$1"
+}
+
+read_conf "$CONF_SYS"
+read_conf "$CONF_USER"
+
+log "config: ENABLE=$ENABLE FEL=$FEL DV_OUTPUT=$DV_OUTPUT"
+
+# 回滚或驱动未就绪：安静退出，不做任何写入
+if [ "$ENABLE" != "yes" ]; then
+  log "ENABLE!=yes, skip (rolled back to kernel-native DV)"
+  exit 0
+fi
+
+if [ ! -d "$DV_CLASS" ]; then
+  log "amdolby_vision sysfs not present yet; will retry via timer"
+  exit 0
+fi
+
+# 输出模式映射（与驱动 dolby_vision.h 定义一致）
+case "$DV_OUTPUT" in
+  ipt)     MODE=0 ;;
+  ipttun|ipt_tunnel|ipt_tunnel) MODE=1 ;;
+  hdr10)   MODE=2 ;;
+  sdr10)   MODE=3 ;;
+  sdr8)    MODE=4 ;;
+  bypass)  MODE=5 ;;
+  *)       log "unknown DV_OUTPUT='$DV_OUTPUT', fallback hdr10"; MODE=2 ;;
+esac
+
+# 1) 设置输出模式：echo <mode> > /sys/class/amdolby_vision/dv_mode
+if [ -w "$DV_CLASS/dv_mode" ]; then
+  printf '%s\n' "$MODE" > "$DV_CLASS/dv_mode" 2>/dev/null && \
+    log "dv_mode=$MODE ($DV_OUTPUT) applied" || \
+    log "WARN failed to write dv_mode"
+else
+  log "WARN dv_mode not writable"
+fi
+
+# 2) 开启 FEL：echo "enable_fel 1" > /sys/class/amdolby_vision/debug
+if [ "$FEL" = "yes" ] && [ -w "$DV_CLASS/debug" ]; then
+  printf 'enable_fel 1\n' > "$DV_CLASS/debug" 2>/dev/null && \
+    log "FEL enabled (enable_fel 1)" || \
+    log "WARN failed to enable FEL"
+elif [ "$FEL" = "no" ]; then
+  printf 'enable_fel 0\n' > "$DV_CLASS/debug" 2>/dev/null
+  log "FEL disabled by config"
+fi
+
+log "done. current dv_mode=$(cat "$DV_CLASS/dv_mode" 2>/dev/null | tr -d '\n')"
+exit 0
