@@ -89,14 +89,17 @@
 						<onclick>ActivateWindow(SystemSettings)</onclick>
 						<icon>icons/settings/system.png</icon>
 					</item>
+					<!-- [R24] 原 <label>LibreELEC</label>/<label>关于</label> 硬编码文本，不支持中英文切换。
+					     改用皮肤字符串 ID 31801/31800（strings.po 定义 About/LibreELEC settings），
+					     跟随系统语言自动显示中文或英文。与 mainmenu.DATA.xml 保持一致。 -->
 					<item>
-						<label>LibreELEC</label>
+						<label>31801</label>
 						<onclick>RunAddon(service.libreelec.settings)</onclick>
 						<icon>icons/settings/libreelec.png</icon>
 						<visible>System.HasAddon(service.libreelec.settings)</visible>
 					</item>
 					<item>
-						<label>关于</label>
+						<label>31800</label>
 						<onclick>RunAddon(service.coreelec.settings)</onclick>
 						<icon>icons/settings/coreelec.png</icon>
 						<visible>System.HasAddon(service.coreelec.settings)</visible>

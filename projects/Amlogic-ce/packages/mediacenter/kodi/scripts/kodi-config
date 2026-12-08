@@ -48,17 +48,50 @@ if [ ! -f $KODI_ROOT/userdata/guisettings.xml ] ; then
   fi
 fi
 
-# [R23][默认中文] 让界面默认显示简体中文。Kodi 21 语言值走 locale.language=zh_CN
-# （镜像内 resource.language.zh_cn addon 的 locale 属性实测为 zh_CN）。
-# 真机日志证据：kodi.log 行246/248 加载 en_gb，行47 userdata guisettings 加载失败
-# 回退默认英文。这里只在用户尚未显式设置 locale.language 时注入 zh_CN（缺项则补，
-# 不覆盖用户手动选择的语言），首次启动与存量升级都生效。
+# [R23][默认中文] 让界面默认显示简体中文。
+# [R24 修正] R23 注入的值是 "zh_CN"（语言 addon 的 locale 属性），Kodi 21 不认：
+#   - 源码 xbmc/settings/settings.xml: locale.language 的 type="addon"，
+#     <default>resource.language.en_gb</default>，取值是「语言 addon 的 ID」；
+#   - xbmc/LangInfo.cpp SetLanguage() 用 GetAddon(language, RESOURCE_LANGUAGE) 查 addon，
+#     传 "zh_CN" 找不到 addon -> 回退默认 en_gb（真机 kodi.log 行246/248 加载 en_gb 即此）。
+#   因此 R24 改注入 addon ID "resource.language.zh_cn"。
+# 仍然只在用户尚未显式设置 locale.language 时注入（不覆盖用户手动选择的语言）。
 GS_LANG="$KODI_ROOT/userdata/guisettings.xml"
 if [ -f "$GS_LANG" ] && ! grep -q 'id="locale.language"' "$GS_LANG" 2>/dev/null; then
   if grep -q '<locale>' "$GS_LANG" 2>/dev/null; then
-    sed -i 's:\(<locale>\):\1\n    <setting id="locale.language" value="zh_CN" />:' "$GS_LANG" 2>/dev/null
+    sed -i 's:\(<locale>\):\1\n    <setting id="locale.language" value="resource.language.zh_cn" />:' "$GS_LANG" 2>/dev/null
   else
-    sed -i 's:\(</settings>\):  <locale>\n    <setting id="locale.language" value="zh_CN" />\n  </locale>\n\1:' "$GS_LANG" 2>/dev/null
+    sed -i 's:\(</settings>\):  <locale>\n    <setting id="locale.language" value="resource.language.zh_cn" />\n  </locale>\n\1:' "$GS_LANG" 2>/dev/null
+  fi
+fi
+
+# [R24][FIX guisettings 加载失败 -> 默认英文/8080关/透传关/DV设置界面消失] 统一根因修复。
+# 真机 kodi.log 铁证：行45 "CDisplaySettings: settings file doesn't contain <resolutions>"、
+# 行47 "unable to load settings ... creating new default"。
+# Kodi 21 CSettings::Load 遍历 5 个 ISubSettings，任一 Load() 返回 false 则整个
+# guisettings.xml 作废并 Reset 全部默认。其中两个是硬失败：
+#   - CDisplaySettings::Load  缺 <resolutions> -> return false (DisplaySettings.cpp:444-449)
+#   - CViewStateSettings::Load 缺 <viewstates> -> return false (ViewStateSettings.cpp:75-80)
+# 我们此前预置的 guisettings.xml 两个节点都没有 -> 每次加载必失败 -> 全部配置回退默认：
+# 英文界面、8080 关闭、音频透传关、设置级别 Basic（DV/VS10 是 level-2 全部隐藏）。
+# 修法：给存量 userdata guisettings.xml 补这两个空节点（无子元素时循环不执行，Load 仍
+# return true），并把 <general><settinglevel> 设为 2(Advanced)，让 DV/VS10 项可见。
+# 幂等；只补缺项、不覆盖用户已有 custom 值。新刷机由镜像预置文件已含节点覆盖。
+GS_FIX="$KODI_ROOT/userdata/guisettings.xml"
+if [ -f "$GS_FIX" ]; then
+  if ! grep -q '<resolutions>' "$GS_FIX" 2>/dev/null; then
+    sed -i 's:\(</settings>\):  <resolutions></resolutions>\n\1:' "$GS_FIX" 2>/dev/null
+  fi
+  if ! grep -q '<viewstates>' "$GS_FIX" 2>/dev/null; then
+    sed -i 's:\(</settings>\):  <viewstates></viewstates>\n\1:' "$GS_FIX" 2>/dev/null
+  fi
+  # settinglevel 归 CViewStateSettings 读，位置在 guisettings.xml 根下 <general>（非 viewstates.xml）。
+  if grep -q '<settinglevel>' "$GS_FIX" 2>/dev/null; then
+    sed -i 's:\(<settinglevel>\)[^<]*\(</settinglevel>\):\12\2:' "$GS_FIX" 2>/dev/null
+  elif grep -q '<general>' "$GS_FIX" 2>/dev/null; then
+    sed -i 's:\(<general>\):\1\n    <settinglevel>2</settinglevel>:' "$GS_FIX" 2>/dev/null
+  else
+    sed -i 's:\(</settings>\):  <general>\n    <settinglevel>2</settinglevel>\n  </general>\n\1:' "$GS_FIX" 2>/dev/null
   fi
 fi
 

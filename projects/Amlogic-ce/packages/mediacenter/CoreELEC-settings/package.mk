@@ -20,6 +20,17 @@ post_patch() {
   if [ -d "${PKG_BUILD}/textures/CoreELEC" ] && [ ! -e "${PKG_BUILD}/textures/${DISTRONAME}" ]; then
     ln -s CoreELEC "${PKG_BUILD}/textures/${DISTRONAME}"
   fi
+
+  # [R24][修「关于」首次点击无反应] oe.py::_() 在向导未完成时用
+  # read_setting("system","language") 拼 resources/language/<值>/strings.po，
+  # 但语言目录名是 resource.language.zh_cn（带前缀）且值 zh_CN<->zh_cn 大小写不一致，
+  # open 抛异常被 openConfigurationWindow 的 except 静默吞掉 -> 窗口打不开。
+  # 真机 kodi-1.log：22:01:58 首次点击无窗口、22:08:57 装语言包/向导完成后点击成功。
+  # patch 只改 _()：加 try/except 兜底（任何异常回退 getLocalizedString）+ 兼容目录名写法。
+  if [ -f "${PKG_BUILD}/src/oe.py" ]; then
+    python3 ${PKG_DIR}/scripts/patch-oe-localize.py "${PKG_BUILD}/src/oe.py" || \
+      echo "[R24][WARN] oe.py patch failed, 关于点击修复未生效" >&2
+  fi
 }
 
 if [ "${DISPLAYSERVER}" = "x11" ]; then

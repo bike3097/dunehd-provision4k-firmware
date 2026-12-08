@@ -2,4 +2,12 @@
   <general>
     <settinglevel>2</settinglevel>
   </general>
+  <!-- [R24][FIX guisettings 加载失败] Kodi 21 加载时遍历 5 个 ISubSettings，
+       CDisplaySettings::Load 缺 <resolutions>、CViewStateSettings::Load 缺 <viewstates>
+       会 return false（真机 kodi.log 行45 "settings file doesn't contain <resolutions>"、
+       行47 "unable to load settings ... creating new default"），任一 false 导致整个
+       guisettings.xml 加载失败 -> Kodi Reset 全部默认（英文8080关透传关、级别回退 Basic
+       隐藏 DV/VS10 level-2 项）。补这两个空节点让 Load 通过（无子元素时循环不执行仍 return true）。 -->
+  <resolutions></resolutions>
+  <viewstates></viewstates>
 </settings>
