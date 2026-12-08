@@ -1,0 +1,47 @@
+Dune HD Pro Vision 4K — 发布说明 R21
+========================================
+版本：260724_0207_r24-R21
+平台：Amlogic-ng / S905X4-J (sc2) / Linux 4.9.269 / Kodi 21.3 Omega
+适用：腾讯极光4 Pro (A4111) / Dune HD Pro Vision 4K 对标机型
+
+[R21] 真机日志问题修复：WiFi 驱动恢复 + Skin Shortcuts 只读写入
+----------------------------------------
+依据：真机 dmesg / CoreELEC Debug 包 / kodi.log / kodi.old.log 系统化定位，
+      PCIe 设备 14e4:449d 被正确识别，但 wlan0 从未注册。
+
+一、WiFi 失效修复（本轮核心）
+  - 根因：设备级 options 长期误判"WiFi 走内核态 brcmfmac"，但内核实际为
+    # CONFIG_BRCMFMAC is not set；CONFIG_AMLOGIC_WIFI=y 仅是 8MB 静态内存预留框架，
+    并非驱动。真正的 PCIe 驱动 dhdpci.ko（MODULE_NAME，bcmdhd.101.10.591.x，
+    CONFIG_BCMDHD_PCIE=y）来自 ap6xxx-aml 包，却从未被编入镜像。
+  - 铁证：i) dmesg 有 bcmdhd_init_wlan_mem 101.10.361.10（预留内存，非驱动在跑）；
+    ii) PCIe 总线 0000:01:00.0 vendor=0x14e4 device=0x449d class=0x028000 正常枚举；
+    iii) 驱动源码 bcmdevs.h: BCM43752_D11AX_ID = 0x449d，与真机设备 ID 完全一致；
+    iv) 整份 Debug 日志 wlan0/dhdpci 驱动绑定零出现，无任何固件加载记录。
+  - 修复：恢复 ap6xxx-aml 包（从 backup-driver-prune-20261208/），设备级
+    ADDITIONAL_DRIVERS 加回 ap6xxx-aml，编译出 dhdpci.ko + dhdpci.conf
+    （固件路径指向 /usr/lib/firmware/brcm/pcie/，与 R20 升级的博通 PCIe 固件配套）。
+  - 说明：此缺陷非 R20 清理引入——该包自 Aurora4Pro 定制起就被设备级覆盖裁掉，
+    R20 只是物理删除了本就休眠的目录；R21 从根上纠正了错误假设。
+
+二、Skin Shortcuts 主菜单报错修复（每次必现，非"重启可消失"）
+  - 根因：script.skinshortcuts 的 xmlfunctions.py:761 tree.write() 把生成的
+    script-skinshortcuts-includes.xml 写回只读 squashfs 皮肤目录 →
+    OSError [Errno 30] Read-only file system，导致主菜单 includes 构建失败
+    （日志：Error loading include file + 多条 invalid include skinshortcuts-*）。
+  - 修复：kodi-theme-modv2 打包时把该 xml 做成符号链接，指向可写的
+    /storage/.kodi/userdata/；Python open() 与 Kodi <include file> 均跟随链接，
+    写入落到可写区、读取路径不变，插件与皮肤代码均无需改动（最小侵入）。
+
+三、未改动项（说明）
+  - AUCPU 固件：Direct firmware load for aucpu_fw.bin failed -2 发生在内核 0.745s
+    极早期（rootfs overlay 未就绪的时序告警），固件文件已在镜像、声卡 5 设备枚举正常
+    （AML-AUGESOUND 模拟/HDMI/SPDIF），不影响透传，保持原样避免扩大风险面。
+  - 蓝牙 HCD / DV-VS10 / 灯条 / 硬解 / 卷标 DUNEHD 均正常，维持 R20 状态。
+
+四、兼容性
+  - dhdpci.ko 为独立外挂内核模块，922 版本 vermagic 与 4.9.269 内核树同编，ABI 一致。
+  - 双包交付：tar 升级包 + img.gz 固件包，均通过 SHA256 校验与镜像回读验证。
+
+回退：options 的 ADDITIONAL_DRIVERS 去掉 ap6xxx-aml、恢复 kodi-theme-modv2/package.mk
+      删除 ln -s 行即可；ap6xxx-aml 包备份仍在 backup-driver-prune-20261208/。

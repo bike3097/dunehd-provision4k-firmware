@@ -24,6 +24,17 @@ makeinstall_target() {
   # 移除开发期缓存
   find "${DEST}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
+  # [R21 修复] Skin Shortcuts 主菜单 includes 写入重定向到可写分区。
+  # script.skinshortcuts 会把 script-skinshortcuts-includes.xml 写回皮肤目录，
+  # 但 /usr/share/kodi/addons 是只读 squashfs → OSError [Errno 30]，主菜单构建失败
+  # (日志: xmlfunctions.py:761 tree.write → Read-only file system)。
+  # 方案：把该文件做成符号链接指向 /storage/.kodi/userdata/（可写，且 Kodi 启动必建）。
+  # Python tree.write()/open() 与 Kodi <include file> 均跟随符号链接，
+  # 因此写入自动落到可写区、读取仍按原相对路径，皮肤与插件代码都无需改动。
+  rm -f "${DEST}/xml/script-skinshortcuts-includes.xml"
+  ln -s /storage/.kodi/userdata/script-skinshortcuts-includes.xml \
+        "${DEST}/xml/script-skinshortcuts-includes.xml"
+
   # 注册皮肤进 addon-manifest.xml（若机制存在）
   ADDON_MANIFEST=${INSTALL}/usr/share/kodi/system/addon-manifest.xml
   if [ -f "${ADDON_MANIFEST}" ]; then
