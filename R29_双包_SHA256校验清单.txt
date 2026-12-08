@@ -1,0 +1,41 @@
+Dune HD Pro Vision 4K — R29 双包 SHA256 校验清单
+============================================================
+版本：260724_0207_r24-R29
+更新：复测修复（ENABLE=no 一键回滚失效 + dovi5-apply 无效 policy fallback）
+生成时间：2026-12-09
+
+【交付双包】
+1) 升级包（OTA/Recovery 刷入）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R29.tar
+   SHA256: 43ef9ff7a0f40596c8fc81c0b6c73434bbc7c1e7436869dc550a735a60f1b363
+   大小：299M / tar 结构校验 OK
+
+2) 固件包（DD/balenaEtcher 整盘烧录）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R29-Generic.img.gz
+   SHA256: f7b04370ce0303975ae2e24860db1bd27d1705ed38466099ba03920495e98d4e
+   大小：273M / gzip 校验 OK / MBR=55aa
+
+【冒烟测试】scripts/smoke-test-dune R29 → 22 PASS / 0 FAIL
+  镜像回读8 + apply行为5 + publish熔断3 + 双包完整性6
+
+【复测结论（双技能交叉：逆向REA + 系统化定位）】
+  ✓ R25/R26/R27/R28 与 R23/R24 全部修复正确保持、无回归
+  ✓ 十份日志(R23快照)中 AUCPU -2 / 8080 / passthrough 均为修复前状态
+  ✓ R25 builtin_fw 段/_fw_aucpu_fw_bin_bin 符号、R26 TUNA 去 verify、
+    R27/R28 policy 取值(FOLLOW_SOURCE=1/FORCE=2)全部正确
+
+【本次修复的2个bug】
+  1.[高] ENABLE=no 回滚失效：ENABLE 熔断原仅在主流程242行，但 publish_existing()
+    的8条路径(137/149/166/173/192/236/277/324)+stamp快路径(212)先于它写 PATHFILE。
+    修复：ENABLE 闸下沉到 publish()(PATHFILE 唯一出口)，一处拦截所有路径，
+    ENABLE!=yes 时绝不发布并清残留 PATHFILE。
+  2.[低] dovi5-apply 的 /sys/class/amdolby_vision/policy fallback 是驱动未导出的
+    死节点，掩盖真实写入失败。已删除。驱动内建(=y)，module_param 路径有效。
+
+【一键回滚】
+  /storage/.config/dovi5.conf: ENABLE=no → 重启。R29 起彻底生效，免重刷。
+
+【保留项】
+  R28 DV全自动、R27 FEL、R26 双仓库国内镜像、R25 AUCPU固件内置、
+  R24 中文/关于双语/VS10-DV设置界面、R23 Skin Shortcuts、R22双仓库、R21 WiFi、
+  音频透传、SSH、8080、原厂品牌视觉。

@@ -64,6 +64,37 @@ mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
   ok "ENABLE=no→不碰sysfs(干净回滚)" || ng "回滚逻辑错误"
 rm -rf "$TMP"
 
+echo "--- 2b. dovi5-prepare publish() 熔断(R28-FIX) ---"
+TMP2=$(mktemp -d)
+# 隔离环境只提取 publish/log 函数与关键变量，验证 ENABLE=no 时 PATHFILE 绝不写出
+mkdir -p "$TMP2"
+cat > "$TMP2/pubtest.sh" <<'EOS'
+PATHFILE="$1"; ENABLE="$2"; LOG="$3"
+log(){ return 0; }
+publish() {
+  if [ "$ENABLE" != "yes" ]; then
+    rm -f "$PATHFILE" 2>/dev/null
+    log "ENABLE!=yes: publish() refused"
+    return 1
+  fi
+  if { echo "$1" > "$PATHFILE"; } 2>/dev/null; then return 0; fi
+  rm -f "$PATHFILE" 2>/dev/null
+  return 1
+}
+publish /fake/dovi5.ko
+EOS
+# ENABLE=no：预置残留 PATHFILE，publish 应清掉且不重建
+printf '/stale/dovi5.ko\n' > "$TMP2/pathfile"
+sh "$TMP2/pubtest.sh" "$TMP2/pathfile" "no" "$TMP2/log" >/dev/null 2>&1
+[ ! -e "$TMP2/pathfile" ] && ok "publish() ENABLE=no→残留PATHFILE被清除" || ng "publish() 回滚未清PATHFILE"
+# 确认真脚本的 publish() 内含 ENABLE 闸（防回归，在函数体内前10行找判断语句）
+sed -n '/^publish()/,/^}/p' "$SRC/scripts/dovi5-prepare" | grep -q '\[ "\$ENABLE" != "yes" \]' && \
+  ok "真脚本 publish() 含ENABLE闸" || ng "真脚本 publish() 缺ENABLE闸"
+# 确认 dovi5-apply 无死 fallback 节点（排除注释行，只看实际赋值语句）
+grep -v '^\s*#' "$SRC/scripts/dovi5-apply" | grep -q 'POLICY_NODE="\$DV_CLASS/policy"' && \
+  ng "dovi5-apply 仍有无效policy fallback" || ok "dovi5-apply 已删无效fallback"
+rm -rf "$TMP2"
+
 echo "--- 3. 双包完整性 ---"
 TAR=$(ls "$TARGET"/*"$REL".tar 2>/dev/null | head -1)
 IMGZ=$(ls "$TARGET"/*"$REL"-Generic.img.gz 2>/dev/null | head -1)

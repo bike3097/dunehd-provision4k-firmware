@@ -78,8 +78,11 @@ write_node() {
 }
 
 # policy 节点（module_param 0664）—— 自动/强制的总开关
+# [R28-FIX] 驱动 class attrs 仅导出 debug/dv_mode/dv_reg/core1_switch/
+# core3_switch/support_info/dv_video_on/ko_info，并无 policy 节点；
+# 旧的 /sys/class/amdolby_vision/policy fallback 是死路径，删掉以免掩盖真实写入失败。
+# 驱动为内建(=y)，module_param 节点 /sys/module/amdolby_vision/parameters/ 有效。
 POLICY_NODE="$DV_PARAM/dolby_vision_policy"
-[ -w "$POLICY_NODE" ] || POLICY_NODE="$DV_CLASS/policy"
 
 case "$DV_OUTPUT" in
   auto)
