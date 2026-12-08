@@ -1,0 +1,34 @@
+Dune HD Pro Vision 4K — 发布说明 R20
+========================================
+版本：260724_0207_r24-R20
+平台：Amlogic-ng / S905X4-J (sc2) / Linux 4.9.269 / Kodi 21.3 Omega
+适用：腾讯极光4 Pro (A4111) / Dune HD Pro Vision 4K 对标机型
+
+[R20] 网卡驱动核验与驱动清理升级
+----------------------------------------
+一、硬件型号核验（原厂固件解包铁证）
+  - 有线：Amlogic SC2 内置 DWMAC 3.70a + 片上 100M PHY (meson-gxl, ID 01803301)，无外接 PHY
+  - 无线：Broadcom BCM43752A2 / AP6275P，PCIe 2.0 x1，WiFi 6 (802.11ax)
+  - 蓝牙：Broadcom BCM4362A2（与 WiFi 同 combo 芯片），走 ttyS1 hciattach bcm43xx
+
+二、驱动清理（移除与本机无关的驱动源码，可回滚）
+  - 删除 41 个非 4Pro 驱动/固件包：RTL 全家桶 / QCA / ATH / AIC / ssv6xxx /
+    mt7668 / DVB 全套 / openvfd / mali 变体 / 无关固件(iwlwifi/imx/dragonboard 等)
+  - 备份：backup-driver-prune-20261208/（含 removed_manifest.txt，可 --restore 回滚）
+  - 内核 config 精简：关闭 43 项无关模块（DVB/摄像头/冗余 BT 变体/第三方 WiFi/USB 外设）
+  - 4Pro 命脉保留并实测核对：DWMAC/STMMAC(有线)、BT_BCM+BT_HCIUART_BCM+BT_RTL(蓝牙)、
+    AMLOGIC_MEDIA_MULTI_DEC(硬解)、LEDS_TCA6507(灯条)、DOLBYVISION(DV)
+
+三、驱动/固件升级（兼容 4.9.269 内核）
+  - 博通固件包 cc05b0e(2025-01-19) → 6470abe(2026-08-17)，比 CoreELEC 官方
+    coreelec-21 分支当前锁定版本更新，经 GitHub blob SHA 三重校验确认来源真实
+  - 升级内容：BCM43752A2 (AP6275S) firmware v18.35.387.23.217 + AP6275P PCIe
+    nvram V1.3_20230109A + CLM 更新，改善 WiFi6 稳定性与蓝牙共存
+  - 蓝牙 HCD 仍保留 4Pro 原厂专用版 (dLNA 1000.1000)，CE 通用版存 .ce-default 备份
+
+四、兼容性
+  - 固件为二进制 blob，由内核 brcmfmac/btbcm 加载，不涉及内核 ABI，天然兼容 4.9.269
+  - 双包交付：tar 升级包 + img.gz 固件包，均通过 SHA256 校验
+
+回退：驱动源码见 backup-driver-prune-20261208/；内核 config 见 linux.aarch64.conf.r20-orig；
+      固件版本回退将 package.mk 的 PKG_VERSION/PKG_SHA256 改回 cc05b0e 即可（旧包仍在 sources/）。

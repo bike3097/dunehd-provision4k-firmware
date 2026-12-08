@@ -3,8 +3,8 @@
 # Copyright (C) 2018-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="brcmfmac_sdio-firmware-aml"
-PKG_VERSION="cc05b0e463ce966d1ccf0230cffa50f7f4dd3376"
-PKG_SHA256="7d9e8798d6d482b321197696a53207dd29a8842b4a66b73f28efc84c653c3a56"
+PKG_VERSION="6470abe10f2f1f2623914ee19dde5f22201b2231"
+PKG_SHA256="5e9674608f236205c8bbd7c1083e7cff35bce90218637826313b2cd93e3dea3a"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/CoreELEC/brcmfmac_sdio-firmware-aml"
 PKG_URL="https://ghfast.top/https://github.com/CoreELEC/brcmfmac_sdio-firmware-aml/archive/$PKG_VERSION.tar.gz"
