@@ -1,0 +1,23 @@
+Dune HD Pro Vision 4K — Release Notes R16
+
+Version: 260724_0207_r24 (build R16)
+Date: 2026-12-08
+Platform: Amlogic S905X4-J (sc2) / Kodi 21.3 Omega / kernel 4.9.269
+
+Changes since R15:
+
+Removed unused add-ons (dependency-checked, no cross-references):
+- Built-in screensavers: black, dim — the player stays on during playback.
+- weathericons.default — no weather add-on is installed.
+- Built-in audio encoders: AAC, WMA — audio is passed through or decoded, never re-encoded.
+Previously removed: game controllers, official skin.estuary, online repositories, web interface.
+Kept intact: all metadata.* scrapers (poster wall), all inputstream.* clients,
+and every kodi.binary.* interface add-on (core runtime).
+
+Upgraded binary add-ons to the official CoreELEC 21.3 Omega repository versions:
+- inputstream.adaptive: 21.5.22 → 21.5.24 (repo 21.5.24.1).
+- inputstream.ffmpegdirect: 22.2.5-Piers → 21.3.8 (repo 21.3.8.1).
+  The previous build was a Kodi 22 tag mismatched against Kodi 21.3.
+
+Unchanged from R15: kernel, device tree (ec3af443), DV/VS10 tuning,
+audio passthrough, KEYDB, 8080 JSON-RPC, and the C tool hardening (commit b4b2aa5).

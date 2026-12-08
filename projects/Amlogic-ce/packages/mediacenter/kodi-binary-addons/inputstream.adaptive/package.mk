@@ -2,9 +2,10 @@
 # Copyright (C) 2016-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="inputstream.adaptive"
-PKG_VERSION="21.5.22-Omega"
-PKG_SHA256="8c9132597fc5d047657f10873c09f9f6837b73f140b7a59b8d72929d37fc79f2"
-PKG_REV="2"
+# [Aurora4Pro] 对齐 CoreELEC 21.3 Omega 官方仓库最新版 21.5.24.1（GitHub tag 21.5.24-Omega）
+PKG_VERSION="21.5.24-Omega"
+PKG_SHA256="0af2e80cf76941c52094693baadfa9958e3ec4405246892149ed5b2a14904850"
+PKG_REV="1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL"
 PKG_SITE="https://ghfast.top/https://github.com/xbmc/inputstream.adaptive"
