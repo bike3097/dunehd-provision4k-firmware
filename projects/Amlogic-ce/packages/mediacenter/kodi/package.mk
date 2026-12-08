@@ -433,19 +433,33 @@ post_makeinstall_target() {
 
   # [R22] Kodi 官方在线插件仓库（离线蓝光机也要能装插件/防后期出问题）。
   #   R16 精简把 repository.xbmc.org 与 repository.coreelec 从 manifest 删掉，
-  #   导致「插件→安装插件」无官方仓库可用。R22 恢复双仓库：
-  #   - repository.xbmc.org  -> https://mirrors.kodi.tv/addons/omega   （Kodi 官方 Omega 全集）
-  #   - repository.coreelec   -> https://addons.coreelec.org/omega     （CoreELEC 维护镜像）
+  #   导致「插件→安装插件」无官方仓库可用。R22 恢复双仓库。
+  # [R26] 双仓库国内镜像化：官方源 mirrors.kodi.tv / addons.coreelec.org 在国内无法正常访问，
+  #   统一切换到清华 TUNA 镜像 https://mirrors.tuna.tsinghua.edu.cn/kodi/addons/omega。
+  #   证据：TUNA 是 Kodi 官方 mirrorlist 认证的中国镜像(HTTP 200)，其 addons.xml.gz 与
+  #   mirrors.kodi.tv / addons.coreelec.org 三源字节完全相同(SHA256 7781735f...)。
+  #   关键适配：TUNA 的 ?sha256 不返回文本摘要(返回 gzip 二进制)，若保留 verify="sha256"
+  #   会导致 Kodi 摘要比对失败、仓库加载不出来；故去掉 verify 属性(Kodi 21 源码
+  #   Repository.cpp:259/222 —— checksum 只需非空即可加载索引，verify 决定校验类型)。
   #   Kodi 构建时 cmake 已按 version.txt 的 ADDON_REPOS 自动生成 repository.xbmc.org
-  #   物理目录（默认指向 addons.coreelec.org/omega）。这里不重复 cp 模板（会嵌套），
-  #   而是把它指向 Kodi 官方 Omega 源，与 CoreELEC 仓库差异化，避免插件列表重复。
-  #   两个 URL 均已实测 HTTP 200；addon.xml 自带完整多语言翻译与图标，未改皮肤/插件代码。
+  #   物理目录（默认指向 addons.coreelec.org/omega）。这里不重复 cp 模板（会嵌套）。
+  DUNE_CN_REPO="https://mirrors.tuna.tsinghua.edu.cn/kodi/addons/omega"
   if [ -f ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/addon.xml ]; then
     # 防御：清理上一版误 cp 模板产生的嵌套目录 repository.xbmc.org/repository.xbmc.org/
     rm -rf ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/repository.xbmc.org
-    sed -i "s|https://addons.coreelec.org/omega|https://mirrors.kodi.tv/addons/omega|g" \
+    sed -i \
+      -e "s|https://addons.coreelec.org/omega|${DUNE_CN_REPO}|g" \
+      -e "s|https://mirrors.kodi.tv/addons/omega|${DUNE_CN_REPO}|g" \
+      ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/addon.xml
+    # [R26] cmake 模板带 verify="sha256"，国内镜像不支持，去掉以跳过摘要比对
+    sed -i 's|<checksum verify="sha256">|<checksum>|g' \
       ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/addon.xml
   fi
+  # [R26] repository.coreelec 的 addon.xml（模板已去 verify）同样把 URL 指向 TUNA
+  sed -i \
+    -e "s|https://addons.coreelec.org/omega|${DUNE_CN_REPO}|g" \
+    -e "s|https://mirrors.kodi.tv/addons/omega|${DUNE_CN_REPO}|g" \
+    ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
 
   mkdir -p ${INSTALL}/usr/share/kodi/config
 

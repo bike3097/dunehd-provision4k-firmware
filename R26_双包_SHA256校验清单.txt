@@ -1,0 +1,49 @@
+Dune HD Pro Vision 4K — R26 双包 SHA256 校验清单
+============================================================
+版本：260724_0207_r24-R26
+修复：双在线插件仓库国内镜像化（官方源国内无法访问 → 清华 TUNA 镜像）
+生成时间：2026-12-09
+
+【交付双包】
+1) 升级包（OTA/Recovery 刷入）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R26.tar
+   SHA256: 2bbadb967fdc6aa01fb0c8f52f3496685b35e1db632e81996f3efbca0edab0aa
+   大小：299M / 140 条目 / tar 结构校验 OK
+
+2) 固件包（DD/balenaEtcher 整盘烧录）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R26-Generic.img.gz
+   SHA256: ededdcca3da575d6494ee8f7a50dec1f8de411a9f05402b85894bf9228aa352b
+   大小：273M / gzip 校验 OK / MBR=55aa
+
+【校验结果】
+  [PASS] 升级包 .tar 完整可读、SHA256 匹配
+  [PASS] 固件包 .img.gz gzip 完整、MBR 55aa、SHA256 匹配
+  [PASS] 升级包内 DTB 与源一致：ec3af44350c55d485c1566cacc9fd219d09b986594f87f9facbb02b7d5abffe6
+
+【R26 仓库国内镜像化证据（XML 解析器回读 image 打包源）】
+  repository.xbmc.org / repository.coreelec 两个 addon.xml：
+    info     = https://mirrors.tuna.tsinghua.edu.cn/kodi/addons/omega/addons.xml.gz
+    checksum = https://mirrors.tuna.tsinghua.edu.cn/kodi/addons/omega/addons.xml.gz?sha256
+    datadir  = https://mirrors.tuna.tsinghua.edu.cn/kodi/addons/omega
+    (artdir 同 datadir，仅 xbmc.org)
+    checksum 元素 verify 属性 = None（已去掉 sha256 校验）
+  官方源 URL 残留 = 0；两文件 XML 解析合法。
+
+【根因与修复】
+  现象：R22 恢复的 mirrors.kodi.tv / addons.coreelec.org 国内无法正常访问。
+  证据：TUNA 为 Kodi 官方 mirrorlist 认证 CN 镜像(HTTP 200)，三源 addons.xml.gz
+        字节完全相同(SHA256 7781735f...)，语言包/插件 zip 抽验 HTTP 200。
+  关键适配：TUNA 的 ?sha256 返回 gzip 二进制而非文本摘要，若保留 verify="sha256"
+        会导致 Kodi 摘要比对失败、仓库加载不出；逆向 Repository.cpp 确认 checksum
+        只需非空即可加载索引，故去 verify、保留 checksum 元素。
+  改动：config/repository.coreelec/addon.xml + kodi/package.mk post_install
+        双保险替换（含增量构建残留旧 URL 兼容）。
+  回滚：还原上述两个文件即可恢复官方源。
+
+【保留项】
+  R25 AUCPU 固件内置、R24 默认中文/VS10-DV 设置界面/关于中英文、R22 双仓库、
+  R21 WiFi(dhdpci)、DV/VS10、音频透传、SSH、8080、原厂品牌与开机画面。
+
+【历史告警说明】
+  depmod modules.builtin.modinfo 缺失：内核 4.9 固有无害告警（R24 同样存在）
+  FAILED 00.000：构建线程池状态统计行（FAILED 计数为 0，非失败）

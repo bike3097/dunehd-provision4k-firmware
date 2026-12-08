@@ -210,11 +210,11 @@
     # [R17] 官方型号版本 260724_0207_r24 保持不变（对标官方），镜像名加 -R17 内部修订后缀，
     #   用于区分已废弃的 R14/R15/R16 与本次「回归官方设置插件 + 品牌 DuneHD 化」的新镜像。
     CUSTOM_VERSION="260724_0207_r24"
-    CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_260724_0207_r24-R25"
+    CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_260724_0207_r24-R26"
     DUNE_BRAND="Dune HD"
     DUNE_MODEL="Pro Vision 4K"
   # [R13] 内置发布说明（scripts/image:213-214 拷到 /etc/release-notes）
-    RELEASE_NOTES="${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/release-notes-R25"
+    RELEASE_NOTES="${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/release-notes-R26"
 
 ################################################################################
 # [Aurora4Pro] 蓝光机功能精简覆盖（NG 4.9）

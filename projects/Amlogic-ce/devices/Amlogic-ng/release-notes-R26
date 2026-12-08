@@ -1,0 +1,56 @@
+Dune HD Pro Vision 4K — 发布说明 R26
+========================================
+版本：260724_0207_r24-R26
+平台：Amlogic-ng / S905X4-J (sc2) / Linux 4.9.269 / Kodi 21.3 Omega
+适用：腾讯极光4 Pro (A4111) / Dune HD Pro Vision 4K 对标机型
+
+[R26] 双在线插件仓库国内镜像化 — 解决官方源在国内无法正常访问
+----------------------------------------
+依据：用户反馈「两个官方仓库国内无法正常访问」，联网实测 + Kodi 21 仓库加载
+      源码逆向(Systematic Debugging)，确认根因并做最小且正确的镜像切换。
+
+一、问题与定位
+  R22 恢复的两个官方仓库：
+    - repository.xbmc.org  -> https://mirrors.kodi.tv/addons/omega
+    - repository.coreelec  -> https://addons.coreelec.org/omega
+  国内网络环境下这两个域名无法正常访问，导致「插件→安装插件」无法拉取在线仓库。
+
+  实测证据（本机联网 curl）：
+    - mirrors.kodi.tv / addons.coreelec.org：国内访问不稳定；
+    - 清华 TUNA https://mirrors.tuna.tsinghua.edu.cn/kodi/addons/omega/：HTTP 200，
+      且为 Kodi 官方 mirrorlist 认证的 CN 镜像（mirrorlist 中标注 TUNA / CN AS）；
+    - 三源 addons.xml.gz 字节完全相同，SHA256 均为
+      7781735f81025103fc92c93843fcab7cd6bc823af14ce5e88d5a2d28c30e6ef2（1961741 B），
+      即 TUNA 是官方 Omega 仓库的完整同步镜像，插件内容零差异。
+    - 抽验 datadir 下插件 zip（如 resource.language.zh_cn-11.0.105.zip）路径有效。
+
+二、关键适配（避免"只换 URL 反而加载不出来"）
+  逆向 Kodi 21 xbmc/addons/Repository.cpp 确认：
+    - <checksum> 元素必须非空：FetchIfChanged 仅对"带 checksum 的 dir"调用 FetchIndex，
+      去掉 checksum 会导致仓库索引根本不加载（line 257-295）；
+    - <checksum verify="sha256"> 的 verify 决定校验类型：带 verify 时 FetchIndex 会用
+      摘要比对索引（line 222-229），不匹配即判定加载失败；
+    - TuNA 的 addons.xml.gz?sha256 不返回文本摘要（返回 gzip 二进制，实测首字节 1f8b），
+      若保留 verify="sha256"，Kodi 会把二进制当摘要，比对必然失败 → 仓库不可用。
+  因此本版做法：
+    - info / datadir / artdir / checksum 四个 URL 全部切到清华 TUNA；
+    - 去掉 verify="sha256"，保留非空 <checksum>，Kodi 跳过摘要比对、正常加载索引；
+    - 模板层（config/repository.coreelec/addon.xml）与 cmake 生成的 xbmc.org 层
+      （package.mk post_install）双保险处理，并对增量构建残留的旧 URL 做兼容替换。
+
+三、改动范围
+  - projects/Amlogic-ce/packages/mediacenter/kodi/config/repository.coreelec/addon.xml
+      去掉 verify="sha256"；
+  - projects/Amlogic-ce/packages/mediacenter/kodi/package.mk
+      post_install 段将两仓库 URL 指向 TUNA 并去 verify（含增量构建兼容）；
+  - 未改任何皮肤/插件代码、未自研 UI，插件内容与原官方源字节一致。
+
+保留：R25 AUCPU 固件内置修复、R24 默认中文/VS10-DV 设置界面/关于中英文、
+      R22 双在线插件仓库、R21 WiFi(dhdpci) 修复、DV/VS10、音频透传、SSH、
+      8080 JSON-RPC、原厂品牌与开机画面全部保留。
+
+验证：双包 SHA256 / DTB 一致 / MBR 55aa；镜像回读确认两个仓库 addon.xml 的
+      info/checksum/datadir(/artdir) 均指向 mirrors.tuna.tsinghua.edu.cn，
+      checksum 无 verify 属性、XML 合法。用户端更新仓库即可在国内正常浏览/安装插件。
+
+回退：还原上述两个文件即可恢复官方源 URL。

@@ -7,7 +7,9 @@
 		name="@ADDON_REPO_NAME@">
 		<dir>
 			<info>@ADDON_URL@/addons.xml.gz</info>
-			<checksum verify="sha256">@ADDON_URL@/addons.xml.gz?sha256</checksum>
+			<!-- [R26] 去掉 verify="sha256"：国内镜像(清华TUNA)不提供 ?sha256 文本摘要，
+			     保留非空 checksum 元素(Kodi 21 加载索引必需)，跳过摘要比对即可正常访问。 -->
+			<checksum>@ADDON_URL@/addons.xml.gz?sha256</checksum>
 			<datadir>@ADDON_URL@</datadir>
 		</dir>
 	</extension>
