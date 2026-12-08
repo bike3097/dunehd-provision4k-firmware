@@ -28,10 +28,19 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
+import dune_diagnostics
+import dune_logger as LOG
+
 _addon = xbmcaddon.Addon()
 L = _addon.getLocalizedString
 ADDON_DIR = _addon.getAddonInfo('path')
 VS10_SCRIPT = os.path.join(ADDON_DIR, 'vs10-engine.sh')
+PLUGIN_VERSION = _addon.getAddonInfo('version')
+
+
+def log(tag, msg, level='info'):
+    """统一日志入口：落盘 + Kodi 日志双写，失败不影响插件。"""
+    getattr(LOG, level, LOG.info)(tag, msg)
 
 # Kodi action id
 ACTION_LEFT = 1
@@ -51,11 +60,11 @@ def _rpc(method, params):
         resp = xbmc.executeJSONRPC(json.dumps(payload))
         data = json.loads(resp)
         if 'error' in data:
-            xbmc.log('[dune-settings] RPC error: {}'.format(data['error']), xbmc.LOGWARNING)
+            log('RPC', 'error on {}: {}'.format(method, data['error']), 'warn')
             return None
         return data.get('result')
     except Exception as e:  # noqa: BLE001
-        xbmc.log(f'[dune-settings] RPC exception: {e}', xbmc.LOGWARNING)
+        log('RPC', 'exception on {}: {}'.format(method, e), 'warn')
         return None
 
 
@@ -154,6 +163,7 @@ def item_display(it):
 
 def item_change(it, delta):
     """循环改值，返回是否成功。"""
+    label = it.get('label', '?')
     if it['kind'] == 'combo':
         opts = it['options']
         cur = it['getter']()
@@ -164,20 +174,26 @@ def item_change(it, delta):
                 break
         idx = (idx + delta) % len(opts)
         ok = it['setter'](opts[idx][1])
+        log('SETTING', '{} [combo] {} -> {} (ok={})'.format(
+            label, cur, opts[idx][1], ok), 'info' if ok else 'warn')
         if ok:
             _notify(L(30024) + ': ' + opts[idx][0])
         return ok
     if it['kind'] not in ('enum', 'bool'):
         return False
     opts = it['options']
-    cur = _get_setting(it['sid'])
+    sid = it['sid']
+    cur = _get_setting(sid)
     idx = 0
     for i, (_, val) in enumerate(opts):
         if val == cur:
             idx = i
             break
     idx = (idx + delta) % len(opts)
-    ok = _set_setting(it['sid'], opts[idx][1])
+    newval = opts[idx][1]
+    ok = _set_setting(sid, newval)
+    log('SETTING', '{} [{}] {}: {} -> {} (ok={})'.format(
+        label, it['kind'], sid, cur, newval, ok), 'info' if ok else 'warn')
     if ok:
         _notify(L(30024) + ': ' + opts[idx][0])
     return ok
@@ -295,6 +311,7 @@ GUARD_SCRIPT = os.path.join(ADDON_DIR, 'device-guard.sh')
 VXP_SCRIPT = os.path.join(ADDON_DIR, 'vxp-engine.sh')
 ESS_SCRIPT = os.path.join(ADDON_DIR, 'ess-hw-detect.sh')
 AIPQ_SCRIPT = os.path.join(ADDON_DIR, 'aipq-engine.sh')  # [4Pro逆向] AI PQ 画质引擎
+DV_TUNE_SCRIPT = os.path.join(ADDON_DIR, 'dv-tune.sh')  # [R13] Dune r24/r25 DV 调校引擎
 CORELEC_GUARD = '/usr/lib/coreelec/device-guard.sh'
 
 
@@ -391,16 +408,65 @@ def _aipq_probe():
     return (L(31526) if ok else L(30023)), out or (L(30023))
 
 
+# [R13][Dune HD Pro Vision 4K r24/r25] DV 调校档位：LLDV-HDR / colorspace。
+# 语义来自 dune-hd.com 官方更新日志，落地用 4Pro 内核 amdolby_vision 真实节点。
+DV_TUNE_PRESETS = [
+    (L(31530), 'auto'),
+    (L(31531), 'llldv-hdr'),
+    (L(31532), 'llldv-rgb'),
+    (L(31533), 'native-dv'),
+    (L(31534), 'range-limited'),
+    (L(31535), 'range-full'),
+]
+
+
+def _dvtune_get():
+    ok, out = _run_cli(DV_TUNE_SCRIPT, ['--current'])
+    cur = (out or '').split('\n')[0].strip() if ok else ''
+    for label, value in DV_TUNE_PRESETS:
+        if value == cur or cur.startswith(value + ' '):
+            return value
+    return 'auto'
+
+
+def _dvtune_set(mode):
+    ok, out = _run_cli(DV_TUNE_SCRIPT, ['--preset', mode, '--apply'])
+    if ok:
+        _notify(L(30024) + ': ' + mode)
+    return ok
+
+
+def _dvtune_probe():
+    """DV 调校节点探测：4Pro 内核 amdolby_vision 可写节点 + 只读元数据节点。"""
+    ok, out = _run_cli(DV_TUNE_SCRIPT, ['--probe'])
+    return (L(31536) if ok else L(30023)), out or (L(30023))
+
+
 def _system_info():
     ip = xbmc.getInfoLabel('System.IPAddress') or '-'
     ver = xbmc.getInfoLabel('System.Version') or '-'
     free = xbmc.getInfoLabel('System.FreeSpace') or '-'
     kernel = _sys('uname -r') or '-'
     uptime = _sys('uptime -p') or '-'
+    # [R13] 固件版本取自 /etc/os-release VERSION（对标官方 260724_0207_r24），
+    # 与 Kodi 版本分开显示；读取失败时回退 /etc/release，再回退未知。
+    fw = _sys("sed -n 's/^VERSION=\"\\(.*\\)\"/\\1/p' /etc/os-release 2>/dev/null") or ''
+    if not fw:
+        fw = _sys('cat /etc/release 2>/dev/null') or 'unknown'
     text = ('Dune HD Pro Vision 4K\n'
-            'Blu-ray Player · CoreELEC NG 4.9\n\n'
-            f'Kodi: {ver}\nKernel: {kernel}\nIP: {ip}\nFree: {free}\nUptime: {uptime}\n')
+            'Blu-ray Player · Dune HD Official Edition\n\n'
+            f'Firmware: {fw}\nKodi: {ver}\nKernel: {kernel}\nIP: {ip}\nFree: {free}\nUptime: {uptime}\n')
     return L(30600), text
+
+
+def _export_diagnostics():
+    """[Aurora4Pro] 一键导出诊断日志：把环境/DV/皮肤/错误日志汇总成文本，
+    写到 /storage/dune-diagnostics.txt，供用户后期提供给我们排查问题。"""
+    log('DIAG', 'export diagnostics requested')
+    ok, path, msg = dune_diagnostics.export_report(PLUGIN_VERSION)
+    _notify(msg, error=not ok)
+    detail = (L(31602) + '\n\n' + path + '\n\n' + L(31603)) if ok else msg
+    return L(31601), detail
 
 
 def _load_bt_ui():
@@ -432,7 +498,7 @@ def _bluetooth_import():
         ui.main()
         return '蓝牙导入', '已调用安卓蓝牙配对导入流程，详见交互窗口与 Kodi 日志。'
     except Exception as e:  # noqa: BLE001
-        xbmc.log(f'[dune-settings] bluetooth import error: {e}', xbmc.LOGERROR)
+        log('BT', 'bluetooth import error: {}'.format(e), 'error')
         return '蓝牙导入', str(e)
 
 
@@ -445,7 +511,7 @@ def _bluetooth_address_restore():
         ui.restore_address()
         return '恢复蓝牙地址', '已调用恢复原 CE 蓝牙地址流程。'
     except Exception as e:  # noqa: BLE001
-        xbmc.log(f'[dune-settings] bluetooth address restore error: {e}', xbmc.LOGERROR)
+        log('BT', 'bluetooth address restore error: {}'.format(e), 'error')
         return '恢复蓝牙地址', str(e)
 
 
@@ -489,6 +555,10 @@ def cat_video():
         info(L(31518), L(31524)),
         combo(L(31525), AIPQ_PRESETS, _aipq_get, _aipq_set),
         action(L(31526), _aipq_probe),
+        # [R13][Dune r24/r25] DV 调校：LLDV-HDR + colorspace（内核节点实锤）
+        info(L(31537), L(31538)),
+        combo(L(31539), DV_TUNE_PRESETS, _dvtune_get, _dvtune_set),
+        action(L(31536), _dvtune_probe),
     ]
 
 
@@ -551,6 +621,8 @@ def cat_system():
         # [Aurora4Pro] 设备指纹 / device-guard 绑定状态
         action(L(31500), _fingerprint_action),
         action(L(31501), _device_guard_action),
+        # [Aurora4Pro] 一键导出诊断日志（后期排查用）
+        action(L(31601), _export_diagnostics),
     ]
 
 
@@ -575,7 +647,7 @@ def cat_misc():
     return [
         info('Date / Time', _sys('date "+%Y-%m-%d %H:%M:%S %Z"') or '-'),
         info('Uptime', _sys('uptime -p') or '-'),
-        info('Build', 'Dune HD Pro Vision 4K · CoreELEC NG 4.9'),
+        info('Build', 'Dune HD Pro Vision 4K · Dune HD Official Edition'),
     ]
 
 
@@ -624,13 +696,64 @@ class DuneCategoryWindow(xbmcgui.WindowXML):
     def onInit(self):
         self.getControl(7).setLabel(self._title)
         self._list = self.getControl(50)
-        self._list.clear()
+        # Kodi 的 xbmcgui.ControlList 没有 clear() 方法（ATTR ERROR）。
+        # 官方清空列表的 API 是 reset()。这里做多版本兼容：优先 reset()，
+        # 老/新 Kodi 若都不可用则逐个 selectItem(-1) 兜底，绝不让 onInit 崩溃。
+        self._reset_list(self._list)
         for it in self._items:
             val, editable = item_display(it)
             li = xbmcgui.ListItem(it['label'], val)
             li.setProperty('editable', editable)
             self._list.addItem(li)
-        self.setFocusId(50)
+        # 焦点必须在数据填充后再设置：空 list 无法聚焦，
+        # 这正是日志里 "Control 50 asked to focus but it can't" 的根因。
+        self._safe_focus(50)
+        log('WINDOW', 'DuneCategory onInit: title={} items={}'.format(
+            self._title, len(self._items)))
+
+    @staticmethod
+    def _reset_list(ctl):
+        """跨 Kodi 版本安全地清空 ControlList。
+
+        证据：kodi.log 报 'xbmcgui.ControlList' object has no attribute 'clear'。
+        Kodi 官方 API 中清空列表方法为 reset()；不存在 clear()。
+        """
+        if ctl is None:
+            return
+        # 首选官方 reset()
+        fn = getattr(ctl, 'reset', None)
+        if callable(fn):
+            try:
+                fn()
+                return
+            except Exception as e:  # noqa: BLE001
+                log('WINDOW', 'reset() failed: {}'.format(e), 'warn')
+        # 兜底：若 size()/removeItem 可用则逐个移除
+        size_fn = getattr(ctl, 'size', None)
+        rm_fn = getattr(ctl, 'removeItem', None)
+        if callable(size_fn) and callable(rm_fn):
+            try:
+                n = size_fn()
+                for i in range(n - 1, -1, -1):
+                    rm_fn(i)
+                return
+            except Exception as e:  # noqa: BLE001
+                log('WINDOW', 'removeItem fallback failed: {}'.format(e), 'warn')
+        # 新窗口列表本就为空，无法清空也不影响首次填充
+
+    def _safe_focus(self, control_id, retries=3):
+        """填充数据后设置焦点，空 list 需要短暂延迟等待 GUI 就绪。"""
+        for attempt in range(retries):
+            try:
+                self.setFocusId(control_id)
+                if self.getFocusId() == control_id:
+                    return True
+            except Exception as e:  # noqa: BLE001
+                log('WINDOW', 'setFocusId({}) attempt {}: {}'.format(
+                    control_id, attempt, e), 'warn')
+            # 首次填充后 GUI 线程可能尚未完成布局，短暂等待
+            xbmc.sleep(50)
+        return False
 
     def _refresh(self, pos):
         it = self._items[pos]
@@ -647,12 +770,15 @@ class DuneCategoryWindow(xbmcgui.WindowXML):
             it = self._items[pos]
             if it['kind'] in ('enum', 'bool'):
                 # OK 等同于向右循环一格（Dune 行为）
+                log('CLICK', 'onClick item[{}] {}: {}'.format(pos, it['label'], it['kind']))
                 item_change(it, 1)
                 self._refresh(pos)
             elif it['kind'] == 'action':
+                log('CLICK', 'onClick action[{}] {}'.format(pos, it['label']))
                 try:
                     title, text = it['run']()
                 except Exception as e:  # noqa: BLE001
+                    log('ACTION', '{} action error: {}'.format(it['label'], e), 'error')
                     title, text = L(30023), str(e)
                 _open_info(title, text)
 
@@ -714,9 +840,12 @@ class DuneSetupWindow(xbmcgui.WindowXML):
 
     def onInit(self):
         self.setFocusId(100)
+        log('WINDOW', 'DuneSetup onInit: {} categories'.format(len(CATEGORIES)))
 
     def onClick(self, controlId):
         if controlId in CATEGORIES:
+            title_id, _ = CATEGORIES[controlId]
+            log('CLICK', 'DuneSetup click button[{}] -> {}'.format(controlId, L(title_id)))
             _open_category(controlId)
 
     def onAction(self, action):
@@ -728,15 +857,57 @@ class DuneSetupWindow(xbmcgui.WindowXML):
             self.close()
 
 
+_SKIN_RES_CACHE = None
+
+
+def _skin_res():
+    """探测插件窗口 XML 实际所在的分辨率目录（结果缓存）。
+
+    根因说明：Kodi 脚本窗口按设备 GUI 分辨率选择子目录。本机(2628x1224)
+    解析为 1080i；而皮肤本体因 addon.xml 显式声明 res folder=1080p 走 1080p，
+    脚本插件无此声明 -> 在 1080i 下找不到 XML ->
+    'XML File for Window is missing'。上一轮只改大小写未触及此根因。
+
+    修复：包内冗余放置多分辨率目录（1080i/1080p/720p/720i/1080pNTSC），
+    运行时探测实际存在的那个，彻底消除硬编码。探测结果写入日志，便于自证。
+    """
+    global _SKIN_RES_CACHE
+    if _SKIN_RES_CACHE:
+        return _SKIN_RES_CACHE
+    root = os.path.join(ADDON_DIR, 'resources', 'skins', 'Default')
+    required = ('DuneSetup.xml', 'DuneCategory.xml', 'DuneInfo.xml')
+    found = None
+    for res in ('1080i', '1080p', '720p', '720i', '1080pNTSC'):
+        if all(os.path.isfile(os.path.join(root, res, f)) for f in required):
+            found = res
+            break
+    if found is None:
+        try:
+            for name in sorted(os.listdir(root)):
+                d = os.path.join(root, name)
+                if os.path.isdir(d) and all(os.path.isfile(os.path.join(d, f)) for f in required):
+                    found = name
+                    break
+        except Exception:  # noqa: BLE001
+            pass
+    if found is None:
+        found = '1080p'
+        log('WINDOW', 'skin res NOT FOUND -> fallback 1080p; root={}'.format(root), 'error')
+    else:
+        log('WINDOW', 'skin res resolved: {} (root={})'.format(found, root))
+    _SKIN_RES_CACHE = found
+    return found
+
+
 def _open_info(title, text):
     try:
-        win = DuneInfoWindow('DuneInfo.xml', ADDON_DIR, 'default', '1080p',
+        win = DuneInfoWindow('DuneInfo.xml', ADDON_DIR, 'Default', _skin_res(),
                              title=title, text=text)
         win.doModal()
         del win
         return True
     except Exception as e:  # noqa: BLE001
-        xbmc.log(f'[dune-settings] info window failed: {e}', xbmc.LOGWARNING)
+        log('WINDOW', 'info window failed: {}'.format(e), 'warn')
         # 终极降级：仍用系统 textviewer，保证信息不丢
         xbmcgui.Dialog().textviewer(title, text)
         return False
@@ -745,25 +916,25 @@ def _open_info(title, text):
 def _open_category(cid):
     title_id, builder = CATEGORIES[cid]
     try:
-        win = DuneCategoryWindow('DuneCategory.xml', ADDON_DIR, 'default', '1080p',
+        win = DuneCategoryWindow('DuneCategory.xml', ADDON_DIR, 'Default', _skin_res(),
                                  items=builder(), title=L(title_id))
         win.doModal()
         del win
         return True
     except Exception as e:  # noqa: BLE001
-        xbmc.log(f'[dune-settings] category window failed: {e}', xbmc.LOGWARNING)
+        log('WINDOW', 'category window failed ({}): {}'.format(L(title_id), e), 'error')
         _notify(L(30023), error=True)
         return False
 
 
 def _open_setup():
     try:
-        win = DuneSetupWindow('DuneSetup.xml', ADDON_DIR, 'default', '1080p')
+        win = DuneSetupWindow('DuneSetup.xml', ADDON_DIR, 'Default', _skin_res())
         win.doModal()
         del win
         return True
     except Exception as e:  # noqa: BLE001
-        xbmc.log(f'[dune-settings] setup window failed: {e}', xbmc.LOGWARNING)
+        log('WINDOW', 'setup window failed: {}'.format(e), 'error')
         return False
 
 
@@ -773,6 +944,8 @@ def _open_setup():
 
 def main():
     arg = (sys.argv[1] if len(sys.argv) > 1 else '').lower()
+    LOG.banner(PLUGIN_VERSION, extra='argv={}'.format(sys.argv[1:]))
+    log('ENTRY', 'main() arg={}'.format(arg or '(none)'))
     # [Aurora4Pro] 蓝牙导入直达入口（皮肤/命令行可直接调用）
     if arg == 'bluetooth-import':
         title, text = _bluetooth_import()

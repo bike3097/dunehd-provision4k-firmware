@@ -1,0 +1,7 @@
+dialog_background 15,25,15,25
+dialog_selection 37,37,38,37
+combobox_active 19,0,44,0
+combobox_deselected 19,0,37,0
+combobox_selected 19,0,37,0
+popup_background 15,25,15,25
+popup_selection 37,37,38,37

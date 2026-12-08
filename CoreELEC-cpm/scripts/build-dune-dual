@@ -1,0 +1,138 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# build-dune-dual —— Dune HD Pro Vision 4K 标准双包构建/校验脚本
+#
+# 背景：CoreELEC 构建系统默认产出两个交付物：
+#   - <IMAGE_NAME>.tar      升级包（OTA/Recovery 刷入，未压缩 tar，含 bootloader+dtb+KERNEL+SYSTEM）
+#   - <IMAGE_NAME>.img.gz   完整固件包（DD/ balenaEtcher 整盘烧录）
+# 历史教训：R15 首次交付只上传了 img.gz，漏传 tar。此脚本把"双包必出、必校验、必成对"
+# 固化为一条命令，以后每次编译都必须走这里，杜绝单包交付。
+#
+# 用法：
+#   ./scripts/build-dune-dual            # 完整构建：release + mkimage + 双包校验
+#   ./scripts/build-dune-dual --verify   # 仅校验现有双包（不重新编译）
+#
+# 输出：双包路径 + SHA256 汇总，写入 cache/dual_delivery_<时间戳>.txt
+
+set -o pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT" || exit 1
+
+VERIFY_ONLY=0
+[ "$1" = "--verify" ] && VERIFY_ONLY=1
+
+TS="$(date +%Y%m%d_%H%M%S)"
+SUMMARY="cache/dual_delivery_${TS}.txt"
+mkdir -p cache
+
+# 从设备 options 读取镜像名（唯一真源）
+IMAGE_NAME="$(grep -oP '(?<=CUSTOM_IMAGE_NAME=")[^"]+' \
+  projects/Amlogic-ce/devices/Amlogic-ng/options | head -1)"
+if [ -z "$IMAGE_NAME" ]; then
+  echo "FATAL: 无法从 options 读取 CUSTOM_IMAGE_NAME" | tee "$SUMMARY"
+  exit 1
+fi
+
+TARGET_IMG="target"
+TAR_PKG="${TARGET_IMG}/${IMAGE_NAME}.tar"
+TAR_SHA="${TARGET_IMG}/${IMAGE_NAME}.tar.sha256"
+IMG_PKG="${TARGET_IMG}/${IMAGE_NAME}-Generic.img.gz"
+IMG_SHA="${TARGET_IMG}/${IMAGE_NAME}-Generic.img.gz.sha256"
+
+log() { echo "$*" | tee -a "$SUMMARY"; }
+
+log "===== Dune 双包构建交付 $(date '+%Y-%m-%d %H:%M:%S') ====="
+log "镜像基名: ${IMAGE_NAME}"
+log "升级包:   ${TAR_PKG}"
+log "固件包:   ${IMG_PKG}"
+log ""
+
+# ---- 构建阶段（builder 用户执行，日志 tee 到 cache，规避 root-owned cache 权限坑）----
+if [ "$VERIFY_ONLY" -eq 0 ]; then
+  log "----- 步骤 1/2: scripts/image release（产出 .tar 升级包）-----"
+  su builder -c "cd '$ROOT' && ./scripts/image release" 2>&1 | tee "cache/BUILD_DUAL_RELEASE_${TS}.log"
+  rc_release=${PIPESTATUS[0]}
+  log "release EXIT=${rc_release}"
+  [ "$rc_release" -ne 0 ] && { log "FATAL: release 失败，中止"; exit 1; }
+
+  log ""
+  log "----- 步骤 2/2: scripts/image mkimage（产出 .img.gz 固件包）-----"
+  su builder -c "cd '$ROOT' && ./scripts/image mkimage" 2>&1 | tee "cache/BUILD_DUAL_MKIMAGE_${TS}.log"
+  rc_mkimage=${PIPESTATUS[0]}
+  log "mkimage EXIT=${rc_mkimage}"
+  [ "$rc_mkimage" -ne 0 ] && { log "FATAL: mkimage 失败，中止"; exit 1; }
+  log ""
+else
+  log "----- --verify 模式：跳过编译，仅校验现有双包 -----"
+  log ""
+fi
+
+# ---- 校验阶段 ----
+FAIL=0
+log "----- 双包校验 -----"
+
+# 1) 升级包 .tar
+if [ -s "$TAR_PKG" ]; then
+  tar -tf "$TAR_PKG" >/dev/null 2>&1
+  tar_rc=$?
+  entries=$(tar -tf "$TAR_PKG" 2>/dev/null | wc -l)
+  sha_ok="N/A"
+  if [ -f "$TAR_SHA" ]; then
+    ( cd "$TARGET_IMG" && sha256sum -c "$(basename "$TAR_SHA")" >/dev/null 2>&1 ) && sha_ok="OK" || sha_ok="FAIL"
+  fi
+  if [ "$tar_rc" -eq 0 ] && [ "$entries" -gt 0 ] && [ "$sha_ok" != "FAIL" ]; then
+    log "  [PASS] 升级包 .tar       $(du -h "$TAR_PKG"|cut -f1) / ${entries} 条目 / sha256=${sha_ok}"
+  else
+    log "  [FAIL] 升级包 .tar       读取rc=${tar_rc} 条目=${entries} sha256=${sha_ok}"
+    FAIL=1
+  fi
+  log "         sha256: $(sha256sum "$TAR_PKG" | cut -d' ' -f1)"
+else
+  log "  [FAIL] 升级包 .tar 缺失或为空: $TAR_PKG"
+  FAIL=1
+fi
+
+# 2) 固件包 .img.gz
+if [ -s "$IMG_PKG" ]; then
+  gzip -t "$IMG_PKG" 2>/dev/null; gz_rc=$?
+  sha_ok="N/A"
+  if [ -f "$IMG_SHA" ]; then
+    ( cd "$TARGET_IMG" && sha256sum -c "$(basename "$IMG_SHA")" >/dev/null 2>&1 ) && sha_ok="OK" || sha_ok="FAIL"
+  fi
+  mbr="$(gzip -dc "$IMG_PKG" 2>/dev/null | head -c 512 | od -A n -t x1 -j 510 -N 2 | tr -d ' \n')"
+  if [ "$gz_rc" -eq 0 ] && [ "$sha_ok" != "FAIL" ] && [ "$mbr" = "55aa" ]; then
+    log "  [PASS] 固件包 .img.gz    $(du -h "$IMG_PKG"|cut -f1) / gzip=OK / sha256=${sha_ok} / MBR=55aa"
+  else
+    log "  [FAIL] 固件包 .img.gz    gzip_rc=${gz_rc} sha256=${sha_ok} MBR=${mbr}"
+    FAIL=1
+  fi
+  log "         sha256: $(sha256sum "$IMG_PKG" | cut -d' ' -f1)"
+else
+  log "  [FAIL] 固件包 .img.gz 缺失或为空: $IMG_PKG"
+  FAIL=1
+fi
+
+# 3) 升级包内 DTB 与源 dtb.img 一致性
+SRC_DTB="3rdparty/bootloader/dtb.img"
+if [ -f "$SRC_DTB" ] && [ -s "$TAR_PKG" ]; then
+  src_sha="$(sha256sum "$SRC_DTB" | cut -d' ' -f1)"
+  in_tar="$(tar -xOf "$TAR_PKG" "${IMAGE_NAME}/3rdparty/bootloader/dtb.img" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+  if [ "$src_sha" = "$in_tar" ]; then
+    log "  [PASS] 升级包内 DTB 与源一致: ${src_sha:0:12}…"
+  else
+    log "  [FAIL] 升级包内 DTB 不一致: 源=${src_sha:0:12} 包内=${in_tar:0:12}"
+    FAIL=1
+  fi
+fi
+
+log ""
+if [ "$FAIL" -eq 0 ]; then
+  log "===== 结论: 双包齐全且校验全部 PASS（升级包 + 固件包）====="
+  log "交付清单: 两个 .sha256 文件随包同名，须一并上传资料库。"
+  exit 0
+else
+  log "===== 结论: 存在 FAIL，禁止交付 ====="
+  exit 1
+fi

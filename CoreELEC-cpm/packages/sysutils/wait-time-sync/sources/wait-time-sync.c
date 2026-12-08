@@ -1,6 +1,16 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /* Copyright (C) 2020-present Team LibreELEC (https://libreelec.tv) */
 
+/* R15 static-analysis fix: usleep() is an XSI/POSIX extension that is hidden
+ * under strict ISO C11 (-std=c11). Define the feature macro before any header
+ * so clang-tidy -std=c11 and strict builds declare it correctly. */
+#ifndef _DEFAULT_SOURCE
+/* NOLINT(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp):
+ * glibc/XSI feature-test macros are required by POSIX to use the reserved
+ * _DEFAULT_SOURCE spelling; renaming it would disable the usleep() prototype. */
+#define _DEFAULT_SOURCE 1  // NOLINT(cert-dcl37-c,cert-dcl51-cpp,bugprone-reserved-identifier)
+#endif
+
 #include <sys/timex.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,7 +21,7 @@
 
 #define POLL_FREQ 10
 
-void usage(char *name)
+void usage(const char *name)
 {
   if (!name)
     name = "wait-time-sync";
@@ -30,7 +40,8 @@ int main(int argc, char** argv)
     unsigned long val;
     char *p;
 
-    if (strcmp(argv[1], "-t") && strcmp(argv[1], "--timeout"))
+    /* R15: make the comparison result explicit (bugprone-suspicious-string-compare). */
+    if (strcmp(argv[1], "-t") != 0 && strcmp(argv[1], "--timeout") != 0)
       usage(argv[0]);
     val = strtoul(argv[2], &p, 0);
     if (*p || val == 0 || val >= UINT_MAX / POLL_FREQ)

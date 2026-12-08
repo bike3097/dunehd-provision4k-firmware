@@ -87,15 +87,15 @@ BUG_REPORT_URL="https://github.com/avdvplus/CoreELEC"
 # Mediacenter to use (kodi / no)
   MEDIACENTER="kodi"
 
-# Skins to install (Estuary)
+# Skins to install
 # Space separated list is supported,
 # e.g. SKINS="Estuary"
-# [Aurora4Pro][FIX] 移除不存在的 avdvplus.estuary（源码树无此包，Kodi 加载失败导致崩溃循环）
-  SKINS="Estuary dunehd"
+# [Aurora4Pro] 设备级 Amlogic-ng/options 覆盖为 modv2；此处保持通用默认值 Estuary，
+# 避免发行版层引用已删除的 kodi-theme-dunehd / kodi-theme-Estuary。
+  SKINS="Estuary"
 
 # Default Skin
-# [Aurora4Pro][FIX] 原为 avdvplus.estuary（镜像中不存在），改为自研 dunehd
-  SKIN_DEFAULT="dunehd"
+  SKIN_DEFAULT="Estuary"
 
 # install extra subtitle Fonts for KODI (yes / no)
   KODI_EXTRA_FONTS="yes"

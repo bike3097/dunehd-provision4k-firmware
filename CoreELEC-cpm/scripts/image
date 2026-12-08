@@ -95,13 +95,13 @@ if [ "${OFFICIAL}" = "yes" ]; then
   LIBREELEC_BUILD="official"
 else
   if [ ${NON_PERIODIC} ]; then
-    OS_STAGE="avdvplus_R10"
+    OS_STAGE="avdvplus_R15"
     BUILD_NUM="_$(date +%Y%m%d%H%M%S)"
   fi
   if [ -n "${BUILDER_NAME}" ]; then
     LIBREELEC_BUILD="${BUILDER_NAME}"
   else
-    LIBREELEC_BUILD="avdvplus_R10"
+    LIBREELEC_BUILD="avdvplus_R15"
   fi
 fi
 
@@ -188,12 +188,17 @@ fi
 echo "${TARGET_VERSION}" > ${INSTALL}/etc/release
 
 # Create /etc/os-release
+# [R13] 对外身份对标 Dune HD Pro Vision 4K：NAME/PRETTY_NAME 用官方品牌+型号，
+#   ID 保持 dunehd（与 DISTRONAME 小写一致，避免破坏依赖 ID 的脚本）。
+#   DUNE_BRAND/DUNE_MODEL 来自设备 options，未定义时回退 DISTRONAME，兼容其它机型。
+_DUNE_OS_NAME="${DUNE_BRAND:-${DISTRONAME}}"
+[ -n "${DUNE_MODEL}" ] && _DUNE_OS_NAME="${_DUNE_OS_NAME} ${DUNE_MODEL}"
 cat <<EOF >${INSTALL}/etc/os-release
-NAME="${DISTRONAME}"
+NAME="${_DUNE_OS_NAME}"
 VERSION="${LIBREELEC_VERSION}"
 ID="${DISTRONAME,,}"
 VERSION_ID="${OS_VERSION}"
-PRETTY_NAME="${DISTRONAME} (${LIBREELEC_BUILD}): ${LIBREELEC_VERSION}"
+PRETTY_NAME="${_DUNE_OS_NAME} (${LIBREELEC_BUILD}): ${LIBREELEC_VERSION}"
 HOME_URL="https://coreelec.org"
 BUG_REPORT_URL="${ORIGIN_URL}"
 BUILD_ID="${GIT_HASH}"
@@ -205,6 +210,8 @@ COREELEC_BUILD="${LIBREELEC_BUILD}"
 COREELEC_PROJECT="${PROJECT}"
 EOF
 [ -n "${DEVICE}" ] && echo "COREELEC_DEVICE=\"${DEVICE}\"" >> ${INSTALL}/etc/os-release
+[ -n "${DUNE_BRAND}" ] && echo "DUNE_BRAND=\"${DUNE_BRAND}\"" >> ${INSTALL}/etc/os-release
+[ -n "${DUNE_MODEL}" ] && echo "DUNE_MODEL=\"${DUNE_MODEL}\"" >> ${INSTALL}/etc/os-release
 [ -n "${BUILDER_NAME}" ] && echo "BUILDER_NAME=\"${BUILDER_NAME}\"" >> ${INSTALL}/etc/os-release
 [ -n "${BUILDER_VERSION}" ] && echo "BUILDER_VERSION=\"${BUILDER_VERSION}\"" >> ${INSTALL}/etc/os-release
 
@@ -223,7 +230,7 @@ ${GREETING1}
 ${GREETING2}
 ${GREETING3}
 ${GREETING4}
-${DISTRONAME} (${LIBREELEC_BUILD}): ${LIBREELEC_VERSION} (${LIBREELEC_ARCH})
+${_DUNE_OS_NAME} (${LIBREELEC_BUILD}): ${LIBREELEC_VERSION} (${LIBREELEC_ARCH})
 EOF
 
 ln -sf /etc/issue ${INSTALL}/etc/motd

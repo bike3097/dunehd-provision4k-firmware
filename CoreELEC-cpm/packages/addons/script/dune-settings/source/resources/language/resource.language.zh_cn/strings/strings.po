@@ -559,3 +559,55 @@ msgstr "AI PQ 画质档位"
 msgctxt "#31526"
 msgid "Probe AI PQ engine"
 msgstr "探测 AI PQ 引擎"
+
+msgctxt "#31601"
+msgid "Export diagnostics log"
+msgstr "导出诊断日志"
+
+msgctxt "#31602"
+msgid "Diagnostics log exported to:"
+msgstr "诊断日志已导出到："
+
+msgctxt "#31603"
+msgid "Please provide this file to technical support when reporting a problem."
+msgstr "反馈问题时请把此文件提供给技术支持。"
+
+msgctxt "#31530"
+msgid "Auto (kernel default)"
+msgstr "自动（内核默认）"
+
+msgctxt "#31531"
+msgid "LLDV-HDR (low-latency DV to HDR10)"
+msgstr "LLDV-HDR（低延迟杜比视界转 HDR10）"
+
+msgctxt "#31532"
+msgid "LLDV-RGB444"
+msgstr "LLDV-RGB444"
+
+msgctxt "#31533"
+msgid "Native DV passthrough"
+msgstr "原生杜比视界直通"
+
+msgctxt "#31534"
+msgid "Limited range (SMPTE 16-235)"
+msgstr "有限范围（SMPTE 16-235）"
+
+msgctxt "#31535"
+msgid "Full range (0-255)"
+msgstr "完整范围（0-255）"
+
+msgctxt "#31536"
+msgid "Probe DV tuning"
+msgstr "探测杜比视界调校"
+
+msgctxt "#31537"
+msgid "Dolby Vision Tuning"
+msgstr "杜比视界调校"
+
+msgctxt "#31538"
+msgid "Dune r24/r25 DV tuning info"
+msgstr "杜恩 r24/r25 杜比视界调校：LLDV-HDR 模式与色彩空间范围，映射到 4Pro 内核 amdolby_vision 真实节点。峰值亮度/黑电平节点属码流元数据，仅探测不写（播放时内核覆盖）。偏好始终保存，只有确认应用且节点存在时才写 sysfs。"
+
+msgctxt "#31539"
+msgid "DV tuning mode"
+msgstr "杜比视界调校模式"

@@ -1,9 +1,9 @@
 <settings version="2">
-  <!-- [Aurora4Pro][FIX] 默认皮肤对齐蓝光机：首次开机使用自研 Dune 皮肤。
-       Startup.xml 已补 onload，品牌 logo 闪过后直接跳 Home（进桌面）。
-       xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk:472）-->
+  <!-- [Aurora4Pro] 默认皮肤：成熟第三方 Estuary MOD V2 (Omega)，兼容 Kodi 21.3，
+       支持 21:9/18:9 超宽屏与 PPI/DV/VS10 状态显示。自研 dunehd 已删除。
+       xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk）-->
   <lookandfeel>
-    <setting id="lookandfeel.skin" value="skin.dunehd" />
+    <setting id="lookandfeel.skin" value="skin.estuary.modv2" />
   </lookandfeel>
   <!-- [Aurora4Pro] 8080 远程控制通道：免密 JSON-RPC over HTTP，供后期遥控器 app 接入。
        webserver=yes + port=8080 + authentication=false + 监听 0.0.0.0(空 interface)。 -->
@@ -21,8 +21,20 @@
        自动迁移为新名 ALSA:...:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND，迁移瞬间旧 PCM fd 失效，
        触发 snd_pcm_writei -77 (EBADFD) 20 次 + OutputSamples failed。预置新格式可直接消除该竞态。
        值取自实机日志中 Kodi 自动迁移后的目标格式；老用户 /storage 已有配置不受影响。 -->
+  <!-- [Aurora4Pro R11] DTS 音频源码透传默认全开：蓝光机核心需求。
+       实机日志显示旧配置里 DTS/DTS-HD/TrueHD/E-AC3 passthrough 全为 false（仅 AC3 true），
+       导致正版蓝光 DTS-HD MA / TrueHD 源码无法透传到功放，被强制降级为 PCM。
+       hdmi/iec958 设备能力已确认支持 AC3/DTS/DTS-HD/TrueHD/E-AC3 全格式。 -->
   <audiooutput>
     <setting id="audiooutput.audiodevice" value="ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND" />
     <setting id="audiooutput.passthroughdevice" value="ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND" />
+    <setting id="audiooutput.passthrough" value="true" />
+    <setting id="audiooutput.ac3passthrough" value="true" />
+    <setting id="audiooutput.eac3passthrough" value="true" />
+    <setting id="audiooutput.dtspassthrough" value="true" />
+    <setting id="audiooutput.dtshdpassthrough" value="true" />
+    <setting id="audiooutput.truehdpassthrough" value="true" />
+    <!-- 透传走 HDMI/SPDIF 时无需 Kodi 解码多声道，规避 surround71 PCM fd 竞态 -->
+    <setting id="audiooutput.channels" value="2" />
   </audiooutput>
 </settings>

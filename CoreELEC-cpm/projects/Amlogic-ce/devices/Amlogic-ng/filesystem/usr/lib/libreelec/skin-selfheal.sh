@@ -7,10 +7,10 @@
 #       Kodi 加载失败 -> critical Terminating -> 崩溃循环 -> safe-mode 反复重启。
 # 处理：只把失效的皮肤 ID 修正为镜像中真实存在的目标皮肤，保留用户其他所有设置。
 
-TARGET_SKIN="skin.dunehd"
+TARGET_SKIN="skin.estuary.modv2"
 ADDONS_DIR="/usr/share/kodi/addons"
-# [Aurora4Pro][裁剪] skin.estuary 已移除，不再作为 fallback。
-# 自研 skin.dunehd 一定随镜像打包；若缺失则不做降级（保留原值），避免指向不存在的皮肤。
+# [Aurora4Pro] skin.estuary.modv2 随镜像打包（kodi-theme-modv2）；若缺失则不做降级（保留原值），
+# 避免指向不存在的皮肤。自研 skin.dunehd 已删除。
 FALLBACK_SKIN=""
 
 # 从 guisettings.xml 读取当前皮肤值（兼容属性式 value="..." 和标签式 >value<）
@@ -27,7 +27,7 @@ heal_file() {
   cur=$(get_skin "$f")
 
   # 配置里没有皮肤值也算坏值：Kodi 会回退到 settings.xml 的 default。
-  # source default 已在编译期修为 skin.dunehd，但用户残留配置里若为空/失效仍要纠正。
+  # source default 已在编译期修为 skin.estuary.modv2，但用户残留配置里若为空/失效仍要纠正。
   if [ -z "$cur" ]; then
     # 只在文件确实含 lookandfeel.skin 但解析不到时介入，避免误改无关文件
     grep -q 'lookandfeel.skin' "$f" || return 0

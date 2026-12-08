@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<window type="dialog">
-  <controls>
-    <include>DuneColors</include>
-    <control type="image"><posx>710</posx><posy>970</posy><width>500</width><height>70</height><texture colordiffuse="E0151E29">black.png</texture></control>
-    <control type="image"><posx>730</posx><posy>995</posy><width>40</width><height>24</height><texture>osd_icons/volume.png</texture></control>
-    <control type="progress"><posx>790</posx><posy>995</posy><width>400</width><height>24</height><info>Volume</info><texturebg colordiffuse="60FFFFFF">black.png</texturebg><lefttexture colordiffuse="FF4A90D9">black.png</lefttexture><midtexture colordiffuse="FF4A90D9">black.png</midtexture><righttexture colordiffuse="FF4A90D9">black.png</righttexture></control>
-  </controls>
-</window>

@@ -7,7 +7,7 @@ PKG_SITE=""
 PKG_URL=""
 PKG_DEPENDS_TARGET="toolchain Python3"
 PKG_SHORTDESC="Prepare a patched Dolby Vision dovi5.ko (built-in 4Pro blob + optional user override)"
-PKG_LONGDESC="A genuine Amlogic DV blob extracted from the user's own Tencent Aurora 4 Pro firmware is bundled read-only at /usr/share/dovi5/dovi5-blob.ko. Each boot dovi5-prepare validates it (or an optional user-supplied dovi5.ko in /storage/.config, /flash or /storage, which takes priority) against the running kernel and the dv_compat_shim exports, then writes a patched copy to /storage/.dovi5/dovi5.ko, the only module the loader insmods. This fixes the 5.4.210 blob's vermagic/CRC/symbol names for the 4.9 kernel. The user's file is never modified and /flash is never written; opt-out via ENABLE=no in /storage/.config/dovi5.conf."
+PKG_LONGDESC="A genuine Amlogic DV blob extracted from the user's own Tencent Aurora 4 Pro firmware is bundled read-only at /usr/share/dovi5/dovi5-blob.ko. Each boot dovi5-prepare validates it (or an optional user-supplied dovi5.ko in /storage/.config, /flash or /storage, which takes priority) against the running kernel and the dv_compat_shim exports, then writes a patched copy to /storage/.dovi5/dovi5.ko, the only module the loader insmods. R12: bundled blob updated to the user-supplied genuine 5.15.170-android14 dovi5.ko (pre-patched to 4.9.269 vermagic / dv_compat_shim deps via dv5-patch-dovi.py). The user's file is never modified and /flash is never written; opt-out via ENABLE=no in /storage/.config/dovi5.conf."
 PKG_TOOLCHAIN="manual"
 
 makeinstall_target() {

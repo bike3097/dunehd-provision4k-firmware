@@ -16,25 +16,25 @@
     <!-- 背景 -->
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
-      <texture>bg.jpg</texture><aspectratio>stretch</aspectratio>
+      <texture>bg_cb423.jpg</texture><aspectratio>stretch</aspectratio>
     </control>
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
-      <texture>black.png</texture><colordiffuse>B010141A</colordiffuse>
+      <texture>black_cb423.png</texture><colordiffuse>B010141A</colordiffuse>
     </control>
 
     <!-- 顶栏 -->
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>92</height>
-      <texture>black.png</texture><colordiffuse>D010141A</colordiffuse>
+      <texture>black_cb423.png</texture><colordiffuse>D010141A</colordiffuse>
     </control>
     <control type="image">
       <posx>0</posx><posy>90</posy><width>1920</width><height>2</height>
-      <texture>black.png</texture><colordiffuse>804A90D9</colordiffuse>
+      <texture>black_cb423.png</texture><colordiffuse>804A90D9</colordiffuse>
     </control>
     <control type="image">
       <posx>24</posx><posy>16</posy><width>60</width><height>60</height>
-      <texture>dune_logo.png</texture><aspectratio>keep</aspectratio>
+      <texture>dune_logo_cb423.png</texture><aspectratio>keep</aspectratio>
     </control>
     <control type="label" id="7">
       <posx>110</posx><posy>18</posy><width>900</width><height>56</height>
@@ -45,7 +45,7 @@
     <!-- 主面板（Dune 原生对话框九宫格） -->
     <control type="image">
       <posx>140</posx><posy>130</posy><width>1640</width><height>820</height>
-      <texture border="15,25,15,25">dune_dialog_bg.png</texture>
+      <texture border="15,25,15,25">dune_dialog_bg_cb423.png</texture>
     </control>
 
     <!-- 列头 -->
@@ -77,7 +77,7 @@
         </control>
         <control type="image">
           <posx>960</posx><posy>9</posy><width>560</width><height>48</height>
-          <texture border="19,0,37,0">dune_combo_deselected.png</texture>
+          <texture border="19,0,37,0">dune_combo_deselected_cb423.png</texture>
         </control>
         <!-- 值文字避开 combo 右段(37px)自带的三角，右边界收在 1450 -->
         <control type="label">
@@ -89,7 +89,7 @@
       <focusedlayout height="66" width="1560">
         <control type="image">
           <posx>0</posx><posy>0</posy><width>1560</width><height>66</height>
-          <texture border="37,37,38,37">dune_dialog_sel.png</texture>
+          <texture border="37,37,38,37">dune_dialog_sel_cb423.png</texture>
         </control>
         <control type="label">
           <posx>30</posx><posy>0</posy><width>900</width><height>66</height>
@@ -98,7 +98,7 @@
         </control>
         <control type="image">
           <posx>960</posx><posy>9</posy><width>560</width><height>48</height>
-          <texture border="19,0,44,0">dune_combo_active.png</texture>
+          <texture border="19,0,44,0">dune_combo_active_cb423.png</texture>
         </control>
         <!-- 值文字避开 combo 右段(44px)自带的三角，右边界收在 1450 -->
         <control type="label">
@@ -109,16 +109,16 @@
         <!-- 左侧箭头：可改项显示（combo 左段自带三角，此处仅作焦点强化，放在 combo 外侧） -->
         <control type="image">
           <posx>928</posx><posy>20</posy><width>26</width><height>26</height>
-          <texture>pane_pointer_left.png</texture>
+          <texture>pane_pointer_left_cb423.png</texture>
           <visible>String.IsEqual(ListItem.Property(editable),1)</visible>
         </control>
       </focusedlayout>
     </control>
 
     <!-- 底部操作提示 -->
-    <control type="image"><posx>200</posx><posy>895</posy><width>44</width><height>44</height><texture>btn_proceed.png</texture></control>
+    <control type="image"><posx>200</posx><posy>895</posy><width>44</width><height>44</height><texture>btn_proceed_cb423.png</texture></control>
     <control type="label"><posx>256</posx><posy>895</posy><width>420</width><height>44</height><font>DuneSmall</font><label>31302</label><textcolor>FFD0D4DA</textcolor><aligny>center</aligny></control>
-    <control type="image"><posx>760</posx><posy>895</posy><width>44</width><height>44</height><texture>btn_return.png</texture></control>
+    <control type="image"><posx>760</posx><posy>895</posy><width>44</width><height>44</height><texture>btn_return_cb423.png</texture></control>
     <control type="label"><posx>816</posx><posy>895</posy><width>420</width><height>44</height><font>DuneSmall</font><label>31303</label><textcolor>FFD0D4DA</textcolor><aligny>center</aligny></control>
   </controls>
 </window>

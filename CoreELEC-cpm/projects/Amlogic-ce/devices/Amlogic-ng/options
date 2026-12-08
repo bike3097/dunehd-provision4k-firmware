@@ -89,13 +89,11 @@
   # build and install ALSA Audio support (yes / no)
     ALSA_SUPPORT="yes"
 
-  # [Aurora4Pro] 蓝光机皮肤：只用 DuneHD，去掉发行版默认 Estuary
-  # distributions/CoreELEC/options 定义 SKINS="Estuary" SKIN_DEFAULT="Estuary"，
-  # mediacenter virtual 包据此拉入 kodi-theme-Estuary；此处覆盖为 DuneHD 主题。
-  # [诊断说明] 诊断版仅通过 guisettings 把默认皮肤指向 skin.estuary，SKINS 保持不变，
-  # 避免 mediacenter 去拉已被删除的 kodi-theme-Estuary 包导致构建失败。
-    SKINS="dunehd"
-    SKIN_DEFAULT="dunehd"
+  # [Aurora4Pro] 蓝光机皮肤：改用成熟的 Estuary MOD V2 (Omega)，删除自研 dunehd。
+  # mediacenter virtual 包据 SKIN_DEFAULT/SKINS 拉入 kodi-theme-modv2，
+  # 皮肤 addon id = skin.estuary.modv2，兼容 Kodi 21.3 且支持超宽屏与 PPI/DV/VS10 状态显示。
+    SKINS="modv2"
+    SKIN_DEFAULT="modv2"
   # [Aurora4Pro] libdovi 用 CoreELEC 官方预编译包，绕过 rust/cargo 工具链（CI 源不可达）
   BUILD_FROM_SRC="no"
 
@@ -141,9 +139,10 @@
   # additional Firmware to use (dvb-firmware, misc-firmware, wlan-firmware)
   # Space separated list is supported,
   # e.g. FIRMWARE="dvb-firmware misc-firmware wlan-firmware"
-    # [Aurora4Pro] firmware 精简：保留 misc + brcmfmac(社区DTB WiFi)，
+    # [Aurora4Pro] firmware 精简：保留 misc + brcmfmac(社区DTB WiFi) + aucpu(DVB音频CPU固件)，
     #   裁掉 wlan-firmware(第三方USB WiFi)/dvb-firmware/rtkbt/qca
-    FIRMWARE="misc-firmware brcmfmac_sdio-firmware-aml"
+    #   aucpu-firmware: 从4pro原厂安卓vendor.img提取的aucpu_fw.bin，修复AUCPU驱动 -2 加载失败
+    FIRMWARE="misc-firmware brcmfmac_sdio-firmware-aml aucpu-firmware"
 
   # build and install ATV IR remote support (yes / no)
     ATVCLIENT_SUPPORT="no"
@@ -174,7 +173,8 @@
     # [Aurora4Pro] TCA6507 灯条驱动加载（内核主线源码编译，替代 bxy 预编译 .ko）
     # [2026-12-07] dovi5-prepare: 内置用户自有 4Pro 的 DV blob + 开机自动 patch 成 4.9.269
     #   并加载 dv_compat_shim（修复原 patcher 的 4 个 bug），让 DV 开箱可用
-    ADDITIONAL_PACKAGES+=" dune-settings jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare"
+    # [Aurora4Pro] skin-deps = Estuary MOD V2 皮肤运行时依赖（skinshortcuts/unidecode/simpleeval/image.resource.select）
+    ADDITIONAL_PACKAGES+=" dune-settings jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps"
 
   # add OOTB support for IR remote
   # IR_REMOTE_KEYMAPS+=""
@@ -192,7 +192,24 @@
     TEE_SOC="S905X4"
 
   # 品牌名：Kodi 设置入口显示 "Dune HD Configuration"（沿用 NE 时期成果）
+  # [R13] 注意：DISTRONAME 必须保持 "DuneHD" 无空格——config/path:19 用它派生
+  #   BUILD 目录（build.DuneHD-*，内含 285 个 stamp）。改为 "Dune HD" 会新建
+  #   build.Dune HD-* 目录并触发全量重编。对外品牌/型号/版本改由下面 CUSTOM_* 钩子承载。
     DISTRONAME="DuneHD"
+
+  # [R13][Dune HD Pro Vision 4K 官方身份对标]
+  #   对标机型 Dune HD Pro Vision 4K（固件代号 tv184a，S905X4-J，与本机同平台），
+  #   官方最新稳定版 260724_0207_r24（dune-hd.com/firmware/provision4k 实锤）。
+  #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116），
+  #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
+    # [R15] 官方型号版本 260724_0207_r24 保持不变（对标官方），镜像名加 -R15 内部修订后缀，
+    #   用于区分已废弃的 R14 (c4a9cf10) 与本次含 C 代码修复(commit b4b2aa5) 的新镜像。
+    CUSTOM_VERSION="260724_0207_r24"
+    CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_260724_0207_r24-R15"
+    DUNE_BRAND="Dune HD"
+    DUNE_MODEL="Pro Vision 4K"
+  # [R13] 内置发布说明（scripts/image:213-214 拷到 /etc/release-notes）
+    RELEASE_NOTES="${PROJECT_DIR}/${PROJECT}/devices/${DEVICE}/release-notes-R15"
 
 ################################################################################
 # [Aurora4Pro] 蓝光机功能精简覆盖（NG 4.9）
