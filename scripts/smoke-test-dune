@@ -3,9 +3,10 @@
 # Dune HD Pro Vision 4K 固件冒烟测试（离线，沙箱可执行）
 # 用法: scripts/smoke-test-dune [R28]
 # 检查: ①镜像回读 ②dovi5-apply 三场景行为 ③模式映射 ④双包完整性(SHA/DTB/MBR)
+#       ⑤「关于」点击设置界面链路(R23 bootstrap + R24 语言ID/oe.py兜底)
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-R28}"
+REL="${1:-R29}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -110,6 +111,66 @@ if [ -n "$IMGZ" ]; then
   gzip -t "$IMGZ" 2>/dev/null && ok "img.gz gzip 完整" || ng "img.gz 损坏"
   MBR=$(gzip -dc "$IMGZ" 2>/dev/null | head -c 512 | od -A n -t x1 -j 510 -N 2 | tr -d ' \n')
   [ "$MBR" = "55aa" ] && ok "MBR=55aa" || ng "MBR 非55aa($MBR)"
+fi
+
+echo "--- 4. 「关于」点击设置界面链路(R23/R24 复测) ---"
+# 链路: 主菜单「关于」→ RunAddon(service.coreelec.settings) → oe.py openConfigurationWindow
+# 三处历史修复点，任一回归都会导致「点关于没反应」，必须逐项回读镜像产物。
+IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
+BOOT="$IMG/system/usr/share/kodi/config/script-skinshortcuts-includes.xml"
+SKIN="$IMG/system/usr/share/kodi/addons/skin.estuary.modv2"
+SETXML="$SKIN/xml/Settings.xml"
+OEPYC="$IMG/system/usr/share/kodi/addons/service.coreelec.settings/oe.pyc"
+KC="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/scripts/kodi-config"
+
+# R23-a: bootstrap 模板存在且「关于」按钮绑了正确 onclick
+if [ -f "$BOOT" ]; then
+  ok "skinshortcuts bootstrap 模板存在"
+  grep -q 'RunAddon(service.coreelec.settings)' "$BOOT" && \
+    ok "bootstrap「关于」onclick→service.coreelec.settings" || ng "bootstrap 关于 onclick 缺失"
+  grep -q '31800' "$BOOT" && ok "bootstrap 含 label 31800" || ng "bootstrap 缺 label 31800"
+else
+  ng "bootstrap 模板缺失(关于按钮将无 onclick)"
+fi
+# R23-b: kodi-config 启动时补齐 userdata 目标，防符号链接断链
+grep -q 'SC_TPL="/usr/share/kodi/config/script-skinshortcuts-includes.xml"' "$KC" 2>/dev/null && \
+  ok "kodi-config 含 bootstrap 补齐逻辑" || ng "kodi-config 缺 bootstrap 补齐逻辑"
+
+# R24-a: 关于/LibreELEC 用语言ID 31800/31801，非硬编码中文
+if [ -f "$SETXML" ]; then
+  grep -q '<label>31800</label>' "$SETXML" && grep -q '<label>31801</label>' "$SETXML" && \
+    ok "Settings.xml 用 31800/31801 语言ID" || ng "Settings.xml 未用语言ID"
+  ! sed '/<!--/,/-->/d' "$SETXML" | grep -q '<label>关于</label>\|<label>LibreELEC</label>' && \
+    ok "Settings.xml 无硬编码中文/英文" || ng "Settings.xml 仍有硬编码 label"
+else
+  ng "皮肤 Settings.xml 缺失"
+fi
+# R24-b: 中英两套 strings.po 都定义了 31800/31801
+for L in resource.language.zh_cn resource.language.en_gb; do
+  PO="$SKIN/language/$L/strings.po"
+  if [ -f "$PO" ] && grep -q 'msgctxt "#31800"' "$PO" && grep -q 'msgctxt "#31801"' "$PO"; then
+    ok "strings.po $L 含 31800/31801"
+  else
+    ng "strings.po $L 缺 31800/31801"
+  fi
+done
+
+# R24-c: oe.pyc 反编译确认 _() 的 try/except 兜底真实编译进镜像（非仅源码 patch）
+if [ -f "$OEPYC" ]; then
+  ok "oe.pyc 存在"
+  python3.11 - "$OEPYC" <<'PY' >/dev/null 2>&1 && \
+    ok "oe.pyc::_() 含 try/except 兜底+R24 patch" || ng "oe.pyc::_() 缺 R24 兜底(首次点击会无反应)"
+import sys, marshal, dis
+c = marshal.loads(open(sys.argv[1], 'rb').read()[16:])
+fn = [x for x in c.co_consts if hasattr(x, 'co_name') and x.co_name == '_'][0]
+ops = [i.opname for i in dis.get_instructions(fn)]
+doc = ' '.join(x for x in fn.co_consts if isinstance(x, str))
+assert 'R24' in doc and 'getLocalizedString' in doc, 'no R24 docstring'
+assert 'RERAISE' in ops, 'no exception handler bytecode'
+assert 'candidates' in fn.co_varnames, 'no language-dir candidates logic'
+PY
+else
+  ng "oe.pyc 缺失(oe.py 已被编译删除，无 pyc 则插件无法加载)"
 fi
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
