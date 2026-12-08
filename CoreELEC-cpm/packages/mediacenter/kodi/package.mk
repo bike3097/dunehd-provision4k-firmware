@@ -423,11 +423,11 @@ post_makeinstall_target() {
   # update addon manifest
   ADDON_MANIFEST=${INSTALL}/usr/share/kodi/system/addon-manifest.xml
   xmlstarlet ed -L -d "/addons/addon[text()='service.xbmc.versioncheck']" ${ADDON_MANIFEST}
-  # [Aurora4Pro] 删除上游 manifest 内置官方皮肤/设置插件，注入自研设置插件
-  for rmaddon in skin.estuary skin.avdvplus.estuary service.coreelec.settings service.libreelec.settings; do
+  # [R17] 保留官方默认设置插件 service.coreelec.settings（由 DISTRO_PKG_SETTINGS 注入）；
+  #   仅删除与本机无关的 LibreELEC/avdvplus 皮肤，自研 script.dune-settings 已移除。
+  for rmaddon in skin.avdvplus.estuary service.libreelec.settings; do
     xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}']" ${ADDON_MANIFEST} 2>/dev/null || :
   done
-  xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "script.dune-settings" ${ADDON_MANIFEST}
   xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "repository.libreelec.tv" ${ADDON_MANIFEST}
   if [ -n "${DISTRO_PKG_SETTINGS}" ]; then
     xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${DISTRO_PKG_SETTINGS_ID}" ${ADDON_MANIFEST}

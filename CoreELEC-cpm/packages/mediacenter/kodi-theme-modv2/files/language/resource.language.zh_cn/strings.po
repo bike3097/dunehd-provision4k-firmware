@@ -2363,8 +2363,8 @@ msgid "LibreELEC"
 msgstr "自由电气"
 
 msgctxt "#31569"
-msgid "CoreELEC"
-msgstr "核心电气"
+msgid "DuneHD"
+msgstr "DuneHD"
 
 msgctxt "#31570"
 msgid "Show extended Power Menu"

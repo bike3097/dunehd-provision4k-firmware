@@ -1,6 +1,6 @@
 Dune HD Pro Vision 4K 固件更新日志
 
-版本号：260724_0207_r24（内部修订 R15）
+版本号：260724_0207_r24（内部修订 R17）
 更新时间：2026-12-08
 平台：Amlogic S905X4-J（sc2）· 内核 4.9.269 · CoreELEC 21.3 Omega / Kodi 21.3
 
@@ -21,15 +21,11 @@ VS10 画质引擎。按片源和电视能力在 SDR、DV、HDR10+ 之间选输�
 
 NAS 海报墙。走 SMB/NFS 读片，海报墙索引和预告片关联都在。
 
-Dune HD 设置插件。Dune 风格界面，视频菜单里有 Dolby Vision 调校入口，系统信息显示官方型号和版本号。
+官方设置插件。用 CoreELEC 21.3 自带的 service.coreelec.settings，网络、服务、系统、更新、备份恢复、恢复出厂都走官方设置。界面品牌显示 DuneHD，关于页写的是 Dune HD Pro Vision 4K 型号和版本号，入口叫「关于」。
 
 8080 远程控制通道。Kodi webserver 开在 8080，免密，监听所有网卡，只给 JSON-RPC，留给遥控器 App 用。
 
 默认开 SSH。开机画面用原厂黑底 DUNE HD + LOADING，24bit 位深，不会花屏。
-
-设备指纹与软门禁。采集 efuse、SN、CID、MAC 生成指纹，首次人工确认后绑定；校验不过只记日志，不锁机。
-
-硬件探测。ESS DAC、USB 外接 VFD 的探测脚本保留，界面只显示实际存在的设备。AI PQ 画质档位做了 off、low 50%、middle 75%、high 100% 四档，节点不存在时只存偏好不硬写。
 
 驱动底座对齐原厂。WiFi 用博通 AP6275P 的 brcmfmac，蓝牙 BCM4362A2，有线走 Amlogic 片上百兆 PHY；TCA6507 三通道灯条保留源码编译，1080p 全套窗口都有。
 
@@ -54,8 +50,6 @@ DTS 设备树对齐 4Pro 原厂。cvbsout、amhdmitx 删掉多余的 clock-names
 
 
 【三、新增了哪些功能】
-
-DV 调校引擎（R13）。四档：LLDV-HDR、LLDV-RGB444、native-DV、色彩空间范围，映射到 4Pro 内核 amdolby_vision 的可写节点（dolby_vision_ll_policy、dv_ll_output_mode、force_yuv_range、dolby_vision_hdr10_policy）。峰值亮度和黑电平是码流元数据，播放时内核会覆盖，所以只探测不写。默认 dry-run，只有 --apply 才写 sysfs，偏好存到 /storage/.config/dune-settings/dv-tune。
 
 HDR10+ 优先级（R13）。HDR10+ 电视播放同时带 HDR10+ 和 DV 的片源时，保持原生 HDR10+ 直通，不走 DV 转换，对齐官方 r22 240930 那条修复。
 
@@ -82,6 +76,12 @@ aucpu 固件（R12）。aucpu_fw.bin 从用户自有 4Pro 原厂安卓固件的 
 
 工具代码安全加固（R15）。wait-time-sync、full_manifest 补上严格 C11 下的声明和显式比较，cppcheck 零 error/warning，ASan/UBSan 全通过。
 
+设置回归官方插件（R17）。移除自研 dune-settings 设置插件，改回 CoreELEC 21.3 自带的官方设置插件。网络、服务、系统、更新、备份恢复、恢复出厂全部由官方插件提供，跟 Kodi 21.3 保持一致，出问题也能按官方方式排查。原来挂在自研插件里的 DV 调校、设备指纹、AI PQ 画质档位入口一并撤掉，内核里的相关节点还在。
+
+界面品牌统一（R17）。界面上写死的 CoreELEC 字样改成 DuneHD，主菜单和设置页原来的 CoreELEC 入口改名「关于」。关于页显示 Dune HD Pro Vision 4K 型号和版本号，介绍文字与支持链接换成 Dune HD，插件名称、提供者标识也统一成 DuneHD。
+
+插件精简与版本对齐（R16）。移除用不到的屏保、天气图标、音频编码插件，metadata 海报墙和 inputstream 注入保留。inputstream.adaptive 升到 21.5.24、inputstream.ffmpegdirect 对齐到 21.3.8，跟 Kodi 21.3 Omega 匹配。
+
 
 【已知限制】
 
@@ -89,4 +89,4 @@ aucpu 固件（R12）。aucpu_fw.bin 从用户自有 4Pro 原厂安卓固件的 
 
 GPU、DRM、安卓应用层、R3/R4 遥控 OTA、8K/AI SR 等属于 Dune 闭源生态或不同平台，没有硬套。
 
-部分条目（efuse/SN/CID 读取、AI PQ 节点写入、DV insmod 后的 dmesg、8080 端到端、BD-J/MVC/3D 实际播放）沙箱里验证不了，需要实机确认。
+部分条目（DV insmod 后的 dmesg、8080 端到端、BD-J/MVC/3D 实际播放）沙箱里验证不了，需要实机确认。
