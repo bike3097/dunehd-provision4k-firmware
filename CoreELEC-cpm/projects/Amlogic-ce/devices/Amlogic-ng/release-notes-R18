@@ -1,0 +1,26 @@
+Dune HD Pro Vision 4K — Release Notes R18
+
+Version: 260724_0207_r24 (build R18)
+Date: 2026-12-08
+Platform: Amlogic S905X4-J (sc2) / Kodi 21.3 Omega / kernel 4.9.269
+
+Changes since R17:
+
+Replaced all visible CoreELEC/LibreELEC logos in the Estuary MOD V2 skin with
+the original Dune HD logo extracted from the unpacked Dune firmware. The skin's
+Textures.xbt was unpacked, the eight CoreELEC brand images were replaced at
+their original sizes, and the bundle was repacked. The About page, side menu,
+Settings page, setup wizard and menu brand icons now show the Dune HD identity.
+
+Brought back the in-house video and device feature engines as system-level
+tools (dune-features), without changing the official settings UI introduced in
+R17: Dolby Vision tuning, VS10 conversion decision engine, VXP and AI-PQ
+picture presets, ESS DAC / front-panel detection, device fingerprinting and a
+soft device-binding guard. The guard only logs a mismatch and never locks the
+device. These run as standalone scripts under /usr/lib/coreelec and are not
+registered as Kodi add-ons.
+
+Unchanged from R17: official CoreELEC settings add-on with DuneHD branding,
+"About" menu labels, add-on trimming and Omega-version alignment
+(inputstream.adaptive 21.5.24, inputstream.ffmpegdirect 21.3.8), kernel, device
+tree (ec3af443), audio passthrough, KEYDB, 8080 JSON-RPC and C tool hardening.

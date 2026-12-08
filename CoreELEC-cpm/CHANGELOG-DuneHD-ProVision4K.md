@@ -1,6 +1,6 @@
 Dune HD Pro Vision 4K 固件更新日志
 
-版本号：260724_0207_r24（内部修订 R17）
+版本号：260724_0207_r24（内部修订 R18）
 更新时间：2026-12-08
 平台：Amlogic S905X4-J（sc2）· 内核 4.9.269 · CoreELEC 21.3 Omega / Kodi 21.3
 
@@ -76,9 +76,13 @@ aucpu 固件（R12）。aucpu_fw.bin 从用户自有 4Pro 原厂安卓固件的 
 
 工具代码安全加固（R15）。wait-time-sync、full_manifest 补上严格 C11 下的声明和显式比较，cppcheck 零 error/warning，ASan/UBSan 全通过。
 
-设置回归官方插件（R17）。移除自研 dune-settings 设置插件，改回 CoreELEC 21.3 自带的官方设置插件。网络、服务、系统、更新、备份恢复、恢复出厂全部由官方插件提供，跟 Kodi 21.3 保持一致，出问题也能按官方方式排查。原来挂在自研插件里的 DV 调校、设备指纹、AI PQ 画质档位入口一并撤掉，内核里的相关节点还在。
+设置回归官方插件（R17）。移除自研 dune-settings 设置插件，改回 CoreELEC 21.3 自带的官方设置插件。网络、服务、系统、更新、备份恢复、恢复出厂全部由官方插件提供，跟 Kodi 21.3 保持一致，出问题也能按官方方式排查。
 
 界面品牌统一（R17）。界面上写死的 CoreELEC 字样改成 DuneHD，主菜单和设置页原来的 CoreELEC 入口改名「关于」。关于页显示 Dune HD Pro Vision 4K 型号和版本号，介绍文字与支持链接换成 Dune HD，插件名称、提供者标识也统一成 DuneHD。
+
+界面图标换成原厂 Dune HD logo（R18）。皮肤贴图包里的 CoreELEC 红色 C 图标全部换成从解包蓝光机固件提取的原厂 Dune HD logo，关于页、侧边栏、设置页、开机向导、菜单品牌图标都统一。贴图包解包后按原尺寸替换再重新打包，其余贴图不变。
+
+画质与设备功能脚本补回（R18）。DV 调校、VS10 转换、VXP 与 AI PQ 画质档位、ESS 音频与前面板探测、设备指纹采集、设备绑定软门禁，作为系统工具装到 /usr/lib/coreelec，保留 R17 的官方设置界面不变。设备门禁只记录状态不锁机。
 
 插件精简与版本对齐（R16）。移除用不到的屏保、天气图标、音频编码插件，metadata 海报墙和 inputstream 注入保留。inputstream.adaptive 升到 21.5.24、inputstream.ffmpegdirect 对齐到 21.3.8，跟 Kodi 21.3 Omega 匹配。
 
