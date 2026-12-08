@@ -1,0 +1,43 @@
+Dune HD Pro Vision 4K — R28 双包 SHA256 校验清单
+============================================================
+版本：260724_0207_r24-R28
+更新：DV 输出改为全自动（按电视能力+片源自动 直通/HDR10/SDR），补齐 ipt_tunnel
+生成时间：2026-12-09
+
+【交付双包】
+1) 升级包（OTA/Recovery 刷入）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R28.tar
+   SHA256: ff486a54931e15b820a0c16cb8683ee589d9bb34464a7799d4682e39789604a7
+   大小：299M / 140 条目 / tar 结构校验 OK
+
+2) 固件包（DD/balenaEtcher 整盘烧录）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R28-Generic.img.gz
+   SHA256: 7efdaa77c2421f4f7cebe981080b00e175df230182a03dfe0b4797e1ddfd7673
+   大小：273M / gzip 校验 OK / MBR=55aa
+
+【冒烟测试】scripts/smoke-test-dune R28 → 19 PASS / 0 FAIL
+  镜像回读8项 + 脚本行为5项(auto/直通/回滚) + 双包完整性6项(SHA/DTB/MBR)
+
+【R28 自动转换机制（逆向 amdolby_vision.c）】
+  DV_OUTPUT=auto（默认）→ policy=FOLLOW_SOURCE(1)，不写死 dv_mode
+  驱动 dolby_vision_policy_process() 按电视能力+片源逐帧自适应：
+    · DV源 + 电视支持DV    → IPT_TUNNEL(1) 直通，完整呈现 FEL
+    · DV源 + 电视支持HDR10 → HDR10(2) VS10转换
+    · DV源 + 电视仅SDR     → SDR10(3) VS10转换
+    · HDR10源              → 按电视能力 HDR10/SDR8
+  自动转换依赖 p_funcs_stb（register_dv_functions 由 dovi5 blob 提供），
+  R27 起 ENABLE=yes 已满足前提。
+  非 auto 值 → policy=FORCE_OUTPUT(2) + 写死 dv_mode：
+    ipt_tunnel=1 / hdr10=2 / sdr10=3 / sdr8=4 / ipt=0 / bypass=5
+
+【澄清 BYPASS 语义】
+  BYPASS(5)=关闭DV处理、丢弃FEL，并非"DV直通"；真正直通是 IPT_TUNNEL(1)。
+
+【一键回滚】
+  /storage/.config/dovi5.conf: ENABLE=no → 重启，恢复内核原生DV，免重刷；
+  仅关自动转换则把 DV_OUTPUT 改成任一强制值。
+
+【保留项】
+  R27 FEL开启+blob加载、R26双仓库国内镜像、R25 AUCPU固件内置、
+  R24中文/关于双语/VS10-DV设置界面、R23 Skin Shortcuts、R22双仓库、R21 WiFi、
+  音频透传、SSH、8080、原厂品牌视觉。

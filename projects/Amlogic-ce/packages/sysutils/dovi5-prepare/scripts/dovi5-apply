@@ -1,16 +1,28 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# [R27] Apply Dolby Vision FEL / output-mode settings via amdolby_vision sysfs.
+# [R28] Apply Dolby Vision FEL / output-mode settings via amdolby_vision sysfs.
 # Runs after dovi5 blob load (dovi-loader / opentee). All settings are runtime
 # sysfs writes — no kernel rebuild, fully reversible by editing dovi5.conf.
+#
+# R28 key change: DV_OUTPUT=auto uses kernel FOLLOW_SOURCE policy so the driver
+# picks the best mode per TV capability + source format:
+#   DV source  + DV-capable TV  -> IPT_TUNNEL (passthrough, FEL visible)
+#   DV source  + HDR TV         -> HDR10 (VS10 convert)
+#   DV source  + SDR TV         -> SDR10 (VS10 convert)
+# Non-auto values force FORCE_OUTPUT_MODE + a fixed dv_mode.
 
 CONF_SYS=/etc/dovi5.conf
 CONF_USER=/storage/.config/dovi5.conf
 LOG=/storage/dovi5-apply.log
 DV_CLASS=/sys/class/amdolby_vision
+DV_PARAM=/sys/module/amdolby_vision/parameters
 FEL=yes
-DV_OUTPUT=hdr10
+DV_OUTPUT=auto
 ENABLE=yes
+
+# kernel policy values (from dolby_vision.h)
+POLICY_FOLLOW_SOURCE=1
+POLICY_FORCE_OUTPUT=2
 
 log() {
   printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG" 2>/dev/null || true
@@ -52,35 +64,49 @@ if [ ! -d "$DV_CLASS" ]; then
   exit 0
 fi
 
-# 输出模式映射（与驱动 dolby_vision.h 定义一致）
+# 通用：写 sysfs/module_param，成功返回0
+write_node() {
+  node="$1"; val="$2"; label="$3"
+  if [ -w "$node" ]; then
+    if printf '%s\n' "$val" > "$node" 2>/dev/null; then
+      log "$label=$val applied ($node)"
+      return 0
+    fi
+  fi
+  log "WARN $label not writable or write failed ($node)"
+  return 1
+}
+
+# policy 节点（module_param 0664）—— 自动/强制的总开关
+POLICY_NODE="$DV_PARAM/dolby_vision_policy"
+[ -w "$POLICY_NODE" ] || POLICY_NODE="$DV_CLASS/policy"
+
 case "$DV_OUTPUT" in
-  ipt)     MODE=0 ;;
-  ipttun|ipt_tunnel|ipt_tunnel) MODE=1 ;;
-  hdr10)   MODE=2 ;;
-  sdr10)   MODE=3 ;;
-  sdr8)    MODE=4 ;;
-  bypass)  MODE=5 ;;
-  *)       log "unknown DV_OUTPUT='$DV_OUTPUT', fallback hdr10"; MODE=2 ;;
+  auto)
+    # 自动模式：FOLLOW_SOURCE，让驱动每帧按电视能力+片源自适应；不写死 dv_mode
+    write_node "$POLICY_NODE" "$POLICY_FOLLOW_SOURCE" "policy(FOLLOW_SOURCE)"
+    log "auto mode: dv_mode left to kernel auto-selection (IPT_TUNNEL/HDR10/SDR)"
+    ;;
+  ipt|ipttun|ipt_tunnel)
+    MODE=0; [ "$DV_OUTPUT" = "ipt" ] || MODE=1
+    write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"
+    write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode($DV_OUTPUT)"
+    ;;
+  hdr10)   MODE=2; write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"; write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode(hdr10)" ;;
+  sdr10)   MODE=3; write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"; write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode(sdr10)" ;;
+  sdr8)    MODE=4; write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"; write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode(sdr8)" ;;
+  bypass)  MODE=5; write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"; write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode(bypass)" ;;
+  *)       log "unknown DV_OUTPUT='$DV_OUTPUT', fallback auto"; write_node "$POLICY_NODE" "$POLICY_FOLLOW_SOURCE" "policy(FOLLOW_SOURCE)" ;;
 esac
 
-# 1) 设置输出模式：echo <mode> > /sys/class/amdolby_vision/dv_mode
-if [ -w "$DV_CLASS/dv_mode" ]; then
-  printf '%s\n' "$MODE" > "$DV_CLASS/dv_mode" 2>/dev/null && \
-    log "dv_mode=$MODE ($DV_OUTPUT) applied" || \
-    log "WARN failed to write dv_mode"
-else
-  log "WARN dv_mode not writable"
-fi
-
-# 2) 开启 FEL：echo "enable_fel 1" > /sys/class/amdolby_vision/debug
+# FEL：echo "enable_fel 1" > /sys/class/amdolby_vision/debug
 if [ "$FEL" = "yes" ] && [ -w "$DV_CLASS/debug" ]; then
   printf 'enable_fel 1\n' > "$DV_CLASS/debug" 2>/dev/null && \
-    log "FEL enabled (enable_fel 1)" || \
-    log "WARN failed to enable FEL"
-elif [ "$FEL" = "no" ]; then
+    log "FEL enabled (enable_fel 1)" || log "WARN failed to enable FEL"
+elif [ "$FEL" = "no" ] && [ -w "$DV_CLASS/debug" ]; then
   printf 'enable_fel 0\n' > "$DV_CLASS/debug" 2>/dev/null
   log "FEL disabled by config"
 fi
 
-log "done. current dv_mode=$(cat "$DV_CLASS/dv_mode" 2>/dev/null | tr -d '\n')"
+log "done. policy=$(cat "$POLICY_NODE" 2>/dev/null | tr -d '\n') dv_mode=$(cat "$DV_CLASS/dv_mode" 2>/dev/null | tr -d '\n')"
 exit 0

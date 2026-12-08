@@ -1,0 +1,31 @@
+Dune HD Pro Vision 4K — 版本 260724_0207_r24-R28
+
+【本次更新】
+1. 杜比视界输出改为「全自动」模式（DV_OUTPUT=auto，推荐默认）
+   - 依据电视能力与片源格式，由内核 FOLLOW_SOURCE 策略逐帧自动选择最佳输出：
+     · DV 片源 + 电视支持杜比视界 → 直通 IPT_TUNNEL，完整呈现 FEL 增强层
+     · DV 片源 + 电视支持 HDR10 → VS10 转 HDR10，保留 12bit 动态范围
+     · DV 片源 + 电视仅支持 SDR → VS10 转 SDR10，兼容老电视
+     · HDR10 片源 → 按电视能力输出 HDR10 或 SDR8
+   - 换电视、换片源无需再手动改设置，插上即用。
+2. 保留并完善强制模式选项：auto / ipt_tunnel / hdr10 / sdr10 / sdr8 / ipt / bypass
+   - 非 auto 值会切到 FORCE_OUTPUT_MODE 并写死 dv_mode，供特殊场景手动指定。
+3. 澄清 BYPASS 语义：BYPASS 为「关闭 DV 处理、丢弃 FEL」，非「DV 直通」；
+   真正直通为 IPT_TUNNEL，已作为显式选项提供。
+4. 保留 R27 的 FEL 开启（enable_fel=1）与 dovi5 blob 加载。
+
+【技术依据】
+逆向 amdolby_vision.c 的 dolby_vision_policy_process()：
+FOLLOW_SOURCE 策略下，DV 源按 sink_support_dolby_vision / sink_support_hdr
+依次选择 IPT_TUNNEL / HDR10 / SDR10，正是按电视能力自适应；自动转换依赖
+register_dv_functions() 注册的 p_funcs_stb（由 dovi5 blob 提供），R27 起
+ENABLE=yes 已满足该前提。
+
+【一键回滚】
+编辑 /storage/.config/dovi5.conf：ENABLE=no → 重启，恢复内核原生 DV 行为，
+无需重刷固件。若只想关自动转换但保留 DV，把 DV_OUTPUT 改成任一强制值即可。
+
+【保留项】
+R27 FEL 开启、R26 双仓库国内镜像、R25 AUCPU 固件内置、R24 中文与关于双语/
+VS10-DV 设置界面、R23 Skin Shortcuts、R22 双仓库、R21 WiFi、音频透传、
+SSH、8080、原厂品牌与开机画面。

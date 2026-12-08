@@ -1,0 +1,85 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Dune HD Pro Vision 4K 固件冒烟测试（离线，沙箱可执行）
+# 用法: scripts/smoke-test-dune [R28]
+# 检查: ①镜像回读 ②dovi5-apply 三场景行为 ③模式映射 ④双包完整性(SHA/DTB/MBR)
+# 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
+set -u
+REL="${1:-R28}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
+SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
+TARGET="$ROOT/target"
+PASS=0; FAIL=0
+ok(){ echo "  [PASS] $1"; PASS=$((PASS+1)); }
+ng(){ echo "  [FAIL] $1"; FAIL=$((FAIL+1)); }
+
+echo "===== 冒烟测试 $REL ====="
+
+echo "--- 1. 镜像回读配置 ---"
+CONF="$IMG/system/etc/dovi5.conf"
+[ -f "$CONF" ] && ok "dovi5.conf 存在" || { ng "dovi5.conf 缺失"; }
+if [ -f "$CONF" ]; then
+  grep -q '^ENABLE=yes' "$CONF" && ok "ENABLE=yes" || ng "ENABLE 非 yes"
+  grep -q '^FEL=yes' "$CONF" && ok "FEL=yes" || ng "FEL 非 yes"
+  grep -q '^DV_OUTPUT=auto' "$CONF" && ok "DV_OUTPUT=auto(全自动)" || ng "DV_OUTPUT 非 auto"
+fi
+APPLY="$IMG/system/usr/lib/coreelec/dovi5-apply"
+[ -x "$APPLY" ] && ok "dovi5-apply 已安装且可执行" || ng "dovi5-apply 缺失/不可执行"
+[ -f "$APPLY" ] && sh -n "$APPLY" 2>/dev/null && ok "dovi5-apply 语法OK" || ng "dovi5-apply 语法错误"
+find "$IMG" -path "*timers.target.wants/dovi5-apply.timer" 2>/dev/null | grep -q . && \
+  ok "dovi5-apply.timer 已启用" || ng "dovi5-apply.timer 未启用"
+RN=$(find "$IMG" -name "release-notes*" 2>/dev/null | head -1)
+if [ -n "$RN" ] && grep -q "$REL" "$RN" 2>/dev/null; then
+  ok "release-notes 内容为 $REL"
+else
+  ng "release-notes 内容非 $REL"
+fi
+
+echo "--- 2. dovi5-apply 行为(模拟sysfs) ---"
+TMP=$(mktemp -d); mkdir -p "$TMP/class" "$TMP/param"
+cp "$SRC/scripts/dovi5-apply" "$TMP/apply.sh"
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"
+mk(){ printf '1\n' > "$TMP/param/dolby_vision_policy"; printf '5\n' > "$TMP/class/dv_mode"; : > "$TMP/class/debug"; }
+gen(){ sed -e "s|CONF_SYS=/etc/dovi5.conf|CONF_SYS=$TMP/dovi5.conf|" \
+  -e "s|CONF_USER=/storage/.config/dovi5.conf|CONF_USER=$TMP/none|" \
+  -e "s|LOG=/storage/dovi5-apply.log|LOG=$TMP/log|" \
+  -e "s|DV_CLASS=/sys/class/amdolby_vision|DV_CLASS=$TMP/class|" \
+  -e "s|DV_PARAM=/sys/module/amdolby_vision/parameters|DV_PARAM=$TMP/param|" \
+  "$TMP/apply.sh" > "$TMP/run.sh"; }
+# auto
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_policy")" = "1" ] && ok "auto→policy=FOLLOW_SOURCE(1)" || ng "auto policy 错误"
+[ "$(cat "$TMP/class/dv_mode")" = "5" ] && ok "auto→不写死dv_mode(保持5)" || ng "auto 误写死 dv_mode"
+grep -q 'enable_fel 1' "$TMP/class/debug" && ok "auto→FEL开启" || ng "auto FEL 未开启"
+# 强制直通
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^DV_OUTPUT=auto/DV_OUTPUT=ipt_tunnel/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_policy")" = "2" ] && [ "$(cat "$TMP/class/dv_mode")" = "1" ] && \
+  ok "ipt_tunnel→policy=2 dv_mode=1(直通)" || ng "ipt_tunnel 映射错误"
+# 回滚
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^ENABLE=yes/ENABLE=no/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_policy")" = "1" ] && [ "$(cat "$TMP/class/dv_mode")" = "5" ] && [ ! -s "$TMP/class/debug" ] && \
+  ok "ENABLE=no→不碰sysfs(干净回滚)" || ng "回滚逻辑错误"
+rm -rf "$TMP"
+
+echo "--- 3. 双包完整性 ---"
+TAR=$(ls "$TARGET"/*"$REL".tar 2>/dev/null | head -1)
+IMGZ=$(ls "$TARGET"/*"$REL"-Generic.img.gz 2>/dev/null | head -1)
+[ -s "$TAR" ] && ok "升级包存在($TAR)" || ng "升级包缺失"
+[ -s "$IMGZ" ] && ok "固件包存在($IMGZ)" || ng "固件包缺失"
+if [ -n "$TAR" ]; then
+  tar -tf "$TAR" >/dev/null 2>&1 && ok "tar 结构可读" || ng "tar 损坏"
+  DTBS=$(tar -xf "$TAR" -O --wildcards '*/3rdparty/bootloader/dtb.img' 2>/dev/null | sha256sum | cut -d' ' -f1)
+  DTBSRC=$(sha256sum "$ROOT/3rdparty/bootloader/dtb.img" 2>/dev/null | cut -d' ' -f1)
+  [ -n "$DTBS" ] && [ "$DTBS" = "$DTBSRC" ] && ok "DTB 与源一致" || ng "DTB 不一致($DTBS vs $DTBSRC)"
+fi
+if [ -n "$IMGZ" ]; then
+  gzip -t "$IMGZ" 2>/dev/null && ok "img.gz gzip 完整" || ng "img.gz 损坏"
+  MBR=$(gzip -dc "$IMGZ" 2>/dev/null | head -c 512 | od -A n -t x1 -j 510 -N 2 | tr -d ' \n')
+  [ "$MBR" = "55aa" ] && ok "MBR=55aa" || ng "MBR 非55aa($MBR)"
+fi
+
+echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1
