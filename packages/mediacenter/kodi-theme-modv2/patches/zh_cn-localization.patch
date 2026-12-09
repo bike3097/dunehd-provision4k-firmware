@@ -2699,38 +2699,8 @@
  
  msgctxt "#31800"
  msgid "About"
-@@ -2815,3 +2499,34 @@
+@@ -2815,3 +2499,4 @@
  msgctxt "#31801"
  msgid "LibreELEC settings"
  msgstr "LibreELEC 设置"
-+
-+
-+# [R31] DuneHD 自加功能 GUI 展示 label
-+msgctxt "#31802"
-+msgid "DuneHD Enhancements"
-+msgstr "DuneHD 增强功能"
-+
-+msgctxt "#31803"
-+msgid "VXP Picture"
-+msgstr "VXP 画质"
-+
-+msgctxt "#31804"
-+msgid "AI PQ"
-+msgstr "AI 画质增强"
-+
-+msgctxt "#31805"
-+msgid "HW Detect"
-+msgstr "硬件探测"
-+
-+msgctxt "#31806"
-+msgid "Device ID"
-+msgstr "设备指纹"
-+
-+msgctxt "#31807"
-+msgid "Device Guard"
-+msgstr "设备绑定"
-+
-+msgctxt "#31808"
-+msgid "built-in"
-+msgstr "已内置"
 +

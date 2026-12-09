@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.dune-control"
+       name="DuneHD Enhancements"
+       version="1.0.0"
+       provider-name="Dune HD">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.script" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">DuneHD Enhancements</summary>
+    <summary lang="zh_CN">DuneHD 增强功能</summary>
+    <description lang="en_GB">Control menu for DuneHD enhancement features on Amlogic 4Pro: picture preset (software approximation, not Realtek VXP), AI PQ, device fingerprint and binding, USB VFD detection. Uses native Kodi dialogs; does not replace the official UI. Capabilities are honestly labeled: this platform has no Realtek VXP or ESS hardware.</description>
+    <description lang="zh_CN">Amlogic 4Pro 上 DuneHD 增强功能的控制菜单：画质档位（软件近似，非原厂 VXP）、AI PQ、设备指纹与绑定、USB VFD 探测。使用 Kodi 原生对话框，不替代官方 UI。能力标注诚实：本机无 Realtek VXP / ESS 硬件。</description>
+    <platform>all</platform>
+    <assets>
+      <icon>resources/icon.png</icon>
+    </assets>
+  </extension>
+</addon>

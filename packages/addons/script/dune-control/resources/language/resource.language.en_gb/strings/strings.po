@@ -1,0 +1,115 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: script.dune-control\n"
+"Language: en_GB\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# --- generic ---
+msgctxt "#30000"
+msgid "DuneHD Enhancements"
+msgstr "DuneHD Enhancements"
+
+msgctxt "#30003"
+msgid "Applied"
+msgstr "Applied"
+
+msgctxt "#30004"
+msgid "Failed"
+msgstr "Failed"
+
+msgctxt "#30005"
+msgid "(current)"
+msgstr "(current)"
+
+msgctxt "#30006"
+msgid "No output"
+msgstr "No output"
+
+# --- categories ---
+msgctxt "#30101"
+msgid "Video"
+msgstr "Video"
+
+msgctxt "#30102"
+msgid "System"
+msgstr "System"
+
+msgctxt "#30103"
+msgid "Advanced"
+msgstr "Advanced"
+
+# --- video: picture preset (software approximation, NOT Realtek VXP) ---
+msgctxt "#30200"
+msgid "Picture Preset (software approximation, not original VXP)"
+msgstr "Picture Preset (software approximation, not original VXP)"
+
+msgctxt "#30201"
+msgid "Movie"
+msgstr "Movie"
+
+msgctxt "#30202"
+msgid "Vivid"
+msgstr "Vivid"
+
+msgctxt "#30203"
+msgid "Game"
+msgstr "Game"
+
+msgctxt "#30204"
+msgid "Off"
+msgstr "Off"
+
+msgctxt "#30220"
+msgid "AI PQ level (software approximation)"
+msgstr "AI PQ level (software approximation)"
+
+msgctxt "#30230"
+msgid "Probe picture nodes"
+msgstr "Probe picture nodes"
+
+msgctxt "#30231"
+msgid "Probe AI PQ nodes"
+msgstr "Probe AI PQ nodes"
+
+# --- system ---
+msgctxt "#30300"
+msgid "Device fingerprint"
+msgstr "Device fingerprint"
+
+msgctxt "#30301"
+msgid "Device binding status"
+msgstr "Device binding status"
+
+msgctxt "#30302"
+msgid "Register this device"
+msgstr "Register this device"
+
+msgctxt "#30303"
+msgid "Register current device fingerprint to allowlist?"
+msgstr "Register current device fingerprint to allowlist?"
+
+msgctxt "#30304"
+msgid "Device registered"
+msgstr "Device registered"
+
+# --- advanced: hardware detect (USB VFD, no ESS on Amlogic 4Pro) ---
+msgctxt "#30400"
+msgid "Hardware detection (USB VFD / display / audio)"
+msgstr "Hardware detection (USB VFD / display / audio)"
+
+msgctxt "#30401"
+msgid "USB VFD status"
+msgstr "USB VFD status"
+
+msgctxt "#30402"
+msgid "USB VFD"
+msgstr "USB VFD"
+
+msgctxt "#30403"
+msgid "Present"
+msgstr "Present"
+
+msgctxt "#30404"
+msgid "Not present (optional external module)"
+msgstr "Not present (optional external module)"

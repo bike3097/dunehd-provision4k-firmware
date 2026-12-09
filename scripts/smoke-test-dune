@@ -4,10 +4,11 @@
 # 用法: scripts/smoke-test-dune [R28]
 # 检查: ①镜像回读 ②dovi5-apply 三场景行为 ③模式映射 ④双包完整性(SHA/DTB/MBR)
 #       ⑤「关于」点击设置界面链路(R23 bootstrap + R24 语言ID/oe.py兜底)
-#       ⑥R31: 桌面DV收敛(DESKTOP_DV)+皮肤中文包完整+自加功能GUI+补丁可重放
+#       ⑥R31: 桌面DV收敛(DESKTOP_DV)+皮肤中文包完整
+#       ⑦R32: 增强功能从皮肤移到独立插件script.dune-control+诚实降级(VXP→Picture Preset/ESS→USB VFD)
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-R31}"
+REL="${1:-R32}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -203,21 +204,21 @@ else
   ng "oe.pyc 缺失(oe.py 已被编译删除，无 pyc 则插件无法加载)"
 fi
 
-echo "--- 5. R31 汉化完整性 + 自加功能GUI + 补丁可重放(源码级) ---"
+echo "--- 5. R31 汉化完整性(源码级) ---"
 SKIN="$ROOT/packages/mediacenter/kodi-theme-modv2"
 ZHSRC="$SKIN/files/language/resource.language.zh_cn/strings.po"
 ENSRC="$SKIN/files/language/resource.language.en_gb/strings.po"
-# 5a: zh_cn 关键 label 齐全(VS10/DV + 自加功能GUI)
-for id in 31704 31705 31700 31802 31803 31808; do
+# 5a: zh_cn 关键 label 齐全(VS10/DV)
+for id in 31704 31705 31700; do
   grep -q "msgctxt \"#$id\"" "$ZHSRC" 2>/dev/null && \
     ok "zh_cn 含 #$id label" || ng "zh_cn 缺 #$id label"
 done
 # 5b: zh_cn 与 en_gb msgctxt 数对齐、无缺失/空翻译
 python3 - "$ZHSRC" "$ENSRC" <<'PY' >/dev/null 2>&1 && \
   ok "R31 zh_cn 与 en_gb 条目对齐(缺失0/空翻译0)" || ng "R31 zh_cn 仍有缺失/空翻译"
-import sys,re
+import sys
 def parse(p):
-    d={}; ctx=None; val=None
+    d={}; ctx=None
     for l in open(p,encoding='utf-8'):
         s=l.rstrip('\n')
         if s.startswith('msgctxt '): ctx=s[8:].strip().strip('"')
@@ -229,21 +230,89 @@ assert en and zh
 assert not [c for c in en if c not in zh], 'zh missing ctx'
 assert not [c for c,v in zh.items() if v=='' and c], 'zh empty msgstr'
 PY
-# 5c: en_gb 含 GUI label
-grep -q 'msgid "DuneHD Enhancements"' "$ENSRC" && ok "en_gb 含 GUI label #31802" || ng "en_gb 缺 GUI label"
-# 5d: 皮肤 XML 含 DuneHD 增强功能展示区
-grep -q 'R31.*DuneHD' "$SKIN/files/xml/DialogPlayerProcessInfo.xml" && \
-  ok "皮肤播放信息面板含 DuneHD 增强功能展示区" || ng "皮肤缺 DuneHD 增强功能展示区"
+# 5c: R32 皮肤已无 31802-31808 死 label（功能移到插件）
+if grep -q 'msgctxt "#3180[2-8]"' "$ZHSRC" "$ENSRC" 2>/dev/null; then
+  ng "R32 皮肤仍残留 31802-31808 label(应移到插件)"
+else
+  ok "R32 皮肤已移除 31802-31808 死 label"
+fi
+# 5d: 皮肤 XML 不再有 DuneHD 只读展示区，且 XML 合法
+if grep -q 'R3[13].*DuneHD.*自加功能状态展示' "$SKIN/files/xml/DialogPlayerProcessInfo.xml" 2>/dev/null; then
+  ng "R32 皮肤仍残留 DuneHD 只读展示区"
+else
+  ok "R32 皮肤已移除 DuneHD 只读展示区"
+fi
 python3 -c "import xml.dom.minidom as m; m.parse('$SKIN/files/xml/DialogPlayerProcessInfo.xml')" >/dev/null 2>&1 && \
   ok "DialogPlayerProcessInfo.xml 结构合法" || ng "DialogPlayerProcessInfo.xml XML非法"
-# 5e: 三份补丁存在且可 dry-run 重放
-for pf in zh_cn-localization.patch en_gb-gui-labels.patch dune-features-gui.patch; do
+# 5e: 汉化补丁存在且一键恢复脚本幂等
+for pf in zh_cn-localization.patch; do
   [ -f "$SKIN/patches/$pf" ] && ok "补丁存在: $pf" || ng "补丁缺失: $pf"
+done
+for pf in en_gb-gui-labels.patch dune-features-gui.patch; do
+  [ ! -f "$SKIN/patches/$pf" ] && ok "R32 已移除废弃皮肤补丁: $pf" || ng "R32 皮肤仍残留废弃补丁: $pf"
 done
 if [ -f "$SKIN/patches/apply-zh-cn.sh" ] && [ -f "$SKIN/patches/zh_cn-localization.patch" ]; then
   sh "$SKIN/patches/apply-zh-cn.sh" >/dev/null 2>&1 && \
     ok "一键恢复脚本幂等(已补状态跳过)" || ng "一键恢复脚本异常"
 fi
+
+echo "--- 6. R32 增强功能插件 script.dune-control(源码级) ---"
+ADDON="$ROOT/packages/addons/script/dune-control"
+[ -f "$ADDON/addon.xml" ] && ok "插件 addon.xml 存在" || ng "插件 addon.xml 缺失"
+[ -f "$ADDON/default.py" ] && ok "插件 default.py 存在" || ng "插件 default.py 缺失"
+[ -f "$ADDON/resources/icon.png" ] && ok "插件 icon.png 存在" || ng "插件 icon.png 缺失"
+# 6a: addon id 与菜单类型
+grep -q 'id="script.dune-control"' "$ADDON/addon.xml" 2>/dev/null && \
+  ok "addon id=script.dune-control" || ng "addon id 错误"
+grep -q 'xbmc.python.script' "$ADDON/addon.xml" 2>/dev/null && \
+  ok "addon 注册为 xbmc.python.script(插件菜单入口)" || ng "addon 未注册脚本入口"
+grep -q 'pkg_is_addon\|PKG_IS_ADDON' "$ADDON/package.mk" 2>/dev/null || \
+  grep -q 'usr/share/kodi/addons' "$ADDON/package.mk" 2>/dev/null && \
+  ok "package.mk 安装到 Kodi addons 目录" || ng "package.mk 安装路径错误"
+python3 -c "import xml.dom.minidom as m; m.parse('$ADDON/addon.xml')" >/dev/null 2>&1 && \
+  ok "addon.xml 结构合法" || ng "addon.xml XML非法"
+# 6b: default.py 语法 + 调用系统脚本
+python3 -m py_compile "$ADDON/default.py" >/dev/null 2>&1 && \
+  ok "default.py 语法OK" || ng "default.py 语法错误"
+for s in vxp-engine.sh aipq-engine.sh device-fingerprint.sh device-guard.sh ess-hw-detect.sh; do
+  grep -q "$s" "$ADDON/default.py" 2>/dev/null && \
+    ok "default.py 调用 $s" || ng "default.py 未调用 $s"
+done
+# 6c: 双语 strings.po 对齐 + label 降级
+AZ="$ADDON/resources/language/resource.language.zh_cn/strings/strings.po"
+AE="$ADDON/resources/language/resource.language.en_gb/strings/strings.po"
+python3 - "$AZ" "$AE" <<'PY' >/dev/null 2>&1 && \
+  ok "R32 插件双语 strings.po 对齐(缺失0/空翻译0)" || ng "R32 插件双语未对齐"
+import sys
+def parse(p):
+    d={}; ctx=None
+    for l in open(p,encoding='utf-8'):
+        s=l.rstrip('\n')
+        if s.startswith('msgctxt '): ctx=s[8:].strip().strip('"')
+        elif s.startswith('msgstr ') and ctx:
+            d[ctx]=s[7:].strip().strip('"'); ctx=None
+    return d
+zh=parse(sys.argv[1]); en=parse(sys.argv[2])
+assert zh and en and set(zh)==set(en), 'ctx mismatch'
+assert not [c for c,v in zh.items() if v=='' and c], 'zh empty msgstr'
+PY
+grep -q 'Picture Preset' "$AE" && grep -q 'software approximation' "$AE" && \
+  ok "R32 VXP 已降级为 Picture Preset/software approximation" || ng "R32 VXP 未降级"
+grep -q 'USB VFD' "$AE" && ok "R32 ESS/FIP 已改为 USB VFD" || ng "R32 ESS 未改 USB VFD"
+grep -q '软件近似' "$AZ" && ok "R32 中文标注软件近似" || ng "R32 中文未标注软件近似"
+# 6d: default.py 引用的 L(id) 全部在 strings.po 定义
+python3 - "$ADDON/default.py" "$AZ" <<'PY' >/dev/null 2>&1 && \
+  ok "default.py 的 L(id) 引用全部有定义" || ng "default.py 存在未定义的 L(id)"
+import sys,re
+py=open(sys.argv[1],encoding='utf-8').read()
+po=open(sys.argv[2],encoding='utf-8').read()
+used=set(int(x) for x in re.findall(r'L\((\d+)\)',py))
+defined=set(int(x) for x in re.findall(r'msgctxt "#(\d+)"',po))
+assert not (used-defined), 'undefined ids: %s'%(used-defined)
+PY
+# 6e: 编译选项已注册插件
+grep -q 'dune-control' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null && \
+  ok "options 已注册 dune-control 到 ADDITIONAL_PACKAGES" || ng "options 未注册 dune-control"
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1
