@@ -1506,6 +1506,14 @@
 					<visible>!$PARAM[focused]</visible>
 					<visible>!Skin.HasSetting(show_borders)</visible>
 				</control>
+				<!-- [R1beta1+ DuneHD] 海报右上角格式角标 SDR/HDR/HLG/DV -->
+				<include content="DuneFormatBadge">
+					<param name="left" value="15" />
+					<param name="top" value="-10" />
+					<param name="poster_width" value="290" />
+					<param name="badge_width" value="73" />
+					<param name="badge_height" value="50" />
+				</include>
 			</control>
 			<control type="group">
 				<visible>String.IsEqual(ListItem.DBtype,tvshow) + !String.IsEmpty(Skin.String(EpisodesDisplay)) + !String.IsEqual(Skin.String(EpisodesDisplay),31578) + !String.IsEmpty(ListItem.Property(TotalEpisodes))</visible>

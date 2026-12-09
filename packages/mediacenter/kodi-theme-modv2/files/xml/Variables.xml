@@ -2297,6 +2297,13 @@
 		<value condition="!String.IsEmpty(VideoPlayer.HdrType)">$INFO[VideoPlayer.HdrType,[UPPERCASE],[/UPPERCASE]]</value>
 		<value>SDR</value>
 	</variable>
+	<!-- [R1beta1+ DuneHD] 海报墙格式角标纹理: 库列表态读 ListItem.HdrType(v20+) -->
+	<variable name="DuneFormatFlagVar">
+		<value condition="String.IsEqual(ListItem.HdrType,dolbyvision)">flags/dolbyvision.png</value>
+		<value condition="String.Contains(ListItem.HdrType,hdr10)">flags/hdr.png</value>
+		<value condition="String.IsEqual(ListItem.HdrType,hlg)">flags/hlg.png</value>
+		<value>flags/sdr.png</value>
+	</variable>
 	<variable name="DVELVar">
 		<value condition="String.Contains(Player.Process(video.dovi.el.type),minimum)">MEL</value>
 		<value condition="String.Contains(Player.Process(video.dovi.el.type),full)">FEL</value>

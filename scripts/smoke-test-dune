@@ -8,6 +8,7 @@
 #       ⑦R32: 增强功能从皮肤移到独立插件script.dune-control+诚实降级(VXP→Picture Preset/ESS→USB VFD)
 #       ⑧R33: SACD ISO 解码插件(audiodecoder.sacd)预装+DSD/Hi-Res 解码链核查
 #       ⑨1.0.1R1beta1: 上游 X10.7(libbluray-68 DV EL 注册修复)+版本线切换
+#       ⑩海报墙格式角标: ListItem.HdrType→SDR/HDR/HLG/DV 四态角标+可重放补丁
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
 REL="${1:-1.0.1R1beta1}"
@@ -390,5 +391,43 @@ OSREL="$IMG/system/etc/os-release"
 if [ -f "$OSREL" ]; then
   grep -q '1.0.1R1beta1' "$OSREL" && ok "镜像 os-release 版本=1.0.1R1beta1" || ng "镜像 os-release 版本非 1.0.1R1beta1"
 fi
+
+echo "--- 9. 海报墙格式角标 SDR/HDR/HLG/DV ---"
+SKIN="$ROOT/packages/mediacenter/kodi-theme-modv2"
+# 9a: 角标纹理变量四态齐全
+grep -q 'DuneFormatFlagVar' "$SKIN/files/xml/Variables.xml" 2>/dev/null && \
+  ok "角标变量 DuneFormatFlagVar 已定义" || ng "角标变量缺失"
+for htype in dolbyvision hdr10 hlg sdr; do
+  grep -q "$htype" "$SKIN/files/xml/Variables.xml" 2>/dev/null && \
+    ok "角标变量含 $htype 映射" || ng "角标变量缺 $htype 映射"
+done
+# 9b: 四张角标图存在
+for img in hdr dolbyvision hlg sdr; do
+  [ -f "$SKIN/files/resources/flags/$img.png" ] && ok "角标图 flags/$img.png 存在" || ng "角标图 flags/$img.png 缺失"
+done
+# 9c: DuneFormatBadge include 定义 + 覆盖海报视图
+grep -q 'include name="DuneFormatBadge"' "$SKIN/files/xml/Includes.xml" 2>/dev/null && \
+  ok "角标 include DuneFormatBadge 已定义" || ng "角标 include 缺失"
+grep -q 'DuneFormatBadge' "$SKIN/files/xml/View_54_InfoWall.xml" 2>/dev/null && \
+  ok "信息墙/海报(View_51/500/54)含角标" || ng "共用海报布局缺角标"
+grep -q 'DuneFormatBadge' "$SKIN/files/xml/View_510_Flix.xml" 2>/dev/null && \
+  ok "Flix 视图含角标" || ng "Flix 视图缺角标"
+grep -q 'DuneFormatBadge' "$SKIN/files/xml/View_506_Mosaic.xml" 2>/dev/null && \
+  ok "Mosaic 视图含角标" || ng "Mosaic 视图缺角标"
+# 9d: 可见性限制(仅影片类且非文件夹)
+grep -q 'ListItem.IsParentFolder' "$SKIN/files/xml/Includes.xml" 2>/dev/null && \
+  ok "角标可见性排除文件夹/非影片" || ng "角标可见性无限制"
+# 9e: 可重放补丁 + 幂等脚本
+[ -f "$SKIN/patches/poster-format-badge.patch" ] && ok "角标补丁存在" || ng "角标补丁缺失"
+[ -x "$SKIN/patches/apply-poster-badge.sh" ] && ok "角标一键恢复脚本存在且可执行" || ng "角标恢复脚本缺失"
+sh "$SKIN/patches/apply-poster-badge.sh" 2>&1 | grep -q 'SKIP' && \
+  ok "角标恢复脚本幂等(已应用跳过)" || ng "角标恢复脚本异常"
+# 9f: XML 合法性
+python3 -c "import xml.dom.minidom as m; [m.parse('$SKIN/files/xml/'+f) for f in ['Variables.xml','Includes.xml','View_54_InfoWall.xml','View_510_Flix.xml','View_506_Mosaic.xml']]" >/dev/null 2>&1 && \
+  ok "角标改动 5 个 XML 结构合法" || ng "角标改动 XML 非法"
+# 9g: 镜像回读(编译后角标图入镜像)
+BADGE_COUNT=$(find "$IMG" -path '*flags/sdr.png' 2>/dev/null | wc -l)
+[ "$BADGE_COUNT" -gt 0 ] && ok "镜像含 SDR 角标图($BADGE_COUNT 处)" || ng "镜像缺 SDR 角标图(未编译或漏打包)"
+
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1
