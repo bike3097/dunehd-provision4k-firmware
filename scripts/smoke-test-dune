@@ -24,6 +24,7 @@ if [ -f "$CONF" ]; then
   grep -q '^ENABLE=yes' "$CONF" && ok "ENABLE=yes" || ng "ENABLE 非 yes"
   grep -q '^FEL=yes' "$CONF" && ok "FEL=yes" || ng "FEL 非 yes"
   grep -q '^DV_OUTPUT=auto' "$CONF" && ok "DV_OUTPUT=auto(全自动)" || ng "DV_OUTPUT 非 auto"
+  grep -q '^HDR10_BYPASS=yes' "$CONF" && ok "R30 HDR10_BYPASS=yes(普通片源直通)" || ng "HDR10_BYPASS 非 yes"
 fi
 APPLY="$IMG/system/usr/lib/coreelec/dovi5-apply"
 [ -x "$APPLY" ] && ok "dovi5-apply 已安装且可执行" || ng "dovi5-apply 缺失/不可执行"
@@ -41,7 +42,7 @@ echo "--- 2. dovi5-apply 行为(模拟sysfs) ---"
 TMP=$(mktemp -d); mkdir -p "$TMP/class" "$TMP/param"
 cp "$SRC/scripts/dovi5-apply" "$TMP/apply.sh"
 cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"
-mk(){ printf '1\n' > "$TMP/param/dolby_vision_policy"; printf '5\n' > "$TMP/class/dv_mode"; : > "$TMP/class/debug"; }
+mk(){ printf '1\n' > "$TMP/param/dolby_vision_policy"; printf '5\n' > "$TMP/class/dv_mode"; : > "$TMP/class/debug"; printf '82\n' > "$TMP/param/dolby_vision_hdr10_policy"; }
 gen(){ sed -e "s|CONF_SYS=/etc/dovi5.conf|CONF_SYS=$TMP/dovi5.conf|" \
   -e "s|CONF_USER=/storage/.config/dovi5.conf|CONF_USER=$TMP/none|" \
   -e "s|LOG=/storage/dovi5-apply.log|LOG=$TMP/log|" \
@@ -53,6 +54,20 @@ mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
 [ "$(cat "$TMP/param/dolby_vision_policy")" = "1" ] && ok "auto→policy=FOLLOW_SOURCE(1)" || ng "auto policy 错误"
 [ "$(cat "$TMP/class/dv_mode")" = "5" ] && ok "auto→不写死dv_mode(保持5)" || ng "auto 误写死 dv_mode"
 grep -q 'enable_fel 1' "$TMP/class/debug" && ok "auto→FEL开启" || ng "auto FEL 未开启"
+# R30: auto模式下 hdr10_policy 的 F_SRC 位应被清空(82=0x52 -> 0)
+[ "$(cat "$TMP/param/dolby_vision_hdr10_policy")" = "0" ] && \
+  ok "R30 auto→hdr10_policy清F_SRC位(82→0,普通片源直通)" || ng "R30 hdr10_policy未清位($(cat "$TMP/param/dolby_vision_hdr10_policy"))"
+# R30: HDR10_BYPASS=no 时不改 hdr10_policy(保留默认82)
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^HDR10_BYPASS=yes/HDR10_BYPASS=no/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_hdr10_policy")" = "82" ] && \
+  ok "R30 HDR10_BYPASS=no→保留驱动默认(82)" || ng "R30 no时仍改了hdr10_policy"
+# R30: 保留其它位(86=0x56含HDRP_BY_DV=0x4 -> 应变4,不误清)
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"
+sed -i 's/^HDR10_BYPASS=yes/HDR10_BYPASS=yes/' "$TMP/dovi5.conf"
+mk; printf '86\n' > "$TMP/param/dolby_vision_hdr10_policy"; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_hdr10_policy")" = "4" ] && \
+  ok "R30 读-改-写保留HDRP_BY_DV位(86→4)" || ng "R30 误清其它位($(cat "$TMP/param/dolby_vision_hdr10_policy"))"
 # 强制直通
 cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^DV_OUTPUT=auto/DV_OUTPUT=ipt_tunnel/' "$TMP/dovi5.conf"
 mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1

@@ -19,6 +19,14 @@ DV_PARAM=/sys/module/amdolby_vision/parameters
 FEL=yes
 DV_OUTPUT=auto
 ENABLE=yes
+HDR10_BYPASS=yes
+
+# [R30] amdolby_vision hdr10_policy 位（来自驱动 amdolby_vision.c 140-150 行）
+#   驱动默认 = HDR_BY_DV_F_SRC|HLG_BY_DV_F_SRC|SDR_BY_DV_F_SRC = 0x2|0x10|0x40 = 0x52
+#   这几个 F_SRC 位为 1 时，SDR/HDR10/HLG 片源会被 DV core 接管处理；
+#   清掉后这些片源 bypass DV core 直通电视，只有 DV 片源才走 DV 转换。
+HDR10_POLICY_NODE="$DV_PARAM/dolby_vision_hdr10_policy"
+HDR10_F_SRC_MASK=0x52   # HDR_BY_DV_F_SRC|HLG_BY_DV_F_SRC|SDR_BY_DV_F_SRC
 
 # kernel policy values (from dolby_vision.h)
 POLICY_FOLLOW_SOURCE=1
@@ -41,9 +49,10 @@ read_conf() {
     [ -z "$key" ] && continue
     val=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*"\{0,1\}'"'"'\{0,1\}\([^"'"'"']*\).*/\1/p' | sed 's/[[:space:]]*$//')
     case "$key" in
-      ENABLE)   [ -n "$val" ] && ENABLE=$val ;;
-      FEL)      [ -n "$val" ] && FEL=$val ;;
-      DV_OUTPUT)[ -n "$val" ] && DV_OUTPUT=$val ;;
+      ENABLE)       [ -n "$val" ] && ENABLE=$val ;;
+      FEL)          [ -n "$val" ] && FEL=$val ;;
+      DV_OUTPUT)    [ -n "$val" ] && DV_OUTPUT=$val ;;
+      HDR10_BYPASS) [ -n "$val" ] && HDR10_BYPASS=$val ;;
     esac
   done < "$1"
 }
@@ -89,6 +98,27 @@ case "$DV_OUTPUT" in
     # 自动模式：FOLLOW_SOURCE，让驱动每帧按电视能力+片源自适应；不写死 dv_mode
     write_node "$POLICY_NODE" "$POLICY_FOLLOW_SOURCE" "policy(FOLLOW_SOURCE)"
     log "auto mode: dv_mode left to kernel auto-selection (IPT_TUNNEL/HDR10/SDR)"
+    # [R30] 让 SDR/HDR10/HLG 片源 bypass DV core 直通，只有 DV 片源才转换。
+    # 清掉 hdr10_policy 的 F_SRC 位（0x52），保留其它位（如 HDRP_BY_DV）。
+    # 读-改-写，避免覆盖驱动对 HDR10+/SINK 等的其它设置。
+    if [ "$HDR10_BYPASS" = "yes" ]; then
+      if [ -r "$HDR10_POLICY_NODE" ]; then
+        cur=$(cat "$HDR10_POLICY_NODE" 2>/dev/null | tr -d '\n')
+        case "$cur" in
+          ''|*[!0-9]*) cur=$((0x52)) ;;   # 非数字/读不到，退回驱动默认值
+        esac
+        # shell 按位运算清位：new = cur & ~0x52
+        # 0x52 = 0x2(HDR_F_SRC)+0x10(HLG_F_SRC)+0x40(SDR_F_SRC)
+        # 保留其它位（bit0/2/3/5，如 HDRP_BY_DV=0x4、SINK 位）
+        new=$(( cur & ~0x52 ))
+        write_node "$HDR10_POLICY_NODE" "$new" "hdr10_policy(F_SRC cleared=$new)"
+        log "R30: SDR/HDR10/HLG sources bypass DV core (only DV sources converted)"
+      else
+        log "WARN hdr10_policy node not present, skip R30 bypass config"
+      fi
+    else
+      log "HDR10_BYPASS!=yes, leave driver hdr10_policy default (0x52)"
+    fi
     ;;
   ipt|ipttun|ipt_tunnel)
     MODE=0; [ "$DV_OUTPUT" = "ipt" ] || MODE=1
