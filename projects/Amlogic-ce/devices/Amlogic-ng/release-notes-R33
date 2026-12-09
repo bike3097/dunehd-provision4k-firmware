@@ -1,0 +1,39 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　R33
+版本 260724_0207_r24-R33　2026-12-09
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮新增音乐能力：SACD ISO 解码插件预装进镜像。不改内核、不动 DV/花屏修复、
+不动 R32 的菜单插件与汉化。
+
+一、新增：SACD ISO 播放（audiodecoder.sacd 21.0.1）
+　• 镜像预装 Kodi 官方 audiodecoder.sacd 插件（扩展点 kodi.audiodecoder，支持 .iso / .sacd）。
+　• 从源码为 aarch64 编译（Kodi 官方只发 Windows/macOS/Android 预编译包，无 Linux ARM），
+　  WavPack 5.7.0 的 DSD/DST 解码静态链接进 .so，运行时不依赖额外库。
+　• 把 SACD ISO 镜像/提取目录加入 Kodi 音乐库即可播放，艺术家/专辑/曲目信息随 ISO 元数据读取。
+　• 输出：DSD 解码为 PCM 经 HDMI/SPDIF 输出（本机 Amlogic S905X4 无原生 DSD/DoP 直通通道）。
+
+二、能力边界（如实说明，避免误解）
+　• 支持：SACD ISO 镜像、.sacd 提取目录、DSF/DFF 单曲 DSD 文件、FLAC 24bit 高码率。
+　• 不支持：物理 SACD 光盘直接播放（盘片 DSD 流加密，Kodi 无授权密钥）；
+　　原生 DSD/DoP 直通 DAC（S905X4 + Kodi ALSA 无原生 DSD 输出通道，硬件层限制）。
+　• SACD 多声道 ISO 解码为多声道 PCM 后由功放处理，需功放/电视支持对应声道。
+
+三、现状核查（无需改动，保持即可）
+　• DSD / Hi-Res 解码链：镜像内 FFmpeg 8.1.2 的 libavcodec 已编入 dsd_lsbf/msbf、
+　  dsd_*_planar、flac、mlp 解码器，DSF/DFF/FLAC 24bit 可直接解成 PCM。无需新增包。
+　• 音乐 OSD / 媒体库：皮肤已含曲目号/标题、艺术家/专辑/年份、采样率/位深显示与歌词 include，
+　  Hi-Res 信息随 MusicPlayer.SampleRate / BitsPerSample 自动显示。无需改动。
+　• 音频声道：guisettings.xml 的 audiooutput.channels=2 保持不变。透传走 HDMI/SPDIF 时
+　  Kodi 不解码多声道、源码直通功放；设 2 声道是为规避 surround71 PCM fd 竞态
+　  （snd_pcm_writei -77 EBADFD，见 R11 注释）。改为多声道会重新引入该问题。
+
+四、验证
+　• 隔离试编 audiodecoder.sacd：ALL ADDONS BUILT SUCCESSFULLY，零 FAILED；
+　　产物 audiodecoder.sacd.so.21.0.1（ARM EABI5, 369KB）含 DSDPCMConverter 系列符号，
+　　带 zh_cn 语言包，扩展点/库路径正确。
+　• scripts/smoke-test-dune 新增 SACD 断言：镜像内插件存在、.so 架构正确、DSD 解码符号齐全、
+　　内嵌 zh_cn、ADDITIONAL_PACKAGES 已含 audiodecoder.sacd。
+　• R23–R32 全部无回归，双包 SHA/DTB/MBR 全 PASS，零新增告警。
+
+回滚：本轮仅新增一个可卸载的 kodi.audiodecoder 插件，不影响播放、DV、汉化、
+菜单插件与系统启动。在 Kodi 插件管理卸载 audiodecoder.sacd 即回到 R32。

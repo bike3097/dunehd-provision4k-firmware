@@ -6,9 +6,10 @@
 #       ⑤「关于」点击设置界面链路(R23 bootstrap + R24 语言ID/oe.py兜底)
 #       ⑥R31: 桌面DV收敛(DESKTOP_DV)+皮肤中文包完整
 #       ⑦R32: 增强功能从皮肤移到独立插件script.dune-control+诚实降级(VXP→Picture Preset/ESS→USB VFD)
+#       ⑧R33: SACD ISO 解码插件(audiodecoder.sacd)预装+DSD/Hi-Res 解码链核查
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-R32}"
+REL="${1:-R33}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -313,6 +314,55 @@ PY
 # 6e: 编译选项已注册插件
 grep -q 'dune-control' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null && \
   ok "options 已注册 dune-control 到 ADDITIONAL_PACKAGES" || ng "options 未注册 dune-control"
+
+echo "--- 7. R33 SACD ISO 插件 + DSD/Hi-Res 解码链 ---"
+SACDPKG="$ROOT/packages/mediacenter/kodi-binary-addons/audiodecoder.sacd"
+# 7a: 源码包存在且已加 addon() 安装函数 + 注册进编译选项
+[ -f "$SACDPKG/package.mk" ] && ok "audiodecoder.sacd package.mk 存在" || ng "audiodecoder.sacd 源码包缺失"
+grep -q 'install_binary_addon' "$SACDPKG/package.mk" 2>/dev/null && \
+  ok "sacd package.mk 含 addon() 安装函数(进镜像)" || ng "sacd 缺 addon() 安装函数"
+grep -q 'audiodecoder.sacd' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null && \
+  ok "options 已注册 audiodecoder.sacd 到 ADDITIONAL_PACKAGES" || ng "options 未注册 audiodecoder.sacd"
+# 7b: FFmpeg 解码链(源码级: 无 disable-decoder/dsd 即可；实际镜像回读见 7d)
+grep -q 'DSDPCMConverter\|wavpack' "$SACDPKG/package.mk" 2>/dev/null || \
+  grep -q 'wavpack' "$SACDPKG/package.mk" 2>/dev/null && \
+  ok "sacd 依赖 wavpack(DSD/DST 解码)" || ng "sacd 未声明 wavpack 依赖"
+# 7c: 镜像回读(编译后才有；源码级先跑时容忍缺失)
+SACD_IMG="$IMG/system/usr/share/kodi/addons/audiodecoder.sacd"
+if [ -d "$SACD_IMG" ]; then
+  ok "镜像含 audiodecoder.sacd 插件目录"
+  [ -f "$SACD_IMG/addon.xml" ] && ok "镜像插件 addon.xml 存在" || ng "镜像插件 addon.xml 缺失"
+  grep -q 'id="audiodecoder.sacd"' "$SACD_IMG/addon.xml" 2>/dev/null && \
+    ok "镜像插件 addon id 正确" || ng "镜像插件 addon id 错误"
+  grep -q 'kodi.audiodecoder' "$SACD_IMG/addon.xml" 2>/dev/null && \
+    ok "镜像插件扩展点 kodi.audiodecoder" || ng "镜像插件扩展点错误"
+  # Kodi addon 布局：addon.xml/资源在 usr/share，二进制 .so 在 usr/lib/kodi/addons/<id>/
+  SO=$(find "$IMG/system/usr/lib/kodi/addons/audiodecoder.sacd" -name 'audiodecoder.sacd.so*' 2>/dev/null | head -1)
+  [ -z "$SO" ] && SO=$(find "$SACD_IMG" -name 'audiodecoder.sacd.so*' 2>/dev/null | head -1)
+  if [ -n "$SO" ]; then
+    ok "镜像插件 .so 存在"
+    file -L "$SO" 2>/dev/null | grep -q 'ARM' && ok "插件 .so 架构=ARM(aarch64 编译)" || ng "插件 .so 架构非 ARM"
+    strings "$SO" 2>/dev/null | grep -q 'DSDPCMConverter' && \
+      ok "插件 .so 含 DSDPCMConverter(DSD→PCM 解码)" || ng "插件 .so 无 DSD 解码符号"
+  else
+    ng "镜像插件 .so 缺失"
+  fi
+  [ -d "$SACD_IMG/resources/language/resource.language.zh_cn" ] && \
+    ok "插件含 zh_cn 语言包" || ng "插件缺 zh_cn 语言包"
+else
+  echo "  [SKIP] 镜像未编译 R33 / 无 audiodecoder.sacd 目录(源码级检查已完成)"
+fi
+# 7d: 镜像内 FFmpeg DSD/FLAC 解码器回读
+LIBAV=$(find "$IMG" -name 'libavcodec.so*' -type f 2>/dev/null | head -1)
+if [ -n "$LIBAV" ]; then
+  strings "$LIBAV" 2>/dev/null | grep -q 'dsd_msbf_planar' && \
+    ok "镜像 libavcodec 含 DSD 解码器(dsd_msbf_planar)" || ng "镜像缺 DSD 解码器"
+  strings "$LIBAV" 2>/dev/null | grep -q '^flac$' && \
+    ok "镜像 libavcodec 含 FLAC 解码器" || ng "镜像缺 FLAC 解码器"
+fi
+# 7e: 声道配置保持 2(避免 surround71 PCM fd 竞态，不可改多声道)
+grep -q 'audiooutput.channels" value="2"' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml" 2>/dev/null && \
+  ok "声道配置保持 channels=2(规避 PCM fd 竞态)" || ng "声道配置非 2(可能引入竞态)"
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

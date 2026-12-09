@@ -16,3 +16,9 @@ PKG_LONGDESC="audiodecoder.sacd"
 
 PKG_IS_ADDON="yes"
 PKG_ADDON_TYPE="kodi.audiodecoder"
+
+# [R33] 预装进镜像：SACD ISO 解码插件（WavPack DSD/DST 静态链接，aarch64 试编通过）
+# 与 inputstream.adaptive 同款机制，让插件开箱即用，无需在线仓库安装。
+addon() {
+  install_binary_addon ${PKG_ADDON_ID}
+}
