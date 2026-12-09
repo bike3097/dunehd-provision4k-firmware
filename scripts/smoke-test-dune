@@ -4,9 +4,10 @@
 # 用法: scripts/smoke-test-dune [R28]
 # 检查: ①镜像回读 ②dovi5-apply 三场景行为 ③模式映射 ④双包完整性(SHA/DTB/MBR)
 #       ⑤「关于」点击设置界面链路(R23 bootstrap + R24 语言ID/oe.py兜底)
+#       ⑥R31: 桌面DV收敛(DESKTOP_DV)+皮肤中文包完整+自加功能GUI+补丁可重放
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-R29}"
+REL="${1:-R31}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -25,6 +26,7 @@ if [ -f "$CONF" ]; then
   grep -q '^FEL=yes' "$CONF" && ok "FEL=yes" || ng "FEL 非 yes"
   grep -q '^DV_OUTPUT=auto' "$CONF" && ok "DV_OUTPUT=auto(全自动)" || ng "DV_OUTPUT 非 auto"
   grep -q '^HDR10_BYPASS=yes' "$CONF" && ok "R30 HDR10_BYPASS=yes(普通片源直通)" || ng "HDR10_BYPASS 非 yes"
+  grep -q '^DESKTOP_DV=no' "$CONF" && ok "R31 DESKTOP_DV=no(桌面DV收敛)" || ng "DESKTOP_DV 非 no"
 fi
 APPLY="$IMG/system/usr/lib/coreelec/dovi5-apply"
 [ -x "$APPLY" ] && ok "dovi5-apply 已安装且可执行" || ng "dovi5-apply 缺失/不可执行"
@@ -42,7 +44,7 @@ echo "--- 2. dovi5-apply 行为(模拟sysfs) ---"
 TMP=$(mktemp -d); mkdir -p "$TMP/class" "$TMP/param"
 cp "$SRC/scripts/dovi5-apply" "$TMP/apply.sh"
 cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"
-mk(){ printf '1\n' > "$TMP/param/dolby_vision_policy"; printf '5\n' > "$TMP/class/dv_mode"; : > "$TMP/class/debug"; printf '82\n' > "$TMP/param/dolby_vision_hdr10_policy"; }
+mk(){ printf '1\n' > "$TMP/param/dolby_vision_policy"; printf '5\n' > "$TMP/class/dv_mode"; : > "$TMP/class/debug"; printf '82\n' > "$TMP/param/dolby_vision_hdr10_policy"; printf 'Y\n' > "$TMP/param/dolby_vision_enable"; }
 gen(){ sed -e "s|CONF_SYS=/etc/dovi5.conf|CONF_SYS=$TMP/dovi5.conf|" \
   -e "s|CONF_USER=/storage/.config/dovi5.conf|CONF_USER=$TMP/none|" \
   -e "s|LOG=/storage/dovi5-apply.log|LOG=$TMP/log|" \
@@ -53,7 +55,10 @@ gen(){ sed -e "s|CONF_SYS=/etc/dovi5.conf|CONF_SYS=$TMP/dovi5.conf|" \
 mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
 [ "$(cat "$TMP/param/dolby_vision_policy")" = "1" ] && ok "auto→policy=FOLLOW_SOURCE(1)" || ng "auto policy 错误"
 [ "$(cat "$TMP/class/dv_mode")" = "5" ] && ok "auto→不写死dv_mode(保持5)" || ng "auto 误写死 dv_mode"
-grep -q 'enable_fel 1' "$TMP/class/debug" && ok "auto→FEL开启" || ng "auto FEL 未开启"
+# R31: 默认 DESKTOP_DV=no, auto 模式下 FEL 延后到播放(不全局开)、enable=N 收敛
+grep -q 'enable_fel 0' "$TMP/class/debug" && ok "R31 auto→FEL延后到播放(不全局开)" || ng "R31 auto FEL 未延后"
+[ "$(cat "$TMP/param/dolby_vision_enable")" = "N" ] && \
+  ok "R31 auto→enable=N(桌面DV收敛,GUI不花屏)" || ng "R31 auto enable 非N($(cat "$TMP/param/dolby_vision_enable"))"
 # R30: auto模式下 hdr10_policy 的 F_SRC 位应被清空(82=0x52 -> 0)
 [ "$(cat "$TMP/param/dolby_vision_hdr10_policy")" = "0" ] && \
   ok "R30 auto→hdr10_policy清F_SRC位(82→0,普通片源直通)" || ng "R30 hdr10_policy未清位($(cat "$TMP/param/dolby_vision_hdr10_policy"))"
@@ -78,6 +83,16 @@ cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^ENABLE=yes/ENABLE=no/'
 mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
 [ "$(cat "$TMP/param/dolby_vision_policy")" = "1" ] && [ "$(cat "$TMP/class/dv_mode")" = "5" ] && [ ! -s "$TMP/class/debug" ] && \
   ok "ENABLE=no→不碰sysfs(干净回滚)" || ng "回滚逻辑错误"
+# R31: DESKTOP_DV=yes 恢复 R30 行为(enable=Y + FEL全局开)
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^DESKTOP_DV=no/DESKTOP_DV=yes/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_enable")" = "Y" ] && grep -q 'enable_fel 1' "$TMP/class/debug" && \
+  ok "R31 DESKTOP_DV=yes→enable=Y+FEL全局开(R30行为)" || ng "R31 DESKTOP_DV=yes 行为错误"
+# R31: 强制模式须 enable=Y(否则FORCE_OUTPUT写下去不生效)
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^DV_OUTPUT=auto/DV_OUTPUT=hdr10/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_enable")" = "Y" ] && \
+  ok "R31 强制hdr10→enable=Y(DV core激活)" || ng "R31 强制模式enable非Y"
 rm -rf "$TMP"
 
 echo "--- 2b. dovi5-prepare publish() 熔断(R28-FIX) ---"
@@ -186,6 +201,48 @@ assert 'candidates' in fn.co_varnames, 'no language-dir candidates logic'
 PY
 else
   ng "oe.pyc 缺失(oe.py 已被编译删除，无 pyc 则插件无法加载)"
+fi
+
+echo "--- 5. R31 汉化完整性 + 自加功能GUI + 补丁可重放(源码级) ---"
+SKIN="$ROOT/packages/mediacenter/kodi-theme-modv2"
+ZHSRC="$SKIN/files/language/resource.language.zh_cn/strings.po"
+ENSRC="$SKIN/files/language/resource.language.en_gb/strings.po"
+# 5a: zh_cn 关键 label 齐全(VS10/DV + 自加功能GUI)
+for id in 31704 31705 31700 31802 31803 31808; do
+  grep -q "msgctxt \"#$id\"" "$ZHSRC" 2>/dev/null && \
+    ok "zh_cn 含 #$id label" || ng "zh_cn 缺 #$id label"
+done
+# 5b: zh_cn 与 en_gb msgctxt 数对齐、无缺失/空翻译
+python3 - "$ZHSRC" "$ENSRC" <<'PY' >/dev/null 2>&1 && \
+  ok "R31 zh_cn 与 en_gb 条目对齐(缺失0/空翻译0)" || ng "R31 zh_cn 仍有缺失/空翻译"
+import sys,re
+def parse(p):
+    d={}; ctx=None; val=None
+    for l in open(p,encoding='utf-8'):
+        s=l.rstrip('\n')
+        if s.startswith('msgctxt '): ctx=s[8:].strip().strip('"')
+        elif s.startswith('msgstr ') and ctx:
+            d[ctx]=s[7:].strip().strip('"'); ctx=None
+    return d
+en=parse(sys.argv[2]); zh=parse(sys.argv[1])
+assert en and zh
+assert not [c for c in en if c not in zh], 'zh missing ctx'
+assert not [c for c,v in zh.items() if v=='' and c], 'zh empty msgstr'
+PY
+# 5c: en_gb 含 GUI label
+grep -q 'msgid "DuneHD Enhancements"' "$ENSRC" && ok "en_gb 含 GUI label #31802" || ng "en_gb 缺 GUI label"
+# 5d: 皮肤 XML 含 DuneHD 增强功能展示区
+grep -q 'R31.*DuneHD' "$SKIN/files/xml/DialogPlayerProcessInfo.xml" && \
+  ok "皮肤播放信息面板含 DuneHD 增强功能展示区" || ng "皮肤缺 DuneHD 增强功能展示区"
+python3 -c "import xml.dom.minidom as m; m.parse('$SKIN/files/xml/DialogPlayerProcessInfo.xml')" >/dev/null 2>&1 && \
+  ok "DialogPlayerProcessInfo.xml 结构合法" || ng "DialogPlayerProcessInfo.xml XML非法"
+# 5e: 三份补丁存在且可 dry-run 重放
+for pf in zh_cn-localization.patch en_gb-gui-labels.patch dune-features-gui.patch; do
+  [ -f "$SKIN/patches/$pf" ] && ok "补丁存在: $pf" || ng "补丁缺失: $pf"
+done
+if [ -f "$SKIN/patches/apply-zh-cn.sh" ] && [ -f "$SKIN/patches/zh_cn-localization.patch" ]; then
+  sh "$SKIN/patches/apply-zh-cn.sh" >/dev/null 2>&1 && \
+    ok "一键恢复脚本幂等(已补状态跳过)" || ng "一键恢复脚本异常"
 fi
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
