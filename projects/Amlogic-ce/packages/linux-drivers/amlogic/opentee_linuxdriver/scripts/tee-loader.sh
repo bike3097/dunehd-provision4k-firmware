@@ -64,10 +64,23 @@ run_tee_from_coreelec() {
   return ${rv}
 }
 
+# 从 /dev/super 建立 Android 动态分区映射；工具缺失/无 super/空表时安全跳过，
+# 避免把空字符串传给 dmsetup 产生无诊断的失败（ne 设备才走此路径）。
+map_android_dynparts() {
+  ls /dev/mapper/dynpart-* &>/dev/null && return 0
+  command -v parse-android-dynparts &>/dev/null || { message "dynparts: parse-android-dynparts unavailable"; return 1; }
+  [ -b /dev/super ] || { message "dynparts: /dev/super not a block device"; return 1; }
+  local table
+  table="$(parse-android-dynparts /dev/super)" || { message "dynparts: parse failed"; return 1; }
+  [ -n "${table}" ] || { message "dynparts: empty table, skip"; return 1; }
+  dmsetup create --concise "${table}" || { message "dynparts: dmsetup create failed"; return 1; }
+  return 0
+}
+
 run_tee_from_android() {
   message "run tee from android start"
 
-  ! ls /dev/mapper/dynpart-* &>/dev/null && dmsetup create --concise "$(parse-android-dynparts /dev/super)"
+  map_android_dynparts || return 1
 
   local active_slot=$(fw_printenv active_slot 2>/dev/null | awk -F '=' '/active_slot=/ {print $2}')
   message "fw active slot: '${active_slot}'"

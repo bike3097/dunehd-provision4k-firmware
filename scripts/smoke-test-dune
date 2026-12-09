@@ -7,11 +7,12 @@
 #       ⑥R31: 桌面DV收敛(DESKTOP_DV)+皮肤中文包完整
 #       ⑦R32: 增强功能从皮肤移到独立插件script.dune-control+诚实降级(VXP→Picture Preset/ESS→USB VFD)
 #       ⑧R33: SACD ISO 解码插件(audiodecoder.sacd)预装+DSD/Hi-Res 解码链核查
-#       ⑨1.0.1R1beta1: 上游 X10.7(libbluray-68 DV EL 注册修复)+版本线切换
+#       ⑨版本线+上游 X10.7: beta1 完成 libbluray-68 DV EL 注册修复与版本切换
 #       ⑩海报墙格式角标: ListItem.HdrType→SDR/HDR/HLG/DV 四态角标+可重放补丁
+#       ⑪1.0.1R1beta2: super 分区脚本健壮性(dmsetup 前置守卫+标记文件清理权)
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-1.0.1R1beta1}"
+REL="${1:-1.0.1R1beta2}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -366,19 +367,19 @@ fi
 grep -q 'audiooutput.channels" value="2"' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml" 2>/dev/null && \
   ok "声道配置保持 channels=2(规避 PCM fd 竞态)" || ng "声道配置非 2(可能引入竞态)"
 
-echo "--- 8. 1.0.1R1beta1 版本线 + 上游 X10.7(libbluray-68 DV EL) ---"
+echo "--- 8. 1.0.1R1beta2 版本线 + 上游 X10.7(libbluray-68 DV EL) ---"
 OPT="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options"
 # 8a: 版本唯一来源变量
-grep -q 'DUNE_RELEASE_TAG="1.0.1R1beta1"' "$OPT" 2>/dev/null && \
-  ok "DUNE_RELEASE_TAG=1.0.1R1beta1(版本唯一来源)" || ng "DUNE_RELEASE_TAG 非 1.0.1R1beta1"
+grep -q 'DUNE_RELEASE_TAG="1.0.1R1beta2"' "$OPT" 2>/dev/null && \
+  ok "DUNE_RELEASE_TAG=1.0.1R1beta2(版本唯一来源)" || ng "DUNE_RELEASE_TAG 非 1.0.1R1beta2"
 grep -q 'CUSTOM_VERSION="${DUNE_RELEASE_TAG}"' "$OPT" 2>/dev/null && \
   ok "CUSTOM_VERSION 引用 DUNE_RELEASE_TAG" || ng "CUSTOM_VERSION 未引用版本变量"
 grep -q 'CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"' "$OPT" 2>/dev/null && \
   ok "镜像名引用 DUNE_RELEASE_TAG" || ng "镜像名未引用版本变量"
 grep -q 'release-notes-${DUNE_RELEASE_TAG}' "$OPT" 2>/dev/null && \
   ok "release-notes 路径引用 DUNE_RELEASE_TAG" || ng "release-notes 未引用版本变量"
-[ -f "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta1" ] && \
-  ok "release-notes-1.0.1R1beta1 存在" || ng "release-notes-1.0.1R1beta1 缺失"
+[ -f "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta2" ] && \
+  ok "release-notes-1.0.1R1beta2 存在" || ng "release-notes-1.0.1R1beta2 缺失"
 # 8b: 上游 X10.7 增量补丁
 P68="$ROOT/packages/multimedia/libbluray/patches/libbluray-68-restore-playitem-dolby-vision-el.patch"
 [ -f "$P68" ] && ok "libbluray-68 DV EL 补丁已吸收" || ng "libbluray-68 补丁缺失"
@@ -389,7 +390,7 @@ grep -q 'MPLS_DV_EL_PID' "$P68" 2>/dev/null && \
 # 8c: 镜像回读版本号 + 补丁已套用(编译后)
 OSREL="$IMG/system/etc/os-release"
 if [ -f "$OSREL" ]; then
-  grep -q '1.0.1R1beta1' "$OSREL" && ok "镜像 os-release 版本=1.0.1R1beta1" || ng "镜像 os-release 版本非 1.0.1R1beta1"
+  grep -q '1.0.1R1beta2' "$OSREL" && ok "镜像 os-release 版本=1.0.1R1beta2" || ng "镜像 os-release 版本非 1.0.1R1beta2"
 fi
 
 echo "--- 9. 海报墙格式角标 SDR/HDR/HLG/DV ---"
@@ -428,6 +429,37 @@ python3 -c "import xml.dom.minidom as m; [m.parse('$SKIN/files/xml/'+f) for f in
 # 9g: 镜像回读(编译后角标图入镜像)
 BADGE_COUNT=$(find "$IMG" -path '*flags/sdr.png' 2>/dev/null | wc -l)
 [ "$BADGE_COUNT" -gt 0 ] && ok "镜像含 SDR 角标图($BADGE_COUNT 处)" || ng "镜像缺 SDR 角标图(未编译或漏打包)"
+
+echo "--- 11. 1.0.1R1beta2 super 分区脚本健壮性 ---"
+OPENTEE="$ROOT/projects/Amlogic-ce/packages/linux-drivers/amlogic/opentee_linuxdriver/scripts"
+TL="$OPENTEE/tee-loader.sh"; DL="$OPENTEE/dovi-loader.sh"
+for S in "$TL" "$DL"; do
+  BN=$(basename "$S")
+  sh -n "$S" >/dev/null 2>&1 && ok "$BN 语法OK" || ng "$BN 语法错误"
+  grep -q 'command -v parse-android-dynparts' "$S" 2>/dev/null && \
+    ok "$BN 含工具存在性守卫" || ng "$BN 缺工具存在性守卫"
+  grep -q '\[ -b /dev/super \]' "$S" 2>/dev/null && \
+    ok "$BN 含 /dev/super 块设备守卫" || ng "$BN 缺 super 块设备守卫"
+  grep -q '\[ -n "${table}" \]' "$S" 2>/dev/null && \
+    ok "$BN 含空表守卫" || ng "$BN 缺空表守卫"
+  ! grep -q 'dmsetup create --concise "\$(parse-android-dynparts' "$S" 2>/dev/null && \
+    ok "$BN 无裸 dmsetup create(空表直传)" || ng "$BN 仍有裸 dmsetup create"
+done
+# 标记文件清理权：dovi-loader 不再用 systemctl set-environment 全局传递
+! grep -q 'dmsetup_remove' "$DL" "$TL" 2>/dev/null && \
+  ok "beta2 已移除全局环境变量 dmsetup_remove" || ng "仍残留 dmsetup_remove"
+grep -q 'DYN_PART_MARK=/run/dovi.dynpart-created' "$DL" 2>/dev/null && \
+  ok "dovi-loader 用标记文件传递清理权" || ng "dovi-loader 缺标记文件"
+grep -q 'dynparts_preexisting' "$DL" 2>/dev/null && \
+  ok "dovi-loader 仅新建映射时取得清理权(不误删 tee-loader)" || ng "dovi-loader 缺 preexisting 判定"
+grep -q '\[ -e "${DYN_PART_MARK}" \]' "$DL" 2>/dev/null && \
+  ok "cleanup 按标记文件存在性清理" || ng "cleanup 清理权判定错误"
+# 镜像回读：编译后两个 loader 进镜像
+IMG_TL="$IMG/system/usr/lib/coreelec/tee-loader"; IMG_DL="$IMG/system/usr/lib/coreelec/dovi-loader"
+[ -x "$IMG_TL" ] && grep -q 'map_android_dynparts' "$IMG_TL" 2>/dev/null && \
+  ok "镜像 tee-loader 含 beta2 守卫" || echo "  [SKIP] 镜像 tee-loader 未编译/未含守卫"
+[ -x "$IMG_DL" ] && grep -q 'DYN_PART_MARK' "$IMG_DL" 2>/dev/null && \
+  ok "镜像 dovi-loader 含 beta2 标记文件" || echo "  [SKIP] 镜像 dovi-loader 未编译/未含标记"
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

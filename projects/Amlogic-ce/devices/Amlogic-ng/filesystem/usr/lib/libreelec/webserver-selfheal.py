@@ -25,6 +25,9 @@ DESIRED = {
 TARGETS = [
     "/storage/.kodi/userdata/guisettings.xml",
     "/storage/.kodi.FAILED/userdata/guisettings.xml",
+    # [R26] 与 skin-selfheal.sh 的 heal_file 保持一致：kodi-data RAM 盘
+    # 持久化侧的配置副本同样要强制开启 8080，否则老用户重启后仍会失效。
+    "/storage/.kodi-data.persist/config/guisettings.xml",
 ]
 
 
@@ -64,7 +67,7 @@ def heal(path):
     missing = [sid for sid in DESIRED if sid not in changed_ids]
     if missing:
         nodes = "".join(
-            '    <setting id="%s" value="%s" />\n' % (sid, DESIRED[sid])
+            f'    <setting id="{sid}" value="{DESIRED[sid]}" />\n'
             for sid in missing
         )
         if "<services>" in text:

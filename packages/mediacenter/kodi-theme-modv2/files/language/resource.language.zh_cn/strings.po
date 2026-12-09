@@ -2034,7 +2034,7 @@ msgstr "命中率："
 
 msgctxt "#31602"
 msgid "'Rotten Tomatoes' Rating Category"
-msgstr "烂番茄 \"评级分类\"
+msgstr "烂番茄 \"评级分类\""
 
 msgctxt "#31603"
 msgid "All Critics"
@@ -2114,7 +2114,7 @@ msgstr "禁用计时器"
 
 msgctxt "#31623"
 msgid "Default Action on 'Timer' Widgets"
-msgstr "计时器 \"小工具上的默认操作\"
+msgstr "计时器 \"小工具上的默认操作\""
 
 msgctxt "#31624"
 msgid "Show Timer Settings"
@@ -2138,7 +2138,7 @@ msgstr "使用简单的搜索栏进行章节和时间搜索"
 
 msgctxt "#31631"
 msgid "Action on 'last channel switch' OSD Button"
-msgstr "最后频道切换 \"OSD 按钮上的操作\"
+msgstr "最后频道切换 \"OSD 按钮上的操作\""
 
 msgctxt "#31632"
 msgid "Switch to last Channel directly"
@@ -2158,7 +2158,7 @@ msgstr "播放预告片"
 
 msgctxt "#31636"
 msgid "Show 'Play Trailer' in Context Menu"
-msgstr "在上下文菜单中显示 \"播放预告片\"
+msgstr "在上下文菜单中显示 \"播放预告片\""
 
 msgctxt "#31637"
 msgid "Activate Lyrics"

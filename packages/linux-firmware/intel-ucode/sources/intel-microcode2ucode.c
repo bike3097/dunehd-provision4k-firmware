@@ -43,6 +43,7 @@ union mcbuf {
 
 int main(int argc, char *argv[])
 {
+	(void)argc;
 	const char *filename = "/lib/firmware/microcode.dat";
 	FILE *f;
 	char line[LINE_MAX];
@@ -75,7 +76,7 @@ int main(int argc, char *argv[])
 	fclose(f);
 
 	bufsize = count * sizeof(int);
-	printf("%s: %lu(%luk) bytes, %zu integers\n",
+	printf("%s: %zu(%zuk) bytes, %zu integers\n",
 	       filename,
 	       bufsize,
 	       bufsize / 1024,
@@ -132,6 +133,8 @@ int main(int argc, char *argv[])
 
 		printf("\n");
 		printf("signature: 0x%02x\n", mc->hdr.sig);
+		printf("cpu:       family 0x%02x model 0x%02x stepping 0x%02x\n",
+		       family, model, stepping);
 		printf("flags:     0x%02x\n", mc->hdr.pf);
 		printf("revision:  0x%02x\n", mc->hdr.rev);
 		printf("date:      %04x-%02x-%02x\n", year, month, day);

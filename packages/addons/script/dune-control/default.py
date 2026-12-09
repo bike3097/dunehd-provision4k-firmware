@@ -23,6 +23,8 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
+import dune_menu_log as LOG
+
 _addon = xbmcaddon.Addon()
 L = _addon.getLocalizedString
 
@@ -62,7 +64,9 @@ def _run(key, args, timeout=20):
     """固定脚本 + 固定参数列表，subprocess 不用 shell，杜绝注入。"""
     path = _script_path(key)
     if not path:
-        return False, "[missing] {}".format(SCRIPTS[key])
+        LOG.error("SCRIPT", f"[{key}] 缺失脚本: {SCRIPTS[key]}")
+        return False, f"[missing] {SCRIPTS[key]}"
+    LOG.debug("SCRIPT", f"[{key}] exec path={path} args={list(args)}")
     try:
         p = subprocess.Popen(  # nosec B603
             ["sh", path] + list(args),
@@ -70,17 +74,23 @@ def _run(key, args, timeout=20):
             universal_newlines=True,
         )
         out, _ = p.communicate(timeout=timeout)
-        return p.returncode == 0, (out or "").strip()
+        ok = p.returncode == 0
+        LOG.info("SCRIPT", f"[{key}] rc={p.returncode} ok={ok} args={list(args)} "
+                           f"out={(out or '').strip()[:200]}")
+        return ok, (out or "").strip()
     except Exception as exc:  # noqa: BLE001
+        LOG.error("SCRIPT", f"[{key}] 执行异常: {exc}")
         return False, str(exc)
 
 
 def _notify(msg, error=False):
     icon = xbmcgui.NOTIFICATION_ERROR if error else xbmcgui.NOTIFICATION_INFO
+    LOG.warn("NOTIFY", msg) if error else LOG.info("NOTIFY", msg)
     xbmcgui.Dialog().notification(L(30000), msg, icon=icon, time=4000)
 
 
 def _show(title_id, text):
+    LOG.debug("SHOW", f"#{title_id} len={len(text or '')}")
     xbmcgui.Dialog().textviewer(L(title_id), text or L(30006))
 
 
@@ -88,18 +98,19 @@ def _pick_apply(key, presets, cur_key, title_id):
     """列出档位 -> 选一个 -> --apply -> 通知结果。"""
     ok, cur = _run(key, ["--current"])
     current = (cur or "").strip() if ok else ""
+    LOG.info("PICK", f"[{key}] 打开档位选择, 当前={current!r}, 选项数={len(presets)}")
     labels = ["{} [{}] {}".format(L(tid), "✓" if val == current else "",
                                   L(30005) if val == current else "")
               for val, tid in presets]
     idx = xbmcgui.Dialog().select(L(title_id), labels)
     if idx < 0:
+        LOG.info("PICK", f"[{key}] 用户取消（未修改）")
         return
     val = presets[idx][0]
     ok, out = _run(key, ["--preset", val, "--apply"])
-    _notify("{}: {} — {}".format(L(title_id), val,
-                                 L(30003) if ok else L(30004)), error=not ok)
-    xbmc.log("[dune-control] apply {} {} -> {} | {}".format(
-        key, val, ok, (out or "").replace("\n", " ")[:200]), xbmc.LOGINFO)
+    LOG.info("APPLY", f"[{key}] 应用档位 {val} -> {'成功' if ok else '失败'} | "
+                      f"{(out or '').strip()[:200]}")
+    _notify(f"{L(title_id)}: {val} — {L(30003) if ok else L(30004)}", error=not ok)
 
 
 def menu_picture():
@@ -107,6 +118,7 @@ def menu_picture():
     items = [L(30200), L(30220), L(30230), L(30231)]  # 画质档位/AI PQ/VXP探测/AI PQ探测
     while True:
         idx = xbmcgui.Dialog().select(L(30101), items)  # 视频
+        LOG.info("NAV", f"视频菜单选择 idx={idx}")
         if idx < 0:
             return
         if idx == 0:
@@ -126,6 +138,7 @@ def menu_system():
     items = [L(30300), L(30301), L(30302)]  # 指纹/绑定状态/注册设备
     while True:
         idx = xbmcgui.Dialog().select(L(30102), items)  # 系统
+        LOG.info("NAV", f"系统菜单选择 idx={idx}")
         if idx < 0:
             return
         if idx == 0:
@@ -146,6 +159,7 @@ def menu_advanced():
     items = [L(30400), L(30401)]  # 硬件探测/USB VFD 状态
     while True:
         idx = xbmcgui.Dialog().select(L(30103), items)  # 高级
+        LOG.info("NAV", f"高级菜单选择 idx={idx}")
         if idx < 0:
             return
         if idx == 0:
@@ -154,15 +168,16 @@ def menu_advanced():
         elif idx == 1:
             ok, out = _run("ess", ["--has", "usb_vfd"])
             state = L(30403) if ok else L(30404)
-            _show(30401, "{}: {}".format(L(30402), state))
+            _show(30401, f"{L(30402)}: {state}")
 
 
 def main():
-    xbmc.log("[dune-control] start v{}".format(_addon.getAddonInfo("version")),
-             xbmc.LOGINFO)
+    version = _addon.getAddonInfo("version")
+    LOG.banner(version, extra=f"language={_addon.getLocalizedString(30000)!r}")
     # 顶层菜单：视频 / 系统 / 高级（均使用 Kodi 原生对话框）
     top = [L(30101), L(30102), L(30103)]
     idx = xbmcgui.Dialog().select(L(30000), top)
+    LOG.info("NAV", f"顶层菜单选择 idx={idx}")
     if idx == 0:
         menu_picture()
     elif idx == 1:

@@ -68,8 +68,8 @@ def _rotate():
         if not os.path.isfile(path) or os.path.getsize(path) < _MAX_BYTES:
             return
         for i in range(_KEEP - 1, 0, -1):
-            src = '{}.{}'.format(path, i)
-            dst = '{}.{}'.format(path, i + 1)
+            src = f'{path}.{i}'
+            dst = f'{path}.{i + 1}'
             if os.path.isfile(src):
                 try:
                     os.remove(dst)
@@ -77,10 +77,10 @@ def _rotate():
                     pass
                 os.rename(src, dst)
         try:
-            os.remove('{}.{}'.format(path, _KEEP))
+            os.remove(f'{path}.{_KEEP}')
         except Exception:  # noqa: BLE001
             pass
-        os.rename(path, '{}.1'.format(path))
+        os.rename(path, f'{path}.1')
     except Exception:  # noqa: BLE001
         pass
 
@@ -88,7 +88,7 @@ def _rotate():
 def write(code, tag, msg):
     """写一条日志：先 Kodi 日志，再落盘。任何失败都静默。"""
     try:
-        xbmc.log('[dune-settings][{}] {}'.format(tag, msg), _xbmc_level(code))
+        xbmc.log(f'[dune-settings][{tag}] {msg}', _xbmc_level(code))
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -122,7 +122,7 @@ def error(tag, msg):
 
 def exception(tag, msg):
     """记录错误 + 完整堆栈。"""
-    write('E', tag, '{} | TRACEBACK:\n{}'.format(msg, traceback.format_exc()))
+    write('E', tag, f'{msg} | TRACEBACK:\n{traceback.format_exc()}')
 
 
 def snapshot(n=800):
@@ -132,15 +132,15 @@ def snapshot(n=800):
             lines = fh.readlines()
         return ''.join(lines[-n:]) if lines else '(日志为空)'
     except Exception as exc:  # noqa: BLE001
-        return '(读取日志失败: {})'.format(exc)
+        return f'(读取日志失败: {exc})'
 
 
 def banner(version, extra=''):
     """会话启动横幅：记录关键环境，方便定位版本 / 内核问题。"""
     info('SESSION', '=' * 60)
     info('SESSION', 'Dune HD settings session start')
-    info('SESSION', 'plugin version : {}'.format(version))
+    info('SESSION', f'plugin version : {version}')
     info('SESSION', 'local time     : {}'.format(time.strftime('%Y-%m-%d %H:%M:%S %Z')))
     if extra:
-        info('SESSION', 'extra          : {}'.format(extra))
+        info('SESSION', f'extra          : {extra}')
     info('SESSION', '=' * 60)

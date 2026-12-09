@@ -31,6 +31,17 @@ post_patch() {
     python3 ${PKG_DIR}/scripts/patch-oe-localize.py "${PKG_BUILD}/src/oe.py" || \
       echo "[R24][WARN] oe.py patch failed, 关于点击修复未生效" >&2
   fi
+
+  # [R26] 修「关于」点击无反应的真正根因：
+  #   oe.py 模块导入时预创建的 winOeMain 在 Kodi 21 下 onInit 提前把 visible
+  #   置 True，service.py 的 guard 因此永久判定「窗口已打开」而不调用
+  #   openConfigurationWindow()。真机 kodi.log 16 次点击 0 次打开可证。
+  #   同时修离线时 check_updates_v2 的 json.loads(None) TypeError。
+  python3 ${PKG_DIR}/scripts/patch-r26-fixes.py \
+    "${PKG_BUILD}/src/service.py" \
+    "${PKG_BUILD}/src/oe.py" \
+    "${PKG_BUILD}/src/resources/lib/modules/updates.py" || \
+    echo "[R26][WARN] r26 fixes patch failed" >&2
 }
 
 if [ "${DISPLAYSERVER}" = "x11" ]; then

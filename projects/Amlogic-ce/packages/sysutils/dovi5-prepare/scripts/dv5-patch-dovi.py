@@ -180,10 +180,10 @@ def patch_modinfo_kv(buf, base, size, key, newval, required=True):
     old, at, full_len = modinfo_get(buf, base, size, key)
     if old is None:
         if required:
-            fail("%s= not found in .modinfo" % key.decode(), RC_INVALID)
+            fail(f"{key.decode()}= not found in .modinfo", RC_INVALID)
         return None
     if old == newval:
-        note("%s: already %r" % (key.decode(), newval.decode(errors="replace")))
+        note("{}: already {!r}".format(key.decode(), newval.decode(errors="replace")))
         return old
     repl = key + b"=" + newval
     if len(repl) <= full_len:
@@ -195,10 +195,10 @@ def patch_modinfo_kv(buf, base, size, key, newval, required=True):
         if not repack_modinfo(buf, base, size, {key: newval}):
             fail("new %s too long (%d > slot %d) and .modinfo repack failed"
                  % (key.decode(), len(repl), full_len), RC_INVALID)
-        note("%s: %r -> %r (via .modinfo repack)" % (key.decode(),
+        note("{}: {!r} -> {!r} (via .modinfo repack)".format(key.decode(),
              old.decode(errors="replace"), newval.decode(errors="replace")))
         _changed.append("modinfo-repack")
-    note("%s: %r -> %r" % (key.decode(), old.decode(errors="replace"),
+    note("{}: {!r} -> {!r}".format(key.decode(), old.decode(errors="replace"),
                            newval.decode(errors="replace")))
     _changed.append(key.decode())
     return old
@@ -228,7 +228,7 @@ def patch_module_name(buf, byname, newname):
         note("module-name: .gnu.linkonce.this_module absent (skip)")
         return
     if old == newname:
-        note("module-name: already %r" % newname.decode())
+        note(f"module-name: already {newname.decode()!r}")
         return
     if len(newname) > length:
         fail("new module name longer than slot (%d > %d)" % (len(newname), length), RC_INVALID)
@@ -246,7 +246,7 @@ def symbols(buf, byname):
     out = []
     for i in range(sym["size"] // 24):
         off = sym["off"] + i * 24
-        st_name, st_info, _o, st_shndx, _v, _s = struct.unpack_from("<IBBHQQ", buf, off)
+        st_name, _st_info, _o, st_shndx, _v, _s = struct.unpack_from("<IBBHQQ", buf, off)
         if not st_name or st_name >= strt["size"]:
             continue
         try:
@@ -321,13 +321,12 @@ def patch_struct_offsets(buf, byname, init_off, exit_off):
     want = {b"init_module": init_off, b"cleanup_module": exit_off}
     for _nm, _off in want.items():
         if _off % 8 or _off + 8 > tm["size"]:
-            fail("%s reloc offset 0x%x does not fit .gnu.linkonce.this_module "
-                 "(size 0x%x)" % (_nm.decode(), _off, tm["size"]), RC_INVALID)
+            fail("{} reloc offset 0x{:x} does not fit .gnu.linkonce.this_module "
+                 "(size 0x{:x})".format(_nm.decode(), _off, tm["size"]), RC_INVALID)
     for ent, r_offset, name in this_module_relocs(buf, byname):
         if name in want and want[name] != r_offset:
             struct.pack_into("<Q", buf, ent, want[name])
-            note("this_module %s reloc: r_offset 0x%x -> 0x%x"
-                 % (name.decode(), r_offset, want[name]))
+            note(f"this_module {name.decode()} reloc: r_offset 0x{r_offset:x} -> 0x{want[name]:x}")
             _changed.append("reloc-" + name.decode())
 
 
@@ -335,9 +334,9 @@ def load(path, rc=RC_INVALID):
     try:
         st = os.stat(path)
     except OSError as e:
-        fail("cannot stat %s: %s" % (path, e), rc)
+        fail(f"cannot stat {path}: {e}", rc)
     if not stat.S_ISREG(st.st_mode):
-        fail("%s is not a regular file" % path, rc)
+        fail(f"{path} is not a regular file", rc)
     size = st.st_size
     if size > MAX_MODULE_BYTES:
         fail("%s is %d bytes, over the %d-byte kernel-module limit"
@@ -346,7 +345,7 @@ def load(path, rc=RC_INVALID):
         with open(path, "rb") as f:
             data = bytearray(f.read(MAX_MODULE_BYTES + 1))
     except OSError as e:
-        fail("cannot read %s: %s" % (path, e), rc)
+        fail(f"cannot read {path}: {e}", rc)
     except MemoryError:
         fail("out of memory reading %s (%d bytes)" % (path, size), rc)
     if len(data) > MAX_MODULE_BYTES:
@@ -359,35 +358,31 @@ def reference_targets(path):
     buf = load(path, RC_IO)
     byname = read_sections(buf)
     if not byname:
-        fail("reference %s is not a usable ELF64 object (bad header, section table, "
-             "or duplicate section name)" % path)
+        fail(f"reference {path} is not a usable ELF64 object (bad header, section table, "
+             "or duplicate section name)")
     for n in (".modinfo", ".symtab", ".strtab"):
         if n not in byname or byname[n]["type"] == SHT_NOBITS:
-            fail("reference %s has no usable %s" % (path, n))
+            fail(f"reference {path} has no usable {n}")
     rela = byname.get(".rela.gnu.linkonce.this_module")
     if rela is None or rela["type"] == SHT_NOBITS or rela["size"] == 0:
-        fail("reference %s has no usable this_module relocation section" % path)
+        fail(f"reference {path} has no usable this_module relocation section")
     mi = byname.get(".modinfo")
     vm = None
     if mi:
         vm, _, _ = modinfo_get(buf, mi["off"], mi["size"], b"vermagic")
     if not vm:
-        fail("no vermagic in reference %s" % path)
+        fail(f"no vermagic in reference {path}")
     if any(b < 0x20 or b > 0x7e for b in vm):
-        fail("reference %s has a corrupt vermagic" % path)
+        fail(f"reference {path} has a corrupt vermagic")
     if not re.match(rb"^[0-9]+\.[0-9]+\.[0-9]+[^ ]* ", vm):
-        fail("reference %s vermagic %r is not a kernel vermagic"
-             % (path, vm.decode(errors="replace")))
+        fail("reference {} vermagic {!r} is not a kernel vermagic".format(path, vm.decode(errors="replace")))
     if not re.match(rb"^[0-9A-Za-z._+-]+( [0-9A-Za-z._+-]+)+$", vm):
-        fail("reference %s vermagic %r is malformed"
-             % (path, vm.decode(errors="replace")))
+        fail("reference {} vermagic {!r} is malformed".format(path, vm.decode(errors="replace")))
     if vm.split()[-1] != TARGET_VERMAGIC.split()[-1]:
-        fail("reference %s vermagic %r does not end in the expected arch %r"
-             % (path, vm.decode(errors="replace"),
+        fail("reference {} vermagic {!r} does not end in the expected arch {!r}".format(path, vm.decode(errors="replace"),
                 TARGET_VERMAGIC.split()[-1].decode()))
     if b"mod_unload" not in vm.split():
-        fail("reference %s vermagic %r lacks mod_unload"
-             % (path, vm.decode(errors="replace")))
+        fail("reference {} vermagic {!r} lacks mod_unload".format(path, vm.decode(errors="replace")))
     init_off = exit_off = None
     for _e, r_offset, name in this_module_relocs(buf, byname):
         if name == b"init_module":
@@ -395,14 +390,13 @@ def reference_targets(path):
         elif name == b"cleanup_module":
             exit_off = r_offset
     if init_off is None or exit_off is None:
-        fail("reference %s lacks an init_module or cleanup_module relocation" % path)
+        fail(f"reference {path} lacks an init_module or cleanup_module relocation")
     rtm = byname.get(".gnu.linkonce.this_module")
     if rtm is None or rtm["type"] == SHT_NOBITS or rtm["size"] == 0:
-        fail("reference %s has no usable .gnu.linkonce.this_module" % path)
+        fail(f"reference {path} has no usable .gnu.linkonce.this_module")
     for _nm, _off in ((b"init_module", init_off), (b"cleanup_module", exit_off)):
         if _off % 8 or _off + 8 > rtm["size"]:
-            fail("reference %s has an out-of-range %s offset 0x%x (section size 0x%x)"
-                 % (path, _nm.decode(), _off, rtm["size"]))
+            fail("reference {} has an out-of-range {} offset 0x{:x} (section size 0x{:x})".format(path, _nm.decode(), _off, rtm["size"]))
     return vm, init_off, exit_off, exported_symbols(buf, byname)
 
 
@@ -414,7 +408,7 @@ def kernel_exports(path):
     except OSError:
         return set()
     try:
-        with open(path, "r", errors="replace") as f:
+        with open(path, "r", encoding="ascii", errors="replace") as f:
             for line in f:
                 parts = line.split()
                 if len(parts) >= 3 and parts[2].startswith("__ksymtab_"):
@@ -442,23 +436,23 @@ def identity(buf, byname):
         return "symbol table missing"
     for n in (".modinfo", ".symtab", ".strtab"):
         if byname[n]["type"] == SHT_NOBITS:
-            return "%s has no file data" % n
+            return f"{n} has no file data"
     rela = byname.get(".rela.gnu.linkonce.this_module")
     if not rela or rela["type"] == SHT_NOBITS or rela["size"] == 0:
         return "this_module relocations missing"
     names = [n for _e, _r, n in this_module_relocs(buf, byname)]
     for want in (b"init_module", b"cleanup_module"):
         if want not in names:
-            return "no %s relocation" % want.decode()
+            return f"no {want.decode()} relocation"
     st = byname[".strtab"]
     n_old = count_between(buf, STRTAB_OLD, st["off"], st["off"] + st["size"])
     n_new = count_between(buf, STRTAB_NEW, st["off"], st["off"] + st["size"])
     if n_old == 0 and n_new == 0:
         return "no Dolby Vision registration symbol in .strtab"
     if n_old > 1:
-        return "multiple %r in .strtab" % STRTAB_OLD.decode()
+        return f"multiple {STRTAB_OLD.decode()!r} in .strtab"
     if IDENTITY_IMPORT not in undefined_symbols(buf, byname):
-        return "does not import %s" % IDENTITY_IMPORT.decode()
+        return f"does not import {IDENTITY_IMPORT.decode()}"
     tm = byname.get(".gnu.linkonce.this_module")
     if tm is None or tm["type"] == SHT_NOBITS or tm["size"] == 0:
         return ".gnu.linkonce.this_module missing or empty"
@@ -466,8 +460,8 @@ def identity(buf, byname):
         return "no readable module name in .gnu.linkonce.this_module"
     for _e, _ro, _nm in this_module_relocs(buf, byname):
         if _nm in (b"init_module", b"cleanup_module") and _ro + 8 > tm["size"]:
-            return ("%s relocation at 0x%x lies outside .gnu.linkonce.this_module "
-                    "(size 0x%x)" % (_nm.decode(), _ro, tm["size"]))
+            return ("{} relocation at 0x{:x} lies outside .gnu.linkonce.this_module "
+                    "(size 0x{:x})".format(_nm.decode(), _ro, tm["size"]))
     mi = byname[".modinfo"]
     if modinfo_get(buf, mi["off"], mi["size"], b"vermagic")[0] is None:
         return "no vermagic in .modinfo"
@@ -560,23 +554,21 @@ def do_patch(buf, byname, vermagic, init_off, exit_off):
         already = count_between(buf, new_name, lo, hi)
         if not offsets:
             if already >= 1:
-                note("strtab: already %r (no symtab ref)" % new_name.decode())
+                note(f"strtab: already {new_name.decode()!r} (no symtab ref)")
                 continue
-            fail("%r not referenced by any .symtab entry" % old_name.decode(), RC_INVALID)
+            fail(f"{old_name.decode()!r} not referenced by any .symtab entry", RC_INVALID)
         for idx in offsets:
             end = idx + len(old_name)
             if end >= hi or buf[end] != 0:
-                fail("%r at 0x%x is not NUL-terminated in .strtab; refusing overwrite"
-                     % (old_name.decode(), idx), RC_INVALID)
+                fail(f"{old_name.decode()!r} at 0x{idx:x} is not NUL-terminated in .strtab; refusing overwrite", RC_INVALID)
             if len(new_name) > len(old_name):
                 need = len(new_name) - len(old_name)
                 if end + need >= hi or any(buf[end + 1:end + 1 + need]):
-                    fail("no NUL padding to grow %r -> %r at 0x%x"
-                         % (old_name.decode(), new_name.decode(), idx), RC_INVALID)
+                    fail(f"no NUL padding to grow {old_name.decode()!r} -> {new_name.decode()!r} at 0x{idx:x}", RC_INVALID)
             buf[idx:idx + len(new_name)] = new_name
             if len(new_name) < len(old_name):
                 buf[idx + len(new_name):end] = b"\x00" * (len(old_name) - len(new_name))
-            note("strtab: %r -> %r at 0x%x (symtab-ref)" % (old_name.decode(), new_name.decode(), idx))
+            note(f"strtab: {old_name.decode()!r} -> {new_name.decode()!r} at 0x{idx:x} (symtab-ref)")
             _changed.append("strtab:" + old_name.decode())
 
     ver = byname.get("__versions")
@@ -618,7 +610,7 @@ def allowed_set(ref, ksyms):
     shim = set()
     if ref:
         vermagic, init_off, exit_off, shim = reference_targets(ref)
-        note("reference: %s" % ref)
+        note(f"reference: {ref}")
     kern = kernel_exports(ksyms) if os.path.exists(ksyms) else set()
     if len(kern) < MIN_KERNEL_EXPORTS:
         note("symbols: only %d kernel exports readable from %s; link check skipped"
@@ -648,14 +640,14 @@ def main():
         bad = identity(buf, byname)
         if bad:
             note("STATUS=invalid")
-            note("REASON=%s" % bad)
+            note(f"REASON={bad}")
             sys.exit(RC_INVALID)
         vermagic, init_off, exit_off, allowed, n_shim, n_kern = allowed_set(ref, ksyms)
         note("symbols: %d from shim + %d from kernel" % (n_shim, n_kern))
         missing = resolve(buf, byname, allowed) if allowed else []
         if missing:
             note("STATUS=unresolved")
-            note("REASON=missing symbols: %s" % " ".join(missing))
+            note("REASON=missing symbols: {}".format(" ".join(missing)))
             sys.exit(RC_UNRESOLVED)
         patched = is_patched(buf, byname, vermagic, init_off, exit_off)
         note("STATUS=%s" % ("patched" if patched else "unpatched"))
@@ -672,17 +664,16 @@ def main():
         byname = read_sections(buf)
         bad = identity(buf, byname)
         if bad:
-            fail("post-patch validation: %s" % bad, RC_INVALID)
+            fail(f"post-patch validation: {bad}", RC_INVALID)
         left = surviving_old_names(buf, byname)
         if left:
-            fail("post-patch validation: old symbol names survive the rename: %s"
-                 % " ".join(left), RC_INVALID)
+            fail("post-patch validation: old symbol names survive the rename: {}".format(" ".join(left)), RC_INVALID)
         if not is_patched(buf, byname, vermagic, init_off, exit_off):
             fail("post-patch validation: markers still incomplete", RC_INVALID)
         if allowed:
             missing = resolve(buf, byname, allowed)
             if missing:
-                fail("post-patch validation: unresolved symbols: %s" % " ".join(missing),
+                fail("post-patch validation: unresolved symbols: {}".format(" ".join(missing)),
                      RC_UNRESOLVED)
             note("post-patch: all imports resolve (%d shim + %d kernel)" % (n_shim, n_kern))
         tmp = "%s.tmp.%d" % (args[2], os.getpid())
@@ -711,7 +702,7 @@ def main():
                 os.unlink(tmp)
             except OSError:
                 pass
-            fail("cannot write %s: %s" % (args[2], e))
+            fail(f"cannot write {args[2]}: {e}")
         note("wrote %s (%d bytes, %d fields changed)" % (args[2], len(buf), len(_changed)))
         sys.exit(RC_OK)
 
@@ -730,5 +721,5 @@ if __name__ == "__main__":
         raise
     except Exception as exc:
         sys.stdout.flush()
-        sys.stderr.write("dv5-patch: ERROR: internal: %r\n" % (exc,))
+        sys.stderr.write(f"dv5-patch: ERROR: internal: {exc!r}\n")
         sys.exit(RC_INTERNAL)

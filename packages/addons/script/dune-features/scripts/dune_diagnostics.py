@@ -19,9 +19,8 @@ import os
 import re
 import subprocess
 
-import xbmc
-
 import dune_logger as LOG
+import xbmc
 
 DIAG_PATH_ENV = 'DUNE_DIAG_PATH'
 DEFAULT_DIAG_PATH = '/storage/dune-diagnostics.txt'
@@ -88,7 +87,7 @@ def _collect_kodi_log(limit=120):
         with open(path, 'r', encoding='utf-8', errors='replace') as fh:
             lines = fh.readlines()
     except Exception as exc:  # noqa: BLE001
-        return ['(读取 Kodi 日志失败: {})'.format(exc)]
+        return [f'(读取 Kodi 日志失败: {exc})']
     hits = []
     for line in lines:
         if any(p.search(line) for p in _LOG_PATTERNS):
@@ -112,7 +111,7 @@ def _vs10_state():
     }
     out = []
     for label, sid in sids.items():
-        out.append('  {:<16}: {}'.format(label, _get_setting(sid)))
+        out.append(f'  {label:<16}: {_get_setting(sid)}')
     return '\n'.join(out)
 
 
@@ -131,8 +130,8 @@ def build_report(version):
         '================================================================',
         ' Dune HD Pro Vision 4K - 诊断报告 (diagnostics)',
         '================================================================',
-        '生成时间      : {}'.format(now),
-        '插件版本      : {}'.format(version),
+        f'生成时间      : {now}',
+        f'插件版本      : {version}',
         'Kodi 版本     : {}'.format(xbmc.getInfoLabel('System.Version') or '-'),
         '内核版本      : {}'.format(_sys('uname -r')),
         '设备型号      : {}'.format(_sys("grep -m1 'model name' /proc/cpuinfo || echo Amlogic-ng")),
@@ -172,8 +171,8 @@ def export_report(version):
             os.makedirs(directory, exist_ok=True)
         with open(path, 'w', encoding='utf-8') as fh:
             fh.write(report)
-        LOG.info('DIAG', 'diagnostics exported to {}'.format(path))
+        LOG.info('DIAG', f'diagnostics exported to {path}')
         return True, path, '诊断日志已导出'
     except Exception as exc:  # noqa: BLE001
         LOG.exception('DIAG', 'export failed')
-        return False, path, '导出失败: {}'.format(exc)
+        return False, path, f'导出失败: {exc}'

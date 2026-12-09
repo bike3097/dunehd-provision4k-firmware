@@ -35,6 +35,6 @@ makeinstall_target() {
   local DEST="${INSTALL}/usr/share/kodi/addons/script.dune-control"
   mkdir -p "${DEST}"
   cp -a "${PKG_DIR}/addon.xml" "${PKG_DIR}/default.py" \
-        "${PKG_DIR}/resources" "${DEST}/"
+        "${PKG_DIR}/dune_menu_log.py" "${PKG_DIR}/resources" "${DEST}/"
   find "${DEST}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 }
