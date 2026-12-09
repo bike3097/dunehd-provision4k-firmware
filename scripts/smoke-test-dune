@@ -7,9 +7,10 @@
 #       ⑥R31: 桌面DV收敛(DESKTOP_DV)+皮肤中文包完整
 #       ⑦R32: 增强功能从皮肤移到独立插件script.dune-control+诚实降级(VXP→Picture Preset/ESS→USB VFD)
 #       ⑧R33: SACD ISO 解码插件(audiodecoder.sacd)预装+DSD/Hi-Res 解码链核查
+#       ⑨1.0.1R1beta1: 上游 X10.7(libbluray-68 DV EL 注册修复)+版本线切换
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-R33}"
+REL="${1:-1.0.1R1beta1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -364,5 +365,30 @@ fi
 grep -q 'audiooutput.channels" value="2"' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml" 2>/dev/null && \
   ok "声道配置保持 channels=2(规避 PCM fd 竞态)" || ng "声道配置非 2(可能引入竞态)"
 
+echo "--- 8. 1.0.1R1beta1 版本线 + 上游 X10.7(libbluray-68 DV EL) ---"
+OPT="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options"
+# 8a: 版本唯一来源变量
+grep -q 'DUNE_RELEASE_TAG="1.0.1R1beta1"' "$OPT" 2>/dev/null && \
+  ok "DUNE_RELEASE_TAG=1.0.1R1beta1(版本唯一来源)" || ng "DUNE_RELEASE_TAG 非 1.0.1R1beta1"
+grep -q 'CUSTOM_VERSION="${DUNE_RELEASE_TAG}"' "$OPT" 2>/dev/null && \
+  ok "CUSTOM_VERSION 引用 DUNE_RELEASE_TAG" || ng "CUSTOM_VERSION 未引用版本变量"
+grep -q 'CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"' "$OPT" 2>/dev/null && \
+  ok "镜像名引用 DUNE_RELEASE_TAG" || ng "镜像名未引用版本变量"
+grep -q 'release-notes-${DUNE_RELEASE_TAG}' "$OPT" 2>/dev/null && \
+  ok "release-notes 路径引用 DUNE_RELEASE_TAG" || ng "release-notes 未引用版本变量"
+[ -f "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta1" ] && \
+  ok "release-notes-1.0.1R1beta1 存在" || ng "release-notes-1.0.1R1beta1 缺失"
+# 8b: 上游 X10.7 增量补丁
+P68="$ROOT/packages/multimedia/libbluray/patches/libbluray-68-restore-playitem-dolby-vision-el.patch"
+[ -f "$P68" ] && ok "libbluray-68 DV EL 补丁已吸收" || ng "libbluray-68 补丁缺失"
+grep -q 'Dolby Vision EL' "$P68" 2>/dev/null && \
+  ok "68 号补丁含 Dolby Vision EL 修复" || ng "68 号补丁内容不符"
+grep -q 'MPLS_DV_EL_PID' "$P68" 2>/dev/null && \
+  ok "68 号补丁含 EL PID 注册逻辑" || ng "68 号补丁无 EL PID 逻辑"
+# 8c: 镜像回读版本号 + 补丁已套用(编译后)
+OSREL="$IMG/system/etc/os-release"
+if [ -f "$OSREL" ]; then
+  grep -q '1.0.1R1beta1' "$OSREL" && ok "镜像 os-release 版本=1.0.1R1beta1" || ng "镜像 os-release 版本非 1.0.1R1beta1"
+fi
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

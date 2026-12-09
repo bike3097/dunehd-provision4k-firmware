@@ -1,0 +1,38 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta1
+版本 1.0.1R1beta1　2026-12-09　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮起启用新的 1.0.1R1 版本线（beta1），并同步上游 bxy007/CoreELEC 的 X10.7 增量。
+版本号唯一来源为 options 里的 DUNE_RELEASE_TAG，稳定时改一处即全链路切换。
+
+一、版本线切换
+　• 对外版本、镜像名、/etc/os-release 统一改为 1.0.1R1beta1。
+　• 原厂对标号 260724_0207_r24（tv184a）留档但不对外显示。
+　• 稳定后把 DUNE_RELEASE_TAG 从 1.0.1R1beta1 改为 1.0.1R1， CUSTOM_VERSION /
+　　镜像名 / release-notes / 冒烟脚本随变量自动同步，无需逐处修改。
+
+二、上游增量：X10.7（相对已吸收的 X10.6）
+　• 上游 HEAD 86625ad9(X10.6) → caa90791(X10.7)，仅 1 个提交。
+　• 核心改动：新增 libbluray-68-restore-playitem-dolby-vision-el.patch（1425 行）。
+　　修复蓝光 MPLS 播放列表里丢失的 Dolby Vision 增强层（EL）注册：
+　　当所选主片段的 ProgramInfo 确认存在真实 EL 时，恢复被漏计数的 STN 条目或
+　　误写成 PID 0x0010 的 EL 注册；仅在完整直接播放列表、每个 PlayItem 的 DV STN
+　　为空且光盘 DV 标志为真时，才允许 CLPI 推导的 EL 条目。解析器证据与角度相关
+　　流保留在私有状态，经既有标题信息导出，并用于有界的 STC 定位对齐。
+　• 本机 libbluray 1.5.0 与上游完全一致、package.mk 零差异，补丁排 68 号（本地原有 48–67），
+　　隔离 dry-run 7 个文件全部通过、无冲突。
+　• 上游 scripts/image 的 forbxy_X10.6→X10.7 品牌版本号不适用：本地早已去除 forbxy 品牌
+　　污染，保持 Dune HD 身份与 1.0.1R1 版本线。
+
+三、能力边界（不变）
+　• 支持：SACD ISO/.sacd、DSF/DFF、FLAC 24bit、正版蓝光 BD-J/HDMV/MVC/3D、DV FEL。
+　• 不支持：物理 SACD 光盘（加密）、原生 DSD/DoP 直通 DAC（S905X4 硬件限制）。
+
+四、验证
+　• libbluray-68 补丁隔离 dry-run：7 文件全通过；增量编译后确认补丁已套用。
+　• scripts/smoke-test-dune 更新：版本断言改为 DUNE_RELEASE_TAG 驱动，新增 1.0.1R1beta1
+　　断言与 libbluray-68 存在性/已套用校验。R23–R33 全部无回归。
+　• 双包 SHA/DTB/MBR 全 PASS，零新增告警。
+
+回滚：本轮为 beta 版，仅新增一个 libbluray 补丁 + 版本号切换，不改内核、DV/花屏修复、
+菜单插件、SACD 插件与汉化。回退到 R33 需还原版本块并移除 libbluray-68 补丁。

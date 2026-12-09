@@ -28,10 +28,16 @@ SUMMARY="cache/dual_delivery_${TS}.txt"
 mkdir -p cache
 
 # 从设备 options 读取镜像名（唯一真源）
-IMAGE_NAME="$(grep -oP '(?<=CUSTOM_IMAGE_NAME=")[^"]+' \
-  projects/Amlogic-ce/devices/Amlogic-ng/options | head -1)"
-if [ -z "$IMAGE_NAME" ]; then
-  echo "FATAL: 无法从 options 读取 CUSTOM_IMAGE_NAME" | tee "$SUMMARY"
+# [1.0.1R1] CUSTOM_IMAGE_NAME 可能引用 ${DUNE_RELEASE_TAG} 变量，需先解析变量再替换字面量，
+# 否则 grep 拿到的是未展开的 "${DUNE_RELEASE_TAG}"，导致校验找错文件名。
+OPTS="projects/Amlogic-ce/devices/Amlogic-ng/options"
+RELEASE_TAG="$(grep -oP '(?<=DUNE_RELEASE_TAG=")[^"]+' "$OPTS" | head -1)"
+IMAGE_NAME="$(grep -oP '(?<=CUSTOM_IMAGE_NAME=")[^"]+' "$OPTS" | head -1)"
+if [ -n "$RELEASE_TAG" ]; then
+  IMAGE_NAME="${IMAGE_NAME//\$\{DUNE_RELEASE_TAG\}/$RELEASE_TAG}"
+fi
+if [ -z "$IMAGE_NAME" ] || echo "$IMAGE_NAME" | grep -q '\$'; then
+  echo "FATAL: 无法从 options 解析 CUSTOM_IMAGE_NAME（残留未展开变量）" | tee "$SUMMARY"
   exit 1
 fi
 

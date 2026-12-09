@@ -1,0 +1,1425 @@
+Subject: [PATCH] bluray: restore missing PlayItem Dolby Vision EL registrations
+
+Recover a complete uncounted STN entry or the miswritten PID 0x0010
+when the selected main clip's ProgramInfo confirms the real EL.
+Allow CLPI-derived EL entries only for a complete direct-play playlist
+with an empty DV STN in every PlayItem and an affirmative disc DV flag.
+
+Keep parser evidence and effective angle-dependent streams in private
+state, export through the existing title information, and use the same
+entry for bounded STC seek alignment. Ordinary authored entries retain
+their seek path. Navigation startup disables CLPI-only inference.
+
+--- a/src/libbluray/bdnav/mpls_parse.c
++++ b/src/libbluray/bdnav/mpls_parse.c
+@@ -28,6 +28,7 @@
+ #include "bdmv_parse.h"
+ #include "mpls_data.h"
+ #include "uo_mask.h"
++#include "libbluray/bluray.h"
+ 
+ #include "disc/disc.h"
+ 
+@@ -113,24 +114,48 @@
+ }
+ 
+ static int
+-_parse_stream(BITSTREAM *bits, MPLS_STREAM *s)
++_zero_padding(BITSTREAM *bits, int64_t end)
+ {
+-    int len;
+-    int64_t pos;
++    for (int64_t left = end - (bs_pos(bits) >> 3); left > 0; left--) {
++        if (bs_read(bits, 8)) {
++            return 0;
++        }
++    }
++    return bs_pos(bits) == end * 8;
++}
++
++static int
++_parse_stream(BITSTREAM *bits, MPLS_STREAM *s, int64_t stn_end, int *bad_dv_pid)
++{
++    int len, bad_entry = 0;
++    int64_t end;
++
++    if ((bs_pos(bits) >> 3) >= stn_end) {
++        return 0;
++    }
+ 
+     if (!bs_is_align(bits, 0x07)) {
+         BD_DEBUG(DBG_NAV | DBG_CRIT, "_parse_stream: Stream alignment error\n");
+     }
+     len = bs_read(bits, 8);
+-    pos = bs_pos(bits) >> 3;
++    end = (bs_pos(bits) >> 3) + len;
++    if (len < 1 || end >= stn_end) {
++        return 0;
++    }
+ 
+     s->stream_type = bs_read(bits, 8);
+     switch (s->stream_type) {
+         case 1:
++            if (len < 3) {
++                return 0;
++            }
+             s->pid = bs_read(bits, 16);
+             break;
+ 
+         case 2:
++            if (len < 5) {
++                return 0;
++            }
+             s->subpath_id = bs_read(bits, 8);
+             s->subclip_id = bs_read(bits, 8);
+             s->pid        = bs_read(bits, 16);
+@@ -138,6 +163,9 @@
+ 
+         case 3:
+         case 4:
++            if (len < 4) {
++                return 0;
++            }
+             s->subpath_id = bs_read(bits, 8);
+             s->pid        = bs_read(bits, 16);
+             break;
+@@ -147,12 +175,18 @@
+             break;
+     };
+ 
+-    if (bs_seek_byte(bits, pos + len) < 0) {
++    if (bad_dv_pid && s->stream_type == 1 && s->pid == MPLS_DV_MISWRITTEN_PID) {
++        bad_entry = _zero_padding(bits, end);
++    }
++    if (bs_seek_byte(bits, end) < 0) {
+         return 0;
+     }
+ 
+     len = bs_read(bits, 8);
+-    pos = bs_pos(bits) >> 3;
++    end = (bs_pos(bits) >> 3) + len;
++    if (len < 1 || end > stn_end) {
++        return 0;
++    }
+ 
+     s->lang[0] = '\0';
+     s->coding_type = bs_read(bits, 8);
+@@ -162,6 +196,9 @@
+         case 0xea:
+         case 0x1b:
+         case 0x24:
++            if (len < (s->coding_type == 0x24 ? 4 : 2)) {
++                return 0;
++            }
+             s->format = bs_read(bits, 4);
+             s->rate   = bs_read(bits, 4);
+             if (s->coding_type == 0x24) {
+@@ -169,6 +206,11 @@
+                 s->color_space        = bs_read(bits, 4);
+                 s->cr_flag            = bs_read(bits, 1);
+                 s->hdr_plus_flag      = bs_read(bits, 1);
++                if (bad_entry && s->dynamic_range_type == BLURAY_DYNAMIC_RANGE_DOLBY_VISION &&
++                    s->color_space == BLURAY_COLOR_SPACE_BT2020 &&
++                    !bs_read(bits, 6) && _zero_padding(bits, end)) {
++                    *bad_dv_pid = 1;
++                }
+             }
+             break;
+ 
+@@ -183,6 +225,9 @@
+         case 0x86:
+         case 0xa1:
+         case 0xa2:
++            if (len < 5) {
++                return 0;
++            }
+             s->format = bs_read(bits, 4);
+             s->rate   = bs_read(bits, 4);
+             bs_read_string(bits, s->lang, 3);
+@@ -190,10 +235,16 @@
+ 
+         case 0x90:
+         case 0x91:
++            if (len < 4) {
++                return 0;
++            }
+             bs_read_string(bits, s->lang, 3);
+             break;
+ 
+         case 0x92:
++            if (len < 5) {
++                return 0;
++            }
+             s->char_code = bs_read(bits, 8);
+             bs_read_string(bits, s->lang, 3);
+             break;
+@@ -205,27 +256,95 @@
+     s->lang[3] = '\0';
+     s->ss_offset_sequence_id = 0xFF;
+ 
+-    if (bs_seek_byte(bits, pos + len) < 0) {
++    if (bs_seek_byte(bits, end) < 0) {
+         return 0;
+     }
+ 
+     return 1;
+ }
+ 
++/* The uncounted entry is exactly one 9-byte stream entry and one 5-byte attribute. */
+ static int
+-_parse_stn(BITSTREAM *bits, MPLS_STN *stn)
++_parse_dv_tail(BITSTREAM *bits, MPLS_STREAM *el)
+ {
+-    int len;
+-    int64_t pos;
+-    MPLS_STREAM    *ss;
+-    int ii,jj;
++    uint8_t data[16];
++    bs_read_bytes(bits, data, sizeof(data));
++    if (data[0] != 9 || data[10] != 5 ||
++        data[11] != BLURAY_STREAM_TYPE_VIDEO_HEVC ||
++        data[13] != (BLURAY_DYNAMIC_RANGE_DOLBY_VISION << 4 | BLURAY_COLOR_SPACE_BT2020) ||
++        (data[14] & 0x3f) || data[15]) {
++        return 0;
++    }
++
++    const unsigned pid_offset = data[1] == 1 ? 2 : 3;
++    if ((data[1] != 1 && data[1] != 4) ||
++        (data[pid_offset] << 8 | data[pid_offset + 1]) != MPLS_DV_EL_PID) {
++        return 0;
++    }
++    for (unsigned i = pid_offset + 2; i < 10; i++) {
++        if (data[i]) {
++            return 0;
++        }
++    }
++
++    el->stream_type = data[1];
++    el->subpath_id = data[1] == 4 ? data[2] : 0;
++    el->pid = MPLS_DV_EL_PID;
++    el->coding_type = data[11];
++    el->format = data[12] >> 4;
++    el->rate = data[12] & 0xf;
++    el->dynamic_range_type = data[13] >> 4;
++    el->color_space = data[13] & 0xf;
++    el->cr_flag = data[14] >> 7;
++    el->hdr_plus_flag = (data[14] >> 6) & 1;
++    el->ss_offset_sequence_id = 0xff;
++    return 1;
++}
++
++static int
++_parse_stn_refs(BITSTREAM *bits, int64_t end, uint8_t *count, uint8_t **refs)
++{
++    if (end - (bs_pos(bits) >> 3) < 2) {
++        return 0;
++    }
++    *count = bs_read(bits, 8);
++    bs_skip(bits, 8);
++    if (!*count) {
++        return 1;
++    }
++
++    const unsigned padding = *count & 1;
++    if (end - (bs_pos(bits) >> 3) < *count + padding) {
++        return 0;
++    }
++    *refs = malloc(*count);
++    if (!*refs) {
++        return 0;
++    }
++    bs_read_bytes(bits, *refs, *count);
++    if (padding) {
++        bs_skip(bits, 8);
++    }
++    return 1;
++}
++
++static int
++_parse_stn(BITSTREAM *bits, MPLS_STN *stn, int64_t pi_end, MPLS_DV_INFO *dv_info)
++{
++    MPLS_STREAM *ss;
++    int ii;
+ 
+     if (!bs_is_align(bits, 0x07)) {
+         BD_DEBUG(DBG_NAV | DBG_CRIT, "_parse_stream: Stream alignment error\n");
+     }
+-    // Skip STN len
+-    len = bs_read(bits, 16);
+-    pos = bs_pos(bits) >> 3;
++    if (pi_end - (bs_pos(bits) >> 3) < 2) {
++        return 0;
++    }
++    const unsigned len = bs_read(bits, 16);
++    const int64_t end = (bs_pos(bits) >> 3) + len;
++    if (len < 14 || end > pi_end) {
++        return 0;
++    }
+ 
+     // Skip 2 reserved bytes
+     bs_skip(bits, 16);
+@@ -250,7 +369,7 @@
+             return 0;
+         }
+         for (ii = 0; ii < stn->num_video; ii++) {
+-            if (!_parse_stream(bits, &ss[ii])) {
++            if (!_parse_stream(bits, &ss[ii], end, NULL)) {
+                 X_FREE(ss);
+                 BD_DEBUG(DBG_NAV | DBG_CRIT, "error parsing video entry\n");
+                 return 0;
+@@ -268,7 +387,7 @@
+         }
+         for (ii = 0; ii < stn->num_audio; ii++) {
+ 
+-            if (!_parse_stream(bits, &ss[ii])) {
++            if (!_parse_stream(bits, &ss[ii], end, NULL)) {
+                 X_FREE(ss);
+                 BD_DEBUG(DBG_NAV | DBG_CRIT, "error parsing audio entry\n");
+                 return 0;
+@@ -285,7 +404,7 @@
+             return 0;
+         }
+         for (ii = 0; ii < (stn->num_pg + stn->num_pip_pg); ii++) {
+-            if (!_parse_stream(bits, &ss[ii])) {
++            if (!_parse_stream(bits, &ss[ii], end, NULL)) {
+                 X_FREE(ss);
+                 BD_DEBUG(DBG_NAV | DBG_CRIT, "error parsing pg/pip-pg entry\n");
+                 return 0;
+@@ -302,7 +421,7 @@
+             return 0;
+         }
+         for (ii = 0; ii < stn->num_ig; ii++) {
+-            if (!_parse_stream(bits, &ss[ii])) {
++            if (!_parse_stream(bits, &ss[ii], end, NULL)) {
+                 X_FREE(ss);
+                 BD_DEBUG(DBG_NAV | DBG_CRIT, "error parsing ig entry\n");
+                 return 0;
+@@ -319,24 +438,13 @@
+         }
+         stn->secondary_audio = ss;
+         for (ii = 0; ii < stn->num_secondary_audio; ii++) {
+-            if (!_parse_stream(bits, &ss[ii])) {
++            if (!_parse_stream(bits, &ss[ii], end, NULL)) {
+                 BD_DEBUG(DBG_NAV | DBG_CRIT, "error parsing secondary audio entry\n");
+                 return 0;
+             }
+-            // Read Secondary Audio Extra Attributes
+-            ss[ii].sa_num_primary_audio_ref = bs_read(bits, 8);
+-            bs_skip(bits, 8);
+-            if (ss[ii].sa_num_primary_audio_ref) {
+-                ss[ii].sa_primary_audio_ref = calloc(ss[ii].sa_num_primary_audio_ref, sizeof(uint8_t));
+-                if (!ss[ii].sa_primary_audio_ref) {
+-                    return 0;
+-                }
+-                for (jj = 0; jj < ss[ii].sa_num_primary_audio_ref; jj++) {
+-                   ss[ii].sa_primary_audio_ref[jj] = bs_read(bits, 8);
+-                }
+-                if (ss[ii].sa_num_primary_audio_ref % 2) {
+-                    bs_skip(bits, 8);
+-                }
++            if (!_parse_stn_refs(bits, end, &ss[ii].sa_num_primary_audio_ref,
++                                 &ss[ii].sa_primary_audio_ref)) {
++                return 0;
+             }
+         }
+     }
+@@ -349,61 +457,54 @@
+         }
+         stn->secondary_video = ss;
+         for (ii = 0; ii < stn->num_secondary_video; ii++) {
+-            if (!_parse_stream(bits, &ss[ii])) {
++            if (!_parse_stream(bits, &ss[ii], end, NULL)) {
+                 BD_DEBUG(DBG_NAV | DBG_CRIT, "error parsing secondary video entry\n");
+                 return 0;
+             }
+-            // Read Secondary Video Extra Attributes
+-            ss[ii].sv_num_secondary_audio_ref = bs_read(bits, 8);
+-            bs_skip(bits, 8);
+-            if (ss[ii].sv_num_secondary_audio_ref) {
+-                ss[ii].sv_secondary_audio_ref = calloc(ss[ii].sv_num_secondary_audio_ref, sizeof(uint8_t));
+-                if (!ss[ii].sv_secondary_audio_ref) {
+-                    return 0;
+-                }
+-                for (jj = 0; jj < ss[ii].sv_num_secondary_audio_ref; jj++) {
+-                    ss[ii].sv_secondary_audio_ref[jj] = bs_read(bits, 8);
+-                }
+-                if (ss[ii].sv_num_secondary_audio_ref % 2) {
+-                    bs_skip(bits, 8);
+-                }
+-            }
+-            ss[ii].sv_num_pip_pg_ref = bs_read(bits, 8);
+-            bs_skip(bits, 8);
+-            if (ss[ii].sv_num_pip_pg_ref) {
+-                ss[ii].sv_pip_pg_ref = calloc(ss[ii].sv_num_pip_pg_ref, sizeof(uint8_t));
+-                if (!ss[ii].sv_pip_pg_ref) {
+-                    return 0;
+-                }
+-                for (jj = 0; jj < ss[ii].sv_num_pip_pg_ref; jj++) {
+-                    ss[ii].sv_pip_pg_ref[jj] = bs_read(bits, 8);
+-                }
+-                if (ss[ii].sv_num_pip_pg_ref % 2) {
+-                    bs_skip(bits, 8);
+-                }
++            if (!_parse_stn_refs(bits, end, &ss[ii].sv_num_secondary_audio_ref,
++                                 &ss[ii].sv_secondary_audio_ref) ||
++                !_parse_stn_refs(bits, end, &ss[ii].sv_num_pip_pg_ref,
++                                 &ss[ii].sv_pip_pg_ref)) {
++                return 0;
+             }
+-
+         }
+     }
+ 
+     // Dolby Vision Enhancement Layer Streams
+     ss = NULL;
+     if (stn->num_dv) {
++        unsigned candidates = 0;
+         ss = calloc(stn->num_dv, sizeof(MPLS_STREAM));
+         if (!ss) {
+             return 0;
+         }
+         for (ii = 0; ii < stn->num_dv; ii++) {
+-            if (!_parse_stream(bits, &ss[ii])) {
++            int bad_pid = 0;
++            if (!_parse_stream(bits, &ss[ii], end, dv_info ? &bad_pid : NULL)) {
+                 X_FREE(ss);
+                 BD_DEBUG(DBG_NAV | DBG_CRIT, "error parsing dv entry\n");
+                 return 0;
+             }
++            if (bad_pid) {
++                dv_info->index = ii;
++                candidates++;
++            }
++        }
++        if (candidates == 1) {
++            dv_info->kind = MPLS_DV_BAD_PID;
++        }
++    } else if (dv_info) {
++        const int64_t remaining = end - (bs_pos(bits) >> 3);
++        /* A shortened STN can still leave bytes in the PlayItem. */
++        if (!remaining && end == pi_end) {
++            dv_info->kind = MPLS_DV_EMPTY_STN;
++        } else if (remaining == 16 && _parse_dv_tail(bits, &dv_info->tail_entry)) {
++            dv_info->kind = MPLS_DV_TAIL_ENTRY;
+         }
+     }
+     stn->dv = ss;
+ 
+-    if (bs_seek_byte(bits, pos + len) < 0) {
++    if (bs_seek_byte(bits, end) < 0) {
+         return 0;
+     }
+ 
+@@ -437,7 +538,7 @@
+ }
+ 
+ static int
+-_parse_playitem(BITSTREAM *bits, MPLS_PI *pi)
++_parse_playitem(BITSTREAM *bits, MPLS_PI *pi, int64_t list_end, MPLS_DV_INFO *dv_info)
+ {
+     int len, ii;
+     int64_t pos;
+@@ -449,14 +550,18 @@
+     }
+ 
+     // PlayItem Length
++    if (list_end - (bs_pos(bits) >> 3) < 2) {
++        return 0;
++    }
+     len = bs_read(bits, 16);
+     pos = bs_pos(bits) >> 3;
++    const int64_t end = pos + len;
+ 
+-    if (len < 18) {
++    if (len < 32) {
+         BD_DEBUG(DBG_NAV | DBG_CRIT, "_parse_playitem: invalid length %d\n", len);
+         return 0;
+     }
+-    if (bs_avail(bits)/8 < len) {
++    if (end > list_end || bs_avail(bits)/8 < len) {
+         BD_DEBUG(DBG_NAV | DBG_CRIT, "_parse_playitem: unexpected EOF\n");
+         return 0;
+     }
+@@ -499,6 +604,9 @@
+ 
+     pi->angle_count = 1;
+     if (pi->is_multi_angle) {
++        if (end - (bs_pos(bits) >> 3) < 2) {
++            return 0;
++        }
+         pi->angle_count = bs_read(bits, 8);
+         if (pi->angle_count < 1) {
+             pi->angle_count = 1;
+@@ -506,6 +614,9 @@
+         bs_skip(bits, 6);
+         pi->is_different_audio = bs_read(bits, 1);
+         pi->is_seamless_angle = bs_read(bits, 1);
++        if (end - (bs_pos(bits) >> 3) < (pi->angle_count - 1) * 10) {
++            return 0;
++        }
+     }
+     pi->clip = calloc(pi->angle_count, sizeof(MPLS_CLIP));
+     if (!pi->clip) {
+@@ -523,7 +634,7 @@
+         }
+         pi->clip[ii].stc_id   = bs_read(bits, 8);
+     }
+-    if (!_parse_stn(bits, &pi->stn)) {
++    if (!_parse_stn(bits, &pi->stn, end, dv_info)) {
+         return 0;
+     }
+ 
+@@ -736,7 +847,7 @@
+ }
+ 
+ static int
+-_parse_playlist(BITSTREAM *bits, MPLS_PL *pl)
++_parse_playlist(BITSTREAM *bits, MPLS_PL *pl, MPLS_DV_INFO **dv_info)
+ {
+     int64_t len;
+     int ii;
+@@ -749,8 +860,9 @@
+ 
+     // playlist length
+     len = bs_read(bits, 32);
++    const int64_t end = (bs_pos(bits) >> 3) + len;
+ 
+-    if (bs_avail(bits) < len * 8) {
++    if (len < 6 || bs_avail(bits) < len * 8) {
+         BD_DEBUG(DBG_NAV | DBG_CRIT, "_parse_playlist: unexpected end of file\n");
+         return 0;
+     }
+@@ -767,8 +879,12 @@
+ 			return 0;
+ 		}
+ 		pl->play_item = pi;
++		if (dv_info) {
++			*dv_info = calloc(pl->list_count, sizeof(**dv_info));
++		}
+ 		for (ii = 0; ii < pl->list_count; ii++) {
+-			if (!_parse_playitem(bits, &pi[ii])) {
++			MPLS_DV_INFO *evidence = dv_info && *dv_info ? &(*dv_info)[ii] : NULL;
++			if (!_parse_playitem(bits, &pi[ii], end, evidence)) {
+ 				BD_DEBUG(DBG_NAV | DBG_CRIT, "error parsing play list item\n");
+ 				return 0;
+ 			}
+@@ -1187,7 +1303,7 @@
+ }
+ 
+ static MPLS_PL*
+-_mpls_parse(BD_FILE_H *fp)
++_mpls_parse(BD_FILE_H *fp, MPLS_DV_INFO **dv_info)
+ {
+     BITSTREAM  bits;
+     MPLS_PL   *pl = NULL;
+@@ -1203,15 +1319,11 @@
+         return NULL;
+     }
+ 
+-    if (!_parse_header(&bits, pl)) {
+-        _clean_playlist(pl);
+-        return NULL;
+-    }
+-    if (!_parse_playlist(&bits, pl)) {
+-        _clean_playlist(pl);
+-        return NULL;
+-    }
+-    if (!_parse_playlistmark(&bits, pl)) {
++    MPLS_DV_INFO *evidence = NULL;
++    if (!_parse_header(&bits, pl) ||
++        !_parse_playlist(&bits, pl, dv_info ? &evidence : NULL) ||
++        !_parse_playlistmark(&bits, pl)) {
++        X_FREE(evidence);
+         _clean_playlist(pl);
+         return NULL;
+     }
+@@ -1223,6 +1335,9 @@
+                                   pl);
+     }
+ 
++    if (dv_info) {
++        *dv_info = evidence;
++    }
+     return pl;
+ }
+ 
+@@ -1238,13 +1353,13 @@
+         return NULL;
+     }
+ 
+-    pl = _mpls_parse(fp);
++    pl = _mpls_parse(fp, NULL);
+     file_close(fp);
+     return pl;
+ }
+ 
+ static MPLS_PL*
+-_mpls_get(BD_DISC *disc, const char *dir, const char *file)
++_mpls_get(BD_DISC *disc, const char *dir, const char *file, MPLS_DV_INFO **dv_info)
+ {
+     MPLS_PL   *pl;
+     BD_FILE_H *fp;
+@@ -1254,22 +1369,25 @@
+         return NULL;
+     }
+ 
+-    pl = _mpls_parse(fp);
++    pl = _mpls_parse(fp, dv_info);
+     file_close(fp);
+     return pl;
+ }
+ 
+ MPLS_PL*
+-mpls_get(BD_DISC *disc, const char *file)
++mpls_get(BD_DISC *disc, const char *file, MPLS_DV_INFO **dv_info)
+ {
+     MPLS_PL *pl;
+ 
+-    pl = _mpls_get(disc, "BDMV" DIR_SEP "PLAYLIST", file);
++    if (dv_info) {
++        *dv_info = NULL;
++    }
++    pl = _mpls_get(disc, "BDMV" DIR_SEP "PLAYLIST", file, dv_info);
+     if (pl) {
+         return pl;
+     }
+ 
+     /* if failed, try backup file */
+-    pl = _mpls_get(disc, "BDMV" DIR_SEP "BACKUP" DIR_SEP "PLAYLIST", file);
++    pl = _mpls_get(disc, "BDMV" DIR_SEP "BACKUP" DIR_SEP "PLAYLIST", file, dv_info);
+     return pl;
+ }
+--- a/src/libbluray/bdnav/mpls_parse.h
++++ b/src/libbluray/bdnav/mpls_parse.h
+@@ -22,6 +22,7 @@
+ #define _MPLS_PARSE_H_
+ 
+ #include "util/attributes.h"
++#include "mpls_data.h"
+ 
+ #include <stdint.h>
+ 
+@@ -29,7 +30,24 @@
+ struct mpls_pl;
+ 
+ BD_PRIVATE struct mpls_pl *mpls_parse(const char *path);
+-BD_PRIVATE struct mpls_pl *mpls_get(struct bd_disc *disc, const char *file);
++#define MPLS_DV_EL_PID          0x1015
++#define MPLS_DV_MISWRITTEN_PID  0x0010
++
++typedef enum {
++    MPLS_DV_UNCHECKED = 0,
++    MPLS_DV_EMPTY_STN,
++    MPLS_DV_TAIL_ENTRY,
++    MPLS_DV_BAD_PID
++} MPLS_DV_EVIDENCE;
++
++typedef struct mpls_dv_info {
++    MPLS_DV_EVIDENCE kind;
++    uint8_t index;
++    MPLS_STREAM tail_entry;
++} MPLS_DV_INFO;
++
++/* Optional private evidence, one entry per PlayItem. The caller frees the array. */
++BD_PRIVATE struct mpls_pl *mpls_get(struct bd_disc *disc, const char *file, MPLS_DV_INFO **dv_info);
+ BD_PRIVATE void mpls_free(struct mpls_pl **pl);
+ 
+ #endif // _MPLS_PARSE_H_
+--- a/src/libbluray/bdnav/clpi_parse.c
++++ b/src/libbluray/bdnav/clpi_parse.c
+@@ -639,6 +639,27 @@
+     return 0;
+ }
+ 
++int clpi_lookup_ep_pair_in_range(const CLPI_CL *cl, uint32_t spn, uint16_t pid, uint16_t pair_pid,
++                                 uint8_t stc_id, uint32_t start, uint32_t end,
++                                 uint32_t *pid_spn, uint32_t *pair_spn)
++{
++    uint32_t stc_start, stc_end, pts, pair_pts;
++    if (!_stc_spn_range(cl, stc_id, &stc_start, &stc_end)) {
++        return 0;
++    }
++    start = BD_MAX(start, stc_start);
++    end = BD_MIN(end, stc_end);
++    if (start >= end || spn >= end) {
++        return 0;
++    }
++
++    const CLPI_EP_MAP_ENTRY *entry = _find_ep_map(&cl->cpi, pid);
++    const CLPI_EP_MAP_ENTRY *pair = _find_ep_map(&cl->cpi, pair_pid);
++    return entry && pair &&
++           _find_ep(entry, BD_MAX(spn, start), NULL, &pts, pid_spn) && *pid_spn < end &&
++           _find_ep(pair, start, &pts, &pair_pts, pair_spn) && *pair_spn < end;
++}
++
+ int clpi_lookup_mvc_spn(const CLPI_CL *base, uint32_t base_spn, uint8_t base_stc,
+                        const CLPI_CL *mvc, uint16_t mvc_pid, uint8_t mvc_stc, uint32_t *mvc_spn)
+ {
+--- a/src/libbluray/bdnav/clpi_parse.h
++++ b/src/libbluray/bdnav/clpi_parse.h
+@@ -34,6 +34,10 @@
+ BD_PRIVATE uint32_t clpi_lookup_spn(const struct clpi_cl *cl, uint32_t timestamp, int before, uint8_t stc_id);
+ BD_PRIVATE int      clpi_lookup_ep_pair(const struct clpi_cl *cl, uint32_t spn, uint16_t pid, uint16_t pair_pid,
+                                         uint8_t stc_id, uint32_t *pid_spn, uint32_t *pair_spn);
++BD_PRIVATE int      clpi_lookup_ep_pair_in_range(const struct clpi_cl *cl, uint32_t spn,
++                                                 uint16_t pid, uint16_t pair_pid, uint8_t stc_id,
++                                                 uint32_t start, uint32_t end,
++                                                 uint32_t *pid_spn, uint32_t *pair_spn);
+ BD_PRIVATE int      clpi_lookup_mvc_spn(const struct clpi_cl *base, uint32_t base_spn,
+                                         uint8_t base_stc, const struct clpi_cl *mvc,
+                                         uint16_t mvc_pid, uint8_t mvc_stc, uint32_t *mvc_spn);
+--- a/src/libbluray/bdnav/navigation.c
++++ b/src/libbluray/bdnav/navigation.c
+@@ -30,13 +30,16 @@
+ #include "mpls_data.h"
+ #include "bdparse.h"
+ 
++#include "decoders/hdmv_pids.h"
+ #include "disc/disc.h"
++#include "libbluray/bluray.h"
+ 
+ #include "util/macro.h"
+ #include "util/logging.h"
+ #include "util/strutl.h"
+ #include "file/file.h"
+ 
++#include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+ 
+@@ -440,7 +443,7 @@
+             }
+             pl_list = tmp;
+         }
+-        pl = mpls_get(disc, ent.d_name);
++        pl = mpls_get(disc, ent.d_name, NULL);
+         if (pl != NULL) {
+             if ((flags & TITLES_FILTER_DUP_TITLE) &&
+                 !_filter_dup(pl_list, ii, pl)) {
+@@ -630,7 +633,8 @@
+ static void _fill_clip(NAV_TITLE *title,
+                        const MPLS_CLIP *mpls_clip,
+                        uint8_t connection_condition, uint32_t in_time, uint32_t out_time,
+-                       unsigned pi_angle_count, unsigned still_mode, unsigned still_time,
++                       unsigned angle, unsigned pi_angle_count,
++                       unsigned still_mode, unsigned still_time,
+                        NAV_CLIP *clip,
+                        unsigned ref, uint32_t *pos, uint32_t *time)
+ 
+@@ -642,11 +646,7 @@
+     clip->still_mode = still_mode;
+     clip->still_time = still_time;
+ 
+-    if (title->angle >= pi_angle_count) {
+-        clip->angle = 0;
+-    } else {
+-        clip->angle = title->angle;
+-    }
++    clip->angle = angle < pi_angle_count ? angle : 0;
+ 
+     memcpy(clip->name, mpls_clip[clip->angle].clip_id, 5);
+     if (!memcmp(mpls_clip[clip->angle].codec_id, "FMTS", 4))
+@@ -696,6 +696,340 @@
+     clip->stc_spn = clpi_find_stc_spn(clip->cl, mpls_clip[clip->angle].stc_id);
+ }
+ 
++static void _fill_playitem_clip(NAV_TITLE *title, const MPLS_PI *pi, unsigned angle,
++                                NAV_CLIP *clip, unsigned ref, uint32_t *pos, uint32_t *time)
++{
++    _fill_clip(title, pi->clip, pi->connection_condition, pi->in_time, pi->out_time,
++               angle, pi->angle_count, pi->still_mode, pi->still_time, clip, ref, pos, time);
++}
++
++static int _has_pid(const MPLS_STREAM *streams, unsigned count, uint16_t pid)
++{
++    for (unsigned i = 0; i < count; i++) {
++        if (streams[i].pid == pid) {
++            return 1;
++        }
++    }
++    return 0;
++}
++
++static int _same_m2ts(const MPLS_CLIP *a, const MPLS_CLIP *b)
++{
++    return !memcmp(a->clip_id, b->clip_id, 5) && !memcmp(a->codec_id, b->codec_id, 4);
++}
++
++/* 0: unrelated, 1: same mux, -1: out of mux or ambiguous. */
++static int _dv_subpath_mux(const MPLS_SUB *sub, const MPLS_PI *pi, const NAV_CLIP *clip)
++{
++    int same_mux = 0;
++
++    if (sub->type != mpls_sub_path_dv_el) {
++        return 0;
++    }
++    for (unsigned i = 0; i < sub->sub_playitem_count; i++) {
++        const MPLS_SUB_PI *spi = &sub->sub_play_item[i];
++        if (spi->sync_play_item_id != clip->ref) {
++            continue;
++        }
++        if (spi->clip_count == 1) {
++            if (!_same_m2ts(&spi->clip[0], &pi->clip[clip->angle])) {
++                return -1;
++            }
++        } else {
++            if (spi->clip_count != pi->angle_count) {
++                return -1;
++            }
++            for (unsigned angle = 0; angle < spi->clip_count; angle++) {
++                if (!_same_m2ts(&spi->clip[angle], &pi->clip[angle])) {
++                    return -1;
++                }
++            }
++        }
++        same_mux = 1;
++    }
++    return same_mux;
++}
++
++static int _dv_subpaths_allow_repair(const MPLS_PI *pi, const NAV_CLIP *clip,
++                                     const MPLS_STREAM *entry)
++{
++    const MPLS_PL *pl = clip->title->pl;
++
++    if (entry && entry->stream_type == 4) {
++        const unsigned id = entry->subpath_id;
++        if (id < pl->sub_count) {
++            if (_dv_subpath_mux(&pl->sub_path[id], pi, clip) != 1) {
++                return 0;
++            }
++        } else if (id != 0) {
++            return 0;
++        }
++    }
++    for (unsigned i = 0; i < pl->sub_count; i++) {
++        if (_dv_subpath_mux(&pl->sub_path[i], pi, clip) < 0) {
++            return 0;
++        }
++    }
++    for (unsigned i = 0; i < pl->ext_sub_count; i++) {
++        if (_dv_subpath_mux(&pl->ext_sub_path[i], pi, clip) < 0) {
++            return 0;
++        }
++    }
++    return 1;
++}
++
++static int _valid_dv_clpi_stream(const CLPI_PROG_STREAM *stream)
++{
++    return stream->coding_type == BLURAY_STREAM_TYPE_VIDEO_HEVC &&
++           stream->dynamic_range_type == BLURAY_DYNAMIC_RANGE_DOLBY_VISION &&
++           stream->color_space == BLURAY_COLOR_SPACE_BT2020 &&
++           stream->format >= BLURAY_VIDEO_FORMAT_480I &&
++           stream->format <= BLURAY_VIDEO_FORMAT_2160P &&
++           stream->rate >= BLURAY_VIDEO_RATE_24000_1001 &&
++           stream->rate <= BLURAY_VIDEO_RATE_60000_1001 && stream->rate != 5;
++}
++
++/* Validate all ProgramInfo sequences intersecting the packets exposed by this clip. */
++static const CLPI_PROG_STREAM *_find_dv_clpi_stream(const NAV_CLIP *clip,
++                                                    const MPLS_STREAM *entry)
++{
++    const CLPI_CL *cl = clip->cl;
++    const MPLS_PI *pi = &clip->title->pl->play_item[clip->ref];
++    const MPLS_STN *stn = &pi->stn;
++    const uint16_t old_pid = entry && entry->pid != MPLS_DV_EL_PID ? entry->pid : 0;
++    const CLPI_PROG_STREAM *result = NULL;
++
++    if (!cl || clip->start_pkt >= clip->end_pkt || clip->end_pkt > cl->clip.num_source_packets ||
++        memcmp(pi->clip[clip->angle].codec_id, "M2TS", 4) ||
++        _has_pid(stn->video, stn->num_video, MPLS_DV_EL_PID) ||
++        _has_pid(stn->secondary_video, stn->num_secondary_video, MPLS_DV_EL_PID) ||
++        _has_pid(stn->audio, stn->num_audio, MPLS_DV_EL_PID) ||
++        _has_pid(stn->secondary_audio, stn->num_secondary_audio, MPLS_DV_EL_PID) ||
++        _has_pid(stn->pg, stn->num_pg + stn->num_pip_pg, MPLS_DV_EL_PID) ||
++        _has_pid(stn->ig, stn->num_ig, MPLS_DV_EL_PID) ||
++        _has_pid(stn->dv, stn->num_dv, MPLS_DV_EL_PID) ||
++        !_dv_subpaths_allow_repair(pi, clip, entry)) {
++        return NULL;
++    }
++    if (!entry && (stn->num_video != 1 || stn->video[0].pid != HDMV_PID_VIDEO ||
++                   stn->video[0].coding_type != BLURAY_STREAM_TYPE_VIDEO_HEVC)) {
++        return NULL;
++    }
++
++    const CLPI_PROG_INFO *program = &cl->program;
++    if (!program->num_prog || program->progs[0].spn_program_sequence_start > clip->start_pkt) {
++        return NULL;
++    }
++    for (unsigned i = 0; i < program->num_prog; i++) {
++        const CLPI_PROG *prog = &program->progs[i];
++        const uint32_t start = prog->spn_program_sequence_start;
++        const uint32_t end = i + 1 < program->num_prog ?
++            program->progs[i + 1].spn_program_sequence_start : cl->clip.num_source_packets;
++        const CLPI_PROG_STREAM *el = NULL;
++        unsigned bl_count = 0;
++
++        if (start >= end || end > cl->clip.num_source_packets) {
++            return NULL;
++        }
++        if (end <= clip->start_pkt || start >= clip->end_pkt) {
++            continue;
++        }
++        for (unsigned j = 0; j < prog->num_streams; j++) {
++            const CLPI_PROG_STREAM *stream = &prog->streams[j];
++            if (old_pid && stream->pid == old_pid) {
++                return NULL;
++            }
++            if (stream->pid == MPLS_DV_EL_PID) {
++                if (el || !_valid_dv_clpi_stream(stream)) {
++                    return NULL;
++                }
++                el = stream;
++            }
++            if (!entry && stream->pid == HDMV_PID_VIDEO) {
++                if (stream->coding_type != BLURAY_STREAM_TYPE_VIDEO_HEVC) {
++                    return NULL;
++                }
++                bl_count++;
++            }
++        }
++        if (!el) {
++            return NULL;
++        }
++        if (entry) {
++            if (el->format != entry->format || el->rate != entry->rate ||
++                el->dynamic_range_type != entry->dynamic_range_type ||
++                el->color_space != entry->color_space) {
++                return NULL;
++            }
++        } else if (bl_count != 1 ||
++                   (result && (el->format != result->format || el->rate != result->rate ||
++                               el->aspect != result->aspect || el->cr_flag != result->cr_flag ||
++                               el->hdr_plus_flag != result->hdr_plus_flag))) {
++            return NULL;
++        }
++        if (!result) {
++            result = el;
++        }
++    }
++    return result;
++}
++
++static void _infer_title_dv(NAV_TITLE *title)
++{
++    const unsigned count = title->clip_list.count;
++
++    for (unsigned i = 0; i < count; i++) {
++        if (title->dv_info[i].kind != MPLS_DV_EMPTY_STN) {
++            return;
++        }
++    }
++    for (unsigned i = 0; i < count; i++) {
++        NAV_CLIP *clip = &title->clip_list.clip[i];
++        const CLPI_PROG_STREAM *el = _find_dv_clpi_stream(clip, NULL);
++        if (!el) {
++            return;
++        }
++
++        /* Stage the entry without making it visible to stream or seek callers. */
++        clip->dv_entry = (MPLS_STREAM){
++            .stream_type = 1,
++            .coding_type = el->coding_type,
++            .pid = el->pid,
++            .format = el->format,
++            .rate = el->rate,
++            .dynamic_range_type = el->dynamic_range_type,
++            .color_space = el->color_space,
++            .cr_flag = el->cr_flag,
++            .hdr_plus_flag = el->hdr_plus_flag,
++            .ss_offset_sequence_id = 0xff,
++        };
++        clip->dv_aspect = el->aspect;
++    }
++    for (unsigned i = 0; i < count; i++) {
++        const MPLS_PI *pi = &title->pl->play_item[i];
++        const NAV_CLIP *current_clip = &title->clip_list.clip[i];
++
++        for (unsigned angle = 0; angle < pi->angle_count; angle++) {
++            if (angle == current_clip->angle) {
++                continue;
++            }
++
++            uint32_t pos = 0, time = 0;
++            NAV_CLIP alternate = {0};
++            _fill_playitem_clip(title, pi, angle, &alternate, i, &pos, &time);
++            const int valid = _find_dv_clpi_stream(&alternate, NULL) != NULL;
++            clpi_unref(&alternate.cl);
++            if (!valid) {
++                return;
++            }
++        }
++    }
++    for (unsigned i = 0; i < count; i++) {
++        title->clip_list.clip[i].dv_source = NAV_DV_INFERRED;
++    }
++}
++
++static void _resolve_title_dv(NAV_TITLE *title)
++{
++    if (!title->dv_info) {
++        return;
++    }
++    for (unsigned i = 0; i < title->clip_list.count; i++) {
++        NAV_CLIP *clip = &title->clip_list.clip[i];
++        const MPLS_DV_INFO *evidence = &title->dv_info[i];
++        const MPLS_STREAM *entry;
++
++        clip->dv_source = NAV_DV_AUTHORED;
++        clip->dv_index = 0;
++        if (evidence->kind == MPLS_DV_TAIL_ENTRY) {
++            entry = &evidence->tail_entry;
++        } else if (evidence->kind == MPLS_DV_BAD_PID) {
++            entry = &title->pl->play_item[i].stn.dv[evidence->index];
++        } else {
++            continue;
++        }
++
++        const CLPI_PROG_STREAM *el = _find_dv_clpi_stream(clip, entry);
++        if (el) {
++            clip->dv_entry = *entry;
++            clip->dv_entry.pid = el->pid;
++            clip->dv_aspect = el->aspect;
++            clip->dv_index = evidence->index;
++            clip->dv_source = evidence->kind == MPLS_DV_TAIL_ENTRY ?
++                NAV_DV_RECOVERED_TAIL : NAV_DV_REPAIRED_PID;
++        }
++    }
++    if (title->infer_dv && title->clip_list.count) {
++        _infer_title_dv(title);
++    }
++}
++
++void nav_title_disable_dv_inference(NAV_TITLE *title)
++{
++    if (title && title->infer_dv) {
++        title->infer_dv = 0;
++        for (unsigned i = 0; i < title->clip_list.count; i++) {
++            NAV_CLIP *clip = &title->clip_list.clip[i];
++            if (clip->dv_source == NAV_DV_INFERRED) {
++                clip->dv_source = NAV_DV_AUTHORED;
++            }
++        }
++    }
++}
++
++void nav_title_log_dv_repairs(const NAV_TITLE *title)
++{
++    unsigned inferred = 0;
++    for (unsigned i = 0; i < title->clip_list.count; i++) {
++        const NAV_CLIP *clip = &title->clip_list.clip[i];
++        switch (clip->dv_source) {
++            case NAV_DV_RECOVERED_TAIL:
++                BD_DEBUG(DBG_NAV, "%s PlayItem %u clip %s angle %u: restored 16-byte DV tail, type %u PID 0x%04x\n",
++                         title->name, i, clip->name, clip->angle, clip->dv_entry.stream_type,
++                         clip->dv_entry.pid);
++                break;
++            case NAV_DV_REPAIRED_PID:
++                BD_DEBUG(DBG_NAV, "%s PlayItem %u clip %s angle %u: repaired DV PID 0x%04x -> 0x%04x\n",
++                         title->name, i, clip->name, clip->angle, MPLS_DV_MISWRITTEN_PID,
++                         clip->dv_entry.pid);
++                break;
++            case NAV_DV_INFERRED:
++                inferred++;
++                break;
++            case NAV_DV_AUTHORED:
++                break;
++        }
++    }
++    if (inferred) {
++        BD_DEBUG(DBG_BLURAY, "%s angle %u: inferred DV EL for %u PlayItems in direct playback\n",
++                 title->name, title->angle, inferred);
++    }
++}
++
++unsigned nav_clip_dv_count(const NAV_CLIP *clip)
++{
++    if (clip->dv_source == NAV_DV_RECOVERED_TAIL || clip->dv_source == NAV_DV_INFERRED) {
++        return 1;
++    }
++    return clip->title->pl->play_item[clip->ref].stn.num_dv;
++}
++
++const MPLS_STREAM *nav_clip_dv_stream(const NAV_CLIP *clip, unsigned index, uint8_t *aspect)
++{
++    if (clip->dv_source != NAV_DV_AUTHORED && index == clip->dv_index) {
++        if (aspect) {
++            *aspect = clip->dv_aspect;
++        }
++        return &clip->dv_entry;
++    }
++
++    const MPLS_STREAM *entry = &clip->title->pl->play_item[clip->ref].stn.dv[index];
++    if (aspect) {
++        *aspect = nav_clip_lookup_aspect(clip, entry->pid);
++    }
++    return entry;
++}
++
+ static
+ void _nav_title_close(NAV_TITLE *title)
+ {
+@@ -721,6 +1055,7 @@
+     }
+ 
+     mpls_free(&title->pl);
++    X_FREE(title->dv_info);
+     X_FREE(title->chap_list.mark);
+     X_FREE(title->mark_list.mark);
+     X_FREE(title);
+@@ -734,7 +1069,7 @@
+     }
+ }
+ 
+-NAV_TITLE* nav_title_open(BD_DISC *disc, const char *playlist, unsigned angle)
++NAV_TITLE* nav_title_open(BD_DISC *disc, const char *playlist, unsigned angle, int infer_dv)
+ {
+     NAV_TITLE *title = NULL;
+     unsigned ii, ss;
+@@ -746,15 +1081,15 @@
+         return NULL;
+     }
+     title->disc = disc;
+-    strncpy(title->name, playlist, 11);
+-    title->name[10] = '\0';
++    snprintf(title->name, sizeof(title->name), "%.10s", playlist);
+     title->angle_count = 0;
+     if (angle > 8) {
+         // invalid angle
+         angle = 0;
+     }
+     title->angle = angle;
+-    title->pl = mpls_get(disc, playlist);
++    title->infer_dv = !!infer_dv;
++    title->pl = mpls_get(disc, playlist, &title->dv_info);
+     if (title->pl == NULL) {
+         BD_DEBUG(DBG_NAV, "Fail: Playlist parse %s\n", playlist);
+         X_FREE(title);
+@@ -778,8 +1113,7 @@
+ 
+             clip = &title->clip_list.clip[ii];
+ 
+-            _fill_clip(title, pi->clip, pi->connection_condition, pi->in_time, pi->out_time, pi->angle_count,
+-                       pi->still_mode, pi->still_time, clip, ii, &pos, &time);
++            _fill_playitem_clip(title, pi, title->angle, clip, ii, &pos, &time);
+         }
+     }
+ 
+@@ -812,8 +1146,8 @@
+                 const MPLS_SUB_PI *pi   = &title->pl->sub_path[ss].sub_play_item[ii];
+                 NAV_CLIP    *clip = &sub_path->clip_list.clip[ii];
+ 
+-                _fill_clip(title, pi->clip, pi->connection_condition, pi->in_time, pi->out_time, 0,
+-                           0, 0, clip, ii, &pos, &time);
++                _fill_clip(title, pi->clip, pi->connection_condition, pi->in_time, pi->out_time,
++                           0, 0, 0, 0, clip, ii, &pos, &time);
+             }
+         }
+     }
+@@ -833,6 +1167,7 @@
+         title->angle = 0;
+     }
+ 
++    _resolve_title_dv(title);
+     return title;
+ }
+ 
+@@ -1065,12 +1400,19 @@
+ {
+     const MPLS_PI *pi = &clip->title->pl->play_item[clip->ref];
+ 
+-    if (clip->cl == NULL || !pi->stn.num_video || !pi->stn.num_dv) {
++    if (clip->cl == NULL || !pi->stn.num_video || !nav_clip_dv_count(clip)) {
+         return 0;
+     }
+-    *el_pid = pi->stn.dv[0].pid;
++    const int repaired = clip->dv_source != NAV_DV_AUTHORED;
++    const uint8_t stc_id = pi->clip[clip->angle].stc_id;
++    *el_pid = nav_clip_dv_stream(clip, repaired ? clip->dv_index : 0, NULL)->pid;
++    if (repaired) {
++        return clpi_lookup_ep_pair_in_range(clip->cl, pkt, pi->stn.video[0].pid, *el_pid,
++                                            stc_id, clip->start_pkt, clip->end_pkt,
++                                            video_spn, el_spn);
++    }
+     return clpi_lookup_ep_pair(clip->cl, pkt, pi->stn.video[0].pid, *el_pid,
+-                               pi->clip[clip->angle].stc_id, video_spn, el_spn);
++                               stc_id, video_spn, el_spn);
+ }
+ 
+ /*
+@@ -1124,10 +1466,10 @@
+         pi = &title->pl->play_item[ii];
+         cl = &title->clip_list.clip[ii];
+ 
+-        _fill_clip(title, pi->clip, pi->connection_condition, pi->in_time, pi->out_time, pi->angle_count,
+-                   pi->still_mode, pi->still_time, cl, ii, &pos, &time);
++        _fill_playitem_clip(title, pi, angle, cl, ii, &pos, &time);
+     }
+     _extrapolate_title(title);
++    _resolve_title_dv(title);
+ }
+ 
+ char *nav_clip_textst_font(const NAV_CLIP *clip, int index)
+--- a/src/libbluray/bdnav/navigation.h
++++ b/src/libbluray/bdnav/navigation.h
+@@ -28,6 +28,7 @@
+ 
+ struct bd_disc;
+ struct clpi_cl;
++struct mpls_dv_info;
+ 
+ #define CONNECT_NON_SEAMLESS 0
+ #define CONNECT_SEAMLESS 1
+@@ -64,6 +65,13 @@
+     NAV_MARK *mark;
+ };
+ 
++typedef enum {
++    NAV_DV_AUTHORED = 0,
++    NAV_DV_RECOVERED_TAIL,
++    NAV_DV_REPAIRED_PID,
++    NAV_DV_INFERRED
++} NAV_DV_SOURCE;
++
+ typedef struct nav_clip_s NAV_CLIP;
+ struct nav_clip_s
+ {
+@@ -92,6 +100,11 @@
+     uint16_t still_time;
+ 
+     const struct clpi_cl *cl;
++
++    MPLS_STREAM dv_entry;
++    NAV_DV_SOURCE dv_source;
++    uint8_t dv_index;
++    uint8_t dv_aspect;
+ };
+ 
+ typedef struct nav_clip_list_s NAV_CLIP_LIST;
+@@ -124,6 +137,8 @@
+     uint32_t      duration;
+ 
+     MPLS_PL       *pl;
++    struct mpls_dv_info *dv_info;
++    uint8_t        infer_dv;
+ };
+ 
+ typedef struct nav_title_info_s NAV_TITLE_INFO;
+@@ -151,8 +166,14 @@
+ 
+ /* title ops */
+ 
+-BD_PRIVATE NAV_TITLE* nav_title_open(struct bd_disc *disc, const char *playlist, unsigned angle) BD_ATTR_MALLOC;
++BD_PRIVATE NAV_TITLE* nav_title_open(struct bd_disc *disc, const char *playlist,
++                                     unsigned angle, int infer_dv) BD_ATTR_MALLOC;
+ BD_PRIVATE void nav_title_close(NAV_TITLE **title);
++BD_PRIVATE void nav_title_disable_dv_inference(NAV_TITLE *title);
++BD_PRIVATE void nav_title_log_dv_repairs(const NAV_TITLE *title);
++BD_PRIVATE unsigned nav_clip_dv_count(const NAV_CLIP *clip);
++BD_PRIVATE const MPLS_STREAM *nav_clip_dv_stream(const NAV_CLIP *clip, unsigned index,
++                                                uint8_t *aspect);
+ 
+ BD_PRIVATE uint32_t  nav_chapter_get_current(const NAV_TITLE *title, uint32_t title_pkt);
+ BD_PRIVATE void      nav_set_angle(NAV_TITLE *title, unsigned angle);
+--- a/src/libbluray/bluray.c
++++ b/src/libbluray/bluray.c
+@@ -126,6 +126,7 @@
+     /* current disc */
+     BD_DISC          *disc;
+     BLURAY_DISC_INFO  disc_info;
++    uint8_t          disc_dv_flag;
+     BLURAY_TITLE    **titles;  /* titles from disc index */
+     META_ROOT        *meta;
+     NAV_TITLE_LIST   *title_list;
+@@ -160,6 +161,7 @@
+     BD_UO_MASK      uo_mask;         /* Current UO mask */
+     BD_UO_MASK      title_uo_mask;   /* UO mask from current .bdjo file or Movie Object */
+     BD_TITLE_TYPE   title_type;      /* type of current title (in navigation mode) */
++    uint8_t         nav_started;     /* remains set across navigation failure */
+     /* Pending action after playlist end
+      * BD-J: delayed sending of BDJ_EVENT_END_OF_PLAYLIST
+      *       1 - message pending. 3 - message sent.
+@@ -1220,6 +1222,7 @@
+         bd->disc_info.no_menu_support    = enc_info->no_menu_support;
+     }
+ 
++    bd->disc_dv_flag                     = 0;
+     bd->disc_info.bluray_detected        = 0;
+     bd->disc_info.top_menu_supported     = 0;
+     bd->disc_info.first_play_supported   = 0;
+@@ -1260,6 +1263,7 @@
+         unsigned        ii;
+ 
+         bd->disc_info.bluray_detected = 1;
++        bd->disc_dv_flag = index->dv_flag;
+ 
+         /* application info */
+         bd->disc_info.video_format                      = index->app_info.video_format;
+@@ -3330,7 +3334,8 @@
+         _gc_hold(bd, GC_CTRL_IG_CLOSE, 0, 0);
+     }
+ 
+-    bd->title = nav_title_open(bd->disc, f_name, angle);
++    const int infer_dv = !bd->nav_started && bd->title_type == title_undef && bd->disc_dv_flag == 1;
++    bd->title = nav_title_open(bd->disc, f_name, angle, infer_dv);
+     if (bd->title == NULL) {
+         BD_DEBUG(DBG_BLURAY | DBG_CRIT, "Unable to open title %s!\n", f_name);
+         return 0;
+@@ -3351,6 +3356,7 @@
+ 
+     if (_open_m2ts(bd, &bd->st0)) {
+         BD_DEBUG(DBG_BLURAY, "Title %s selected\n", f_name);
++        nav_title_log_dv_repairs(bd->title);
+ 
+         /* On a plain open, the first read can cross a mark at packet zero. */
+         _find_next_playmark(bd, 0);
+@@ -3377,6 +3383,7 @@
+ 
+         return 1;
+     }
++    nav_title_disable_dv_inference(bd->title);
+     return 0;
+ }
+ 
+@@ -3629,39 +3636,59 @@
+     return main_title_idx;
+ }
+ 
++static void _copy_stream(BLURAY_STREAM_INFO *out, const MPLS_STREAM *stream, uint8_t aspect)
++{
++    out->coding_type = stream->coding_type;
++    out->format = stream->format;
++    out->rate = stream->rate;
++    out->char_code = stream->char_code;
++    memcpy(out->lang, stream->lang, 4);
++    out->pid = stream->pid;
++    out->aspect = aspect;
++    if (stream->stream_type == 2 || stream->stream_type == 3 || stream->stream_type == 4) {
++        out->subpath_id = stream->subpath_id;
++    } else {
++        out->subpath_id = 0xff;
++    }
++    out->dynamic_range_type = stream->dynamic_range_type;
++    out->color_space = stream->color_space;
++    out->cr_flag = stream->cr_flag;
++    out->hdr_plus_flag = stream->hdr_plus_flag;
++}
++
+ static int _copy_streams(const NAV_CLIP *clip, BLURAY_STREAM_INFO **pstreams,
+                          const MPLS_STREAM *si, int count)
+ {
+-    BLURAY_STREAM_INFO *streams;
+-    int ii;
+-
+     if (!count) {
+         return 1;
+     }
+-    streams = *pstreams = calloc(count, sizeof(BLURAY_STREAM_INFO));
++    BLURAY_STREAM_INFO *streams = *pstreams = calloc(count, sizeof(*streams));
+     if (!streams) {
+         return 0;
+     }
+ 
+-    for (ii = 0; ii < count; ii++) {
+-        streams[ii].coding_type = si[ii].coding_type;
+-        streams[ii].format = si[ii].format;
+-        streams[ii].rate = si[ii].rate;
+-        streams[ii].char_code = si[ii].char_code;
+-        memcpy(streams[ii].lang, si[ii].lang, 4);
+-        streams[ii].pid = si[ii].pid;
+-        streams[ii].aspect = nav_clip_lookup_aspect(clip, si[ii].pid);
+-        if ((si->stream_type == 2) || (si->stream_type == 3) || (si->stream_type == 4)) {
+-            streams[ii].subpath_id = si->subpath_id;
+-        } else {
+-            streams[ii].subpath_id = -1;
+-        }
+-        streams[ii].dynamic_range_type = si[ii].dynamic_range_type;
+-        streams[ii].color_space = si[ii].color_space;
+-        streams[ii].cr_flag = si[ii].cr_flag;
+-        streams[ii].hdr_plus_flag = si[ii].hdr_plus_flag;
++    for (int i = 0; i < count; i++) {
++        _copy_stream(&streams[i], &si[i], nav_clip_lookup_aspect(clip, si[i].pid));
+     }
++    return 1;
++}
+ 
++static int _copy_dv_streams(const NAV_CLIP *clip, BLURAY_CLIP_INFO *ci)
++{
++    ci->dv_stream_count = nav_clip_dv_count(clip);
++    if (!ci->dv_stream_count) {
++        return 1;
++    }
++    ci->dv_streams = calloc(ci->dv_stream_count, sizeof(*ci->dv_streams));
++    if (!ci->dv_streams) {
++        return 0;
++    }
++
++    for (unsigned i = 0; i < ci->dv_stream_count; i++) {
++        uint8_t aspect;
++        const MPLS_STREAM *stream = nav_clip_dv_stream(clip, i, &aspect);
++        _copy_stream(&ci->dv_streams[i], stream, aspect);
++    }
+     return 1;
+ }
+ 
+@@ -3747,14 +3774,13 @@
+             ci->ig_stream_count = pi->stn.num_ig;
+             ci->sec_video_stream_count = pi->stn.num_secondary_video;
+             ci->sec_audio_stream_count = pi->stn.num_secondary_audio;
+-            ci->dv_stream_count = pi->stn.num_dv;
+             if (!_copy_streams(nc, &ci->video_streams, pi->stn.video, ci->video_stream_count) ||
+                 !_copy_streams(nc, &ci->audio_streams, pi->stn.audio, ci->audio_stream_count) ||
+                 !_copy_streams(nc, &ci->pg_streams, pi->stn.pg, ci->pg_stream_count) ||
+                 !_copy_streams(nc, &ci->ig_streams, pi->stn.ig, ci->ig_stream_count) ||
+                 !_copy_streams(nc, &ci->sec_video_streams, pi->stn.secondary_video, ci->sec_video_stream_count) ||
+                 !_copy_streams(nc, &ci->sec_audio_streams, pi->stn.secondary_audio, ci->sec_audio_stream_count) ||
+-                !_copy_streams(nc, &ci->dv_streams, pi->stn.dv, ci->dv_stream_count)) {
++                !_copy_dv_streams(nc, ci)) {
+ 
+                 goto error;
+             }
+@@ -3803,7 +3829,7 @@
+     }
+     bd_mutex_unlock(&bd->mutex);
+ 
+-    title = nav_title_open(bd->disc, mpls_name, angle);
++    title = nav_title_open(bd->disc, mpls_name, angle, 0);
+     if (title == NULL) {
+         BD_DEBUG(DBG_BLURAY | DBG_CRIT, "Unable to open title %s!\n", mpls_name);
+         return NULL;
+@@ -4395,8 +4421,17 @@
+     return result;
+ }
+ 
++static void _mark_navigation_started(BLURAY *bd)
++{
++    bd->nav_started = 1;
++    nav_title_disable_dv_inference(bd->title);
++}
++
+ static int _play_title(BLURAY *bd, unsigned title)
+ {
++    if (title == BLURAY_TITLE_FIRST_PLAY && !bd->nav_started) {
++        _mark_navigation_started(bd);
++    }
+     bd->presented_time = -1;
+     bd->bdj_started = 0;
+     __atomic_store_n(&bd->bdj_video_active, 0, __ATOMIC_RELAXED);
+@@ -4483,6 +4518,7 @@
+ 
+     /* reset player state */
+ 
++    _mark_navigation_started(bd);
+     bd->title_type = title_undef;
+ 
+     if (bd->hdmv_vm) {
+@@ -5289,7 +5325,7 @@
+ 
+ struct mpls_pl *bd_get_mpls(BLURAY *bd, const char *file)
+ {
+-    return mpls_get(bdpriv_get_disc(bd), file);
++    return mpls_get(bdpriv_get_disc(bd), file, NULL);
+ }
+ 
+ void bd_free_mpls(struct mpls_pl *pl)
