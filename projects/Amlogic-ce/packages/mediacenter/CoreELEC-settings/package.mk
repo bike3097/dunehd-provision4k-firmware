@@ -56,6 +56,21 @@ post_makeinstall_target() {
 
   ADDON_INSTALL_DIR=${INSTALL}/usr/share/kodi/addons/service.coreelec.settings
 
+  # [R34][关于界面品牌图] 官方 Makefile 用 textures/$(DISTRONAME)/*.png 生成两处
+  #   resources/skins/<skin>/media/logo.png；本机 DISTRONAME=DuneHD 是软链到 CoreELEC，
+  #   所以设置窗口（含「关于」页）左下角一直显示 CoreELEC 红圈 logo。
+  #   按上游原有 logo.png 机制（皮肤 XML <texture>logo.png</texture>），在 make install
+  #   之后用自研 Dune HD 品牌 logo 幂等覆盖，不动上游源码、不影响其余 40 个 texture。
+  if [ -f "${PKG_DIR}/assets/dunehd-logo.png" ]; then
+    for _skin_media in \
+      ${ADDON_INSTALL_DIR}/resources/skins/Default/media \
+      ${ADDON_INSTALL_DIR}/resources/skins/skin.estuary/media; do
+      if [ -d "${_skin_media}" ]; then
+        cp -f ${PKG_DIR}/assets/dunehd-logo.png ${_skin_media}/logo.png
+      fi
+    done
+  fi
+
   # [R17] 品牌去 CoreELEC 化：官方插件 about 页 #609/#610 是硬编码的 CoreELEC 介绍与支持链接，
   #   @DISTRONAME@ 占位符只覆盖 #600 等带占位符的条目，覆盖不到这两条。
   #   这里把各语言 strings.po 里这两条的文案改成 DuneHD 蓝光机内容，界面 about 页不再出现 CoreELEC。
