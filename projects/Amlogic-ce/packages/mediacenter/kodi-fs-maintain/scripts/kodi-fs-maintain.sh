@@ -64,11 +64,25 @@ vacuum_db() {
 full_pass() {
   log "=== maintenance start (build $(build_id), mode $MODE)"
   score
+  # [R37-FIX] 关键：后台模式(Kodi 已运行)下绝不 stop kodi、不做 VACUUM/e4defrag。
+  #   - VACUUM 需要独占 SQLite 库，Kodi 运行时无法安全执行，只会空耗且阻塞；
+  #   - e4defrag 全盘整理是分钟级，且必须停库才有效，在线跑无意义；
+  #   这两项是"重启进桌面慢 5-6 分钟"的直接原因。
+  # 现在只做不干扰 Kodi 的 fstrim（Discard）+ 只读碎片评估，保持 flash 健康。
   was=$(systemctl is-active kodi 2>/dev/null)
   if [ "$was" = "active" ]; then
-    systemctl stop kodi
-    sleep 2
+    log "kodi active: online light maintenance (no stop, no VACUUM, no e4defrag)"
+    if ! fstrim -v /storage >> "$LOG" 2>&1; then
+      log "fstrim: discard not supported on this device"
+    fi
+    sync
+    echo "$(build_id) $(date +%s)" > "$STAMP"
+    score
+    log "=== maintenance done (online light)"
+    return 0
   fi
+
+  # 仅当 Kodi 未运行时（例如维护模式/恢复模式）才做完整 VACUUM + defrag
   if command -v sqlite3 >/dev/null; then
     for db in "$DBDIR"/*.db; do
       vacuum_db "$db"
@@ -90,10 +104,9 @@ full_pass() {
     log "fstrim: discard not supported on this device"
   fi
   sync
-  [ "$was" = "active" ] && systemctl start kodi
   echo "$(build_id) $(date +%s)" > "$STAMP"
   score
-  log "=== maintenance done"
+  log "=== maintenance done (full, kodi was inactive)"
 }
 
 case "$MODE" in

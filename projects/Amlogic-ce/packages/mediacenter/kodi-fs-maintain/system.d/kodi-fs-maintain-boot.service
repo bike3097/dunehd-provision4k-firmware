@@ -1,11 +1,21 @@
 [Unit]
-Description=Kodi filesystem maintenance (post-update, before Kodi starts)
-After=local-fs.target
-Before=kodi.service kodi-data-ram-setup.service
+Description=Kodi filesystem maintenance (post-update, after desktop is up)
+# [R37-FIX] 修复"重启进桌面慢 5-6 分钟"：
+# 旧配置 Before=kodi.service 会在 Kodi 启动前同步跑 VACUUM + e4defrag + fstrim，
+# 数据库/文件变大后这是分钟级阻塞，直接拖慢进桌面。
+# 改为 After=kodi.service + 延迟触发，维护在进桌面后后台执行，不再挡桌面。
+After=kodi.service
+Wants=kodi.service
 
 [Service]
 Type=oneshot
+# 进桌面后延迟 30 秒再跑，避开 Kodi 启动高峰
+ExecStartPre=/bin/sleep 30
 ExecStart=/usr/bin/kodi-fs-maintain boot
+# 即使维护失败也不影响系统（best effort）
+TimeoutStartSec=600
+Nice=19
+IOSchedulingClass=idle
 
 [Install]
-WantedBy=kodi.service
+WantedBy=multi-user.target
