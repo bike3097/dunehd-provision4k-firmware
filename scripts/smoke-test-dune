@@ -367,19 +367,20 @@ fi
 grep -q 'audiooutput.channels" value="2"' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml" 2>/dev/null && \
   ok "声道配置保持 channels=2(规避 PCM fd 竞态)" || ng "声道配置非 2(可能引入竞态)"
 
-echo "--- 8. 1.0.1R1beta2 版本线 + 上游 X10.7(libbluray-68 DV EL) ---"
+echo "--- 8. 版本线 + 上游 X10.7(libbluray-68 DV EL) ---"
 OPT="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options"
-# 8a: 版本唯一来源变量
-grep -q 'DUNE_RELEASE_TAG="1.0.1R1beta2"' "$OPT" 2>/dev/null && \
-  ok "DUNE_RELEASE_TAG=1.0.1R1beta2(版本唯一来源)" || ng "DUNE_RELEASE_TAG 非 1.0.1R1beta2"
+# 8a: 版本唯一来源变量（动态读取，避免每次升版失效）
+CUR_TAG="$(grep -oP '(?<=DUNE_RELEASE_TAG=")[^"]+' "$OPT" | head -1)"
+[ -n "$CUR_TAG" ] && \
+  ok "DUNE_RELEASE_TAG=${CUR_TAG}(版本唯一来源)" || ng "DUNE_RELEASE_TAG 未定义"
 grep -q 'CUSTOM_VERSION="${DUNE_RELEASE_TAG}"' "$OPT" 2>/dev/null && \
   ok "CUSTOM_VERSION 引用 DUNE_RELEASE_TAG" || ng "CUSTOM_VERSION 未引用版本变量"
 grep -q 'CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"' "$OPT" 2>/dev/null && \
   ok "镜像名引用 DUNE_RELEASE_TAG" || ng "镜像名未引用版本变量"
 grep -q 'release-notes-${DUNE_RELEASE_TAG}' "$OPT" 2>/dev/null && \
   ok "release-notes 路径引用 DUNE_RELEASE_TAG" || ng "release-notes 未引用版本变量"
-[ -f "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta2" ] && \
-  ok "release-notes-1.0.1R1beta2 存在" || ng "release-notes-1.0.1R1beta2 缺失"
+[ -f "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-${CUR_TAG}" ] && \
+  ok "release-notes-${CUR_TAG} 存在" || ng "release-notes-${CUR_TAG} 缺失"
 # 8b: 上游 X10.7 增量补丁
 P68="$ROOT/packages/multimedia/libbluray/patches/libbluray-68-restore-playitem-dolby-vision-el.patch"
 [ -f "$P68" ] && ok "libbluray-68 DV EL 补丁已吸收" || ng "libbluray-68 补丁缺失"
@@ -390,7 +391,7 @@ grep -q 'MPLS_DV_EL_PID' "$P68" 2>/dev/null && \
 # 8c: 镜像回读版本号 + 补丁已套用(编译后)
 OSREL="$IMG/system/etc/os-release"
 if [ -f "$OSREL" ]; then
-  grep -q '1.0.1R1beta2' "$OSREL" && ok "镜像 os-release 版本=1.0.1R1beta2" || ng "镜像 os-release 版本非 1.0.1R1beta2"
+  grep -q "${CUR_TAG}" "$OSREL" && ok "镜像 os-release 版本=${CUR_TAG}" || ng "镜像 os-release 版本非 ${CUR_TAG}"
 fi
 
 echo "--- 9. 海报墙格式角标 SDR/HDR/HLG/DV ---"
@@ -460,6 +461,41 @@ IMG_TL="$IMG/system/usr/lib/coreelec/tee-loader"; IMG_DL="$IMG/system/usr/lib/co
   ok "镜像 tee-loader 含 beta2 守卫" || echo "  [SKIP] 镜像 tee-loader 未编译/未含守卫"
 [ -x "$IMG_DL" ] && grep -q 'DYN_PART_MARK' "$IMG_DL" 2>/dev/null && \
   ok "镜像 dovi-loader 含 beta2 标记文件" || echo "  [SKIP] 镜像 dovi-loader 未编译/未含标记"
+
+echo "--- 12. beta4 日志上传健壮化(dmesg | paste) ---"
+PB_SRC="$ROOT/packages/sysutils/busybox/scripts/pastebinit"
+PK_SRC="$ROOT/packages/mediacenter/kodi/scripts/pastekodi"
+# 源码：保留官方端点
+grep -q 'paste.coreelec.org' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 使用官方端点 paste.coreelec.org" || ng "pastebinit 端点非官方"
+! grep -q 'paste.www' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 无无效 paste.www 域名" || ng "pastebinit 残留 paste.www 域名"
+# 源码：超时 + 重试
+grep -q -- '--connect-timeout' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 有连接超时" || ng "pastebinit 缺连接超时"
+grep -q -- '--max-time' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 有总超时" || ng "pastebinit 缺总超时"
+grep -q 'RETRY=' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 有失败重试" || ng "pastebinit 缺失败重试"
+# 源码：stdin 落临时文件（避免重试时二次读空）
+grep -q 'cat "$@" >' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 先落临时文件(重试安全)" || ng "pastebinit 未落临时文件"
+# 源码：pastekodi 不再吞错误
+! grep -q ') | ${OUTPUT} 2>/dev/null' "$PK_SRC" 2>/dev/null && \
+  ok "pastekodi 不吞 pastebinit 诊断(2>/dev/null 已移除)" || ng "pastekodi 仍吞错误"
+# sh 语法
+sh -n "$PB_SRC" 2>/dev/null && ok "pastebinit sh 语法正确" || ng "pastebinit sh 语法错误"
+sh -n "$PK_SRC" 2>/dev/null && ok "pastekodi sh 语法正确" || ng "pastekodi sh 语法错误"
+# 镜像回读（编译后）
+IMG_PB="$IMG/system/usr/bin/pastebinit"
+IMG_PK="$IMG/system/usr/bin/pastekodi"
+if [ -f "$IMG_PB" ]; then
+  grep -q -- '--connect-timeout' "$IMG_PB" && ok "镜像 pastebinit 含超时修复" || ng "镜像 pastebinit 未含修复"
+  grep -q 'paste.coreelec.org' "$IMG_PB" && ok "镜像 pastebinit 端点正确" || ng "镜像 pastebinit 端点错误"
+fi
+if [ -f "$IMG_PK" ]; then
+  ! grep -q ') | ${OUTPUT} 2>/dev/null' "$IMG_PK" && ok "镜像 pastekodi 不吞错误" || ng "镜像 pastekodi 仍吞错误"
+fi
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1
