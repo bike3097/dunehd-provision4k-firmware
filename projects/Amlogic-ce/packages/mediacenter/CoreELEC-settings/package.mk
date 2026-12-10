@@ -86,6 +86,12 @@ post_makeinstall_target() {
       -e 's|discourse.coreelec.org|www.dune-hd.com|g' \
       -e 's|coreelec.org|www.dune-hd.com|g' \
       -e 's|CoreELEC Team|Dune HD Team|g' \
+      -e 's|CoreELEC开发|DuneHD开发|g' \
+      -e 's|CoreELEC 团队|Dune HD 团队|g' \
+      -e 's|您的CoreELEC安装|您的DuneHD安装|g' \
+      -e 's|> CoreELEC >|> DuneHD >|g' \
+      -e 's|CoreELEC调试信息|DuneHD调试信息|g' \
+      -e 's|］|]|g' \
       "${po}"
   done
 
