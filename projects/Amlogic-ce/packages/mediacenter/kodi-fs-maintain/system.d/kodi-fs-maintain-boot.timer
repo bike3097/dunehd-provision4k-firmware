@@ -1,0 +1,12 @@
+[Unit]
+Description=[R41] Post-boot Kodi filesystem maintenance (delayed, no ordering cycle)
+
+[Timer]
+# 开机 120s 后触发：晚于 Kodi 启动，脚本内 kodi active 判断走轻量 fstrim 路径。
+# timer 属 timers.target，不在 kodi/graphical/multi-user 依赖链内，彻底无环。
+OnBootSec=120s
+AccuracySec=10s
+Unit=kodi-fs-maintain-boot.service
+
+[Install]
+WantedBy=timers.target

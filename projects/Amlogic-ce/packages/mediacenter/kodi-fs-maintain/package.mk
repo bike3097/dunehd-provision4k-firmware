@@ -16,5 +16,7 @@ makeinstall_target() {
 }
 
 post_install() {
-  enable_service kodi-fs-maintain-boot.service
+  # [R41-FIX] 由 timer 异步触发 service（无 Wants/After 依赖环）。
+  # 旧版 enable service（WantedBy=multi-user.target）+ After=kodi.service 会成环被 systemd 删除。
+  enable_service kodi-fs-maintain-boot.timer
 }

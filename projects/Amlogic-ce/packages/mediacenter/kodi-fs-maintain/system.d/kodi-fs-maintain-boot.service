@@ -1,21 +1,18 @@
 [Unit]
-Description=Kodi filesystem maintenance (post-update, after desktop is up)
-# [R37-FIX] 修复"重启进桌面慢 5-6 分钟"：
-# 旧配置 Before=kodi.service 会在 Kodi 启动前同步跑 VACUUM + e4defrag + fstrim，
-# 数据库/文件变大后这是分钟级阻塞，直接拖慢进桌面。
-# 改为 After=kodi.service + 延迟触发，维护在进桌面后后台执行，不再挡桌面。
-After=kodi.service
-Wants=kodi.service
+Description=Kodi filesystem maintenance (post-boot, timer-driven)
+# [R41-FIX] 修复 R37 引入的 systemd 依赖环：
+#   R37 用 WantedBy=multi-user.target + After=kodi.service + Wants=kodi.service，
+#   而 kodi.service -> kodi-autostart -> graphical.target -> multi-user.target，
+#   形成闭环，systemd 报 "ordering cycle" 并删除该 job，维护服务实际从未运行。
+# 改法：去掉所有 Wants/After 与 [Install]，改由同名 timer 在开机后延迟触发，
+#   timer 属 timers.target、异步执行，不进 kodi 依赖链，彻底无环；
+#   脚本内已有 kodi active 判断（active 时只做轻量 fstrim，不挡桌面），
+#   保持 R37 "不拖慢进桌面" 的初衷。
 
 [Service]
 Type=oneshot
-# 进桌面后延迟 30 秒再跑，避开 Kodi 启动高峰
-ExecStartPre=/bin/sleep 30
 ExecStart=/usr/bin/kodi-fs-maintain boot
 # 即使维护失败也不影响系统（best effort）
 TimeoutStartSec=600
 Nice=19
 IOSchedulingClass=idle
-
-[Install]
-WantedBy=multi-user.target
