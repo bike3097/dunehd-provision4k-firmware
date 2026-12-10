@@ -32,7 +32,7 @@ _KEEP = 3
 _LOCK = threading.RLock()
 
 _LEVELS = {"D": "DEBUG", "I": "INFO ", "W": "WARN ", "E": "ERROR"}
-_XBMC_LEVEL = {}
+_XBMC_LEVEL: dict = {}
 
 
 def _xbmc_level(code):

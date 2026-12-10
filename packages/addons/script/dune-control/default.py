@@ -19,7 +19,6 @@
 import os
 import subprocess  # nosec B404 - 固定脚本+固定参数，无外部拼接
 
-import xbmc
 import xbmcaddon
 import xbmcgui
 
@@ -45,8 +44,11 @@ VXP_PRESETS = [
     ("standard", 30200), ("movie", 30201), ("vivid", 30202),
     ("game", 30203), ("off", 30204),
 ]
+# AI PQ 只保留低/中/高三档强度；"关闭"由本插件的启用/禁用开关承担（默认关闭），
+# 不作为档位出现——与真机三档选择对话框一致。底层 aipq-engine.sh 仍完整保留 off
+# 供脚本/降级路径调用，UI 层不再暴露。
 AIPQ_PRESETS = [
-    ("off", 30210), ("low", 30211), ("middle", 30212), ("high", 30213),
+    ("low", 30211), ("middle", 30212), ("high", 30213),
 ]
 
 

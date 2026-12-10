@@ -275,9 +275,22 @@ grep -q 'pkg_is_addon\|PKG_IS_ADDON' "$ADDON/package.mk" 2>/dev/null || \
   ok "package.mk 安装到 Kodi addons 目录" || ng "package.mk 安装路径错误"
 python3 -c "import xml.dom.minidom as m; m.parse('$ADDON/addon.xml')" >/dev/null 2>&1 && \
   ok "addon.xml 结构合法" || ng "addon.xml XML非法"
-# 6b: default.py 语法 + 调用系统脚本
-python3 -m py_compile "$ADDON/default.py" >/dev/null 2>&1 && \
+# 6b: default.py 语法 + 调用系统脚本（用 -B 防止生成 __pycache__ 污染后续打包）
+python3 -B -c "import ast;ast.parse(open('$ADDON/default.py',encoding='utf-8').read())" >/dev/null 2>&1 && \
   ok "default.py 语法OK" || ng "default.py 语法错误"
+# R44: AI PQ 档位必须恰好三档(低/中/高)，不含关闭项(关闭交给插件开关)
+python3 -B - "$ADDON/default.py" <<'PY' >/dev/null 2>&1 && \
+  ok "R44 AI PQ 档位=三档(低/中/高,无关闭项)" || ng "R44 AI PQ 档位非三档"
+import ast, sys
+t = ast.parse(open(sys.argv[1], encoding='utf-8').read())
+presets = None
+for n in ast.walk(t):
+    if isinstance(n, ast.Assign) and any(getattr(x, 'id', '') == 'AIPQ_PRESETS' for x in n.targets):
+        presets = [(e.elts[0].value, e.elts[1].value) for e in n.value.elts]
+assert presets is not None and len(presets) == 3, presets
+assert [v for v, _ in presets] == ['low', 'middle', 'high'], presets
+assert 30210 not in [i for _, i in presets], presets  # 30210=关闭，不得出现在档位
+PY
 for s in vxp-engine.sh aipq-engine.sh device-fingerprint.sh device-guard.sh ess-hw-detect.sh; do
   grep -q "$s" "$ADDON/default.py" 2>/dev/null && \
     ok "default.py 调用 $s" || ng "default.py 未调用 $s"
