@@ -101,6 +101,12 @@ post_makeinstall_target() {
   sed -i 's|provider-name="CoreELEC"|provider-name="DuneHD"|g' \
     ${ADDON_INSTALL_DIR}/addon.xml
 
+  # [R43] 插件信息页「更改日志」空白修复：上游 settings 插件无 <changelog>，
+  #   Kodi 详情页点开更改日志是一大片空白。注入中英双语 changelog，
+  #   Kodi 按 lang 属性随系统语言自动切换（脚本内含幂等判断）。
+  python3 ${PKG_DIR}/scripts/inject-changelog.py \
+    ${ADDON_INSTALL_DIR}/addon.xml
+
   ${TOOLCHAIN}/bin/python -Wi -t -B ${TOOLCHAIN}/lib/${PKG_PYTHON_VERSION}/compileall.py ${ADDON_INSTALL_DIR}/resources/lib/ -f
   rm -rf $(find ${ADDON_INSTALL_DIR}/resources/lib/ -name "*.py")
 

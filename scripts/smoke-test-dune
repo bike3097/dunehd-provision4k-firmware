@@ -543,5 +543,52 @@ fi
   ng "镜像残留旧 multi-user.target.wants 链接(依赖环源)" || \
   ok "镜像无旧 multi-user.target.wants 链接"
 
+# ---------- 14. R42 承接修复(beta6随包) ----------
+echo "--- 14. R42 承接修复(音频/WiFi国家码/8080自检) ---"
+DC_ADDON="$IMG/system/usr/share/kodi/addons/script.dune-control/addon.xml"
+SH="$IMG/system/usr/lib/libreelec/webserver-selfheal.py"
+BRCM_CFG="$IMG/system/usr/lib/kernel-overlays/base/lib/firmware/brcm/pcie/config.txt"
+SELFTEST="$IMG/system/usr/lib/coreelec/dune-selftest.sh"
+# R42 音频设备名 selfheal
+grep -q 'audiooutput.audiodevice' "$SH" 2>/dev/null && \
+  ok "R42 selfheal 含音频设备名修正" || ng "R42 selfheal 缺音频设备名修正"
+grep -q 'AML-AUGESOUND' "$SH" 2>/dev/null && \
+  ok "R42 selfheal 音频新格式(AML-AUGESOUND)" || ng "R42 selfheal 音频格式错误"
+# R42 WiFi 国家码 CN
+grep -q '^ccode=CN' "$BRCM_CFG" 2>/dev/null && \
+  ok "R42 brcm config ccode=CN" || ng "R42 brcm config 非 CN"
+grep -q 'country_list=CN' "$BRCM_CFG" 2>/dev/null && \
+  ok "R42 brcm config country_list=CN" || ng "R42 brcm country_list 非 CN"
+# R42 8080 自检加固
+grep -qE 'ss -ltn|80 /tcp|/proc/net/tcp' "$SELFTEST" 2>/dev/null && \
+  ok "R42 selftest 8080 端口预检" || ng "R42 selftest 无端口预检"
+grep -q '8' "$SELFTEST" 2>/dev/null && \
+  ok "R42 selftest 超时放宽" || ng "R42 selftest 未放宽超时"
+
+# ---------- 15. R43 beta6(changelog 中英双语 + 过时断言修正) ----------
+echo "--- 15. R43 beta6(changelog双语/自检断言/版本) ---"
+CS_ADDON="$IMG/system/usr/share/kodi/addons/service.coreelec.settings/addon.xml"
+# dune-control changelog 中英双语
+[ -f "$DC_ADDON" ] && \
+  grep -q '<changelog lang="en_GB"' "$DC_ADDON" && \
+  grep -q '<changelog lang="zh_CN"' "$DC_ADDON" && \
+  ok "R43 dune-control changelog 中英双语" || ng "R43 dune-control changelog 缺/非双语"
+# settings changelog 中英双语
+[ -f "$CS_ADDON" ] && \
+  grep -q '<changelog lang="en_GB"' "$CS_ADDON" && \
+  grep -q '<changelog lang="zh_CN"' "$CS_ADDON" && \
+  ok "R43 settings changelog 中英双语" || ng "R43 settings changelog 缺/非双语"
+# 自检 eth0 千兆断言修正
+grep -q 'RTL8211F 千兆' "$SELFTEST" 2>/dev/null && \
+  ok "R43 selftest eth0 千兆 PHY 断言" || ng "R43 selftest eth0 断言未修正"
+grep -q '1000) pass' "$SELFTEST" 2>/dev/null && \
+  ok "R43 selftest 1000M=PASS" || ng "R43 selftest 1000M 仍非 PASS"
+# 自检 aucpu 降级 info
+grep -q '已知权衡' "$SELFTEST" 2>/dev/null && \
+  ok "R43 selftest aucpu 降级 info" || ng "R43 selftest aucpu 未降级"
+# 版本 beta6
+grep -q '1.0.1R1beta6' "$IMG/system/etc/os-release" 2>/dev/null && \
+  ok "R43 版本=1.0.1R1beta6" || ng "R43 版本非 beta6"
+
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

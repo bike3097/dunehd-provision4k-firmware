@@ -115,8 +115,8 @@ case "$CMDLINE" in
 esac
 if echo "$BLK" | grep -qi 'DUNEHD'; then pass "分区卷标" "$BLK"; else warn "分区卷标" "blkid 未见 DUNEHD（可能需 root 或非标准分区）"; fi
 
-# ---------- 3. 有线网卡（R20） ----------
-section "3. 有线网卡 (Amlogic SC2 DWMAC + 100M PHY)"
+# ---------- 3. 有线网卡（R43 修正：4Pro 为外置 RTL8211F 千兆 PHY） ----------
+section "3. 有线网卡 (Amlogic SC2 DWMAC + RTL8211F 千兆 PHY)"
 if [ -d "${ROOT}/sys/class/net/eth0" ]; then
   pass "eth0 存在" "$(rnode /sys/class/net/eth0/address)"
   ETHDRV="$(readlink "${ROOT}/sys/class/net/eth0/device/driver" 2>/dev/null | xargs basename 2>/dev/null || echo '')"
@@ -127,9 +127,9 @@ if [ -d "${ROOT}/sys/class/net/eth0" ]; then
   esac
   ETHSPEED="$(rnode /sys/class/net/eth0/speed)"
   case "$ETHSPEED" in
-    100) pass "eth0 速率" "100 Mbps（与片上 100M PHY 一致）" ;;
-    1000) warn "eth0 速率" "1000 Mbps（预期 100M，确认是否外接 PHY）" ;;
-    *)   info "eth0 速率" "$ETHSPEED（未 link 时为空属正常）" ;;
+    1000) pass "eth0 速率" "1000 Mbps（外置 RTL8211F 千兆 PHY，正常）" ;;
+    100)  info "eth0 速率" "100 Mbps（网线/对端协商为百兆，非故障）" ;;
+    *)    info "eth0 速率" "$ETHSPEED（未 link 时为空属正常）" ;;
   esac
   CARRIER="$(rnode /sys/class/net/eth0/carrier)"
   [ "$CARRIER" = "1" ] && pass "eth0 载波" "已插网线 link up" || info "eth0 载波" "无载波（未插网线或未启用，非故障）"
@@ -162,7 +162,7 @@ done
 HCD="${FWDIR}/BCM4362A2.hcd"
 if [ -e "$HCD" ]; then pass "BCM4362A2 HCD" "存在（4Pro 原厂专用版保留）"; else warn "BCM4362A2 HCD" "未找到"; fi
 
-# ---------- 6. 声卡 / AUCPU（R12） ----------
+# ---------- 6. 声卡 / AUCPU（R43：aucpu -2 为已知权衡，降级 info） ----------
 section "6. 声卡 / AUCPU 固件"
 CARDS="$(cat "${ROOT}/proc/asound/cards" 2>/dev/null | tr '\n' ' ' || echo '')"
 [ -n "$CARDS" ] && pass "声卡枚举" "$CARDS" || warn "声卡枚举" "/proc/asound/cards 为空"
@@ -175,10 +175,14 @@ if [ -e "$AUCPU" ]; then
     *)  warn "aucpu_fw.bin" "SHA256 不符: $SUM" ;;
   esac
 else
-  fail "aucpu_fw.bin" "缺失（内核 AUCPU 驱动会报 load fail）"
+  info "aucpu_fw.bin" "未打包（beta4+ 为修卡 logo 反复重启，刻意回退为按需加载）"
 fi
 DMESG="$(cmd_out dmesg)"
-if echo "$DMESG" | grep -qi 'aucpu_fw.*fail'; then fail "AUCPU 启动日志" "检测到 aucpu_fw load fail"; else pass "AUCPU 启动日志" "未见 aucpu_fw load fail"; fi
+if echo "$DMESG" | grep -qi 'aucpu_fw.*fail'; then
+  info "AUCPU 启动日志" "aucpu_fw load fail(-2)：已知权衡，启动瞬态，音频枚举正常后不影响播放"
+else
+  pass "AUCPU 启动日志" "未见 aucpu_fw load fail"
+fi
 
 # ---------- 7. GPU（Mali） ----------
 section "7. 显卡 (ARM Mali-G31 MP2)"
@@ -193,12 +197,24 @@ DVN="$(tr ' ' '\n' < "${ROOT}/proc/cmdline" 2>/dev/null | grep -iE 'dovi|vs10|dv
 
 # ---------- 9. 服务 ----------
 section "9. 关键服务 (SSH / JSON-RPC 8080)"
+# [R42] 8080 检测加固：旧版用 curl -m 3 + 仅 POST，冷启动瞬间 webserver 尚未绑定
+#   或单次请求超时即误报 FAIL（真机 beta5 kodi.log 证伪：JSONRPC Server 已 Successfully
+#   initialized，仅自检脚本误判）。新逻辑：先看端口是否在听（区分"未启动"与"忙/慢"），
+#   再 GET/POST 两种调用各试一次、超时放宽到 8s；端口在听但未即时响应降级为 warn 而非 fail。
+PORT8080="$(cat "${ROOT}/proc/net/tcp" "${ROOT}/proc/net/tcp6" 2>/dev/null | awk '$2 ~ /:1F90$/ && $4 ~ /^0A$/ {n++} END{print n+0}')"
 if has curl; then
-  RPC="$(curl -s -m 3 -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","method":"JSONRPC.Version","id":1}' http://127.0.0.1:8080/jsonrpc 2>/dev/null)"
+  RPC="$(curl -s -m 8 -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","method":"JSONRPC.Version","id":1}' http://127.0.0.1:8080/jsonrpc 2>/dev/null)"
+  [ -z "$RPC" ] && RPC="$(curl -s -m 8 -G --data-urlencode 'request={"jsonrpc":"2.0","method":"JSONRPC.Version","id":1}' http://127.0.0.1:8080/jsonrpc 2>/dev/null)"
   case "$RPC" in
-    *'"result"'*) pass "JSON-RPC 8080" "响应正常" ;;
-    "")           fail "JSON-RPC 8080" "无响应（webserver 未启动或端口未开）" ;;
-    *)            warn "JSON-RPC 8080" "异常响应: $(echo "$RPC" | head -c 120)" ;;
+    *'"result"'*) pass "JSON-RPC 8080" "响应正常（POST/GET）" ;;
+    "")
+      if [ "${PORT8080:-0}" -gt 0 ]; then
+        warn "JSON-RPC 8080" "端口已监听但请求未响应（Kodi 刚启动或繁忙，稍后重试；非确定故障）"
+      else
+        fail "JSON-RPC 8080" "端口未监听（webserver 未启动）——实机请用 curl http://<IP>:8080/jsonrpc 复核"
+      fi
+      ;;
+    *) warn "JSON-RPC 8080" "异常响应: $(echo "$RPC" | head -c 120)" ;;
   esac
 else
   info "JSON-RPC 8080" "环境无 curl，跳过"
