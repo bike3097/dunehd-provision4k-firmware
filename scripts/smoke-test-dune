@@ -496,6 +496,15 @@ fi
 if [ -f "$IMG_PK" ]; then
   ! grep -q ') | ${OUTPUT} 2>/dev/null' "$IMG_PK" && ok "镜像 pastekodi 不吞错误" || ng "镜像 pastekodi 仍吞错误"
 fi
+# R39: 设置插件 strings.po 文案的 paste 域名不能被品牌化 sed 改坏
+MK="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/package.mk"
+grep -q 's|paste.www.dune-hd.com|paste.coreelec.org|g' "$MK" 2>/dev/null && \
+  ok "package.mk 有 paste 域名还原规则(R39)" || ng "package.mk 缺 paste 域名还原规则(R39)"
+IMG_PO_EN="$IMG/usr/share/kodi/addons/service.coreelec.settings/resources/language/resource.language.en_gb/strings.po"
+if [ -f "$IMG_PO_EN" ]; then
+  ! grep -q 'paste.www.dune-hd.com' "$IMG_PO_EN" && ok "镜像 strings.po 无坏域名 paste.www.dune-hd.com" || ng "镜像 strings.po 残留坏域名 paste.www.dune-hd.com"
+  grep -q 'paste.coreelec.org' "$IMG_PO_EN" && ok "镜像 strings.po 文案指向官方 paste.coreelec.org" || ng "镜像 strings.po 文案未指向官方端点"
+fi
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

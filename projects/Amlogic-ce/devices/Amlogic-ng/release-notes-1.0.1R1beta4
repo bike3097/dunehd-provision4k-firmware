@@ -14,6 +14,10 @@ Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta4
   本版保留官方端点 paste.coreelec.org（与上游一致，未使用无效域名），
   增加连接超时 12s / 总超时 90s / 失败重试 2 次，并把失败原因显示出来。
   上传成功时行为与官方完全一致，仍只显示一个 paste 链接。
+• 修复设置界面“上传日志”说明文案里的错误域名（R39）：品牌化替换时一条
+  sed 规则把官方端点 paste.coreelec.org 的子串误改成 www.dune-hd.com，
+  导致界面显示为不可解析的 paste.www.dune-hd.com，与实际上传端点不一致、
+  误导用户。已增加还原规则，界面文案与实际上报端点统一为 paste.coreelec.org。
 • 修复重启进系统桌面慢（5-6 分钟）：Kodi 文件系统维护（数据库整理、碎片整理、
   fstrim）从“进桌面前同步执行”改为“进桌面后后台低优先级执行”。
 • 移除镜像内置 AACS KEYDB.cfg 卷密钥库（合规/法律风险）；libaacs 库与

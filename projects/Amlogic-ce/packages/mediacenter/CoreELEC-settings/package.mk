@@ -92,6 +92,8 @@ post_makeinstall_target() {
       -e 's|> CoreELEC >|> DuneHD >|g' \
       -e 's|CoreELEC调试信息|DuneHD调试信息|g' \
       -e 's|］|]|g' \
+      -e 's|paste.www.dune-hd.com|paste.coreelec.org|g' \
+      -e 's|paste.www.dune-hd.org|paste.coreelec.org|g' \
       "${po}"
   done
 
