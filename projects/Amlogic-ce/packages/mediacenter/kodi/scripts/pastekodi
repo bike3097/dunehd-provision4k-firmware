@@ -105,4 +105,6 @@ fi
     ce-debug -l | cat_data "ce-debug -l"
   fi
 
-) | ${OUTPUT} 2>/dev/null
+# [R38-FIX] 不再用 2>/dev/null 吞掉 pastebinit 的失败诊断；
+# 正常上传成功时 pastebinit 只向 stdout 输出 URL，stderr 为空，界面行为不变。
+) | ${OUTPUT}
