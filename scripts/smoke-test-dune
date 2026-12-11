@@ -11,9 +11,10 @@
 #       ⑩海报墙格式角标: ListItem.HdrType→SDR/HDR/HLG/DV 四态角标+可重放补丁
 #       ⑪1.0.1R1beta2: super 分区脚本健壮性(dmsetup 前置守卫+标记文件清理权)
 #       ⑯1.0.1R1beta7: boot-trace 进桌面收尾停写U盘 + 音频 passthrough 按 aud_cap 自动切换
+#       ⑰1.0.1R1beta8: 新增开机 WiFi 自愈服务(dhdpcie probe 早期失败时有界重载)
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-1.0.1R1beta7}"
+REL="${1:-1.0.1R1beta8}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -623,9 +624,41 @@ grep -q 'audiooutput.passthrough.*false' "$SELFHEAL" 2>/dev/null && \
   ok "R45 selfheal PCM-only 关闭直通" || ng "R45 selfheal 未处理 PCM-only"
 grep -q 'ALSA:hdmi:CARD=AMLAUGESOUND' "$SELFHEAL" 2>/dev/null && \
   ok "R45 selfheal PCM-only 走 HDMI 混音" || ng "R45 selfheal 无 HDMI 混音设备"
-# 版本 beta7
-grep -q '1.0.1R1beta7' "$IMG/system/etc/os-release" 2>/dev/null && \
-  ok "R45 版本=1.0.1R1beta7" || ng "R45 版本非 beta7"
+# ---------- 17. R48 beta8(开机 WiFi 自愈服务) ----------
+echo "--- 17. R48 beta8(WiFi 自愈服务) ---"
+WSH="$IMG/system/usr/lib/libreelec/wifi-selfheal.sh"
+WSVC="$IMG/system/usr/lib/systemd/system/wifi-selfheal.service"
+W_WANT="$IMG/system/etc/systemd/system/multi-user.target.wants/wifi-selfheal.service"
+# 自愈脚本存在、可执行、关键逻辑齐备
+[ -f "$WSH" ] && ok "R48 wifi-selfheal.sh 已注入镜像" || ng "R48 wifi-selfheal.sh 缺失"
+grep -q 'MODULE=dhdpci' "$WSH" 2>/dev/null && \
+  ok "R48 模块名白名单 dhdpci" || ng "R48 无模块白名单"
+grep -q 'MAX_TRY=3' "$WSH" 2>/dev/null && \
+  grep -q 'sleep "$DELAY_START"' "$WSH" 2>/dev/null && \
+  ok "R48 有界重试(15s 延迟+3 次)" || ng "R48 重试无界或缺延迟"
+grep -q '/sys/class/net/$IFACE' "$WSH" 2>/dev/null && \
+  ok "R48 用 sysfs 判定 wlan0" || ng "R48 无 sysfs 判定"
+# 无 eval（先剥离注释行再查，避免注释里的"不 eval"字样误报）
+if grep -vE '^[[:space:]]*#' "$WSH" 2>/dev/null | grep -qE '(^|[^[:alnum:]_])eval([^[:alnum:]_]|$)'; then
+  ng "R48 脚本含 eval"
+else
+  ok "R48 脚本无 eval"
+fi
+# service 存在且安全（oneshot/Restart=no/After=local-fs/无 udev-settle）
+[ -f "$WSVC" ] && ok "R48 wifi-selfheal.service 已注入镜像" || ng "R48 service 缺失"
+grep -q '^Type=oneshot' "$WSVC" 2>/dev/null && \
+  grep -q '^Restart=no' "$WSVC" 2>/dev/null && \
+  ok "R48 service oneshot+Restart=no" || ng "R48 service 类型/重启策略错误"
+grep -q '^After=local-fs.target' "$WSVC" 2>/dev/null && \
+  ! grep -q 'udev-settle\|DefaultDependencies=no' "$WSVC" 2>/dev/null && \
+  ok "R48 service 依赖安全(无 udev-settle/DefaultDependencies=no)" || ng "R48 service 依赖含风险项"
+grep -q '^WantedBy=multi-user.target' "$WSVC" 2>/dev/null && \
+  ok "R48 service WantedBy=multi-user.target" || ng "R48 service 未挂 multi-user.target"
+# enable 链接（构建时 enable_service 生成）
+[ -L "$W_WANT" ] && ok "R48 service 已 enable(wants 链接存在)" || ng "R48 service 未 enable"
+# 版本 beta8
+grep -q '1.0.1R1beta8' "$IMG/system/etc/os-release" 2>/dev/null && \
+  ok "R48 版本=1.0.1R1beta8" || ng "R48 版本非 beta8"
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

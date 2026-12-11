@@ -1,0 +1,18 @@
+[Unit]
+Description=Aurora4Pro WiFi self-heal (retry dhdpci probe if wlan0 missing after boot)
+# 与项目现有 boot-trace.service 同构：仅 After=local-fs.target，保持默认依赖。
+# 不用 DefaultDependencies=no / udev-settle（CoreELEC 上该 unit 可能不存在且拖慢启动）。
+# 脚本内部已 sleep 15s 覆盖 dhdpci 加载窗口(7.7s/9.9s)，无需显式 After 驱动模块。
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/libreelec/wifi-selfheal.sh
+RemainAfterExit=yes
+# 自愈最多 3 次重试后写 FAIL 日志退出；不反复拉起，避免与 dhd 驱动重试叠加。
+Restart=no
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

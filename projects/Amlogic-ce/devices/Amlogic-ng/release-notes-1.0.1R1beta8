@@ -1,0 +1,53 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta8
+版本 1.0.1R1beta8　2026-12-11　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本版依据 12-11 真机 boot-trace 日志（升级前 18:28 / 升级后 18:36 自检对照 +
+dmesg/journalctl/kodi.log 全量复查）的系统化定位结论，修复「WiFi 消失、蓝牙正常」问题。
+
+【本版变更（beta8 / R48）】
+
+• 新增开机 WiFi 自愈服务（R48）：
+  真机日志显示 BCM43752A2 / AP6275P 走外挂 dhdpci.ko。一次启动在 7.716s 加载 dhd，
+  PCIe dongle 尚未上电就绪，dhdpcie_probe_attach 在读取 config.txt（国家码）之前即失败，
+  驱动自身仅重试 2 次、间隔 200ms（7.716→7.924→8.132s）便 "Failed to load driver max
+  retry reached" 放弃，wlan0 永不注册；另一次启动 dhd 晚约 2.2s（9.913s）加载则完整成功
+  并注册 wlan0。同一固件、同一驱动/固件/国家码，纯属 dongle 上电时序竞态。
+  逐行证据已排除「国家码 DE→CN」与「修复 WiFi 蓝牙蓝灯 DTB」两项嫌疑：
+  失败段根本没走到读 config，DTB 差异只在 clock-names/LED，均与本故障无关。
+
+  修复方式（最小、可回滚、只补一次时序窗口）：
+  - 新增 /usr/lib/libreelec/wifi-selfheal.sh：开机延迟 15s（覆盖 dhd 加载窗口并留足
+    余量）后检查 wlan0；已注册则写一行 OK 日志零动作退出（绝大多数正常启动走此路径）；
+    未注册则有界重试——rmmod + modprobe dhdpci，最多 3 次、间隔递增，给 dongle 充分
+    上电时间；每次轮询 sysfs 等待枚举。全部失败仅写 FAIL 日志 + dmesg 片段供送检，
+    不反复拉起、不改任何网络配置。
+  - 新增 /usr/lib/systemd/system/wifi-selfheal.service：oneshot + RemainAfterExit，
+    After=local-fs.target，Restart=no（不与 dhd 自身重试叠加），WantedBy=multi-user.target
+    随构建自动 enable。脚本内 sleep 不阻塞桌面（oneshot，非 kodi 依赖链）。
+  - 安全：模块名固定白名单 dhdpci；不 eval；不写系统分区；日志仅 /storage/.kodi/temp/，
+    超过 200 行自动轮换一份 .old。shellcheck 零告警、sh -n 通过、双路径 mock 验证通过。
+  - 说明：这是针对「时序偶发失败」的缓解型修复（补一次上电窗口 + 有界重载），
+    无法 100% 根除 dongle 硬件枚举失败；真机效果需连续冷启动多次验证。
+
+• 配套：真机自检脚本升级 v2.2（R47 后修订）——修正 4 处误报（皮肤 skin.estuary.modv2、
+  dune-features 已合并、rtl8150 未加载、8080 绑定时机），并新增「WiFi 自愈状态」检查项，
+  便于真机确认本服务是否已部署及自愈结果。发布页 dune-selftest.txt 同步更新。
+
+【保留项与说明】
+
+• 国家码 CN：保留（beta6 引入，与本次 WiFi 故障无关，已由 dmesg 逐行排除）。
+• 修复 WiFi 蓝牙蓝灯 DTB：本次不打包（其差异仅在 clock-names/LED，与 WiFi probe 无关；
+  暴力替换反引入 clock 变更风险）。如需蓝灯修复单独评估。
+• 蓝牙：本就正常（走 UART + BCM4362A2，与 WiFi 的 PCIe + BCM43752A2 硬件路径独立），不动。
+• 8080 JSON-RPC IPv4 bind：瞬时双栈绑定竞态，服务最终 Successfully initialized，非故障，
+  自检 v2.2 已降级为 info，不改系统。
+
+【承接 beta7 全部修复】
+
+• beta7（R45）：boot-trace 进桌面收尾停写 U 盘 + 音频 passthrough 按 HDMI aud_cap 自动切换。
+• beta6（R43/R42）：插件详情页 changelog 中英双语、音频设备名新格式(-77)、WiFi 国家码 DE→CN、8080 自检加固。
+• beta5（R41）：systemd 依赖环修复（kodi-fs-maintain 改 timer 延迟 120s）。
+• beta4：日志上传超时/重试/错误可见、paste 域名文案还原、移除内置 AACS KEYDB.cfg。
+
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
