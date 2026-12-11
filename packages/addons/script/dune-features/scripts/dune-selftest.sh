@@ -94,7 +94,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : 2.0 (R46-beta7)"
+report "脚本版本      : 2.3 (R49：WiFi dhdpcie 独立断言 + wlan0 真故障判 FAIL + 国家码运行时佐证)"
 report "================================================================"
 
 # ---------- 1. 系统身份 / 内核 / 版本 ----------
@@ -153,9 +153,49 @@ else
   warn "eth0 存在" "未发现 eth0"
 fi
 
-# ---------- 4. WiFi（含 beta6 CN 国家码核查）----------
+# ---------- 4. WiFi（含 beta6 CN 国家码 + R49 真故障判定）----------
 section "4. WiFi (Broadcom BCM43752A2 / AP6275P PCIe WiFi6)"
-if [ -d "${ROOT}/sys/class/net/wlan0" ]; then rnode /sys/class/net/wlan0/address; pass "wlan0 存在" "MAC ${_rnode_f}"; else warn "wlan0 存在" "未发现 wlan0（未启用 WiFi 时属正常）"; fi
+# [R49] 本次内核日志提前内联取（下方 DMESG 变量到第15节才赋值；此处独立取值），
+#   用于区分"未启用 WiFi"（WARN）与"驱动 probe 失败导致 wlan0 缺失"（FAIL）。
+WDMESG="$(cmd_out dmesg)"
+WLAN_OK=0
+[ -d "${ROOT}/sys/class/net/wlan0" ] && WLAN_OK=1
+# dhdpcie 独立断言（R49）：dhd 驱动 probe 早期失败 = 已知 beta5→beta7 时序故障。
+#   仅在 wlan0 缺失时作为 FAIL 证据；wlan0 正常时即便历史日志有残留也只记 info，
+#   避免累计 dmesg 造成假 FAIL。
+DHD_FAIL=0
+echo "$WDMESG" | grep -qiE 'dhdpcie_probe_attach failed|dhdpcie_init.*failed|dhdpcie_pci_probe.*failed|_dhd_module_init: Failed to load driver|dhd_wifi_platform_load_pcie.*failed|dhd.*max retry reached' && DHD_FAIL=1
+if [ "$WLAN_OK" -eq 1 ]; then
+  rnode /sys/class/net/wlan0/address; pass "wlan0 存在" "MAC ${_rnode_f}"
+  if [ "$DHD_FAIL" -eq 1 ]; then
+    info "WiFi dhdpcie 探针" "本次 dmesg 含历史 dhd 失败记录，但 wlan0 已注册（曾自愈/重试成功），非当前故障"
+  else
+    pass "WiFi dhdpcie 探针" "未见 dhdpcie probe/max-retry 失败"
+  fi
+else
+  if [ "$DHD_FAIL" -eq 1 ]; then
+    fail "wlan0 存在" "未发现 wlan0，且 dmesg 有 dhdpcie probe/max-retry 失败（真故障，非'未启用'）"
+    fail "WiFi dhdpcie 探针" "dhd 驱动加载失败链命中（dhdpcie_probe_attach / max retry reached）"
+  else
+    warn "wlan0 存在" "未发现 wlan0，dmesg 无 dhd 失败证据（未启用 WiFi 或 Wi-Fi 关闭属正常）"
+    info "WiFi dhdpcie 探针" "无 dhd 失败记录；若确认已启用 WiFi 请查下方自愈日志与冷启动"
+  fi
+fi
+# [R48] WiFi 自愈服务（针对 beta5→beta7 偶发 dhdpcie_probe_attach 失败）：
+#   升级后若 wlan0 曾缺失，wifi-selfheal 会重载 dhdpci 并把结果写入日志。
+WSLOG="${ROOT}/storage/.kodi/temp/wifi-selfheal.log"
+if [ -f "$WSLOG" ]; then
+  if grep -qiE 'OK: wlan0 appeared|already present' "$WSLOG" 2>/dev/null; then
+    pass "WiFi 自愈" "日志显示自愈成功/无需自愈（见 wifi-selfheal.log）"
+  elif grep -qi 'FAIL:' "$WSLOG" 2>/dev/null; then
+    # [R49] 自愈 3 次重载仍失败 = 明确的真故障，升级为 FAIL（原为 WARN 会盖掉故障）
+    fail "WiFi 自愈" "3 次重载后仍无 wlan0（疑似 dongle 上电/PCIe 硬件问题，需冷启动复核）"
+  else
+    info "WiFi 自愈" "自愈服务已部署，日志未见结论（可能尚在 15s 延迟窗口）"
+  fi
+else
+  info "WiFi 自愈" "未发现 wifi-selfheal.log（旧固件未部署自愈服务，属正常）"
+fi
 LM="$(cmd_out lsmod)"
 FWDIR="${ROOT}/usr/lib/kernel-overlays/base/lib/firmware/brcm"
 for m in brcmfmac brcmfmac_pcie; do
@@ -169,20 +209,46 @@ else
 fi
 if [ -e "${FWDIR}/pcie/fw_bcm43752a2_pcie_ag.bin" ]; then pass "BCM43752A2 固件" "存在"; else warn "BCM43752A2 固件" "未找到"; fi
 # beta6：WiFi 国家码修正为 CN（避免信道/功率不合规）
+# [R49] 静态配置 + 运行时佐证双轨：静态 CN 但驱动没起来时不再亮绿 PASS，降为 info
+#   并明确标注"仅配置层、运行时未证实"，避免"wifi 全挂也 PASS"的误导。
 CCFILE="${FWDIR}/pcie/config.txt"
 [ -e "$CCFILE" ] || CCFILE="${FWDIR}/config.txt"
+CC_STATIC_UNKNOWN=1
 if [ -e "$CCFILE" ]; then
   CCODE="$(grep -i '^ccode=' "$CCFILE" 2>/dev/null | head -n1)"
   CCLIST="$(grep -i '^country_list=' "$CCFILE" 2>/dev/null | head -n1)"
   if [ -z "$CCODE" ] && [ -z "$CCLIST" ]; then
-    warn "WiFi 国家码" "config.txt 无 ccode/country_list"
+    warn "WiFi 国家码(配置)" "config.txt 无 ccode/country_list"
   elif echo "$CCODE $CCLIST" | grep -qi 'CN'; then
-    pass "WiFi 国家码" "CN（$CCODE / $CCLIST）"
+    CC_STATIC_UNKNOWN=0
+    pass "WiFi 国家码(配置)" "config.txt = CN（$CCODE / $CCLIST）"
   else
-    warn "WiFi 国家码" "非 CN: $CCODE / $CCLIST"
+    warn "WiFi 国家码(配置)" "非 CN: $CCODE / $CCLIST"
   fi
 else
-  info "WiFi 国家码" "未找到 config.txt（无法核查）"
+  info "WiFi 国家码(配置)" "未找到 config.txt（无法核查）"
+fi
+# 运行时佐证：优先 iw reg get，其次 dmesg 的 dhd_conf_read_country 打印。
+CC_RUNTIME=""
+if has iw; then
+  CC_RUNTIME="$(iw reg get 2>/dev/null | grep -iE '^country ' | head -n1)"
+fi
+if [ -z "$CC_RUNTIME" ]; then
+  CC_RUNTIME="$(echo "$WDMESG" | grep -i 'dhd_conf_read_country' | tail -n1)"
+fi
+if [ -n "$CC_RUNTIME" ]; then
+  if echo "$CC_RUNTIME" | grep -qi 'CN'; then
+    pass "WiFi 国家码(运行时)" "运行时=CN（${CC_RUNTIME}）"
+  else
+    info "WiFi 国家码(运行时)" "运行时读回非 CN（${CC_RUNTIME}），请人工核对 regulatory"
+  fi
+elif [ "$WLAN_OK" -eq 0 ]; then
+  # 静态是 CN 但 wlan0 没起来 → 配置层 PASS 保留，同时明确运行时未证实，杜绝误导
+  if [ "$CC_STATIC_UNKNOWN" -eq 0 ]; then
+    info "WiFi 国家码(运行时)" "wlan0 未注册，无法读运行时 ccode；上方 CN 仅为配置层，运行时未证实（见 wlan0 判定）"
+  fi
+else
+  info "WiFi 国家码(运行时)" "本环境无 iw 且 dmesg 无 dhd_conf_read_country 打印，运行时无法核查"
 fi
 
 # ---------- 5. 蓝牙 ----------
@@ -248,7 +314,20 @@ if has curl; then
       http://127.0.0.1:8080/jsonrpc 2>/dev/null)"
   case "$RPC" in
     *'"result"'*) pass "8080 JSON-RPC" "响应正常（$RPC）" ;;
-    *) warn "8080 JSON-RPC" "本机 curl 未获响应（可能 Kodi 未起/防火墙；从电脑侧再测 http://<设备IP>:8080/jsonrpc）" ;;
+    *)
+      # [R48] curl 无响应时查 kodi.log：JSONRPC Server Successfully initialized
+      #   说明控制通道已起，仅 IPv4 bind 竞态/时机问题，非确定故障，降为 info。
+      #   （真机 kodi.log L735 有该行；旧版一律 WARN 造成误报）
+      _klog=""
+      for _kl in "${ROOT}/storage/.kodi/temp/kodi.log" "${ROOT}/storage/.kodi/temp/kodi.old.log"; do
+        [ -f "$_kl" ] && _klog="$_kl" && break
+      done
+      if [ -n "$_klog" ] && grep -qiE 'JSONRPC Server: Successfully initialized|JSONRPC v[0-9].*Successfully initialized' "$_klog" 2>/dev/null; then
+        info "8080 JSON-RPC" "curl 未响应，但 kodi.log 显示 JSONRPC Server 已初始化（IPv4 bind 竞态/时机）；请用电脑侧 http://<设备IP>:8080/jsonrpc 复核"
+      else
+        warn "8080 JSON-RPC" "本机 curl 未获响应且 kodi.log 未见 JSONRPC 初始化（Kodi 未起/未就绪）；从电脑侧再测 http://<设备IP>:8080/jsonrpc"
+      fi
+      ;;
   esac
 else
   info "8080 JSON-RPC" "本环境无 curl，跳过在线探测"
@@ -258,11 +337,29 @@ if [ "${SSHP:-0}" -gt 0 ]; then pass "SSH 22 端口" "监听中"; else info "SSH
 
 # ---------- 10. Kodi / 皮肤 / 插件 ----------
 section "10. Kodi / 皮肤 / 插件"
-SKIND="${ROOT}/usr/share/kodi/addons/skin.estuary"
-if [ -d "$SKIND" ]; then pass "皮肤 Estuary" "已安装（官方皮肤，无自研套壳）"; else warn "皮肤 Estuary" "未发现皮肤目录"; fi
-for addon in script.dune-control script.dune-features service.coreelec.settings; do
+# [R48] 皮肤：真机为 skin.estuary.modv2（skin-selfheal.sh 的 TARGET_SKIN），
+#   旧脚本只查 skin.estuary 导致每次误报 WARN。两目录任一存在即 PASS。
+SKIN_OK=no
+for _sk in skin.estuary skin.estuary.modv2; do
+  [ -d "${ROOT}/usr/share/kodi/addons/${_sk}" ] && SKIN_OK="$_sk" && break
+done
+case "$SKIN_OK" in
+  no) warn "皮肤 Estuary" "未发现皮肤目录（含 modv2 变体）" ;;
+  *)  pass "皮肤 Estuary" "已安装 ${SKIN_OK}（官方/ModV2 皮肤，无自研套壳）" ;;
+esac
+# 必备插件（v2.2 修订）
+#   script.dune-control  : R32 起承载全部增强菜单，必须在
+#   service.coreelec.settings : 官方设置插件，必须在
+for addon in script.dune-control service.coreelec.settings; do
   if [ -d "${ROOT}/usr/share/kodi/addons/${addon}" ]; then pass "插件 $addon" "已安装"; else warn "插件 $addon" "未发现"; fi
 done
+# [R48] script.dune-features 已于 R32 把功能迁入 script.dune-control，
+#   不再随镜像安装；缺失属预期，降为 info 避免长期误报 WARN。
+if [ -d "${ROOT}/usr/share/kodi/addons/script.dune-features" ]; then
+  pass "插件 script.dune-features" "已安装（旧版兼容）"
+else
+  info "插件 script.dune-features" "未安装（R32 起功能已并入 script.dune-control，属正常）"
+fi
 
 # ---------- 11. beta6：AI PQ 三档（低/中/高，无"关闭"档）----------
 section "11. AI PQ 三档 (beta6: 低/中/高)"
@@ -339,13 +436,81 @@ for pat in rtl8 rtl8723 rtl8822 qca ath9k ath10k mt76 aic8800 openvfd; do
   f="$(find "$MODDIR" -iname "${pat}*.ko" 2>/dev/null | head -n1)"
   [ -n "$f" ] && RESID="$RESID $(basename "$f")"
 done
-if [ -z "$RESID" ]; then pass "无关驱动残留" "未发现 RTL/QCA/ATH/MT76/AIC 等模块"; else warn "无关驱动残留" "$RESID（多为 USB 网卡/未加载，非故障）"; fi
+# [R48] 只把"已加载"的非 4Pro 驱动视为 WARN；仅打包在模块目录但未加载属无害，
+#   （真机 rtl8150.ko 仅在文件系统、/proc/modules 无记录，旧版误报 WARN）
+RESID_LOADED=""
+if [ -n "$RESID" ]; then
+  for m in $RESID; do
+    bn="${m%.ko}"
+    grep -qiE "^${bn}( |_)" "${ROOT}/proc/modules" 2>/dev/null && RESID_LOADED="$RESID_LOADED $bn"
+  done
+fi
+if [ -z "$RESID_LOADED" ]; then
+  info "无关驱动残留" "${RESID:-无}（仅打包未加载，不影响 4Pro 硬件；非故障）"
+else
+  warn "无关驱动已加载" "$RESID_LOADED（非 4Pro 网卡驱动被加载，建议核查）"
+fi
 
 # ---------- 15. dmesg 错误扫描 ----------
 section "15. 内核日志错误扫描"
 ERRN="$(echo "$DMESG" | grep -icE 'error|failed|call trace|oops|panic')"
 info "dmesg 关键字计数" "${ERRN:-0} 行（含历史信息，需人工看下方摘录）"
 echo "$DMESG" | grep -iE 'error|failed|call trace|oops|panic' | tail -n 15 >> "$LOG" 2>/dev/null
+
+# ---------- 16. 网络 MTU 只读探测（R47，合并自 dune-mtu-tuner）----------
+# 设计：只读探测，不修改任何接口 MTU。用 ping -M do（DF 位）做路径 MTU 二分，
+#       换算 IPv4 MTU = ping payload + 28。目标=默认网关，避免探测公网引入不确定性。
+# 安全：接口/目标均白名单校验，命令集合固定无 eval，探测超时封顶不卡死。
+section "16. 网络 MTU 只读探测 (R47 / dune-mtu-tuner)"
+if has ping; then
+  # 探测目标：默认网关（ip route）；非 IPv4 字面量则不探测
+  GW="$(ip route 2>/dev/null | awk '$1=="default"{for(i=1;i<=NF;i++) if($i=="via"){print $(i+1);exit}}')"
+  case "$GW" in
+    ''|*[!0-9.]*|*..*) GW="" ;;
+  esac
+  for iface in eth0 wlan0; do
+    [ -d "${ROOT}/sys/class/net/${iface}" ] || continue
+    rnode "/sys/class/net/${iface}/mtu"; CURMTU="$_rnode_f"
+    case "$CURMTU" in ''|*[!0-9]*) CURMTU="未知" ;; esac
+    info "${iface} 当前 MTU" "$CURMTU（IPv4 常规值 1500）"
+    if [ -n "$GW" ] && [ "$CURMTU" != "未知" ]; then
+      # ping_ok <mtu>: payload=mtu-28，DF=1，单次探测
+      # 不用 -I 指定源接口：busybox ping 对 -I 支持不一，网关探测靠系统路由选源即可
+      ping_ok() {
+        _payload=$(( $1 - 28 ))
+        ping -M 'do' -s "$_payload" -c 1 -W 1 "$GW" >/dev/null 2>&1
+      }
+      LO=68; HI=1500
+      if ping_ok "$LO"; then
+        if ping_ok "$HI"; then RESULT=1500
+        else
+          # 二分找边界（上限封顶 1500，最多 11 次，约 11 秒）
+          _n=0
+          while [ "$LO" -lt "$HI" ] && [ "$_n" -lt 11 ]; do
+            MID=$(( (LO + HI + 1) / 2 ))
+            if ping_ok "$MID"; then LO=$MID; else HI=$(( MID - 1 )); fi
+            _n=$(( _n + 1 ))
+          done
+          RESULT=$LO
+        fi
+        if [ "$RESULT" -ge 1500 ]; then
+          pass "${iface} 路径 MTU" "1500 可达 → 推荐保持 1500（标准值，无需改动）"
+        else
+          warn "${iface} 路径 MTU" "探测到 ${RESULT}（<1500，疑似 PPPoE/隧道封装）；若为本机拨号可考虑 1492，需人工确认后改"
+        fi
+      else
+        info "${iface} 路径 MTU" "网关 $GW 不可达（未插网线/未连 WiFi/禁 ping），跳过探测；保持默认 1500"
+      fi
+    else
+      info "${iface} 路径 MTU" "无可用 IPv4 网关，跳过探测；保持默认 1500"
+    fi
+  done
+  # 结论提示（只读，不改配置）
+  report "[INFO] MTU 结论 :: 有线 eth0 与 WiFi 默认均保持 1500；仅本机 PPPoE 拨号才用 1492；9000 巨帧需全路径支持，不推荐。"
+  report "[INFO] 应用提示 :: 本脚本只探测不改 MTU；如需调整须另行确认（详见《网络MTU优化_实施方案.md》）。"
+else
+  info "网络 MTU 探测" "环境无 ping，跳过（保持默认 1500）"
+fi
 
 # ============================================================
 report ""

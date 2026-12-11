@@ -12,9 +12,10 @@
 #       ⑪1.0.1R1beta2: super 分区脚本健壮性(dmsetup 前置守卫+标记文件清理权)
 #       ⑯1.0.1R1beta7: boot-trace 进桌面收尾停写U盘 + 音频 passthrough 按 aud_cap 自动切换
 #       ⑰1.0.1R1beta8: 新增开机 WiFi 自愈服务(dhdpcie probe 早期失败时有界重载)
+#       ⑱1.0.1R1beta9: 自检v2.3 dhdpcie独立断言+wlan0真故障判FAIL+国家码运行时佐证
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-1.0.1R1beta8}"
+REL="${1:-1.0.1R1beta9}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -660,9 +661,40 @@ grep -q '^WantedBy=multi-user.target' "$WSVC" 2>/dev/null && \
   ok "R48 service WantedBy=multi-user.target" || ng "R48 service 未挂 multi-user.target"
 # enable 链接（构建时 enable_service 生成）
 [ -L "$W_WANT" ] && ok "R48 service 已 enable(wants 链接存在)" || ng "R48 service 未 enable"
-# 版本 beta8
-grep -q '1.0.1R1beta8' "$IMG/system/etc/os-release" 2>/dev/null && \
-  ok "R48 版本=1.0.1R1beta8" || ng "R48 版本非 beta8"
+# ---------- 18. R49 beta9(自检v2.3: dhdpcie独立断言+wlan0真故障FAIL+国家码运行时佐证) ----------
+echo "--- 18. R49 beta9(自检 v2.3 判定口径) ---"
+RN9="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta9"
+# 自检脚本版本 2.3
+grep -q '脚本版本      : 2.3' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 版本=2.3" || ng "R49 selftest 非 2.3"
+# dhdpcie 独立断言：失败链关键字存在 + 有独立检查项输出
+grep -q 'dhdpcie_probe_attach failed' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 含 dhdpcie 失败链断言" || ng "R49 selftest 无 dhdpcie 失败链断言"
+grep -q 'WiFi dhdpcie 探针' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 有 dhdpcie 独立检查项" || ng "R49 selftest 无 dhdpcie 独立检查项"
+# wlan0 真故障判 FAIL：wlan0 缺失 + DHD_FAIL 时 fail
+grep -q '真故障，非' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest wlan0 真故障判 FAIL" || ng "R49 selftest wlan0 仍只 WARN"
+# 自愈 FAIL 升级
+grep -q '3 次重载后仍无 wlan0' "$SELFTEST" 2>/dev/null && \
+  grep -q 'fail "WiFi 自愈"' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 自愈失败升 FAIL" || ng "R49 selftest 自愈失败仍 WARN"
+# 国家码运行时佐证
+grep -q 'WiFi 国家码(运行时)' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 国家码运行时佐证" || ng "R49 selftest 无国家码运行时佐证"
+grep -q 'dhd_conf_read_country' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 国家码 dhd_conf 读回" || ng "R49 selftest 无 dhd_conf 读回"
+grep -q '仅配置层' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 国家码未证实标注" || ng "R49 selftest 国家码仍全挂亮绿"
+# 只读安全不变
+grep -q '无 eval' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 只读无 eval 承诺保留" || ng "R49 selftest 安全承诺缺失"
+# release-notes beta9 存在
+[ -f "$RN9" ] && grep -q '1.0.1R1beta9' "$RN9" 2>/dev/null && \
+  ok "R49 release-notes beta9 存在" || ng "R49 release-notes beta9 缺失"
+# 版本 beta9
+grep -q '1.0.1R1beta9' "$IMG/system/etc/os-release" 2>/dev/null && \
+  ok "R49 版本=1.0.1R1beta9" || ng "R49 版本非 beta9"
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1
