@@ -14,9 +14,10 @@
 #       ⑰1.0.1R1beta8: 新增开机 WiFi 自愈服务(dhdpcie probe 早期失败时有界重载)
 #       ⑱1.0.1R1beta9: 自检v2.3 dhdpcie独立断言+wlan0真故障判FAIL+国家码运行时佐证
 #       ⑲1.0.1R1beta10: dovi5 CRC/符号校验严格模式 STRICT=yes（校验被跳过/无 patched 候选 fail-closed）
+#       ⑳1.0.1R1beta11: 源码级5项(热插拔音频重算/机型门禁dtb白名单/STRICT预检/一键回滚/进桌面三里程碑)
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-1.0.1R1beta10}"
+REL="${1:-1.0.1R1beta11}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -665,9 +666,9 @@ grep -q '^WantedBy=multi-user.target' "$WSVC" 2>/dev/null && \
 # ---------- 18. R49 beta9(自检v2.3: dhdpcie独立断言+wlan0真故障FAIL+国家码运行时佐证) ----------
 echo "--- 18. R49 beta9(自检 v2.3 判定口径) ---"
 RN9="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta9"
-# 自检脚本版本 2.3
-grep -q '脚本版本      : 2.3' "$SELFTEST" 2>/dev/null && \
-  ok "R49 selftest 版本=2.3" || ng "R49 selftest 非 2.3"
+# 自检脚本版本 >=2.3（2.4 向下兼容 2.3 全部判定；防回退到 2.2 及以下）
+grep -qE '脚本版本      : 2\.[34]' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 版本>=2.3" || ng "R49 selftest 版本回退(<2.3)"
 # dhdpcie 独立断言：失败链关键字存在 + 有独立检查项输出
 grep -q 'dhdpcie_probe_attach failed' "$SELFTEST" 2>/dev/null && \
   ok "R49 selftest 含 dhdpcie 失败链断言" || ng "R49 selftest 无 dhdpcie 失败链断言"
@@ -728,9 +729,66 @@ grep -q 'STRICT=no 一键回滚\|STRICT=no.*回退\|no  = 宽松' "$DCONF" 2>/de
 # release-notes beta10
 [ -f "$RN10" ] && grep -q '1.0.1R1beta10' "$RN10" 2>/dev/null && \
   ok "R50 release-notes beta10 存在" || ng "R50 release-notes beta10 缺失"
-# 版本 beta10
-grep -q '1.0.1R1beta10' "$IMG/system/etc/os-release" 2>/dev/null && \
-  ok "R50 版本=1.0.1R1beta10" || ng "R50 版本非 beta10"
+# 版本 beta10 及之后（beta11 兼容：R50 是 fail-closed 能力断言，不绑死具体 beta 号）
+grep -qE '1\.0\.1R1beta1[0-9]' "$IMG/system/etc/os-release" 2>/dev/null && \
+  ok "R50 版本=beta10+ (STRICT fail-closed 能力保留)" || ng "R50 版本非 beta10+"
+
+# ---------- 19. R51 自检 v2.4：第17节 FEL 可复现验收卡 ----------
+echo "--- 19. R51(自检 v2.4 FEL 验收卡) ---"
+# 脚本版本 2.4
+grep -qE '脚本版本      : 2\.4' "$SELFTEST" 2>/dev/null && \
+  ok "R51 selftest 版本=2.4" || ng "R51 selftest 非 2.4"
+# 第17节 FEL 验收章节存在
+grep -q '17\. FEL 可复现验收' "$SELFTEST" 2>/dev/null && \
+  ok "R51 含第17节 FEL 验收" || ng "R51 缺第17节 FEL 验收"
+# 社区通用判据 BL_EL.mkv@80s 拿相机的女人
+grep -q 'BL_EL.mkv' "$SELFTEST" 2>/dev/null && grep -q '拿相机的女人' "$SELFTEST" 2>/dev/null && \
+  ok "R51 含 BL_EL.mkv@80s 社区判据" || ng "R51 缺 FEL 社区判据"
+# FEL: PASS/FAIL/SKIP 回填模板
+grep -q 'FEL: PASS/FAIL/SKIP' "$SELFTEST" 2>/dev/null && \
+  ok "R51 含 FEL PASS/FAIL/SKIP 模板" || ng "R51 缺 FEL 判定模板"
+# 只读约束：不自动播片
+grep -q '不自动播片' "$SELFTEST" 2>/dev/null && \
+  ok "R51 FEL 声明只读不自动播片" || ng "R51 FEL 缺只读声明"
+
+# ---------- 20. R52 / beta11 — 源码级 5 项 ----------
+echo "--- 20. R52(beta11 源码级5项) ---"
+CORE_DIR="$IMG/system/usr/lib/coreelec"
+# #1 热插拔音频重算
+[ -x "$CORE_DIR/audio-hotplug.py" ] && ok "R52 audio-hotplug.py 已安装可执行" || ng "R52 audio-hotplug.py 缺失/不可执行"
+grep -q 'Settings.SetSettingValue' "$CORE_DIR/audio-hotplug.py" 2>/dev/null && \
+  ok "R52 audio-hotplug 走 JSON-RPC 推送" || ng "R52 audio-hotplug 非 JSON-RPC"
+grep -q 'source=' "$CORE_DIR/audio-hotplug.py" 2>/dev/null && \
+  ok "R52 audio-hotplug 记触发源日志" || ng "R52 audio-hotplug 缺触发源日志"
+RULES=$(find "$IMG" -path '*udev/rules.d/91-audio-hotplug.rules' 2>/dev/null | head -1)
+[ -n "$RULES" ] && grep -q 'ENV{SYSTEMD_WANTS}.*audio-hotplug.service' "$RULES" 2>/dev/null && \
+  ok "R52 udev 规则拉起 audio-hotplug.service" || ng "R52 udev 规则缺失"
+AHSVC=$(find "$IMG" -name 'audio-hotplug.service' 2>/dev/null | head -1)
+# 检查真正的 [Install] 段（^ 行首，排除注释里提到的字样）；无该段=不会被开机自启
+[ -n "$AHSVC" ] && grep -q '^\[Install\]' "$AHSVC" 2>/dev/null && \
+  ng "R52 audio-hotplug.service 不应开机自启(含[Install])" || ok "R52 audio-hotplug.service 无[Install](仅udev拉起)"
+# #3 机型门禁
+grep -q 'check_model' "$CORE_DIR/device-guard.sh" 2>/dev/null && grep -q 'MODEL_ALLOW' "$CORE_DIR/device-guard.sh" 2>/dev/null && \
+  ok "R52 device-guard dtb 白名单软门禁" || ng "R52 device-guard 缺机型门禁"
+# #5 STRICT 预检
+grep -q -- '--precheck' "$CORE_DIR/dovi5-prepare" 2>/dev/null && \
+  ok "R52 dovi5-prepare 含 --precheck" || ng "R52 dovi5-prepare 缺预检"
+grep -q 'RESULT=BLOCK' "$CORE_DIR/dovi5-prepare" 2>/dev/null && \
+  ok "R52 预检 RESULT 判定存在" || ng "R52 预检 RESULT 判定缺失"
+# #10 一键回滚
+[ -x "$CORE_DIR/dune-rollback.sh" ] && ok "R52 dune-rollback.sh 已安装" || ng "R52 dune-rollback.sh 缺失"
+grep -q -- '--confirm' "$CORE_DIR/dune-rollback.sh" 2>/dev/null && \
+  ok "R52 回滚需 --confirm 防误触" || ng "R52 回滚缺确认守卫"
+# #12 进桌面里程碑
+BT="$IMG/system/usr/lib/libreelec/boot-trace.sh"
+grep -q 'MILESTONE_SUMMARY' "$BT" 2>/dev/null && \
+  ok "R52 boot-trace 三里程碑汇总" || ng "R52 boot-trace 缺里程碑"
+# 版本与 release-notes
+grep -q '1.0.1R1beta11' "$IMG/system/etc/os-release" 2>/dev/null && \
+  ok "R52 版本=1.0.1R1beta11" || ng "R52 版本非 beta11"
+RN11="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta11"
+[ -f "$RN11" ] && grep -q '1.0.1R1beta11' "$RN11" 2>/dev/null && \
+  ok "R52 release-notes beta11 存在" || ng "R52 release-notes beta11 缺失"
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

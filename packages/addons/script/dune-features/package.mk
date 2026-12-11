@@ -10,7 +10,9 @@
 #   aipq-engine.sh      AI PQ 画质档位（对齐 Dune APK 语义）
 #   ess-hw-detect.sh    ESS DAC / FIP 前面板探测
 #   device-fingerprint.sh  设备指纹采集（efuse/SN/CID/MAC）
-#   device-guard.sh     设备绑定软门禁（校验失败只记日志，不锁机）
+#   device-guard.sh     设备绑定软门禁（校验失败只记日志，不锁机；R51 加 dtb model 白名单）
+#   dune-rollback.sh    配置级一键回滚（R51：dovi5 off/loose + restore，不刷机，需 --confirm）
+#   audio-hotplug.py    HDMI 热插拔后音频透传策略实时重算（R51：JSON-RPC 推送，udev 触发）
 #   dune_diagnostics.py / dune_logger.py  诊断与日志辅助
 # 不注册任何 Kodi addon、不改 addon-manifest.xml、不提供设置界面入口，
 # 因此与官方 service.coreelec.settings（DuneHD 品牌化 UI）完全解耦。
@@ -27,11 +29,16 @@ makeinstall_target() {
   local DEST="${INSTALL}/usr/lib/coreelec"
   mkdir -p "${DEST}"
   cp -PR "${PKG_DIR}/scripts/." "${DEST}/"
-  chmod 755 "${DEST}"/*.sh
+  chmod 755 "${DEST}"/*.sh "${DEST}"/*.py
 
   # device-guard 软门禁服务（默认启用，观察模式不阻断）
+  # audio-hotplug.service 无 [Install]，仅由 udev 拉起，不会被 enable
   mkdir -p "${INSTALL}/usr/lib/systemd/system"
   cp "${PKG_DIR}/system.d/"*.service "${INSTALL}/usr/lib/systemd/system/"
+
+  # [R51] HDMI 热插拔音频重算 udev 规则（尽力而为通道，记日志供真机核验）
+  mkdir -p "${INSTALL}/usr/lib/udev/rules.d"
+  cp "${PKG_DIR}/udev.d/"*.rules "${INSTALL}/usr/lib/udev/rules.d/"
 }
 
 post_install() {

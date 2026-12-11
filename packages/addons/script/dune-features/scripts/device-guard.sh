@@ -20,13 +20,24 @@
 # 状态文件（均在 /flash 持久化分区，掉电不丢）：
 #   /flash/device-guard/allowlist.json   已注册指纹白名单
 #   /flash/device-guard.status           最近一次校验状态（文本，Kodi 可读）
+#   /flash/device-guard.model            最近一次机型白名单校验（[R51] dtb model 软门禁）
+#
+# [R51/beta11] 机型门禁（dtb model 白名单，软告警不阻断）：
+#   校验 /proc/device-tree/model 是否为 Target 4Pro 机型。真机实测值为
+#   "Tencent Aurora Box 4pro (CoreELEC NG)"。匹配关键字即 OK；不匹配只写
+#   model 状态 + 日志（MISMATCH），绝不锁机/阻断启动——与指纹软门禁同原则。
 # ============================================================
 
 SYSROOT="${SYSROOT:-}"
 GUARD_DIR="${SYSROOT}/flash/device-guard"
 ALLOWLIST="${GUARD_DIR}/allowlist.json"
 STATUS="${SYSROOT}/flash/device-guard.status"
+MODEL_STATUS="${SYSROOT}/flash/device-guard.model"
 FP_BIN="${FINGERPRINT_BIN:-$(dirname "$0")/device-fingerprint.sh}"
+
+# [R51] 机型白名单关键字（大小写不敏感）。真机 dtb model = "Tencent Aurora Box 4pro (CoreELEC NG)"。
+# 也接受 Pro Vision 4K / S905X4-J 等别名，避免不同 dtb 文案误报。
+MODEL_ALLOW="Tencent Aurora Box 4pro|Pro Vision 4K|S905X4-J|Aurora 4 Pro"
 
 log() { echo "[guard] $*"; }
 
@@ -60,12 +71,47 @@ do_enroll() {
 }
 EOF
   log "已注册设备指纹: ${ID}"
-  python3 -m json.tool "$ALLOWLIST" >/dev/null 2>&1 && log "allowlist JSON 合法" || log "警告: 无 python3，跳过 JSON 校验"
+  if python3 -m json.tool "$ALLOWLIST" >/dev/null 2>&1; then
+    log "allowlist JSON 合法"
+  else
+    log "警告: 无 python3 或 JSON 非法，跳过 JSON 校验"
+  fi
   write_status ENROLLED "$ID"
   return 0
 }
 
+# [R51] 机型白名单校验（软门禁：只记录，不阻断）
+get_model() {
+  m=$(tr -d '\000\r\n' < "${SYSROOT}/proc/device-tree/model" 2>/dev/null) || m=""
+  [ -n "$m" ] || m=$(tr '\0' '\n' < "${SYSROOT}/proc/device-tree/compatible" 2>/dev/null | head -n1 | tr -d '\r\n') || m=""
+  printf '%s' "$m"
+}
+
+write_model_status() {
+  mkdir -p "${SYSROOT}/flash" 2>/dev/null
+  printf '%s|%s|%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$2" > "$MODEL_STATUS" 2>/dev/null
+}
+
+check_model() {
+  MODEL=$(get_model)
+  if [ -z "$MODEL" ]; then
+    write_model_status UNKNOWN "dtb model unavailable"
+    log "机型门禁: 读不到 dtb model（观察，不阻断）"
+    return 0
+  fi
+  # grep -iE 匹配白名单任一关键字
+  if printf '%s' "$MODEL" | grep -qiE "$MODEL_ALLOW"; then
+    write_model_status OK "$MODEL"
+    log "机型门禁: OK ($MODEL)"
+  else
+    write_model_status MISMATCH "$MODEL not in [${MODEL_ALLOW}] (soft, no lock)"
+    log "警告: 机型不匹配 ($MODEL)，软门禁不阻断启动"
+  fi
+  return 0
+}
+
 do_check() {
+  check_model  # [R51] 机型白名单软校验（在指纹校验前，独立记录）
   # 未注册 -> 观察模式，不告警
   if [ ! -s "$ALLOWLIST" ]; then
     write_status OBSERVE "no allowlist, enrollment pending"
@@ -90,10 +136,16 @@ do_status() {
   else
     echo "NOT_INITIALIZED|no status file yet"
   fi
+  # [R51] 机型门禁状态单独一行，便于 Kodi/自检读取
+  if [ -r "$MODEL_STATUS" ]; then
+    echo "MODEL=$(cat "$MODEL_STATUS")"
+  else
+    echo "MODEL=NOT_CHECKED"
+  fi
 }
 
 do_reset() {
-  rm -f "$ALLOWLIST" "$STATUS" 2>/dev/null
+  rm -f "$ALLOWLIST" "$STATUS" "$MODEL_STATUS" 2>/dev/null
   log "已清除 allowlist 与状态（设备回到观察模式）"
 }
 

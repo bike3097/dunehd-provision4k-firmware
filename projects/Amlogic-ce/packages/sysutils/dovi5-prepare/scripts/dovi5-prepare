@@ -1,5 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
+# [R51/beta11] 用法：
+#   sh dovi5-prepare           正常准备（STRICT=yes 时 fail-closed，行为同 beta10）
+#   sh dovi5-prepare --precheck 只读预检：报告各候选在 STRICT=yes 下会否放行，不改系统
 
 CONF_SYS=/etc/dovi5.conf
 CONF_USER=/storage/.config/dovi5.conf
@@ -108,6 +111,79 @@ strict_fail() {
 sha() {
   sha256sum "$1" 2>/dev/null | cut -d' ' -f1
 }
+
+# [R51/beta11] --precheck 只读预检（豆包 P1-5：STRICT 缺首次预检）：
+#   模拟 STRICT=yes 下各候选会不会被放行，让用户启用严格模式前先确认 blob 达标。
+#   严格只读：不加载模块、不写 PATHFILE、不 notify、不创建 LOCK/STATE、不 exit 1。
+#   必须在下方 trap/写操作之前拦截并退出，默认无参运行行为完全不变。
+precheck() {
+  echo "=== dovi5 STRICT 预检（只读；当前 STRICT=${STRICT}）==="
+  echo "提示：本模式不加载任何模块、不改动系统，仅报告若启用 STRICT=yes 会否放行。"
+
+  PRE_SHIM=$(modinfo -n dv_compat_shim 2>/dev/null)
+  [ -f "$PRE_SHIM" ] || PRE_SHIM=$(find /usr/lib/kernel-overlays -path '*/lib/modules/*/kernel/drivers/amlogic/media/enhancement/amdolby_vision/dv_compat_shim.ko' -type f 2>/dev/null | head -1)
+  if [ ! -f "$PRE_SHIM" ]; then
+    echo "RESULT=BLOCK reason=dv_compat_shim.ko not found"
+    return 0
+  fi
+  PRE_SHIM_SHA=$(sha "$PRE_SHIM")
+  echo "shim=$PRE_SHIM sha256=$PRE_SHIM_SHA"
+  if [ ! -r "$KSYMS" ]; then
+    echo "WARN kernel symbol table ($KSYMS) unreadable -> link check may be SKIPPED"
+  fi
+
+  PRE_FOUND=no
+  PRE_ANY_PASS=no
+  PRE_ANY_PATCHABLE=no
+  for p in $SEARCH; do
+    [ -f "$p" ] || continue
+    PRE_FOUND=yes
+    echo "--- candidate: $p (sha256=$(sha "$p"))"
+    PRE_OUT=$(python3 "$PATCHER" check "$p" --ref "$PRE_SHIM" --ksyms "$KSYMS" 2>&1)
+    PRE_RC=$?
+    if echo "$PRE_OUT" | grep -q 'link check skipped'; then
+      echo "  link check: SKIPPED (kernel symbol table unusable)"
+      echo "  verdict: BLOCK under STRICT=yes (unverified blob refused)"
+      continue
+    fi
+    PRE_STATUS=$(echo "$PRE_OUT" | sed -n 's/^STATUS=//p')
+    PRE_REASON=$(echo "$PRE_OUT" | sed -n 's/^REASON=//p')
+    case "$PRE_RC" in
+      0)
+        if [ "$PRE_STATUS" = "patched" ]; then
+          echo "  STATUS=$PRE_STATUS -> PASS (would load under STRICT=yes)"
+          PRE_ANY_PASS=yes
+        else
+          echo "  STATUS=${PRE_STATUS:-unknown} reason=${PRE_REASON:-none} -> PATCH path (precheck does not simulate patch)"
+          PRE_ANY_PATCHABLE=yes
+        fi
+        ;;
+      2|3)
+        echo "  STATUS=${PRE_STATUS:-rejected} reason=${PRE_REASON:-none} -> REJECTED (not usable)"
+        ;;
+      *)
+        echo "  patcher rc=$PRE_RC -> BLOCK under STRICT=yes (verification could not complete)"
+        ;;
+    esac
+  done
+
+  if [ "$PRE_FOUND" = "no" ]; then
+    echo "RESULT=BLOCK reason=no dovi5.ko candidate in SEARCH paths"
+  elif [ "$PRE_ANY_PASS" = "yes" ]; then
+    echo "RESULT=PASS reason=at least one candidate is STATUS=patched and verifiable"
+  elif [ "$PRE_ANY_PATCHABLE" = "yes" ]; then
+    echo "RESULT=REVIEW reason=candidate needs patching (STATUS!=patched); precheck does not simulate patch, run STRICT=yes boot to verify"
+  else
+    echo "RESULT=BLOCK reason=no candidate is verifiable (all skipped/rejected/failed) - STRICT=yes would fail-closed"
+  fi
+  return 0
+}
+
+# [R51] 参数入口：必须在任何写操作/trap 之前拦截
+if [ "$1" = "--precheck" ]; then
+  precheck
+  exit 0
+fi
 
 # shellcheck disable=SC2317  # cleanup 由 EXIT/信号 trap 间接调用，静态分析误判为不可达
 cleanup() {

@@ -94,7 +94,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : 2.3 (R49：WiFi dhdpcie 独立断言 + wlan0 真故障判 FAIL + 国家码运行时佐证)"
+report "脚本版本      : 2.4 (R51：新增第17节 FEL 可复现验收指引 - BL_EL.mkv@80s 人工判据，社区通用口径)"
 report "================================================================"
 
 # ---------- 1. 系统身份 / 内核 / 版本 ----------
@@ -511,6 +511,39 @@ if has ping; then
 else
   info "网络 MTU 探测" "环境无 ping，跳过（保持默认 1500）"
 fi
+
+# ---------- 17. FEL 可复现验收（社区通用判据，只读脚本不自动播片）----------
+section "17. FEL 可复现验收 (BL_EL.mkv@80s 社区判据)"
+# FEL(Profile 7 增强层)无法由只读脚本自动判定画面，须人工播片；本节做两件事：
+#   (1) 自动核查 FEL 生效的前置条件；(2) 给出社区通用的人工判据与 FEL: PASS/FAIL/SKIP 回填模板。
+# 严格遵守只读：不启动播放器、不写系统、不把"未播放"误判为 FAIL。
+FEL_BLOB="${ROOT}/storage/.dovi5/dovi5.ko"
+FEL_PATHFILE="${ROOT}/run/dovi5-path"
+FEL_LOG="${ROOT}/storage/.kodi/temp/dovi5-apply.log"
+if echo "$LM" | grep -qiE 'dovi|dovi5'; then
+  pass "FEL 前置·dovi 内核模块" "已加载（Profile 7 FEL 依赖此模块）"
+else
+  info "FEL 前置·dovi 内核模块" "当前未加载（桌面态属正常，播 DV 片源时才 insmod）"
+fi
+if [ -e "$FEL_BLOB" ]; then
+  pass "FEL 前置·dovi5 补丁模块" "/storage/.dovi5/dovi5.ko 存在"
+else
+  warn "FEL 前置·dovi5 补丁模块" "未发现 /storage/.dovi5/dovi5.ko（STRICT=yes 下校验失败会阻止生成）"
+fi
+if [ -s "$FEL_PATHFILE" ]; then
+  FEL_PP="$(head -n1 "$FEL_PATHFILE" 2>/dev/null)"
+  info "FEL 前置·加载路径" "$FEL_PP"
+fi
+if [ -r "$FEL_LOG" ] && grep -qiE 'STATUS=patched|symbols:|link check' "$FEL_LOG" 2>/dev/null; then
+  info "FEL 前置·校验状态" "$(grep -iE 'STATUS=patched|symbols:|link check' "$FEL_LOG" | tail -n2 | tr '\n' ' ')"
+else
+  info "FEL 前置·校验状态" "未见 dovi5 校验日志（以 /storage/.kodi/temp/dovi5-apply.log 为准）"
+fi
+report "       [人工判据·社区通用] 播放 Dolby Vision Profile 7 测试片 BL_EL.mkv（FEL 片源）："
+report "         拖到 01:20(80s)，若出现『拿相机的女人』且增强层细节可见 → FEL 生效；"
+report "         仅有基础层画面/无该细节 → FEL 未生效。此判据为 DV 社区通用做法，非自造。"
+report "       FEL 结论 :: SKIP（脚本只读、不自动播片）｜ 人工播片后按上行判据回填 PASS/FAIL。"
+report "       [填写模板] FEL: PASS/FAIL/SKIP = ______ ；片源=______ ；电视/投影型号=______ 。"
 
 # ============================================================
 report ""
