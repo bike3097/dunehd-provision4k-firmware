@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-# [Aurora4Pro] Kodi guisettings 启动前自愈（8080 控制通道 + 音频设备名）
+# [Aurora4Pro] Kodi guisettings 启动前自愈（8080 控制通道 + 音频设备名 + R45 音频透传按 aud_cap 自动切换）
 # 背景1：老用户 /storage/.kodi/userdata/guisettings.xml 可能残留 services.webserver=false，
 #       或完全没有 services 段（旧镜像编译期未启用 webserver），导致新镜像的 8080
 #       JSON-RPC 控制通道被旧用户配置覆盖而失效。
@@ -8,16 +8,28 @@
 #       新格式，但老用户 /storage 残留旧格式（...DEV=0）；Kodi 启动 ValidateOutputDevices
 #       会在运行时把旧格式迁移到新格式，迁移瞬间旧 PCM fd 失效 -> snd_pcm_writei -77
 #       (EBADFD) 连发（真机 beta5 日志证实 22:22:12 十连击）。启动时强制写新格式即可消除该竞态。
+# 背景3：[R45/beta7] 编译期 passthrough 曾写死全开。真机 HDMI sink（电视）aud_cap 只有
+#       PCM/2ch 时，全开会导致切音轨/换片源踩设备重配 -> -77。改为按 aud_cap 实际能力
+#       决定各格式直通开关：sink 支持的才开 true，不支持的关 false；Kodi 播放时按音轨
+#       格式 + 对应开关自动决定透传还是解码 PCM —— 即"用到透传就切，用不到就不切"。
+#       aud_cap 由内核在 HPD/EDID 阶段填充，本脚本 Before=kodi.service 运行时已可读。
 # 处理：强制把下列 setting 修正为镜像期望值，同时保留用户其他所有设置。
 #       兼容 Kodi 属性式 value="..." 与文本式 >value< 两种 guisettings 写法。
 
 import os
 import re
 import sys
+import time
+from functools import partial
 
-# 目标值：免密直连，供后期遥控器 app 通过 JSON-RPC 接入
-DESIRED = {
-    # 8080 免密 JSON-RPC 控制通道
+
+def _repl(match: re.Match[str], value: str) -> str:
+    """re.sub 替换函数：把 setting 的 value/文本替换为 value，绑定循环变量避免闭包陷阱。"""
+    return match.group(1) + value + match.group(2)
+
+
+# 8080 免密 JSON-RPC 控制通道（固定值，与显示/音频能力无关）
+WS_DESIRED: dict[str, str] = {
     "services.webserver": "true",
     "services.webserverport": "8080",
     "services.webserverauthentication": "false",
@@ -25,14 +37,31 @@ DESIRED = {
     "services.webserverpassword": "",
     # webinterface.default 已裁剪，置空用 Kodi 内建极简界面
     "services.webskin": "",
-    # [R42] Kodi 21 ALSA 设备名新格式（带 |AML-AUGESOUND 卡描述后缀）。
-    # 与编译期 /usr/share/kodi/config/guisettings.xml 目标值一致；消除老用户
-    # 残留旧格式在启动迁移瞬间触发的 snd_pcm_writei -77 (EBADFD) 竞态。
-    "audiooutput.audiodevice": "ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND",
-    "audiooutput.passthroughdevice": "ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND",
 }
 
-TARGETS = [
+# [R42] Kodi 21 ALSA 设备名新格式（带 |AML-AUGESOUND 卡描述后缀）。
+# 与编译期 /usr/share/kodi/config/guisettings.xml 目标值一致；消除老用户
+# 残留旧格式在启动迁移瞬间触发的 snd_pcm_writei -77 (EBADFD) 竞态。
+DEV_SURROUND71 = "ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND"
+DEV_IEC958 = "ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND"
+DEV_HDMI = "ALSA:hdmi:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND"
+
+# aud_cap 里出现的编码名（内核 hdmi_tx_main.c aud_ct[]）到 Kodi passthrough setting 的映射
+FORMAT_SETTINGS: dict[str, str] = {
+    "AC-3": "audiooutput.ac3passthrough",
+    "DOBLY_DIGITAL+": "audiooutput.eac3passthrough",  # 内核拼写即 Dobly_Digital+
+    "DTS": "audiooutput.dtspassthrough",
+    "DTS-HD": "audiooutput.dtshdpassthrough",
+    "MAT": "audiooutput.truehdpassthrough",  # MAT = MLP/TrueHD
+}
+
+# aud_cap 读取路径（/sys/class 是 /sys/devices/virtual 的符号链接，两者互为兜底）
+AUD_CAP_PATHS: list[str] = [
+    "/sys/devices/virtual/amhdmitx/amhdmitx0/aud_cap",
+    "/sys/class/amhdmitx/amhdmitx0/aud_cap",
+]
+
+TARGETS: list[str] = [
     "/storage/.kodi/userdata/guisettings.xml",
     "/storage/.kodi.FAILED/userdata/guisettings.xml",
     # [R26] 与 skin-selfheal.sh 的 heal_file 保持一致：kodi-data RAM 盘
@@ -40,8 +69,64 @@ TARGETS = [
     "/storage/.kodi-data.persist/config/guisettings.xml",
 ]
 
+# 审计日志：记录每次启动按 aud_cap 得出的音频策略，便于真机核对
+POLICY_LOG = "/storage/.kodi/temp/audio-passthrough-policy.log"
 
-def heal(path):
+
+def read_aud_cap() -> str:
+    """读取 HDMI sink 音频能力表；开机早期偶发未就绪，做有界重试。"""
+    for _ in range(8):
+        for path in AUD_CAP_PATHS:
+            try:
+                with open(path, "r", encoding="utf-8", errors="replace") as fh:
+                    text = fh.read()
+            except OSError:
+                continue
+            # 有效内容应有编码表头和至少一种编码（PCM 也算子集）
+            if "CodingType" in text and "ch" in text:
+                return text
+        time.sleep(0.25)
+    return ""
+
+
+def audio_desired(cap: str) -> dict[str, str]:
+    """按 aud_cap 生成音频 setting 目标值。读不到能力时返回空（保持编译期默认，最安全）。"""
+    if not cap:
+        return {}
+    up = cap.upper()
+    supported = [name for name in FORMAT_SETTINGS if name in up]
+
+    desired: dict[str, str] = {}
+    if supported:
+        # sink 报告了压缩格式：总开关开，只开 sink 支持的格式，走 iec958(SPDIF/功放)
+        desired["audiooutput.passthrough"] = "true"
+        for name, setting in FORMAT_SETTINGS.items():
+            desired[setting] = "true" if name in supported else "false"
+        desired["audiooutput.passthroughdevice"] = DEV_IEC958
+        desired["audiooutput.audiodevice"] = DEV_SURROUND71
+        policy = "passthrough=ON supported=[" + ",".join(supported) + "]"
+    else:
+        # sink 只有 PCM/2ch：全关直通走 HDMI 由 Kodi 混音，声道 2.0，避免设备重配 -77
+        desired["audiooutput.passthrough"] = "false"
+        for setting in FORMAT_SETTINGS.values():
+            desired[setting] = "false"
+        desired["audiooutput.audiodevice"] = DEV_HDMI
+        desired["audiooutput.channels"] = "1"  # Kodi: 1=2.0
+        policy = "passthrough=OFF (PCM-only sink), channels=2.0"
+
+    try:
+        os.makedirs(os.path.dirname(POLICY_LOG), exist_ok=True)
+        with open(POLICY_LOG, "a", encoding="utf-8") as fh:
+            fh.write(
+                f"{time.strftime('%Y-%m-%d %H:%M:%S')} "
+                f"aud_cap=[{' '.join(cap.split())}] {policy}\n"
+            )
+    except OSError:
+        pass  # noqa: B110 - 日志写入失败不影响自愈主流程
+    return desired
+
+
+def heal(path: str, desired: dict[str, str]) -> None:
     if not os.path.isfile(path):
         return
     try:
@@ -54,33 +139,35 @@ def heal(path):
     changed_ids = set()
 
     # 情形1：属性式 <setting id="X" ... value="Y" ... />
-    for sid, val in DESIRED.items():
+    for sid, val in desired.items():
         pat = re.compile(
             r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*\bvalue=")[^"]*(")'
         )
         if pat.search(text):
-            text = pat.sub(lambda m: m.group(1) + val + m.group(2), text)
+            text = pat.sub(partial(_repl, value=val), text)
             changed_ids.add(sid)
 
     # 情形2：文本式 <setting id="X" ...>Y</setting>
-    for sid, val in DESIRED.items():
+    for sid, val in desired.items():
         if sid in changed_ids:
             continue
         pat = re.compile(
             r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*>)[^<]*(</setting>)'
         )
         if pat.search(text):
-            text = pat.sub(lambda m: m.group(1) + val + m.group(2), text)
+            text = pat.sub(partial(_repl, value=val), text)
             changed_ids.add(sid)
 
-    # 情形3：整个 setting 节点缺失 -> 在 <services> 段（或 </settings> 前）补齐
-    missing = [sid for sid in DESIRED if sid not in changed_ids]
+    # 情形3：整个 setting 节点缺失 -> 就近补齐（services / audiooutput / </settings>）
+    missing = [sid for sid in desired if sid not in changed_ids]
     if missing:
         nodes = "".join(
-            f'    <setting id="{sid}" value="{DESIRED[sid]}" />\n'
+            f'    <setting id="{sid}" value="{desired[sid]}" />\n'
             for sid in missing
         )
-        if "<services>" in text:
+        if all(sid.startswith("audiooutput.") for sid in missing) and "<audiooutput>" in text:
+            text = text.replace("<audiooutput>", "<audiooutput>\n" + nodes, 1)
+        elif "<services>" in text:
             text = text.replace("<services>", "<services>\n" + nodes, 1)
         elif "</settings>" in text:
             text = text.replace(
@@ -97,10 +184,14 @@ def heal(path):
                 fh.write(text)
             os.sync()
         except OSError:
-            pass
+            pass  # noqa: B110 - 写回失败保留原文件，不影响其他目标
 
+
+# 合并静态 8080 项与按 aud_cap 动态生成的音频项
+DESIRED: dict[str, str] = dict(WS_DESIRED)
+DESIRED.update(audio_desired(read_aud_cap()))
 
 for target in TARGETS:
-    heal(target)
+    heal(target, DESIRED)
 
 sys.exit(0)

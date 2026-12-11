@@ -6,7 +6,10 @@ After=local-fs.target
 [Service]
 Type=simple
 ExecStart=/usr/lib/libreelec/boot-trace.sh
-Restart=always
+# [R45/beta7] 脚本在 kodi 稳定进桌面后写收尾证据并 exit 0；不设 always，
+# 否则会被反复拉起继续每 3s sync U 盘（进桌面后持续写盘是卡顿源）。
+# 开机阶段的崩溃/退出取证仍在脚本循环内完成，退出即代表使命结束。
+Restart=no
 RestartSec=2
 StandardOutput=null
 StandardError=null

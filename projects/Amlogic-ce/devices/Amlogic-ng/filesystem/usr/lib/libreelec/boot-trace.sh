@@ -9,6 +9,9 @@ TRACE_DIR=/flash/boot-trace
 COUNT_FILE=$TRACE_DIR/boot-count
 MAX_LINES=2000
 INTERVAL=3
+# [R45/beta7] 连续多少轮看到 kodi.bin 存活即判定"已进桌面"并收尾退出。
+# INTERVAL=3s * 5 = 15s 稳定窗口，足够跨过启动期 Kodi 反复重启/首帧渲染。
+STABLE_HITS_DONE=5
 
 # 等 /flash 挂载就绪（initramfs 阶段以 ro 挂载）
 i=0
@@ -54,6 +57,7 @@ sync
 kodi_was_alive=0
 crash_n=0
 prev_crash=0
+stable_hits=0
 
 while :; do
   if pidof kodi.bin >/dev/null 2>&1; then
@@ -96,6 +100,20 @@ while :; do
   lines=$(wc -l < "$BOOTLOG" 2>/dev/null | tr -d ' ')
   if [ "${lines:-0}" -gt "$MAX_LINES" ]; then
     tail -n 1200 "$BOOTLOG" > "$BOOTLOG.tmp" 2>/dev/null && mv "$BOOTLOG.tmp" "$BOOTLOG" 2>/dev/null
+  fi
+
+  # [R45/beta7] 进桌面后收尾：kodi 已稳定存活即认为进入桌面，写一条收尾证据后
+  # 主动退出，不再每 INTERVAL 秒 sync U 盘（文档：进桌面后持续 sync 是卡顿源）。
+  # 仅记录一次，然后 exit 0；service 侧 Restart=no 保证不再被拉起。
+  if [ "$kodi_alive" = 1 ]; then
+    stable_hits=$((stable_hits + 1))
+  else
+    stable_hits=0
+  fi
+  if [ "$stable_hits" -ge "$STABLE_HITS_DONE" ]; then
+    stamp "=== DESKTOP REACHED: kodi stable ${stable_hits}x, stop tracing (no more /flash sync) ===" >> "$BOOTLOG" 2>/dev/null
+    sync
+    exit 0
   fi
 
   sync

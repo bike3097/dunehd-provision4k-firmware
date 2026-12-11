@@ -10,9 +10,10 @@
 #       ⑨版本线+上游 X10.7: beta1 完成 libbluray-68 DV EL 注册修复与版本切换
 #       ⑩海报墙格式角标: ListItem.HdrType→SDR/HDR/HLG/DV 四态角标+可重放补丁
 #       ⑪1.0.1R1beta2: super 分区脚本健壮性(dmsetup 前置守卫+标记文件清理权)
+#       ⑯1.0.1R1beta7: boot-trace 进桌面收尾停写U盘 + 音频 passthrough 按 aud_cap 自动切换
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-1.0.1R1beta2}"
+REL="${1:-1.0.1R1beta7}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -599,9 +600,32 @@ grep -q '1000) pass' "$SELFTEST" 2>/dev/null && \
 # 自检 aucpu 降级 info
 grep -q '已知权衡' "$SELFTEST" 2>/dev/null && \
   ok "R43 selftest aucpu 降级 info" || ng "R43 selftest aucpu 未降级"
-# 版本 beta6
-grep -q '1.0.1R1beta6' "$IMG/system/etc/os-release" 2>/dev/null && \
-  ok "R43 版本=1.0.1R1beta6" || ng "R43 版本非 beta6"
+# ---------- 16. R45 beta7(进桌面停写U盘 + 音频passthrough按aud_cap自动切换) ----------
+echo "--- 16. R45 beta7(boot-trace 收尾 / 音频 aud_cap 自动切换) ---"
+BOOTTRACE="$IMG/system/usr/lib/libreelec/boot-trace.sh"
+BT_SERVICE="$IMG/system/usr/lib/systemd/system/boot-trace.service"
+SELFHEAL="$IMG/system/usr/lib/libreelec/webserver-selfheal.py"
+# boot-trace 进桌面收尾：稳定判定 + 主动 exit + service Restart=no
+grep -q 'STABLE_HITS_DONE' "$BOOTTRACE" 2>/dev/null && \
+  ok "R45 boot-trace 稳定判定阈值" || ng "R45 boot-trace 无稳定判定"
+grep -q 'DESKTOP REACHED' "$BOOTTRACE" 2>/dev/null && \
+  grep -q 'exit 0' "$BOOTTRACE" 2>/dev/null && \
+  ok "R45 boot-trace 进桌面收尾退出" || ng "R45 boot-trace 未收尾退出"
+grep -q '^Restart=no' "$BT_SERVICE" 2>/dev/null && \
+  ok "R45 boot-trace.service Restart=no(不再拉起写盘)" || ng "R45 boot-trace.service 仍会被拉起"
+# 音频按 aud_cap 自动切换
+grep -q '/amhdmitx0/aud_cap' "$SELFHEAL" 2>/dev/null && \
+  ok "R45 selfheal 读取 aud_cap" || ng "R45 selfheal 未读 aud_cap"
+grep -q 'FORMAT_SETTINGS' "$SELFHEAL" 2>/dev/null && \
+  grep -q 'audiooutput.truehdpassthrough' "$SELFHEAL" 2>/dev/null && \
+  ok "R45 selfheal 按 sink 能力设各格式直通" || ng "R45 selfheal 各格式直通映射缺失"
+grep -q 'audiooutput.passthrough.*false' "$SELFHEAL" 2>/dev/null && \
+  ok "R45 selfheal PCM-only 关闭直通" || ng "R45 selfheal 未处理 PCM-only"
+grep -q 'ALSA:hdmi:CARD=AMLAUGESOUND' "$SELFHEAL" 2>/dev/null && \
+  ok "R45 selfheal PCM-only 走 HDMI 混音" || ng "R45 selfheal 无 HDMI 混音设备"
+# 版本 beta7
+grep -q '1.0.1R1beta7' "$IMG/system/etc/os-release" 2>/dev/null && \
+  ok "R45 版本=1.0.1R1beta7" || ng "R45 版本非 beta7"
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1
