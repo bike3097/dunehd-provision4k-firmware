@@ -13,9 +13,10 @@
 #       ⑯1.0.1R1beta7: boot-trace 进桌面收尾停写U盘 + 音频 passthrough 按 aud_cap 自动切换
 #       ⑰1.0.1R1beta8: 新增开机 WiFi 自愈服务(dhdpcie probe 早期失败时有界重载)
 #       ⑱1.0.1R1beta9: 自检v2.3 dhdpcie独立断言+wlan0真故障判FAIL+国家码运行时佐证
+#       ⑲1.0.1R1beta10: dovi5 CRC/符号校验严格模式 STRICT=yes（校验被跳过/无 patched 候选 fail-closed）
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-1.0.1R1beta9}"
+REL="${1:-1.0.1R1beta10}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -692,9 +693,44 @@ grep -q '无 eval' "$SELFTEST" 2>/dev/null && \
 # release-notes beta9 存在
 [ -f "$RN9" ] && grep -q '1.0.1R1beta9' "$RN9" 2>/dev/null && \
   ok "R49 release-notes beta9 存在" || ng "R49 release-notes beta9 缺失"
-# 版本 beta9
-grep -q '1.0.1R1beta9' "$IMG/system/etc/os-release" 2>/dev/null && \
-  ok "R49 版本=1.0.1R1beta9" || ng "R49 版本非 beta9"
+
+# ============================================================
+# 第 19 节：R50 / beta10 — dovi5 CRC/符号校验严格模式
+# ============================================================
+DPREP="$IMG/system/usr/lib/coreelec/dovi5-prepare"
+DCONF="$IMG/system/etc/dovi5.conf"
+DSAMPLE="$SRC/config/dovi5.conf.sample"
+RN10="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta10"
+# STRICT 默认 yes + 解析 + 校验
+grep -q '^STRICT=yes' "$DPREP" 2>/dev/null && \
+  ok "R50 dovi5-prepare STRICT 默认 yes" || ng "R50 dovi5-prepare 无 STRICT 默认值"
+grep -qE 'STRICT[[:space:]]*=' "$SRC/scripts/dovi5-prepare" 2>/dev/null && \
+  ok "R50 dovi5-prepare 解析 STRICT 开关" || ng "R50 未解析 STRICT 开关"
+# strict_fail helper + 三处 fail-closed 调用
+grep -q 'strict_fail()' "$DPREP" 2>/dev/null && \
+  ok "R50 strict_fail helper 存在" || ng "R50 strict_fail helper 缺失"
+grep -q 'link check SKIPPED' "$DPREP" 2>/dev/null && \
+  ok "R50 link check skipped 触发 fail-closed" || ng "R50 link check skipped 未严格化"
+grep -q 'no candidate reached STATUS=patched' "$DPREP" 2>/dev/null && \
+  ok "R50 无 patched 候选不静默回退" || ng "R50 无 patched 候选仍静默降级"
+grep -q 'refusing to load an unverified blob' "$DPREP" 2>/dev/null && \
+  ok "R50 拒绝加载未校验 blob" || ng "R50 未阻止未校验 blob"
+# publish() 仍为 PATHFILE 唯一出口（fail-closed 清 pathfile 的前提）
+sed -n '/^publish()/,/^}/p' "$SRC/scripts/dovi5-prepare" | grep -q '\[ "\$ENABLE" != "yes" \]' && \
+  ok "R50 publish 出口守卫保留" || ng "R50 publish 出口守卫缺失"
+# 配置与模板同步 STRICT
+grep -q '^STRICT=yes' "$DCONF" 2>/dev/null && \
+  ok "R50 镜像 /etc/dovi5.conf 含 STRICT=yes" || ng "R50 镜像 dovi5.conf 缺 STRICT"
+grep -q '^STRICT=yes' "$DSAMPLE" 2>/dev/null && \
+  ok "R50 config.sample 含 STRICT 说明" || ng "R50 config.sample 缺 STRICT"
+grep -q 'STRICT=no 一键回滚\|STRICT=no.*回退\|no  = 宽松' "$DCONF" 2>/dev/null && \
+  ok "R50 STRICT=no 回滚说明存在" || ng "R50 STRICT 回滚说明缺失"
+# release-notes beta10
+[ -f "$RN10" ] && grep -q '1.0.1R1beta10' "$RN10" 2>/dev/null && \
+  ok "R50 release-notes beta10 存在" || ng "R50 release-notes beta10 缺失"
+# 版本 beta10
+grep -q '1.0.1R1beta10' "$IMG/system/etc/os-release" 2>/dev/null && \
+  ok "R50 版本=1.0.1R1beta10" || ng "R50 版本非 beta10"
 
 echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

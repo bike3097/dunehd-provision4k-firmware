@@ -4,6 +4,8 @@
 CONF_SYS=/etc/dovi5.conf
 CONF_USER=/storage/.config/dovi5.conf
 ENABLE=yes
+# [R50] CRC/符号链接严格校验：yes=校验被跳过或无 patched 候选时 fail-closed（报错停下、不加载未校验模块）
+STRICT=yes
 
 # User-supplied blobs take priority; the bundled read-only blob from the user's
 # own Tencent Aurora 4 Pro firmware is the last-resort fallback so DV works
@@ -66,6 +68,9 @@ load_conf() {
   [ -r "$1" ] || return 0
   v=$(head -c 65536 "$1" 2>/dev/null | sed -n 's/^[[:space:]]*ENABLE[[:space:]]*=[[:space:]]*"\{0,1\}'"'"'\{0,1\}\([A-Za-z]*\).*/\1/p' | tail -1)
   [ -n "$v" ] && ENABLE=$v
+  # [R50] STRICT 严格校验开关（默认 yes；设 no 可回退到宽松降级行为）
+  s=$(head -c 65536 "$1" 2>/dev/null | sed -n 's/^[[:space:]]*STRICT[[:space:]]*=[[:space:]]*"\{0,1\}'"'"'\{0,1\}\([A-Za-z]*\).*/\1/p' | tail -1)
+  [ -n "$s" ] && STRICT=$s
   return 0
 }
 
@@ -77,6 +82,11 @@ case "$ENABLE" in
   *) ENABLE_BAD="$ENABLE"; ENABLE=yes ;;
 esac
 
+case "$STRICT" in
+  yes|no) ;;
+  *) STRICT=yes ;;
+esac
+
 notify() {
   KEEP_MARKER=yes
   [ "$ENABLE" = "yes" ] || return 0
@@ -84,10 +94,22 @@ notify() {
   return 0
 }
 
+# [R50] 严格 CRC/符号校验 fail-closed：STRICT=yes 时阻断加载未校验模块、通知用户、
+#   非零退出（service 无 Restart，不会重启循环；cleanup 由 EXIT trap 兜底）。
+#   STRICT=no 时立即 return 0，调用点继续走原有宽松降级路径，便于一键回滚。
+strict_fail() {
+  [ "$STRICT" = "yes" ] || return 0
+  rm -f "$PATHFILE" 2>/dev/null
+  log "STRICT FAIL: $1"
+  notify blocked
+  exit 1
+}
+
 sha() {
   sha256sum "$1" 2>/dev/null | cut -d' ' -f1
 }
 
+# shellcheck disable=SC2317  # cleanup 由 EXIT/信号 trap 间接调用，静态分析误判为不可达
 cleanup() {
   [ -n "$WORK" ] && rm -f "$WORK" 2>/dev/null
   [ "$LOCK_HELD" = "yes" ] && rmdir "$LOCK" 2>/dev/null
@@ -138,7 +160,7 @@ if [ -L "$STATE_DIR" ]; then
 fi
 
 SHIM=$(modinfo -n dv_compat_shim 2>/dev/null)
-[ -f "$SHIM" ] || SHIM=$(ls /usr/lib/kernel-overlays/*/lib/modules/*/kernel/drivers/amlogic/media/enhancement/amdolby_vision/dv_compat_shim.ko 2>/dev/null | head -1)
+[ -f "$SHIM" ] || SHIM=$(find /usr/lib/kernel-overlays -path '*/lib/modules/*/kernel/drivers/amlogic/media/enhancement/amdolby_vision/dv_compat_shim.ko' -type f 2>/dev/null | head -1)
 [ -f "$SHIM" ] && SHIM_SHA=$(sha "$SHIM")
 
 
@@ -231,8 +253,12 @@ for p in $SEARCH; do
   RC=$?
   STATUS=$(echo "$OUT" | sed -n 's/^STATUS=//p')
   REASON=$(echo "$OUT" | sed -n 's/^REASON=//p')
-  echo "$OUT" | grep -q 'link check skipped' &&
-    log "WARNING kernel symbol list unusable; the link check was SKIPPED this boot"
+  if echo "$OUT" | grep -q 'link check skipped'; then
+    # [R50] 严格模式：符号表不可用→CRC/符号链接校验被跳过，绝不放行未校验的 blob。
+    # 真机正常时 symbols 7+11244，link check 会真正执行，不触发本分支。
+    strict_fail "CRC/symbol link check SKIPPED for $p (kernel symbol table unusable) - refusing to load an unverified blob" || true
+    log "WARNING kernel symbol list unusable; the link check was SKIPPED this boot (STRICT=no, tolerated)"
+  fi
 
   case "$RC" in
     0) ;;
@@ -243,6 +269,8 @@ for p in $SEARCH; do
     *)
       log "cannot check $p: the patcher failed with rc=$RC (an environment fault not your blob)"
       log_block "$OUT"
+      # [R50] 严格模式：patcher 无法完成校验即 fail-closed，不静默沿用旧 ko。
+      strict_fail "patcher check could not complete for $p (rc=$RC)" || true
       publish_existing && log "keeping the previously prepared ${OUTPUT}"
       notify blocked
       exit 0
@@ -284,6 +312,8 @@ for p in $SEARCH; do
         *)
           log "the patcher could not run (rc=$PRC); an environment fault not your blob"
           rm -f "$WORK" 2>/dev/null
+          # [R50] 严格模式：patch 未能执行/验证即 fail-closed。
+          strict_fail "patcher could not patch $p (rc=$PRC)" || true
           publish_existing && log "keeping the previously prepared ${OUTPUT}"
           notify blocked
           exit 0
@@ -331,6 +361,9 @@ for p in $SEARCH; do
 done
 
 log "no usable dovi5.ko in any location"
+# [R50] 严格模式：所有候选均未达到 STATUS=patched，拒绝静默回退到上次准备的旧 ko。
+# 文档 P2 要求"STATUS 不为 patched 就报错停下，别静默降级"；STRICT=no 保留旧行为。
+strict_fail "no candidate reached STATUS=patched - refusing to fall back to a stale/unverified ${OUTPUT}" || true
 if publish_existing; then
   log "loading the previously prepared ${OUTPUT} instead"
   notify stale

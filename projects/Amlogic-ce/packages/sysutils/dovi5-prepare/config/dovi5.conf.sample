@@ -19,6 +19,13 @@
 # 是否加载 dovi5 blob（yes=开 DV/FEL；no=回滚到内核原生 DV 关）
 ENABLE=yes
 
+# [R50] CRC/符号校验严格模式（默认 yes，推荐保持）
+#   yes = 强制校验：内核符号表不可用致 link check 被跳过、或所有候选都达不到
+#         STATUS=patched、或 patcher 无法完成校验时 → 报错停下、通知用户、【不加载】
+#         未经校验的 blob（fail-closed），避免未校验模块 insmod 时 Oops。
+#   no  = 宽松（R49 及之前行为）：校验被跳过时仍继续 patch / 静默回退旧 ko。
+STRICT=yes
+
 # 是否开启 FEL（Full Enhancement Layer，Profile 7 双流增强层）
 # 仅对 Profile 7 原盘有效；Profile 5/8 单层片源无 FEL，设 yes 也无害。
 FEL=yes
