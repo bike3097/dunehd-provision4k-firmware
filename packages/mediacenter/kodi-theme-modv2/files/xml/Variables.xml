@@ -2297,12 +2297,23 @@
 		<value condition="!String.IsEmpty(VideoPlayer.HdrType)">$INFO[VideoPlayer.HdrType,[UPPERCASE],[/UPPERCASE]]</value>
 		<value>SDR</value>
 	</variable>
-	<!-- [R1beta1+ DuneHD] 海报墙格式角标纹理: 库列表态读 ListItem.HdrType(v20+) -->
+	<!-- [R1beta1+ DuneHD] 海报墙格式角标纹理（R56/beta15 修正）:
+	     根因：海报墙是列表态、无播放器，只能读媒体库入库时解析的 streamdetails。
+	     旧版把 ListItem.HdrType 读不到（媒体库未解析 HDR / 原盘 ISO 未取流信息）时
+	     fallback 到 sdr.png，导致所有片源都显示 SDR。修正为多源回退 + 读不到不误标：
+	       ListItem.HdrType / HdrTypeAlt（v20+ 媒体库 streamdetails）
+	       文件名提示（.hdr/.hdr10/.dovi/.dv/.hlg）—— 原盘/文件名带格式标记时兜底
+	       全部读不到 -> 返回空（不贴图），绝不误标 SDR。
+	     注意：此为列表态能拿到的最接近片源的来源；播放态精确片源格式见 tinyppi/Player.Process。
+	-->
 	<variable name="DuneFormatFlagVar">
-		<value condition="String.IsEqual(ListItem.HdrType,dolbyvision)">flags/dolbyvision.png</value>
-		<value condition="String.Contains(ListItem.HdrType,hdr10)">flags/hdr.png</value>
-		<value condition="String.IsEqual(ListItem.HdrType,hlg)">flags/hlg.png</value>
-		<value>flags/sdr.png</value>
+		<!-- Dolby Vision: HdrType 或 Alt 任一命中 -->
+		<value condition="String.IsEqual(ListItem.HdrType,dolbyvision) | String.IsEqual(ListItem.HdrTypeAlt,dolbyvision) | String.Contains(ListItem.FileNameAndPath,.dovi) | String.Contains(ListItem.FileNameAndPath,.dv)">flags/dolbyvision.png</value>
+		<!-- HLG -->
+		<value condition="String.IsEqual(ListItem.HdrType,hlg) | String.IsEqual(ListItem.HdrTypeAlt,hlg) | String.Contains(ListItem.FileNameAndPath,.hlg)">flags/hlg.png</value>
+		<!-- HDR10 / HDR10+ -->
+		<value condition="String.Contains(ListItem.HdrType,hdr) | String.Contains(ListItem.HdrTypeAlt,hdr) | String.Contains(ListItem.FileNameAndPath,.hdr10) | String.Contains(ListItem.FileNameAndPath,.hdr)">flags/hdr.png</value>
+		<!-- 读不到片源格式：不贴图（旧版误标 SDR 的根因） -->
 	</variable>
 	<variable name="DVELVar">
 		<value condition="String.Contains(Player.Process(video.dovi.el.type),minimum)">MEL</value>

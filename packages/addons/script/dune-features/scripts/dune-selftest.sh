@@ -94,7 +94,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : 2.4 (R51：新增第17节 FEL 可复现验收指引 - BL_EL.mkv@80s 人工判据，社区通用口径)"
+report "脚本版本      : 2.5 (R53/beta13：修§9 8080 双重假阳性[读runtime配置+区分9090/8080]、§12 适配 rpc_not_ready)"
 report "================================================================"
 
 # ---------- 1. 系统身份 / 内核 / 版本 ----------
@@ -181,8 +181,9 @@ else
     info "WiFi dhdpcie 探针" "无 dhd 失败记录；若确认已启用 WiFi 请查下方自愈日志与冷启动"
   fi
 fi
-# [R48] WiFi 自愈服务（针对 beta5→beta7 偶发 dhdpcie_probe_attach 失败）：
-#   升级后若 wlan0 曾缺失，wifi-selfheal 会重载 dhdpci 并把结果写入日志。
+# [R53/beta13] WiFi 自愈服务（dhdpcie_probe_attach 失败）：
+#   升级后若 wlan0 曾缺失，wifi-selfheal 走 PCIe remove+rescan 重触发 probe，
+#   （不再用无效的 modprobe 重载）并把结果写入日志。
 WSLOG="${ROOT}/storage/.kodi/temp/wifi-selfheal.log"
 if [ -f "$WSLOG" ]; then
   if grep -qiE 'OK: wlan0 appeared|already present' "$WSLOG" 2>/dev/null; then
@@ -301,13 +302,24 @@ if [ -e "$DVBL" ]; then pass "dovi5 脚本" "已安装（DV_OUTPUT=auto / FEL �
 
 # ---------- 9. 服务：8080 JSON-RPC / SSH ----------
 section "9. 服务 (8080 JSON-RPC / SSH / mDNS)"
-# 8080：源码默认 webserver=true/8080/免密，selfheal 兜底
-GW="$(grep -iE 'webserver|<services>' "${ROOT}/usr/share/kodi/config/guisettings.xml" 2>/dev/null | tr '\n' ' ')"
-if echo "$GW" | grep -qiE 'webserver'; then
-  pass "Kodi webserver 配置" "guisettings 已含 webserver 段（8080/免密，selfheal 兜底）"
-else
-  warn "Kodi webserver 配置" "guisettings 未见 webserver 段"
+# [R53/beta13] 修双重假阳性：
+#   旧版配置读镜像模板 /usr/share/kodi/config/guisettings.xml（恒为 true）-> 恒 PASS；
+#   旧版 curl 无响应时拿 9090 的 "JSONRPC Server: Successfully initialized" 当 8080
+#   证据降级为 info -> 8080 从未监听也无法暴露。改读 runtime 配置，并区分 9090/8080。
+RT_GS="${SYSROOT:+${SYSROOT}}/storage/.kodi/userdata/guisettings.xml"
+WS_STATE="absent"
+if [ -f "$RT_GS" ]; then
+  if grep -qE 'id="services.webserver"[[:space:]]+value="true"|id="services.webserver">true<' "$RT_GS" 2>/dev/null; then
+    WS_STATE="true"
+  elif grep -qE 'id="services.webserver"[[:space:]]+value="false"|id="services.webserver">false<' "$RT_GS" 2>/dev/null; then
+    WS_STATE="false"
+  fi
 fi
+case "$WS_STATE" in
+  true)   pass "Kodi webserver 配置" "runtime guisettings services.webserver=true" ;;
+  false)  fail "Kodi webserver 配置" "runtime guisettings services.webserver=false（8080 将不监听）" ;;
+  *)      warn "Kodi webserver 配置" "runtime guisettings 无 services.webserver 项（读不到或被重置）" ;;
+esac
 if has curl; then
   RPC="$(curl -sS -m 5 -H 'Content-Type: application/json' \
       -d '{"jsonrpc":"2.0","method":"JSONRPC.Ping","id":1}' \
@@ -315,17 +327,17 @@ if has curl; then
   case "$RPC" in
     *'"result"'*) pass "8080 JSON-RPC" "响应正常（$RPC）" ;;
     *)
-      # [R48] curl 无响应时查 kodi.log：JSONRPC Server Successfully initialized
-      #   说明控制通道已起，仅 IPv4 bind 竞态/时机问题，非确定故障，降为 info。
-      #   （真机 kodi.log L735 有该行；旧版一律 WARN 造成误报）
+      # [R53] 8080 无响应就是无响应。9090 TCPServer 的 "JSONRPC Server: Successfully
+      #   initialized" 不能作为 8080 HTTP webserver 的证据（两者不同进程/端口），
+      #   故不再降级为 info；仅当 kodi.log 明确有 CWebserver 监听 8080 才视为时机问题。
       _klog=""
       for _kl in "${ROOT}/storage/.kodi/temp/kodi.log" "${ROOT}/storage/.kodi/temp/kodi.old.log"; do
         [ -f "$_kl" ] && _klog="$_kl" && break
       done
-      if [ -n "$_klog" ] && grep -qiE 'JSONRPC Server: Successfully initialized|JSONRPC v[0-9].*Successfully initialized' "$_klog" 2>/dev/null; then
-        info "8080 JSON-RPC" "curl 未响应，但 kodi.log 显示 JSONRPC Server 已初始化（IPv4 bind 竞态/时机）；请用电脑侧 http://<设备IP>:8080/jsonrpc 复核"
+      if [ -n "$_klog" ] && grep -qiE 'CWebserver.*8080|WebServer.*port 8080' "$_klog" 2>/dev/null; then
+        info "8080 JSON-RPC" "curl 未响应但 kodi.log 有 8080 监听记录（时机/白名单），从电脑侧 http://<设备IP>:8080/jsonrpc 复核"
       else
-        warn "8080 JSON-RPC" "本机 curl 未获响应且 kodi.log 未见 JSONRPC 初始化（Kodi 未起/未就绪）；从电脑侧再测 http://<设备IP>:8080/jsonrpc"
+        warn "8080 JSON-RPC" "8080 无响应且 kodi.log 无 8080 监听记录（webserver 未起）；异机从 http://<设备IP>:8080/jsonrpc 复核"
       fi
       ;;
   esac
@@ -388,11 +400,20 @@ section "12. 音频 passthrough 策略 (beta7: 按 HDMI sink 能力)"
 POLICY="/storage/.kodi/temp/audio-passthrough-policy.log"
 POLFILE="${SYSROOT:+${SYSROOT}}${POLICY}"
 if [ -e "$POLFILE" ]; then
-  LAST="$(tail -n1 "$POLFILE" 2>/dev/null)"
+  # [R53/beta13] boot-selfheal 的 passthrough 行可能在文件前部，尾部可能是
+  # hotplug 的 rpc_not_ready/applied 行。优先取最后一条有效的策略行。
+  LAST="$(grep -E 'passthrough=(ON|OFF)' "$POLFILE" 2>/dev/null | tail -n1)"
+  HOTPLUG_LAST="$(grep -E '\[hotplug\]' "$POLFILE" 2>/dev/null | tail -n1)"
   case "$LAST" in
     *'passthrough=ON'*)  pass "音频策略日志" "按需开启直通（用到透传就切）:: $LAST" ;;
     *'passthrough=OFF'*) pass "音频策略日志" "PCM-only sink 全关走混音（用不到不切）:: $LAST" ;;
-    *)                   warn "音频策略日志" "存在但格式异常:: $LAST" ;;
+    *)
+      if echo "$HOTPLUG_LAST" | grep -q 'rpc_not_ready'; then
+        warn "音频策略日志" "无 passthrough 策略行；hotplug 因 8080 未监听跳过（开机 selfheal 已写文件兜底）:: $HOTPLUG_LAST"
+      else
+        warn "音频策略日志" "存在但未见有效策略行:: ${HOTPLUG_LAST:-$LAST}"
+      fi
+      ;;
   esac
 else
   info "音频策略日志" "尚未生成（Kodi 启动前 selfheal 写入；如刚刷机请先重启一次）"

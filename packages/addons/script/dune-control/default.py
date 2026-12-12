@@ -78,8 +78,17 @@ def _run(key, args, timeout=20):
             # --current 因输出英文侥幸成功。errors="replace" 兜底异常字节不中断。
             encoding="utf-8", errors="replace",
         )
-        out, _ = p.communicate(timeout=timeout)
-        ok = p.returncode == 0
+        try:
+            out, _ = p.communicate(timeout=timeout)
+            ok = p.returncode == 0
+        except subprocess.TimeoutExpired:
+            # [R57 审计] 超时必须 kill + 回收，否则子进程与 stdout pipe fd 泄漏、
+            # 累积僵尸进程；嵌入式设备长期运行会耗尽 fd。
+            LOG.error("SCRIPT", f"[{key}] 超时 {timeout}s，终止子进程")
+            p.kill()
+            out, _ = p.communicate()
+            ok = False
+            out = (out or "") + "\n[timeout]"
         LOG.info("SCRIPT", f"[{key}] rc={p.returncode} ok={ok} args={list(args)} "
                            f"out={(out or '').strip()[:200]}")
         return ok, (out or "").strip()
@@ -99,13 +108,16 @@ def _show(title_id, text):
     xbmcgui.Dialog().textviewer(L(title_id), text or L(30006))
 
 
-def _pick_apply(key, presets, cur_key, title_id):
+def _pick_apply(key, presets, title_id):
     """列出档位 -> 选一个 -> --apply -> 通知结果。"""
     ok, cur = _run(key, ["--current"])
     current = (cur or "").strip() if ok else ""
-    LOG.info("PICK", f"[{key}] 打开档位选择, 当前={current!r}, 选项数={len(presets)}")
-    labels = ["{} [{}] {}".format(L(tid), "✓" if val == current else "",
-                                  L(30005) if val == current else "")
+    # [R57 审计] --current 可能返回 "standard (default, not persisted)" 等带后缀文本，
+    # 取首词与档位值比较，避免精确匹配导致当前档位勾选标记失效。
+    current_token = current.split()[0] if current else ""
+    LOG.info("PICK", f"[{key}] 打开档位选择, 当前={current!r} token={current_token!r}, 选项数={len(presets)}")
+    labels = ["{} [{}] {}".format(L(tid), "✓" if val == current_token else "",
+                                  L(30005) if val == current_token else "")
               for val, tid in presets]
     idx = xbmcgui.Dialog().select(L(title_id), labels)
     if idx < 0:
@@ -127,9 +139,9 @@ def menu_picture():
         if idx < 0:
             return
         if idx == 0:
-            _pick_apply("vxp", VXP_PRESETS, "vxp", 30200)
+            _pick_apply("vxp", VXP_PRESETS, 30200)
         elif idx == 1:
-            _pick_apply("aipq", AIPQ_PRESETS, "aipq", 30220)
+            _pick_apply("aipq", AIPQ_PRESETS, 30220)
         elif idx == 2:
             ok, out = _run("vxp", ["--probe"])
             _show(30230, out if ok else "[vxp] " + out)

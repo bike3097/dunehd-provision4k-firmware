@@ -254,9 +254,9 @@ fi
 python3 -c "import xml.dom.minidom as m; m.parse('$SKIN/files/xml/DialogPlayerProcessInfo.xml')" >/dev/null 2>&1 && \
   ok "DialogPlayerProcessInfo.xml 结构合法" || ng "DialogPlayerProcessInfo.xml XML非法"
 # 5e: 汉化补丁存在且一键恢复脚本幂等
-for pf in zh_cn-localization.patch; do
-  [ -f "$SKIN/patches/$pf" ] && ok "补丁存在: $pf" || ng "补丁缺失: $pf"
-done
+# [R57 审计] 原为单元素 for 循环（shellcheck SC2043），改为直接判定。
+pf=zh_cn-localization.patch
+[ -f "$SKIN/patches/$pf" ] && ok "补丁存在: $pf" || ng "补丁缺失: $pf"
 for pf in en_gb-gui-labels.patch dune-features-gui.patch; do
   [ ! -f "$SKIN/patches/$pf" ] && ok "R32 已移除废弃皮肤补丁: $pf" || ng "R32 皮肤仍残留废弃补丁: $pf"
 done
@@ -357,6 +357,14 @@ if [ -d "$SACD_IMG" ]; then
     ok "镜像插件 addon id 正确" || ng "镜像插件 addon id 错误"
   grep -q 'kodi.audiodecoder' "$SACD_IMG/addon.xml" 2>/dev/null && \
     ok "镜像插件扩展点 kodi.audiodecoder" || ng "镜像插件扩展点错误"
+  # [R53/beta13][P0-01] SACD 插件不得声明 .iso（否则抢注蓝光原盘 ISO，#207 播放失败）
+  if grep -q 'name="\.iso"' "$SACD_IMG/addon.xml" 2>/dev/null; then
+    ng "SACD 插件仍声明 .iso(会抢注蓝光原盘 ISO)"
+  else
+    ok "SACD 插件已移除 .iso 声明(蓝光 ISO 不再被抢注)"
+  fi
+  grep -q 'name="\.sacd"' "$SACD_IMG/addon.xml" 2>/dev/null && \
+    ok "SACD 插件保留 .sacd 声明(SACD 能力未丢)" || ng "SACD 插件 .sacd 声明丢失"
   # Kodi addon 布局：addon.xml/资源在 usr/share，二进制 .so 在 usr/lib/kodi/addons/<id>/
   SO=$(find "$IMG/system/usr/lib/kodi/addons/audiodecoder.sacd" -name 'audiodecoder.sacd.so*' 2>/dev/null | head -1)
   [ -z "$SO" ] && SO=$(find "$SACD_IMG" -name 'audiodecoder.sacd.so*' 2>/dev/null | head -1)
@@ -634,8 +642,10 @@ WSVC="$IMG/system/usr/lib/systemd/system/wifi-selfheal.service"
 W_WANT="$IMG/system/usr/lib/systemd/system/multi-user.target.wants/wifi-selfheal.service"
 # 自愈脚本存在、可执行、关键逻辑齐备
 [ -f "$WSH" ] && ok "R48 wifi-selfheal.sh 已注入镜像" || ng "R48 wifi-selfheal.sh 缺失"
-grep -q 'MODULE=dhdpci' "$WSH" 2>/dev/null && \
-  ok "R48 模块名白名单 dhdpci" || ng "R48 无模块白名单"
+# [R57 审计] beta14 起白名单从 MODULE=dhdpci 改为 vendor/device 精确匹配，
+# 旧断言会误判 FAIL；同时兼容两代实现。
+grep -qE 'MODULE=dhdpci|PCI_VENDOR_DEVICE="14e4:449d"' "$WSH" 2>/dev/null && \
+  ok "R48 PCIe 白名单(dhdpci 或 14e4:449d)" || ng "R48 无 PCIe 白名单"
 grep -q 'MAX_TRY=3' "$WSH" 2>/dev/null && \
   grep -q 'sleep "$DELAY_START"' "$WSH" 2>/dev/null && \
   ok "R48 有界重试(15s 延迟+3 次)" || ng "R48 重试无界或缺延迟"

@@ -57,6 +57,18 @@ log ""
 
 # ---- 构建阶段（builder 用户执行，日志 tee 到 cache，规避 root-owned cache 权限坑）----
 if [ "$VERIFY_ONLY" -eq 0 ]; then
+  # [R57 审计] 构建前先把上一版双包挪到 cache 归档，避免 release 成功、
+  # mkimage 失败时 target/ 留下"新 tar + 旧 img.gz"混放而被误取。
+  PREV_DIR="cache/dual_previous_${TS}"
+  ARCHIVED=0
+  for old in "$TAR_PKG" "$TAR_SHA" "$IMG_PKG" "$IMG_SHA"; do
+    if [ -e "$old" ]; then
+      mkdir -p "$PREV_DIR" 2>/dev/null
+      mv -f "$old" "$PREV_DIR/" 2>/dev/null && ARCHIVED=1
+    fi
+  done
+  [ "$ARCHIVED" -eq 1 ] && log "上一版双包已归档至 $PREV_DIR（防止失败时新旧混放）"
+
   log "----- 步骤 1/2: scripts/image release（产出 .tar 升级包）-----"
   su builder -c "cd '$ROOT' && ./scripts/image release" 2>&1 | tee "cache/BUILD_DUAL_RELEASE_${TS}.log"
   rc_release=${PIPESTATUS[0]}
@@ -84,9 +96,13 @@ if [ -s "$TAR_PKG" ]; then
   tar -tf "$TAR_PKG" >/dev/null 2>&1
   tar_rc=$?
   entries=$(tar -tf "$TAR_PKG" 2>/dev/null | wc -l)
+  # [R57 审计] sha256 缺失不再判 N/A 放过，直接算 FAIL（双包承诺"必校验、必成对"）
   sha_ok="N/A"
   if [ -f "$TAR_SHA" ]; then
     ( cd "$TARGET_IMG" && sha256sum -c "$(basename "$TAR_SHA")" >/dev/null 2>&1 ) && sha_ok="OK" || sha_ok="FAIL"
+  else
+    log "  [FAIL] 升级包 sha256 文件缺失: $TAR_SHA"
+    sha_ok="FAIL"
   fi
   if [ "$tar_rc" -eq 0 ] && [ "$entries" -gt 0 ] && [ "$sha_ok" != "FAIL" ]; then
     log "  [PASS] 升级包 .tar       $(du -h "$TAR_PKG"|cut -f1) / ${entries} 条目 / sha256=${sha_ok}"
@@ -103,9 +119,13 @@ fi
 # 2) 固件包 .img.gz
 if [ -s "$IMG_PKG" ]; then
   gzip -t "$IMG_PKG" 2>/dev/null; gz_rc=$?
+  # [R57 审计] sha256 缺失不再判 N/A 放过，直接算 FAIL
   sha_ok="N/A"
   if [ -f "$IMG_SHA" ]; then
     ( cd "$TARGET_IMG" && sha256sum -c "$(basename "$IMG_SHA")" >/dev/null 2>&1 ) && sha_ok="OK" || sha_ok="FAIL"
+  else
+    log "  [FAIL] 固件包 sha256 文件缺失: $IMG_SHA"
+    sha_ok="FAIL"
   fi
   mbr="$(gzip -dc "$IMG_PKG" 2>/dev/null | head -c 512 | od -A n -t x1 -j 510 -N 2 | tr -d ' \n')"
   if [ "$gz_rc" -eq 0 ] && [ "$sha_ok" != "FAIL" ] && [ "$mbr" = "55aa" ]; then

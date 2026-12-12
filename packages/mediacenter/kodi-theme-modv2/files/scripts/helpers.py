@@ -26,8 +26,10 @@ if __name__ == '__main__':
                 argv[2]: Addon-Id
                 argv[3]: Enabled (true/false)
             '''
+            # [R57 审计] bool("false") 恒为 True，字符串需显式解析，否则禁用操作失效。
+            enabled = sys.argv[3].strip().lower() in ('true', '1', 'yes', 'on')
             result = jsonrpc({"method": "Addons.SetAddonEnabled",
-                              "params": {"addonid": sys.argv[2], "enabled": bool(sys.argv[3])}})
+                              "params": {"addonid": sys.argv[2], "enabled": enabled}})
 
         elif sys.argv[1] == "getKodiSetting":
             '''
@@ -35,8 +37,13 @@ if __name__ == '__main__':
                 [argv2]: setting e.g. "lookandfeel.skin" in guisettings.xml 
             '''
             result = jsonrpc({"method": "Settings.GetSettingValue", "params": {"setting": sys.argv[2]}})
-            xbmcgui.Window(10000).setProperty(sys.argv[2], str(result['value']))
-            xbmc.log('set Property \'%s\' to %s' % (sys.argv[2], str(result['value'])), xbmc.LOGINFO)
+            # [R57 审计] jsonrpc 失败返回 None，原代码直接 result['value'] 会抛
+            # TypeError（外层只捕获 IndexError），脚本崩溃。先判空再取值。
+            if not result or 'value' not in result:
+                xbmc.log('getKodiSetting failed for %s (no result)' % sys.argv[2], xbmc.LOGERROR)
+            else:
+                xbmcgui.Window(10000).setProperty(sys.argv[2], str(result['value']))
+                xbmc.log('set Property \'%s\' to %s' % (sys.argv[2], str(result['value'])), xbmc.LOGINFO)
 
         elif sys.argv[1] == 'getFileSize':
             '''
@@ -93,7 +100,10 @@ if __name__ == '__main__':
                 if operator == 'add': xbmcgui.Window(10000).setProperty(prop, str(int(p1 + p2)))
                 elif operator == 'sub': xbmcgui.Window(10000).setProperty(prop, str(int(p1 - p2)))
                 elif operator == 'mul': xbmcgui.Window(10000).setProperty(prop, str(int(p1 * p2)))
-                elif operator == 'div': xbmcgui.Window(10000).setProperty(prop, str(int(p1 / p2)))
+                elif operator == 'div':
+                    if p2 == 0:
+                        raise ValueError('Division by zero')
+                    xbmcgui.Window(10000).setProperty(prop, str(int(p1 / p2)))
                 else: raise ValueError('Operator unknown')
 
                 xbmc.log('Property \'%s\' calculated' % prop, xbmc.LOGINFO)

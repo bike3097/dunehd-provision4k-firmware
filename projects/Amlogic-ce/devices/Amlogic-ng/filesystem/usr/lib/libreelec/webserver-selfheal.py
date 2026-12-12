@@ -28,15 +28,19 @@ def _repl(match: re.Match[str], value: str) -> str:
     return match.group(1) + value + match.group(2)
 
 
-# 8080 免密 JSON-RPC 控制通道（固定值，与显示/音频能力无关）
+# [R58/beta16][8080 口径修正] 不再强开免密通道，收敛到"默认关闭 + 不允许免密"。
+# 本脚本名为 webserver-selfheal 是历史遗留；现仅承担两件事：
+#   1) 把存量 runtime 里 beta13 强开的 webserver=true / authentication=false
+#      收敛回 webserver=false + authentication=true（默认关闭，开启需用户名密码）；
+#   2) 按 aud_cap 自动切换音频透传（下方 audio_desired，与本项无关，保持不动）。
+# 用户如需 8080：自行在 Kodi 设置→服务→Web 服务填写用户名+密码开启，本脚本
+# 只在开机收敛一次，不覆盖用户当次会话的主动开启。
+# 注：services.webskin="" 为 Kodi 21 addon 型键（default=webinterface.default），
+# 空值 FromString 失败；不写该键回落默认。
 WS_DESIRED: dict[str, str] = {
-    "services.webserver": "true",
+    "services.webserver": "false",
     "services.webserverport": "8080",
-    "services.webserverauthentication": "false",
-    "services.webserverusername": "kodi",
-    "services.webserverpassword": "",
-    # webinterface.default 已裁剪，置空用 Kodi 内建极简界面
-    "services.webskin": "",
+    "services.webserverauthentication": "true",
 }
 
 # [R42] Kodi 21 ALSA 设备名新格式（带 |AML-AUGESOUND 卡描述后缀）。
@@ -158,23 +162,34 @@ def heal(path: str, desired: dict[str, str]) -> None:
             text = pat.sub(partial(_repl, value=val), text)
             changed_ids.add(sid)
 
-    # 情形3：整个 setting 节点缺失 -> 就近补齐（services / audiooutput / </settings>）
+    # 情形3：整个 setting 节点缺失 -> 按前缀分组就近补齐（audiooutput / services / </settings>）
+    # [R57 审计] 原实现要求 missing "全部"是 audiooutput 才写入 <audiooutput> 段；
+    # 当 services.* 与 audiooutput.* 同时缺失时会把音频项一起塞进 <services> 段，
+    # 破坏语义（Kodi 虽按 id 全局解析仍生效，但第三方工具/可读性受损）。改为分组补齐。
     missing = [sid for sid in desired if sid not in changed_ids]
     if missing:
-        nodes = "".join(
-            f'    <setting id="{sid}" value="{desired[sid]}" />\n'
-            for sid in missing
-        )
-        if all(sid.startswith("audiooutput.") for sid in missing) and "<audiooutput>" in text:
-            text = text.replace("<audiooutput>", "<audiooutput>\n" + nodes, 1)
-        elif "<services>" in text:
-            text = text.replace("<services>", "<services>\n" + nodes, 1)
-        elif "</settings>" in text:
-            text = text.replace(
-                "</settings>", "  <services>\n" + nodes + "  </services>\n</settings>", 1
+        def _nodes(ids):
+            return "".join(
+                f'    <setting id="{sid}" value="{desired[sid]}" />\n'
+                for sid in ids
             )
-        else:
-            return  # 结构异常，不动，避免破坏文件
+
+        groups = (
+            ("audiooutput", [s for s in missing if s.startswith("audiooutput.")]),
+            ("services", [s for s in missing if not s.startswith("audiooutput.")]),
+        )
+        for tag, ids in groups:
+            if not ids:
+                continue
+            chunk = _nodes(ids)
+            if f"<{tag}>" in text:
+                text = text.replace(f"<{tag}>", f"<{tag}>\n" + chunk, 1)
+            elif "</settings>" in text:
+                text = text.replace(
+                    "</settings>", f"  <{tag}>\n" + chunk + f"  </{tag}>\n</settings>", 1
+                )
+            else:
+                return  # 结构异常，不动，避免破坏文件
 
     if text != orig:
         try:

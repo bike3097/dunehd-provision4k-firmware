@@ -79,6 +79,15 @@ fi
 # 幂等；只补缺项、不覆盖用户已有 custom 值。新刷机由镜像预置文件已含节点覆盖。
 GS_FIX="$KODI_ROOT/userdata/guisettings.xml"
 if [ -f "$GS_FIX" ]; then
+  # [R53/beta13][P0-02 FIX] 存量 guisettings.xml 根节点缺 version 属性。
+  # 真机 beta12 kodi.log 行89 "CSettingsManager: missing version attribute" 铁证：
+  # 升级保留的旧 runtime guisettings.xml 首行是 <settings>（无 version），CSettingsManager
+  # 当作最老版本每次启动跑迁移，迁移读不回的项直接丢（services.webskin 即此类残留）。
+  # 镜像默认文件是 <settings version="2">，但只在首次启动时拷贝，存量机器不更新。
+  # 这里补 version="2"（与镜像默认一致），幂等、只在缺属性时补。
+  if grep -q '<settings>' "$GS_FIX" 2>/dev/null && ! grep -q '<settings[^>]*version=' "$GS_FIX" 2>/dev/null; then
+    sed -i 's:<settings>:<settings version="2">:' "$GS_FIX" 2>/dev/null
+  fi
   if ! grep -q '<resolutions>' "$GS_FIX" 2>/dev/null; then
     sed -i 's:\(</settings>\):  <resolutions></resolutions>\n\1:' "$GS_FIX" 2>/dev/null
   fi
@@ -93,6 +102,13 @@ if [ -f "$GS_FIX" ]; then
   else
     sed -i 's:\(</settings>\):  <general>\n    <settinglevel>2</settinglevel>\n  </general>\n\1:' "$GS_FIX" 2>/dev/null
   fi
+
+  # [R58/beta16][8080 口径修正] 不再强开免密 webserver。
+  # beta13 曾在此处强制 webserver=true + authentication=false（免密），与
+  # "8080 默认关闭、开启需用户名密码"口径冲突，本版移除该强制块。
+  # 现在：新刷机由编译期模板给出 webserver=false + authentication=true；
+  # 存量 runtime 若残留旧版强开的免密值，交由下方 webserver-selfheal.py 收敛。
+  # 用户如需 8080，自行在 Kodi 设置→服务→Web 服务填用户名+密码开启。
 fi
 
 # [R23][修「关于」点击无反应] 保证 script-skinshortcuts-includes.xml 符号链接不断链。
@@ -105,6 +121,25 @@ SC_TARGET="$KODI_ROOT/userdata/script-skinshortcuts-includes.xml"
 SC_TPL="/usr/share/kodi/config/script-skinshortcuts-includes.xml"
 if [ ! -f "$SC_TARGET" ] && [ -f "$SC_TPL" ]; then
   cp "$SC_TPL" "$SC_TARGET" 2>/dev/null || :
+fi
+
+# [P2-01/beta13][修 invalid include ×3] 老机器 userdata 里的 includes 文件是旧版本
+# （缺 skinshortcuts-template-PersonalWidget{List,Panel,Variable} 三个空 include），
+# 上一句 `! -f` 判断因文件已存在不会覆盖，导致 Kodi 加载 skin 时报
+# "Skin has invalid include: skinshortcuts-template-PersonalWidget*"。
+# 这里幂等补齐：只在这三个 include 尚未定义时，于 </includes> 前插入空定义，
+# 不改动用户已有的 shortcut 主菜单数据（skinshortcuts 运行时仍会正常重建）。
+if [ -f "$SC_TARGET" ]; then
+  _sc_add=""
+  grep -q 'name="skinshortcuts-template-PersonalWidgetList"' "$SC_TARGET" 2>/dev/null || _sc_add="$_sc_add\t<include name=\"skinshortcuts-template-PersonalWidgetList\" />\n"
+  grep -q 'name="skinshortcuts-template-PersonalWidgetPanel"' "$SC_TARGET" 2>/dev/null || _sc_add="$_sc_add\t<include name=\"skinshortcuts-template-PersonalWidgetPanel\" />\n"
+  grep -q 'name="skinshortcuts-template-PersonalWidgetVariable"' "$SC_TARGET" 2>/dev/null || _sc_add="$_sc_add\t<include name=\"skinshortcuts-template-PersonalWidgetVariable\" />\n"
+  if [ -n "$_sc_add" ]; then
+    if grep -q '</includes>' "$SC_TARGET" 2>/dev/null; then
+      sed -i "s|</includes>|${_sc_add}</includes>|" "$SC_TARGET" 2>/dev/null || :
+    fi
+  fi
+  unset _sc_add
 fi
 
 # [Aurora4Pro][FIX 进桌面] 强制纠正当前皮肤为镜像中真实存在的 skin.estuary.modv2。

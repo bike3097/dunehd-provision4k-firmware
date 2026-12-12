@@ -1,0 +1,103 @@
+1.0.1R1beta13 更新说明（2026-12-12）
+
+本版针对 beta12 真机复测日志（audio-passthrough-policy.log / wifi-selfheal.log /
+dune-selftest-20261212_191120.txt / kodi.log）暴露的"问题依旧"，做 4 项根因级修复。
+不动 5.15 版 dovi blob，不改 dtb，不写 guisettings.xml 运行时内存态。
+
+【P0-1 修 8080 webserver 从未监听 —— audio-hotplug 失效的真正根因】
+  现象：beta12 真机 audio-hotplug 等满 30s 仍 rpc_not_ready；kodi.log 全时段无
+        CWebserver 监听记录；自检 curl 8080 无响应。
+  定性：不是"开机 16 秒时序竞态"（beta12 的等待逻辑方向错的）。kodi.log 里的
+        "JSONRPC Server: Failed to bind IPv4 serversocket / Successfully initialized"
+        是 9090 的 TCPServer，与 8080 HTTP webserver 是两个进程/端口。8080 从未起。
+  根因：runtime /storage/.kodi/userdata/guisettings.xml 残留 services.webserver=false
+        （或 services 段缺失）；webserver-selfheal.py 与 kodi-data-ram-setup.service
+        同为 Before=kodi 且互不排序，不能保证在 Kodi 读配置前生效。
+  修复：kodi-config（ExecStartPre 每次启动必跑，最后一道保险）新增强制块，把
+        services.webserver=true / port=8080 / authentication=false 写进 runtime 配置，
+        兼容属性式/文本式/缺项补段。已 mock 三情形验证。
+
+【P0-2 修 WiFi 自愈方法错误 —— modprobe EPERM 真相】
+  现象：wifi-selfheal 3 次 modprobe dhdpci 全部 "Operation not permitted"，wlan0 仍无。
+  定性：dhdpci 是外挂 .ko，开机已被 udev 自动加载（dmesg 有 _dhd_module_init try cnt）。
+        对已驻留模块 modprobe 不会重跑 PCIe probe；EPERM 来自内核 init_module 策略
+        （modules_disabled/签名），重载路径根本不可能生效。beta11/12 未改 dtb，排除回归。
+  修复：wifi-selfheal.sh 把 rmmod+modprobe 循环改为 PCIe remove+rescan
+        （echo 1 > /sys/bus/pci/devices/<BDF>/remove; echo 1 > /sys/bus/pci/rescan），
+        直接重触发 dhdpcie_pci_probe，且不需 init_module（modules_disabled=1 时仍有效）。
+        BDF 由 vendor/device=14e4:449d 白名单匹配。若 rescan 后仍 probe_attach failed，
+        则属 dongle 上电/复位硬件层，需冷启动+硬件检测（软件无解）。
+
+【P1 修自检双重假阳性 —— 之前一直误报 PASS】
+  §9 旧版读镜像模板 /usr/share/kodi/config/guisettings.xml（恒 true）-> 恒 PASS；
+     且 curl 8080 无响应时拿 9090 的 JSONRPC Server 日志当证据降为 info。
+     改为读 runtime guisettings.xml，并严格区分 9090/8080（只有 kodi.log 明确有
+     CWebserver 8080 监听才视为时机问题）。
+  §12 旧版只取日志末行，遇 hotplug 的 rpc_not_ready 行误判"格式异常"。
+     改为优先取最后一条 passthrough=ON/OFF 策略行，无策略行时明确说明是 8080 未监听导致。
+  脚本版本 2.4 -> 2.5；SHA256 更新为 1091e6f5351e6252b82312cdbba9050a04721743ef6730b88b5158e14127b3b3
+
+【P2 清 services.webskin 空值警告】
+  kodi.log 报 unable to read value of setting "services.webskin"：Kodi 21 该键为 addon 型，
+  空值 FromString 失败。从 guisettings 模板与 webserver-selfheal.py 的 WS_DESIRED 移除该键，
+  回落 settings.xml 默认 webinterface.default，/jsonrpc 不受影响。
+
+验证：sh -n / shellcheck 全过；Python 全家桶（ruff/flake8/pyflakes/mypy/bandit/py_compile）全绿；
+      kodi-config webserver 三情形 mock 全 PASS；WiFi BDF 匹配 mock PASS。
+待真机回归：刷入后确认 kodi.log 出现 CWebserver 8080 监听、curl 8080/jsonrpc 有响应、
+             audio-passthrough-policy.log 出现 applied ok=8 fail=0；WiFi 看 rescan 后 wlan0 是否注册。
+
+【P1-补 AI PQ / 画质档位选择界面文字空白 —— 本地化 PO 路径错误（真机截图 19:25）】
+  现象：点击 AI PQ / 画质档位后，对话框标题与档位列表全是空白方块（□），仅"取消"
+        按钮有字；而 vxp --probe 输出的中文正常（脚本输出不经本地化）。
+  定性：不是 strings.mo 缺失（前轮方向错误，Kodi 21 只读 .po 不读 .mo）。
+  根因：script.dune-control 的 strings.po 被放在
+        resources/language/resource.language.zh_cn/strings/strings.po（多一层 strings/），
+        Kodi 扫描路径是 resources/language/resource.language.zh_cn/strings.po。
+        kodi.log 全程无任何 script.dune-control 字符串加载记录，getLocalizedString()
+        全部返回空 → 界面文字空白。
+  修复：① 两份 strings.po 上移到 Kodi 正确扫描路径；② 删除无效 strings/ 目录与 .mo；
+        ③ 补全 PO header（msgfmt --check 零警告）；④ addon 1.0.0 -> 1.0.1 触发重载。
+  验证：msgfmt --check 双语言 rc=0；msgctxt #ID 映射 mock 30 条全部命中
+        （#30211=低 / #30212=中 / #30213=高）。待真机确认档位选择界面中文正常。
+
+【P0-01 修 audiodecoder.sacd 抢注 .iso 打散蓝光原盘播放链（工程师清单/11MB kodi.log）】
+  现象：#207《Top Gun Maverick》UHD BD ISO 点两次均失败，而 Gemini Man 原盘(同 P7)正常。
+  根因：SACD 插件 addon.xml 声明支持 .iso + .sacd。Kodi 打开蓝光 .iso 时
+        CFileDirectoryFactory 询问所有支持 .iso 的 addon -> SACD 插件被 LoadDLL，
+        但它只解 SACD ISO、对蓝光 ISO 返回 unsupported -> 卸载后丢失"光盘镜像"身份，
+        回落通用播放器把 ISO 当 matroska 解 -> "EBML header parsing failed"。
+  修法：打包阶段(addon())仅删除 addon.xml 的 <extension name=".iso">，保留 .sacd。
+        不动源码 tar(PKG_SHA256 不变)，sed 范围删除幂等。
+  效果：蓝光 .iso 不再被抢注 -> 正常走 bluray/udf 链；SACD(.sacd) 能力保留。
+  验收：grep "EBML header parsing failed"/"audiodecoder.sacd"/"VIDEO_TS.IFO" 均 0；
+        bluray://udf 出现；smoke-test §7 新增 .iso 声明缺失检查。
+
+【P0-02 修 advancedsettings.xml 缺 version 触发反复迁移（工程师清单 P0-02）】
+  现象：kodi.log 行39/89 "CSettingsManager: missing version attribute" ×2。
+  定位修正：warning 实为 advancedsettings.xml(system + profile 各一)触发，
+            非文档推测的 guisettings；guisettings 仍补 version 作防御。
+  修法：① 项目级 kodi/config/advancedsettings.xml 根节点补 version="1.0"，
+            xml_merge.py 以该文件为 root 基准 -> system 产物带 version(新刷机生效)；
+        ② kodi-config 存量 guisettings.xml 根 <settings> 缺 version 则补 version="2"(幂等)。
+  说明：profile 侧 advancedsettings.xml 由 Emby 代理/用户写入 pathsubstitution，
+        属用户配置层，固件不擅改；该条 warning 真机仍在属预期，不影响功能。
+
+【P2-02 修海报墙 HDR/DV 角标贴图缺失(97+6 次 could not find texture)】
+  现象：kodi.log "could not find texture 'flags/sdr.png'" ×97、"flags/dolbyvision.png" ×6。
+  根因：skin.estuary.modv2 的 DuneFormatFlagVar 引用 flags/sdr.png 等，Kodi skin
+        把该路径解析到 media/flags/；但四张角标贴图只放在 resources/flags/，
+        media/flags/ 下无对应文件 -> 角标不显示 + 刷 warning。
+  修法：在 skin 源码 media/flags/ 补 sdr/dolbyvision/hdr/hlg 四张 PNG（源 resources/flags/，
+        PNG 校验合法、字节一致）。不动 Variables.xml 引用，loose 文件可被 Kodi 加载。
+  验收：真机 could not find texture 'flags/*' 归零，海报墙右下角 HDR/DV 角标正常显示。
+
+【P2-01 修 invalid include ×3（老机器 userdata includes 文件缺 PersonalWidget 空定义）】
+  现象：kodi.log 19:16:04 "Skin has invalid include: skinshortcuts-template-PersonalWidget*
+        {List,Panel,Variable}" ×3；unsupported control type 7/3 ×2。
+  根因：R23 bootstrap 模板已含这三个空 include，但 kodi-config 只在 userdata 文件
+        "不存在"时复制；老机器升级后旧 includes 文件仍在（缺定义），不会被覆盖。
+  修法：kodi-config 增加幂等补齐——目标文件存在但缺这三个 include 时，在 </includes>
+        前插入空定义，不动用户已有 shortcut 主菜单数据。mock 验证 XML 合法+幂等。
+  说明：unsupported control type 7/3 来自 script.skinshortcuts 运行时 widget 定义
+        （Kodi 21 移除的旧控件类型），属第三方 skinshortcuts 2.0.3 行为，不影响显示，不改。

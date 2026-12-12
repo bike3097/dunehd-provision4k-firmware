@@ -69,6 +69,10 @@ def _rotate():
     try:
         if not os.path.isfile(path) or os.path.getsize(path) < _MAX_BYTES:
             return
+        # [R57 审计] 原实现在循环后多一次 remove(path.3)，恰好删掉循环内刚从
+        # .2 移入的 .3，导致第 3 份备份恒丢失（稳态只剩 .1/.2）。循环内已按
+        # i=2→1 顺序 remove(dst=旧.3) 再 rename(.2→.3)，最老份已正确淘汰，
+        # 循环外无需再次删除。
         for i in range(_KEEP - 1, 0, -1):
             src = f"{path}.{i}"
             dst = f"{path}.{i + 1}"
@@ -78,10 +82,6 @@ def _rotate():
                 except Exception:  # noqa: BLE001
                     pass
                 os.rename(src, dst)
-        try:
-            os.remove(f"{path}.{_KEEP}")
-        except Exception:  # noqa: BLE001
-            pass
         os.rename(path, f"{path}.1")
     except Exception:  # noqa: BLE001
         pass
