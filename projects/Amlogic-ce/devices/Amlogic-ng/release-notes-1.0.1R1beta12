@@ -1,0 +1,52 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta12
+版本 1.0.1R1beta12　2026-12-12　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本版为 beta11 真机日志审核后的定点修复版，只改 3 处、不动其它。
+设计红线延续：不动 5.15 版 dovi blob、不改 SSH 免登录、不改 WiFi 自愈既有方案、
+不写 guisettings.xml（避免 Kodi 内存态覆盖）、所有改动可回滚、绝不变砖。
+
+【本版变更（beta12 / R52）：3 项定点修复】
+
+• #1 dune-control 中文解码崩溃（P0，来自 12-12 18:33 真机 dune-control.log）：
+  default.py 的 _run() 用 subprocess universal_newlines=True，按 locale 默认编码
+  （Kodi 环境常为 ASCII）解码脚本输出；vxp-engine.sh / aipq-engine.sh 在 --apply /
+  --probe 时输出中文（UTF-8 首字节 0xe5/0xe6），ascii 解码抛
+  "'ascii' codec can't decode byte 0xe6"，导致画质档位 / AI PQ 档位切换全部失败、
+  档位探测显示异常；--current 因输出英文侥幸成功。
+  修复：改为 encoding="utf-8", errors="replace" 显式解码。一处覆盖全部脚本调用。
+
+• #2 Kodi 本地化空白（P0）：dune-control 语言目录只有 strings.po、缺编译产物
+  strings.mo，导致 getLocalizedString() 全部返回空——菜单项、通知、档位标签显示空白
+  （真机日志 "[NOTIFY] : movie —" 冒号前后皆空即此症状）。
+  修复：用 msgfmt 编译 en_gb / zh_cn 两份 strings.po 生成 strings.mo，随 resources
+  目录一并安装（package.mk 已 cp -a resources，无需改打包脚本）。
+
+• #3 audio-hotplug 开机时序竞态（P0，来自 12-12 boot-trace 审核）：
+  beta11 新增的 audio-hotplug.py 由 udev 在 kodi.service Started 同秒触发
+  （真机 18:20:41），但 Kodi 8080 JSONRPC 到 ~18:20:57 才就绪（差 16s），
+  原 rpc_set() 单次 urlopen 必得 Errno 111 Connection refused（ok=0 fail=8），
+  After=kodi.service 只约束单元状态 ≠ webserver 监听。
+  修复：新增 wait_rpc_ready() 用轻量 JSONRPC.Ping 有界轮询（默认 30s，间隔 1.5s，
+  可用 RPC_READY_MAX_WAIT / RPC_READY_INTERVAL 注入），就绪后再推送；超时静默
+  exit 0、保留旧基线、不阻塞播放。继续只走 JSON-RPC、不写 guisettings.xml。
+
+【验证】
+- dune-control / audio-hotplug py_compile 语法通过；
+- ascii 报错路径本机复现，UTF-8 解码修复有效；
+- audio-hotplug mock 测试：前 3 次 Ping 失败后第 4 次就绪 → applied ok=8 fail=0；
+  RPC 长期不可达 → 2.2s 有界超时静默 exit 0；
+- strings.mo 由 msgfmt -c 编译（zh 30 条 / en 31 条 msgctxt），gettext 解析确认
+  #30211 等档位 id 在列；
+- 构建产物目录副本不手改，package.mk 增量编译时从 packages 源目录 cp 覆盖。
+
+【真机回归要点】
+- 视频 → 画质档位 / AI PQ 反复切换，菜单与通知应显示中文、不再空白、不再报 ascii 错；
+- 开机后 audio-passthrough-policy.log 应见 rpc_ready / ok=8 fail=0（不再 fail=8）；
+- 其余（dovi5 / WiFi / 蓝牙 / 启动链）本版未动，沿用 beta11 结论：
+
+【未纳入本版（待真机复核）】
+- WiFi：自检 3 FAIL，根因为 dongle 未出 ARM 复位（NVRAM 回读全 0xFF，"corrupted"
+  系驱动误报）+ 自愈 3 次 modprobe EPERM；此前"纯 probe 竞态"结论已证伪。
+  需冷启动复核 + 查 modules_disabled / 签名 + 比对 beta7↔beta11 dtb GPIO，本版不改。
+- 慢启动：M1→M2 97.4s 中约 62s 耗于 disp_cap 等待，非故障，本版不改。

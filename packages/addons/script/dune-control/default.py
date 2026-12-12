@@ -19,10 +19,9 @@
 import os
 import subprocess  # nosec B404 - 固定脚本+固定参数，无外部拼接
 
+import dune_menu_log as LOG
 import xbmcaddon
 import xbmcgui
-
-import dune_menu_log as LOG
 
 _addon = xbmcaddon.Addon()
 L = _addon.getLocalizedString
@@ -73,7 +72,11 @@ def _run(key, args, timeout=20):
         p = subprocess.Popen(  # nosec B603
             ["sh", path] + list(args),
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            universal_newlines=True,
+            # [R52-fix] 显式 UTF-8 解码：旧用 universal_newlines=True 会走 locale
+            # 默认编码（Kodi 环境常为 ASCII），脚本输出中文时抛
+            # "'ascii' codec can't decode byte 0xe6"，导致 --apply/--probe 全失败；
+            # --current 因输出英文侥幸成功。errors="replace" 兜底异常字节不中断。
+            encoding="utf-8", errors="replace",
         )
         out, _ = p.communicate(timeout=timeout)
         ok = p.returncode == 0

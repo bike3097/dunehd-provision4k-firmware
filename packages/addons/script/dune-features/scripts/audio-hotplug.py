@@ -50,6 +50,11 @@ _default_caps = (
 )
 CAP_PATHS = os.environ.get("AUD_CAP_PATHS", "").split(":") if os.environ.get("AUD_CAP_PATHS") else list(_default_caps)
 
+# [R52-fix/beta12] JSONRPC 就绪等待窗口（秒）：真机开机 udev→JSONRPC 约 16s 差距，
+# 默认 30s 覆盖并留余量；可通过环境变量注入缩短（测试）或延长（慢机器）。
+RPC_READY_MAX_WAIT = float(os.environ.get("RPC_READY_MAX_WAIT", "30"))
+RPC_READY_INTERVAL = float(os.environ.get("RPC_READY_INTERVAL", "1.5"))
+
 
 def log(msg: str) -> None:
     line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} [hotplug] {msg}\n"
@@ -110,24 +115,57 @@ def json_value(v: str):
     return v
 
 
-def rpc_set(setting: str, value, timeout: int = 3):
+def _rpc_call(method: str, params: dict, timeout: int = 3):
+    """单次 JSON-RPC 调用，返回 (ok, info)。网络/解析任何失败都降级为静默。"""
     payload = json.dumps({
         "jsonrpc": "2.0",
-        "method": "Settings.SetSettingValue",
-        "params": {"setting": setting, "value": value},
+        "method": method,
+        "params": params,
         "id": 1,
     }).encode("utf-8")
     req = urllib.request.Request(
         RPC_URL, data=payload, headers={"Content-Type": "application/json"}
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        # nosec B310 - RPC_URL 是本机固定常量 http://127.0.0.1:8080/jsonrpc
+        # （测试时经 env 注入其它 http loopback 端口），非外部可控 scheme。
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
             obj = json.loads(resp.read().decode("utf-8", "replace"))
         if "error" in obj:
             return False, str(obj["error"])
         return True, "ok"
-    except Exception as exc:  # noqa: BLE001 - 网络/解析任何失败都降级为静默
+    except Exception as exc:  # noqa: BLE001
         return False, str(exc)
+
+
+def wait_rpc_ready(max_wait: float = 30.0, interval: float = 1.5) -> bool:
+    """[R52-fix/beta12] 等 Kodi 8080 JSONRPC 就绪后再推送。
+
+    开机时序：udev 在 kodi.service Started 同秒触发（真机 18:20:41），
+    但 JSONRPC 要到 ~18:20:57 才 Successfully initialized（差 16s），
+    此前直接 urlopen 必得 Errno 111 Connection refused（ok=0 fail=8）。
+    用轻量 JSONRPC.Ping 轮询，有界等待（默认 30s，interval 1.5s），
+    覆盖开机窗口；就绪返回 True，超时返回 False（调用方静默 exit 0）。
+    只读探测、不写任何设置，不触碰 guisettings.xml（避免 Kodi 内存态覆盖老坑）。
+    """
+    deadline = time.monotonic() + max_wait
+    attempt = 0
+    while True:
+        attempt += 1
+        ok, _info = _rpc_call("JSONRPC.Ping", {}, timeout=2)
+        if ok:
+            if attempt > 1:
+                log(f"rpc_ready after {attempt} probes (~{(attempt-1)*interval:.0f}s wait)")
+            return True
+        if time.monotonic() >= deadline:
+            log(f"rpc_not_ready after {attempt} probes / {max_wait:.0f}s; skip push, exit 0")
+            return False
+        time.sleep(interval)
+
+
+def rpc_set(setting: str, value, timeout: int = 3):
+    return _rpc_call("Settings.SetSettingValue",
+                     {"setting": setting, "value": value}, timeout=timeout)
 
 
 def main() -> int:
@@ -156,6 +194,11 @@ def main() -> int:
     desired = compute_desired(cap)
     if not desired:
         log(f"source={args.source} no policy derived; exit 0")
+        return 0
+
+    # [R52-fix/beta12] 开机时 udev 早于 Kodi webserver 就绪 ~16s，先等 RPC 可用再推送。
+    # manual 触发（桌面后）通常一次 Ping 即就绪，几乎无额外延迟。
+    if not wait_rpc_ready(max_wait=RPC_READY_MAX_WAIT, interval=RPC_READY_INTERVAL):
         return 0
 
     ok = fail = 0
