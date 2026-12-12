@@ -1,0 +1,52 @@
+Dune HD Pro Vision 4K — 版本 R27 发布说明
+
+版本：260724_0207_r24-R27
+平台：Amlogic S905X4-J (sc2) · 内核 4.9.269 · CoreELEC 21.3 Omega / Kodi 21.3
+日期：2026-12-09
+
+================================================================
+本次更新：开启 Dolby Vision FEL，支持 DV→HDR10 / DV→SDR 转换
+================================================================
+
+一、新增功能
+  - 默认开启 Dolby Vision 增强层处理（dovi5 blob ENABLE=yes）。采用 R12 起内置的
+    用户 4Pro 原厂 5.15.170-android14 blob，已 patch 为 4.9.269 vermagic /
+    dv_compat_shim 依赖，静态符号全部可解析。
+  - 开启 FEL（Full Enhancement Layer）：对 Profile 7 蓝光原盘的双流增强层进行
+    合并处理，释放 12bit 增强信息。通过 amdolby_vision 驱动的 enable_fel 开关实现。
+  - DV 输出模式转换：利用内核 VS10 引擎把杜比视界转成电视可直接显示的目标格式，
+    解决不支持 DV 的电视无法显示 DV 片源的问题。可在配置中切换：
+      hdr10  = DV→HDR10（默认，画质损失最小，保留 FEL 动态范围）
+      sdr10  = DV→SDR10（兼容所有电视）
+      sdr8   = DV→SDR8 （兼容老电视）
+      ipt    = DV→IPT  （原生 DV 隧道）
+      bypass = 直通    （输出 DV，需电视支持）
+
+二、实现方式（可配置、可回滚、不重编内核）
+  - 全部为运行时 sysfs 写入：/sys/class/amdolby_vision/{dv_mode,debug}，驱动 probe
+    后即可用。新增 dovi5-apply 服务 + timer（开机 15s/45s 两次尝试），等 sysfs 就绪。
+  - 配置文件 /etc/dovi5.conf（用户可覆盖 /storage/.config/dovi5.conf）：
+      ENABLE=yes   是否加载 dovi5 blob
+      FEL=yes      是否开启 FEL
+      DV_OUTPUT=hdr10  输出模式
+  - 一键回滚：若真机出现 Oops/花屏/无法进桌面，把 ENABLE 改成 no 并重启，即恢复
+    R24 行为（不加载 blob，DV 走内核原生），无需重刷固件。
+
+三、风险说明
+  - patch 后的 5.15.170 blob 静态符号解析通过，但未在真机以 ENABLE=yes 实际加载验证。
+    R6 花屏诊断曾记录旧 blob 的 "bad PC value" Oops；该旧 blob 已在 R12 被替换。
+  - 本版本默认开启，请真机验证 DV 播放与系统稳定性。如有异常按上文回滚。
+  - FEL 仅对 Profile 7 原盘有效；Profile 5/8 单层片源无独立 FEL，设 yes 无副作用。
+  - DV→SDR 为有损色调映射；追求画质优先选 hdr10 输出。
+
+四、保留项
+  R26 双仓库国内镜像、R25 AUCPU 固件内置、R24 默认中文/关于中英双语/VS10-DV 设置
+  界面、R23 Skin Shortcuts 修复、R22 双在线仓库、R21 WiFi(dhdpci)、音频透传、
+  SSH、8080、原厂品牌与开机画面全部保留。
+
+五、验证
+  - 双包 SHA256 / DTB 一致 / MBR 55aa。
+  - 镜像回读确认：dovi5.conf 为 ENABLE=yes/FEL=yes/DV_OUTPUT=hdr10；
+    dovi5-apply 脚本与 service/timer 已安装并启用。
+  - 真机待验证项：dmesg 无 dovi5 insmod Oops；/storage/dovi5-apply.log 显示
+    dv_mode=2 + FEL enabled；Profile 7 原盘菜单与 DV→HDR10/SDR 输出正常。

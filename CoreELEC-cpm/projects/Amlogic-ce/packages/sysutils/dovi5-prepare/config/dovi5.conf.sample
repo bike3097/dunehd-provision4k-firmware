@@ -1,1 +1,67 @@
+# ============================================================
+# [R28] Dune HD Pro Vision 4K — Dolby Vision / FEL 配置
+# ============================================================
+# R24 注：旧 5.4.210 blob 在 4.9.269 insmod 会 Oops(bad PC value)，
+#   但 R12 起内置 blob 已换成用户 4Pro 原厂 5.15.170-android14 版，
+#   并经 dv5-patch-dovi.py 转换 vermagic/depends/name，静态符号全部可解析。
+# R27：默认开启 DV + FEL，支持 DV→HDR10 / DV→SDR 转换输出。
+# R28：默认 auto —— 由内核 FOLLOW_SOURCE 策略按【电视能力 + 片源】自动切换：
+#       · DV 片源 + 电视支持 DV    → 直通 IPT_TUNNEL（原汁原味，能看到 FEL）
+#       · DV 片源 + 电视支持 HDR10 → DV→HDR10（VS10 转换，保住 12bit 动态范围）
+#       · DV 片源 + 电视仅 SDR     → DV→SDR10（VS10 转换，兼容老电视）
+#       · HDR10 片源               → 按电视能力 HDR10 / SDR8
+#       无需手动改模式，插不同电视/放不同片源自动适配。
+#
+# 【一键回滚】若真机出现 Oops/花屏/无法进桌面：
+#   把下面 ENABLE 改成 no，重启即可恢复 R24 行为（不加载 blob，DV 走内核原生）。
+#   无需重刷固件。改完执行：systemctl restart dovi5-apply（或重启）。
+
+# 是否加载 dovi5 blob（yes=开 DV/FEL；no=回滚到内核原生 DV 关）
 ENABLE=yes
+
+# [R50] CRC/符号校验严格模式（默认 yes，推荐保持）
+#   yes = 强制校验：内核符号表不可用致 link check 被跳过、或所有候选都达不到
+#         STATUS=patched、或 patcher 无法完成校验时 → 报错停下、通知用户、【不加载】
+#         未经校验的 blob（fail-closed），避免未校验模块 insmod 时 Oops。
+#   no  = 宽松（R49 及之前行为）：校验被跳过时仍继续 patch / 静默回退旧 ko。
+STRICT=yes
+
+# [R51] 启用严格模式前可先跑只读预检（不改系统、不加载模块）：
+#   sh /usr/lib/coreelec/dovi5-prepare --precheck
+# 会逐候选报告 STATUS 与 link check 状态，并给出若 STRICT=yes 会否放行的结论。
+
+# 是否开启 FEL（Full Enhancement Layer，Profile 7 双流增强层）
+# 仅对 Profile 7 原盘有效；Profile 5/8 单层片源无 FEL，设 yes 也无害。
+FEL=yes
+
+# DV 输出模式（R28 默认 auto=全自动，推荐）
+#   auto       = 【推荐】按电视能力+片源自动：直通/HDR10/SDR 由内核 FOLLOW_SOURCE 决定
+#                 (= policy FOLLOW_SOURCE，不写死 dv_mode，让驱动每帧自适应)
+#   ipt_tunnel = 强制直通（值1，电视必须支持 DV；P7 FEL 交给电视 DV 引擎解）
+#   hdr10      = 强制 DV→HDR10（值2，需电视支持 HDR10，画质损失最小）
+#   sdr10      = 强制 DV→SDR10（值3，兼容所有电视，色调映射有损）
+#   sdr8       = 强制 DV→SDR8 （值4，兼容老电视，FEL 精度压到 8bit）
+#   ipt        = 强制 DV→IPT  （值0，原生 DV 隧道）
+#   bypass     = 强制绕过 DV 处理（值5，输出基础层 BL，FEL 丢弃；一般不用）
+# 说明：非 auto 值会切到 FORCE_OUTPUT_MODE 并写死 dv_mode（覆盖自动判断）。
+DV_OUTPUT=auto
+
+# [R30] 普通片源（SDR/HDR10/HLG）是否绕过 DV 引擎直通电视。
+#   yes = 【推荐】清掉驱动的 HDR_BY_DV_F_SRC|HLG_BY_DV_F_SRC|SDR_BY_DV_F_SRC
+#         三个位，让 SDR/HDR10/HLG 片源 bypass DV core 直接输出给电视，只有
+#         DV 片源才走 DV 转换。解决非 DV 片源被误转 SDR8/SDR10 导致的花屏。
+#   no  = 恢复驱动默认（0x52），所有片源都交给 DV 引擎处理（原厂默认行为）。
+# 说明：只作用于 auto 模式；显式强制模式（hdr10/sdr10 等）不受此项影响。
+# 驱动参数：/sys/module/amdolby_vision/parameters/dolby_vision_hdr10_policy
+HDR10_BYPASS=yes
+
+# [R31] 桌面态 DV 收敛（修复"进桌面皮肤界面花屏"）
+#   no  = 【推荐】开机只写 enable=N + FOLLOW_SOURCE，让 DV core 脱离 GUI 显示链路，
+#         进桌面不花屏；DV 片源播放时由 Kodi 原生 CAMLCodec 写 enable=Y 自动放行。
+#         内核 dolby_vision_enable_set(N) 会清 HDR wire/失效 amvecm 缓存/DV core 断电，
+#         是本固件 4.9 内核针对桌面花屏的官方根治机制。
+#   yes = 恢复 R30 行为：开机即 enable_fel + FOLLOW_SOURCE（DV core 全局常开）。
+#         仅当确认桌面不花屏、且需要 FEL 全局常驻时才开。
+# 说明：只作用于 auto 模式；显式强制模式（hdr10/sdr10 等）不受此项影响。
+# 驱动参数：/sys/module/amdolby_vision/parameters/dolby_vision_enable (Y/N)
+DESKTOP_DV=no

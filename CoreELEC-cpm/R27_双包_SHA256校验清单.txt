@@ -1,0 +1,48 @@
+Dune HD Pro Vision 4K — R27 双包 SHA256 校验清单
+============================================================
+版本：260724_0207_r24-R27
+更新：开启 Dolby Vision FEL，支持 DV→HDR10 / DV→SDR 转换输出
+生成时间：2026-12-09
+
+【交付双包】
+1) 升级包（OTA/Recovery 刷入）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R27.tar
+   SHA256: a02fffb20e3a976c8163772902c9872bac2eaeaf4f606ab2d2bb50f6fdaa9057
+   大小：299M / 140 条目 / tar 结构校验 OK
+
+2) 固件包（DD/balenaEtcher 整盘烧录）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R27-Generic.img.gz
+   SHA256: 1fcd367f6bc2bcd0abffc2d038ed4cd31bf0e8c8b11abc9c8d54893b49fa7301
+   大小：273M / gzip 校验 OK / MBR=55aa
+
+【校验结果】
+  [PASS] 升级包 .tar 完整可读、SHA256 匹配
+  [PASS] 固件包 .img.gz gzip 完整、MBR 55aa、SHA256 匹配
+  [PASS] 升级包内 DTB 与源一致：ec3af44350c5...
+
+【R27 FEL/DV转换镜像回读证据】
+  - /etc/dovi5.conf: ENABLE=yes / FEL=yes / DV_OUTPUT=hdr10
+  - /usr/lib/coreelec/dovi5-apply 已安装(可执行, 语法OK)
+  - dovi5-apply.service + .timer 已安装; timers.target.wants/dovi5-apply.timer 已启用
+  - release-notes-R27 内置
+
+【实现机制（可配置、可回滚、不重编内核）】
+  - FEL 开关: echo "enable_fel 1" > /sys/class/amdolby_vision/debug
+  - 输出模式: echo <mode> > /sys/class/amdolby_vision/dv_mode
+    (hdr10=2 / sdr10=3 / sdr8=4 / ipt=0 / bypass=5)
+  - 驱动 probe 后由 dovi5-apply timer(开机15s/45s) 应用，等 sysfs 就绪
+  - blob: R12 起内置用户 4Pro 原厂 5.15.170-android14，已 patch 4.9.269 vermagic
+    (R24 所述 5.4.210 Oops 针对已被替换的旧 blob)
+
+【一键回滚】
+  编辑 /storage/.config/dovi5.conf: ENABLE=no → 重启
+  恢复 R24 行为(不加载 blob, DV 走内核原生)，无需重刷固件。
+
+【真机待验证项】
+  - dmesg 无 dovi5 insmod Oops (bad PC value)
+  - /storage/dovi5-apply.log 显示 dv_mode=2 + FEL enabled
+  - Profile 7 原盘 BD-J 菜单 + DV→HDR10/SDR 输出正常
+
+【保留项】
+  R26 双仓库国内镜像、R25 AUCPU 固件内置、R24 中文/关于双语/VS10-DV设置界面、
+  R23 Skin Shortcuts、R22 双仓库、R21 WiFi、音频透传、SSH、8080、原厂品牌视觉。

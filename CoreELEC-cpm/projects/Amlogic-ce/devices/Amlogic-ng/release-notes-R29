@@ -1,0 +1,51 @@
+Dune HD Pro Vision 4K — 版本 260724_0207_r24-R29
+
+【本次更新 — 复测修复】
+对 R21–R28 全部修复项做双技能交叉复测（逆向分析 + 系统化问题定位），
+确认 R25/R26/R27/R28 与 R23/R24 修复均正确保持、无回归。
+复测发现并修复 2 个此前遗漏的问题：
+
+1. 【重要】ENABLE=no 一键回滚失效（dovi5-prepare）
+   - 现象：把 /storage/.config/dovi5.conf 改成 ENABLE=no 后重启，
+     旧逻辑仍可能把上次生成的 dovi5.ko 交给 loader 并 insmod，
+     "不加载 blob" 的回滚承诺不成立（有 Oops 风险）。
+   - 根因：ENABLE 熔断仅在 242 行主流程判断，但 publish_existing()
+     的 8 条调用路径（137/149/166/173/192/236/277/324）与 stamp
+     快路径（212）都会先于它写 PATHFILE。
+   - 修复：把 ENABLE 闸下沉到 publish() 函数内部——它是 PATHFILE 的
+     唯一写入出口，一处拦截覆盖全部路径；ENABLE!=yes 时绝不发布，
+     并清除残留 PATHFILE。保留原有主流程熔断作为双保险。
+
+2. dovi5-apply 无效 policy fallback（低）
+   - 现象：脚本在 module_param 节点不可写时会 fallback 到
+     /sys/class/amdolby_vision/policy，但驱动 class attrs 并未导出
+     该节点（仅 debug/dv_mode/dv_reg/core1_switch/core3_switch/
+     support_info/dv_video_on/ko_info），属死路径，会掩盖真实写入失败。
+   - 修复：删除该 fallback。驱动为内建(=y)，module_param 节点
+     /sys/module/amdolby_vision/parameters/dolby_vision_policy 有效。
+
+【确认无问题的复测项】
+- R25 AUCPU 固件内置：vmlinux 含 .builtin_fw 段与 _fw_aucpu_fw_bin_bin 符号，
+  gen.S incbin 原样嵌入，.config 正确；段内重定位为 PIE 启动重定位，非 bug。
+- R26 双仓库：两 addon.xml 全指向清华 TUNA，checksum verify 属性为 None。
+- R27/R28 FEL 与自动转换：enable_fel/dv_mode/policy 参数语义与取值全部正确
+  （FOLLOW_SOURCE=1 / FORCE_OUTPUT_MODE=2）；自动转换依赖 blob 注册的
+  p_funcs_stb，ENABLE=yes 前提满足。
+- R23/R24 guisettings 语言/设置级别、Settings.xml 语言 ID、语言 addon ID 正确。
+- 版本戳与镜像内容一致。
+- 十份真机日志（R23 快照）中的 AUCPU -2 / 8080 / passthrough 均为修复前状态，
+  当前镜像已修复，非现存 bug。
+
+【冒烟测试】
+scripts/smoke-test-dune 扩到 22 项全 PASS：
+新增 publish() ENABLE=no 熔断单测、真脚本 ENABLE 闸防回归检查、
+dovi5-apply 死 fallback 清除检查。
+
+【一键回滚】
+/storage/.config/dovi5.conf: ENABLE=no → 重启。R29 起该回滚彻底生效
+（publish 层拦截，任何路径都不会暴露模块路径给 loader），无需重刷固件。
+
+【保留项】
+R28 DV 全自动、R27 FEL 开启、R26 双仓库国内镜像、R25 AUCPU 固件内置、
+R24 中文/关于双语/VS10-DV 设置界面、R23 Skin Shortcuts、R22 双仓库、
+R21 WiFi、音频透传、SSH、8080、原厂品牌与开机画面。

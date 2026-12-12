@@ -20,6 +20,28 @@ post_patch() {
   if [ -d "${PKG_BUILD}/textures/CoreELEC" ] && [ ! -e "${PKG_BUILD}/textures/${DISTRONAME}" ]; then
     ln -s CoreELEC "${PKG_BUILD}/textures/${DISTRONAME}"
   fi
+
+  # [R24][修「关于」首次点击无反应] oe.py::_() 在向导未完成时用
+  # read_setting("system","language") 拼 resources/language/<值>/strings.po，
+  # 但语言目录名是 resource.language.zh_cn（带前缀）且值 zh_CN<->zh_cn 大小写不一致，
+  # open 抛异常被 openConfigurationWindow 的 except 静默吞掉 -> 窗口打不开。
+  # 真机 kodi-1.log：22:01:58 首次点击无窗口、22:08:57 装语言包/向导完成后点击成功。
+  # patch 只改 _()：加 try/except 兜底（任何异常回退 getLocalizedString）+ 兼容目录名写法。
+  if [ -f "${PKG_BUILD}/src/oe.py" ]; then
+    python3 ${PKG_DIR}/scripts/patch-oe-localize.py "${PKG_BUILD}/src/oe.py" || \
+      echo "[R24][WARN] oe.py patch failed, 关于点击修复未生效" >&2
+  fi
+
+  # [R26] 修「关于」点击无反应的真正根因：
+  #   oe.py 模块导入时预创建的 winOeMain 在 Kodi 21 下 onInit 提前把 visible
+  #   置 True，service.py 的 guard 因此永久判定「窗口已打开」而不调用
+  #   openConfigurationWindow()。真机 kodi.log 16 次点击 0 次打开可证。
+  #   同时修离线时 check_updates_v2 的 json.loads(None) TypeError。
+  python3 ${PKG_DIR}/scripts/patch-r26-fixes.py \
+    "${PKG_BUILD}/src/service.py" \
+    "${PKG_BUILD}/src/oe.py" \
+    "${PKG_BUILD}/src/resources/lib/modules/updates.py" || \
+    echo "[R26][WARN] r26 fixes patch failed" >&2
 }
 
 if [ "${DISPLAYSERVER}" = "x11" ]; then
@@ -33,6 +55,21 @@ post_makeinstall_target() {
     cp ${PKG_DIR}/scripts/* ${INSTALL}/usr/lib/coreelec
 
   ADDON_INSTALL_DIR=${INSTALL}/usr/share/kodi/addons/service.coreelec.settings
+
+  # [R34][关于界面品牌图] 官方 Makefile 用 textures/$(DISTRONAME)/*.png 生成两处
+  #   resources/skins/<skin>/media/logo.png；本机 DISTRONAME=DuneHD 是软链到 CoreELEC，
+  #   所以设置窗口（含「关于」页）左下角一直显示 CoreELEC 红圈 logo。
+  #   按上游原有 logo.png 机制（皮肤 XML <texture>logo.png</texture>），在 make install
+  #   之后用自研 Dune HD 品牌 logo 幂等覆盖，不动上游源码、不影响其余 40 个 texture。
+  if [ -f "${PKG_DIR}/assets/dunehd-logo.png" ]; then
+    for _skin_media in \
+      ${ADDON_INSTALL_DIR}/resources/skins/Default/media \
+      ${ADDON_INSTALL_DIR}/resources/skins/skin.estuary/media; do
+      if [ -d "${_skin_media}" ]; then
+        cp -f ${PKG_DIR}/assets/dunehd-logo.png ${_skin_media}/logo.png
+      fi
+    done
+  fi
 
   # [R17] 品牌去 CoreELEC 化：官方插件 about 页 #609/#610 是硬编码的 CoreELEC 介绍与支持链接，
   #   @DISTRONAME@ 占位符只覆盖 #600 等带占位符的条目，覆盖不到这两条。
@@ -49,11 +86,25 @@ post_makeinstall_target() {
       -e 's|discourse.coreelec.org|www.dune-hd.com|g' \
       -e 's|coreelec.org|www.dune-hd.com|g' \
       -e 's|CoreELEC Team|Dune HD Team|g' \
+      -e 's|CoreELEC开发|DuneHD开发|g' \
+      -e 's|CoreELEC 团队|Dune HD 团队|g' \
+      -e 's|您的CoreELEC安装|您的DuneHD安装|g' \
+      -e 's|> CoreELEC >|> DuneHD >|g' \
+      -e 's|CoreELEC调试信息|DuneHD调试信息|g' \
+      -e 's|］|]|g' \
+      -e 's|paste.www.dune-hd.com|paste.coreelec.org|g' \
+      -e 's|paste.www.dune-hd.org|paste.coreelec.org|g' \
       "${po}"
   done
 
   # addon.xml 提供者标识去掉 CoreELEC（插件详情页可见）
   sed -i 's|provider-name="CoreELEC"|provider-name="DuneHD"|g' \
+    ${ADDON_INSTALL_DIR}/addon.xml
+
+  # [R43] 插件信息页「更改日志」空白修复：上游 settings 插件无 <changelog>，
+  #   Kodi 详情页点开更改日志是一大片空白。注入中英双语 changelog，
+  #   Kodi 按 lang 属性随系统语言自动切换（脚本内含幂等判断）。
+  python3 ${PKG_DIR}/scripts/inject-changelog.py \
     ${ADDON_INSTALL_DIR}/addon.xml
 
   ${TOOLCHAIN}/bin/python -Wi -t -B ${TOOLCHAIN}/lib/${PKG_PYTHON_VERSION}/compileall.py ${ADDON_INSTALL_DIR}/resources/lib/ -f

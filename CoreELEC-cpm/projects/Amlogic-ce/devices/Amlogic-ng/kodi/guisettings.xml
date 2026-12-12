@@ -5,16 +5,19 @@
   <lookandfeel>
     <setting id="lookandfeel.skin" value="skin.estuary.modv2" />
   </lookandfeel>
-  <!-- [Aurora4Pro] 8080 远程控制通道：免密 JSON-RPC over HTTP，供后期遥控器 app 接入。
-       webserver=yes + port=8080 + authentication=false + 监听 0.0.0.0(空 interface)。 -->
+  <!-- [R58/beta16] 8080 Web 服务口径：默认关闭；如需开启须在 Kodi
+       「设置→服务→Web 服务」填写用户名+密码（Kodi 原生认证机制）。
+       固件不再预设/强开免密通道。webserver=false + authentication=true
+       即"默认关闭且不允许免密"；端口保留 8080 仅作默认值，未开启不监听。 -->
   <services>
-    <setting id="services.webserver" value="true" />
+    <setting id="services.webserver" value="false" />
     <setting id="services.webserverport" value="8080" />
-    <setting id="services.webserverauthentication" value="false" />
+    <setting id="services.webserverauthentication" value="true" />
     <setting id="services.webserverusername" value="kodi" />
     <setting id="services.webserverpassword" value="" />
-    <!-- webinterface.default 已裁剪；置空用 Kodi 内建极简界面，/jsonrpc 不受影响 -->
-    <setting id="services.webskin" value="" />
+    <!-- [R53/beta13] 移除 services.webskin=""：Kodi 21 该键为 addon 型，空值 FromString
+         失败并在 kodi.log 报 unable to read value of setting "services.webskin"。
+         不设该键则回落 settings.xml 默认 webinterface.default，/jsonrpc 不受影响。 -->
   </services>
   <!-- [Aurora4Pro][次要修复] 预置 Kodi 21 ALSA 设备名新格式（带 |AML-AUGESOUND 卡描述后缀）。
        实机 boot-trace 证据：首次启动 ValidateOutputDevices 把旧名 ALSA:...:CARD=AMLAUGESOUND,DEV=0

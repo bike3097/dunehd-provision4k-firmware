@@ -1,0 +1,53 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta7
+版本 1.0.1R1beta7　2026-12-11　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本版依据一轮 boot-trace 的「待修项与优化建议」，落地其中两项源码修复：
+boot-trace 进桌面后停止写 U 盘、音频 passthrough 按 HDMI sink 实际能力自动切换。
+PulseAudio 因蓝牙音频用途保留不禁用；其余项经核对在 beta6 已修或属真机操作，不改动。
+
+【本版变更（beta7 / R45）】
+
+• boot-trace 进桌面后收尾、停止写 U 盘（R45-3）：
+  原 boot-trace.sh 是常驻循环，每 INTERVAL=3s 写一条轨迹并 sync 到 /flash（U 盘 /
+  FAT 分区）。真机 21.3 秒进桌面后它仍在持续 sync，是桌面偶发小卡顿的来源之一。
+  现改为：循环内累计 kodi.bin 连续稳定存活次数，达到 STABLE_HITS_DONE=5
+  （约 15 秒稳定窗口，足以跨过启动期 Kodi 首启反复重启/首帧渲染）即判定"已进桌面"，
+  写入一条 DESKTOP REACHED 收尾证据并做最后一次 sync 后主动 exit 0。
+  boot-trace.service 同步把 Restart=always 改为 Restart=no，确保脚本退出后不再被
+  反复拉起写盘。启动阶段的崩溃 / 退出取证逻辑完整保留，仅"进桌面后"停止写入。
+  如后续要复现启动问题抓日志，真机手动 systemctl start boot-trace.service 即可。
+
+• 音频 passthrough 按 aud_cap 自动切换（R45-5）：
+  编译期曾把 audiooutput.passthrough 及各格式直通全写死为 true。真机 HDMI sink
+  （电视）aud_cap 只有 PCM/2ch 时，全开直通会在切音轨 / 换片源时踩音频设备重配，
+  触发 snd_pcm_writei -77（EBADFD）。现改为开机启动前（Before=kodi.service，
+  改 guisettings 立即生效）读取内核导出的
+  /sys/devices/virtual/amhdmitx/amhdmitx0/aud_cap，按 sink 实际支持能力决定：
+  1) sink 报告压缩格式（AC-3 / Dobly_Digital+ / DTS / DTS-HD / MAT）：
+     总开关开，只把 sink 支持的那些格式直通置 true，passthroughdevice 走
+     iec958（SPDIF / 功放）；不支持的格式直通保持 false。
+  2) sink 只有 PCM/2ch：总开关与各格式直通全关，audiodevice 走 hdmi 由 Kodi
+     自己混音，channels=2.0，从根上避开设备重配 -77。
+  Kodi 播放时按当前音轨格式 + 对应直通开关自动决定透传还是解码 PCM，
+  即"用到透传就切、用不到就不切"。aud_cap 读不到时保持编译期默认（最安全），
+  策略结果写入 /storage/.kodi/temp/audio-passthrough-policy.log 便于真机核对。
+  设备名仍为 Kodi 21 新格式（|AML-AUGESOUND 后缀），R42 的启动 -77 修复不受影响。
+
+【保留项与说明】
+
+• PulseAudio（R45-2）：真机有蓝牙音频用途，保持开机启用，不禁用。
+• dv_mode 写空值（文档"最该改"项）：beta6 的 dovi5-apply 在 DV_OUTPUT=auto 分支
+  已不写 dv_mode、交给内核按 EDID 自选，正是文档要求的正确做法；本次不改。
+• 其余项（8080 真机排查、dovi5 符号版本流程、U 盘别待机、checkbl1301、
+  板载噪音）：或为真机操作、或已在 beta6 修好、或文档明确"不影响功能"，均不改。
+
+【承接 beta6 全部修复】
+
+• beta6（R43/R42）：插件详情页 changelog 中英双语、自检过时断言修正、
+  音频设备名新格式(-77)、WiFi 国家码 DE→CN、8080 自检加固。
+• beta5（R41）：systemd 依赖环修复（kodi-fs-maintain 改 timer 延迟 120s）。
+• beta4：日志上传超时/重试/错误可见、paste 域名文案还原、进桌面慢改后台维护、
+  移除内置 AACS KEYDB.cfg。
+
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269

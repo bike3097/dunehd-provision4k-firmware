@@ -1,4 +1,9 @@
-<advancedsettings>
+<advancedsettings version="1.0">
+  <!-- [R53/beta13][P0-02 FIX] 补根节点 version 属性：真机 beta12 kodi.log 行39
+       "CSettingsManager: missing version attribute" 来自 special://xbmc/system/
+       advancedsettings.xml 根节点无 version。该文件由 xml_merge.py 以本文件为基准
+       合并生成，本文件 root 带 version 即可让产物带 version（消除 warning）。
+       值 1.0 与通用 packages/mediacenter/kodi/config/advancedsettings.xml 一致。 -->
   <cputempcommand>/usr/bin/cputemp</cputempcommand>
   <gputempcommand>/usr/bin/gputemp</gputempcommand>
 

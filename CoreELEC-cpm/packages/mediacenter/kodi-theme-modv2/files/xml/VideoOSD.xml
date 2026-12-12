@@ -313,11 +313,14 @@
 					<onclick>ActivateWindow(videobookmarks)</onclick>
 					<visible>!VideoPlayer.Content(livetv)</visible>
 				</control>
+				<!-- [R56/beta15] 进程信息按钮：已装 tinyppi 时启动 tinyppi（PPI/DV/HDR 详细信息），
+				     否则回退 Kodi 内置 playerprocessinfo。System.HasAddon 由 skin 条件求值。 -->
 				<control type="radiobutton" id="70011">
 					<include content="OSDButton">
 						<param name="texture" value="osd/fullscreen/buttons/processinfo.png"/>
 					</include>
-					<onclick>ActivateWindow(playerprocessinfo)</onclick>
+					<onclick condition="System.HasAddon(script.tinyppi)">RunScript(script.tinyppi)</onclick>
+					<onclick condition="!System.HasAddon(script.tinyppi)">ActivateWindow(playerprocessinfo)</onclick>
 					<visible>!Skin.HasSetting(SimplyfiedOSDVideo)</visible>
 				</control>
 				<control type="radiobutton" id="255">

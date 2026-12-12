@@ -425,6 +425,41 @@ post_makeinstall_target() {
     sed -e "s|@ADDON_REPO_ID@|${ADDON_REPO_ID}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
     sed -e "s|@ADDON_REPO_NAME@|${ADDON_REPO_NAME}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
     sed -e "s|@ADDON_VERSION@|${ADDON_VERSION}|g" -i ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
+    # [R22] CoreELEC 仓库 URL 纠偏：ADDON_URL 展开为 ${ADDON_SERVER_URL}/${ADDON_PATH}
+    #   = addons.coreelec.org/Amlogic-ng/21.3/arm，该 device 路径已 404；
+    #   CoreELEC 21.3(Omega) 现行有效仓库统一在 addons.coreelec.org/omega（实测 HTTP 200）。
+    sed -i "s|${ADDON_URL}|https://addons.coreelec.org/omega|g" \
+      ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
+
+  # [R22] Kodi 官方在线插件仓库（离线蓝光机也要能装插件/防后期出问题）。
+  #   R16 精简把 repository.xbmc.org 与 repository.coreelec 从 manifest 删掉，
+  #   导致「插件→安装插件」无官方仓库可用。R22 恢复双仓库。
+  # [R26] 双仓库国内镜像化：官方源 mirrors.kodi.tv / addons.coreelec.org 在国内无法正常访问，
+  #   统一切换到清华 TUNA 镜像 https://mirrors.tuna.tsinghua.edu.cn/kodi/addons/omega。
+  #   证据：TUNA 是 Kodi 官方 mirrorlist 认证的中国镜像(HTTP 200)，其 addons.xml.gz 与
+  #   mirrors.kodi.tv / addons.coreelec.org 三源字节完全相同(SHA256 7781735f...)。
+  #   关键适配：TUNA 的 ?sha256 不返回文本摘要(返回 gzip 二进制)，若保留 verify="sha256"
+  #   会导致 Kodi 摘要比对失败、仓库加载不出来；故去掉 verify 属性(Kodi 21 源码
+  #   Repository.cpp:259/222 —— checksum 只需非空即可加载索引，verify 决定校验类型)。
+  #   Kodi 构建时 cmake 已按 version.txt 的 ADDON_REPOS 自动生成 repository.xbmc.org
+  #   物理目录（默认指向 addons.coreelec.org/omega）。这里不重复 cp 模板（会嵌套）。
+  DUNE_CN_REPO="https://mirrors.tuna.tsinghua.edu.cn/kodi/addons/omega"
+  if [ -f ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/addon.xml ]; then
+    # 防御：清理上一版误 cp 模板产生的嵌套目录 repository.xbmc.org/repository.xbmc.org/
+    rm -rf ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/repository.xbmc.org
+    sed -i \
+      -e "s|https://addons.coreelec.org/omega|${DUNE_CN_REPO}|g" \
+      -e "s|https://mirrors.kodi.tv/addons/omega|${DUNE_CN_REPO}|g" \
+      ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/addon.xml
+    # [R26] cmake 模板带 verify="sha256"，国内镜像不支持，去掉以跳过摘要比对
+    sed -i 's|<checksum verify="sha256">|<checksum>|g' \
+      ${INSTALL}/usr/share/kodi/addons/repository.xbmc.org/addon.xml
+  fi
+  # [R26] repository.coreelec 的 addon.xml（模板已去 verify）同样把 URL 指向 TUNA
+  sed -i \
+    -e "s|https://addons.coreelec.org/omega|${DUNE_CN_REPO}|g" \
+    -e "s|https://mirrors.kodi.tv/addons/omega|${DUNE_CN_REPO}|g" \
+    ${INSTALL}/usr/share/kodi/addons/${ADDON_REPO_ID}/addon.xml
 
   mkdir -p ${INSTALL}/usr/share/kodi/config
 
@@ -510,8 +545,6 @@ post_makeinstall_target() {
   # [Aurora4Pro][裁剪] 移除不需要的 addon 清单项（保守裁剪，依赖已核）：
   #   - game.controller.*        游戏控制器（游戏功能不需要）
   #   - skin.estuary             官方皮肤不用（默认皮肤 skin.estuary.modv2 是独立 addon，不受影响）
-  #   - repository.xbmc.org      在线仓库入口（离线蓝光播放不需要）
-  #   - ${ADDON_REPO_ID}         构建期刚注入的 CoreELEC 在线仓库
   #   - webinterface.default     默认网页管理界面（静态资源 10MB；/jsonrpc 由 webserver 核心处理，不依赖它）
   #   - xbmc.webinterface        webinterface 类型 schema（伴随 webinterface.default 一并移除）
   #   - screensaver.xbmc.builtin.black/dim  内置屏保（蓝光机常亮播放，用不到）
@@ -519,15 +552,22 @@ post_makeinstall_target() {
   #   - audioencoder.kodi.builtin.aac/wma    音频编码（只做源码透传/解码，不转录，用不到）
   # 保留：metadata.*（海报墙刮削）、inputstream.*（VS10/流媒体注入）、
   #       kodi.binary.*（Kodi 核心二进制接口，含 instance.game 一律不动）——用户确认不动。
+  # [R22] 在线仓库回归：不再删除 repository.xbmc.org 与 ${ADDON_REPO_ID}。
+  #   R16 曾把两者当作"离线蓝光不需要"裁掉，导致用户无法在线装插件、出问题无法恢复。
+  #   R22 保留两个仓库的物理目录 + manifest 项，恢复「插件→安装插件」官方仓库入口。
   DUNE_RM_ADDONS="game.controller.default game.controller.keyboard game.controller.mouse \
-                  game.controller.snes skin.estuary repository.xbmc.org \
-                  ${ADDON_REPO_ID} webinterface.default xbmc.webinterface \
+                  game.controller.snes skin.estuary webinterface.default xbmc.webinterface \
                   screensaver.xbmc.builtin.black screensaver.xbmc.builtin.dim \
                   resource.images.weathericons.default \
                   audioencoder.kodi.builtin.aac audioencoder.kodi.builtin.wma"
   for rmaddon in ${DUNE_RM_ADDONS}; do
     xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}'][not(@optional)]" ${ADDON_MANIFEST} 2>/dev/null || :
   done
+
+  # [R22] 显式注册 Kodi 官方仓库到 manifest（CoreELEC 仓库已由上方 ${ADDON_REPO_ID} 注册）。
+  #   必须先删后加，避免重复；不加 optional 属性，确保 SyncInstalled 置 enabled=1。
+  xmlstarlet ed -L -d "/addons/addon[text()='repository.xbmc.org']" ${ADDON_MANIFEST} 2>/dev/null || :
+  xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "repository.xbmc.org" ${ADDON_MANIFEST}
 
   # more binaddons cross compile badness meh
   sed -e "s:INCLUDE_DIR /usr/include/kodi:INCLUDE_DIR ${SYSROOT_PREFIX}/usr/include/kodi:g" \

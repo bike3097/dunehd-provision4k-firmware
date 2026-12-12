@@ -1,0 +1,178 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# [R28] Apply Dolby Vision FEL / output-mode settings via amdolby_vision sysfs.
+# Runs after dovi5 blob load (dovi-loader / opentee). All settings are runtime
+# sysfs writes — no kernel rebuild, fully reversible by editing dovi5.conf.
+#
+# R28 key change: DV_OUTPUT=auto uses kernel FOLLOW_SOURCE policy so the driver
+# picks the best mode per TV capability + source format:
+#   DV source  + DV-capable TV  -> IPT_TUNNEL (passthrough, FEL visible)
+#   DV source  + HDR TV         -> HDR10 (VS10 convert)
+#   DV source  + SDR TV         -> SDR10 (VS10 convert)
+# Non-auto values force FORCE_OUTPUT_MODE + a fixed dv_mode.
+
+CONF_SYS=/etc/dovi5.conf
+CONF_USER=/storage/.config/dovi5.conf
+LOG=/storage/dovi5-apply.log
+DV_CLASS=/sys/class/amdolby_vision
+DV_PARAM=/sys/module/amdolby_vision/parameters
+FEL=yes
+DV_OUTPUT=auto
+ENABLE=yes
+HDR10_BYPASS=yes
+DESKTOP_DV=no
+
+# [R31] enable 节点：Y=DV core 随播放接管，N=DV core 完全脱离 GUI 显示链路。
+# 内核 dolby_vision_enable_set(N) 会清 HDR wire + 失效 amvecm 缓存 + DV core 断电
+# + 重置 on-flags（dolby_vision_core1_on=0 → dv_video_on=0），是桌面花屏的根治机制。
+ENABLE_NODE="$DV_PARAM/dolby_vision_enable"
+ENABLE_NODE_ON=Y
+ENABLE_NODE_OFF=N
+
+# [R30] amdolby_vision hdr10_policy 位（来自驱动 amdolby_vision.c 140-150 行）
+#   驱动默认 = HDR_BY_DV_F_SRC|HLG_BY_DV_F_SRC|SDR_BY_DV_F_SRC = 0x2|0x10|0x40 = 0x52
+#   这几个 F_SRC 位为 1 时，SDR/HDR10/HLG 片源会被 DV core 接管处理；
+#   清掉后这些片源 bypass DV core 直通电视，只有 DV 片源才走 DV 转换。
+HDR10_POLICY_NODE="$DV_PARAM/dolby_vision_hdr10_policy"
+HDR10_F_SRC_MASK=0x52   # HDR_BY_DV_F_SRC|HLG_BY_DV_F_SRC|SDR_BY_DV_F_SRC
+
+# kernel policy values (from dolby_vision.h)
+POLICY_FOLLOW_SOURCE=1
+POLICY_FORCE_OUTPUT=2
+
+log() {
+  printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG" 2>/dev/null || true
+  echo "dovi5-apply: $1" >&2
+}
+
+# 解析 KEY=VALUE（忽略注释/空行，用户配置优先）
+read_conf() {
+  [ -f "$1" ] || return 0
+  [ -r "$1" ] || return 0
+  while IFS= read -r line; do
+    case "$line" in
+      ''|'#'*) continue ;;
+    esac
+    key=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*/\1/p')
+    [ -z "$key" ] && continue
+    val=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*"\{0,1\}'"'"'\{0,1\}\([^"'"'"']*\).*/\1/p' | sed 's/[[:space:]]*$//')
+    case "$key" in
+      ENABLE)       [ -n "$val" ] && ENABLE=$val ;;
+      FEL)          [ -n "$val" ] && FEL=$val ;;
+      DV_OUTPUT)    [ -n "$val" ] && DV_OUTPUT=$val ;;
+      HDR10_BYPASS) [ -n "$val" ] && HDR10_BYPASS=$val ;;
+      DESKTOP_DV)   [ -n "$val" ] && DESKTOP_DV=$val ;;
+    esac
+  done < "$1"
+}
+
+read_conf "$CONF_SYS"
+read_conf "$CONF_USER"
+
+log "config: ENABLE=$ENABLE FEL=$FEL DV_OUTPUT=$DV_OUTPUT"
+
+# 回滚或驱动未就绪：安静退出，不做任何写入
+if [ "$ENABLE" != "yes" ]; then
+  log "ENABLE!=yes, skip (rolled back to kernel-native DV)"
+  exit 0
+fi
+
+if [ ! -d "$DV_CLASS" ]; then
+  log "amdolby_vision sysfs not present yet; will retry via timer"
+  exit 0
+fi
+
+# 通用：写 sysfs/module_param，成功返回0
+write_node() {
+  node="$1"; val="$2"; label="$3"
+  if [ -w "$node" ]; then
+    if printf '%s\n' "$val" > "$node" 2>/dev/null; then
+      log "$label=$val applied ($node)"
+      return 0
+    fi
+  fi
+  log "WARN $label not writable or write failed ($node)"
+  return 1
+}
+
+# policy 节点（module_param 0664）—— 自动/强制的总开关
+# [R28-FIX] 驱动 class attrs 仅导出 debug/dv_mode/dv_reg/core1_switch/
+# core3_switch/support_info/dv_video_on/ko_info，并无 policy 节点；
+# 旧的 /sys/class/amdolby_vision/policy fallback 是死路径，删掉以免掩盖真实写入失败。
+# 驱动为内建(=y)，module_param 节点 /sys/module/amdolby_vision/parameters/ 有效。
+POLICY_NODE="$DV_PARAM/dolby_vision_policy"
+
+case "$DV_OUTPUT" in
+  auto)
+    # 自动模式：FOLLOW_SOURCE，让驱动每帧按电视能力+片源自适应；不写死 dv_mode
+    write_node "$POLICY_NODE" "$POLICY_FOLLOW_SOURCE" "policy(FOLLOW_SOURCE)"
+    log "auto mode: dv_mode left to kernel auto-selection (IPT_TUNNEL/HDR10/SDR)"
+    # [R31] 桌面态 DV 收敛：默认 enable=N，让 DV core 完全脱离 GUI 显示链路，
+    # 根治"进桌面皮肤界面花屏"。DV 片源播放时 Kodi CAMLCodec 会原生写 enable=Y
+    # 放行（与 policy=FOLLOW_SOURCE 配套），无需我们常驻守护。
+    if [ "$DESKTOP_DV" = "no" ]; then
+      write_node "$ENABLE_NODE" "$ENABLE_NODE_OFF" "dv_enable(N, desktop GUI safe)"
+      log "R31: DV core disengaged on desktop (enable=N); Kodi re-enables on DV playback"
+    else
+      write_node "$ENABLE_NODE" "$ENABLE_NODE_ON" "dv_enable(Y, R30 legacy)"
+      log "R31: DESKTOP_DV=yes, DV core left engaged (R30 behavior)"
+    fi
+    # [R30] 让 SDR/HDR10/HLG 片源 bypass DV core 直通，只有 DV 片源才转换。
+    # 清掉 hdr10_policy 的 F_SRC 位（0x52），保留其它位（如 HDRP_BY_DV）。
+    # 读-改-写，避免覆盖驱动对 HDR10+/SINK 等的其它设置。
+    if [ "$HDR10_BYPASS" = "yes" ]; then
+      if [ -r "$HDR10_POLICY_NODE" ]; then
+        cur=$(cat "$HDR10_POLICY_NODE" 2>/dev/null | tr -d '\n')
+        case "$cur" in
+          ''|*[!0-9]*) cur=$((0x52)) ;;   # 非数字/读不到，退回驱动默认值
+        esac
+        # shell 按位运算清位：new = cur & ~0x52
+        # 0x52 = 0x2(HDR_F_SRC)+0x10(HLG_F_SRC)+0x40(SDR_F_SRC)
+        # 保留其它位（bit0/2/3/5，如 HDRP_BY_DV=0x4、SINK 位）
+        new=$(( cur & ~0x52 ))
+        write_node "$HDR10_POLICY_NODE" "$new" "hdr10_policy(F_SRC cleared=$new)"
+        log "R30: SDR/HDR10/HLG sources bypass DV core (only DV sources converted)"
+      else
+        log "WARN hdr10_policy node not present, skip R30 bypass config"
+      fi
+    else
+      log "HDR10_BYPASS!=yes, leave driver hdr10_policy default (0x52)"
+    fi
+    ;;
+  ipt|ipttun|ipt_tunnel)
+    MODE=0; [ "$DV_OUTPUT" = "ipt" ] || MODE=1
+    write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"
+    write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode($DV_OUTPUT)"
+    ;;
+  hdr10)   MODE=2; write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"; write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode(hdr10)" ;;
+  sdr10)   MODE=3; write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"; write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode(sdr10)" ;;
+  sdr8)    MODE=4; write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"; write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode(sdr8)" ;;
+  bypass)  MODE=5; write_node "$POLICY_NODE" "$POLICY_FORCE_OUTPUT" "policy(FORCE_OUTPUT)"; write_node "$DV_CLASS/dv_mode" "$MODE" "dv_mode(bypass)" ;;
+  *)       log "unknown DV_OUTPUT='$DV_OUTPUT', fallback auto"; write_node "$POLICY_NODE" "$POLICY_FOLLOW_SOURCE" "policy(FOLLOW_SOURCE)" ;;
+esac
+
+# [R31] 显式强制模式是给 DV 播放用的：必须确保 DV core 已 enable=Y，
+# 否则 FORCE_OUTPUT + dv_mode 写下去也不生效（enable=N 会断电 DV core）。
+if [ "$DV_OUTPUT" != "auto" ]; then
+  write_node "$ENABLE_NODE" "$ENABLE_NODE_ON" "dv_enable(Y, forced mode)"
+fi
+
+# FEL：echo "enable_fel 1" > /sys/class/amdolby_vision/debug
+# [R31] auto + DESKTOP_DV=no（桌面收敛）时跳过全局 FEL，避免 DV core 常驻导致
+# 桌面 GUI 花屏；FEL 由 Kodi 播放 Profile 7 时按 DV 原生流程自行处理。
+# 显式强制模式 / DESKTOP_DV=yes 时仍按配置写 FEL。
+FEL_APPLY="$FEL"
+if [ "$DV_OUTPUT" = "auto" ] && [ "$DESKTOP_DV" = "no" ]; then
+  FEL_APPLY=no
+  log "R31: FEL deferred to playback (desktop convergence, DESKTOP_DV=no)"
+fi
+if [ "$FEL_APPLY" = "yes" ] && [ -w "$DV_CLASS/debug" ]; then
+  printf 'enable_fel 1\n' > "$DV_CLASS/debug" 2>/dev/null && \
+    log "FEL enabled (enable_fel 1)" || log "WARN failed to enable FEL"
+elif [ "$FEL_APPLY" = "no" ] && [ -w "$DV_CLASS/debug" ]; then
+  printf 'enable_fel 0\n' > "$DV_CLASS/debug" 2>/dev/null
+  log "FEL not globally enabled (deferred/disabled)"
+fi
+
+log "done. policy=$(cat "$POLICY_NODE" 2>/dev/null | tr -d '\n') enable=$(cat "$ENABLE_NODE" 2>/dev/null | tr -d '\n') dv_mode=$(cat "$DV_CLASS/dv_mode" 2>/dev/null | tr -d '\n')"
+exit 0

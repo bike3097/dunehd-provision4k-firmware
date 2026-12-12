@@ -1,0 +1,15 @@
+Dune HD Pro Vision 4K R24 双包 SHA256 校验清单
+版本：260724_0207_r24-R24
+日期：2026-12-08
+
+升级包 tar:
+  Dune-HD-Pro-Vision-4K_260724_0207_r24-R24.tar
+  0d47b4457a3f3338eee9405c4cc15b3bea5a90b53e36b6dcd309cd766eb43711
+
+固件包 img.gz:
+  Dune-HD-Pro-Vision-4K_260724_0207_r24-R24-Generic.img.gz
+  c41342e460f3d3c1a39ebcf4970f5330fa1e20f53017ffe14e328b01647fa1f8
+
+验证：双包 SHA256 OK / DTB 与源一致 (ec3af44350c5...) / MBR 55aa
+镜像回读：guisettings 含 resolutions/viewstates/settinglevel=2 + kodi-config 存量补齐
+          + Settings.xml 语言ID 31800/31801 + oe.pyc _() patch + 语言值 resource.language.zh_cn

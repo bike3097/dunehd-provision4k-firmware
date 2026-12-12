@@ -1,0 +1,7 @@
+# [R51/beta11] HDMI 热插拔后重算音频透传策略（豆包 P0-1）。
+# 监听 amhdmitx 虚拟设备的 change/add 事件；内核是否在 HPD 时发 uevent 取决于
+# 预编译驱动——本规则是"尽力而为"通道，不假设必然触发。真机核对方法：
+#   cat /storage/.kodi/temp/audio-passthrough-policy.log | grep 'source=udev'
+# 若有该行说明 udev 通道工作；否则开机兜底(webserver-selfheal.py)与手动命令仍可用。
+# 去抖由 audio-hotplug.py 内部 cap 摘要完成（相同 cap 跳过），此处不加 sleep。
+ACTION=="add|change", KERNEL=="amhdmitx0", TAG+="systemd", ENV{SYSTEMD_WANTS}+="audio-hotplug.service"

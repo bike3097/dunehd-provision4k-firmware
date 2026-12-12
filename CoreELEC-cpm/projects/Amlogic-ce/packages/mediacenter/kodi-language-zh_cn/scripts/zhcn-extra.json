@@ -1,0 +1,1750 @@
+{
+ "#12015": {
+  "en": "Select video version",
+  "zh": "选择视频版本"
+ },
+ "#12016": {
+  "en": "Select video extra",
+  "zh": "选择视频附加内容"
+ },
+ "#13144": {
+  "en": "Change Apple Remote mode?",
+  "zh": "更改 Apple Remote（苹果遥控器）模式？"
+ },
+ "#13145": {
+  "en": "If you are currently using the Apple Remote to control this application, changing this setting might affect your ability to continue controlling it. Do you want to proceed?",
+  "zh": "如果您当前正在使用 Apple Remote 控制本应用，更改此设置可能会影响您继续控制它。是否继续？"
+ },
+ "#13600": {
+  "en": "Apple Remote",
+  "zh": "Apple Remote（苹果遥控器）"
+ },
+ "#13603": {
+  "en": "Sequence delay time",
+  "zh": "序列延迟时间"
+ },
+ "#13610": {
+  "en": "Disabled",
+  "zh": "禁用"
+ },
+ "#13611": {
+  "en": "Standard",
+  "zh": "标准"
+ },
+ "#13612": {
+  "en": "Universal remote",
+  "zh": "通用遥控器"
+ },
+ "#13613": {
+  "en": "Harmony remote",
+  "zh": "Harmony 遥控器"
+ },
+ "#13620": {
+  "en": "Apple Remote error",
+  "zh": "Apple Remote 错误"
+ },
+ "#13621": {
+  "en": "Apple Remote support couldn't be enabled.",
+  "zh": "无法启用 Apple Remote 支持。"
+ },
+ "#14079": {
+  "en": "Timezone country",
+  "zh": "时区国家"
+ },
+ "#14080": {
+  "en": "Timezone",
+  "zh": "时区"
+ },
+ "#14088": {
+  "en": "Play DVDs automatically",
+  "zh": "自动播放 DVD"
+ },
+ "#14098": {
+  "en": "Play",
+  "zh": "播放"
+ },
+ "#14278": {
+  "en": "CoreELEC",
+  "zh": "CoreELEC"
+ },
+ "#14279": {
+  "en": "This category contains settings added for CoreELEC.",
+  "zh": "此类别包含为 CoreELEC 添加的设置。"
+ },
+ "#14283": {
+  "en": "Intended for HDR enabled displays - not recommended. Turn this On to have HDR mode always on. GUI and SDR content will be tone mapped. Requires reboot.",
+  "zh": "适用于支持 HDR 的显示器 - 不推荐。开启此项将使 HDR 模式始终开启。GUI 和 SDR 内容将进行色调映射。需要重启。"
+ },
+ "#14284": {
+  "en": "Tone map HDR to SDR",
+  "zh": "将 HDR 色调映射为 SDR"
+ },
+ "#14285": {
+  "en": "Intended for SDR displays. Turn this On to have HDR content tone mapped to SDR. This improves color saturation and contrast of HDR content on SDR displays. Requires reboot.",
+  "zh": "适用于 SDR 显示器。开启此项将使 HDR 内容色调映射为 SDR。这可改善 SDR 显示器上 HDR 内容的色彩饱和度和对比度。需要重启。"
+ },
+ "#14286": {
+  "en": "Force display colour depth",
+  "zh": "强制显示色彩深度"
+ },
+ "#14287": {
+  "en": "Force display colour depth to set value if display mode does support it. Requires resolution change to get active.",
+  "zh": "如果显示模式支持，强制显示色彩深度为设定值。需要更改分辨率才能生效。"
+ },
+ "#14288": {
+  "en": "Force colour subsampling",
+  "zh": "强制色彩子采样"
+ },
+ "#14289": {
+  "en": "Force colour subsampling to set value. Requires resolution change to get active.",
+  "zh": "强制色彩子采样为设定值。需要更改分辨率才能生效。"
+ },
+ "#14290": {
+  "en": "Disable GUI scaling",
+  "zh": "禁用 GUI 缩放"
+ },
+ "#14291": {
+  "en": "For optimal performance across all devices, the GUI is rendered at 1080P and scaled to 4K by default, this option disables that scaling and renders the GUI at 4K. This can make thumbnails and other textures sharper, however some devices may have issues with this option being set. Requires reboot.",
+  "zh": "为在所有设备上获得最佳性能，GUI 默认以 1080P 渲染并缩放到 4K；此选项禁用该缩放并以 4K 渲染 GUI。这可使缩略图和其他纹理更清晰，但某些设备可能无法正常使用此设置。需要重启。"
+ },
+ "#14292": {
+  "en": "RGB",
+  "zh": "RGB"
+ },
+ "#14293": {
+  "en": "4:2:0",
+  "zh": "4:2:0"
+ },
+ "#14294": {
+  "en": "4:2:2",
+  "zh": "4:2:2"
+ },
+ "#14295": {
+  "en": "4:4:4",
+  "zh": "4:4:4"
+ },
+ "#14424": {
+  "en": "Dolby Vision Led mode",
+  "zh": "杜比视界 LED 模式"
+ },
+ "#14425": {
+  "en": "Choose TV-Led (RGB 4:4:4) or Player-Led (YCbCr 4:2:2) mode for Dolby Vision.",
+  "zh": "为杜比视界选择 TV-Led（RGB 4:4:4）或 Player-Led（YCbCr 4:2:2）模式。"
+ },
+ "#14426": {
+  "en": "TV-Led",
+  "zh": "TV-Led（电视主导）"
+ },
+ "#14427": {
+  "en": "Player-Led",
+  "zh": "Player-Led（播放器主导）"
+ },
+ "#16299": {
+  "en": "Removes the jagged edges of pixels by evenly fading between adjacent pixels.",
+  "zh": "通过在相邻像素之间均匀渐变来消除像素的锯齿边缘。"
+ },
+ "#21825": {
+  "en": "Firmware",
+  "zh": "固件"
+ },
+ "#34131": {
+  "en": "Include LFE when downmixing",
+  "zh": "下混时包含 LFE"
+ },
+ "#34132": {
+  "en": "If enabled, this setting will include lfe channel into the mixing when there is no dedicated LFE output channel available. This only makes sense for full range speakers. Values above 100% boost the LFE for extra bass; with \\\"Maintain original volume on downmix\\\" enabled high values can clip on loud bass.",
+  "zh": "启用后，当没有专用 LFE 输出通道时，此设置会将 LFE 声道纳入混合。这仅对全频音箱有意义。高于 100% 的值会增强 LFE 以获得额外低音；在启用「下混时保持原始音量」时，过高的值可能在强低音时削波。"
+ },
+ "#34133": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#34134": {
+  "en": "50%",
+  "zh": "50%"
+ },
+ "#34135": {
+  "en": "100%",
+  "zh": "100%"
+ },
+ "#35255": {
+  "en": "Saved with:",
+  "zh": "保存于："
+ },
+ "#36095": {
+  "en": "GUI saturation boost in HDR PQ mode",
+  "zh": "HDR PQ 模式下的 GUI 饱和度增强"
+ },
+ "#36194": {
+  "en": "Autorun DVD video when inserted in drive.",
+  "zh": "光驱插入 DVD 时自动播放视频。"
+ },
+ "#36283": {
+  "en": "Autorun CDs when inserted in drive.",
+  "zh": "光驱插入 CD 时自动播放。"
+ },
+ "#36417": {
+  "en": "Always run a Kodi helper so that the remote can be used to start Kodi.",
+  "zh": "始终运行 Kodi 助手程序，以便可使用遥控器启动 Kodi。"
+ },
+ "#36998": {
+  "en": "Adjusts colour saturation for SDR GUI elements while the display is in HDR PQ mode (OSD, subtitles and other graphics). Does not affect HDR-authored bitmap subtitles.",
+  "zh": "当显示器处于 HDR PQ 模式时，调整 SDR GUI 元素（OSD、字幕和其他图形）的色彩饱和度。不影响 HDR 制作的位图字幕。"
+ },
+ "#37003": {
+  "en": "mono",
+  "zh": "单声道"
+ },
+ "#37004": {
+  "en": "stereo",
+  "zh": "立体声"
+ },
+ "#38007": {
+  "en": "Boost centre channel when downmixing",
+  "zh": "下混时增强中置声道"
+ },
+ "#38008": {
+  "en": "Increase this value to make the dialogue louder compared to background sounds when downmixing multichannel audio",
+  "zh": "增大此值可使多声道音频下混时对白相比背景音更响亮"
+ },
+ "#38009": {
+  "en": "{0} dB",
+  "zh": "{0} dB"
+ },
+ "#39000": {
+  "en": "HD and up",
+  "zh": "HD 及以上"
+ },
+ "#39001": {
+  "en": "Accelerate MPEG2",
+  "zh": "加速 MPEG2"
+ },
+ "#39002": {
+  "en": "Accelerate MPEG4",
+  "zh": "加速 MPEG4"
+ },
+ "#39003": {
+  "en": "Accelerate h264",
+  "zh": "加速 h264"
+ },
+ "#39032": {
+  "en": "Accelerate VC1",
+  "zh": "加速 VC1"
+ },
+ "#39033": {
+  "en": "Exclude 24p",
+  "zh": "排除 24p"
+ },
+ "#39151": {
+  "en": "Display hardware scaling filter",
+  "zh": "显示硬件缩放滤镜"
+ },
+ "#39152": {
+  "en": "Integer scaling (IS) is a Nearest-Neighbor(NN) upscaling technique using Display Engine",
+  "zh": "整数缩放（IS）是使用显示引擎的最近邻（NN）放大技术"
+ },
+ "#39300": {
+  "en": "off",
+  "zh": "关闭"
+ },
+ "#39301": {
+  "en": "to MEL",
+  "zh": "转为 MEL"
+ },
+ "#39302": {
+  "en": "to P8.1",
+  "zh": "转为 P8.1"
+ },
+ "#40200": {
+  "en": "Select default video version",
+  "zh": "选择默认视频版本"
+ },
+ "#40201": {
+  "en": "Defines how to handle selection of videos with multiple versions.[CR][Enabled] Automatically select the default video version without prompting.[CR][Disabled] Display a dialogue to select a version of the video.",
+  "zh": "定义如何处理多版本视频的选择。[CR][启用] 自动选择默认视频版本而不提示。[CR][禁用] 显示对话框以选择视频版本。"
+ },
+ "#40206": {
+  "en": "Show videos with multiple versions as folder",
+  "zh": "将多版本视频显示为文件夹"
+ },
+ "#40207": {
+  "en": "When enabled, a video with multiple versions will be shown as a folder in the video library. This folder can then be opened to display the individual video versions. When disabled, the configured select action will be applied.",
+  "zh": "启用后，具有多个版本的视频将在视频库中显示为一个文件夹，可打开该文件夹查看各个视频版本。禁用时，将应用配置的选择操作。"
+ },
+ "#40208": {
+  "en": "Choose version: {}",
+  "zh": "选择版本：{}"
+ },
+ "#40214": {
+  "en": "Choose extra: {}",
+  "zh": "选择附加内容：{}"
+ },
+ "#40221": {
+  "en": "Choose version",
+  "zh": "选择版本"
+ },
+ "#60001": {
+  "en": "Dolby Vision (DV)",
+  "zh": "杜比视界 (DV)"
+ },
+ "#60005": {
+  "en": "Audio",
+  "zh": "音频"
+ },
+ "#60006": {
+  "en": "Additional Audio and Video Features",
+  "zh": "附加音频和视频功能"
+ },
+ "#60011": {
+  "en": "Set DV Mode",
+  "zh": "设置 DV 模式"
+ },
+ "#60012": {
+  "en": "Set Dolby Vision (DV) processing mode to On, On Demand, or Off. The Video Processor feature only works with DV Mode On Demand.",
+  "zh": "将杜比视界 (DV) 处理模式设置为开启、按需或关闭。视频处理器功能仅在 DV 模式为「按需」时工作。"
+ },
+ "#60013": {
+  "en": "On",
+  "zh": "开启"
+ },
+ "#60014": {
+  "en": "On Demand",
+  "zh": "按需"
+ },
+ "#60015": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60016": {
+  "en": "Set GUI max luminance in menus",
+  "zh": "设置菜单中 GUI 最大亮度"
+ },
+ "#60017": {
+  "en": "Set the maximum luminance for the GUI menus in cd/m^2. Applies to the GUI while no video is playing and Dolby Vision mode is On. During video playback the GUI peak luminance (Dolby Vision) setting applies instead, and Blu-ray Java menus use a fixed increased level.",
+  "zh": "以 cd/m^2 设置 GUI 菜单的最大亮度。适用于没有视频播放且杜比视界模式为开启时的 GUI。视频播放期间则应用「GUI 峰值亮度（杜比视界）」设置，蓝光 Java 菜单使用固定的提高亮度级别。"
+ },
+ "#60021": {
+  "en": "Set DV Output Type",
+  "zh": "设置 DV 输出类型"
+ },
+ "#60022": {
+  "en": "Set type of DV output to use with display capability. This setting will only show options that your display is capable of processing. For SDR display the only option available is VS10 Only.",
+  "zh": "根据显示器能力设置要使用的 DV 输出类型。此设置仅显示您的显示器能够处理的选项。对于 SDR 显示器，唯一可用选项是「仅 VS10」。"
+ },
+ "#60023": {
+  "en": "Display Led (DV as DV-Std RGB 8 Bit Tunnel)",
+  "zh": "显示主导（DV 作为 DV-Std RGB 8 位隧道）"
+ },
+ "#60024": {
+  "en": "Player Led (DV as DV-LL 422 12 Bit)",
+  "zh": "播放器主导（DV 作为 DV-LL 422 12 位）"
+ },
+ "#60025": {
+  "en": "Player Led (DV as HDR10 444 12 Bit)",
+  "zh": "播放器主导（DV 作为 HDR10 444 12 位）"
+ },
+ "#60026": {
+  "en": "DV as VS10 Only",
+  "zh": "仅 VS10 的 DV"
+ },
+ "#60031": {
+  "en": "Set DV VSVDB - If set to On it will replace Display DV VSVDB EDID",
+  "zh": "设置 DV VSVDB - 设为开启时将替换显示器的 DV VSVDB EDID"
+ },
+ "#60032": {
+  "en": "Set DV VSVDB to replace Display DV VSVDB EDID with your specified values for Display \"Colour Space\" and \"Max Lum\" in NITS. If Display does not have a DV VSVDB EDID then these settings values will be used even if the \"Set DV VSVDB\" is set to Off. Toggle this setting from Off-On-Off to show your Display DV VSVDB EDID values.",
+  "zh": "设置 DV VSVDB，用您为显示器「色彩空间」和「最大亮度（NITS）」指定的值替换显示器 DV VSVDB EDID。如果显示器没有 DV VSVDB EDID，则即使「设置 DV VSVDB」为关闭，也会使用这些设置值。将此设置从 关-开-关 切换可显示您显示器的 DV VSVDB EDID 值。"
+ },
+ "#60033": {
+  "en": "DV VSVDB Payload",
+  "zh": "DV VSVDB 有效载荷"
+ },
+ "#60034": {
+  "en": "DV VSVDB Payload. A v1 or v2, 14 character basic hex string for example: 2A3801515999AA",
+  "zh": "DV VSVDB 有效载荷。v1 或 v2 的 14 字符基本十六进制字符串，例如：2A3801515999AA"
+ },
+ "#60041": {
+  "en": "Set Colorimetry",
+  "zh": "设置色度学"
+ },
+ "#60042": {
+  "en": "Set Colorimetry to be sent to the Display when using Display Led DV.",
+  "zh": "使用显示主导 DV 时，设置发送到显示器的色度学。"
+ },
+ "#60043": {
+  "en": "as per AMLogic",
+  "zh": "按照 AMLogic"
+ },
+ "#60044": {
+  "en": "BT.2020nc",
+  "zh": "BT.2020nc"
+ },
+ "#60045": {
+  "en": "disable/remove",
+  "zh": "禁用/移除"
+ },
+ "#60051": {
+  "en": "DV VS10 for SDR8 video",
+  "zh": "SDR8 视频的 DV VS10"
+ },
+ "#60052": {
+  "en": "Use DV VS10 output target mode for SDR8 video. SDR BT.2020 content always bypasses VS10 to preserve the original colour gamut.",
+  "zh": "对 SDR8 视频使用 DV VS10 输出目标模式。SDR BT.2020 内容始终绕过 VS10 以保留原始色域。"
+ },
+ "#60053": {
+  "en": "DV VS10 for SDR10 video",
+  "zh": "SDR10 视频的 DV VS10"
+ },
+ "#60054": {
+  "en": "Use DV VS10 output target mode for SDR10 video. SDR BT.2020 content always bypasses VS10 to preserve the original colour gamut.",
+  "zh": "对 SDR10 视频使用 DV VS10 输出目标模式。SDR BT.2020 内容始终绕过 VS10 以保留原始色域。"
+ },
+ "#60055": {
+  "en": "DV VS10 for HDR10 video",
+  "zh": "HDR10 视频的 DV VS10"
+ },
+ "#60056": {
+  "en": "Use DV VS10 output target mode for HDR10 video.",
+  "zh": "对 HDR10 视频使用 DV VS10 输出目标模式。"
+ },
+ "#60057": {
+  "en": "DV VS10 for HDR10+ video (HDR10 data only)",
+  "zh": "HDR10+ 视频的 DV VS10（仅 HDR10 数据）"
+ },
+ "#60058": {
+  "en": "Use DV VS10 output target mode for HDR10+ video (does not use the HDR10+ dynamic metadata).",
+  "zh": "对 HDR10+ 视频使用 DV VS10 输出目标模式（不使用 HDR10+ 动态元数据）。"
+ },
+ "#60059": {
+  "en": "DV VS10 for HLG video",
+  "zh": "HLG 视频的 DV VS10"
+ },
+ "#60060": {
+  "en": "Use DV VS10 output target mode for HLG video (processed by VS10 as SDR).",
+  "zh": "对 HLG 视频使用 DV VS10 输出目标模式（由 VS10 作为 SDR 处理）。"
+ },
+ "#60061": {
+  "en": "DV VS10 for DV video",
+  "zh": "DV 视频的 DV VS10"
+ },
+ "#60062": {
+  "en": "Use DV VS10 output target mode for DV video.",
+  "zh": "对 DV 视频使用 DV VS10 输出目标模式。"
+ },
+ "#60063": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60064": {
+  "en": "SDR",
+  "zh": "SDR"
+ },
+ "#60065": {
+  "en": "HDR10",
+  "zh": "HDR10"
+ },
+ "#60066": {
+  "en": "DV",
+  "zh": "DV"
+ },
+ "#60071": {
+  "en": "Set Colour Space - Required if Display does not support DV",
+  "zh": "设置色彩空间 - 显示器不支持 DV 时必需"
+ },
+ "#60072": {
+  "en": "Set DV Colour Space based on your Display capability. If Display does not have a DV VSVDB EDID then this setting value will be used even if the \"Set DV VSVDB\" is set to Off. Toggle the \"Set DV VSVDB\" setting from Off-On-Off to show your Display Colour Space DV VSVDB EDID value - DISPLAY will show if non-standard Colour Space.",
+  "zh": "根据显示器能力设置 DV 色彩空间。如果显示器没有 DV VSVDB EDID，则即使「设置 DV VSVDB」为关闭，也会使用此设置值。将「设置 DV VSVDB」从 关-开-关 切换可显示您显示器的色彩空间 DV VSVDB EDID 值 - 若为非标准色彩空间将显示 DISPLAY。"
+ },
+ "#60073": {
+  "en": "Set DV VSVDB Minimum Luminance",
+  "zh": "设置 DV VSVDB 最小亮度"
+ },
+ "#60074": {
+  "en": "Set DV VSVDB Payload Minimum Luminance in PQ (cd/m^2)",
+  "zh": "以 PQ 设置 DV VSVDB 有效载荷的最小亮度 (cd/m^2)"
+ },
+ "#60075": {
+  "en": "Set Max Lum in NITS - Required if Display does not support DV",
+  "zh": "以 NITS 设置最大亮度 - 显示器不支持 DV 时必需"
+ },
+ "#60076": {
+  "en": "Set DV Maximum Luminance in NITS based on your Display capability. If Display does not have a DV VSVDB EDID then this setting value will be used even if the \"Set DV VSVDB\" is set to Off. Toggle the \"Set DV VSVDB\" setting from Off-On-Off to show your Display Maximum Luminance DV VSVDB EDID value.",
+  "zh": "根据显示器能力以 NITS 设置 DV 最大亮度。如果显示器没有 DV VSVDB EDID，则即使「设置 DV VSVDB」为关闭，也会使用此设置值。将「设置 DV VSVDB」从 关-开-关 切换可显示您显示器的最大亮度 DV VSVDB EDID 值。"
+ },
+ "#60081": {
+  "en": "DCI-P3",
+  "zh": "DCI-P3"
+ },
+ "#60082": {
+  "en": "BT.2020",
+  "zh": "BT.2020"
+ },
+ "#60083": {
+  "en": "BT.709",
+  "zh": "BT.709"
+ },
+ "#60084": {
+  "en": "EPSON LS12000",
+  "zh": "爱普生 LS12000"
+ },
+ "#60091": {
+  "en": "Set HDR InfoFrame",
+  "zh": "设置 HDR InfoFrame"
+ },
+ "#60092": {
+  "en": "Set HDR InfoFrame Inject, change the HDR InfoFrame according to the Payload when using Player Led (HDR).",
+  "zh": "设置 HDR InfoFrame 注入，使用播放器主导（HDR）时根据有效载荷更改 HDR InfoFrame。"
+ },
+ "#60093": {
+  "en": "Payload",
+  "zh": "有效载荷"
+ },
+ "#60094": {
+  "en": "HDR InfoFrame Payload. A 48 character basic hex string to specify colour primaries, white point, luminance and content light level. Leave blank to align values with the DV VSVDB.",
+  "zh": "HDR InfoFrame 有效载荷。48 字符基本十六进制字符串，用于指定色彩原色、白点、亮度和内容亮度级别。留空则使值与 DV VSVDB 对齐。"
+ },
+ "#60101": {
+  "en": "Convert HDR10+ video to DV profile 8.1 during playback",
+  "zh": "播放时将 HDR10+ 视频转换为 DV profile 8.1"
+ },
+ "#60102": {
+  "en": "Set to On to dynamically convert HDR10+ video to DV profile 8.1 video during playback.",
+  "zh": "设为开启可在播放期间将 HDR10+ 视频动态转换为 DV profile 8.1 视频。"
+ },
+ "#60103": {
+  "en": "Peak Brightness Source",
+  "zh": "峰值亮度来源"
+ },
+ "#60104": {
+  "en": "Source for Peak Brightness when converting from HDR10+ to DV profile 8.1. (port from dovi_tool Aug. 2024)",
+  "zh": "从 HDR10+ 转换为 DV profile 8.1 时的峰值亮度来源。（移植自 2024 年 8 月的 dovi_tool）"
+ },
+ "#60105": {
+  "en": "histogram",
+  "zh": "直方图"
+ },
+ "#60106": {
+  "en": "histogram99",
+  "zh": "直方图99"
+ },
+ "#60107": {
+  "en": "max-scl",
+  "zh": "最大缩放"
+ },
+ "#60108": {
+  "en": "max-scl-luminance",
+  "zh": "最大缩放亮度"
+ },
+ "#60109": {
+  "en": "histogram-plus",
+  "zh": "增强直方图"
+ },
+ "#60110": {
+  "en": "Use display vsync as playback reference clock",
+  "zh": "使用显示器 vsync 作为播放参考时钟"
+ },
+ "#60111": {
+  "en": "Drive the playback reference clock from real HDMI vsync events instead of the system clock. Improves timing accuracy and reduces micro-hitches. Disable to fall back to the legacy system-clock based timing. Takes effect immediately; toggling during playback may cause a brief A/V glitch.",
+  "zh": "使用真实 HDMI vsync 事件而非系统时钟驱动播放参考时钟。提高时序精度并减少微卡顿。禁用则回退到传统的基于系统时钟的时序。立即生效；播放中切换可能造成短暂音视频异常。"
+ },
+ "#60112": {
+  "en": "Latch legacy timing on a sustained vsync stall",
+  "zh": "vsync 持续停顿时锁定传统时序"
+ },
+ "#60113": {
+  "en": "The reference clock automatically rides legacy elapsed-time timing during an HDMI vsync stall and resumes the kernel vsync clock when it recovers. This additionally latches legacy timing for the rest of the playback once a stall is confirmed sustained, beyond any plausible mode switch, avoiding the periodic re-probe on chronically wedged HDMI chains such as some AVR or repeater setups. Disable to keep re-probing for recovery for as long as the stall lasts. Default on; resets on stop.",
+  "zh": "当 HDMI vsync 停顿时，参考时钟自动使用传统经过时间时序，并在恢复时切回内核 vsync 时钟。此选项还会在确认停顿为持续停顿后（超出任何合理的模式切换范围）为剩余播放锁定传统时序，避免某些 AVR 或中继器设置等长期卡住的 HDMI 链路导致周期性重新探测。禁用则在停顿持续期间继续重新探测以尝试恢复。默认开启；停止播放时重置。"
+ },
+ "#60114": {
+  "en": "Switched to legacy timing",
+  "zh": "已切换到传统时序"
+ },
+ "#60121": {
+  "en": "Choose HDR10+ conversion to DV instead of original DV video stream when both are present",
+  "zh": "两者都存在时选择 HDR10+ 转换的 DV 而非原始 DV 视频流"
+ },
+ "#60122": {
+  "en": "When both DV and HDR10+ video streams are present, choose conversion from HDR10+ video to DV over using the original DV video, note any FEL will be discarded in this case.",
+  "zh": "当 DV 和 HDR10+ 视频流同时存在时，选择将 HDR10+ 视频转换为 DV 而非使用原始 DV 视频，注意此时任何 FEL 都将被丢弃。"
+ },
+ "#60131": {
+  "en": "Choose DV or HDR10+ video stream to output when both are present",
+  "zh": "两者都存在时选择输出 DV 或 HDR10+ 视频流"
+ },
+ "#60132": {
+  "en": "When both DV and HDR10+ video streams are present, choose which video stream to output.",
+  "zh": "当 DV 和 HDR10+ 视频流同时存在时，选择输出哪一路视频流。"
+ },
+ "#60133": {
+  "en": "DV",
+  "zh": "DV"
+ },
+ "#60134": {
+  "en": "HDR10+",
+  "zh": "HDR10+"
+ },
+ "#60150": {
+  "en": "Set DV Metadata Level 5 to original source instead of zero",
+  "zh": "将 DV 元数据 Level 5 设为原始来源而非零"
+ },
+ "#60151": {
+  "en": "Enable this setting to send the original Source DV level 5 metadata to the display, otherwise zero is used for DV level 5 metadata values.",
+  "zh": "启用此设置可将原始来源的 DV level 5 元数据发送到显示器，否则 DV level 5 元数据值使用零。"
+ },
+ "#60152": {
+  "en": "Enable this setting when using Level 5 as Source and the OSD is being hidden",
+  "zh": "当使用 Level 5 作为来源且 OSD 被隐藏时启用此设置"
+ },
+ "#60153": {
+  "en": "This setting allows you to see the OSD when using Level 5 as Source and your display not displaying it correctly. The subtitle equivalent is controlled by [Subtitle L5 signal mode] in the Subtitles section.",
+  "zh": "此设置允许在使用 Level 5 作为来源且您的显示器未正确显示时看到 OSD。字幕的等效项由「字幕」部分的 [字幕 L5 信号模式] 控制。"
+ },
+ "#60160": {
+  "en": "Set Level 5",
+  "zh": "设置 Level 5"
+ },
+ "#60161": {
+  "en": "When using Display Led (DV-Std) and sending the source's level 5 metadata to the diplay, choose how to handle the metadata.",
+  "zh": "使用显示主导（DV-Std）并向显示器发送来源的 level 5 元数据时，选择如何处理元数据。"
+ },
+ "#60170": {
+  "en": "Discard",
+  "zh": "丢弃"
+ },
+ "#60171": {
+  "en": "Source",
+  "zh": "来源"
+ },
+ "#60172": {
+  "en": "0 (zero)",
+  "zh": "0（零）"
+ },
+ "#60173": {
+  "en": "Source, 0 (zero) when OSD is active or subtiles set on",
+  "zh": "来源，OSD 激活或开启字幕时为 0（零）"
+ },
+ "#60174": {
+  "en": "Source, 0 (zero) when OSD is active",
+  "zh": "来源，OSD 激活时为 0（零）"
+ },
+ "#60180": {
+  "en": "Set Level 6",
+  "zh": "设置 Level 6"
+ },
+ "#60181": {
+  "en": "When using Display Led (DV-Std) and sending the source's level 6 metadata to the diplay, choose how to handle the metadata.",
+  "zh": "使用显示主导（DV-Std）并向显示器发送来源的 level 6 元数据时，选择如何处理元数据。"
+ },
+ "#60190": {
+  "en": "Set to On to auto adjust subtitles further into the DV video/screen area",
+  "zh": "设为开启可自动将字幕进一步移入 DV 视频/屏幕区域"
+ },
+ "#60191": {
+  "en": "Set to On only if subtitles are being position outside of the DV video/screen and not visible. This setting will automatically adjust the subtitles further into the DV video/screen area so they become visible. This setting only works for DV videos.",
+  "zh": "仅当字幕被定位在 DV 视频/屏幕之外且不可见时设为开启。此设置将自动把字幕进一步移入 DV 视频/屏幕区域内使其可见。此设置仅适用于 DV 视频。"
+ },
+ "#60200": {
+  "en": "Set Limit VSVDB luminance",
+  "zh": "设置限制 VSVDB 亮度"
+ },
+ "#60201": {
+  "en": "When using Player Led (DV-LL / HDR) limit the VSVDB min / max luminance to match the source being played.",
+  "zh": "使用播放器主导（DV-LL / HDR）时，限制 VSVDB 最小/最大亮度以匹配正在播放的来源。"
+ },
+ "#60202": {
+  "en": "Do not limit",
+  "zh": "不限制"
+ },
+ "#60203": {
+  "en": "Min PQ 0 and limit max",
+  "zh": "最小 PQ 0 并限制最大"
+ },
+ "#60204": {
+  "en": "Min PQ 20 and limit max",
+  "zh": "最小 PQ 20 并限制最大"
+ },
+ "#60205": {
+  "en": "Limit max only",
+  "zh": "仅限制最大值"
+ },
+ "#60210": {
+  "en": "Set Brightness-2 adjustment",
+  "zh": "设置亮度-2 调整"
+ },
+ "#60211": {
+  "en": "Set Brightness-2 adjustment (compensation) when using Min PQ 20.",
+  "zh": "使用最小 PQ 20 时设置亮度-2 调整（补偿）。"
+ },
+ "#60320": {
+  "en": "CMv4.0 append",
+  "zh": "CMv4.0 附加"
+ },
+ "#60321": {
+  "en": "Controls when CMv4.0 is appended to the Dolby Vision RPU during playback.",
+  "zh": "控制在播放期间何时将 CMv4.0 附加到杜比视界 RPU。"
+ },
+ "#60322": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60323": {
+  "en": "CMv2.9 without L2 trims",
+  "zh": "不含 L2 调整的 CMv2.9"
+ },
+ "#60324": {
+  "en": "Always",
+  "zh": "始终"
+ },
+ "#60325": {
+  "en": "Auto",
+  "zh": "自动"
+ },
+ "#60326": {
+  "en": "Subtitle L5 signal mode",
+  "zh": "字幕 L5 信号模式"
+ },
+ "#60327": {
+  "en": "Applies to all subtitle types (bitmap: PGS, VobSub; text: SRT, ASS, WebVTT) on Dolby Vision video only. Controls when Kodi requests the Dolby Vision pipeline to ignore the L5 active-area metadata so that subtitles in the letterbox bars on cinemascope DV content remain visible. Without the request, the pipeline treats the letterbox bars as inactive area and suppresses anything drawn there, including subtitles. With the request, the pipeline treats the full frame as active so subtitles in the letterbox stay visible. [Off] never sends the request; subtitles inside the letterbox bars will be suppressed by the DV pipeline. [When enabled] sends the request whenever a subtitle track is selected, regardless of whether a subtitle is currently on screen. [When visible] (default) sends the request only while a subtitle is actually on screen and its position would overlap a letterbox bar; drops the request when subtitles fit entirely inside the active picture. Has no effect when [Restrict subtitles to active picture area] is enabled.",
+  "zh": "适用于杜比视界视频上的所有字幕类型（位图：PGS、VobSub；文本：SRT、ASS、WebVTT）。控制 Kodi 何时请求杜比视界管线忽略 L5 有效区域元数据，使宽银幕 DV 内容黑边中的字幕保持可见。若不请求，管线会将黑边视为无效区域并抑制其中绘制的任何内容（包括字幕）。若请求，管线将整个画面视为有效区域，使黑边中的字幕保持可见。[关闭] 从不发送请求；黑边中的字幕将被 DV 管线抑制。[启用时] 只要选择了字幕轨道就发送请求，无论当前屏幕上是否有字幕。[可见时]（默认）仅在字幕确实显示在屏幕上且其位置会与黑边重叠时发送请求；当字幕完全位于有效画面内时撤销请求。当启用「将字幕限制在有效画面区域」时此项无效。"
+ },
+ "#60328": {
+  "en": "When enabled",
+  "zh": "启用时"
+ },
+ "#60329": {
+  "en": "When visible",
+  "zh": "可见时"
+ },
+ "#60330": {
+  "en": "CMv4.0 auto trigger",
+  "zh": "CMv4.0 自动触发"
+ },
+ "#60331": {
+  "en": "Only applies when [CMv4.0 append] is set to [Auto]. Selects the condition that triggers appending CMv4.0 to the Dolby Vision RPU, based on the content's source mastering brightness. [Source] appends when the display's peak luminance is at or above the source's maximum brightness. [1000 nits], [2000 nits], [4000 nits] and [10000 nits] append when the source's maximum brightness is at or below the selected value. In all cases CMv4.0 is also appended whenever the RPU carries no L2 trim.",
+  "zh": "仅当 [CMv4.0 附加] 设为 [自动] 时适用。根据内容的源母版亮度选择触发将 CMv4.0 附加到杜比视界 RPU 的条件。[来源] 当显示器峰值亮度大于或等于来源最大亮度时附加。[1000 尼特]、[2000 尼特]、[4000 尼特] 和 [10000 尼特] 在来源最大亮度小于或等于所选值时附加。在所有情况下，当 RPU 不带 L2 调整时也会附加 CMv4.0。"
+ },
+ "#60332": {
+  "en": "Source",
+  "zh": "来源"
+ },
+ "#60333": {
+  "en": "1000 nits",
+  "zh": "1000 尼特"
+ },
+ "#60334": {
+  "en": "2000 nits",
+  "zh": "2000 尼特"
+ },
+ "#60335": {
+  "en": "4000 nits",
+  "zh": "4000 尼特"
+ },
+ "#60336": {
+  "en": "10000 nits",
+  "zh": "10000 尼特"
+ },
+ "#60337": {
+  "en": "Auto 2",
+  "zh": "自动 2"
+ },
+ "#60338": {
+  "en": "CMv4.0 Auto 2 headroom (%)",
+  "zh": "CMv4.0 自动 2 余量 (%)"
+ },
+ "#60339": {
+  "en": "Only applies when [CMv4.0 append] is set to [Auto 2]. Auto 2 decides per frame whether to append CMv4.0: it appends while the frame's own peak brightness (Level 1) is at or below the display's peak luminance plus this headroom, and falls back to native CMv2.9 on brighter frames that exceed it. At 0% the frame peak must not exceed the display peak; at 20% it may exceed it by up to 20% (e.g. 1200 nits on a 1000-nit display). CMv4.0 is also always appended when the frame carries no L2 trim. Unlike [Auto], which decides once per file from the stream mastering peak, Auto 2 re-evaluates every frame.",
+  "zh": "仅当 [CMv4.0 附加] 设为 [自动 2] 时适用。自动 2 逐帧决定是否附加 CMv4.0：当该帧自身峰值亮度（Level 1）小于或等于显示器峰值亮度加此余量时附加，对超过该值的更亮帧回退到原生 CMv2.9。为 0% 时帧峰值不得超过显示器峰值；为 20% 时最多可超出 20%（例如在 1000 尼特显示器上为 1200 尼特）。当帧不带 L2 调整时也始终附加 CMv4.0。与从流母版峰值对每个文件只决定一次的 [自动] 不同，自动 2 对每一帧重新评估。"
+ },
+ "#60344": {
+  "en": "VS10 conversion unavailable",
+  "zh": "VS10 转换不可用"
+ },
+ "#60345": {
+  "en": "This video is software-decoded; VS10 mapping needs a hardware-decoded stream.",
+  "zh": "此视频为软解；VS10 映射需要硬件解码的码流。"
+ },
+ "#60500": {
+  "en": "Set Min PQ 20 only",
+  "zh": "仅设置最小 PQ 20"
+ },
+ "#60501": {
+  "en": "Set DV Output Signal Type for Video Processor",
+  "zh": "为视频处理器设置 DV 输出信号类型"
+ },
+ "#60502": {
+  "en": "Set when using a Video Processor (VP) since there will be no DV Dynamic Tone Mapping (DTM). All DV video output signal types are full capability DV (i.e., FEL). The VP feature only works with DV Mode On Demand. HDR10 modes include HDR10 InfoFrame Metadata and can be used without a VP with displays that perform well with HDR10.",
+  "zh": "使用视频处理器 (VP) 时设置，因为此时不会有 DV 动态色调映射 (DTM)。所有 DV 视频输出信号类型都是全功能 DV（即 FEL）。VP 功能仅在 DV 模式为「按需」时工作。HDR10 模式包含 HDR10 InfoFrame 元数据，可在没有 VP 的情况下与对 HDR10 表现良好的显示器配合使用。"
+ },
+ "#60503": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60504": {
+  "en": "DV as HDR10 444 12 Bit",
+  "zh": "DV 作为 HDR10 444 12 位"
+ },
+ "#60505": {
+  "en": "DV as LLDV 422 12 Bit",
+  "zh": "DV 作为 LLDV 422 12 位"
+ },
+ "#60506": {
+  "en": "DV as LLDV 444 12 Bit",
+  "zh": "DV 作为 LLDV 444 12 位"
+ },
+ "#60507": {
+  "en": "DV as LLDV RGB Full 12 Bit",
+  "zh": "DV 作为 LLDV RGB 全范围 12 位"
+ },
+ "#60508": {
+  "en": "Set DV Video Chroma",
+  "zh": "设置 DV 视频色度"
+ },
+ "#60509": {
+  "en": "Set DV Video Chroma",
+  "zh": "设置 DV 视频色度"
+ },
+ "#60510": {
+  "en": "0",
+  "zh": "0"
+ },
+ "#60511": {
+  "en": "1",
+  "zh": "1"
+ },
+ "#60512": {
+  "en": "2",
+  "zh": "2"
+ },
+ "#60513": {
+  "en": "Set DV Video Signal Range",
+  "zh": "设置 DV 视频信号范围"
+ },
+ "#60514": {
+  "en": "Set DV Video Signal Range",
+  "zh": "设置 DV 视频信号范围"
+ },
+ "#60515": {
+  "en": "0",
+  "zh": "0"
+ },
+ "#60516": {
+  "en": "1",
+  "zh": "1"
+ },
+ "#60517": {
+  "en": "2",
+  "zh": "2"
+ },
+ "#60518": {
+  "en": "LMIN",
+  "zh": "LMIN"
+ },
+ "#60519": {
+  "en": "LMIN",
+  "zh": "LMIN"
+ },
+ "#60520": {
+  "en": "LAVG",
+  "zh": "LAVG"
+ },
+ "#60521": {
+  "en": "LAVG",
+  "zh": "LAVG"
+ },
+ "#60522": {
+  "en": "LMAX",
+  "zh": "LMAX"
+ },
+ "#60523": {
+  "en": "LMAX",
+  "zh": "LMAX"
+ },
+ "#60524": {
+  "en": "SMIN",
+  "zh": "SMIN"
+ },
+ "#60525": {
+  "en": "SMIN",
+  "zh": "SMIN"
+ },
+ "#60526": {
+  "en": "SMAX",
+  "zh": "SMAX"
+ },
+ "#60527": {
+  "en": "SMAX",
+  "zh": "SMAX"
+ },
+ "#60528": {
+  "en": "TMIN",
+  "zh": "TMIN"
+ },
+ "#60529": {
+  "en": "TMIN",
+  "zh": "TMIN"
+ },
+ "#60530": {
+  "en": "TMAX",
+  "zh": "TMAX"
+ },
+ "#60531": {
+  "en": "TMAX",
+  "zh": "TMAX"
+ },
+ "#60532": {
+  "en": "VMIN",
+  "zh": "VMIN"
+ },
+ "#60533": {
+  "en": "VMIN",
+  "zh": "VMIN"
+ },
+ "#60534": {
+  "en": "VMAX",
+  "zh": "VMAX"
+ },
+ "#60535": {
+  "en": "VMAX",
+  "zh": "VMAX"
+ },
+ "#60536": {
+  "en": "SFLAG",
+  "zh": "SFLAG"
+ },
+ "#60537": {
+  "en": "SFLAG",
+  "zh": "SFLAG"
+ },
+ "#60538": {
+  "en": "Set DV Video Processor Mode",
+  "zh": "设置 DV 视频处理器模式"
+ },
+ "#60539": {
+  "en": "Options for DV Video Processor Mode are:  A) No DV Dynamic Tone Mapping (DTM) applied. B) Maintains colorist DV (L2) trims DTM without maximum luminance compression.",
+  "zh": "DV 视频处理器模式的选项为：A) 不应用 DV 动态色调映射 (DTM)。B) 保留调色师 DV (L2) 调整 DTM 且不进行最大亮度压缩。"
+ },
+ "#60540": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60541": {
+  "en": "Maintains colorist DV (L2) trims DTM",
+  "zh": "保留调色师 DV (L2) 调整 DTM"
+ },
+ "#60542": {
+  "en": "No DV Dynamic Tone Mapping (DTM) applied",
+  "zh": "不应用 DV 动态色调映射 (DTM)"
+ },
+ "#60543": {
+  "en": "No DV Dynamic Tone Mapping (DTM) applied",
+  "zh": "不应用 DV 动态色调映射 (DTM)"
+ },
+ "#60544": {
+  "en": "No DV Dynamic Tone Mapping (DTM) applied",
+  "zh": "不应用 DV 动态色调映射 (DTM)"
+ },
+ "#60545": {
+  "en": "Test 5",
+  "zh": "测试 5"
+ },
+ "#60546": {
+  "en": "Test 6",
+  "zh": "测试 6"
+ },
+ "#60547": {
+  "en": "LTMAX",
+  "zh": "LTMAX"
+ },
+ "#60548": {
+  "en": "LTMAX",
+  "zh": "LTMAX"
+ },
+ "#60549": {
+  "en": "Set Video CSC",
+  "zh": "设置视频 CSC"
+ },
+ "#60550": {
+  "en": "Set Video CSC",
+  "zh": "设置视频 CSC"
+ },
+ "#60551": {
+  "en": "0",
+  "zh": "0"
+ },
+ "#60552": {
+  "en": "1",
+  "zh": "1"
+ },
+ "#60553": {
+  "en": "2",
+  "zh": "2"
+ },
+ "#60554": {
+  "en": "3",
+  "zh": "3"
+ },
+ "#60555": {
+  "en": "4",
+  "zh": "4"
+ },
+ "#60556": {
+  "en": "5",
+  "zh": "5"
+ },
+ "#60557": {
+  "en": "6",
+  "zh": "6"
+ },
+ "#60558": {
+  "en": "7",
+  "zh": "7"
+ },
+ "#60559": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60560": {
+  "en": "Test 7",
+  "zh": "测试 7"
+ },
+ "#60561": {
+  "en": "Test 8",
+  "zh": "测试 8"
+ },
+ "#60562": {
+  "en": "Test 9",
+  "zh": "测试 9"
+ },
+ "#60563": {
+  "en": "DISPLAY",
+  "zh": "DISPLAY"
+ },
+ "#60564": {
+  "en": "Set Contrast-1 adjustment",
+  "zh": "设置对比度-1 调整"
+ },
+ "#60565": {
+  "en": "Set Contrast-1 adjustment (compensation) when using Min PQ 20.",
+  "zh": "使用最小 PQ 20 时设置对比度-1 调整（补偿）。"
+ },
+ "#60566": {
+  "en": "Set Contrast-2 adjustment",
+  "zh": "设置对比度-2 调整"
+ },
+ "#60567": {
+  "en": "Set Contrast-2 adjustment (compensation) when using Min PQ 20.",
+  "zh": "使用最小 PQ 20 时设置对比度-2 调整（补偿）。"
+ },
+ "#60568": {
+  "en": "Set Brightness-1 adjustment",
+  "zh": "设置亮度-1 调整"
+ },
+ "#60569": {
+  "en": "Set Brightness-1 adjustment (compensation) when using Min PQ 20.",
+  "zh": "使用最小 PQ 20 时设置亮度-1 调整（补偿）。"
+ },
+ "#60570": {
+  "en": "Set DV-LL Black Clipping/Level Correction",
+  "zh": "设置 DV-LL 黑位削波/电平校正"
+ },
+ "#60571": {
+  "en": "Set DV-LL Black Clipping/Level Correction. Off - No Correction = standard DV-LL Black Clipping at ~72 and Black Level at 64. Clipping Correction = Correction for Black Clipping to ~68 but raising Black Level to ~68. Balanced Correction = Correction for Black Clipping to ~68 and reducing the Black Level back to 64.",
+  "zh": "设置 DV-LL 黑位削波/电平校正。关闭 - 不校正 = 标准 DV-LL 黑位削波约 72、黑电平 64。削波校正 = 将黑位削波校正到约 68 但将黑电平提高到约 68。平衡校正 = 将黑位削波校正到约 68 并将黑电平降回 64。"
+ },
+ "#60572": {
+  "en": "Off - No Correction",
+  "zh": "关闭 - 不校正"
+ },
+ "#60573": {
+  "en": "Clipping Correction",
+  "zh": "削波校正"
+ },
+ "#60574": {
+  "en": "Balanced Correction",
+  "zh": "平衡校正"
+ },
+ "#60575": {
+  "en": "Set DV as HDR10 Output Format",
+  "zh": "设置 DV 作为 HDR10 输出格式"
+ },
+ "#60576": {
+  "en": "Set what type of DV as HDR10 output format you prefer.",
+  "zh": "选择您偏好的 DV 作为 HDR10 的输出格式类型。"
+ },
+ "#60577": {
+  "en": "DV as HDR10 444 12 Bit",
+  "zh": "DV 作为 HDR10 444 12 位"
+ },
+ "#60578": {
+  "en": "DV as HDR10 422 12 Bit",
+  "zh": "DV 作为 HDR10 422 12 位"
+ },
+ "#60579": {
+  "en": "Player Led (DV as HDR10 422 12 Bit)",
+  "zh": "播放器主导（DV 作为 HDR10 422 12 位）"
+ },
+ "#60580": {
+  "en": "DV as HDR10 422 12 Bit",
+  "zh": "DV 作为 HDR10 422 12 位"
+ },
+ "#60581": {
+  "en": "Set fix for DV-LL over brightness when VSVDB Max is higher than Source MDL",
+  "zh": "当 VSVDB 最大值高于来源 MDL 时设置 DV-LL 过亮修复"
+ },
+ "#60582": {
+  "en": "Set bug fix option for DV-LL over brightness problem. Off - normal LLDV with no bug fix. Minimize - allows for any VSVDB Max Lum value and minimizes the over brightness problem. Limit - Limits the VSVDB Max Lum value to Source MDL value so no over brightness but restricts VSVDB Max Lum value to not pass the Source MDL value.",
+  "zh": "设置 DV-LL 过亮问题的错误修复选项。关闭 - 正常 LLDV，不做修复。最小化 - 允许任意 VSVDB 最大亮度值，并尽量减小过亮问题。限制 - 将 VSVDB 最大亮度值限制为来源 MDL 值，这样不会过亮，但会限制 VSVDB 最大亮度值不超过来源 MDL 值。"
+ },
+ "#60583": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60584": {
+  "en": "Minimize",
+  "zh": "最小化"
+ },
+ "#60585": {
+  "en": "Limit",
+  "zh": "限制"
+ },
+ "#60586": {
+  "en": "Set Video Processor Engine",
+  "zh": "设置视频处理器引擎"
+ },
+ "#60587": {
+  "en": "Set Video Processor Engine that you prefer to use.",
+  "zh": "选择您偏好使用的视频处理器引擎。"
+ },
+ "#60588": {
+  "en": "0",
+  "zh": "0"
+ },
+ "#60589": {
+  "en": "1",
+  "zh": "1"
+ },
+ "#60590": {
+  "en": "2",
+  "zh": "2"
+ },
+ "#60591": {
+  "en": "3",
+  "zh": "3"
+ },
+ "#60592": {
+  "en": "4",
+  "zh": "4"
+ },
+ "#60593": {
+  "en": "Set Min PQ 0 only",
+  "zh": "仅设置最小 PQ 0"
+ },
+ "#60594": {
+  "en": "Set Type of Correction to Fix Audio Issues",
+  "zh": "设置修复音频问题的校正类型"
+ },
+ "#60595": {
+  "en": "Select type of audio correction to fix audio sync issues. (LAV Full) is the default and enables full LAV style audio sync together with the seamless branching audio drop fix. (Off) disables all corrections including the seamless branching fix. (Seek/Sync) adds seek and sync corrections on top of the drop fix. (LAV SB) enables the seamless branching drop fix only. (ALL) enables both (LAV Full) and (Seek/Sync). Different equipment will work better with different options. If you have audio issues with the default setting try the other options to see what works best for your setup.",
+  "zh": "选择用于修复音频同步问题的音频校正类型。(LAV Full) 为默认，启用完整 LAV 风格音频同步以及无缝分支丢音修复。(Off) 禁用所有校正，包括无缝分支修复。(Seek/Sync) 在丢音修复之上增加寻址和同步校正。(LAV SB) 仅启用无缝分支丢音修复。(ALL) 同时启用 (LAV Full) 和 (Seek/Sync)。不同设备对不同选项表现更好。如果默认设置有音频问题，请尝试其他选项以找到最适合您设备的设置。"
+ },
+ "#60596": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60597": {
+  "en": "Seek/Sync",
+  "zh": "寻址/同步"
+ },
+ "#60598": {
+  "en": "2",
+  "zh": "2"
+ },
+ "#60599": {
+  "en": "ALL",
+  "zh": "全部"
+ },
+ "#60600": {
+  "en": "LAV SB",
+  "zh": "LAV SB"
+ },
+ "#60601": {
+  "en": "LAV Full",
+  "zh": "LAV Full"
+ },
+ "#60602": {
+  "en": "Set for Auto selection between Player Led and Video Processor settings",
+  "zh": "设置在播放器主导与视频处理器设置之间自动选择"
+ },
+ "#60603": {
+  "en": "Set this option to let the software automatically select between using normal Player Led versus Video Processor (VP) settings depending on your Display Max Lum capability (shown below) and the DV Video mastered MDL. This feature only works with DV Mode On Demand.",
+  "zh": "启用此选项可让软件根据显示器最大亮度能力（如下显示）和 DV 视频母版 MDL，在普通播放器主导与视频处理器 (VP) 设置之间自动选择。此功能仅在 DV 模式为「按需」时工作。"
+ },
+ "#60604": {
+  "en": "Reset PTS offset on seek (external subtitles)",
+  "zh": "寻址时重置 PTS 偏移（外置字幕）"
+ },
+ "#60605": {
+  "en": "Enable this only if external (separate-file) subtitles drift out of sync after repeated seeks. It resets the PTS timestamp correction offset on each seek, which keeps external subtitles aligned but can cause a one-time \\\"jumpy\\\" A/V resync after seeking on files with timestamp discontinuities. Has no effect on embedded subtitles or playback without external subtitles. Leave off unless you actually see external-subtitle drift.",
+  "zh": "仅当外置（独立文件）字幕在多次寻址后失去同步时启用此项。它会在每次寻址时重置 PTS 时间戳校正偏移，使外置字幕保持对齐，但在时间戳不连续的文件上寻址后可能造成一次性「跳变」的音视频重同步。对内嵌字幕或没有外置字幕的播放无效。除非确实看到外置字幕漂移，否则保持关闭。"
+ },
+ "#60606": {
+  "en": "Master clock start offset (ms)",
+  "zh": "主时钟启动偏移 (ms)"
+ },
+ "#60607": {
+  "en": "Offsets the vsync-aligned master clock startup by the selected number of milliseconds. 0 starts on the next vsync edge; higher values delay sync startup.",
+  "zh": "将 vsync 对齐的主时钟启动时间偏移所选毫秒数。0 表示在下一个 vsync 边沿启动；值越大，延迟同步启动。"
+ },
+ "#60610": {
+  "en": "Codec logos display time (seconds)",
+  "zh": "编解码器图标显示时间（秒）"
+ },
+ "#60611": {
+  "en": "Sets how long the video/audio codec badge logos stay on screen after a video start/resume. Range 0 to 30 seconds (0 = off).",
+  "zh": "设置视频开始/恢复后视频/音频编解码器徽标图标在屏幕上停留的时间。范围 0 至 30 秒（0 = 关闭）。"
+ },
+ "#60612": {
+  "en": "Read subtitles from file when seeking into unplayed parts",
+  "zh": "寻址到未播放部分时从文件读取字幕"
+ },
+ "#60613": {
+  "en": "Embedded text subtitles (e.g. ASS, SRT) that disappear after a seek are always restored for free from already-played video. This option additionally restores them when you seek into a part you have not played yet (for example seeking back before a resume point), by reading the subtitle from the file. That second read competes for I/O; the reading itself is time-limited, but opening the file is not, so on a slow disk, USB drive or network share it may briefly pause playback or not finish in time, which is why it is off by default. Does not affect image subtitles (PGS/DVB) or external subtitle files.",
+  "zh": "寻址后消失的内嵌文本字幕（如 ASS、SRT）始终可从已播放视频中免费恢复。此选项还会在您寻址到尚未播放的部分时（例如回退到续播点之前）通过从文件读取字幕来恢复它们。第二次读取会争用 I/O；读取本身有时间限制，但打开文件没有，因此在慢速磁盘、U 盘或网络共享上可能短暂暂停播放或无法及时完成，这就是默认关闭的原因。不影响图像字幕（PGS/DVB）或外置字幕文件。"
+ },
+ "#60614": {
+  "en": "12-bit Deep Color pipeline",
+  "zh": "12 位深色域管线"
+ },
+ "#60615": {
+  "en": "When enabled and the TV advertises 12-bit support in its EDID, Kodi forces 12-bit HDMI output and preserves full 12-bit precision through the DV VPP during VS10 playback.[CR][CR]Colour space defaults to 4:4:4 at 12-bit, falling back to 4:2:2 at 4K@50/60Hz to fit HDMI 2.0 bandwidth. An explicit RGB / 4:2:0 / 4:2:2 / 4:4:4 choice from the colour-space setting overrides this default; at 4K@50/60Hz, explicit RGB or 4:4:4 is also auto-downgraded to 4:2:2 to keep 12-bit.[CR][CR]Falls back to Auto if the sink does not support 12-bit. Enabled by default.",
+  "zh": "启用后，当电视在 EDID 中声明支持 12 位时，Kodi 强制 12 位 HDMI 输出，并在 VS10 播放期间通过 DV VPP 保持完整 12 位精度。[CR][CR]色彩空间默认为 12 位 4:4:4，在 4K@50/60Hz 下回退到 4:2:2 以适应 HDMI 2.0 带宽。从色彩空间设置中显式选择 RGB / 4:2:0 / 4:2:2 / 4:4:4 会覆盖此默认值；在 4K@50/60Hz 下，显式 RGB 或 4:4:4 也会自动降级为 4:2:2 以保持 12 位。[CR][CR]如果接收端不支持 12 位则回退到自动。默认启用。"
+ },
+ "#60617": {
+  "en": "LFE downmix target",
+  "zh": "LFE 下混目标"
+ },
+ "#60618": {
+  "en": "When including LFE in downmixing, this controls which speakers receive the LFE signal. Use 'Front L/R' to redirect LFE away from centre.",
+  "zh": "下混时包含 LFE 时，此项控制哪些音箱接收 LFE 信号。使用「前左/右」可将 LFE 从中置转移。"
+ },
+ "#60619": {
+  "en": "Front L/R",
+  "zh": "前左/右"
+ },
+ "#60620": {
+  "en": "Ignore stream downmix metadata",
+  "zh": "忽略码流下混元数据"
+ },
+ "#60621": {
+  "en": "Ignore centre and surround mix levels provided by AC3/EAC3/DTS streams when downmixing. Fixed default levels (-3 dB, 0.7071) are used instead. Helpful when stream-provided values produce a poor downmix.",
+  "zh": "下混时忽略 AC3/EAC3/DTS 码流提供的中置和环绕混合电平，改用固定默认电平 (-3 dB, 0.7071)。当码流提供的值导致下混效果不佳时有帮助。"
+ },
+ "#60622": {
+  "en": "HDR10 Max Display Luminance Limit (nits)",
+  "zh": "HDR10 最大显示亮度限制（尼特）"
+ },
+ "#60623": {
+  "en": "Limits the mastering-display peak luminance sent to the TV in the HDR10 DRM Infoframe (in nits). 0 disables the limit and the stream value passes through unchanged. Any value from 100 to 10000 (in steps of 100) sets a maximum: streams whose mastering peak exceeds the setting are reduced to the setting; streams at or below the setting pass through unchanged. The two HDR10 limits are independent — you can set either or both. Takes effect immediately. Applies to any video signaled to the TV as HDR10 (EOTF SMPTE 2084), including native HDR10, HDR10+ static metadata (per-frame dynamic metadata unchanged), and any VS10 conversion to HDR10. Does not affect DV-Std, DV-LL, HLG, or SDR output.",
+  "zh": "限制在 HDR10 DRM Infoframe 中发送到电视的母版显示器峰值亮度（单位尼特）。0 禁用限制，码流值原样透传。100 至 10000 之间的任意值（步长 100）设置上限：母版峰值超过设置的码流将被降低到设置值；小于或等于设置值的码流原样透传。两个 HDR10 限制相互独立 - 可设置其一或两者。立即生效。适用于任何以 HDR10 向电视发送信号的视频（EOTF SMPTE 2084），包括原生 HDR10、HDR10+ 静态元数据（逐帧动态元数据不变）以及任何转换为 HDR10 的 VS10。不影响 DV-Std、DV-LL、HLG 或 SDR 输出。"
+ },
+ "#60624": {
+  "en": "HDR10 Max Content Light Level Limit (nits)",
+  "zh": "HDR10 最大内容亮度级别限制（尼特）"
+ },
+ "#60625": {
+  "en": "Limits the maximum content light level (MaxCLL) sent to the TV in the HDR10 DRM Infoframe (in nits). 0 disables the limit and the stream value passes through unchanged. Any value from 100 to 10000 (in steps of 100) sets a maximum: streams whose MaxCLL exceeds the setting are reduced to the setting; streams at or below the setting pass through unchanged. The two HDR10 limits are independent — you can set either or both. Takes effect immediately. Applies to any video signaled to the TV as HDR10 (EOTF SMPTE 2084), including native HDR10, HDR10+ static metadata (per-frame dynamic metadata unchanged), and any VS10 conversion to HDR10. Does not affect DV-Std, DV-LL, HLG, or SDR output.",
+  "zh": "限制在 HDR10 DRM Infoframe 中发送到电视的最大内容亮度级别 (MaxCLL)（单位尼特）。0 禁用限制，码流值原样透传。100 至 10000 之间的任意值（步长 100）设置上限：MaxCLL 超过设置的码流将被降低到设置值；小于或等于设置值的码流原样透传。两个 HDR10 限制相互独立 - 可设置其一或两者。立即生效。适用于任何以 HDR10 向电视发送信号的视频（EOTF SMPTE 2084），包括原生 HDR10、HDR10+ 静态元数据（逐帧动态元数据不变）以及任何转换为 HDR10 的 VS10。不影响 DV-Std、DV-LL、HLG 或 SDR 输出。"
+ },
+ "#60626": {
+  "en": "Detect broken or truncated files",
+  "zh": "检测损坏或不完整的文件"
+ },
+ "#60627": {
+  "en": "Stops playback and shows a warning when a source stalls indefinitely or a seek does not complete — typical of corrupt, partially-downloaded or still-growing files, which on some Amlogic setups can stall or crash the kernel video codec. A seek that does not finish within 15 seconds, or both audio and video stalling for over 5 seconds during normal playback, is treated as a broken source. Stalls caused by a slow or unresponsive source (network share hiccups, sleeping disks) are recognised as such and do not trigger this. Disabled by default.",
+  "zh": "当来源无限期停滞或寻址未完成（典型于损坏、部分下载或仍在增长的文件，在某些 Amlogic 设置上可能停滞或导致内核视频编解码器崩溃）时停止播放并显示警告。寻址在 15 秒内未完成，或正常播放期间音频和视频同时停滞超过 5 秒，将被视为损坏来源。由缓慢或无响应来源（网络共享卡顿、磁盘休眠）引起的停滞会被识别为该类，不会触发此机制。默认禁用。"
+ },
+ "#60628": {
+  "en": "Broken or truncated file",
+  "zh": "损坏或不完整的文件"
+ },
+ "#60629": {
+  "en": "Playback stopped — the source stalled or a seek did not complete",
+  "zh": "播放已停止 — 来源停滞或寻址未完成"
+ },
+ "#60630": {
+  "en": "Fast (keyframe-accurate) seeking",
+  "zh": "快速（关键帧精确）寻址"
+ },
+ "#60631": {
+  "en": "Seek to the nearest video keyframe instead of the exact requested time. With hardware decoding, frame-accurate seeking has to decode a full GOP of pre-target frames before reaching the requested time, which is visible as a brief fast-forward or stutter after seek. Keyframe seeking lands up to one GOP-length earlier than requested but plays smoothly. Disable for frame-accurate seeking at the cost of post-seek catch-up artefacts.",
+  "zh": "寻址到最近的视频关键帧，而非请求的精确时间。使用硬件解码时，帧精确寻址必须先解码目标前的一整个 GOP 才能到达请求时间，表现为寻址后短暂快进或卡顿。关键帧寻址最多提前一个 GOP 长度，但播放流畅。禁用则以帧精确寻址为代价，承受寻址后的追赶伪影。"
+ },
+ "#60632": {
+  "en": "Maximum source luminance (nits)",
+  "zh": "最大来源亮度（尼特）"
+ },
+ "#60633": {
+  "en": "Ceiling for the assumed source peak of the SDR brightness boost. Titles whose actual content peak (MaxCLL) is below it get the full no-clipping Auto boost; brighter titles are treated as peaking here, so their content above it clips. Lower is brighter. Also used directly for titles without peak metadata.",
+  "zh": "SDR 亮度增强所假定的来源峰值上限。实际内容峰值 (MaxCLL) 低于该值的影片获得完整的无削波自动增强；更亮的影片被视为在此处达到峰值，其超过部分将被削波。值越低越亮。也直接用于没有峰值元数据的影片。"
+ },
+ "#60634": {
+  "en": "6.0",
+  "zh": "6.0"
+ },
+ "#60635": {
+  "en": "6.1",
+  "zh": "6.1"
+ },
+ "#60636": {
+  "en": "Dynamic range compression (AC3/EAC3)",
+  "zh": "动态范围压缩 (AC3/EAC3)"
+ },
+ "#60637": {
+  "en": "How much of the dynamic range compression carried in AC3/EAC3 streams to apply when decoding to PCM (no passthrough). 100% applies full compression for consistent, dialogue-friendly levels (e.g. on TV speakers); 0% keeps the full dynamic range. This is separate from \\\"Maintain original volume on downmix\\\": that sets the downmix level, while this sets how much the dynamics are compressed. For the most faithful playback, leave that off and set this to 0%. No effect on passthrough output or on non-AC3/EAC3 formats. The advancedsettings.xml <applydrc> value overrides this when set.",
+  "zh": "解码为 PCM（非透传）时应用多少 AC3/EAC3 码流中携带的动态范围压缩。100% 应用完整压缩以获得一致、对白友好的音量（例如电视扬声器）；0% 保留完整动态范围。这不同于「下混时保持原始音量」：后者设置下混电平，此项设置动态压缩程度。为获得最忠实的播放，请关闭后者并将此项设为 0%。对透传输出或非 AC3/EAC3 格式无效。设置后 advancedsettings.xml 中的 <applydrc> 值会覆盖此项。"
+ },
+ "#60638": {
+  "en": "Boost VS10 SDR output brightness",
+  "zh": "增强 VS10 SDR 输出亮度"
+ },
+ "#60639": {
+  "en": "Brightens DV and HDR10 content converted to SDR via VS10, which otherwise looks dim next to the GUI and native SDR files. Off keeps the stock tone mapping. Auto assumes the source peaks at its actual content peak brightness (MaxCLL) instead of its mastering display peak - the strongest boost that cannot clip; does nothing when that metadata is missing. Manual sets a ceiling on the assumed source peak: titles below the ceiling get the Auto boost, brighter titles are treated as peaking at the ceiling and their content above it clips; the ceiling is also used for titles without metadata. HLG sources are not affected.",
+  "zh": "提亮通过 VS10 转换为 SDR 的 DV 和 HDR10 内容，否则相比 GUI 和原生 SDR 文件显得暗。关闭保留原始色调映射。自动假定来源峰值为其实际内容峰值亮度 (MaxCLL) 而非母版显示器峰值 - 这是不会削波的最强增强；当该元数据缺失时不起作用。手动对假定来源峰值设置上限：低于上限的影片获得自动增强，更亮的影片被视为在上限处达到峰值且其超过部分削波；上限也用于无元数据的影片。HLG 来源不受影响。"
+ },
+ "#60640": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60641": {
+  "en": "Auto",
+  "zh": "自动"
+ },
+ "#60642": {
+  "en": "Manual",
+  "zh": "手动"
+ },
+ "#60643": {
+  "en": "Delete recording",
+  "zh": "删除录像"
+ },
+ "#60644": {
+  "en": "Convert EAC3 Small SPF to PCM",
+  "zh": "将 EAC3 小 SPF 转换为 PCM"
+ },
+ "#60645": {
+  "en": "Decodes Dolby Digital Plus (EAC3) streams with small frames to multichannel PCM instead of passing them through. EAC3 frames normally carry 1536 samples, but some streams use 768, 512 or 256 samples per frame (SPF), which some receivers mishandle during passthrough, causing dropouts, clicks or lost sync. Each option converts the listed frame sizes and passes larger frames through unchanged; Atmos (DD+ JOC) streams are converted too and lose Atmos. Off passes all EAC3 through. Takes effect when the audio stream (re)starts.",
+  "zh": "将采用小帧的杜比数字 Plus (EAC3) 码流解码为多声道 PCM，而非透传。EAC3 帧通常携带 1536 个采样，但某些码流每帧使用 768、512 或 256 个采样 (SPF)，部分接收机在透传时会错误处理，导致丢音、爆音或失步。每个选项转换列出的帧大小，较大帧原样透传；Atmos (DD+ JOC) 码流也会被转换并失去 Atmos。关闭则透传所有 EAC3。在音频流（重新）启动时生效。"
+ },
+ "#60646": {
+  "en": "768, 512, 256 SPF",
+  "zh": "768, 512, 256 SPF"
+ },
+ "#60647": {
+  "en": "512, 256 SPF",
+  "zh": "512, 256 SPF"
+ },
+ "#60648": {
+  "en": "256 SPF",
+  "zh": "256 SPF"
+ },
+ "#60649": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#60650": {
+  "en": "Dolby Vision output auto-assigned",
+  "zh": "杜比视界输出已自动分配"
+ },
+ "#60651": {
+  "en": "Set once the Dolby Vision output type and VS10 mappings have been assigned automatically from the display capabilities. Cleared by a settings reset, which re-runs the assignment on the next start with a connected display.",
+  "zh": "表示杜比视界输出类型和 VS10 映射已根据显示器能力自动分配。设置重置会清除此项，并在下次连接显示器启动时重新分配。"
+ },
+ "#60652": {
+  "en": "HDR10 Max DL and CLL Limiter",
+  "zh": "HDR10 最大 DL 和 CLL 限制器"
+ },
+ "#60653": {
+  "en": "Master switch for the two HDR10 output limits below. When off, the Max Display Luminance and Max Content Light Level limits are hidden and have no effect, even if a non-zero value is stored; when on, both are shown and applied with their previously defined values. Takes effect immediately. Applies only to output signalled to the TV as HDR10 (EOTF SMPTE 2084); does not affect DV-Std, DV-LL, HLG or SDR.",
+  "zh": "下面两个 HDR10 输出限制的总开关。关闭时，最大显示亮度和最大内容亮度级别限制被隐藏且无效，即使存有非零值；开启时，两者都会显示并应用其先前定义的值。立即生效。仅适用于以 HDR10 向电视发送信号的输出（EOTF SMPTE 2084）；不影响 DV-Std、DV-LL、HLG 或 SDR。"
+ },
+ "#60654": {
+  "en": "Menu call not permitted by disc",
+  "zh": "光盘不允许调用菜单"
+ },
+ "#60655": {
+  "en": "Seeking not permitted by disc",
+  "zh": "光盘不允许寻址"
+ },
+ "#60656": {
+  "en": "Reclaim active source on remote key press",
+  "zh": "按下遥控器按键时重新占用活动来源"
+ },
+ "#60657": {
+  "en": "Allow BD-J disc menus during playback",
+  "zh": "播放期间允许 BD-J 光盘菜单"
+ },
+ "#60658": {
+  "en": "Some Java-based Blu-ray discs have menus that fail to draw or stop responding when opened during playback, and can leave the player unable to accept input. When disabled, both top and popup menu requests on such discs are blocked with a notification. HDMV discs are unaffected.",
+  "zh": "某些基于 Java 的蓝光光盘在播放期间打开菜单时无法绘制或停止响应，并可能使播放器无法接受输入。禁用时，此类光盘上的顶部菜单和弹出菜单请求都会被阻止并给出通知。HDMV 光盘不受影响。"
+ },
+ "#60659": {
+  "en": "Disc menu is not available on this disc",
+  "zh": "此光盘上没有光盘菜单"
+ },
+ "#60660": {
+  "en": "When manual CEC standby is triggered",
+  "zh": "当手动触发 CEC 待机时"
+ },
+ "#60663": {
+  "en": "Dolby Vision profile",
+  "zh": "杜比视界 profile"
+ },
+ "#60664": {
+  "en": "Alternative HDR type",
+  "zh": "备用 HDR 类型"
+ },
+ "#60665": {
+  "en": "Detect HDR10+ during scan",
+  "zh": "扫描时检测 HDR10+"
+ },
+ "#60666": {
+  "en": "Decode a frame of each HDR10 video while scanning to find out whether it also carries HDR10+ dynamic metadata. Dolby Vision files are always examined, because the enhancement layer type cannot be determined any other way. Leaving this off avoids a decode per HDR10 file, which is noticeable on network storage.",
+  "zh": "扫描时解码每个 HDR10 视频的一帧，以查明其是否也携带 HDR10+ 动态元数据。杜比视界文件始终会被检查，因为无法通过其他方式确定增强层类型。保持关闭可避免对每个 HDR10 文件解码，这在网络存储上较明显。"
+ },
+ "#60670": {
+  "en": "Enable MKV edition selection",
+  "zh": "启用 MKV 版本选择"
+ },
+ "#60671": {
+  "en": "Show a selection dialog when an MKV file containing more than one edition is opened. Every .mkv is opened once extra to check for editions, so leave this off unless you have multi-edition files.",
+  "zh": "打开包含多个版本的 MKV 文件时显示选择对话框。每个 .mkv 都会被额外打开一次以检查版本，因此除非您有多版本文件，否则保持关闭。"
+ },
+ "#60672": {
+  "en": "Select MKV edition",
+  "zh": "选择 MKV 版本"
+ },
+ "#60673": {
+  "en": "Audio profile",
+  "zh": "音频 profile"
+ },
+ "#60674": {
+  "en": "Audio objects",
+  "zh": "音频对象"
+ },
+ "#60675": {
+  "en": "Audio object channels",
+  "zh": "音频对象声道"
+ },
+ "#60676": {
+  "en": "Audio bed channels",
+  "zh": "音频床声道"
+ },
+ "#65005": {
+  "en": "Include EAC3 Atmos (breaks Atmos)",
+  "zh": "包含 EAC3 Atmos（会破坏 Atmos）"
+ },
+ "#65006": {
+  "en": "Also apply dialogue normalisation defeat to EAC3 Dolby Atmos (DD+ Atmos) streams. This will disable Dolby Atmos object audio rendering — your receiver will fall back to standard Dolby Digital Plus surround. Safe to enable if your setup does not support Atmos.",
+  "zh": "同时对 EAC3 杜比全景声 (DD+ Atmos) 码流应用对白归一化抑制。这将禁用 Atmos 对象音频渲染 — 您的接收机将回退到标准杜比数字 Plus 环绕。如果您的设备不支持 Atmos，可安全启用。"
+ },
+ "#65100": {
+  "en": "Subtitle vertical position",
+  "zh": "字幕垂直位置"
+ },
+ "#65101": {
+  "en": "Applies to all subtitle types (bitmap: PGS, VobSub; text: SRT, ASS, WebVTT) on all video types (SDR, HDR10, HDR10+, HLG, Dolby Vision). Controls the vertical placement of subtitles. [Original Position] (default) renders subtitles where the source places them and defers to [Position on screen] below. [Bottom of Video] and [Top of Video] anchor subtitles to the detected active picture area. [Bottom of Screen] and [Top of Screen] anchor subtitles to the display edges (typically inside the letterbox bars on cinemascope content). [Manual Offset] moves subtitles up or down from their natural position. Any value other than [Original Position] overrides [Position on screen] automatically. For positioned ASS/SSA elements (signs, karaoke), enable [Override ASS styles] and set [Override styles] to [Positions] for best results.",
+  "zh": "适用于所有视频类型（SDR、HDR10、HDR10+、HLG、杜比视界）上的所有字幕类型（位图：PGS、VobSub；文本：SRT、ASS、WebVTT）。控制字幕的垂直放置。[原始位置]（默认）在来源放置字幕的位置渲染，并服从下面的 [屏幕上的位置]。[视频底部] 和 [视频顶部] 将字幕锚定到检测到的有效画面区域。[屏幕底部] 和 [屏幕顶部] 将字幕锚定到显示器边缘（宽银幕内容通常在黑边内）。[手动偏移] 从自然位置上下移动字幕。除 [原始位置] 外的任何值都会自动覆盖 [屏幕上的位置]。对于定位的 ASS/SSA 元素（标志、卡拉OK），启用 [覆盖 ASS 样式] 并将 [覆盖样式] 设为 [位置] 可获得最佳效果。"
+ },
+ "#65102": {
+  "en": "Original Position",
+  "zh": "原始位置"
+ },
+ "#65103": {
+  "en": "Bottom of Video",
+  "zh": "视频底部"
+ },
+ "#65104": {
+  "en": "Top of Video",
+  "zh": "视频顶部"
+ },
+ "#65105": {
+  "en": "Bottom of Screen",
+  "zh": "屏幕底部"
+ },
+ "#65106": {
+  "en": "Top of Screen",
+  "zh": "屏幕顶部"
+ },
+ "#65107": {
+  "en": "Manual Offset",
+  "zh": "手动偏移"
+ },
+ "#65108": {
+  "en": "Manual offset",
+  "zh": "手动偏移"
+ },
+ "#65109": {
+  "en": "Number of steps to apply. Positive moves up, negative moves down. Each step moves the subtitle by a fixed proportion of the screen height, consistent across all subtitle types and resolutions. Always clamped to keep the subtitle on screen.",
+  "zh": "要应用的步数。正值向上移动，负值向下移动。每一步按屏幕高度的固定比例移动字幕，在所有字幕类型和分辨率下保持一致。始终限制以保持字幕在屏幕内。"
+ },
+ "#65110": {
+  "en": "Active video aspect override",
+  "zh": "有效视频宽高比覆盖"
+ },
+ "#65111": {
+  "en": "Override the auto-detected active video aspect ratio used by the \\\"Bottom of Video\\\" and \\\"Top of Video\\\" modes. Use Auto unless automatic detection picks the wrong value.",
+  "zh": "覆盖「视频底部」和「视频顶部」模式使用的自动检测有效视频宽高比。除非自动检测选错值，否则使用自动。"
+ },
+ "#65112": {
+  "en": "Auto",
+  "zh": "自动"
+ },
+ "#65113": {
+  "en": "16:9",
+  "zh": "16:9"
+ },
+ "#65114": {
+  "en": "1.85:1",
+  "zh": "1.85:1"
+ },
+ "#65115": {
+  "en": "2.20:1",
+  "zh": "2.20:1"
+ },
+ "#65116": {
+  "en": "2.35:1",
+  "zh": "2.35:1"
+ },
+ "#65117": {
+  "en": "2.39:1",
+  "zh": "2.39:1"
+ },
+ "#65118": {
+  "en": "Bottom of screen",
+  "zh": "屏幕底部"
+ },
+ "#65119": {
+  "en": "Restrict subtitles to active picture area",
+  "zh": "将字幕限制在有效画面区域"
+ },
+ "#65120": {
+  "en": "Applies to all subtitle types (bitmap: PGS, VobSub; text: SRT, ASS, WebVTT) on all video types (SDR, HDR10, HDR10+, HLG, Dolby Vision). Controls whether subtitles are constrained inside the detected active picture area. Takes effect only when both [Subtitle vertical position] and [Position on screen] are set to [Original Position]. When enabled, subtitles that would otherwise fall in the letterbox bars on cinemascope content are clamped inside the active area: image subtitles are repositioned proportionally and text subtitles use libass margins so font size is preserved. Uses Dolby Vision L5 active-area metadata when available; falls back to automatic letterbox detection for non-DV content. Has no effect when an active area cannot be determined.",
+  "zh": "适用于所有视频类型（SDR、HDR10、HDR10+、HLG、杜比视界）上的所有字幕类型（位图：PGS、VobSub；文本：SRT、ASS、WebVTT）。控制是否将字幕限制在检测到的有效画面区域内。仅当 [字幕垂直位置] 和 [屏幕上的位置] 都设为 [原始位置] 时生效。启用后，否则会落在宽银幕内容黑边中的字幕会被限制在有效区域内：图像字幕按比例重新定位，文本字幕使用 libass 边距以保留字号。可用时使用杜比视界 L5 有效区域元数据；非 DV 内容回退到自动黑边检测。当无法确定有效区域时无效。"
+ },
+ "#69187": {
+  "en": "Closed caption subtitles",
+  "zh": "隐藏式字幕字幕"
+ },
+ "#69196": {
+  "en": "Convert DV Profile 7 FEL to MEL or to Profile 8.1",
+  "zh": "将 DV Profile 7 FEL 转换为 MEL 或 Profile 8.1"
+ },
+ "#69197": {
+  "en": "Convert DV profile 7 FEL to MEL or to profile 8.1. Only use this setting if needed for audio sync issues with SoC S905X4. There is no need to use this setting with SoC S922X.",
+  "zh": "将 DV profile 7 FEL 转换为 MEL 或 profile 8.1。仅在 S905X4 SoC 因音频同步问题而需要时使用此设置。S922X SoC 无需使用此设置。"
+ },
+ "#69202": {
+  "en": "Override ASS / SSA styles",
+  "zh": "覆盖 ASS / SSA 样式"
+ },
+ "#69203": {
+  "en": "When enabled, your subtitle style preferences (font, colors, size, etc.) will override the native styling embedded in ASS / SSA subtitle files. When disabled, ASS / SSA subtitles are rendered with their original styles.",
+  "zh": "启用后，您的字幕样式偏好（字体、颜色、大小等）将覆盖 ASS / SSA 字幕文件中嵌入的原生样式。禁用时，ASS / SSA 字幕按其原始样式渲染。"
+ },
+ "#69204": {
+  "en": "Set CC subtitles only for the hearing impaired",
+  "zh": "仅将 CC 字幕设为听障人士用"
+ },
+ "#69205": {
+  "en": "By enabling it, CC subtitles will be labeled for the hearing impaired; this will affect the automatic selection of subtitles, which unless otherwise specified will not be displayed by default.",
+  "zh": "启用后，CC 字幕将被标记为听障人士用；这会影响字幕的自动选择，除非另有指定，否则默认不会显示。"
+ },
+ "#69206": {
+  "en": "CC",
+  "zh": "CC"
+ },
+ "#69207": {
+  "en": "Use Starfish decoder",
+  "zh": "使用 Starfish 解码器"
+ },
+ "#69208": {
+  "en": "Starfish is the hardware video decoder for LG's webOS. Disable it for troubleshooting or testing.",
+  "zh": "Starfish 是 LG webOS 的硬件视频解码器。禁用它以进行故障排除或测试。"
+ },
+ "#69209": {
+  "en": "Dolby Vision: Override level 5 metadata to zero",
+  "zh": "杜比视界：将 level 5 元数据覆盖为零"
+ },
+ "#69210": {
+  "en": "If enabled, Dolby Vision files will have level 5 (active area) metadata overridden to zero offsets. Enable if your display has issues with incorrectly cropped image in Dolby Vision playback.",
+  "zh": "启用后，杜比视界文件的 level 5（有效区域）元数据将被覆盖为零偏移。如果您的显示器在杜比视界播放时存在图像裁剪不正确的问题，请启用此项。"
+ },
+ "#69211": {
+  "en": "Bitmap subtitles peak luminance (HDR-authored)",
+  "zh": "位图字幕峰值亮度（HDR 制作）"
+ },
+ "#69212": {
+  "en": "Adjusts brightness for bitmap subtitles already encoded in HDR PQ (typically UHD BluRay HDMV PGS HDR subtitles). 50% preserves source luminance. Lower to dim, higher to brighten. Compare with the SDR-authored slider below.",
+  "zh": "调整已以 HDR PQ 编码的位图字幕的亮度（通常是 UHD 蓝光 HDMV PGS HDR 字幕）。50% 保留来源亮度。降低变暗，提高变亮。与下面的 SDR 制作滑块对比。"
+ },
+ "#69213": {
+  "en": "Bitmap subtitles saturation boost (HDR-authored)",
+  "zh": "位图字幕饱和度增强（HDR 制作）"
+ },
+ "#69214": {
+  "en": "Adjusts colour saturation for HDR-authored bitmap subtitles. 50% is neutral. Lower desaturates toward grey, higher oversaturates.",
+  "zh": "调整 HDR 制作的位图字幕的色彩饱和度。50% 为中性。降低向灰色去饱和，提高则过饱和。"
+ },
+ "#69215": {
+  "en": "Bitmap subtitle zoom",
+  "zh": "位图字幕缩放"
+ },
+ "#69216": {
+  "en": "Scale bitmap-based subtitles (PGS, VobSub). 100% is original size. Lower values shrink, higher values enlarge.",
+  "zh": "缩放基于位图的字幕（PGS、VobSub）。100% 为原始大小。较小值缩小，较大值放大。"
+ },
+ "#69220": {
+  "en": "GUI peak luminance (HDR10/HDR10+)",
+  "zh": "GUI 峰值亮度 (HDR10/HDR10+)"
+ },
+ "#69221": {
+  "en": "Adjusts how bright SDR GUI elements appear while the display is in HDR10/HDR10+ mode (OSD, subtitles and other graphics). Does not affect HDR-authored bitmap subtitles.",
+  "zh": "调整显示器处于 HDR10/HDR10+ 模式时 SDR GUI 元素（OSD、字幕和其他图形）的显示亮度。不影响 HDR 制作的位图字幕。"
+ },
+ "#69222": {
+  "en": "GUI saturation boost (HDR10/HDR10+)",
+  "zh": "GUI 饱和度增强 (HDR10/HDR10+)"
+ },
+ "#69223": {
+  "en": "Adjusts colour saturation for SDR GUI elements while the display is in HDR10/HDR10+ mode (OSD, subtitles and other graphics). Does not affect HDR-authored bitmap subtitles.",
+  "zh": "调整显示器处于 HDR10/HDR10+ 模式时 SDR GUI 元素（OSD、字幕和其他图形）的色彩饱和度。不影响 HDR 制作的位图字幕。"
+ },
+ "#69224": {
+  "en": "GUI peak luminance (Dolby Vision)",
+  "zh": "GUI 峰值亮度（杜比视界）"
+ },
+ "#69225": {
+  "en": "Adjusts how bright SDR GUI elements appear while the display is in Dolby Vision mode (OSD, subtitles and other graphics). Does not affect HDR-authored bitmap subtitles. While no video is playing with Dolby Vision mode On, the Set GUI max luminance in menus setting applies instead.",
+  "zh": "调整显示器处于杜比视界模式时 SDR GUI 元素（OSD、字幕和其他图形）的显示亮度。不影响 HDR 制作的位图字幕。当杜比视界模式为开启且没有视频播放时，则应用「设置菜单中 GUI 最大亮度」设置。"
+ },
+ "#69226": {
+  "en": "GUI saturation boost (Dolby Vision)",
+  "zh": "GUI 饱和度增强（杜比视界）"
+ },
+ "#69227": {
+  "en": "Adjusts colour saturation for SDR GUI elements while the display is in Dolby Vision mode (OSD, subtitles and other graphics). Does not affect HDR-authored bitmap subtitles.",
+  "zh": "调整显示器处于杜比视界模式时 SDR GUI 元素（OSD、字幕和其他图形）的色彩饱和度。不影响 HDR 制作的位图字幕。"
+ },
+ "#69228": {
+  "en": "Bitmap subtitles peak luminance (SDR-authored)",
+  "zh": "位图字幕峰值亮度（SDR 制作）"
+ },
+ "#69229": {
+  "en": "Adjusts brightness for SDR-encoded bitmap subtitles (DVD VobSub, SDR BluRay PGS, DVB subtitles, XSUB) when SDR content is played on an HDR output via VS10 conversion. Without this control these subtitles inherit the GUI peak luminance and appear too bright. 50% ≈ 100 nits (SDR reference white). Does not affect HDR-authored bitmap subtitles or text subtitles.",
+  "zh": "当 SDR 内容通过 VS10 转换在 HDR 输出上播放时，调整 SDR 编码位图字幕（DVD VobSub、SDR 蓝光 PGS、DVB 字幕、XSUB）的亮度。没有此控制时，这些字幕会继承 GUI 峰值亮度而显得过亮。50% ≈ 100 尼特（SDR 参考白）。不影响 HDR 制作的位图字幕或文本字幕。"
+ },
+ "#69230": {
+  "en": "Bitmap subtitles saturation boost (SDR-authored)",
+  "zh": "位图字幕饱和度增强（SDR 制作）"
+ },
+ "#69231": {
+  "en": "Adjusts colour saturation for SDR-encoded bitmap subtitles when output is HDR via VS10 conversion. 50% is neutral. Does not affect HDR-authored bitmap subtitles or text subtitles.",
+  "zh": "当通过 VS10 转换为 HDR 输出时，调整 SDR 编码位图字幕的色彩饱和度。50% 为中性。不影响 HDR 制作的位图字幕或文本字幕。"
+ },
+ "#69232": {
+  "en": "GUI peak luminance (HLG)",
+  "zh": "GUI 峰值亮度 (HLG)"
+ },
+ "#69233": {
+  "en": "Adjusts how bright SDR GUI elements appear while the display is in HLG mode (OSD, subtitles and other graphics). Does not affect HDR-authored bitmap subtitles.",
+  "zh": "调整显示器处于 HLG 模式时 SDR GUI 元素（OSD、字幕和其他图形）的显示亮度。不影响 HDR 制作的位图字幕。"
+ },
+ "#69234": {
+  "en": "GUI saturation boost (HLG)",
+  "zh": "GUI 饱和度增强 (HLG)"
+ },
+ "#69235": {
+  "en": "Adjusts colour saturation for SDR GUI elements while the display is in HLG mode (OSD, subtitles and other graphics). Does not affect HDR-authored bitmap subtitles.",
+  "zh": "调整显示器处于 HLG 模式时 SDR GUI 元素（OSD、字幕和其他图形）的色彩饱和度。不影响 HDR 制作的位图字幕。"
+ },
+ "#69236": {
+  "en": "Use sRGB transfer for GUI (HDR10/HDR10+)",
+  "zh": "GUI 使用 sRGB 传递函数 (HDR10/HDR10+)"
+ },
+ "#69237": {
+  "en": "Decodes SDR GUI elements with the sRGB transfer function instead of a plain gamma curve while the display is in HDR10/HDR10+ mode (OSD, subtitles and other graphics). Restores shadow detail that is otherwise rendered too dark. Has no effect in Dolby Vision, HLG or SDR modes.",
+  "zh": "显示器处于 HDR10/HDR10+ 模式时，使用 sRGB 传递函数而非普通伽马曲线解码 SDR GUI 元素（OSD、字幕和其他图形）。恢复否则会渲染得过暗的阴影细节。在杜比视界、HLG 或 SDR 模式下无效。"
+ },
+ "#69238": {
+  "en": "Dither GUI for 8-bit output (HDR10/HDR10+)",
+  "zh": "8 位输出的 GUI 抖动 (HDR10/HDR10+)"
+ },
+ "#69239": {
+  "en": "Matches dithering of SDR GUI elements to the 8-bit graphics plane while the display is in HDR10/HDR10+ mode (OSD, subtitles and other graphics). Reduces banding in bright gradients. Has no effect in Dolby Vision, HLG or SDR modes.",
+  "zh": "显示器处于 HDR10/HDR10+ 模式时，使 SDR GUI 元素的抖动与 8 位图形平面匹配（OSD、字幕和其他图形）。减少明亮渐变中的色带。在杜比视界、HLG 或 SDR 模式下无效。"
+ },
+ "#69300": {
+  "en": "Off",
+  "zh": "关闭"
+ },
+ "#69301": {
+  "en": "to P7MEL",
+  "zh": "转为 P7MEL"
+ },
+ "#69302": {
+  "en": "to P8.1",
+  "zh": "转为 P8.1"
+ },
+ "#69351": {
+  "en": "TrueHD Atmos dialogue normalisation defeat (0 dB)",
+  "zh": "TrueHD Atmos 对白归一化抑制 (0 dB)"
+ },
+ "#69352": {
+  "en": "Force the dialogue normalisation value to (0 dB) in TrueHD Atmos bitstreams. This disables receiver-side dialogue normalisation for the Atmos presentation, preventing unwanted volume reduction during passthrough playback. The attenuation this removes is headroom that the mix may rely on, so on titles mastered close to full scale the loudest moments can overload the receiver and make it mute for about a second. Turn this off if that happens.",
+  "zh": "在 TrueHD Atmos 码流中强制对白归一化值为 (0 dB)。这会禁用接收机端针对 Atmos 呈现的对白归一化，防止透传播放期间不必要的音量降低。所消除的衰减可能是混音所依赖的余量，因此在接近满刻度母版的影片上，最响的时刻可能使接收机过载并静音约一秒。如果发生这种情况，请关闭此项。"
+ },
+ "#69353": {
+  "en": "AC3 / EAC3 dialogue normalisation defeat (0 dB)",
+  "zh": "AC3 / EAC3 对白归一化抑制 (0 dB)"
+ },
+ "#69354": {
+  "en": "Force the dialogue normalisation value to (0 dB) in AC3 and EAC3 bitstreams. This disables receiver-side dialogue normalisation, preventing unwanted volume reduction during passthrough playback.",
+  "zh": "在 AC3 和 EAC3 码流中强制对白归一化值为 (0 dB)。这会禁用接收机端对白归一化，防止透传播放期间不必要的音量降低。"
+ },
+ "#69355": {
+  "en": "Prioritise audio on the memory bus",
+  "zh": "内存总线上优先处理音频"
+ },
+ "#69356": {
+  "en": "Give the audio path the same high memory-bus priority that the video and display path already has, so heavy 4K/Dolby Vision decoding cannot briefly starve the audio buffer and cause rare split-second dropouts. Audio and video then share the top priority equally (video is not deprioritised), and audio adds only a tiny fraction of memory traffic. On by default; takes effect immediately.",
+  "zh": "为音频路径提供与视频和显示路径相同的高内存总线优先级，使繁重的 4K/杜比视界解码不会短暂饿死音频缓冲并导致罕见的瞬间丢音。音频和视频随后平等共享最高优先级（视频不会被降级），而音频只增加极少量内存流量。默认开启；立即生效。"
+ },
+ "#69357": {
+  "en": "DTS / DTS-HD dialogue normalisation defeat (0 dB)",
+  "zh": "DTS / DTS-HD 对白归一化抑制 (0 dB)"
+ },
+ "#69358": {
+  "en": "Force the dialogue normalisation value to (0 dB) in DTS, DTS-HD High Resolution and DTS-HD Master Audio bitstreams (including DTS:X). This disables receiver-side dialogue normalisation, preventing unwanted volume reduction during passthrough playback. Many DTS titles carry no dialogue normalisation, so this has no effect on them.",
+  "zh": "在 DTS、DTS-HD High Resolution 和 DTS-HD Master Audio 码流（包括 DTS:X）中强制对白归一化值为 (0 dB)。这会禁用接收机端对白归一化，防止透传播放期间不必要的音量降低。许多 DTS 影片不带对白归一化，因此此项对它们无效。"
+ },
+ "#69359": {
+  "en": "Show debug info on screen",
+  "zh": "在屏幕上显示调试信息"
+ },
+ "#69360": {
+  "en": "Show performance and debug information (log path, memory use, frame rate and CPU) on screen. While it is shown the whole screen is redrawn every frame, which disables the GUI redraw optimisation and increases GPU load. Debug logging and component-specific logging can be enabled separately without turning this on. Off by default.",
+  "zh": "在屏幕上显示性能和调试信息（日志路径、内存使用、帧率和 CPU）。显示期间每帧都会重绘整个屏幕，这会禁用 GUI 重绘优化并增加 GPU 负载。调试日志和组件特定日志可以单独启用，无需开启此项。默认关闭。"
+ },
+ "#69361": {
+  "en": "Preserve progressive MPEG2 frames",
+  "zh": "保留 MPEG2 逐行帧"
+ },
+ "#69362": {
+  "en": "Film-sourced DVDs and broadcasts mark individual frames as progressive inside an interlaced sequence. The hardware decoder normally discards those marks and deinterlaces every frame, which softens film content. Enable this to honour them so progressive frames are passed through untouched. Applies to MPEG2 hardware decoding only. Disable it if discs that mix film and video show mode switching or judder. Takes effect from the next video played, not immediately. Off by default.",
+  "zh": "胶片来源的 DVD 和广播会在隔行序列中将个别帧标记为逐行。硬件解码器通常会丢弃这些标记并对每一帧进行去隔行，使胶片内容变软。启用此项可尊重这些标记，使逐行帧原样透传。仅适用于 MPEG2 硬件解码。如果混合胶片与视频的光盘出现模式切换或顿挫，请禁用。从下一个播放的视频生效，而非立即。默认关闭。"
+ },
+ "#69999": {
+  "en": "Enable this to disable noise reduction. Requires reboot. FOR BETTER VIDEO PROCESSING LEAVE THIS SETTING ENABLED (i.e., DISABLE NOISE REDUCTION).",
+  "zh": "启用此项可禁用降噪。需要重启。为获得更好的视频处理，请保持此设置启用（即禁用降噪）。"
+ }
+}

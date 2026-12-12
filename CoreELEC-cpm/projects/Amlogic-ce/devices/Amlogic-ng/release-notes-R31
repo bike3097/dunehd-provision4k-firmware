@@ -1,0 +1,28 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　R31
+版本 260724_0207_r24-R31　2026-12-09
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮修复桌面界面花屏，补齐简体中文语言包，并为自加画质功能加入可切换中英文的状态界面。改三项，不动内核。
+
+一、修复：进入桌面皮肤界面花屏
+上一轮 R30 修的是播放非 DV 片源时的花屏，本轮是另一处：进桌面（未播放）就花屏，禁用 DV 后正常。
+定位：DV core 的输出模式是全局状态，一旦被置成 FORCE_OUTPUT + enable=Y，桌面 GUI 合成帧也会被 DV/VS10 管线接管而花屏。TinyPPI 插件在非播放态写 policy=2(FORCE_OUTPUT)+enable=Y，dovi5-apply 开机写 enable_fel 1，两者都是全局写者。
+内核侧已有根治机制：amdolby_vision.c 的 dolby_vision_enable_set(N) 会清 HDMI HDR wire、失效 amvecm 缓存、DV core 断电并重置 on-flags（dolby_vision_core1_on=0）。
+修复：新增 DESKTOP_DV=no（默认）。开机只写 enable=N + FOLLOW_SOURCE，让 DV core 脱离 GUI 显示链路，进桌面不花屏；DV 片源播放时由 Kodi 原生 CAMLCodec 写 enable=Y 自动放行。DESKTOP_DV=yes 可恢复 R30 的 DV core 全局常驻行为。FEL 在桌面收敛模式下延后到播放时处理，避免全局常驻。
+显式强制模式（ipt_tunnel/hdr10 等）自动补写 enable=Y，保证 FORCE_OUTPUT 生效；ENABLE=no 回滚不受影响。
+
+二、补齐：简体中文语言包（皮肤 Estuary MOD V2）
+此前 zh_cn 缺 50 个 msgid、7 个空翻译，自定义 label #31700–#31723（VS10 引擎/状态、杜比视界配置文件/版本、音频编码与声道、HDR 模式等）完全没有中文，中文界面显示英文原名。
+本轮以 en_gb 为骨架补齐，zh_cn 现 620 条与 en_gb 完全对齐，缺失 0、空翻译 0。msgid 保持英文源文本、msgstr 为中文，随 Kodi 语言切换正常显示。
+
+三、新增：自加功能 GUI 状态界面 + 中英文切换
+dv-tune/vs10-engine/vxp/aipq/硬件探测/设备指纹/软门禁这 7 个自加功能此前只有后台脚本，没有界面。本轮在播放信息面板 HDR&DV 区打补丁，追加“DuneHD 增强功能”只读状态展示区，新增 #31802–#31808 中英双语 label。DV/VS10 显示实时状态，其余功能显示内置状态标识；真实档位调整仍走命令行。
+Kodi 无法直接执行 shell，故采用只读展示：零新增插件、零 pyc 改动。
+
+四、防覆盖：独立汉化补丁
+皮肤升级/汉化包在线更新可能覆盖本地汉化。本轮在 packages/mediacenter/kodi-theme-modv2/patches/ 存三份可重放补丁（zh_cn-localization / en_gb-gui-labels / dune-features-gui）与一键恢复脚本 apply-zh-cn.sh（幂等）。发现界面变回英文或增强功能区消失时，执行该脚本即可恢复，全部支持 patch --dry-run 验证。
+
+五、验证
+scripts/smoke-test-dune 扩至 54 项：含 DESKTOP_DV 四场景（auto 默认 enable=N 且 FEL 延后、DESKTOP_DV=yes 恢复 R30、强制模式 enable=Y、回滚不碰 sysfs）、zh_cn 与 en_gb 条目对齐、GUI 区存在且 XML 合法、三补丁可重放。R23–R30 全部无回归。双包 SHA/DTB/MBR 全 PASS。
+
+回滚：把 /storage/.config/dovi5.conf 的 ENABLE 改 no 重启，恢复内核原生 DV；或把 DESKTOP_DV 改 yes 恢复 R30 的 DV core 全局常驻行为。汉化/GUI 为皮肤补丁，不影响系统启动。

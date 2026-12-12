@@ -3023,3 +3023,12 @@ msgctxt "#31723"
 msgid "CPU & RAM Usage :"
 msgstr ""
 
+
+msgctxt "#31800"
+msgid "About"
+msgstr "About"
+
+msgctxt "#31801"
+msgid "LibreELEC settings"
+msgstr "LibreELEC settings"
+

@@ -1,0 +1,42 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　R32
+版本 260724_0207_r24-R32　2026-12-09
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮纠正 R31 的一处实现方式：把 DuneHD 增强功能从"皮肤里的只读状态标签"改为
+正规菜单里的可操作入口，并对本机不支持的功能诚实降级。不改内核、不动 DV/花屏修复。
+
+一、纠正：功能从皮肤移到菜单（R31 做法不当）
+R31 把 7 个增强功能以"只读状态标签"贴在播放信息面板（DialogPlayerProcessInfo.xml），
+位置不对：那不是菜单功能，点不动、无法操作，只是在皮肤里贴了五个"已内置"标签。
+本轮删除该只读展示区及配套 #31802–#31808 皮肤 label，改为独立插件 script.dune-control，
+安装在 Kodi「插件 / 程序」菜单下，用 Kodi 原生对话框呈现，可点击、可操作、可切换中英文。
+不新增自研窗口、不替换官方 UI、不改官方设置插件。
+
+二、菜单功能（script.dune-control，调用 /usr/lib/coreelec/ 现有系统脚本）
+　视频：画质档位（标准/电影/鲜艳/游戏/关）、AI PQ 档位、画质节点探测、AI PQ 节点探测
+　系统：设备指纹、设备绑定状态、注册本机
+　高级：硬件探测（USB VFD / 显示 / 音频）、USB VFD 状态
+底层引擎 dv-tune / vs10-engine / vxp / aipq / 硬件探测 / 设备指纹 / 软门禁全部沿用 R18 系统脚本，
+本轮只加 GUI 入口，不改引擎逻辑。
+
+三、诚实降级（对齐 REVERSE_4PRO_FEATURE_ADJUDICATION.md 逆向裁决）
+本机是 Amlogic S905X4，无 Realtek VXP 硬件、无 ESS DAC 芯片。此前 R31 在界面写
+"VXP Picture / built-in（已内置）"属误导。本轮：
+　VXP → "画质档位 Picture Preset"，标注"软件近似，非原厂 VXP"（档位偏好持久化，节点存在才写）
+　AI PQ → 标注"软件近似"（4Pro 内核 AI-PQ 节点存在才写）
+　ESS/FIP → "USB VFD 探测"，只显示外接 VFD 模块的实际探测状态（4Pro 无内置 FIP、无 ESS）
+不伪造硬件效果、不写不存在的 sysfs 节点、不硬锁设备。
+
+四、汉化与防覆盖（精简）
+简体中文语言包维持 R31 补齐状态（与 en_gb 对齐、缺失 0 / 空翻译 0，#31700–#31723 全中文）。
+因功能已移出皮肤，patches/ 只保留 zh_cn-localization.patch 与 apply-zh-cn.sh，
+R31 的 en_gb-gui-labels.patch、dune-features-gui.patch 一并移除。一键恢复脚本仍幂等、支持 dry-run。
+
+五、验证
+scripts/smoke-test-dune 更新：删除"皮肤只读展示区 / 31802-31808 / 两张 GUI 补丁"断言，
+改为校验 script.dune-control 插件存在、addon.xml/default.py 合法、双语 strings.po 对齐、
+功能 label 已按"Picture Preset / USB VFD / 软件近似"降级、皮肤无残留 VXP built-in 标签。
+R23–R31 全部无回归，双包 SHA/DTB/MBR 全 PASS，零警告零错误。
+
+回滚：本轮仅新增一个可卸载的 script 插件 + 删皮肤只读标签，不影响播放、DV、汉化与系统启动。
+在 Kodi 插件管理卸载 script.dune-control 即回到 R31 的功能呈现方式。

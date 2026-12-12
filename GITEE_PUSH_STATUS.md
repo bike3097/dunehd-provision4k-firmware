@@ -1,6 +1,72 @@
 # gitee 推送状态
 
-## 当前状态（2026-12-07 · 源码全量入库 + 资料库老版本作废轮）
+## 最新状态（2026-12-09 · ✅ 海报墙格式角标已推送 Gitee）
+
+### ✅ 1.0.1R1beta1 功能累加：海报墙格式角标
+- 推送结果：`2b21395c4f..5e17ca4e04  HEAD -> coreelec-21-cpm`（快进推送，未覆盖 master）。
+- 提交 `5e17ca4e04`：库列表态 ListItem.HdrType 四态角标（SDR/HDR/HLG/DV）+ 覆盖
+  海报/墙/Flix/马赛克视图 + 可重放补丁 + 冒烟 113 项全 PASS。
+- 推送后校验：远端 `refs/heads/coreelec-21-cpm` = `5e17ca4e04970e5d6ecae24e46107c47dde4b3ce`
+  （与本地 HEAD 一致）；远端 `master` = `24180682`，未被触碰。凭据未写盘。
+- 本 beta 为功能累加版，双包已覆盖上一版 beta，资料库 SHA 清单以海报角标版为准。
+
+---
+
+## 历史状态（2026-12-09 · ✅ R32/R33/1.0.1R1beta1 已推送 Gitee）
+
+### ✅ 三个版本提交已推送到 Gitee `coreelec-21-cpm` 分支
+- 推送结果：`6310581ca3..2b21395c4f  HEAD -> coreelec-21-cpm`（快进推送，未覆盖 master）。
+- 一次性推入的提交：
+  - `b05bbf2d58` / `07cd4b4c55` R32（功能入口移出皮肤 + 诚实降级 + pycache 清理）
+  - `119d2f8a97` R33（SACD ISO 插件预装 + DSD/Hi-Res 核查）
+  - `2b21395c4f` 1.0.1R1beta1（版本线切换 + 上游 X10.7 libbluray DV EL 修复）
+- 推送后校验：`git ls-remote` 远端 `refs/heads/coreelec-21-cpm` = `2b21395c4f8f201f56ae114bc5d662ec17de9c78`，
+  与本地 HEAD 一致；远端 `master` = `24180682`，未被触碰。
+- 认证方式：用户提供的明文 PAT，经内联临时 credential helper 推送，**凭据未写盘**（用完即弃，
+  临时 gitee remote 与 helper 均已清理）。
+- 后续稳定版切换：把 `DUNE_RELEASE_TAG` 的 `1.0.1R1beta1` 改为 `1.0.1R1`、出包后按同法推送即可。
+
+---
+
+## 历史状态（2026-12-09 · R33 SACD 支持，源码本地已提交，Gitee 推送待令牌）
+
+### ⏳ R33 源码已提交到本地内层仓库，尚未推 Gitee
+- 内层仓库 `CoreELEC-cpm`（分支 `coreelec-21-cpm`）本地提交：
+  - `119d2f8a97` R33 SACD 支持：预装 audiodecoder.sacd 21.0.1（aarch64 源码编译，WavPack DSD/DST 静态链接）+ options 推进 R33 + 冒烟第 7 节 SACD 断言（85 项全 PASS）。
+- Gitee 目标：`https://gitee.com/ml1508511/blu-ray-player-system-backup.git` 的
+  `refs/heads/coreelec-21-cpm`（当前远端指向 R31 `6310581ca3`，不覆盖 master）。
+- 推送命令（用户提供明文 PAT 后执行，凭据不写盘）：
+  ```sh
+  cd CoreELEC-cpm
+  git -c credential.helper='!f() { echo username=ml1508511; echo password=<PAT>; }; f' \
+    push gitee HEAD:refs/heads/coreelec-21-cpm
+  ```
+  （若 gitee remote 已被清理，先 `git remote add gitee https://gitee.com/ml1508511/blu-ray-player-system-backup.git`）
+- 阻塞原因：用户提供的令牌为脱敏文本，无法认证；系统 helper 对 Gitee 报 `could not read Username`。
+  一次性待推 R32（b05bbf2d58/07cd4b4c55）+ R33（119d2f8a97）两个版本的提交。
+
+---
+
+## 历史状态（2026-12-09 · R32 源码本地已提交，Gitee 推送待令牌）
+
+### ⏳ R32 源码已提交到本地内层仓库，尚未推 Gitee
+- 内层仓库 `CoreELEC-cpm`（分支 `coreelec-21-cpm`）本地提交：
+  - `b05bbf2d58` R32 增强功能入口从皮肤移到菜单插件 + 诚实降级（主体）
+  - `07cd4b4c55` R32 cleanup：移除误提交 pycache + 补 .gitignore
+- Gitee 目标：`https://gitee.com/ml1508511/blu-ray-player-system-backup.git` 的
+  `refs/heads/coreelec-21-cpm`（当前远端指向 R31 `6310581ca3`，不覆盖 master）。
+- 推送命令（用户提供明文 PAT 后执行，凭据不写盘）：
+  ```sh
+  cd CoreELEC-cpm
+  git -c credential.helper='!f() { echo username=ml1508511; echo password=<PAT>; }; f' \
+    push https://gitee.com/ml1508511/blu-ray-player-system-backup.git \
+    HEAD:refs/heads/coreelec-21-cpm
+  ```
+- 受阻原因：本轮用户提供的令牌为脱敏文本，无法用于认证；系统 helper 对 gitee 返回
+  `could not read Username`。未使用任何明文凭据，未改写配置。
+- R32 构建产物：tar SHA `07db236b…` / img.gz SHA `77ecbe91…`，冒烟 70 项全 PASS。
+
+## 历史状态（2026-12-07 · 源码全量入库 + 资料库老版本作废轮）
 
 ### ✅ gitee 推送已完成（2026-12-07 15:10）
 - 远端：`https://gitee.com/ml1508511/blu-ray-player-system-backup.git`

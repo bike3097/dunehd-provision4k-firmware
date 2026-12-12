@@ -1,0 +1,52 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta1
+版本 1.0.1R1beta1　2026-12-09　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮起启用新的 1.0.1R1 版本线（beta1），并同步上游 bxy007/CoreELEC 的 X10.7 增量。
+版本号唯一来源为 options 里的 DUNE_RELEASE_TAG，稳定时改一处即全链路切换。
+
+一、版本线切换
+　• 对外版本、镜像名、/etc/os-release 统一改为 1.0.1R1beta1。
+　• 原厂对标号 260724_0207_r24（tv184a）留档但不对外显示。
+　• 稳定后把 DUNE_RELEASE_TAG 从 1.0.1R1beta1 改为 1.0.1R1， CUSTOM_VERSION /
+　　镜像名 / release-notes / 冒烟脚本随变量自动同步，无需逐处修改。
+
+二、上游增量：X10.7（相对已吸收的 X10.6）
+　• 上游 HEAD 86625ad9(X10.6) → caa90791(X10.7)，仅 1 个提交。
+　• 核心改动：新增 libbluray-68-restore-playitem-dolby-vision-el.patch（1425 行）。
+　　修复蓝光 MPLS 播放列表里丢失的 Dolby Vision 增强层（EL）注册：
+　　当所选主片段的 ProgramInfo 确认存在真实 EL 时，恢复被漏计数的 STN 条目或
+　　误写成 PID 0x0010 的 EL 注册；仅在完整直接播放列表、每个 PlayItem 的 DV STN
+　　为空且光盘 DV 标志为真时，才允许 CLPI 推导的 EL 条目。解析器证据与角度相关
+　　流保留在私有状态，经既有标题信息导出，并用于有界的 STC 定位对齐。
+　• 本机 libbluray 1.5.0 与上游完全一致、package.mk 零差异，补丁排 68 号（本地原有 48–67），
+　　隔离 dry-run 7 个文件全部通过、无冲突。
+　• 上游 scripts/image 的 forbxy_X10.6→X10.7 品牌版本号不适用：本地早已去除 forbxy 品牌
+　　污染，保持 Dune HD 身份与 1.0.1R1 版本线。
+
+三、新增功能：海报墙格式角标（一眼识别 SDR / HDR / HLG / DV）
+　• 影片海报右上角贴格式角标：Dolby Vision=DOLBY VISION 标、HDR10/HDR10+=HDR 标、
+　　HLG=HLG 标、普通 SDR=SDR 标（新增同风格灰角标）。读库列表态 ListItem.HdrType
+　　（Kodi 20+），不依赖播放，进海报墙即见。
+　• 覆盖主海报墙视图：View_51 海报 / View_500 墙 / View_54 信息墙（共用 InfoWallMovieLayout），
+　　另补 View_510 Flix（小尺寸角标）与 View_506 马赛克。角标随海报尺寸参数化适配。
+　• 只对影片类条目（movie/musicvideo/episode）显示，文件夹、剧集封面、类型条目不贴标。
+　• 修复皮肤原有角标逻辑失效问题：原逻辑引用不存在的 flags/videoresolution/ 路径，
+　　一直不显示；本功能改用皮肤自带 flags/hdr.png / dolbyvision.png / hlg.png + 新增 sdr.png。
+　• 可重放补丁：patches/poster-format-badge.patch（含 sdr.png 二进制）+ 幂等脚本
+　　apply-poster-badge.sh；换肤/在线更新冲掉后跑一下即恢复。
+
+四、能力边界（不变）
+　• 支持：SACD ISO/.sacd、DSF/DFF、FLAC 24bit、正版蓝光 BD-J/HDMV/MVC/3D、DV FEL。
+　• 不支持：物理 SACD 光盘（加密）、原生 DSD/DoP 直通 DAC（S905X4 硬件限制）。
+
+五、验证
+　• libbluray-68 补丁隔离 dry-run：7 文件全通过；增量编译后确认补丁已套用。
+　• 海报角标补丁 git apply 双向校验通过（正向可重放、反向可回退），5 个改动 XML 结构合法。
+　• scripts/smoke-test-dune 更新：版本断言改为 DUNE_RELEASE_TAG 驱动，新增 1.0.1R1beta1
+　　断言、libbluray-68 校验与海报角标断言（第三节）。R23–R33 全部无回归。
+　• 双包 SHA/DTB/MBR 全 PASS，零新增告警。
+
+回滚：本轮为 beta 版，仅新增海报角标皮肤改动 + 一个 libbluray 补丁 + 版本号切换，
+不改内核、DV/花屏修复、菜单插件、SACD 插件与汉化。回退角标跑 apply-poster-badge.sh
+反向应用或还原 5 个 XML + 删 sdr.png；回退到 R33 另需还原版本块并移除 libbluray-68 补丁。

@@ -15,14 +15,18 @@ makeinstall_target() {
     cp ${PKG_DIR}/scripts/dovi5-prepare      ${INSTALL}/usr/lib/coreelec/
     cp ${PKG_DIR}/scripts/dovi5-notify       ${INSTALL}/usr/lib/coreelec/
     cp ${PKG_DIR}/scripts/dv5-patch-dovi.py  ${INSTALL}/usr/lib/coreelec/
+    cp ${PKG_DIR}/scripts/dovi5-apply        ${INSTALL}/usr/lib/coreelec/
     chmod 0755 ${INSTALL}/usr/lib/coreelec/dovi5-prepare
     chmod 0755 ${INSTALL}/usr/lib/coreelec/dovi5-notify
     chmod 0755 ${INSTALL}/usr/lib/coreelec/dv5-patch-dovi.py
+    chmod 0755 ${INSTALL}/usr/lib/coreelec/dovi5-apply
 
   mkdir -p ${INSTALL}/usr/lib/systemd/system
     cp ${PKG_DIR}/system.d/dovi5-prepare.service ${INSTALL}/usr/lib/systemd/system/
     cp ${PKG_DIR}/system.d/dovi5-notify.service  ${INSTALL}/usr/lib/systemd/system/
     cp ${PKG_DIR}/system.d/dovi5-notify.timer    ${INSTALL}/usr/lib/systemd/system/
+    cp ${PKG_DIR}/system.d/dovi5-apply.service   ${INSTALL}/usr/lib/systemd/system/
+    cp ${PKG_DIR}/system.d/dovi5-apply.timer     ${INSTALL}/usr/lib/systemd/system/
 
   mkdir -p ${INSTALL}/etc
     cp ${PKG_DIR}/config/dovi5.conf ${INSTALL}/etc/
@@ -41,4 +45,6 @@ makeinstall_target() {
 post_install() {
   enable_service dovi5-prepare.service
   enable_service dovi5-notify.timer
+  enable_service dovi5-apply.service
+  enable_service dovi5-apply.timer
 }

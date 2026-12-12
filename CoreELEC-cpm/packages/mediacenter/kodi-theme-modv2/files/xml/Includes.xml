@@ -837,6 +837,27 @@
 			</control>
 		</definition>
 	</include>
+	<!-- [R1beta1+ DuneHD] 海报墙格式角标: 右上角贴 SDR/HDR/HLG/DV 标志 -->
+	<include name="DuneFormatBadge">
+		<param name="left">15</param>
+		<param name="top">-10</param>
+		<param name="poster_width">290</param>
+		<param name="badge_width">73</param>
+		<param name="badge_height">50</param>
+		<definition>
+			<control type="image">
+				<left>$PARAM[left]</left>
+				<top>$PARAM[top]</top>
+				<width>$PARAM[poster_width]</width>
+				<height>$PARAM[badge_height]</height>
+				<fadetime>0</fadetime>
+				<aspectratio align="right" aligny="top">keep</aspectratio>
+				<texture>$VAR[DuneFormatFlagVar]</texture>
+				<!-- R56/beta15: 仅当角标变量非空才贴，读不到片源格式时不误标 SDR -->
+				<visible>[String.IsEqual(ListItem.DBType,movie) | String.IsEqual(ListItem.DBType,musicvideo) | String.IsEqual(ListItem.DBType,episode)] + !ListItem.IsParentFolder + !Skin.HasSetting(hide_dune_format_badge) + !String.IsEmpty($VAR[DuneFormatFlagVar])</visible>
+			</control>
+		</definition>
+	</include>
 	<include name="MediaFlags">
 		<param name="infolabel_prefix" />
 		<param name="resolution_var">$VAR[3DFlagVar]</param>

@@ -1,0 +1,52 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta6
+版本 1.0.1R1beta6　2026-12-10　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本版在 beta5 基础上补齐插件详情页「更改日志」中英双语、修正自检过时断言，
+并落地 beta5 阶段已改源码但未出包的音频/WiFi/8080 三处修复。
+
+【本版变更（beta6）】
+
+• 补充插件详情页「更改日志」（R43）：真机截图显示「DuneHD Configuration」
+  与「DuneHD Enhancements」插件详情页的“更改日志”标签是一大片空白。
+  根因是这两个插件的 addon.xml 都没有 <changelog> 字段。
+  现补齐中英双语 changelog（en_GB / zh_CN），Kodi 按 lang 属性随系统语言
+  自动切换：中文系统显示中文、英文系统显示英文，填补详情页空白区。
+
+• 修正自检脚本两处过时断言（R43）：
+  1) 有线 eth0：4Pro 实为外置 RTL8211F 千兆 PHY（dmesg 实测 1Gbps，
+     DTS internal_phy=0），旧自检把 1000M 判为 WARN、"预期 100M"是过时值，
+     现改为 1000M=PASS、100M=INFO（协商为百兆，非故障）。
+  2. aucpu_fw load fail(-2)：beta4+ 为修"开机卡 logo 反复重启"刻意回退
+     内核内建固件改为按需加载，-2 是启动瞬态且音频枚举正常，此前自检判 FAIL
+     误导；现降级为 INFO（已知权衡，非故障）。
+
+• 音频启动瞬态 -77（承接上一轮 R42，本版随包生效）：老用户 /storage 里
+  音频设备名是旧格式，Kodi 启动迁移瞬间 PCM fd 失效报 snd_pcm_writei -77。
+  启动前 selfheal 脚本把 audiooutput.audiodevice / passthroughdevice
+  强制为新格式（属性式/文本式兼容，幂等），消除启动瞬态。
+
+• WiFi 国家码 DE→CN（承接上一轮 R42，本版随包生效）：上游 brcm config.txt
+  硬编码 ccode=DE，与 cmdline 的 CN 不一致，可能影响国内 5.8G/DFS 信道。
+  安装固件后把 pcie/config.txt 的 ccode/country_list 修正为 CN，符合国内信道规则。
+  注：本轮已确认用户断流为有线 eth0 场景，两轮日志均无 eth0 Link Down /
+  NETDEV WATCHDOG / tx timeout / rx-tx error 证据；WiFi 改动仅为既有修正，非断流根因。
+
+• 自检 8080 检测加固（承接上一轮 R42）：原自检 curl 3s 超时 + 仅 POST 易误判，
+  改为先测端口监听、超时 8s、POST 不通再试 GET，失败提示实机 curl 复核。
+
+【有线断流核查结论（本版说明）】
+
+• 系统化定位 + 硬件专家对前两轮日志逐条复核：eth0 全程仅一条
+  "Link is Up - 1Gbps/Full"记录，无 Link Down / tx timeout / rx-tx error /
+  NETDEV WATCHDOG / DMA reset / EEE 异常；dune-control.log、kodi.log 亦无网络
+  断流/重置/超时。日志不足以证明有线断流（疑发生在未采集窗口）。
+  固件侧不做无证据的内核/DTS 改动；如仍复现，请按报告用 ethtool/ip -s 抓现场。
+
+【承接 beta5 / beta4 全部修复】
+
+• beta5：R41 修 systemd 依赖环（kodi-fs-maintain 改 timer 延迟 120s）。
+• beta4：日志上传超时/重试/错误可见；paste 域名文案还原；进桌面慢改后台维护；
+  移除内置 AACS KEYDB.cfg。
+
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269

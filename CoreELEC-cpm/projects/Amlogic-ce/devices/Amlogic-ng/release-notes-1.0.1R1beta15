@@ -1,0 +1,48 @@
+1.0.1R1beta15 更新说明（2026-12-12）
+
+本版为 beta14 的原位增量（含 beta14 的 WiFi 治本 allow_delay_fwdl 修复），
+叠加两项 Estuary MOD V2 皮肤集成修复。不动 5.15 版 dovi blob、不改 dtb、
+不替换任何内核 .ko 二进制、不改 WiFi/音频/DV 逻辑，仅改皮肤 XML 文本。
+
+【皮肤修复 1：海报墙格式角标不再全部误标 SDR（R56-1）】
+  现象：海报墙/影片列表所有片源角标都是 SDR，用户怀疑"取的是电视支持格式"。
+  根因：海报墙是列表态、无播放器，唯一可用片源格式是媒体库入库时解析的
+        streamdetails（ListItem.HdrType / HdrTypeAlt）。旧 DuneFormatFlagVar
+        读不到 HdrType（媒体库未解析 HDR / 原盘 ISO 未取流信息）时 fallback 到
+        sdr.png，导致所有未解析片源都被误标 SDR。Kodi 21.3 的 HdrTypeToString
+        对 SDR 返回空串（无 "sdr" 值），无法区分"真是 SDR"与"未解析"。
+  修复：DuneFormatFlagVar 改为多源回退 —— HdrType -> HdrTypeAlt ->
+        文件名提示(.dovi/.dv/.hlg/.hdr10/.hdr)，命中即贴对应角标；
+        三者全读不到则返回空、不贴图（Includes.xml 可见条件加 !IsEmpty）。
+        绝不再把"读不到"误标为 SDR。Dolby Vision / HLG / HDR10 三态优先。
+  说明：这是列表态能拿到的最接近片源的来源；播放态精确片源格式由
+        tinyppi / Player.Process(video.source.hdr.type) 提供（另见修复 2）。
+  注意：角标依赖媒体库已解析 HDR 信息。若某片实际 DV 但角标不显示，
+        在 Kodi 视频信息里确认是否已识别 Dolby Vision，或重扫媒体库。
+
+【皮肤修复 2：OSD 进程信息按钮接入 tinyppi（R56-2）】
+  现象：皮肤没有 tinyppi 入口，用户找不到如何打开 PPI/DV/HDR 详细信息。
+  事实：script.tinyppi v2.7.6 已随固件集成（自带 3 套窗口 XML、service 自启），
+        但皮肤 OSD 的"进程信息"按钮(id=70011)固定走 Kodi 内置 playerprocessinfo。
+  修复：该按钮改为条件式 —— System.HasAddon(script.tinyppi) 为真时
+        RunScript(script.tinyppi) 启动 tinyppi，否则回退内置 playerprocessinfo。
+        未安装 tinyppi 的环境行为完全不变。
+  提示：tinyppi 2.7.6 的 sidedata 深度元数据（L1/L5/L6、合成状态等）依赖
+        CoreELEC 22 的 Player.Process(video.sidedata) label，本机 CE21.3 上
+        该 label 为空，故 tinyppi 的 DV 元数据面板会显示 N/A；但片源 HDR 类型、
+        codec、分辨率、音频等基础信息只读 Player.Process 常规 label，正常工作。
+        如需完整 DV 元数据面板，需后续单独评估升级 tinyppi/CE 版本的兼容性。
+
+【改动文件】
+  packages/mediacenter/kodi-theme-modv2/files/xml/Variables.xml   (角标多源回退)
+  packages/mediacenter/kodi-theme-modv2/files/xml/Includes.xml     (角标非空才贴)
+  packages/mediacenter/kodi-theme-modv2/files/xml/VideoOSD.xml     (tinyppi 入口)
+  projects/Amlogic-ce/devices/Amlogic-ng/options                   (版本 beta15)
+
+【回滚】
+  皮肤三处均为纯条件/变量文本改动，恢复旧变量体与旧 onclick 即可；
+  或回滚到 beta14 双包（SHA 见更新日志）。
+
+【验证】
+  三处 XML 经 ElementTree 解析全部 OK；编译后从 SYSTEM squashfs / OTA SYSTEM
+  双路径回读确认改动入镜；5.15 dovi blob、dtb、ko 二进制均未动。

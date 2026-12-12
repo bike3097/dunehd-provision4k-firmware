@@ -4,5 +4,50 @@
 # Copyright (C) 2009-2016 Stephan Raue (stephan@openelec.tv)
 # Copyright (C) 2017-present Team LibreELEC (https://libreelec.tv)
 # Copyright (C) 2023-present Team CoreELEC (https://coreelec.org)
+#
+# [R38-FIX] 日志上传健壮化（DuneHD Pro Vision 4K）
+#   背景：上游原句 `cat "$@" | curl -F 'file=@-' URL` 有三个真机缺陷：
+#     1) curl 无连接/传输超时 —— 跨境链路 paste.coreelec.org（德国 Hetzner）
+#        抖动或不可达时会一直挂起，表现为“点了上传没反应”。
+#     2) 无重试 —— 偶发丢包/瞬时 DNS 失败即告失败。
+#     3) 错误全被 pastekodi 的 2>/dev/null 吞掉 —— 用户看不到任何原因。
+#   修复：保留官方端点 paste.coreelec.org（与上游一致，不用无效域名），
+#         增加连接超时/总超时/有限重试，并把失败原因输出到 stderr。
+#         成功时仍然只把 URL 写到 stdout，兼容设置插件 result.find('http')。
+#   注意：dmesg | paste 这类管道输入，$@ 为空、数据来自 stdin，务必先落临时文件，
+#         避免重试时二次读取 stdin 得到空内容。
 
-cat "$@" | curl -F 'file=@-' https://paste.coreelec.org
+PASTE_URL="https://paste.coreelec.org"
+CONNECT_TIMEOUT="12"
+MAX_TIME="90"
+RETRY="2"
+RETRY_DELAY="2"
+
+tmp_file="$(mktemp /tmp/pastebinit.XXXXXX 2>/dev/null)" || tmp_file="/tmp/pastebinit.$$"
+cat "$@" > "${tmp_file}"
+
+url=""
+i=0
+while [ "${i}" -le "${RETRY}" ]; do
+    url="$(curl -sS --show-error --connect-timeout "${CONNECT_TIMEOUT}" --max-time "${MAX_TIME}" \
+        -F "file=@${tmp_file}" "${PASTE_URL}" 2>&1)"
+    rc=$?
+    case "${url}" in
+        http://*|https://*)
+            rm -f "${tmp_file}"
+            printf '%s\n' "${url}"
+            exit 0
+            ;;
+    esac
+    i=$((i + 1))
+    if [ "${i}" -le "${RETRY}" ]; then
+        sleep "${RETRY_DELAY}"
+    fi
+done
+
+# 失败：把诊断写到 stderr（pastekodi 已同步改为不吞 stderr），stdout 不输出 http 字样，
+# 避免设置插件 do_send_logs 的 result.find('http') 把失败误判为成功。
+printf 'pastebinit: 日志上传失败（端点 %s，重试 %s 次，curl rc=%s）：%s\n' \
+    "${PASTE_URL}" "${RETRY}" "${rc}" "${url}" >&2
+rm -f "${tmp_file}"
+exit 1

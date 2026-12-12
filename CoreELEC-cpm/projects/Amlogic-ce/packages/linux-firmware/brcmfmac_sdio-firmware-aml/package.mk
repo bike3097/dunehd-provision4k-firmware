@@ -14,6 +14,23 @@ PKG_LONGDESC="Firmware for brcm bluetooth chips used in some Amlogic based devic
 makeinstall_target() {
   DESTDIR=$INSTALL FWDIR=$INSTALL/$(get_kernel_overlay_dir) make install
 
+  # [Aurora4Pro][R42] WiFi 国家码 DE -> CN。
+  #   上游 CoreELEC brcmfmac_sdio-firmware-aml(6470abe) 的 pcie/config.txt 硬编码
+  #   ccode=DE / country_list=DE:DE/0；cmdline 的 androidboot.wificountrycode=CN
+  #   不会被 dhd 驱动读取，实际生效的是 config.txt 的 DE（真机 dmesg 已证实
+  #   "dhd_conf_read_country : ccode = DE"）。DE 与 CN 在 2.4G 信道 1-13 一致，
+  #   但 5GHz/DFS 与国内 5.8G(149-165) 规则不同，可能导致部分国内路由器 5G
+  #   信道扫不到/连不上。本机型号级绑定仅 4Pro（中国大陆 CN），统一改为 CN。
+  #   只改 pcie/config.txt 的国家码三行，不动其它配置；回滚=去掉这段。
+  CFG="$INSTALL/$(get_full_firmware_dir)/brcm/pcie/config.txt"
+  if [ -f "$CFG" ]; then
+    sed -i \
+      -e 's/^ccode=.*/ccode=CN/' \
+      -e 's/^regrev=.*/regrev=0/' \
+      -e 's/^country_list=.*/country_list=CN:CN\/0/' \
+      "$CFG"
+  fi
+
   cd $INSTALL/$(get_full_firmware_dir)/brcm
 
   # [Aurora4Pro] 蓝牙 HCD 升级到极光 4Pro 原厂专用版：

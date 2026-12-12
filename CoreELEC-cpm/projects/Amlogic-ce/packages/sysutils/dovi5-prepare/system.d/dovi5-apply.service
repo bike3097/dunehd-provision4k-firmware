@@ -1,0 +1,10 @@
+[Unit]
+Description=[R27] Apply Dolby Vision FEL / output-mode (DV→HDR10/SDR) sysfs settings
+After=opentee_linuxdriver.service dovi5-prepare.service kodi.service
+Wants=opentee_linuxdriver.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/coreelec/dovi5-apply
+Nice=19
+IOSchedulingClass=idle

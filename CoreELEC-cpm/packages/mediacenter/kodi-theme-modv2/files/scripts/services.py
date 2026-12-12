@@ -1,17 +1,19 @@
-import xbmc
-import xbmcgui
 import re
+
+import xbmcgui
+
+import xbmc
 
 # view switcher
 
-content_ids = list(['50', '55', '53', '54', '505', '500', '502', '503', '504', '506', '507', '508', '509', '510'])
-forced_views = list(['movies', 'sets', 'setmovies', 'tvshows', 'seasons', 'episodes', 'albums', 'artists', 'musicvideos'])
+content_ids = ['50', '55', '53', '54', '505', '500', '502', '503', '504', '506', '507', '508', '509', '510']
+forced_views = ['movies', 'sets', 'setmovies', 'tvshows', 'seasons', 'episodes', 'albums', 'artists', 'musicvideos']
 
 
 def get_view_id(content):
 
     for id in content_ids:
-        if xbmc.getCondVisibility('Skin.HasSetting(%s.%s)' % (content, id)): return id
+        if xbmc.getCondVisibility(f'Skin.HasSetting({content}.{id})'): return id
     return False
 
 
@@ -39,12 +41,12 @@ def viewswitcher(content, view_mode):
 
     current_mode = xbmc.getInfoLabel('Container.Viewmode')
     if current_content != content or view_mode != current_mode:
-        xbmc.executebuiltin('Container.SetViewMode(%s)' % forced_id)
+        xbmc.executebuiltin(f'Container.SetViewMode({forced_id})')
 
         # give kodi time to relax :-)
         xbmc.sleep(1000)
         view_mode = xbmc.getInfoLabel('Container.Viewmode')
-        xbmc.log('changed viewmode for %s from %s to %s' % (current_content, current_mode, view_mode))
+        xbmc.log(f'changed viewmode for {current_content} from {current_mode} to {view_mode}')
 
     return current_content, view_mode
 
@@ -66,8 +68,8 @@ if __name__ == '__main__':
 
         # iterates CPU load over all available cores and set the average value as property 'avgCPU'
 
-        cores = [int(core) for core in re.findall('(\d+)%', xbmc.getInfoLabel('System.CpuUsage'))]
-        if len(cores) > 0: xbmcgui.Window(10000).setProperty('avgCPU', '{}%'.format(sum(cores) // len(cores)))
+        cores = [int(core) for core in re.findall(r'(\d+)%', xbmc.getInfoLabel('System.CpuUsage'))]
+        if len(cores) > 0: xbmcgui.Window(10000).setProperty('avgCPU', f'{sum(cores) // len(cores)}%')
 
         # call service viewswitcher
 

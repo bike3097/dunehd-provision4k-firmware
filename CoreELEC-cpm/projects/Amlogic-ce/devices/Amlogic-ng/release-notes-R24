@@ -1,0 +1,65 @@
+Dune HD Pro Vision 4K — 发布说明 R24
+========================================
+版本：260724_0207_r24-R24
+平台：Amlogic-ng / S905X4-J (sc2) / Linux 4.9.269 / Kodi 21.3 Omega
+适用：腾讯极光4 Pro (A4111) / Dune HD Pro Vision 4K 对标机型
+
+[R24] 修复默认英文 + VS10/DV 设置界面消失 + 「关于」中英文 — 统一根因
+----------------------------------------
+依据：用户刷 R23 后真机反馈「问题依旧，默认英文，关于还是硬编码中文，VS10 引擎设置
+      界面不见了」，并上传 10 份日志（kodi.log / kodi-1.log / dmesg / dovi5.log /
+      dune-selftest / ce-debug_info 等）。系统化核查发现三个症状收敛到同一个固件根因，
+      外加两处独立问题，一并修复。
+
+一、默认英文 + 8080 关闭 + 音频透传关闭 + VS10/DV 界面消失 —— 统一根因：guisettings.xml 加载失败
+  真机 kodi.log 铁证：
+    - 行45  CDisplaySettings: settings file doesn't contain <resolutions>
+    - 行47  unable to load settings from special://masterprofile/guisettings.xml, creating new default
+    - 行246/248 加载 en_gb 语言
+  Kodi 21 的 CSettings::Load 会遍历 5 个 ISubSettings，任一 Load() 返回 false 则整个
+  guisettings.xml 作废并 Reset 全部默认。其中两个是硬失败：
+    - CDisplaySettings::Load   缺 <resolutions>  -> return false (DisplaySettings.cpp:444-449)
+    - CViewStateSettings::Load 缺 <viewstates>   -> return false (ViewStateSettings.cpp:75-80)
+  我们此前预置的 guisettings.xml（项目级 + 通用级）两个节点都没有 -> 每次加载必失败 ->
+  全部预置配置回退默认：英文界面、8080 关闭、audiooutput.passthrough=false、
+  设置级别回退 Basic(0) -> 所有 level>=2 的 DV/VS10 设置被隐藏（界面「消失」）。
+  修复：
+    - 通用级 config/guisettings.xml 补空 <resolutions></resolutions> 和 <viewstates></viewstates>
+      （子元素为空时 Load 循环不执行，仍 return true，文件加载成功）；
+    - kodi-config 对存量 /storage 的 guisettings.xml 同样补这两个节点（幂等，只补缺项），
+      并把 <general><settinglevel> 设为 2(Advanced)；
+    - R23 已把 locale.language 值改为 addon ID resource.language.zh_cn（Kodi 21 的
+      locale.language 是 type=addon，取值为语言 addon ID，非 locale 码 zh_CN），本次随
+      文件加载恢复而真正生效。
+  效果：开机即中文、8080 恢复、音频透传恢复、DV/VS10 引擎设置项重新可见。
+
+二、「关于」仍是硬编码中文 —— 皮肤第二处漏改
+  R23 只改了 mainmenu.DATA.xml 的「关于」，但皮肤 Settings.xml:99 还有一处
+  <label>关于</label> 硬编码（设置面板入口），以及 LibreELEC 一项同为硬编码。
+  修复：两处 label 改用皮肤字符串 ID 31800(About/关于)、31801(LibreELEC settings)，
+  两套 strings.po 已在 R23 补齐翻译，跟随系统语言自动中英文切换。
+
+三、「关于」首次点击无反应 —— CoreELEC-settings 插件 oe.py::_() 异常
+  根因（真机 kodi-1.log）：
+    - 22:01:58 首次点击 openConfigurationWindow 送达 service 但无 Activating window；
+    - 22:08:57 第二次点击成功打开 Settings 窗口（10018）——期间用户装了 zh_cn 语言包。
+  oe.py 的 _() 在向导未完成时（wizard_completed != "True"）用
+  read_setting("system","language") 拼 resources/language/<值>/strings.po，
+  但插件语言目录名是 resource.language.zh_cn（带前缀）且值 zh_CN<->zh_cn 大小写不一致，
+  open 抛异常被 openConfigurationWindow 的 except 静默吞掉 -> 窗口打不开。
+  修复：post_patch 阶段 patch src/oe.py 的 _()，加 try/except 兜底（任何异常回退
+  getLocalizedString）+ 兼容 resource.language.<locale>/<locale>/大小写三种目录写法。
+  不动插件其它代码，不新增依赖。
+
+四、DV 加载状态核查（结论：内核正常，非故障）
+  - amdolby_vision 内核模块 probe ok（dmesg 行390-395），DV 驱动正常；
+  - dovi5-blob 默认 ENABLE=no 是刻意设计：5.4.210 的 blob 在 4.9.269 内核上 insmod
+    会触发 Oops（函数指针 ABI 不兼容），故默认关闭，DV 走内核原生路径；
+  - selftest [PASS] 内核版本 4.9.269 与 DV/vermagic 基线一致。
+  本次不动 dovi5 配置。
+
+保留：R22 双在线仓库、R21 WiFi(dhdpci)修复、VS10/DV、音频透传、SSH、8080、
+      原厂品牌与开机画面全部保留。
+
+验证：双包 SHA256 / DTB 一致 / MBR 55aa；镜像回读确认 guisettings 含必需节点、
+      Settings.xml 语言 ID、oe.py patch 生效。

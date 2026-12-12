@@ -1,0 +1,50 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta11
+版本 1.0.1R1beta11　2026-12-12　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本版落实第三方《系统完善建议》中需改源码的 5 项（#1/#3/#5/#10/#12）。
+设计红线：不降低 beta10 的 dovi5 fail-closed 强度、不改 SSH 免登录、不改 WiFi
+自愈既有方案、不动 5.15 版 dovi blob；所有门禁均为"软告警/可回滚"，绝不变砖。
+
+【本版变更（beta11 / R51）：源码级 5 项】
+
+• #1 热插拔音频策略重算（P0）：新增 audio-hotplug.py——HDMI 热插拔后重新读 aud_cap，
+  按实际 sink 能力经 8080 JSON-RPC（Settings.SetSettingValue）实时推送 passthrough
+  开关到运行中的 Kodi（写 guisettings.xml 文件会被 Kodi 内存态覆盖，故走 RPC）。
+  触发通道：udev(amhdmitx0 change/add)→audio-hotplug.service（无 [Install]，仅 udev
+  拉起，不开机自启）+ 开机兜底(webserver-selfheal.py 既有) + 手动命令。
+  以 aud_cap 摘要幂等去重；JSON-RPC 不通/无能力表时记日志后 exit 0 静默降级，
+  绝不影响播放。所有触发在 audio-passthrough-policy.log 记 source=udev/boot/manual，
+  供真机核验 udev 通道是否工作（内核 HPD 是否发 uevent 取决于预编译驱动，不假设必然）。
+
+• #3 机型门禁（P0）：device-guard.sh 新增 dtb model 白名单软校验（真机实测
+  "Tencent Aurora Box 4pro (CoreELEC NG)"），匹配 Tencent Aurora Box 4pro /
+  Pro Vision 4K / S905X4-J 等关键字判 OK，不匹配只写 /flash/device-guard.model
+  状态 + 日志（MISMATCH），不锁机、不阻断启动，延续既有指纹软门禁原则。
+  --status 增加 MODEL 行；--reset 同步清理。
+
+• #5 STRICT 首次预检（P1）：dovi5-prepare 新增 --precheck 只读模式——逐候选
+  报告 STATUS/link check 结论与"若 STRICT=yes 会否放行"（RESULT=PASS/REVIEW/BLOCK），
+  不加载模块、不写 PATHFILE、不 notify、不建 LOCK。默认无参运行行为与 beta10 完全一致。
+  config.sample 补充预检用法。
+
+• #10 一键回滚（P2）：新增 dune-rollback.sh 配置级回滚入口——--dovi5-off（DV 回内核原生）、
+  --dovi5-loose（STRICT=no 回 R49 宽松）、--restore（还原上次配置）。所有写操作必须
+  显式 --confirm（否则只预览），每次写前自动备份 *.rollback.bak。不碰 OTA/刷机/内核/二进制。
+
+• #12 进桌面三里程碑（P2）：boot-trace.sh 记录 M1(trace_start≈systemd) / M2(kodi 首帧)
+  / M3(desktop_reached) 三个 uptime，进桌面时输出 MILESTONE_SUMMARY（m1_to_m2 /
+  m2_to_m3 / total），供真机回归矩阵量化启动耗时。纯日志，不改启动行为。
+
+【承接 beta10 / R50 及更早全部修复】
+
+• beta10（R50）：dovi5 CRC/符号校验严格模式 STRICT=yes，fail-closed 不加载未校验 blob。
+• beta9（R49）：自检 v2.4 第 17 节 FEL 可复现验收卡（免编译文档项，同期发布）。
+• beta8（R48）：开机 WiFi 自愈服务。beta7（R45）：boot-trace 停写 U 盘 + aud_cap 音频切换。
+• beta6 及更早：中英双语、国家码 CN、8080、systemd 依赖环、日志上传等。
+
+【保留项与说明】
+
+• DV/VS10/FEL、auto 输出策略、音频透传、SSH 免登录、8080 JSON-RPC、FAT 卷标 DUNEHD、
+  PulseAudio(蓝牙)、5.15 版 dovi blob 均保持不动。
+• 全部新增脚本通过 shellcheck/sh -n（sh）/ruff+py_compile（py）零告警与离线 mock 回放。

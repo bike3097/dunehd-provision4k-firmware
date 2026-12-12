@@ -1,0 +1,45 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta10
+版本 1.0.1R1beta10　2026-12-11　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本版落实第三方《beta5→beta7 复核记录》P2 清单中的「dovi5 CRC 严格校验」：把
+dovi5-prepare 的 shim 修补/符号校验做成强制步骤（fail-closed），不再静默降级加载
+未经校验的 blob（R50）。其余 beta9 修复全部保留。
+
+【本版变更（beta10 / R50）：dovi5 CRC/符号校验严格模式】
+
+• 背景：真机 journalctl 证据——正常启动时 dovi5-prepare 报
+  「symbols: 7 from shim + 11244 from kernel」「STATUS=patched」，link check 正常
+  执行，blob 经校验后加载。文档批评的「静默降级」指异常时校验被跳过仍放行。
+• dovi5-prepare 新增 STRICT 开关（/etc/dovi5.conf，默认 yes；用户
+  /storage/.config/dovi5.conf 可覆盖；config.sample 同步）。STRICT=yes 时 fail-closed：
+  1) 内核符号表不可用致「link check skipped」（CRC/符号链接校验被跳过）→ 报错停下、
+     notify 通知、【不加载】未校验 blob，rm /run/dovi5-path。
+  2) 所有候选均达不到 STATUS=patched → 不再 publish_existing 静默回退旧 ko，
+     报错停下。
+  3) patcher check/patch 无法完成（环境故障 rc 异常）→ 报错停下，不静默沿用旧 ko。
+• STRICT=no 一键回滚：完全恢复 R49 及之前的宽松降级行为（校验跳过仍继续 patch /
+  静默回退旧 ko），无需重刷固件，改配置重启即可。
+• 安全性：service 为 oneshot + RemainAfterExit、无 Restart，exit 非 0 不会重启循环；
+  cleanup 由 EXIT trap 兜底；PATHFILE 为模块路径唯一发布出口，fail-closed 时清除。
+• 验证：shellcheck 零告警、sh -n 通过；六场景离线行为测试全部符合预期——
+  正常 patched 放行；link check skipped/unresolved/环境故障在 STRICT=yes 下均
+  exit=1 + 清 pathfile + notify blocked；STRICT=no 下均宽松放行/回退旧 ko。
+
+【承接 beta9 / R49 及更早全部修复】
+
+• beta9（R49）：自检 v2.3——wlan0 真故障判 FAIL、dhdpcie 独立断言、国家码运行时佐证、
+  自愈 FAIL 升级；四专家交叉核实，8080/dv_mode 空写经证据否证不改。
+• beta8（R48）：开机 WiFi 自愈服务（dhdpcie probe 早期失败时有界重载 dhdpci）。
+• beta7（R45）：boot-trace 进桌面收尾停写 U 盘 + 音频 passthrough 按 HDMI aud_cap 自动切换。
+• beta6（R43/R42）：changelog 中英双语、WiFi 国家码 DE→CN、8080 自检加固。
+• beta5（R41）：systemd 依赖环修复。beta4：日志上传超时/重试/错误可见等。
+
+【保留项与说明】
+
+• DV/VS10/FEL、视频输出 auto 策略（片源×电视能力平衡）、音频 passthrough 按
+  aud_cap 自动切换、AI PQ 三档、8080 免密 JSON-RPC、SSH、FAT DUNEHD 卷标、
+  中英双语、国家码 CN、蓝牙 UART 路径：全部保留不变。
+• aucpu_fw -2 / film grain：既定决策不动（启动瞬态不影响音频 / S6 SoC 硬限制）。
+
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269

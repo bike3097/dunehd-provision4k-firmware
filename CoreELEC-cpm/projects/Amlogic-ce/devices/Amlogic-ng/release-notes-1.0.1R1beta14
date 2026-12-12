@@ -1,0 +1,56 @@
+1.0.1R1beta14 更新说明（2026-12-12）
+
+本版针对 beta13 真机日志包（dune-logs-20261212_214310，v2.7 脚本一键打包回传）
+系统化定位出的 WiFi 间歇性启动失败做【治本】修复。不动 5.15 版 dovi blob，
+不改 dtb，不替换任何内核 .ko 二进制，不写 guisettings.xml 运行时内存态。
+
+【核心根因（214310 日志一手证据链）】
+  现象：wlan0 不注册，自检 3×FAIL 全在 WiFi；wifi-selfheal 3 次 PCIe rescan 全败。
+  失败链：dhd 在开机 7.63s 加载 -> dhdpcie_bus_write_vars: Downloaded NVRAM image
+          is corrupted -> error getting out of ARM core reset -> dhd_bus_start() failed。
+  纠正旧误判：NVRAM 文件内容本身完好（真机 hexdump 4e 56 52 41 4d...="NVRAMRev"，
+          同一文件 12-08 曾成功启动 [wlan0] wl_cfg80211_up）；"corrupted" 是写入
+          dongle RAM 后读回全 0xFF 的校验失败，非文件损坏、非固件版本不匹配。
+  根因：dhd 加载太早（7.63s）撞上 BCM43752A2 dongle RAM/ARM core 未 ready 窗口；
+        历史铁证——同机成功段加载于 9.9s、失败段 7.6s，晚 2.2s 即成功 => 时序竞态，
+        非硬件彻底损坏、非固件回归、非国家码/DTB。WL_REG_ON=-1，无独立 GPIO 可复位。
+  rescan 无效根因：NVRAM 下载记录全程仅 1 次（首次），rescan 阶段 probe 停在更早的
+        dhdpcie_probe_attach failed，根本没走到固件/NVRAM 下载——首次写坏后 dongle
+        陷入半初始化坏态，纯 PCIe 链路 rescan 无法让 dongle 重走初始化。
+
+【治本修复 A：启用驱动内建延迟固件重载 allow_delay_fwdl=1】
+  一手源码依据（bcmdhd.101.10.591.x）：
+    - dhd_linux.c:921   int allow_delay_fwdl = FALSE;  (默认关)
+    - dhd_pcie_linux.c:2126  if (dhd_bus_start()) { ...; if (!allow_delay_fwdl) break; }
+                          默认失败即 break 放弃 -> wlan0 永不注册；
+    - dhd_linux.c:5847  busstate DOWN/LOAD 且 allow_delay_fwdl 时，
+                          任何 IOCTL/打开接口重新发起 dhd_bus_start（此时 dongle 已 ready）
+    - dhd_pcie.c:13633/13653  内建 "dongle is not ready"/"before dongle is ready" 等待日志
+  修复：dhdpci.conf 增加 options dhdpci ... allow_delay_fwdl=1
+        （通用包与 Amlogic-ne 包两份同步）。仅改文本参数，不替换/不改 ko 二进制。
+  效果：首次 dhd_bus_start 失败不再 break，驱动继续注册 wlan0；待接口被打开时
+        重新发起 dhd_bus_start，此时已过 7.6s 竞态窗口，避开 NVRAM 写坏。
+  回滚：删除 allow_delay_fwdl=1 参数即恢复原行为，无需换 ko。
+
+【治本修复 B：自愈脚本升级为"主动 up 触发延迟重载 + rescan 兜底"】
+  wifi-selfheal.sh R53 -> R55：
+    - 记录 allow_delay_fwdl 实际值供送检（sysfs 不可读时为 NA，不影响功能）；
+    - wlan0 已注册但 bus 可能仍 DOWN 时，主动 ip link set wlan0 up 一次，
+      触发 dhd_open -> dhd_bus_start 延迟重载，轮询 dmesg 观测 "Firmware up"；
+      注意：WiFi 未关联 AP 时 operstate=down 属正常，不据此判失败；up 动作幂等；
+    - wlan0 完全未注册时，保留原有有界 PCIe remove+rescan（最多 3 次）兜底；
+    - 仍失败仅写 FAIL + dmesg 片段供送检，不反复拉起、不改 IP/DHCP。
+  安全：仍为只读（除 /storage 日志与幂等 up）、无 eval、BDF 白名单 14e4:449d、有界重试。
+
+【验证】
+  sh -n 通过；无 eval/危险命令；两份 dhdpci.conf md5 一致。
+  待真机回归（关键）：刷入后连续冷启动 3~5 次，每次执行：
+    dmesg | grep -iE 'Firmware up|Register interface \[wlan0\]|NVRAM.*corrupted|probe_attach failed'
+    cat /storage/.kodi/temp/wifi-selfheal.log
+  判据：出现 "Firmware up"/"Register interface [wlan0]" 即成功；
+        若仍 corrupted/probe_attach failed，则需考虑硬件供电/时序层（方案 C）。
+
+【未纳入本版（次要项，另行处理）】
+  - device-guard --enroll 写 /flash/device-guard/allowlist.json 报目录不存在（软门禁，不影响启动/播放）
+  - dune-selftest 打包 MANIFEST 版本字符串 v2.6 与实际 v2.7 不一致（仅文案）
+  以上不影响主要使用，本版聚焦 WiFi 治本。

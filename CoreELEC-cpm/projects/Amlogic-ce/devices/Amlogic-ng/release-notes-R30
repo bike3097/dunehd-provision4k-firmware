@@ -1,0 +1,54 @@
+Dune HD Pro Vision 4K — 版本 260724_0207_r24-R30
+
+【本次更新 — 修复普通片源花屏】
+真机反馈花屏，定位结论：非 DV 片源（SDR/HDR10/HLG）被误交给 DV 引擎处理并转成
+SDR8/SDR10 输出，与片源和电视能力不匹配。本轮让普通片源直通，只有 DV 片源才走 DV 转换。
+
+【根因（amdolby_vision 驱动逆向证据）】
+- 驱动 amdolby_vision.c 的 dolby_vision_policy_process()（3690 行）在 FOLLOW_SOURCE 下：
+  · DV 片源(FORMAT_DOVI)：按电视能力 → IPT_TUNNEL / HDR10 / SDR10，逻辑正确，不动。
+  · HDR10 片源：只要 dolby_vision_hdr10_policy 的 HDR_BY_DV_F_SRC(0x2) 置位，
+    就被拉进 DV 引擎；电视不支持 HDR 时转 SDR8(3764 行)。
+- 驱动默认 dolby_vision_hdr10_policy = HDR_BY_DV_F_SRC|HLG_BY_DV_F_SRC|SDR_BY_DV_F_SRC
+  = 0x2|0x10|0x40 = 0x52（十进制 82，amdolby_vision.c:150）。
+- 此前 dovi5-apply 从未写过该参数，0x52 一直生效 → SDR/HDR10/HLG 片源全程被 DV core
+  接管，这正是花屏来源。
+- 驱动位定义注释实锤：bit6 = follow source，0=bypass SDR to vpp，1=process SDR by
+  dolby core。清掉 F_SRC 位即让普通片源 bypass DV core 直通。
+
+【修复】
+- dovi5.conf 新增 HDR10_BYPASS=yes（默认开）。
+- dovi5-apply 在 auto 模式下读-改-写 /sys/module/amdolby_vision/parameters/
+  dolby_vision_hdr10_policy，清掉 0x52 三个 F_SRC 位，保留其它位（HDRP_BY_DV 等）。
+  · 82(0x52) → 0：普通片源全部 bypass DV core
+  · 86(0x56) → 4：清 F_SRC 但保留 HDRP_BY_DV，不误伤 HDR10+ 处理
+- 读不到节点或非数字时退回驱动默认 0x52 计算，不写坏值。
+- 显式强制模式（ipt_tunnel/hdr10/sdr10 等）不受影响——那是用户明确要转换。
+- ENABLE=no 回滚路径完全不碰该节点。
+
+【输出行为（修复后）】
+- DV 片源 + DV 电视    → IPT_TUNNEL 直通（可见 FEL）
+- DV 片源 + HDR 电视   → HDR10
+- DV 片源 + SDR 电视   → SDR10
+- HDR10/SDR/HLG 片源   → bypass DV core，按片源原生格式直通电视（不再误转 SDR8）
+- HDR10+ 片源          → 电视支持则原生 HDR10+ 直通（HDRP_BY_DV 保留）
+
+【一键回滚】
+/storage/.config/dovi5.conf 里 HDR10_BYPASS=no → 恢复驱动默认 0x52（原厂行为）；
+或 ENABLE=no → 完全不加载 blob，回到内核原生 DV。均无需重刷固件，改完重启。
+
+【验证】
+scripts/smoke-test-dune 扩到 36 项全 PASS：
+- 镜像回读 HDR10_BYPASS=yes
+- auto→hdr10_policy 82→0（F_SRC 位清空）
+- HDR10_BYPASS=no→保留 82 不动
+- 读-改-写保留 HDRP_BY_DV 位（86→4）
+- 原有 R25/R26/R27/R28/R29 各项与关于链路均无回归
+
+【保留项】
+R29 ENABLE 回滚熔断、R28 DV 全自动、R27 FEL、R26 双仓库国内镜像、R25 AUCPU 固件内置、
+R24 中文/关于双语/VS10-DV 设置界面、R23 Skin Shortcuts、R22 双仓库、R21 WiFi、
+音频透传、SSH、8080、原厂品牌与开机画面全部保留。
+
+【沙箱边界】
+本次 sysfs 写入为离线模拟验证。真机花屏是否彻底消失、各输出实际观感仍需实机确认。

@@ -277,6 +277,14 @@
 						<aspectratio>scale</aspectratio>
 						<visible>Skin.HasSetting(greyedout_watched) + Integer.IsGreater(ListItem.Playcount,0) + Skin.HasSetting(show_borders)</visible>
 					</control>
+					<!-- [R1beta1+ DuneHD] 海报右上角格式角标 SDR/HDR/HLG/DV -->
+					<include content="DuneFormatBadge">
+						<param name="left" value="10" />
+						<param name="top" value="10" />
+						<param name="poster_width" value="240" />
+						<param name="badge_width" value="73" />
+						<param name="badge_height" value="46" />
+					</include>
 				</itemlayout>
 				<focusedlayout height="310" width="210" condition="Container.Content(movies) | Container.Content(sets) | Container.Content(tvshows) | Container.Content(seasons) | Container.Content(musicvideos) | [String.StartsWith(Container.FolderPath,plugin://plugin.video) + Skin.HasSetting(use_posters)]">
 					<control type="group">
@@ -321,6 +329,14 @@
 							<height>28</height>
 							<texture>$VAR[WallWatchedIconVar]</texture>
 						</control>
+						<!-- [R1beta1+ DuneHD] 海报右上角格式角标 SDR/HDR/HLG/DV -->
+						<include content="DuneFormatBadge">
+							<param name="left" value="10" />
+							<param name="top" value="10" />
+							<param name="poster_width" value="240" />
+							<param name="badge_width" value="73" />
+							<param name="badge_height" value="46" />
+						</include>
 					</control>
 				</focusedlayout>
 			</control>

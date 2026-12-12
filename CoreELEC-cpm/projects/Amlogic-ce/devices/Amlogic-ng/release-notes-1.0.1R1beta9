@@ -1,0 +1,64 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta9
+版本 1.0.1R1beta9　2026-12-11　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本版依据第三方《beta5→beta7 复核记录》建议清单，经系统化定位 + 系统架构师 + 编程
+专家 + 编程大师四路交叉核实，确认绝大多数建议已在 beta7/beta8/v2.2 落实，本版只修
+「真机自检脚本判定口径」中确实未落实的 3 项（R49 / 自检 v2.3）。
+
+【本版变更（beta9 / R49）】
+
+• 真机自检脚本升级 v2.3（随 dune-features 打包进 /usr/lib/coreelec/dune-selftest.sh）：
+  1) wlan0 真故障判 FAIL：原「未发现 wlan0」一律 WARN，会把驱动加载失败导致的
+     WiFi 缺失误当「未启用」，盖掉真故障。现内联取本次 dmesg，wlan0 缺失且命中
+     dhdpcie_probe_attach / max retry reached 失败链 → FAIL；无失败证据仍 WARN。
+  2) dhdpcie 独立断言：新增「WiFi dhdpcie 探针」检查项，不再把失败链混在「dmesg
+     关键字计数」里让人自己翻。wlan0 正常时即便历史日志有残留失败也只记 info，
+     避免累计 dmesg 造成假 FAIL；wlan0 缺失且命中失败链则独立 FAIL。
+  3) 国家码运行时佐证：原「config.txt=CN」在 wlan0 全挂时也亮绿 PASS。现拆为
+     「配置」与「运行时」两项——配置 CN 保留 PASS，运行时用 iw reg get /
+     dmesg dhd_conf_read_country 佐证；wlan0 未注册时明确标注「仅配置层、运行时
+     未证实」，杜绝误导。运行时取到非 CN 记 info 供人工核对，不误判 FAIL。
+  4) WiFi 自愈日志 FAIL: 由 WARN 升级为 FAIL（3 次重载仍无 wlan0 = 明确真故障）。
+  - 安全不变：只读、无 eval、命令白名单、唯一写入一份 /storage 日志。
+  - 验证：shellcheck 零告警、sh -n 通过；三场景离线回放——WiFi 正常 FAIL=0、
+    真机失败链回放 FAIL=2（wlan0 + dhdpcie 探针）、wlan0 存在+历史失败不误报 FAIL=0。
+
+【本轮核实的"文档建议但无需改"项（均有源码/日志证据）】
+
+• 8080 JSON-RPC：文档称「从 beta5 没通过、可能因 default 属性或缺 webinterface 插件」
+  ——两点均被否证：编译期 guisettings 是 value="true" 属性式（非 default）；项目
+  显式裁剪 web 静态页面插件但保留 /jsonrpc（options:245-247、kodi/package.mk:184-186、
+  guisettings.xml:8-17 注释均写明）。上轮「curl 误报」判断亦被否证——kodi.log L734
+  Failed to bind IPv4 serversocket 属 9090/EventServer 段、且顺序在 L735 Successfully
+  之前，非 8080 证据。裁决：配置层无源码缺陷，先真机 ss/curl 验证再决定是否动。
+• dv_mode 空写：文档称 dovi5-apply「声明不写却 echo 空」系误读。dovi5-apply auto
+  分支（106-141）根本不写 dv_mode，只写 policy/enable/hdr10_policy；写 dv_mode
+  仅在非 auto 分支且 MODE 为常量 0-5。真机日志 L2974 的 usage: echo mode 是 kernel
+  在 hdmitx「TV not support DV→切换 SDR」时打的，工程外；done 行的 dv_mode= 是 cat
+  读回显示，非写入。裁决：dovi5-apply 无需加空值守卫。
+• dovi5 CRC 静默降级：文档属实（STATUS≠patched 各分支均降级 exit 0），但改「报错
+  停下」会让依赖旧 blob 的机器 DV 直接不可用，属产品权衡、风险中-高，本版不动；
+  建议后续在保留 Module.symvers 与 shim 强校验之间专项评估。
+• aucpu_fw -2 / film grain：既定决策不动（启动瞬态不影响音频 / S6 SoC 硬限制），
+  自检已标 info。
+• CVBS 噪声、sysctl 等：4.9 内核 SC2 固有噪声，与功能无关，不动。
+
+【保留项与说明】
+
+• beta8（R48）开机 WiFi 自愈服务：保留不变，本版自检脚本新增的判定项正用于真机
+  验证该服务的实际效果。
+• 国家码 CN、修复 WiFi 蓝牙蓝灯 DTB（不打包）、蓝牙 UART 路径：均维持 beta8 决策。
+• DV/VS10/FEL、音频 passthrough 按 aud_cap 自动切换、AI PQ 三档、8080 免密 JSON-RPC、
+  SSH、FAT DUNEHD 卷标、中英双语：全部保留。
+
+【承接 beta8 / beta7 及更早全部修复】
+
+• beta8（R48）：新增开机 WiFi 自愈服务（dhdpcie probe 早期失败时有界重载 dhdpci）。
+• beta7（R45）：boot-trace 进桌面收尾停写 U 盘 + 音频 passthrough 按 HDMI aud_cap 自动切换。
+• beta6（R43/R42）：插件详情页 changelog 中英双语、音频设备名新格式(-77)、
+  WiFi 国家码 DE→CN、8080 自检加固。
+• beta5（R41）：systemd 依赖环修复（kodi-fs-maintain 改 timer 延迟 120s）。
+• beta4：日志上传超时/重试/错误可见、paste 域名文案还原、移除内置 AACS KEYDB.cfg。
+
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269

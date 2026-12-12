@@ -1,0 +1,41 @@
+Dune HD Pro Vision 4K — R25 双包 SHA256 校验清单
+============================================================
+版本：260724_0207_r24-R25
+修复：aucpu_fw.bin 内核固件段内置（根治 built-in 驱动 -2 加载时序竞态）
+生成时间：2026-12-08
+
+【交付双包】
+1) 升级包（OTA/Recovery 刷入）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R25.tar
+   SHA256: bbfaa35089540e3f043e18ff58624bd24ba8c408176cbf8aa8a9cf14a698c49e
+   大小：299M / 140 条目 / tar 结构校验 OK
+
+2) 固件包（DD/balenaEtcher 整盘烧录）
+   文件：Dune-HD-Pro-Vision-4K_260724_0207_r24-R25-Generic.img.gz
+   SHA256: a599d4c5f3f9dcc0cdfbdb295e9b95eb464c5dcab7101bc587141db6726e62ba
+   大小：273M / gzip 校验 OK / MBR=55aa
+
+【校验结果】
+  [PASS] 升级包 .tar 完整可读、SHA256 匹配
+  [PASS] 固件包 .img.gz gzip 完整、MBR 55aa、SHA256 匹配
+  [PASS] 升级包内 DTB 与源一致：ec3af44350c55d485c1566cacc9fd219d09b986594f87f9facbb02b7d5abffe6
+
+【R25 固件内置镜像回读证据】
+  - 内核 .config: CONFIG_AMLOGIC_AUCPU=y / CONFIG_FIRMWARE_IN_KERNEL=y
+                CONFIG_EXTRA_FIRMWARE="aucpu_fw.bin" / CONFIG_EXTRA_FIRMWARE_DIR="firmware"
+  - firmware/aucpu_fw.bin (16600 B, SHA256 与原厂提取版一致)
+  - firmware/aucpu_fw.bin.gen.S: .incbin "firmware/aucpu_fw.bin" + .builtin_fw 三元组注册
+  - vmlinux 符号: __start_builtin_fw / __end_builtin_fw / _fw_aucpu_fw_bin_bin / _fw_aucpu_fw_bin_name
+  - .builtin_fw section 大小 0x18 (单个固件 name/data/size 三元组)
+  - 交付 tar 内 KERNEL 二进制含 aucpu_fw.bin 固件与名字串
+
+【根因与修复】
+  现象：dmesg 0.746s aucpu_fw.bin load fail (-2)，4.28s 固件才由 overlays 填充 → 时序竞态
+  根因：CONFIG_AMLOGIC_AUCPU=y 内建驱动 probe 早于 /lib/firmware 就绪
+  修复：固件编入内核 .builtin_fw 段，request_firmware 在 built-in 阶段命中，不再依赖文件系统时序
+  回滚：还原 projects/Amlogic-ce/packages/linux/package.mk 的 [R25] 块 + options 版本戳即可
+  影响：AUCPU 为音频/DVB 协处理器；常规播放与音频透传不受影响
+
+【历史告警说明】
+  depmod modules.builtin.modinfo 缺失：内核 4.9 固有无害告警（R24 同样存在）
+  FAILED 00.000：构建线程池状态统计行（FAILED 计数为 0，非失败）

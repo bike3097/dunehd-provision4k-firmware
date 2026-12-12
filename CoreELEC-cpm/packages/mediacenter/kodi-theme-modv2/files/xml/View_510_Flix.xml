@@ -402,6 +402,14 @@
 							<bordertexture>colors/white.png</bordertexture>
 							<bordersize>1</bordersize>
 						</control>
+						<!-- [R1beta1+ DuneHD] 海报右上角格式角标 SDR/HDR/HLG/DV -->
+						<include content="DuneFormatBadge">
+							<param name="left" value="5" />
+							<param name="top" value="0" />
+							<param name="poster_width" value="72" />
+							<param name="badge_width" value="40" />
+							<param name="badge_height" value="26" />
+						</include>
 					</focusedlayout>
 					<itemlayout height="102" width="82">
 						<control type="image">
@@ -414,6 +422,14 @@
 							<bordertexture>colors/white.png</bordertexture>
 							<bordersize>1</bordersize>
 						</control>
+						<!-- [R1beta1+ DuneHD] 海报右上角格式角标 SDR/HDR/HLG/DV -->
+						<include content="DuneFormatBadge">
+							<param name="left" value="5" />
+							<param name="top" value="0" />
+							<param name="poster_width" value="72" />
+							<param name="badge_width" value="40" />
+							<param name="badge_height" value="26" />
+						</include>
 					</itemlayout>
 					<content sortby="year" sortorder="ascending">$VAR[InfoListPathVar]</content>
 				</control>

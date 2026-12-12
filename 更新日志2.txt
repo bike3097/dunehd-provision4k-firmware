@@ -1,0 +1,58 @@
+Dune HD Pro Vision 4K 固件更新日志（精简版）
+
+版本 1.0.1R1beta1（beta 版，稳定后发 1.0.1R1）　2026-12-09
+S905X4-J / 内核 4.9.269 / CoreELEC 21.3 Omega / Kodi 21.3
+
+一、新增的功能
+
+海报墙能一眼看出片子格式（1.0.1R1beta1）。海报右上角贴角标：杜比视界是 DOLBY VISION 标、HDR10/HDR10+ 是 HDR 标、HLG 是 HLG 标、普通片源是 SDR 标。读的是媒体库里的 HDR 信息，不用进播放就能看到。海报、墙、信息墙、Flix、马赛克这些视图都贴，尺寸随海报自动缩放；文件夹和剧集封面不贴。皮肤原来有套角标逻辑，但图标路径写错了从来没显示过，这次换成皮肤自带的图标，另加了一张 SDR 标。留了补丁和一键恢复脚本，换肤冲掉后跑一下就回来。
+
+版本号换成 1.0.1R1 线（1.0.1R1beta1）。对外版本、镜像名、系统信息统一用新号，原厂对标号 260724_0207_r24 留档不显示。版本号只在 options 里一个地方写，稳定版把 beta1 去掉就全链路同步，不用逐个文件改。
+
+蓝光 DV 增强层修复，同步上游 X10.7（1.0.1R1beta1）。上游这次只改一处：给 libbluray 加了个补丁，修播放列表里丢掉的杜比视界增强层注册——有些原盘的主片段确实带 FEL，但播放列表没把这个增强层登记进去，或者把它的 PID 写错成 0x0010，结果 FEL 读不出来。补丁会从片段信息里确认真实 EL，把漏掉的登记补回去；只有整张盘确实是 DV、每个播放项又没有 EL 登记时，才从 CLPI 推导。本机 libbluray 版本和上游完全一致，补丁干净套上，不碰内核、不改已有 DV 调校。
+
+SACD 镜像能播了（R33）。预装 Kodi 官方 audiodecoder.sacd 插件，把 SACD ISO 或 .sacd 目录加进音乐库就能放，艺术家/专辑/曲目信息跟着 ISO 元数据读。官方只发 Windows/安卓/macOS 版，这份是给本机 aarch64 从源码编的，DSD/DST 解码直接编进插件，不依赖系统额外的库。DSF/DFF 单曲和 24bit FLAC 也在播放链里，采样率、位深在 OSD 上能看到。要把 DSD 原样送 DAC 做不到——S905X4 没有原生 DSD/DoP 输出通道，只能解成 PCM 走 HDMI/光纤；物理 SACD 光盘也读不了，盘片是加密的。
+
+杜比视界开箱能用。dovi5 blob 从 4Pro 原厂固件里提出来，开机校验、补齐、自动加载，不用自己找 dovi.ko；也可以把自己那份放进 /storage/.config 覆盖。
+
+正版蓝光整条链路打通：libbluray + libaacs + libbdplus，KEYDB 内置 63.7MB、190846 条，BD-J、HDMV、MVC、3D 都能播。
+
+音频源码透传全开。AC3、E-AC3、DTS、DTS-HD MA、TrueHD 走 HDMI 和光纤直通，不再降级成 PCM。
+
+VS10 引擎和 DV 调校四档（LLDV-HDR、LLDV-RGB444、native-DV、色彩范围），按片源和电视能力选输出。FEL 已开启；DV 转 SDR、DV 转 HDR10 按电视能力和片源自动切，DV 电视直通走 IPT_TUNNEL，不是 BYPASS。
+
+NAS 海报墙走 SMB/NFS；8080 只开 JSON-RPC 给遥控器用；默认开 SSH。开机画面是原厂黑底 DUNE HD + LOADING。
+
+自加功能有菜单入口了（R32）。新增 script.dune-control 插件，装在 Kodi「插件/程序」下，用原生对话框分类：视频（画质档位、AI PQ、节点探测）、系统（设备指纹、绑定、注册）、高级（USB VFD 硬件探测）。档位可调、探测可跑、中英文跟着系统语言切，调用的是原有后台脚本。R31 曾把这些做成播放信息面板里的只读标签，位置不对，R32 已删除。
+
+硬件不支持的功能按实际标注。本机是 Amlogic S905X4，没有 Realtek VXP 硬件、没有 ESS DAC。界面不再写「VXP 已内置」：VXP 改成「画质档位」，注明软件近似、非原厂；AI PQ 注明软件近似；ESS/FIP 改成 USB VFD 探测，只显示外接模块的实际状态。不伪造硬件效果。
+
+二、修复的问题
+
+普通片源花屏（R30）。原因是驱动默认把 SDR/HDR10/HLG 片源也交给 DV 引擎，电视不支持时转成 SDR，跟片源对不上就花了。现在清掉驱动那几个位，普通片源按原格式直通电视，只有 DV 片源才做 DV 转换。想恢复原样，把 /storage/.config/dovi5.conf 的 HDR10_BYPASS 改成 no 重启即可。
+
+进桌面皮肤界面花屏（R31）。跟上面那个不是一回事：这是没播放时，DV core 被开机配置和 TinyPPI 置成全局常开，连桌面 GUI 都过了一遍 DV 引擎，禁了 DV 就正常。内核本来有 enable=N 的断电清理机制，现在开机写 enable=N + FOLLOW_SOURCE，让 DV core 脱离桌面显示，放片源时 Kodi 自己写 enable=Y 放行。默认 DESKTOP_DV=no；要恢复 R30 那种 DV core 常开，把 dovi5.conf 的 DESKTOP_DV 改 yes 重启。桌面收敛模式下 FEL 延后到播放时处理。
+
+默认英文、关于点不动、VS10 设置界面消失，根子是同一个：配置文件缺节点，Kodi 加载失败后把设置全重置了。补齐节点、设置级别归位，DV/VS10 高级项重新出现；语言改成简体中文，关于和 LibreELEC 两处写死的文字改成语言编号，中英文能跟着切。首次点关于没反应，是设置插件读语言文件路径用错目录名、报错又被吞掉，加了兜底。
+
+AUCPU 固件开机报 -2：驱动内建、0.7 秒就 probe，固件却要到 4.3 秒才写完文件系统，时序撞上了。把 aucpu_fw.bin 直接编进内核 .builtin_fw 段，不再等文件系统。WiFi 断连恢复了 ap6xxx-aml dhdpci.ko。
+
+一键回滚失效：把 ENABLE 改成 no 后重启，旧逻辑仍可能把上次生成的 dovi5.ko 交出去 insmod。ENABLE 闸下沉到 publish() 这个唯一出口，任何路径都不再泄漏模块路径，不用重刷固件。
+
+在线插件库国内打不开：Kodi 官方和 CoreELEC 两个仓库都切到清华 TUNA，保留官方原版数据，联网就能装插件。
+
+三、完善和优化
+
+DV patcher 改了四处：modinfo 槽位、模块改名计入 NUL 填充、符号按 st_name 精确重命名、同名符号按引用消歧。VS10 首选路径从 aml_media 换成 amdolby_vision，补了 src_format、tmin、force_priority 探测。
+
+4Pro 硬件重新对齐：确认没有 Realtek VXP 和 ESS DAC，移除这两个入口；FIP 改成 USB 外接 VFD。上游 X10.6 的 34 个提交、78 个文件全量吸收，蓝光核心占七成。
+
+设备树对齐原厂并源码化，补 tdm_pins 消掉 aml_tdm_get_pins 报错，删掉多余的 clock-names；启动日志里 could not get clock、switch_clk81 这类报错不再刷。
+
+默认皮肤换成稳定的 Estuary MOD V2 Omega；音频声道默认 2.0，绕开 7.1 下 snd_pcm_writei -77；依赖下载走清华 TUNA 和 ghfast.top 代理。
+
+皮肤简体中文补齐（R31）。中文包原来缺 50 条、空 7 条，VS10/DV 那些自定义 label 一条中文都没有，中文界面显示英文。现在跟英文版对齐，缺 0、空 0。另留一份独立汉化补丁和一键恢复脚本，以后汉化包在线更新把中文冲掉了，跑一下 patches/apply-zh-cn.sh 就恢复。（R32 功能移到插件后，皮肤里那几张只服务只读界面的补丁已删掉。）
+
+每次编译同时出 tar 升级包和 img.gz 固件包，缺一个就中止交付。
+
+已知限制：静态网页管理、游戏控制器、官方皮肤是功能裁剪，不是缺陷。GPU、DRM、安卓应用层、8K/AI SR 属 Dune 闭源生态，没硬套。部分条目沙箱验证不了，需要实机确认。

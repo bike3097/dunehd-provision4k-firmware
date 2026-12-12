@@ -9,6 +9,9 @@ TRACE_DIR=/flash/boot-trace
 COUNT_FILE=$TRACE_DIR/boot-count
 MAX_LINES=2000
 INTERVAL=3
+# [R45/beta7] 连续多少轮看到 kodi.bin 存活即判定"已进桌面"并收尾退出。
+# INTERVAL=3s * 5 = 15s 稳定窗口，足够跨过启动期 Kodi 反复重启/首帧渲染。
+STABLE_HITS_DONE=5
 
 # 等 /flash 挂载就绪（initramfs 阶段以 ro 挂载）
 i=0
@@ -51,15 +54,33 @@ stamp() {
 } >> "$BOOTLOG" 2>/dev/null
 sync
 
+# [R51/beta11] 进桌面三里程碑耗时量化（全部用 /proc/uptime 秒，只读不改行为）
+#   M1 = trace_start：boot-trace 服务启动（≈systemd late，userspace 可达的最早点）
+#   M2 = kodi_first_alive：kodi.bin 首次出现（≈首帧前）
+#   M3 = desktop_reached：kodi 稳定存活 STABLE_HITS_DONE 次
+# 口径说明：kernel→systemd 段在 userspace 无法精确测，以 M1 作起点；相对耗时见汇总。
+UP_M1=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
+KODI_FIRST_UP=""
+UP_M3=""
+elapsed() { awk -v a="$1" -v b="$2" 'BEGIN{if(a==""||b=="")print "NA";else printf "%.1f",b-a}' 2>/dev/null; }
+stamp "MILESTONE M1 trace_start(systemd) up=${UP_M1}s" >> "$BOOTLOG" 2>/dev/null
+
 kodi_was_alive=0
 crash_n=0
 prev_crash=0
+stable_hits=0
 
 while :; do
   if pidof kodi.bin >/dev/null 2>&1; then
     kodi_alive=1
   else
     kodi_alive=0
+  fi
+
+  # [R51/beta11] M2：kodi.bin 首次存活（只记录第一次）
+  if [ "$kodi_alive" = 1 ] && [ -z "$KODI_FIRST_UP" ]; then
+    KODI_FIRST_UP=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
+    stamp "MILESTONE M2 kodi_first_alive up=${KODI_FIRST_UP}s" >> "$BOOTLOG" 2>/dev/null
   fi
 
   crashes=$(wc -l < /run/libreelec/crashes.dat 2>/dev/null | tr -d ' ')
@@ -96,6 +117,26 @@ while :; do
   lines=$(wc -l < "$BOOTLOG" 2>/dev/null | tr -d ' ')
   if [ "${lines:-0}" -gt "$MAX_LINES" ]; then
     tail -n 1200 "$BOOTLOG" > "$BOOTLOG.tmp" 2>/dev/null && mv "$BOOTLOG.tmp" "$BOOTLOG" 2>/dev/null
+  fi
+
+  # [R45/beta7] 进桌面后收尾：kodi 已稳定存活即认为进入桌面，写一条收尾证据后
+  # 主动退出，不再每 INTERVAL 秒 sync U 盘（文档：进桌面后持续 sync 是卡顿源）。
+  # 仅记录一次，然后 exit 0；service 侧 Restart=no 保证不再被拉起。
+  if [ "$kodi_alive" = 1 ]; then
+    stable_hits=$((stable_hits + 1))
+  else
+    stable_hits=0
+  fi
+  if [ "$stable_hits" -ge "$STABLE_HITS_DONE" ]; then
+    UP_M3=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
+    # [R51/beta11] 三里程碑汇总：M1→M2=systemd到kodi首帧, M2→M3=首帧到桌面, M1→M3=总耗时
+    {
+      stamp "MILESTONE M3 desktop_reached up=${UP_M3}s"
+      stamp "=== DESKTOP REACHED: kodi stable ${stable_hits}x, stop tracing (no more /flash sync) ==="
+      stamp "MILESTONE_SUMMARY M1=${UP_M1}s M2=${KODI_FIRST_UP:-NA}s M3=${UP_M3}s m1_to_m2=$(elapsed "$UP_M1" "$KODI_FIRST_UP")s m2_to_m3=$(elapsed "$KODI_FIRST_UP" "$UP_M3")s total=$(elapsed "$UP_M1" "$UP_M3")s"
+    } >> "$BOOTLOG" 2>/dev/null
+    sync
+    exit 0
   fi
 
   sync

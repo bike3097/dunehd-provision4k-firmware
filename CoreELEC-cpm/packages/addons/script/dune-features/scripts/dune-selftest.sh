@@ -2,30 +2,36 @@
 # ============================================================
 # Dune HD Pro Vision 4K (腾讯极光4 Pro / S905X4-J) 真机一键自检
 # ------------------------------------------------------------
-# 目的：在真机命令行一次运行，自动只读检测硬件/驱动/固件/服务/卷标，
+# 目的：在真机命令行一次运行，自动只读检测硬件/驱动/固件/服务/卷标/新功能，
 #       判定 PASS/WARN/FAIL，落盘结构化日志，供技术支持一次性取回。
 #
 # 用法（真机 SSH 或串口）：
-#   sh /storage/dune-selftest.sh                 # 默认写 /storage/dune-selftest-<时间>.txt
-#   sh /storage/dune-selftest.sh --out /storage/xx.txt   # 指定输出路径
-#   sh /storage/dune-selftest.sh --sysroot /mnt/mock     # 离线 mock 测试（只读探测走覆盖根）
+#   sh /storage/dune-selftest.sh                          # 默认写 /storage/dune-selftest-<时间>.txt
+#   sh /storage/dune-selftest.sh --out /storage/xx.txt    # 指定输出路径（仅限安全目录）
+#   sh /storage/dune-selftest.sh --sysroot /mnt/mock      # 离线 mock 测试（只读探测走覆盖根）
 #
 # 设计原则：
-#   1. 只读：不修改任何系统配置，仅写一份日志文件。
+#   1. 只读：不修改任何系统配置；唯一写入是一份自检日志（路径经安全白名单校验）。
 #   2. 无交互：全部自动判定，不等待人工输入。
 #   3. 可回滚安全：不升级、不刷写、不重启任何服务。
 #   4. 容错：任何命令失败记为 WARN/FAIL，不外抛、不中断。
+#   5. 无 eval：命令集合固定，参数不经 shell 解释，防命令注入。
 #
 # 兼容：CoreELEC busybox ash / POSIX sh。
 # ============================================================
 
+# ---------- 参数解析（安全：拒绝缺值、拒绝危险输出路径）----------
 OUT=""
 SYSROOT=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --out)     OUT="$2"; shift 2 ;;
-    --sysroot) SYSROOT="$2"; shift 2 ;;
-    -h|--help) head -n 20 "$0"; exit 0 ;;
+    --out)
+      [ $# -ge 2 ] || { echo "--out 缺少参数" >&2; exit 2; }
+      OUT="$2"; shift 2 ;;
+    --sysroot)
+      [ $# -ge 2 ] || { echo "--sysroot 缺少参数" >&2; exit 2; }
+      SYSROOT="$2"; shift 2 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) shift ;;
   esac
 done
@@ -34,40 +40,50 @@ ROOT="${SYSROOT:-}"
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
 
+# 安全闸门：日志只能写入白名单前缀（防止 --out 覆盖 /etc/passwd 等系统文件，
+# 维护"只读自检"承诺）；相对路径视为当前工作目录，同样禁止指向系统目录。
+case "$LOG" in
+  /storage/*|/tmp/*|/flash/*) : ;;
+  /*) echo "拒绝写入系统路径: $LOG（仅允许 /storage /tmp /flash 或相对路径）" >&2; exit 2 ;;
+esac
+# 绝不允许覆盖脚本自身
+[ "$LOG" = "$0" ] && { echo "拒绝覆盖脚本自身" >&2; exit 2; }
+
 # 日志目录兜底
-mkdir -p "$(dirname "$LOG")" 2>/dev/null
+LOGDIR="$(dirname "$LOG" 2>/dev/null || echo .)"
+mkdir -p "$LOGDIR" 2>/dev/null
 : > "$LOG" 2>/dev/null || { echo "无法写入日志: $LOG" >&2; exit 1; }
 
 N_PASS=0; N_WARN=0; N_FAIL=0
 
-line() { printf '%s\n' "$*"; }
 report() { printf '%s\n' "$*" | tee -a "$LOG"; }
 raw()    { printf '%s\n' "$*" >> "$LOG"; }
+pass()   { report "[PASS] $1 :: $2"; N_PASS=$((N_PASS+1)); }
+warn()   { report "[WARN] $1 :: $2"; N_WARN=$((N_WARN+1)); }
+fail()   { report "[FAIL] $1 :: $2"; N_FAIL=$((N_FAIL+1)); }
+info()   { raw   "       $1 :: $2"; }
+section(){ report ""; report "---- $1 ----"; }
+has()    { command -v "$1" >/dev/null 2>&1; }
 
-pass() { report "[PASS] $1 :: $2"; N_PASS=$((N_PASS+1)); }
-warn() { report "[WARN] $1 :: $2"; N_WARN=$((N_WARN+1)); }
-fail() { report "[FAIL] $1 :: $2"; N_FAIL=$((N_FAIL+1)); }
-info() { raw   "       $1 :: $2"; }
-
-section() { report ""; report "---- $1 ----"; }
-
-has() { command -v "$1" >/dev/null 2>&1; }
-
-# 读取节点首行（只读，覆盖 SYSROOT）
+# 读取节点首行（只读，覆盖 SYSROOT）；用全局变量接收返回值，避开 POSIX 无 local 的兼容问题
+_rnode_f=""
 rnode() {
-  local f="${ROOT}$1"
-  if [ -r "$f" ]; then head -n1 "$f" 2>/dev/null | tr -d '\000\r\n\t' || echo ""; else echo ""; fi
+  _rnode_f=""
+  _rnode_f_path="${ROOT}$1"
+  if [ -r "$_rnode_f_path" ]; then
+    _rnode_f="$(head -n1 "$_rnode_f_path" 2>/dev/null | tr -d '\000\r\n\t')"
+  fi
 }
 
 # 固定只读命令集合（无 eval，安全）
 cmd_out() {
   case "$1" in
-    uname_r)   uname -r 2>/dev/null ;;
-    lsmod)     lsmod 2>/dev/null ;;
-    dmesg)     dmesg 2>/dev/null ;;
-    blkid)     blkid 2>/dev/null ;;
-    ipaddr)    ip -4 addr 2>/dev/null || ifconfig -a 2>/dev/null ;;
-    *) echo "" ;;
+    uname_r)  uname -r 2>/dev/null ;;
+    lsmod)    lsmod 2>/dev/null ;;
+    dmesg)    dmesg 2>/dev/null ;;
+    blkid)    blkid 2>/dev/null ;;
+    ipaddr)   ip -4 addr 2>/dev/null || ifconfig -a 2>/dev/null ;;
+    *)        : ;;
   esac
 }
 
@@ -78,35 +94,35 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : 1.0 (R20-baseline)"
+report "脚本版本      : 2.5 (R53/beta13：修§9 8080 双重假阳性[读runtime配置+区分9090/8080]、§12 适配 rpc_not_ready)"
 report "================================================================"
 
-# ---------- 1. 系统身份 ----------
-section "1. 系统身份 / 内核"
-MODEL="$(rnode /proc/device-tree/model)"
-COMPAT="$(tr '\000' ' ' < "${ROOT}/proc/device-tree/compatible" 2>/dev/null | tr -s ' ' || echo '')"
-KREL="$(cmd_out uname_r)"
-REL="$(rnode /etc/release-notes)"
-[ -n "$MODEL" ] && pass "设备树型号" "$MODEL" || warn "设备树型号" "读取不到 /proc/device-tree/model"
+# ---------- 1. 系统身份 / 内核 / 版本 ----------
+section "1. 系统身份 / 内核 / 版本"
+rnode /proc/device-tree/model; MODEL="$_rnode_f"
+if [ -n "$MODEL" ]; then pass "设备树型号" "$MODEL"; else warn "设备树型号" "读取不到 /proc/device-tree/model"; fi
+COMPAT="$(tr '\000' ' ' < "${ROOT}/proc/device-tree/compatible" 2>/dev/null | tr -s ' ')"
 case "$COMPAT" in
   *s905x4*|*sc2*) pass "SoC 兼容串" "$COMPAT" ;;
   "")             warn "SoC 兼容串" "读取不到" ;;
   *)              warn "SoC 兼容串" "非预期: $COMPAT" ;;
 esac
+KREL="$(cmd_out uname_r)"
 case "$KREL" in
   4.9.269*) pass "内核版本" "$KREL（与 DV/vermagic 基线一致）" ;;
   "")       fail "内核版本" "读取不到 uname -r" ;;
   *)        warn "内核版本" "$KREL（预期 4.9.269，确认是否刷错包）" ;;
 esac
+rnode /etc/release-notes; REL="$_rnode_f"
 case "$REL" in
-  *R20*) pass "发布版本" "$(echo "$REL" | head -n1)" ;;
-  "")    warn "发布版本" "/etc/release-notes 不存在" ;;
-  *)     info "发布版本" "$(echo "$REL" | head -n1)（非 R20，按实际版本解读本报告）" ;;
+  *1.0.1R1beta7*) pass "发布版本" "$(echo "$REL" | head -n1)" ;;
+  "")             warn "发布版本" "/etc/release-notes 不存在" ;;
+  *)              warn "发布版本" "$(echo "$REL" | head -n1)（非 beta7，请确认当前版本）" ;;
 esac
 
-# ---------- 2. 引导卷标（R19 关键） ----------
+# ---------- 2. 引导卷标 / 启动链 ----------
 section "2. 引导卷标 / 启动链"
-CMDLINE="$(tr ' ' '\n' < "${ROOT}/proc/cmdline" 2>/dev/null | grep -E 'boot=LABEL|disk=LABEL' | tr '\n' ' ' || echo '')"
+CMDLINE="$(tr ' ' '\n' < "${ROOT}/proc/cmdline" 2>/dev/null | grep -E 'boot=LABEL|disk=LABEL' | tr '\n' ' ')"
 BLK="$(cmd_out blkid | grep -i 'DUNEHD' | head -n1)"
 case "$CMDLINE" in
   *boot=LABEL=DUNEHD*) pass "cmdline 引导卷标" "$CMDLINE" ;;
@@ -115,35 +131,76 @@ case "$CMDLINE" in
 esac
 if echo "$BLK" | grep -qi 'DUNEHD'; then pass "分区卷标" "$BLK"; else warn "分区卷标" "blkid 未见 DUNEHD（可能需 root 或非标准分区）"; fi
 
-# ---------- 3. 有线网卡（R20） ----------
-section "3. 有线网卡 (Amlogic SC2 DWMAC + 100M PHY)"
+# ---------- 3. 有线网卡 ----------
+section "3. 有线网卡 (Amlogic SC2 DWMAC + RTL8211F 千兆 PHY)"
 if [ -d "${ROOT}/sys/class/net/eth0" ]; then
-  pass "eth0 存在" "$(rnode /sys/class/net/eth0/address)"
-  ETHDRV="$(readlink "${ROOT}/sys/class/net/eth0/device/driver" 2>/dev/null | xargs basename 2>/dev/null || echo '')"
+  rnode /sys/class/net/eth0/address; pass "eth0 存在" "MAC ${_rnode_f}"
+  ETHDRV="$(readlink "${ROOT}/sys/class/net/eth0/device/driver" 2>/dev/null | xargs basename 2>/dev/null)"
   case "$ETHDRV" in
     *dwmac*|*stmmac*) pass "eth0 驱动" "$ETHDRV（内核内置 STMMAC）" ;;
     "")               info "eth0 驱动" "读不到 driver 链接（内核内置常无 sysfs 链接，非故障）" ;;
     *)                info "eth0 驱动" "$ETHDRV" ;;
   esac
-  ETHSPEED="$(rnode /sys/class/net/eth0/speed)"
+  rnode /sys/class/net/eth0/speed; ETHSPEED="$_rnode_f"
   case "$ETHSPEED" in
-    100) pass "eth0 速率" "100 Mbps（与片上 100M PHY 一致）" ;;
-    1000) warn "eth0 速率" "1000 Mbps（预期 100M，确认是否外接 PHY）" ;;
-    *)   info "eth0 速率" "$ETHSPEED（未 link 时为空属正常）" ;;
+    1000) pass "eth0 速率" "1000 Mbps（外置 RTL8211F 千兆 PHY，正常）" ;;
+    100)  info "eth0 速率" "100 Mbps（网线/对端协商为百兆，非故障）" ;;
+    *)    info "eth0 速率" "${ETHSPEED:-未 link}（未插网线时为空属正常）" ;;
   esac
-  CARRIER="$(rnode /sys/class/net/eth0/carrier)"
-  [ "$CARRIER" = "1" ] && pass "eth0 载波" "已插网线 link up" || info "eth0 载波" "无载波（未插网线或未启用，非故障）"
+  rnode /sys/class/net/eth0/carrier; CARRIER="$_rnode_f"
+  if [ "$CARRIER" = "1" ]; then pass "eth0 载波" "已插网线 link up"; else info "eth0 载波" "无载波（未插网线或未启用，非故障）"; fi
 else
   warn "eth0 存在" "未发现 eth0"
 fi
 
-# ---------- 4. WiFi（R20 博通固件） ----------
+# ---------- 4. WiFi（含 beta6 CN 国家码 + R49 真故障判定）----------
 section "4. WiFi (Broadcom BCM43752A2 / AP6275P PCIe WiFi6)"
-if [ -d "${ROOT}/sys/class/net/wlan0" ]; then pass "wlan0 存在" "$(rnode /sys/class/net/wlan0/address)"; else warn "wlan0 存在" "未发现 wlan0（未启用 WiFi 时属正常）"; fi
+# [R49] 本次内核日志提前内联取（下方 DMESG 变量到第15节才赋值；此处独立取值），
+#   用于区分"未启用 WiFi"（WARN）与"驱动 probe 失败导致 wlan0 缺失"（FAIL）。
+WDMESG="$(cmd_out dmesg)"
+WLAN_OK=0
+[ -d "${ROOT}/sys/class/net/wlan0" ] && WLAN_OK=1
+# dhdpcie 独立断言（R49）：dhd 驱动 probe 早期失败 = 已知 beta5→beta7 时序故障。
+#   仅在 wlan0 缺失时作为 FAIL 证据；wlan0 正常时即便历史日志有残留也只记 info，
+#   避免累计 dmesg 造成假 FAIL。
+DHD_FAIL=0
+echo "$WDMESG" | grep -qiE 'dhdpcie_probe_attach failed|dhdpcie_init.*failed|dhdpcie_pci_probe.*failed|_dhd_module_init: Failed to load driver|dhd_wifi_platform_load_pcie.*failed|dhd.*max retry reached' && DHD_FAIL=1
+if [ "$WLAN_OK" -eq 1 ]; then
+  rnode /sys/class/net/wlan0/address; pass "wlan0 存在" "MAC ${_rnode_f}"
+  if [ "$DHD_FAIL" -eq 1 ]; then
+    info "WiFi dhdpcie 探针" "本次 dmesg 含历史 dhd 失败记录，但 wlan0 已注册（曾自愈/重试成功），非当前故障"
+  else
+    pass "WiFi dhdpcie 探针" "未见 dhdpcie probe/max-retry 失败"
+  fi
+else
+  if [ "$DHD_FAIL" -eq 1 ]; then
+    fail "wlan0 存在" "未发现 wlan0，且 dmesg 有 dhdpcie probe/max-retry 失败（真故障，非'未启用'）"
+    fail "WiFi dhdpcie 探针" "dhd 驱动加载失败链命中（dhdpcie_probe_attach / max retry reached）"
+  else
+    warn "wlan0 存在" "未发现 wlan0，dmesg 无 dhd 失败证据（未启用 WiFi 或 Wi-Fi 关闭属正常）"
+    info "WiFi dhdpcie 探针" "无 dhd 失败记录；若确认已启用 WiFi 请查下方自愈日志与冷启动"
+  fi
+fi
+# [R53/beta13] WiFi 自愈服务（dhdpcie_probe_attach 失败）：
+#   升级后若 wlan0 曾缺失，wifi-selfheal 走 PCIe remove+rescan 重触发 probe，
+#   （不再用无效的 modprobe 重载）并把结果写入日志。
+WSLOG="${ROOT}/storage/.kodi/temp/wifi-selfheal.log"
+if [ -f "$WSLOG" ]; then
+  if grep -qiE 'OK: wlan0 appeared|already present' "$WSLOG" 2>/dev/null; then
+    pass "WiFi 自愈" "日志显示自愈成功/无需自愈（见 wifi-selfheal.log）"
+  elif grep -qi 'FAIL:' "$WSLOG" 2>/dev/null; then
+    # [R49] 自愈 3 次重载仍失败 = 明确的真故障，升级为 FAIL（原为 WARN 会盖掉故障）
+    fail "WiFi 自愈" "3 次重载后仍无 wlan0（疑似 dongle 上电/PCIe 硬件问题，需冷启动复核）"
+  else
+    info "WiFi 自愈" "自愈服务已部署，日志未见结论（可能尚在 15s 延迟窗口）"
+  fi
+else
+  info "WiFi 自愈" "未发现 wifi-selfheal.log（旧固件未部署自愈服务，属正常）"
+fi
 LM="$(cmd_out lsmod)"
 FWDIR="${ROOT}/usr/lib/kernel-overlays/base/lib/firmware/brcm"
 for m in brcmfmac brcmfmac_pcie; do
-  echo "$LM" | grep -qi "^$m" && pass "内核模块 $m" "已加载" || info "内核模块 $m" "未加载（内置时 lsmod 不可见，属正常）"
+  if echo "$LM" | grep -qi "^$m"; then pass "内核模块 $m" "已加载"; else info "内核模块 $m" "未加载（内置时 lsmod 不可见，属正常）"; fi
 done
 if [ -e "${FWDIR}/pcie/nvram_ap6275p.txt" ]; then
   NVRAM="$(head -n3 "${FWDIR}/pcie/nvram_ap6275p.txt" 2>/dev/null | tr '\n' ' ')"
@@ -151,21 +208,67 @@ if [ -e "${FWDIR}/pcie/nvram_ap6275p.txt" ]; then
 else
   warn "AP6275P nvram" "未找到 pcie/nvram_ap6275p.txt"
 fi
-if [ -e "${FWDIR}/pcie/fw_bcm43752a2_pcie_ag.bin" ]; then pass "BCM43752A2 固件" "存在（R20 已升 6470abe）"; else warn "BCM43752A2 固件" "未找到"; fi
+if [ -e "${FWDIR}/pcie/fw_bcm43752a2_pcie_ag.bin" ]; then pass "BCM43752A2 固件" "存在"; else warn "BCM43752A2 固件" "未找到"; fi
+# beta6：WiFi 国家码修正为 CN（避免信道/功率不合规）
+# [R49] 静态配置 + 运行时佐证双轨：静态 CN 但驱动没起来时不再亮绿 PASS，降为 info
+#   并明确标注"仅配置层、运行时未证实"，避免"wifi 全挂也 PASS"的误导。
+CCFILE="${FWDIR}/pcie/config.txt"
+[ -e "$CCFILE" ] || CCFILE="${FWDIR}/config.txt"
+CC_STATIC_UNKNOWN=1
+if [ -e "$CCFILE" ]; then
+  CCODE="$(grep -i '^ccode=' "$CCFILE" 2>/dev/null | head -n1)"
+  CCLIST="$(grep -i '^country_list=' "$CCFILE" 2>/dev/null | head -n1)"
+  if [ -z "$CCODE" ] && [ -z "$CCLIST" ]; then
+    warn "WiFi 国家码(配置)" "config.txt 无 ccode/country_list"
+  elif echo "$CCODE $CCLIST" | grep -qi 'CN'; then
+    CC_STATIC_UNKNOWN=0
+    pass "WiFi 国家码(配置)" "config.txt = CN（$CCODE / $CCLIST）"
+  else
+    warn "WiFi 国家码(配置)" "非 CN: $CCODE / $CCLIST"
+  fi
+else
+  info "WiFi 国家码(配置)" "未找到 config.txt（无法核查）"
+fi
+# 运行时佐证：优先 iw reg get，其次 dmesg 的 dhd_conf_read_country 打印。
+CC_RUNTIME=""
+if has iw; then
+  CC_RUNTIME="$(iw reg get 2>/dev/null | grep -iE '^country ' | head -n1)"
+fi
+if [ -z "$CC_RUNTIME" ]; then
+  CC_RUNTIME="$(echo "$WDMESG" | grep -i 'dhd_conf_read_country' | tail -n1)"
+fi
+if [ -n "$CC_RUNTIME" ]; then
+  if echo "$CC_RUNTIME" | grep -qi 'CN'; then
+    pass "WiFi 国家码(运行时)" "运行时=CN（${CC_RUNTIME}）"
+  else
+    info "WiFi 国家码(运行时)" "运行时读回非 CN（${CC_RUNTIME}），请人工核对 regulatory"
+  fi
+elif [ "$WLAN_OK" -eq 0 ]; then
+  # 静态是 CN 但 wlan0 没起来 → 配置层 PASS 保留，同时明确运行时未证实，杜绝误导
+  if [ "$CC_STATIC_UNKNOWN" -eq 0 ]; then
+    info "WiFi 国家码(运行时)" "wlan0 未注册，无法读运行时 ccode；上方 CN 仅为配置层，运行时未证实（见 wlan0 判定）"
+  fi
+else
+  info "WiFi 国家码(运行时)" "本环境无 iw 且 dmesg 无 dhd_conf_read_country 打印，运行时无法核查"
+fi
 
-# ---------- 5. 蓝牙（R20） ----------
+# ---------- 5. 蓝牙 ----------
 section "5. 蓝牙 (Broadcom BCM4362A2 / ttyS1 hciattach)"
-if [ -d "${ROOT}/sys/class/bluetooth/hci0" ]; then pass "hci0 存在" "$(rnode /sys/class/bluetooth/hci0/address)"; else warn "hci0 存在" "未发现 hci0（蓝牙未开时属正常）"; fi
+if [ -d "${ROOT}/sys/class/bluetooth/hci0" ]; then rnode /sys/class/bluetooth/hci0/address; pass "hci0 存在" "MAC ${_rnode_f}"; else warn "hci0 存在" "未发现 hci0（蓝牙未开时属正常）"; fi
 for m in btbcm hci_uart btusb; do
-  echo "$LM" | grep -qi "^$m" && pass "内核模块 $m" "已加载" || info "内核模块 $m" "未加载（内置或未启用）"
+  if echo "$LM" | grep -qi "^$m"; then pass "内核模块 $m" "已加载"; else info "内核模块 $m" "未加载（内置或未启用）"; fi
 done
 HCD="${FWDIR}/BCM4362A2.hcd"
 if [ -e "$HCD" ]; then pass "BCM4362A2 HCD" "存在（4Pro 原厂专用版保留）"; else warn "BCM4362A2 HCD" "未找到"; fi
+# beta7：PulseAudio 为蓝牙音频保留，未禁用
+if [ -d "${ROOT}/usr/lib/systemd/system/bluetooth.target.wants" ] || echo "$LM" | grep -qi 'bluetooth'; then
+  info "蓝牙音频栈" "PulseAudio 保留（beta7 决策：蓝牙音频需要，未禁用）"
+fi
 
-# ---------- 6. 声卡 / AUCPU（R12） ----------
+# ---------- 6. 声卡 / AUCPU（aucpu -2 为已知权衡）----------
 section "6. 声卡 / AUCPU 固件"
-CARDS="$(cat "${ROOT}/proc/asound/cards" 2>/dev/null | tr '\n' ' ' || echo '')"
-[ -n "$CARDS" ] && pass "声卡枚举" "$CARDS" || warn "声卡枚举" "/proc/asound/cards 为空"
+CARDS="$(tr '\n' ' ' < "${ROOT}/proc/asound/cards" 2>/dev/null)"
+if [ -n "$CARDS" ]; then pass "声卡枚举" "$CARDS"; else warn "声卡枚举" "/proc/asound/cards 为空"; fi
 AUCPU="${ROOT}/usr/lib/kernel-overlays/base/lib/firmware/aucpu_fw.bin"
 if [ -e "$AUCPU" ]; then
   SUM="$(sha256sum "$AUCPU" 2>/dev/null | cut -d' ' -f1)"
@@ -175,61 +278,293 @@ if [ -e "$AUCPU" ]; then
     *)  warn "aucpu_fw.bin" "SHA256 不符: $SUM" ;;
   esac
 else
-  fail "aucpu_fw.bin" "缺失（内核 AUCPU 驱动会报 load fail）"
+  info "aucpu_fw.bin" "未打包（beta4+ 为修卡 logo 反复重启，刻意回退为按需加载）"
 fi
 DMESG="$(cmd_out dmesg)"
-if echo "$DMESG" | grep -qi 'aucpu_fw.*fail'; then fail "AUCPU 启动日志" "检测到 aucpu_fw load fail"; else pass "AUCPU 启动日志" "未见 aucpu_fw load fail"; fi
+if echo "$DMESG" | grep -qi 'aucpu_fw.*fail'; then
+  info "AUCPU 启动日志" "aucpu_fw load fail(-2)：已知权衡，启动瞬态，音频枚举正常后不影响播放"
+else
+  pass "AUCPU 启动日志" "未见 aucpu_fw load fail"
+fi
 
-# ---------- 7. GPU（Mali） ----------
+# ---------- 7. GPU（Mali）----------
 section "7. 显卡 (ARM Mali-G31 MP2)"
 for d in /dev/mali0 /dev/mali; do [ -e "${ROOT}$d" ] && pass "Mali 设备节点" "$d"; done
 if echo "$LM" | grep -qi 'mali'; then pass "Mali 内核模块" "已加载"; else info "Mali 内核模块" "lsmod 未见（可能内置或未触发加载）"; fi
 
-# ---------- 8. Dolby Vision / VS10 ----------
-section "8. 杜比视界 / VS10"
-if echo "$LM" | grep -qi 'dovi'; then pass "dovi 模块" "已加载"; else warn "dovi 模块" "lsmod 未见 dovi（播放 DV 片源时才加载，属正常）"; fi
-DVN="$(tr ' ' '\n' < "${ROOT}/proc/cmdline" 2>/dev/null | grep -iE 'dovi|vs10|dv_' | tr '\n' ' ' || echo '')"
-[ -n "$DVN" ] && info "cmdline DV 参数" "$DVN" || info "cmdline DV 参数" "无（正常，DV 由 setting 控制）"
+# ---------- 8. DV / VS10 / FEL ----------
+section "8. 杜比视界 / VS10 / FEL"
+if echo "$LM" | grep -qi 'dovi\|dovi5'; then pass "dovi 模块" "已加载"; else warn "dovi 模块" "lsmod 未见 dovi（播放 DV 片源时才加载，属正常）"; fi
+DVN="$(tr ' ' '\n' < "${ROOT}/proc/cmdline" 2>/dev/null | grep -iE 'dv|fel|vs10' | tr '\n' ' ')"
+if [ -n "$DVN" ]; then info "cmdline DV 参数" "$DVN"; else info "cmdline DV 参数" "无显式 DV 参数（DV 能力由 dovi5 按需探测，属正常）"; fi
+DVBL="${ROOT}/usr/lib/coreelec/dovi5-apply"
+if [ -e "$DVBL" ]; then pass "dovi5 脚本" "已安装（DV_OUTPUT=auto / FEL 跟随，不写死 dv_mode）"; else info "dovi5 脚本" "未发现（如无 DV 需求可忽略）"; fi
 
-# ---------- 9. 服务 ----------
-section "9. 关键服务 (SSH / JSON-RPC 8080)"
+# ---------- 9. 服务：8080 JSON-RPC / SSH ----------
+section "9. 服务 (8080 JSON-RPC / SSH / mDNS)"
+# [R53/beta13] 修双重假阳性：
+#   旧版配置读镜像模板 /usr/share/kodi/config/guisettings.xml（恒为 true）-> 恒 PASS；
+#   旧版 curl 无响应时拿 9090 的 "JSONRPC Server: Successfully initialized" 当 8080
+#   证据降级为 info -> 8080 从未监听也无法暴露。改读 runtime 配置，并区分 9090/8080。
+RT_GS="${SYSROOT:+${SYSROOT}}/storage/.kodi/userdata/guisettings.xml"
+WS_STATE="absent"
+if [ -f "$RT_GS" ]; then
+  if grep -qE 'id="services.webserver"[[:space:]]+value="true"|id="services.webserver">true<' "$RT_GS" 2>/dev/null; then
+    WS_STATE="true"
+  elif grep -qE 'id="services.webserver"[[:space:]]+value="false"|id="services.webserver">false<' "$RT_GS" 2>/dev/null; then
+    WS_STATE="false"
+  fi
+fi
+case "$WS_STATE" in
+  true)   pass "Kodi webserver 配置" "runtime guisettings services.webserver=true" ;;
+  false)  fail "Kodi webserver 配置" "runtime guisettings services.webserver=false（8080 将不监听）" ;;
+  *)      warn "Kodi webserver 配置" "runtime guisettings 无 services.webserver 项（读不到或被重置）" ;;
+esac
 if has curl; then
-  RPC="$(curl -s -m 3 -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","method":"JSONRPC.Version","id":1}' http://127.0.0.1:8080/jsonrpc 2>/dev/null)"
+  RPC="$(curl -sS -m 5 -H 'Content-Type: application/json' \
+      -d '{"jsonrpc":"2.0","method":"JSONRPC.Ping","id":1}' \
+      http://127.0.0.1:8080/jsonrpc 2>/dev/null)"
   case "$RPC" in
-    *'"result"'*) pass "JSON-RPC 8080" "响应正常" ;;
-    "")           fail "JSON-RPC 8080" "无响应（webserver 未启动或端口未开）" ;;
-    *)            warn "JSON-RPC 8080" "异常响应: $(echo "$RPC" | head -c 120)" ;;
+    *'"result"'*) pass "8080 JSON-RPC" "响应正常（$RPC）" ;;
+    *)
+      # [R53] 8080 无响应就是无响应。9090 TCPServer 的 "JSONRPC Server: Successfully
+      #   initialized" 不能作为 8080 HTTP webserver 的证据（两者不同进程/端口），
+      #   故不再降级为 info；仅当 kodi.log 明确有 CWebserver 监听 8080 才视为时机问题。
+      _klog=""
+      for _kl in "${ROOT}/storage/.kodi/temp/kodi.log" "${ROOT}/storage/.kodi/temp/kodi.old.log"; do
+        [ -f "$_kl" ] && _klog="$_kl" && break
+      done
+      if [ -n "$_klog" ] && grep -qiE 'CWebserver.*8080|WebServer.*port 8080' "$_klog" 2>/dev/null; then
+        info "8080 JSON-RPC" "curl 未响应但 kodi.log 有 8080 监听记录（时机/白名单），从电脑侧 http://<设备IP>:8080/jsonrpc 复核"
+      else
+        warn "8080 JSON-RPC" "8080 无响应且 kodi.log 无 8080 监听记录（webserver 未起）；异机从 http://<设备IP>:8080/jsonrpc 复核"
+      fi
+      ;;
   esac
 else
-  info "JSON-RPC 8080" "环境无 curl，跳过"
+  info "8080 JSON-RPC" "本环境无 curl，跳过在线探测"
 fi
-if [ -r "${ROOT}/proc/net/tcp" ] || has nc; then
-  SSHPORT="$(cat "${ROOT}/proc/net/tcp" 2>/dev/null | awk '$2 ~ /:0016$/ {n++} END{print n+0}')"
-  [ "${SSHPORT:-0}" -gt 0 ] && pass "SSH 22 端口" "监听中" || info "SSH 22 端口" "未监听（如已关闭 SSH 属正常）"
-fi
+SSHP="$(awk '$2 ~ /:0016$/ {n++} END{print n+0}' "${ROOT}/proc/net/tcp" 2>/dev/null)"
+if [ "${SSHP:-0}" -gt 0 ]; then pass "SSH 22 端口" "监听中"; else info "SSH 22 端口" "未监听（如已关闭 SSH 属正常）"; fi
 
 # ---------- 10. Kodi / 皮肤 / 插件 ----------
 section "10. Kodi / 皮肤 / 插件"
-SKIND="${ROOT}/usr/share/kodi/addons/skin.estuary.modv2"
-[ -d "$SKIND" ] && pass "皮肤 Estuary MOD V2" "已安装（官方皮肤，无自研皮肤）" || warn "皮肤 Estuary MOD V2" "未发现皮肤目录"
-FEAT="${ROOT}/usr/lib/coreelec/dune_diagnostics.py"
-[ -e "$FEAT" ] && pass "dune-features 功能脚本" "已安装" || warn "dune-features 功能脚本" "未发现"
+# [R48] 皮肤：真机为 skin.estuary.modv2（skin-selfheal.sh 的 TARGET_SKIN），
+#   旧脚本只查 skin.estuary 导致每次误报 WARN。两目录任一存在即 PASS。
+SKIN_OK=no
+for _sk in skin.estuary skin.estuary.modv2; do
+  [ -d "${ROOT}/usr/share/kodi/addons/${_sk}" ] && SKIN_OK="$_sk" && break
+done
+case "$SKIN_OK" in
+  no) warn "皮肤 Estuary" "未发现皮肤目录（含 modv2 变体）" ;;
+  *)  pass "皮肤 Estuary" "已安装 ${SKIN_OK}（官方/ModV2 皮肤，无自研套壳）" ;;
+esac
+# 必备插件（v2.2 修订）
+#   script.dune-control  : R32 起承载全部增强菜单，必须在
+#   service.coreelec.settings : 官方设置插件，必须在
+for addon in script.dune-control service.coreelec.settings; do
+  if [ -d "${ROOT}/usr/share/kodi/addons/${addon}" ]; then pass "插件 $addon" "已安装"; else warn "插件 $addon" "未发现"; fi
+done
+# [R48] script.dune-features 已于 R32 把功能迁入 script.dune-control，
+#   不再随镜像安装；缺失属预期，降为 info 避免长期误报 WARN。
+if [ -d "${ROOT}/usr/share/kodi/addons/script.dune-features" ]; then
+  pass "插件 script.dune-features" "已安装（旧版兼容）"
+else
+  info "插件 script.dune-features" "未安装（R32 起功能已并入 script.dune-control，属正常）"
+fi
 
-# ---------- 11. 驱动清理残留（R20） ----------
-section "11. 非 4Pro 驱动残留核查 (R20 清理)"
+# ---------- 11. beta6：AI PQ 三档（低/中/高，无"关闭"档）----------
+section "11. AI PQ 三档 (beta6: 低/中/高)"
+CTL="${ROOT}/usr/share/kodi/addons/script.dune-control/default.py"
+if [ -e "$CTL" ]; then
+  if grep -q 'AIPQ_PRESETS' "$CTL" 2>/dev/null && \
+     grep -q '30211' "$CTL" && grep -q '30212' "$CTL" && grep -q '30213' "$CTL"; then
+    pass "AI PQ 档位定义" "三档 30211/30212/30213（低/中/高）"
+  else
+    warn "AI PQ 档位定义" "未见三档定义（请确认是否为 beta6+）"
+  fi
+  if grep -q '30210' "$CTL" 2>/dev/null; then
+    warn "AI PQ 关闭档" "仍存在 30210（应为三档、无独立关闭项）"
+  else
+    pass "AI PQ 关闭档" "已移除独立关闭项（关闭由插件开关承担）"
+  fi
+else
+  info "AI PQ 档位定义" "未发现 dune-control/default.py（跳过）"
+fi
+for p in /sys/module/amvideo/parameters/aipq_set_policy /sys/module/videopq/parameters/aipq_set_policy; do
+  [ -r "${ROOT}${p}" ] && rnode "$p" && info "AI PQ sysfs" "$p = ${_rnode_f}" && break
+done
+
+# ---------- 12. beta7：音频 passthrough 按 aud_cap 自动切换 ----------
+section "12. 音频 passthrough 策略 (beta7: 按 HDMI sink 能力)"
+POLICY="/storage/.kodi/temp/audio-passthrough-policy.log"
+POLFILE="${SYSROOT:+${SYSROOT}}${POLICY}"
+if [ -e "$POLFILE" ]; then
+  # [R53/beta13] boot-selfheal 的 passthrough 行可能在文件前部，尾部可能是
+  # hotplug 的 rpc_not_ready/applied 行。优先取最后一条有效的策略行。
+  LAST="$(grep -E 'passthrough=(ON|OFF)' "$POLFILE" 2>/dev/null | tail -n1)"
+  HOTPLUG_LAST="$(grep -E '\[hotplug\]' "$POLFILE" 2>/dev/null | tail -n1)"
+  case "$LAST" in
+    *'passthrough=ON'*)  pass "音频策略日志" "按需开启直通（用到透传就切）:: $LAST" ;;
+    *'passthrough=OFF'*) pass "音频策略日志" "PCM-only sink 全关走混音（用不到不切）:: $LAST" ;;
+    *)
+      if echo "$HOTPLUG_LAST" | grep -q 'rpc_not_ready'; then
+        warn "音频策略日志" "无 passthrough 策略行；hotplug 因 8080 未监听跳过（开机 selfheal 已写文件兜底）:: $HOTPLUG_LAST"
+      else
+        warn "音频策略日志" "存在但未见有效策略行:: ${HOTPLUG_LAST:-$LAST}"
+      fi
+      ;;
+  esac
+else
+  info "音频策略日志" "尚未生成（Kodi 启动前 selfheal 写入；如刚刷机请先重启一次）"
+fi
+CAPFILES="/sys/devices/virtual/amhdmitx/amhdmitx0/aud_cap /sys/class/amhdmitx/amhdmitx0/aud_cap"
+CAP=""
+for cf in $CAPFILES; do
+  if [ -r "${ROOT}${cf}" ]; then CAP="$(tr '\n' ' ' < "${ROOT}${cf}" 2>/dev/null)"; info "aud_cap 节点" "$cf = $CAP"; break; fi
+done
+[ -z "$CAP" ] && info "aud_cap 节点" "读取不到（非 HDMI 输出或未就绪，音频走默认混音）"
+
+# ---------- 13. beta7：boot-trace 进桌面收尾（停止写 U 盘）----------
+section "13. boot-trace 收尾 (beta7: 进桌面停止写 U 盘)"
+BT_SERVICE="${ROOT}/usr/lib/systemd/system/boot-trace.service"
+if [ -e "$BT_SERVICE" ]; then
+  RESTART="$(grep -i '^Restart=' "$BT_SERVICE" 2>/dev/null | head -n1)"
+  case "$RESTART" in
+    *no*) pass "boot-trace 服务" "Restart=no（脚本 exit 后不被拉起，桌面不再每 3s sync）" ;;
+    "")   warn "boot-trace 服务" "未见 Restart= 指令" ;;
+    *)    warn "boot-trace 服务" "$RESTART（期望 Restart=no）" ;;
+  esac
+else
+  info "boot-trace 服务" "未发现（跳过）"
+fi
+BTLOG="$(find "${ROOT}/flash/boot-trace" -name 'boot-*.log' 2>/dev/null | head -n1)"
+if [ -n "$BTLOG" ] && [ -r "$BTLOG" ]; then
+  if grep -q 'DESKTOP REACHED' "$BTLOG" 2>/dev/null; then
+    pass "boot-trace 收尾证据" "已记录 DESKTOP REACHED（进桌面后停止写盘）"
+  else
+    info "boot-trace 收尾证据" "未见 DESKTOP REACHED（可能仍处启动期或旧日志）"
+  fi
+else
+  info "boot-trace 收尾证据" "未找到 boot-*.log（/flash 未挂载或本次未抓取）"
+fi
+
+# ---------- 14. 非 4Pro 驱动残留核查 ----------
+section "14. 非 4Pro 驱动残留核查"
 MODDIR="${ROOT}/usr/lib/kernel-overlays/base/lib/modules/4.9.269"
 RESID=""
-for pat in 'rtl8' 'rtl8723' 'rtl8822' 'qca' 'ath9k' 'ath10k' 'mt76' 'aic8800' 'openvfd'; do
+for pat in rtl8 rtl8723 rtl8822 qca ath9k ath10k mt76 aic8800 openvfd; do
   f="$(find "$MODDIR" -iname "${pat}*.ko" 2>/dev/null | head -n1)"
   [ -n "$f" ] && RESID="$RESID $(basename "$f")"
 done
-if [ -z "$RESID" ]; then pass "无关驱动残留" "未发现 RTL/QCA/ATH/MT76/AIC 等模块"; else warn "无关驱动残留" "$RESID（多为 USB 网卡/未加载，非故障）"; fi
+# [R48] 只把"已加载"的非 4Pro 驱动视为 WARN；仅打包在模块目录但未加载属无害，
+#   （真机 rtl8150.ko 仅在文件系统、/proc/modules 无记录，旧版误报 WARN）
+RESID_LOADED=""
+if [ -n "$RESID" ]; then
+  for m in $RESID; do
+    bn="${m%.ko}"
+    grep -qiE "^${bn}( |_)" "${ROOT}/proc/modules" 2>/dev/null && RESID_LOADED="$RESID_LOADED $bn"
+  done
+fi
+if [ -z "$RESID_LOADED" ]; then
+  info "无关驱动残留" "${RESID:-无}（仅打包未加载，不影响 4Pro 硬件；非故障）"
+else
+  warn "无关驱动已加载" "$RESID_LOADED（非 4Pro 网卡驱动被加载，建议核查）"
+fi
 
-# ---------- 12. dmesg 错误扫描 ----------
-section "12. 内核日志错误扫描"
-ERRN="$(echo "$DMESG" | grep -icE 'error|failed|call trace|oops|panic' || echo 0)"
-info "dmesg 关键字计数" "$ERRN 行（含历史信息，需人工看下方摘录）"
+# ---------- 15. dmesg 错误扫描 ----------
+section "15. 内核日志错误扫描"
+ERRN="$(echo "$DMESG" | grep -icE 'error|failed|call trace|oops|panic')"
+info "dmesg 关键字计数" "${ERRN:-0} 行（含历史信息，需人工看下方摘录）"
 echo "$DMESG" | grep -iE 'error|failed|call trace|oops|panic' | tail -n 15 >> "$LOG" 2>/dev/null
+
+# ---------- 16. 网络 MTU 只读探测（R47，合并自 dune-mtu-tuner）----------
+# 设计：只读探测，不修改任何接口 MTU。用 ping -M do（DF 位）做路径 MTU 二分，
+#       换算 IPv4 MTU = ping payload + 28。目标=默认网关，避免探测公网引入不确定性。
+# 安全：接口/目标均白名单校验，命令集合固定无 eval，探测超时封顶不卡死。
+section "16. 网络 MTU 只读探测 (R47 / dune-mtu-tuner)"
+if has ping; then
+  # 探测目标：默认网关（ip route）；非 IPv4 字面量则不探测
+  GW="$(ip route 2>/dev/null | awk '$1=="default"{for(i=1;i<=NF;i++) if($i=="via"){print $(i+1);exit}}')"
+  case "$GW" in
+    ''|*[!0-9.]*|*..*) GW="" ;;
+  esac
+  for iface in eth0 wlan0; do
+    [ -d "${ROOT}/sys/class/net/${iface}" ] || continue
+    rnode "/sys/class/net/${iface}/mtu"; CURMTU="$_rnode_f"
+    case "$CURMTU" in ''|*[!0-9]*) CURMTU="未知" ;; esac
+    info "${iface} 当前 MTU" "$CURMTU（IPv4 常规值 1500）"
+    if [ -n "$GW" ] && [ "$CURMTU" != "未知" ]; then
+      # ping_ok <mtu>: payload=mtu-28，DF=1，单次探测
+      # 不用 -I 指定源接口：busybox ping 对 -I 支持不一，网关探测靠系统路由选源即可
+      ping_ok() {
+        _payload=$(( $1 - 28 ))
+        ping -M 'do' -s "$_payload" -c 1 -W 1 "$GW" >/dev/null 2>&1
+      }
+      LO=68; HI=1500
+      if ping_ok "$LO"; then
+        if ping_ok "$HI"; then RESULT=1500
+        else
+          # 二分找边界（上限封顶 1500，最多 11 次，约 11 秒）
+          _n=0
+          while [ "$LO" -lt "$HI" ] && [ "$_n" -lt 11 ]; do
+            MID=$(( (LO + HI + 1) / 2 ))
+            if ping_ok "$MID"; then LO=$MID; else HI=$(( MID - 1 )); fi
+            _n=$(( _n + 1 ))
+          done
+          RESULT=$LO
+        fi
+        if [ "$RESULT" -ge 1500 ]; then
+          pass "${iface} 路径 MTU" "1500 可达 → 推荐保持 1500（标准值，无需改动）"
+        else
+          warn "${iface} 路径 MTU" "探测到 ${RESULT}（<1500，疑似 PPPoE/隧道封装）；若为本机拨号可考虑 1492，需人工确认后改"
+        fi
+      else
+        info "${iface} 路径 MTU" "网关 $GW 不可达（未插网线/未连 WiFi/禁 ping），跳过探测；保持默认 1500"
+      fi
+    else
+      info "${iface} 路径 MTU" "无可用 IPv4 网关，跳过探测；保持默认 1500"
+    fi
+  done
+  # 结论提示（只读，不改配置）
+  report "[INFO] MTU 结论 :: 有线 eth0 与 WiFi 默认均保持 1500；仅本机 PPPoE 拨号才用 1492；9000 巨帧需全路径支持，不推荐。"
+  report "[INFO] 应用提示 :: 本脚本只探测不改 MTU；如需调整须另行确认（详见《网络MTU优化_实施方案.md》）。"
+else
+  info "网络 MTU 探测" "环境无 ping，跳过（保持默认 1500）"
+fi
+
+# ---------- 17. FEL 可复现验收（社区通用判据，只读脚本不自动播片）----------
+section "17. FEL 可复现验收 (BL_EL.mkv@80s 社区判据)"
+# FEL(Profile 7 增强层)无法由只读脚本自动判定画面，须人工播片；本节做两件事：
+#   (1) 自动核查 FEL 生效的前置条件；(2) 给出社区通用的人工判据与 FEL: PASS/FAIL/SKIP 回填模板。
+# 严格遵守只读：不启动播放器、不写系统、不把"未播放"误判为 FAIL。
+FEL_BLOB="${ROOT}/storage/.dovi5/dovi5.ko"
+FEL_PATHFILE="${ROOT}/run/dovi5-path"
+FEL_LOG="${ROOT}/storage/.kodi/temp/dovi5-apply.log"
+if echo "$LM" | grep -qiE 'dovi|dovi5'; then
+  pass "FEL 前置·dovi 内核模块" "已加载（Profile 7 FEL 依赖此模块）"
+else
+  info "FEL 前置·dovi 内核模块" "当前未加载（桌面态属正常，播 DV 片源时才 insmod）"
+fi
+if [ -e "$FEL_BLOB" ]; then
+  pass "FEL 前置·dovi5 补丁模块" "/storage/.dovi5/dovi5.ko 存在"
+else
+  warn "FEL 前置·dovi5 补丁模块" "未发现 /storage/.dovi5/dovi5.ko（STRICT=yes 下校验失败会阻止生成）"
+fi
+if [ -s "$FEL_PATHFILE" ]; then
+  FEL_PP="$(head -n1 "$FEL_PATHFILE" 2>/dev/null)"
+  info "FEL 前置·加载路径" "$FEL_PP"
+fi
+if [ -r "$FEL_LOG" ] && grep -qiE 'STATUS=patched|symbols:|link check' "$FEL_LOG" 2>/dev/null; then
+  info "FEL 前置·校验状态" "$(grep -iE 'STATUS=patched|symbols:|link check' "$FEL_LOG" | tail -n2 | tr '\n' ' ')"
+else
+  info "FEL 前置·校验状态" "未见 dovi5 校验日志（以 /storage/.kodi/temp/dovi5-apply.log 为准）"
+fi
+report "       [人工判据·社区通用] 播放 Dolby Vision Profile 7 测试片 BL_EL.mkv（FEL 片源）："
+report "         拖到 01:20(80s)，若出现『拿相机的女人』且增强层细节可见 → FEL 生效；"
+report "         仅有基础层画面/无该细节 → FEL 未生效。此判据为 DV 社区通用做法，非自造。"
+report "       FEL 结论 :: SKIP（脚本只读、不自动播片）｜ 人工播片后按上行判据回填 PASS/FAIL。"
+report "       [填写模板] FEL: PASS/FAIL/SKIP = ______ ；片源=______ ；电视/投影型号=______ 。"
 
 # ============================================================
 report ""

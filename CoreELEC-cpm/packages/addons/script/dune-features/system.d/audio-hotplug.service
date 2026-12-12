@@ -1,0 +1,13 @@
+[Unit]
+Description=Aurora4Pro audio passthrough recompute on HDMI hotplug
+DefaultDependencies=no
+After=kodi.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+# 不设 RemainAfterExit：每次 udev 拉起都重新跑一遍（脚本内 cap 摘要幂等去重）
+ExecStart=/usr/bin/python3 /usr/lib/coreelec/audio-hotplug.py --source=udev
+
+# 故意不写 [Install]/WantedBy：本服务仅由 udev 的 SYSTEMD_WANTS 拉起。
+# 这样即使 image 脚本自动 enable 所有 wants 服务，也不会开机自启（开机兜底由 webserver-selfheal.py 负责）。

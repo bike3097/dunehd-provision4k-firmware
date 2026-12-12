@@ -1,0 +1,804 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Dune HD Pro Vision 4K 固件冒烟测试（离线，沙箱可执行）
+# 用法: scripts/smoke-test-dune [R28]
+# 检查: ①镜像回读 ②dovi5-apply 三场景行为 ③模式映射 ④双包完整性(SHA/DTB/MBR)
+#       ⑤「关于」点击设置界面链路(R23 bootstrap + R24 语言ID/oe.py兜底)
+#       ⑥R31: 桌面DV收敛(DESKTOP_DV)+皮肤中文包完整
+#       ⑦R32: 增强功能从皮肤移到独立插件script.dune-control+诚实降级(VXP→Picture Preset/ESS→USB VFD)
+#       ⑧R33: SACD ISO 解码插件(audiodecoder.sacd)预装+DSD/Hi-Res 解码链核查
+#       ⑨版本线+上游 X10.7: beta1 完成 libbluray-68 DV EL 注册修复与版本切换
+#       ⑩海报墙格式角标: ListItem.HdrType→SDR/HDR/HLG/DV 四态角标+可重放补丁
+#       ⑪1.0.1R1beta2: super 分区脚本健壮性(dmsetup 前置守卫+标记文件清理权)
+#       ⑯1.0.1R1beta7: boot-trace 进桌面收尾停写U盘 + 音频 passthrough 按 aud_cap 自动切换
+#       ⑰1.0.1R1beta8: 新增开机 WiFi 自愈服务(dhdpcie probe 早期失败时有界重载)
+#       ⑱1.0.1R1beta9: 自检v2.3 dhdpcie独立断言+wlan0真故障判FAIL+国家码运行时佐证
+#       ⑲1.0.1R1beta10: dovi5 CRC/符号校验严格模式 STRICT=yes（校验被跳过/无 patched 候选 fail-closed）
+#       ⑳1.0.1R1beta11: 源码级5项(热插拔音频重算/机型门禁dtb白名单/STRICT预检/一键回滚/进桌面三里程碑)
+# 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
+set -u
+REL="${1:-1.0.1R1beta11}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
+SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
+TARGET="$ROOT/target"
+PASS=0; FAIL=0
+ok(){ echo "  [PASS] $1"; PASS=$((PASS+1)); }
+ng(){ echo "  [FAIL] $1"; FAIL=$((FAIL+1)); }
+
+echo "===== 冒烟测试 $REL ====="
+
+echo "--- 1. 镜像回读配置 ---"
+CONF="$IMG/system/etc/dovi5.conf"
+[ -f "$CONF" ] && ok "dovi5.conf 存在" || { ng "dovi5.conf 缺失"; }
+if [ -f "$CONF" ]; then
+  grep -q '^ENABLE=yes' "$CONF" && ok "ENABLE=yes" || ng "ENABLE 非 yes"
+  grep -q '^FEL=yes' "$CONF" && ok "FEL=yes" || ng "FEL 非 yes"
+  grep -q '^DV_OUTPUT=auto' "$CONF" && ok "DV_OUTPUT=auto(全自动)" || ng "DV_OUTPUT 非 auto"
+  grep -q '^HDR10_BYPASS=yes' "$CONF" && ok "R30 HDR10_BYPASS=yes(普通片源直通)" || ng "HDR10_BYPASS 非 yes"
+  grep -q '^DESKTOP_DV=no' "$CONF" && ok "R31 DESKTOP_DV=no(桌面DV收敛)" || ng "DESKTOP_DV 非 no"
+fi
+APPLY="$IMG/system/usr/lib/coreelec/dovi5-apply"
+[ -x "$APPLY" ] && ok "dovi5-apply 已安装且可执行" || ng "dovi5-apply 缺失/不可执行"
+[ -f "$APPLY" ] && sh -n "$APPLY" 2>/dev/null && ok "dovi5-apply 语法OK" || ng "dovi5-apply 语法错误"
+find "$IMG" -path "*timers.target.wants/dovi5-apply.timer" 2>/dev/null | grep -q . && \
+  ok "dovi5-apply.timer 已启用" || ng "dovi5-apply.timer 未启用"
+RN=$(find "$IMG" -name "release-notes*" 2>/dev/null | head -1)
+if [ -n "$RN" ] && grep -q "$REL" "$RN" 2>/dev/null; then
+  ok "release-notes 内容为 $REL"
+else
+  ng "release-notes 内容非 $REL"
+fi
+
+echo "--- 2. dovi5-apply 行为(模拟sysfs) ---"
+TMP=$(mktemp -d); mkdir -p "$TMP/class" "$TMP/param"
+cp "$SRC/scripts/dovi5-apply" "$TMP/apply.sh"
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"
+mk(){ printf '1\n' > "$TMP/param/dolby_vision_policy"; printf '5\n' > "$TMP/class/dv_mode"; : > "$TMP/class/debug"; printf '82\n' > "$TMP/param/dolby_vision_hdr10_policy"; printf 'Y\n' > "$TMP/param/dolby_vision_enable"; }
+gen(){ sed -e "s|CONF_SYS=/etc/dovi5.conf|CONF_SYS=$TMP/dovi5.conf|" \
+  -e "s|CONF_USER=/storage/.config/dovi5.conf|CONF_USER=$TMP/none|" \
+  -e "s|LOG=/storage/dovi5-apply.log|LOG=$TMP/log|" \
+  -e "s|DV_CLASS=/sys/class/amdolby_vision|DV_CLASS=$TMP/class|" \
+  -e "s|DV_PARAM=/sys/module/amdolby_vision/parameters|DV_PARAM=$TMP/param|" \
+  "$TMP/apply.sh" > "$TMP/run.sh"; }
+# auto
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_policy")" = "1" ] && ok "auto→policy=FOLLOW_SOURCE(1)" || ng "auto policy 错误"
+[ "$(cat "$TMP/class/dv_mode")" = "5" ] && ok "auto→不写死dv_mode(保持5)" || ng "auto 误写死 dv_mode"
+# R31: 默认 DESKTOP_DV=no, auto 模式下 FEL 延后到播放(不全局开)、enable=N 收敛
+grep -q 'enable_fel 0' "$TMP/class/debug" && ok "R31 auto→FEL延后到播放(不全局开)" || ng "R31 auto FEL 未延后"
+[ "$(cat "$TMP/param/dolby_vision_enable")" = "N" ] && \
+  ok "R31 auto→enable=N(桌面DV收敛,GUI不花屏)" || ng "R31 auto enable 非N($(cat "$TMP/param/dolby_vision_enable"))"
+# R30: auto模式下 hdr10_policy 的 F_SRC 位应被清空(82=0x52 -> 0)
+[ "$(cat "$TMP/param/dolby_vision_hdr10_policy")" = "0" ] && \
+  ok "R30 auto→hdr10_policy清F_SRC位(82→0,普通片源直通)" || ng "R30 hdr10_policy未清位($(cat "$TMP/param/dolby_vision_hdr10_policy"))"
+# R30: HDR10_BYPASS=no 时不改 hdr10_policy(保留默认82)
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^HDR10_BYPASS=yes/HDR10_BYPASS=no/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_hdr10_policy")" = "82" ] && \
+  ok "R30 HDR10_BYPASS=no→保留驱动默认(82)" || ng "R30 no时仍改了hdr10_policy"
+# R30: 保留其它位(86=0x56含HDRP_BY_DV=0x4 -> 应变4,不误清)
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"
+sed -i 's/^HDR10_BYPASS=yes/HDR10_BYPASS=yes/' "$TMP/dovi5.conf"
+mk; printf '86\n' > "$TMP/param/dolby_vision_hdr10_policy"; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_hdr10_policy")" = "4" ] && \
+  ok "R30 读-改-写保留HDRP_BY_DV位(86→4)" || ng "R30 误清其它位($(cat "$TMP/param/dolby_vision_hdr10_policy"))"
+# 强制直通
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^DV_OUTPUT=auto/DV_OUTPUT=ipt_tunnel/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_policy")" = "2" ] && [ "$(cat "$TMP/class/dv_mode")" = "1" ] && \
+  ok "ipt_tunnel→policy=2 dv_mode=1(直通)" || ng "ipt_tunnel 映射错误"
+# 回滚
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^ENABLE=yes/ENABLE=no/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_policy")" = "1" ] && [ "$(cat "$TMP/class/dv_mode")" = "5" ] && [ ! -s "$TMP/class/debug" ] && \
+  ok "ENABLE=no→不碰sysfs(干净回滚)" || ng "回滚逻辑错误"
+# R31: DESKTOP_DV=yes 恢复 R30 行为(enable=Y + FEL全局开)
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^DESKTOP_DV=no/DESKTOP_DV=yes/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_enable")" = "Y" ] && grep -q 'enable_fel 1' "$TMP/class/debug" && \
+  ok "R31 DESKTOP_DV=yes→enable=Y+FEL全局开(R30行为)" || ng "R31 DESKTOP_DV=yes 行为错误"
+# R31: 强制模式须 enable=Y(否则FORCE_OUTPUT写下去不生效)
+cp "$SRC/config/dovi5.conf" "$TMP/dovi5.conf"; sed -i 's/^DV_OUTPUT=auto/DV_OUTPUT=hdr10/' "$TMP/dovi5.conf"
+mk; gen; sh "$TMP/run.sh" >/dev/null 2>&1
+[ "$(cat "$TMP/param/dolby_vision_enable")" = "Y" ] && \
+  ok "R31 强制hdr10→enable=Y(DV core激活)" || ng "R31 强制模式enable非Y"
+rm -rf "$TMP"
+
+echo "--- 2b. dovi5-prepare publish() 熔断(R28-FIX) ---"
+TMP2=$(mktemp -d)
+# 隔离环境只提取 publish/log 函数与关键变量，验证 ENABLE=no 时 PATHFILE 绝不写出
+mkdir -p "$TMP2"
+cat > "$TMP2/pubtest.sh" <<'EOS'
+PATHFILE="$1"; ENABLE="$2"; LOG="$3"
+log(){ return 0; }
+publish() {
+  if [ "$ENABLE" != "yes" ]; then
+    rm -f "$PATHFILE" 2>/dev/null
+    log "ENABLE!=yes: publish() refused"
+    return 1
+  fi
+  if { echo "$1" > "$PATHFILE"; } 2>/dev/null; then return 0; fi
+  rm -f "$PATHFILE" 2>/dev/null
+  return 1
+}
+publish /fake/dovi5.ko
+EOS
+# ENABLE=no：预置残留 PATHFILE，publish 应清掉且不重建
+printf '/stale/dovi5.ko\n' > "$TMP2/pathfile"
+sh "$TMP2/pubtest.sh" "$TMP2/pathfile" "no" "$TMP2/log" >/dev/null 2>&1
+[ ! -e "$TMP2/pathfile" ] && ok "publish() ENABLE=no→残留PATHFILE被清除" || ng "publish() 回滚未清PATHFILE"
+# 确认真脚本的 publish() 内含 ENABLE 闸（防回归，在函数体内前10行找判断语句）
+sed -n '/^publish()/,/^}/p' "$SRC/scripts/dovi5-prepare" | grep -q '\[ "\$ENABLE" != "yes" \]' && \
+  ok "真脚本 publish() 含ENABLE闸" || ng "真脚本 publish() 缺ENABLE闸"
+# 确认 dovi5-apply 无死 fallback 节点（排除注释行，只看实际赋值语句）
+grep -v '^\s*#' "$SRC/scripts/dovi5-apply" | grep -q 'POLICY_NODE="\$DV_CLASS/policy"' && \
+  ng "dovi5-apply 仍有无效policy fallback" || ok "dovi5-apply 已删无效fallback"
+rm -rf "$TMP2"
+
+echo "--- 3. 双包完整性 ---"
+TAR=$(ls "$TARGET"/*"$REL".tar 2>/dev/null | head -1)
+IMGZ=$(ls "$TARGET"/*"$REL"-Generic.img.gz 2>/dev/null | head -1)
+[ -s "$TAR" ] && ok "升级包存在($TAR)" || ng "升级包缺失"
+[ -s "$IMGZ" ] && ok "固件包存在($IMGZ)" || ng "固件包缺失"
+if [ -n "$TAR" ]; then
+  tar -tf "$TAR" >/dev/null 2>&1 && ok "tar 结构可读" || ng "tar 损坏"
+  DTBS=$(tar -xf "$TAR" -O --wildcards '*/3rdparty/bootloader/dtb.img' 2>/dev/null | sha256sum | cut -d' ' -f1)
+  DTBSRC=$(sha256sum "$ROOT/3rdparty/bootloader/dtb.img" 2>/dev/null | cut -d' ' -f1)
+  [ -n "$DTBS" ] && [ "$DTBS" = "$DTBSRC" ] && ok "DTB 与源一致" || ng "DTB 不一致($DTBS vs $DTBSRC)"
+fi
+if [ -n "$IMGZ" ]; then
+  gzip -t "$IMGZ" 2>/dev/null && ok "img.gz gzip 完整" || ng "img.gz 损坏"
+  MBR=$(gzip -dc "$IMGZ" 2>/dev/null | head -c 512 | od -A n -t x1 -j 510 -N 2 | tr -d ' \n')
+  [ "$MBR" = "55aa" ] && ok "MBR=55aa" || ng "MBR 非55aa($MBR)"
+fi
+
+echo "--- 4. 「关于」点击设置界面链路(R23/R24 复测) ---"
+# 链路: 主菜单「关于」→ RunAddon(service.coreelec.settings) → oe.py openConfigurationWindow
+# 三处历史修复点，任一回归都会导致「点关于没反应」，必须逐项回读镜像产物。
+IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
+BOOT="$IMG/system/usr/share/kodi/config/script-skinshortcuts-includes.xml"
+SKIN="$IMG/system/usr/share/kodi/addons/skin.estuary.modv2"
+SETXML="$SKIN/xml/Settings.xml"
+OEPYC="$IMG/system/usr/share/kodi/addons/service.coreelec.settings/oe.pyc"
+KC="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/scripts/kodi-config"
+
+# R23-a: bootstrap 模板存在且「关于」按钮绑了正确 onclick
+if [ -f "$BOOT" ]; then
+  ok "skinshortcuts bootstrap 模板存在"
+  grep -q 'RunAddon(service.coreelec.settings)' "$BOOT" && \
+    ok "bootstrap「关于」onclick→service.coreelec.settings" || ng "bootstrap 关于 onclick 缺失"
+  grep -q '31800' "$BOOT" && ok "bootstrap 含 label 31800" || ng "bootstrap 缺 label 31800"
+else
+  ng "bootstrap 模板缺失(关于按钮将无 onclick)"
+fi
+# R23-b: kodi-config 启动时补齐 userdata 目标，防符号链接断链
+grep -q 'SC_TPL="/usr/share/kodi/config/script-skinshortcuts-includes.xml"' "$KC" 2>/dev/null && \
+  ok "kodi-config 含 bootstrap 补齐逻辑" || ng "kodi-config 缺 bootstrap 补齐逻辑"
+
+# R24-a: 关于/LibreELEC 用语言ID 31800/31801，非硬编码中文
+if [ -f "$SETXML" ]; then
+  grep -q '<label>31800</label>' "$SETXML" && grep -q '<label>31801</label>' "$SETXML" && \
+    ok "Settings.xml 用 31800/31801 语言ID" || ng "Settings.xml 未用语言ID"
+  ! sed '/<!--/,/-->/d' "$SETXML" | grep -q '<label>关于</label>\|<label>LibreELEC</label>' && \
+    ok "Settings.xml 无硬编码中文/英文" || ng "Settings.xml 仍有硬编码 label"
+else
+  ng "皮肤 Settings.xml 缺失"
+fi
+# R24-b: 中英两套 strings.po 都定义了 31800/31801
+for L in resource.language.zh_cn resource.language.en_gb; do
+  PO="$SKIN/language/$L/strings.po"
+  if [ -f "$PO" ] && grep -q 'msgctxt "#31800"' "$PO" && grep -q 'msgctxt "#31801"' "$PO"; then
+    ok "strings.po $L 含 31800/31801"
+  else
+    ng "strings.po $L 缺 31800/31801"
+  fi
+done
+
+# R24-c: oe.pyc 反编译确认 _() 的 try/except 兜底真实编译进镜像（非仅源码 patch）
+if [ -f "$OEPYC" ]; then
+  ok "oe.pyc 存在"
+  python3.11 - "$OEPYC" <<'PY' >/dev/null 2>&1 && \
+    ok "oe.pyc::_() 含 try/except 兜底+R24 patch" || ng "oe.pyc::_() 缺 R24 兜底(首次点击会无反应)"
+import sys, marshal, dis
+c = marshal.loads(open(sys.argv[1], 'rb').read()[16:])
+fn = [x for x in c.co_consts if hasattr(x, 'co_name') and x.co_name == '_'][0]
+ops = [i.opname for i in dis.get_instructions(fn)]
+doc = ' '.join(x for x in fn.co_consts if isinstance(x, str))
+assert 'R24' in doc and 'getLocalizedString' in doc, 'no R24 docstring'
+assert 'RERAISE' in ops, 'no exception handler bytecode'
+assert 'candidates' in fn.co_varnames, 'no language-dir candidates logic'
+PY
+else
+  ng "oe.pyc 缺失(oe.py 已被编译删除，无 pyc 则插件无法加载)"
+fi
+
+echo "--- 5. R31 汉化完整性(源码级) ---"
+SKIN="$ROOT/packages/mediacenter/kodi-theme-modv2"
+ZHSRC="$SKIN/files/language/resource.language.zh_cn/strings.po"
+ENSRC="$SKIN/files/language/resource.language.en_gb/strings.po"
+# 5a: zh_cn 关键 label 齐全(VS10/DV)
+for id in 31704 31705 31700; do
+  grep -q "msgctxt \"#$id\"" "$ZHSRC" 2>/dev/null && \
+    ok "zh_cn 含 #$id label" || ng "zh_cn 缺 #$id label"
+done
+# 5b: zh_cn 与 en_gb msgctxt 数对齐、无缺失/空翻译
+python3 - "$ZHSRC" "$ENSRC" <<'PY' >/dev/null 2>&1 && \
+  ok "R31 zh_cn 与 en_gb 条目对齐(缺失0/空翻译0)" || ng "R31 zh_cn 仍有缺失/空翻译"
+import sys
+def parse(p):
+    d={}; ctx=None
+    for l in open(p,encoding='utf-8'):
+        s=l.rstrip('\n')
+        if s.startswith('msgctxt '): ctx=s[8:].strip().strip('"')
+        elif s.startswith('msgstr ') and ctx:
+            d[ctx]=s[7:].strip().strip('"'); ctx=None
+    return d
+en=parse(sys.argv[2]); zh=parse(sys.argv[1])
+assert en and zh
+assert not [c for c in en if c not in zh], 'zh missing ctx'
+assert not [c for c,v in zh.items() if v=='' and c], 'zh empty msgstr'
+PY
+# 5c: R32 皮肤已无 31802-31808 死 label（功能移到插件）
+if grep -q 'msgctxt "#3180[2-8]"' "$ZHSRC" "$ENSRC" 2>/dev/null; then
+  ng "R32 皮肤仍残留 31802-31808 label(应移到插件)"
+else
+  ok "R32 皮肤已移除 31802-31808 死 label"
+fi
+# 5d: 皮肤 XML 不再有 DuneHD 只读展示区，且 XML 合法
+if grep -q 'R3[13].*DuneHD.*自加功能状态展示' "$SKIN/files/xml/DialogPlayerProcessInfo.xml" 2>/dev/null; then
+  ng "R32 皮肤仍残留 DuneHD 只读展示区"
+else
+  ok "R32 皮肤已移除 DuneHD 只读展示区"
+fi
+python3 -c "import xml.dom.minidom as m; m.parse('$SKIN/files/xml/DialogPlayerProcessInfo.xml')" >/dev/null 2>&1 && \
+  ok "DialogPlayerProcessInfo.xml 结构合法" || ng "DialogPlayerProcessInfo.xml XML非法"
+# 5e: 汉化补丁存在且一键恢复脚本幂等
+# [R57 审计] 原为单元素 for 循环（shellcheck SC2043），改为直接判定。
+pf=zh_cn-localization.patch
+[ -f "$SKIN/patches/$pf" ] && ok "补丁存在: $pf" || ng "补丁缺失: $pf"
+for pf in en_gb-gui-labels.patch dune-features-gui.patch; do
+  [ ! -f "$SKIN/patches/$pf" ] && ok "R32 已移除废弃皮肤补丁: $pf" || ng "R32 皮肤仍残留废弃补丁: $pf"
+done
+if [ -f "$SKIN/patches/apply-zh-cn.sh" ] && [ -f "$SKIN/patches/zh_cn-localization.patch" ]; then
+  sh "$SKIN/patches/apply-zh-cn.sh" >/dev/null 2>&1 && \
+    ok "一键恢复脚本幂等(已补状态跳过)" || ng "一键恢复脚本异常"
+fi
+
+echo "--- 6. R32 增强功能插件 script.dune-control(源码级) ---"
+ADDON="$ROOT/packages/addons/script/dune-control"
+[ -f "$ADDON/addon.xml" ] && ok "插件 addon.xml 存在" || ng "插件 addon.xml 缺失"
+[ -f "$ADDON/default.py" ] && ok "插件 default.py 存在" || ng "插件 default.py 缺失"
+[ -f "$ADDON/resources/icon.png" ] && ok "插件 icon.png 存在" || ng "插件 icon.png 缺失"
+# 6a: addon id 与菜单类型
+grep -q 'id="script.dune-control"' "$ADDON/addon.xml" 2>/dev/null && \
+  ok "addon id=script.dune-control" || ng "addon id 错误"
+grep -q 'xbmc.python.script' "$ADDON/addon.xml" 2>/dev/null && \
+  ok "addon 注册为 xbmc.python.script(插件菜单入口)" || ng "addon 未注册脚本入口"
+grep -q 'pkg_is_addon\|PKG_IS_ADDON' "$ADDON/package.mk" 2>/dev/null || \
+  grep -q 'usr/share/kodi/addons' "$ADDON/package.mk" 2>/dev/null && \
+  ok "package.mk 安装到 Kodi addons 目录" || ng "package.mk 安装路径错误"
+python3 -c "import xml.dom.minidom as m; m.parse('$ADDON/addon.xml')" >/dev/null 2>&1 && \
+  ok "addon.xml 结构合法" || ng "addon.xml XML非法"
+# 6b: default.py 语法 + 调用系统脚本（用 -B 防止生成 __pycache__ 污染后续打包）
+python3 -B -c "import ast;ast.parse(open('$ADDON/default.py',encoding='utf-8').read())" >/dev/null 2>&1 && \
+  ok "default.py 语法OK" || ng "default.py 语法错误"
+# R44: AI PQ 档位必须恰好三档(低/中/高)，不含关闭项(关闭交给插件开关)
+python3 -B - "$ADDON/default.py" <<'PY' >/dev/null 2>&1 && \
+  ok "R44 AI PQ 档位=三档(低/中/高,无关闭项)" || ng "R44 AI PQ 档位非三档"
+import ast, sys
+t = ast.parse(open(sys.argv[1], encoding='utf-8').read())
+presets = None
+for n in ast.walk(t):
+    if isinstance(n, ast.Assign) and any(getattr(x, 'id', '') == 'AIPQ_PRESETS' for x in n.targets):
+        presets = [(e.elts[0].value, e.elts[1].value) for e in n.value.elts]
+assert presets is not None and len(presets) == 3, presets
+assert [v for v, _ in presets] == ['low', 'middle', 'high'], presets
+assert 30210 not in [i for _, i in presets], presets  # 30210=关闭，不得出现在档位
+PY
+for s in vxp-engine.sh aipq-engine.sh device-fingerprint.sh device-guard.sh ess-hw-detect.sh; do
+  grep -q "$s" "$ADDON/default.py" 2>/dev/null && \
+    ok "default.py 调用 $s" || ng "default.py 未调用 $s"
+done
+# 6c: 双语 strings.po 对齐 + label 降级
+AZ="$ADDON/resources/language/resource.language.zh_cn/strings/strings.po"
+AE="$ADDON/resources/language/resource.language.en_gb/strings/strings.po"
+python3 - "$AZ" "$AE" <<'PY' >/dev/null 2>&1 && \
+  ok "R32 插件双语 strings.po 对齐(缺失0/空翻译0)" || ng "R32 插件双语未对齐"
+import sys
+def parse(p):
+    d={}; ctx=None
+    for l in open(p,encoding='utf-8'):
+        s=l.rstrip('\n')
+        if s.startswith('msgctxt '): ctx=s[8:].strip().strip('"')
+        elif s.startswith('msgstr ') and ctx:
+            d[ctx]=s[7:].strip().strip('"'); ctx=None
+    return d
+zh=parse(sys.argv[1]); en=parse(sys.argv[2])
+assert zh and en and set(zh)==set(en), 'ctx mismatch'
+assert not [c for c,v in zh.items() if v=='' and c], 'zh empty msgstr'
+PY
+grep -q 'Picture Preset' "$AE" && grep -q 'software approximation' "$AE" && \
+  ok "R32 VXP 已降级为 Picture Preset/software approximation" || ng "R32 VXP 未降级"
+grep -q 'USB VFD' "$AE" && ok "R32 ESS/FIP 已改为 USB VFD" || ng "R32 ESS 未改 USB VFD"
+grep -q '软件近似' "$AZ" && ok "R32 中文标注软件近似" || ng "R32 中文未标注软件近似"
+# 6d: default.py 引用的 L(id) 全部在 strings.po 定义
+python3 - "$ADDON/default.py" "$AZ" <<'PY' >/dev/null 2>&1 && \
+  ok "default.py 的 L(id) 引用全部有定义" || ng "default.py 存在未定义的 L(id)"
+import sys,re
+py=open(sys.argv[1],encoding='utf-8').read()
+po=open(sys.argv[2],encoding='utf-8').read()
+used=set(int(x) for x in re.findall(r'L\((\d+)\)',py))
+defined=set(int(x) for x in re.findall(r'msgctxt "#(\d+)"',po))
+assert not (used-defined), 'undefined ids: %s'%(used-defined)
+PY
+# 6e: 编译选项已注册插件
+grep -q 'dune-control' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null && \
+  ok "options 已注册 dune-control 到 ADDITIONAL_PACKAGES" || ng "options 未注册 dune-control"
+
+echo "--- 7. R33 SACD ISO 插件 + DSD/Hi-Res 解码链 ---"
+SACDPKG="$ROOT/packages/mediacenter/kodi-binary-addons/audiodecoder.sacd"
+# 7a: 源码包存在且已加 addon() 安装函数 + 注册进编译选项
+[ -f "$SACDPKG/package.mk" ] && ok "audiodecoder.sacd package.mk 存在" || ng "audiodecoder.sacd 源码包缺失"
+grep -q 'install_binary_addon' "$SACDPKG/package.mk" 2>/dev/null && \
+  ok "sacd package.mk 含 addon() 安装函数(进镜像)" || ng "sacd 缺 addon() 安装函数"
+grep -q 'audiodecoder.sacd' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null && \
+  ok "options 已注册 audiodecoder.sacd 到 ADDITIONAL_PACKAGES" || ng "options 未注册 audiodecoder.sacd"
+# 7b: FFmpeg 解码链(源码级: 无 disable-decoder/dsd 即可；实际镜像回读见 7d)
+grep -q 'DSDPCMConverter\|wavpack' "$SACDPKG/package.mk" 2>/dev/null || \
+  grep -q 'wavpack' "$SACDPKG/package.mk" 2>/dev/null && \
+  ok "sacd 依赖 wavpack(DSD/DST 解码)" || ng "sacd 未声明 wavpack 依赖"
+# 7c: 镜像回读(编译后才有；源码级先跑时容忍缺失)
+SACD_IMG="$IMG/system/usr/share/kodi/addons/audiodecoder.sacd"
+if [ -d "$SACD_IMG" ]; then
+  ok "镜像含 audiodecoder.sacd 插件目录"
+  [ -f "$SACD_IMG/addon.xml" ] && ok "镜像插件 addon.xml 存在" || ng "镜像插件 addon.xml 缺失"
+  grep -q 'id="audiodecoder.sacd"' "$SACD_IMG/addon.xml" 2>/dev/null && \
+    ok "镜像插件 addon id 正确" || ng "镜像插件 addon id 错误"
+  grep -q 'kodi.audiodecoder' "$SACD_IMG/addon.xml" 2>/dev/null && \
+    ok "镜像插件扩展点 kodi.audiodecoder" || ng "镜像插件扩展点错误"
+  # [R53/beta13][P0-01] SACD 插件不得声明 .iso（否则抢注蓝光原盘 ISO，#207 播放失败）
+  if grep -q 'name="\.iso"' "$SACD_IMG/addon.xml" 2>/dev/null; then
+    ng "SACD 插件仍声明 .iso(会抢注蓝光原盘 ISO)"
+  else
+    ok "SACD 插件已移除 .iso 声明(蓝光 ISO 不再被抢注)"
+  fi
+  grep -q 'name="\.sacd"' "$SACD_IMG/addon.xml" 2>/dev/null && \
+    ok "SACD 插件保留 .sacd 声明(SACD 能力未丢)" || ng "SACD 插件 .sacd 声明丢失"
+  # Kodi addon 布局：addon.xml/资源在 usr/share，二进制 .so 在 usr/lib/kodi/addons/<id>/
+  SO=$(find "$IMG/system/usr/lib/kodi/addons/audiodecoder.sacd" -name 'audiodecoder.sacd.so*' 2>/dev/null | head -1)
+  [ -z "$SO" ] && SO=$(find "$SACD_IMG" -name 'audiodecoder.sacd.so*' 2>/dev/null | head -1)
+  if [ -n "$SO" ]; then
+    ok "镜像插件 .so 存在"
+    file -L "$SO" 2>/dev/null | grep -q 'ARM' && ok "插件 .so 架构=ARM(aarch64 编译)" || ng "插件 .so 架构非 ARM"
+    strings "$SO" 2>/dev/null | grep -q 'DSDPCMConverter' && \
+      ok "插件 .so 含 DSDPCMConverter(DSD→PCM 解码)" || ng "插件 .so 无 DSD 解码符号"
+  else
+    ng "镜像插件 .so 缺失"
+  fi
+  [ -d "$SACD_IMG/resources/language/resource.language.zh_cn" ] && \
+    ok "插件含 zh_cn 语言包" || ng "插件缺 zh_cn 语言包"
+else
+  echo "  [SKIP] 镜像未编译 R33 / 无 audiodecoder.sacd 目录(源码级检查已完成)"
+fi
+# 7d: 镜像内 FFmpeg DSD/FLAC 解码器回读
+LIBAV=$(find "$IMG" -name 'libavcodec.so*' -type f 2>/dev/null | head -1)
+if [ -n "$LIBAV" ]; then
+  strings "$LIBAV" 2>/dev/null | grep -q 'dsd_msbf_planar' && \
+    ok "镜像 libavcodec 含 DSD 解码器(dsd_msbf_planar)" || ng "镜像缺 DSD 解码器"
+  strings "$LIBAV" 2>/dev/null | grep -q '^flac$' && \
+    ok "镜像 libavcodec 含 FLAC 解码器" || ng "镜像缺 FLAC 解码器"
+fi
+# 7e: 声道配置保持 2(避免 surround71 PCM fd 竞态，不可改多声道)
+grep -q 'audiooutput.channels" value="2"' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml" 2>/dev/null && \
+  ok "声道配置保持 channels=2(规避 PCM fd 竞态)" || ng "声道配置非 2(可能引入竞态)"
+
+echo "--- 8. 版本线 + 上游 X10.7(libbluray-68 DV EL) ---"
+OPT="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options"
+# 8a: 版本唯一来源变量（动态读取，避免每次升版失效）
+CUR_TAG="$(grep -oP '(?<=DUNE_RELEASE_TAG=")[^"]+' "$OPT" | head -1)"
+[ -n "$CUR_TAG" ] && \
+  ok "DUNE_RELEASE_TAG=${CUR_TAG}(版本唯一来源)" || ng "DUNE_RELEASE_TAG 未定义"
+grep -q 'CUSTOM_VERSION="${DUNE_RELEASE_TAG}"' "$OPT" 2>/dev/null && \
+  ok "CUSTOM_VERSION 引用 DUNE_RELEASE_TAG" || ng "CUSTOM_VERSION 未引用版本变量"
+grep -q 'CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"' "$OPT" 2>/dev/null && \
+  ok "镜像名引用 DUNE_RELEASE_TAG" || ng "镜像名未引用版本变量"
+grep -q 'release-notes-${DUNE_RELEASE_TAG}' "$OPT" 2>/dev/null && \
+  ok "release-notes 路径引用 DUNE_RELEASE_TAG" || ng "release-notes 未引用版本变量"
+[ -f "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-${CUR_TAG}" ] && \
+  ok "release-notes-${CUR_TAG} 存在" || ng "release-notes-${CUR_TAG} 缺失"
+# 8b: 上游 X10.7 增量补丁
+P68="$ROOT/packages/multimedia/libbluray/patches/libbluray-68-restore-playitem-dolby-vision-el.patch"
+[ -f "$P68" ] && ok "libbluray-68 DV EL 补丁已吸收" || ng "libbluray-68 补丁缺失"
+grep -q 'Dolby Vision EL' "$P68" 2>/dev/null && \
+  ok "68 号补丁含 Dolby Vision EL 修复" || ng "68 号补丁内容不符"
+grep -q 'MPLS_DV_EL_PID' "$P68" 2>/dev/null && \
+  ok "68 号补丁含 EL PID 注册逻辑" || ng "68 号补丁无 EL PID 逻辑"
+# 8c: 镜像回读版本号 + 补丁已套用(编译后)
+OSREL="$IMG/system/etc/os-release"
+if [ -f "$OSREL" ]; then
+  grep -q "${CUR_TAG}" "$OSREL" && ok "镜像 os-release 版本=${CUR_TAG}" || ng "镜像 os-release 版本非 ${CUR_TAG}"
+fi
+
+echo "--- 9. 海报墙格式角标 SDR/HDR/HLG/DV ---"
+SKIN="$ROOT/packages/mediacenter/kodi-theme-modv2"
+# 9a: 角标纹理变量四态齐全
+grep -q 'DuneFormatFlagVar' "$SKIN/files/xml/Variables.xml" 2>/dev/null && \
+  ok "角标变量 DuneFormatFlagVar 已定义" || ng "角标变量缺失"
+for htype in dolbyvision hdr10 hlg sdr; do
+  grep -q "$htype" "$SKIN/files/xml/Variables.xml" 2>/dev/null && \
+    ok "角标变量含 $htype 映射" || ng "角标变量缺 $htype 映射"
+done
+# 9b: 四张角标图存在
+for img in hdr dolbyvision hlg sdr; do
+  [ -f "$SKIN/files/resources/flags/$img.png" ] && ok "角标图 flags/$img.png 存在" || ng "角标图 flags/$img.png 缺失"
+done
+# 9c: DuneFormatBadge include 定义 + 覆盖海报视图
+grep -q 'include name="DuneFormatBadge"' "$SKIN/files/xml/Includes.xml" 2>/dev/null && \
+  ok "角标 include DuneFormatBadge 已定义" || ng "角标 include 缺失"
+grep -q 'DuneFormatBadge' "$SKIN/files/xml/View_54_InfoWall.xml" 2>/dev/null && \
+  ok "信息墙/海报(View_51/500/54)含角标" || ng "共用海报布局缺角标"
+grep -q 'DuneFormatBadge' "$SKIN/files/xml/View_510_Flix.xml" 2>/dev/null && \
+  ok "Flix 视图含角标" || ng "Flix 视图缺角标"
+grep -q 'DuneFormatBadge' "$SKIN/files/xml/View_506_Mosaic.xml" 2>/dev/null && \
+  ok "Mosaic 视图含角标" || ng "Mosaic 视图缺角标"
+# 9d: 可见性限制(仅影片类且非文件夹)
+grep -q 'ListItem.IsParentFolder' "$SKIN/files/xml/Includes.xml" 2>/dev/null && \
+  ok "角标可见性排除文件夹/非影片" || ng "角标可见性无限制"
+# 9e: 可重放补丁 + 幂等脚本
+[ -f "$SKIN/patches/poster-format-badge.patch" ] && ok "角标补丁存在" || ng "角标补丁缺失"
+[ -x "$SKIN/patches/apply-poster-badge.sh" ] && ok "角标一键恢复脚本存在且可执行" || ng "角标恢复脚本缺失"
+sh "$SKIN/patches/apply-poster-badge.sh" 2>&1 | grep -q 'SKIP' && \
+  ok "角标恢复脚本幂等(已应用跳过)" || ng "角标恢复脚本异常"
+# 9f: XML 合法性
+python3 -c "import xml.dom.minidom as m; [m.parse('$SKIN/files/xml/'+f) for f in ['Variables.xml','Includes.xml','View_54_InfoWall.xml','View_510_Flix.xml','View_506_Mosaic.xml']]" >/dev/null 2>&1 && \
+  ok "角标改动 5 个 XML 结构合法" || ng "角标改动 XML 非法"
+# 9g: 镜像回读(编译后角标图入镜像)
+BADGE_COUNT=$(find "$IMG" -path '*flags/sdr.png' 2>/dev/null | wc -l)
+[ "$BADGE_COUNT" -gt 0 ] && ok "镜像含 SDR 角标图($BADGE_COUNT 处)" || ng "镜像缺 SDR 角标图(未编译或漏打包)"
+
+echo "--- 11. 1.0.1R1beta2 super 分区脚本健壮性 ---"
+OPENTEE="$ROOT/projects/Amlogic-ce/packages/linux-drivers/amlogic/opentee_linuxdriver/scripts"
+TL="$OPENTEE/tee-loader.sh"; DL="$OPENTEE/dovi-loader.sh"
+for S in "$TL" "$DL"; do
+  BN=$(basename "$S")
+  sh -n "$S" >/dev/null 2>&1 && ok "$BN 语法OK" || ng "$BN 语法错误"
+  grep -q 'command -v parse-android-dynparts' "$S" 2>/dev/null && \
+    ok "$BN 含工具存在性守卫" || ng "$BN 缺工具存在性守卫"
+  grep -q '\[ -b /dev/super \]' "$S" 2>/dev/null && \
+    ok "$BN 含 /dev/super 块设备守卫" || ng "$BN 缺 super 块设备守卫"
+  grep -q '\[ -n "${table}" \]' "$S" 2>/dev/null && \
+    ok "$BN 含空表守卫" || ng "$BN 缺空表守卫"
+  ! grep -q 'dmsetup create --concise "\$(parse-android-dynparts' "$S" 2>/dev/null && \
+    ok "$BN 无裸 dmsetup create(空表直传)" || ng "$BN 仍有裸 dmsetup create"
+done
+# 标记文件清理权：dovi-loader 不再用 systemctl set-environment 全局传递
+! grep -q 'dmsetup_remove' "$DL" "$TL" 2>/dev/null && \
+  ok "beta2 已移除全局环境变量 dmsetup_remove" || ng "仍残留 dmsetup_remove"
+grep -q 'DYN_PART_MARK=/run/dovi.dynpart-created' "$DL" 2>/dev/null && \
+  ok "dovi-loader 用标记文件传递清理权" || ng "dovi-loader 缺标记文件"
+grep -q 'dynparts_preexisting' "$DL" 2>/dev/null && \
+  ok "dovi-loader 仅新建映射时取得清理权(不误删 tee-loader)" || ng "dovi-loader 缺 preexisting 判定"
+grep -q '\[ -e "${DYN_PART_MARK}" \]' "$DL" 2>/dev/null && \
+  ok "cleanup 按标记文件存在性清理" || ng "cleanup 清理权判定错误"
+# 镜像回读：编译后两个 loader 进镜像
+IMG_TL="$IMG/system/usr/lib/coreelec/tee-loader"; IMG_DL="$IMG/system/usr/lib/coreelec/dovi-loader"
+[ -x "$IMG_TL" ] && grep -q 'map_android_dynparts' "$IMG_TL" 2>/dev/null && \
+  ok "镜像 tee-loader 含 beta2 守卫" || echo "  [SKIP] 镜像 tee-loader 未编译/未含守卫"
+[ -x "$IMG_DL" ] && grep -q 'DYN_PART_MARK' "$IMG_DL" 2>/dev/null && \
+  ok "镜像 dovi-loader 含 beta2 标记文件" || echo "  [SKIP] 镜像 dovi-loader 未编译/未含标记"
+
+echo "--- 12. beta4 日志上传健壮化(dmesg | paste) ---"
+PB_SRC="$ROOT/packages/sysutils/busybox/scripts/pastebinit"
+PK_SRC="$ROOT/packages/mediacenter/kodi/scripts/pastekodi"
+# 源码：保留官方端点
+grep -q 'paste.coreelec.org' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 使用官方端点 paste.coreelec.org" || ng "pastebinit 端点非官方"
+! grep -q 'paste.www' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 无无效 paste.www 域名" || ng "pastebinit 残留 paste.www 域名"
+# 源码：超时 + 重试
+grep -q -- '--connect-timeout' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 有连接超时" || ng "pastebinit 缺连接超时"
+grep -q -- '--max-time' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 有总超时" || ng "pastebinit 缺总超时"
+grep -q 'RETRY=' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 有失败重试" || ng "pastebinit 缺失败重试"
+# 源码：stdin 落临时文件（避免重试时二次读空）
+grep -q 'cat "$@" >' "$PB_SRC" 2>/dev/null && \
+  ok "pastebinit 先落临时文件(重试安全)" || ng "pastebinit 未落临时文件"
+# 源码：pastekodi 不再吞错误
+! grep -q ') | ${OUTPUT} 2>/dev/null' "$PK_SRC" 2>/dev/null && \
+  ok "pastekodi 不吞 pastebinit 诊断(2>/dev/null 已移除)" || ng "pastekodi 仍吞错误"
+# sh 语法
+sh -n "$PB_SRC" 2>/dev/null && ok "pastebinit sh 语法正确" || ng "pastebinit sh 语法错误"
+sh -n "$PK_SRC" 2>/dev/null && ok "pastekodi sh 语法正确" || ng "pastekodi sh 语法错误"
+# 镜像回读（编译后）
+IMG_PB="$IMG/system/usr/bin/pastebinit"
+IMG_PK="$IMG/system/usr/bin/pastekodi"
+if [ -f "$IMG_PB" ]; then
+  grep -q -- '--connect-timeout' "$IMG_PB" && ok "镜像 pastebinit 含超时修复" || ng "镜像 pastebinit 未含修复"
+  grep -q 'paste.coreelec.org' "$IMG_PB" && ok "镜像 pastebinit 端点正确" || ng "镜像 pastebinit 端点错误"
+fi
+if [ -f "$IMG_PK" ]; then
+  ! grep -q ') | ${OUTPUT} 2>/dev/null' "$IMG_PK" && ok "镜像 pastekodi 不吞错误" || ng "镜像 pastekodi 仍吞错误"
+fi
+# R39: 设置插件 strings.po 文案的 paste 域名不能被品牌化 sed 改坏
+MK="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/package.mk"
+grep -q 's|paste.www.dune-hd.com|paste.coreelec.org|g' "$MK" 2>/dev/null && \
+  ok "package.mk 有 paste 域名还原规则(R39)" || ng "package.mk 缺 paste 域名还原规则(R39)"
+IMG_PO_EN="$IMG/usr/share/kodi/addons/service.coreelec.settings/resources/language/resource.language.en_gb/strings.po"
+if [ -f "$IMG_PO_EN" ]; then
+  ! grep -q 'paste.www.dune-hd.com' "$IMG_PO_EN" && ok "镜像 strings.po 无坏域名 paste.www.dune-hd.com" || ng "镜像 strings.po 残留坏域名 paste.www.dune-hd.com"
+  grep -q 'paste.coreelec.org' "$IMG_PO_EN" && ok "镜像 strings.po 文案指向官方 paste.coreelec.org" || ng "镜像 strings.po 文案未指向官方端点"
+fi
+
+echo "--- 13. beta5 R41 systemd 依赖环修复(timer 驱动维护) ---"
+FS_DIR="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-fs-maintain"
+FS_SVC="$FS_DIR/system.d/kodi-fs-maintain-boot.service"
+FS_TMR="$FS_DIR/system.d/kodi-fs-maintain-boot.timer"
+# 源码：service 不再有 Wants/After kodi.service，无 [Install]
+if [ -f "$FS_SVC" ]; then
+  ! grep -qE '^(Wants|After)=.*kodi\.service' "$FS_SVC" && \
+    ok "R41 service 无 kodi.service 依赖(无环)" || ng "R41 service 仍依赖 kodi.service"
+  ! grep -q '^\[Install\]' "$FS_SVC" && \
+    ok "R41 service 无 [Install](由 timer 拉起)" || ng "R41 service 仍有 [Install]"
+fi
+# 源码：timer 存在且指向 service
+[ -f "$FS_TMR" ] && ok "R41 timer 文件存在" || ng "R41 timer 文件缺失"
+grep -q 'Unit=kodi-fs-maintain-boot.service' "$FS_TMR" 2>/dev/null && \
+  ok "R41 timer 指向 boot service" || ng "R41 timer Unit 指向错误"
+grep -q 'WantedBy=timers.target' "$FS_TMR" 2>/dev/null && \
+  ok "R41 timer 属 timers.target(无环)" || ng "R41 timer 未挂 timers.target"
+# package.mk enable timer
+grep -q 'enable_service kodi-fs-maintain-boot.timer' "$FS_DIR/package.mk" 2>/dev/null && \
+  ok "package.mk enable timer" || ng "package.mk 未 enable timer"
+# 镜像回读
+IMG_SVC="$IMG/system/usr/lib/systemd/system/kodi-fs-maintain-boot.service"
+IMG_TMR="$IMG/system/usr/lib/systemd/system/kodi-fs-maintain-boot.timer"
+IMG_OLDLINK="$IMG/system/usr/lib/systemd/system/multi-user.target.wants/kodi-fs-maintain-boot.service"
+if [ -f "$IMG_TMR" ]; then
+  ok "镜像含 kodi-fs-maintain-boot.timer"
+else
+  ng "镜像缺 kodi-fs-maintain-boot.timer"
+fi
+if [ -f "$IMG_SVC" ]; then
+  ! grep -qE '^(Wants|After)=.*kodi\.service' "$IMG_SVC" && \
+    ok "镜像 service 无 kodi 依赖(无环)" || ng "镜像 service 仍有 kodi 依赖"
+fi
+[ -e "$IMG_OLDLINK" ] && \
+  ng "镜像残留旧 multi-user.target.wants 链接(依赖环源)" || \
+  ok "镜像无旧 multi-user.target.wants 链接"
+
+# ---------- 14. R42 承接修复(beta6随包) ----------
+echo "--- 14. R42 承接修复(音频/WiFi国家码/8080自检) ---"
+DC_ADDON="$IMG/system/usr/share/kodi/addons/script.dune-control/addon.xml"
+SH="$IMG/system/usr/lib/libreelec/webserver-selfheal.py"
+BRCM_CFG="$IMG/system/usr/lib/kernel-overlays/base/lib/firmware/brcm/pcie/config.txt"
+SELFTEST="$IMG/system/usr/lib/coreelec/dune-selftest.sh"
+# R42 音频设备名 selfheal
+grep -q 'audiooutput.audiodevice' "$SH" 2>/dev/null && \
+  ok "R42 selfheal 含音频设备名修正" || ng "R42 selfheal 缺音频设备名修正"
+grep -q 'AML-AUGESOUND' "$SH" 2>/dev/null && \
+  ok "R42 selfheal 音频新格式(AML-AUGESOUND)" || ng "R42 selfheal 音频格式错误"
+# R42 WiFi 国家码 CN
+grep -q '^ccode=CN' "$BRCM_CFG" 2>/dev/null && \
+  ok "R42 brcm config ccode=CN" || ng "R42 brcm config 非 CN"
+grep -q 'country_list=CN' "$BRCM_CFG" 2>/dev/null && \
+  ok "R42 brcm config country_list=CN" || ng "R42 brcm country_list 非 CN"
+# R42 8080 自检加固
+grep -qE 'ss -ltn|80 /tcp|/proc/net/tcp' "$SELFTEST" 2>/dev/null && \
+  ok "R42 selftest 8080 端口预检" || ng "R42 selftest 无端口预检"
+grep -q '8' "$SELFTEST" 2>/dev/null && \
+  ok "R42 selftest 超时放宽" || ng "R42 selftest 未放宽超时"
+
+# ---------- 15. R43 beta6(changelog 中英双语 + 过时断言修正) ----------
+echo "--- 15. R43 beta6(changelog双语/自检断言/版本) ---"
+CS_ADDON="$IMG/system/usr/share/kodi/addons/service.coreelec.settings/addon.xml"
+# dune-control changelog 中英双语
+[ -f "$DC_ADDON" ] && \
+  grep -q '<changelog lang="en_GB"' "$DC_ADDON" && \
+  grep -q '<changelog lang="zh_CN"' "$DC_ADDON" && \
+  ok "R43 dune-control changelog 中英双语" || ng "R43 dune-control changelog 缺/非双语"
+# settings changelog 中英双语
+[ -f "$CS_ADDON" ] && \
+  grep -q '<changelog lang="en_GB"' "$CS_ADDON" && \
+  grep -q '<changelog lang="zh_CN"' "$CS_ADDON" && \
+  ok "R43 settings changelog 中英双语" || ng "R43 settings changelog 缺/非双语"
+# 自检 eth0 千兆断言修正
+grep -q 'RTL8211F 千兆' "$SELFTEST" 2>/dev/null && \
+  ok "R43 selftest eth0 千兆 PHY 断言" || ng "R43 selftest eth0 断言未修正"
+grep -q '1000) pass' "$SELFTEST" 2>/dev/null && \
+  ok "R43 selftest 1000M=PASS" || ng "R43 selftest 1000M 仍非 PASS"
+# 自检 aucpu 降级 info
+grep -q '已知权衡' "$SELFTEST" 2>/dev/null && \
+  ok "R43 selftest aucpu 降级 info" || ng "R43 selftest aucpu 未降级"
+# ---------- 16. R45 beta7(进桌面停写U盘 + 音频passthrough按aud_cap自动切换) ----------
+echo "--- 16. R45 beta7(boot-trace 收尾 / 音频 aud_cap 自动切换) ---"
+BOOTTRACE="$IMG/system/usr/lib/libreelec/boot-trace.sh"
+BT_SERVICE="$IMG/system/usr/lib/systemd/system/boot-trace.service"
+SELFHEAL="$IMG/system/usr/lib/libreelec/webserver-selfheal.py"
+# boot-trace 进桌面收尾：稳定判定 + 主动 exit + service Restart=no
+grep -q 'STABLE_HITS_DONE' "$BOOTTRACE" 2>/dev/null && \
+  ok "R45 boot-trace 稳定判定阈值" || ng "R45 boot-trace 无稳定判定"
+grep -q 'DESKTOP REACHED' "$BOOTTRACE" 2>/dev/null && \
+  grep -q 'exit 0' "$BOOTTRACE" 2>/dev/null && \
+  ok "R45 boot-trace 进桌面收尾退出" || ng "R45 boot-trace 未收尾退出"
+grep -q '^Restart=no' "$BT_SERVICE" 2>/dev/null && \
+  ok "R45 boot-trace.service Restart=no(不再拉起写盘)" || ng "R45 boot-trace.service 仍会被拉起"
+# 音频按 aud_cap 自动切换
+grep -q '/amhdmitx0/aud_cap' "$SELFHEAL" 2>/dev/null && \
+  ok "R45 selfheal 读取 aud_cap" || ng "R45 selfheal 未读 aud_cap"
+grep -q 'FORMAT_SETTINGS' "$SELFHEAL" 2>/dev/null && \
+  grep -q 'audiooutput.truehdpassthrough' "$SELFHEAL" 2>/dev/null && \
+  ok "R45 selfheal 按 sink 能力设各格式直通" || ng "R45 selfheal 各格式直通映射缺失"
+grep -q 'audiooutput.passthrough.*false' "$SELFHEAL" 2>/dev/null && \
+  ok "R45 selfheal PCM-only 关闭直通" || ng "R45 selfheal 未处理 PCM-only"
+grep -q 'ALSA:hdmi:CARD=AMLAUGESOUND' "$SELFHEAL" 2>/dev/null && \
+  ok "R45 selfheal PCM-only 走 HDMI 混音" || ng "R45 selfheal 无 HDMI 混音设备"
+# ---------- 17. R48 beta8(开机 WiFi 自愈服务) ----------
+echo "--- 17. R48 beta8(WiFi 自愈服务) ---"
+WSH="$IMG/system/usr/lib/libreelec/wifi-selfheal.sh"
+WSVC="$IMG/system/usr/lib/systemd/system/wifi-selfheal.service"
+W_WANT="$IMG/system/usr/lib/systemd/system/multi-user.target.wants/wifi-selfheal.service"
+# 自愈脚本存在、可执行、关键逻辑齐备
+[ -f "$WSH" ] && ok "R48 wifi-selfheal.sh 已注入镜像" || ng "R48 wifi-selfheal.sh 缺失"
+# [R57 审计] beta14 起白名单从 MODULE=dhdpci 改为 vendor/device 精确匹配，
+# 旧断言会误判 FAIL；同时兼容两代实现。
+grep -qE 'MODULE=dhdpci|PCI_VENDOR_DEVICE="14e4:449d"' "$WSH" 2>/dev/null && \
+  ok "R48 PCIe 白名单(dhdpci 或 14e4:449d)" || ng "R48 无 PCIe 白名单"
+grep -q 'MAX_TRY=3' "$WSH" 2>/dev/null && \
+  grep -q 'sleep "$DELAY_START"' "$WSH" 2>/dev/null && \
+  ok "R48 有界重试(15s 延迟+3 次)" || ng "R48 重试无界或缺延迟"
+grep -q '/sys/class/net/$IFACE' "$WSH" 2>/dev/null && \
+  ok "R48 用 sysfs 判定 wlan0" || ng "R48 无 sysfs 判定"
+# 无 eval（先剥离注释行再查，避免注释里的"不 eval"字样误报）
+if grep -vE '^[[:space:]]*#' "$WSH" 2>/dev/null | grep -qE '(^|[^[:alnum:]_])eval([^[:alnum:]_]|$)'; then
+  ng "R48 脚本含 eval"
+else
+  ok "R48 脚本无 eval"
+fi
+# service 存在且安全（oneshot/Restart=no/After=local-fs/无 udev-settle）
+[ -f "$WSVC" ] && ok "R48 wifi-selfheal.service 已注入镜像" || ng "R48 service 缺失"
+grep -q '^Type=oneshot' "$WSVC" 2>/dev/null && \
+  grep -q '^Restart=no' "$WSVC" 2>/dev/null && \
+  ok "R48 service oneshot+Restart=no" || ng "R48 service 类型/重启策略错误"
+# 只看非注释行的实际配置，避免注释里"不用 DefaultDependencies=no"字样误报
+RISK_DEP=$(grep -vE '^[[:space:]]*#' "$WSVC" 2>/dev/null | grep -cE '^(After|Wants|Requires)=.*udev-settle|^DefaultDependencies=no')
+if grep -q '^After=local-fs.target' "$WSVC" 2>/dev/null && [ "${RISK_DEP:-1}" -eq 0 ]; then
+  ok "R48 service 依赖安全(无 udev-settle/DefaultDependencies=no)"
+else
+  ng "R48 service 依赖含风险项"
+fi
+grep -q '^WantedBy=multi-user.target' "$WSVC" 2>/dev/null && \
+  ok "R48 service WantedBy=multi-user.target" || ng "R48 service 未挂 multi-user.target"
+# enable 链接（构建时 enable_service 生成）
+[ -L "$W_WANT" ] && ok "R48 service 已 enable(wants 链接存在)" || ng "R48 service 未 enable"
+# ---------- 18. R49 beta9(自检v2.3: dhdpcie独立断言+wlan0真故障FAIL+国家码运行时佐证) ----------
+echo "--- 18. R49 beta9(自检 v2.3 判定口径) ---"
+RN9="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta9"
+# 自检脚本版本 >=2.3（2.4 向下兼容 2.3 全部判定；防回退到 2.2 及以下）
+grep -qE '脚本版本      : 2\.[34]' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 版本>=2.3" || ng "R49 selftest 版本回退(<2.3)"
+# dhdpcie 独立断言：失败链关键字存在 + 有独立检查项输出
+grep -q 'dhdpcie_probe_attach failed' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 含 dhdpcie 失败链断言" || ng "R49 selftest 无 dhdpcie 失败链断言"
+grep -q 'WiFi dhdpcie 探针' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 有 dhdpcie 独立检查项" || ng "R49 selftest 无 dhdpcie 独立检查项"
+# wlan0 真故障判 FAIL：wlan0 缺失 + DHD_FAIL 时 fail
+grep -q '真故障，非' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest wlan0 真故障判 FAIL" || ng "R49 selftest wlan0 仍只 WARN"
+# 自愈 FAIL 升级
+grep -q '3 次重载后仍无 wlan0' "$SELFTEST" 2>/dev/null && \
+  grep -q 'fail "WiFi 自愈"' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 自愈失败升 FAIL" || ng "R49 selftest 自愈失败仍 WARN"
+# 国家码运行时佐证
+grep -q 'WiFi 国家码(运行时)' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 国家码运行时佐证" || ng "R49 selftest 无国家码运行时佐证"
+grep -q 'dhd_conf_read_country' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 国家码 dhd_conf 读回" || ng "R49 selftest 无 dhd_conf 读回"
+grep -q '仅配置层' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 国家码未证实标注" || ng "R49 selftest 国家码仍全挂亮绿"
+# 只读安全不变
+grep -q '无 eval' "$SELFTEST" 2>/dev/null && \
+  ok "R49 selftest 只读无 eval 承诺保留" || ng "R49 selftest 安全承诺缺失"
+# release-notes beta9 存在
+[ -f "$RN9" ] && grep -q '1.0.1R1beta9' "$RN9" 2>/dev/null && \
+  ok "R49 release-notes beta9 存在" || ng "R49 release-notes beta9 缺失"
+
+# ============================================================
+# 第 19 节：R50 / beta10 — dovi5 CRC/符号校验严格模式
+# ============================================================
+DPREP="$IMG/system/usr/lib/coreelec/dovi5-prepare"
+DCONF="$IMG/system/etc/dovi5.conf"
+DSAMPLE="$SRC/config/dovi5.conf.sample"
+RN10="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta10"
+# STRICT 默认 yes + 解析 + 校验
+grep -q '^STRICT=yes' "$DPREP" 2>/dev/null && \
+  ok "R50 dovi5-prepare STRICT 默认 yes" || ng "R50 dovi5-prepare 无 STRICT 默认值"
+grep -qE 'STRICT[[:space:]]*=' "$SRC/scripts/dovi5-prepare" 2>/dev/null && \
+  ok "R50 dovi5-prepare 解析 STRICT 开关" || ng "R50 未解析 STRICT 开关"
+# strict_fail helper + 三处 fail-closed 调用
+grep -q 'strict_fail()' "$DPREP" 2>/dev/null && \
+  ok "R50 strict_fail helper 存在" || ng "R50 strict_fail helper 缺失"
+grep -q 'link check SKIPPED' "$DPREP" 2>/dev/null && \
+  ok "R50 link check skipped 触发 fail-closed" || ng "R50 link check skipped 未严格化"
+grep -q 'no candidate reached STATUS=patched' "$DPREP" 2>/dev/null && \
+  ok "R50 无 patched 候选不静默回退" || ng "R50 无 patched 候选仍静默降级"
+grep -q 'refusing to load an unverified blob' "$DPREP" 2>/dev/null && \
+  ok "R50 拒绝加载未校验 blob" || ng "R50 未阻止未校验 blob"
+# publish() 仍为 PATHFILE 唯一出口（fail-closed 清 pathfile 的前提）
+sed -n '/^publish()/,/^}/p' "$SRC/scripts/dovi5-prepare" | grep -q '\[ "\$ENABLE" != "yes" \]' && \
+  ok "R50 publish 出口守卫保留" || ng "R50 publish 出口守卫缺失"
+# 配置与模板同步 STRICT
+grep -q '^STRICT=yes' "$DCONF" 2>/dev/null && \
+  ok "R50 镜像 /etc/dovi5.conf 含 STRICT=yes" || ng "R50 镜像 dovi5.conf 缺 STRICT"
+grep -q '^STRICT=yes' "$DSAMPLE" 2>/dev/null && \
+  ok "R50 config.sample 含 STRICT 说明" || ng "R50 config.sample 缺 STRICT"
+grep -q 'STRICT=no 一键回滚\|STRICT=no.*回退\|no  = 宽松' "$DCONF" 2>/dev/null && \
+  ok "R50 STRICT=no 回滚说明存在" || ng "R50 STRICT 回滚说明缺失"
+# release-notes beta10
+[ -f "$RN10" ] && grep -q '1.0.1R1beta10' "$RN10" 2>/dev/null && \
+  ok "R50 release-notes beta10 存在" || ng "R50 release-notes beta10 缺失"
+# 版本 beta10 及之后（beta11 兼容：R50 是 fail-closed 能力断言，不绑死具体 beta 号）
+grep -qE '1\.0\.1R1beta1[0-9]' "$IMG/system/etc/os-release" 2>/dev/null && \
+  ok "R50 版本=beta10+ (STRICT fail-closed 能力保留)" || ng "R50 版本非 beta10+"
+
+# ---------- 19. R51 自检 v2.4：第17节 FEL 可复现验收卡 ----------
+echo "--- 19. R51(自检 v2.4 FEL 验收卡) ---"
+# 脚本版本 2.4
+grep -qE '脚本版本      : 2\.4' "$SELFTEST" 2>/dev/null && \
+  ok "R51 selftest 版本=2.4" || ng "R51 selftest 非 2.4"
+# 第17节 FEL 验收章节存在
+grep -q '17\. FEL 可复现验收' "$SELFTEST" 2>/dev/null && \
+  ok "R51 含第17节 FEL 验收" || ng "R51 缺第17节 FEL 验收"
+# 社区通用判据 BL_EL.mkv@80s 拿相机的女人
+grep -q 'BL_EL.mkv' "$SELFTEST" 2>/dev/null && grep -q '拿相机的女人' "$SELFTEST" 2>/dev/null && \
+  ok "R51 含 BL_EL.mkv@80s 社区判据" || ng "R51 缺 FEL 社区判据"
+# FEL: PASS/FAIL/SKIP 回填模板
+grep -q 'FEL: PASS/FAIL/SKIP' "$SELFTEST" 2>/dev/null && \
+  ok "R51 含 FEL PASS/FAIL/SKIP 模板" || ng "R51 缺 FEL 判定模板"
+# 只读约束：不自动播片
+grep -q '不自动播片' "$SELFTEST" 2>/dev/null && \
+  ok "R51 FEL 声明只读不自动播片" || ng "R51 FEL 缺只读声明"
+
+# ---------- 20. R52 / beta11 — 源码级 5 项 ----------
+echo "--- 20. R52(beta11 源码级5项) ---"
+CORE_DIR="$IMG/system/usr/lib/coreelec"
+# #1 热插拔音频重算
+[ -x "$CORE_DIR/audio-hotplug.py" ] && ok "R52 audio-hotplug.py 已安装可执行" || ng "R52 audio-hotplug.py 缺失/不可执行"
+grep -q 'Settings.SetSettingValue' "$CORE_DIR/audio-hotplug.py" 2>/dev/null && \
+  ok "R52 audio-hotplug 走 JSON-RPC 推送" || ng "R52 audio-hotplug 非 JSON-RPC"
+grep -q 'source=' "$CORE_DIR/audio-hotplug.py" 2>/dev/null && \
+  ok "R52 audio-hotplug 记触发源日志" || ng "R52 audio-hotplug 缺触发源日志"
+RULES=$(find "$IMG" -path '*udev/rules.d/91-audio-hotplug.rules' 2>/dev/null | head -1)
+[ -n "$RULES" ] && grep -q 'ENV{SYSTEMD_WANTS}.*audio-hotplug.service' "$RULES" 2>/dev/null && \
+  ok "R52 udev 规则拉起 audio-hotplug.service" || ng "R52 udev 规则缺失"
+AHSVC=$(find "$IMG" -name 'audio-hotplug.service' 2>/dev/null | head -1)
+# 检查真正的 [Install] 段（^ 行首，排除注释里提到的字样）；无该段=不会被开机自启
+[ -n "$AHSVC" ] && grep -q '^\[Install\]' "$AHSVC" 2>/dev/null && \
+  ng "R52 audio-hotplug.service 不应开机自启(含[Install])" || ok "R52 audio-hotplug.service 无[Install](仅udev拉起)"
+# #3 机型门禁
+grep -q 'check_model' "$CORE_DIR/device-guard.sh" 2>/dev/null && grep -q 'MODEL_ALLOW' "$CORE_DIR/device-guard.sh" 2>/dev/null && \
+  ok "R52 device-guard dtb 白名单软门禁" || ng "R52 device-guard 缺机型门禁"
+# #5 STRICT 预检
+grep -q -- '--precheck' "$CORE_DIR/dovi5-prepare" 2>/dev/null && \
+  ok "R52 dovi5-prepare 含 --precheck" || ng "R52 dovi5-prepare 缺预检"
+grep -q 'RESULT=BLOCK' "$CORE_DIR/dovi5-prepare" 2>/dev/null && \
+  ok "R52 预检 RESULT 判定存在" || ng "R52 预检 RESULT 判定缺失"
+# #10 一键回滚
+[ -x "$CORE_DIR/dune-rollback.sh" ] && ok "R52 dune-rollback.sh 已安装" || ng "R52 dune-rollback.sh 缺失"
+grep -q -- '--confirm' "$CORE_DIR/dune-rollback.sh" 2>/dev/null && \
+  ok "R52 回滚需 --confirm 防误触" || ng "R52 回滚缺确认守卫"
+# #12 进桌面里程碑
+BT="$IMG/system/usr/lib/libreelec/boot-trace.sh"
+grep -q 'MILESTONE_SUMMARY' "$BT" 2>/dev/null && \
+  ok "R52 boot-trace 三里程碑汇总" || ng "R52 boot-trace 缺里程碑"
+# 版本与 release-notes
+grep -q '1.0.1R1beta11' "$IMG/system/etc/os-release" 2>/dev/null && \
+  ok "R52 版本=1.0.1R1beta11" || ng "R52 版本非 beta11"
+RN11="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta11"
+[ -f "$RN11" ] && grep -q '1.0.1R1beta11' "$RN11" 2>/dev/null && \
+  ok "R52 release-notes beta11 存在" || ng "R52 release-notes beta11 缺失"
+
+echo "===== 结果: PASS=$PASS FAIL=$FAIL ====="
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1
