@@ -52,7 +52,7 @@
 | 脚本 | 性质 | 影响 |
 |---|---|---|
 | `scripts/tests/test_py_runtime.py` | 开发期全家桶测试 | 以已删目录为素材，运行会 FAIL；如需再跑须先从 git 恢复皮肤源 |
-| `scripts/deploy.sh` | 历史 U 盘部署（R10 后已不走） | 第 23 行有 `-d` 保护、复制步骤会跳过；第 52 行仍会把 `skin.dunehd` 写进 guisettings，运行后须留意 |
+| `scripts/deploy.sh` | 历史 U 盘部署（R10 后已不走） | **R63 已处置**：整块删除“安装皮肤 + 写 lookandfeel.skin”两节（原第 1、2 节）并重排章节号。原第 52 行 `skin.set('value','skin.dunehd')` 会把 guisettings 指向镜像中已不存在的皮肤 ID，Kodi 加载失败即 Terminating、反复重启——不是“须留意”，是跑一次就砖。现脚本只管开机画面/驱动/autostart/减肥 |
 | `scripts/apply_p5.py` / `patch-osd-entry.py` / `ant_audit_fix.py` | 历史一次性补丁重放工具 | 硬编码三树路径，当前无需重放；如重放须先恢复皮肤源 |
 
 配套文档同步：README.md 三处描述由"历史保留"改为"R62 已物理删除，仅留 git 历史"。
