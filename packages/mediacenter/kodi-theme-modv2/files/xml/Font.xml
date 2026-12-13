@@ -249,13 +249,13 @@
 		</font>
 		<font>
 			<name>lyr4</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>80</size>
 		</font>
 		<font>
 			<name>lyr4b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -326,13 +326,13 @@
 		</font>
 		<font>
 			<name>lyr9</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>90</size>
 		</font>
 		<font>
 			<name>lyr9b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -440,13 +440,13 @@
 		</font>
 		<font>
 			<name>lyr15</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>90</size>
 		</font>
 		<font>
 			<name>lyr15b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -489,13 +489,13 @@
 		</font>
 		<font>
 			<name>lyr18</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>80</size>
 		</font>
 		<font>
 			<name>lyr18b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -556,7 +556,7 @@
 		</font>
 		<font>
 			<name>lyrsh50</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>73</size>
@@ -824,13 +824,13 @@
 		</font>
 		<font>
 			<name>lyr4</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>80</size>
 		</font>
 		<font>
 			<name>lyr4b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -901,13 +901,13 @@
 		</font>
 		<font>
 			<name>lyr9</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>90</size>
 		</font>
 		<font>
 			<name>lyr9b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -1015,13 +1015,13 @@
 		</font>
 		<font>
 			<name>lyr15</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>90</size>
 		</font>
 		<font>
 			<name>lyr15b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -1064,13 +1064,13 @@
 		</font>
 		<font>
 			<name>lyr18</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>80</size>
 		</font>
 		<font>
 			<name>lyr18b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -1131,7 +1131,7 @@
 		</font>
 		<font>
 			<name>lyrsh50</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>73</size>
@@ -1170,115 +1170,115 @@
 		<!-- Normal Fonts -->
 		<font>
 			<name>font05</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>12</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font09</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>20</size>
 		</font>
 		<font>
 			<name>font10</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>23</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font10_bold</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>23</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font12</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>25</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font12_bold</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>25</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>fontplot</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>27</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>fontplot2</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>29</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font13</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>30</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font14</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>33</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font25_narrow</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>25</size>
 			<style>lighten</style>
 			<linespacing>0.8</linespacing>
 		</font>
 		<font>
 			<name>font27</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>27</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font27_narrow</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>25</size>
 			<style>lighten</style>
 			<linespacing>0.8</linespacing>
 		</font>
 		<font>
 			<name>font37</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>37</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font37_bold</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>37</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font45</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>45</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font60</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>60</size>
 			<style>lighten</style>
 		</font>
 		<font>
 			<name>font_clock</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>70</size>
 		</font>
 		<font>
 			<name>font_date</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>30</size>
 		</font>
 		<!-- Title Fonts -->
@@ -1289,73 +1289,73 @@
 		</font>
 		<font>
 			<name>font20_title</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>20</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font25_title</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>25</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font28_title</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>28</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font30_title</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>30</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font32_title</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>32</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font36_title</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>36</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font45_title</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>45</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font52_title</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>52</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>font_MainMenu</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>60</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>WeatherTemp</name>
 			<aspect>0.85</aspect>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>120</size>
 			<style>bold</style>
 		</font>
 		<font>
 			<name>Mono26</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>26</size>
 		</font>
 		<font>
 			<name>Mono30</name>
-			<filename>ArialUnicodeMS.ttf</filename>
+			<filename>NotoSansCJKsc-Regular.otf</filename>
 			<size>30</size>
 		</font>
 		<font>
@@ -1426,13 +1426,13 @@
 		</font>
 		<font>
 			<name>lyr4</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>80</size>
 		</font>
 		<font>
 			<name>lyr4b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -1503,13 +1503,13 @@
 		</font>
 		<font>
 			<name>lyr9</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>90</size>
 		</font>
 		<font>
 			<name>lyr9b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -1617,13 +1617,13 @@
 		</font>
 		<font>
 			<name>lyr15</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>90</size>
 		</font>
 		<font>
 			<name>lyr15b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -1666,13 +1666,13 @@
 		</font>
 		<font>
 			<name>lyr18</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>80</size>
 		</font>
 		<font>
 			<name>lyr18b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -1733,7 +1733,7 @@
 		</font>
 		<font>
 			<name>lyrsh50</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>73</size>
@@ -2017,13 +2017,13 @@
 		</font>
 		<font>
 			<name>lyr4</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>80</size>
 		</font>
 		<font>
 			<name>lyr4b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -2094,13 +2094,13 @@
 		</font>
 		<font>
 			<name>lyr9</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>90</size>
 		</font>
 		<font>
 			<name>lyr9b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -2208,13 +2208,13 @@
 		</font>
 		<font>
 			<name>lyr15</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>90</size>
 		</font>
 		<font>
 			<name>lyr15b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -2257,13 +2257,13 @@
 		</font>
 		<font>
 			<name>lyr18</name>
-			<filename>lyrics/Geomancy - Extra Bold.ttf</filename>
+			<filename>lyrics/Fredoka One.ttf</filename>
 			<linespacing>0.9</linespacing>
 			<size>80</size>
 		</font>
 		<font>
 			<name>lyr18b</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>54</size>
@@ -2324,7 +2324,7 @@
 		</font>
 		<font>
 			<name>lyrsh50</name>
-			<filename>lyrics/hemi head bd it.ttf</filename>
+			<filename>lyrics/Ranchers-Regular.ttf</filename>
 			<style>bold</style>
 			<linespacing>0.85</linespacing>
 			<size>73</size>

@@ -2682,7 +2682,7 @@ msgid "Use Poster View"
 msgstr ""
 
 msgctxt "#31644"
-msgid "Arial Unicode based"
+msgid "Noto Sans CJK SC based"
 msgstr ""
 
 #: /xml/Includes_MediaMenu.xml
