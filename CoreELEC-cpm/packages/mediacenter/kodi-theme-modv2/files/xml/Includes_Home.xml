@@ -5241,6 +5241,11 @@
 					</control>
 				</itemlayout>
 				<focusedlayout width="310" height="500" condition="![!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
+					<control type="button">
+						<visible>false</visible>
+						<onfocus>ClearProperty(TrailerPath,home)</onfocus>
+					</control>
+
 					<control type="group">
 						<depth>DepthContentPopout</depth>
 						<left>70</left>
@@ -5252,10 +5257,6 @@
 							<param name="thumb_label" value="$PARAM[thumb_label]" />
 							<param name="focused" value="true" />
 						</include>
-						<control type="button">
-							<visible>false</visible>
-							<onfocus>ClearProperty(TrailerPath,home)</onfocus>
-						</control>
 					</control>
 				</focusedlayout>
 				<itemlayout width="390" height="400" condition="[!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
@@ -5271,6 +5272,11 @@
 					</control>
 				</itemlayout>
 				<focusedlayout width="390" height="400" condition="[!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
+					<control type="button">
+						<visible>false</visible>
+						<onfocus>ClearProperty(TrailerPath,home)</onfocus>
+					</control>
+
 					<control type="group">
 						<depth>DepthContentPopout</depth>
 						<left>70</left>
@@ -5282,10 +5288,6 @@
 							<param name="thumb_label" value="$PARAM[thumb_label]" />
 							<param name="focused" value="true" />
 						</include>
-						<control type="button">
-							<visible>false</visible>
-							<onfocus>ClearProperty(TrailerPath,home)</onfocus>
-						</control>
 					</control>
 				</focusedlayout>
 				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$PARAM[widget_limit]" browse="$PARAM[browse]">$PARAM[content_path]</content>
@@ -5342,6 +5344,11 @@
 					</control>
 				</itemlayout>
 				<focusedlayout width="310" height="550" condition="![!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
+					<control type="button">
+						<visible>false</visible>
+						<onfocus>ClearProperty(TrailerPath,home)</onfocus>
+					</control>
+
 					<control type="group">
 						<depth>DepthContentPopout</depth>
 						<left>70</left>
@@ -5353,10 +5360,6 @@
 							<param name="thumb_label" value="$PARAM[thumb_label]" />
 							<param name="focused" value="true" />
 						</include>
-						<control type="button">
-							<visible>false</visible>
-							<onfocus>ClearProperty(TrailerPath,home)</onfocus>
-						</control>
 					</control>
 				</focusedlayout>
 				<itemlayout width="390" height="450" condition="[!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
@@ -5372,6 +5375,11 @@
 					</control>
 				</itemlayout>
 				<focusedlayout width="390" height="450" condition="[!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
+					<control type="button">
+						<visible>false</visible>
+						<onfocus>ClearProperty(TrailerPath,home)</onfocus>
+					</control>
+
 					<control type="group">
 						<depth>DepthContentPopout</depth>
 						<left>70</left>
@@ -5383,10 +5391,6 @@
 							<param name="thumb_label" value="$PARAM[thumb_label]" />
 							<param name="focused" value="true" />
 						</include>
-						<control type="button">
-							<visible>false</visible>
-							<onfocus>ClearProperty(TrailerPath,home)</onfocus>
-						</control>
 					</control>
 				</focusedlayout>
 				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$PARAM[widget_limit]" browse="$PARAM[browse]">$PARAM[content_path]</content>
@@ -5443,6 +5447,11 @@
 					</control>
 				</itemlayout>
 				<focusedlayout width="310" height="500" condition="![!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
+					<control type="button">
+						<visible>false</visible>
+						<onfocus>ClearProperty(TrailerPath,home)</onfocus>
+					</control>
+
 					<control type="group">
 						<depth>DepthContentPopout</depth>
 						<left>70</left>
@@ -5454,10 +5463,6 @@
 							<param name="thumb_label" value="$PARAM[thumb_label]" />
 							<param name="focused" value="true" />
 						</include>
-						<control type="button">
-							<visible>false</visible>
-							<onfocus>ClearProperty(TrailerPath,home)</onfocus>
-						</control>
 					</control>
 				</focusedlayout>
 				<itemlayout width="390" height="400" condition="[!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
@@ -5473,6 +5478,11 @@
 					</control>
 				</itemlayout>
 				<focusedlayout width="390" height="400" condition="[!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
+					<control type="button">
+						<visible>false</visible>
+						<onfocus>ClearProperty(TrailerPath,home)</onfocus>
+					</control>
+
 					<control type="group">
 						<depth>DepthContentPopout</depth>
 						<left>70</left>
@@ -5484,10 +5494,6 @@
 							<param name="thumb_label" value="$PARAM[thumb_label]" />
 							<param name="focused" value="true" />
 						</include>
-						<control type="button">
-							<visible>false</visible>
-							<onfocus>ClearProperty(TrailerPath,home)</onfocus>
-						</control>
 					</control>
 				</focusedlayout>
 				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$PARAM[widget_limit]" browse="$PARAM[browse]">$PARAM[content_path]</content>
@@ -5544,6 +5550,11 @@
 					</control>
 				</itemlayout>
 				<focusedlayout width="310" height="550" condition="![!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
+					<control type="button">
+						<visible>false</visible>
+						<onfocus>ClearProperty(TrailerPath,home)</onfocus>
+					</control>
+
 					<control type="group">
 						<depth>DepthContentPopout</depth>
 						<left>70</left>
@@ -5555,10 +5566,6 @@
 							<param name="thumb_label" value="$PARAM[thumb_label]" />
 							<param name="focused" value="true" />
 						</include>
-						<control type="button">
-							<visible>false</visible>
-							<onfocus>ClearProperty(TrailerPath,home)</onfocus>
-						</control>
 					</control>
 				</focusedlayout>
 				<itemlayout width="390" height="450" condition="[!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
@@ -5574,6 +5581,11 @@
 					</control>
 				</itemlayout>
 				<focusedlayout width="390" height="450" condition="[!Skin.HasSetting(HideWidgetLabels) + Window.IsVisible(Home)]">
+					<control type="button">
+						<visible>false</visible>
+						<onfocus>ClearProperty(TrailerPath,home)</onfocus>
+					</control>
+
 					<control type="group">
 						<depth>DepthContentPopout</depth>
 						<left>70</left>
@@ -5585,10 +5597,6 @@
 							<param name="thumb_label" value="$PARAM[thumb_label]" />
 							<param name="focused" value="true" />
 						</include>
-						<control type="button">
-							<visible>false</visible>
-							<onfocus>ClearProperty(TrailerPath,home)</onfocus>
-						</control>
 					</control>
 				</focusedlayout>
 				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$PARAM[widget_limit]" browse="$PARAM[browse]">$PARAM[content_path]</content>
@@ -5644,6 +5652,11 @@
 					</control>
 				</itemlayout>
 				<focusedlayout width="310" height="500">
+					<control type="button">
+						<visible>false</visible>
+						<onfocus>ClearProperty(TrailerPath,home)</onfocus>
+					</control>
+
 					<control type="group">
 						<depth>DepthContentPopout</depth>
 						<left>70</left>
@@ -5656,10 +5669,6 @@
 							<param name="focused" value="true" />
 							<param name="fallback_image" value="$PARAM[fallback_icon]" />
 						</include>
-						<control type="button">
-							<visible>false</visible>
-							<onfocus>ClearProperty(TrailerPath,home)</onfocus>
-						</control>
 					</control>
 				</focusedlayout>
 				<content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[widget_target]" limit="$PARAM[widget_limit]">$PARAM[content_path]</content>

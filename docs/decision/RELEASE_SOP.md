@@ -45,6 +45,11 @@ grep -o '<filename>[^<]*</filename>' files/xml/Font.xml | sed 's/<[^>]*>//g' | s
 
 只允许输出 `缺字体: arial.ttf`（由 Kodi 本体提供），出现别的就是断链。
 
+> **R64 教训（必读）**：文件存在 ≠ 能被加载。Kodi 字体加载器按扩展名过滤（beta16 起支持 `.ttf|.otf`，
+> 见 patch `kodi-100.45-fontmanager-accept-otf`），R60 的 `.otf` 曾被静默跳过、中文全空白且零日志。
+> **每次改字体后必须真机冒烟：进桌面后核对中文文字渲染正常**，并确认 kodi.log 字体加载行无
+> `skipped, unsupported file extension` 警告。
+
 ## ⑥ 皮肤贴图重生成（改过贴图才需要）
 
 确认 `Textures.xbt` 的时间戳晚于 `media/` 下任一文件，否则重生成，避免镜像里是旧图。
