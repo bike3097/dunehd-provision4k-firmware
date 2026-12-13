@@ -36,7 +36,7 @@
 | 目录 | 放什么 | 不放什么 |
 |---|---|---|
 | `CoreELEC-cpm/` | CE 源码、自研包与补丁、内核 config | 编译产物（.ko/.o/BUILD/.stamp） |
-| `skin.dunehd/` | 旧皮肤源（历史保留，仅 U 盘部署用） | 打包后的贴图副本；改动请去 `kodi-theme-modv2` |
+| （已移除）`skin.dunehd/` | 旧皮肤源已于 R62 物理删除（R10 下线，历史残留，不参与编译）；如需恢复从 git 历史检出 | 不再保留目录；当前皮肤在 `CoreELEC-cpm/.../kodi-theme-modv2/` |
 | `build-custom/` | 构建期覆盖文件（历史残留层） | 需要长期维护的源 |
 | `dune-firmware/` | 原厂分区表、关键二进制、解包脚本 | 整包 APK、完整 rootfs |
 | `firmware-analysis/` | 字符串提取、差异清单、分析脚本 | 中间 dump |
@@ -44,7 +44,7 @@
 | `boot_assets/` | 开屏图、bootlogo 源 | 生成的 .img |
 | `docs/` | 一切给人看的文字（报告/决策/手册） | 可执行代码 |
 
-当前镜像默认皮肤是 **skin.estuary.modv2**（源码 `CoreELEC-cpm/packages/mediacenter/kodi-theme-modv2/`）；自研 `skin.dunehd` 已于 R10 下线。
+当前镜像默认皮肤是 **skin.estuary.modv2**（源码 `CoreELEC-cpm/packages/mediacenter/kodi-theme-modv2/`）；自研 `skin.dunehd` 已于 R10 下线，旧皮肤源两份目录（顶层 + `build-custom/packages/`）在 R62 物理删除，仅保留 git 历史。
 
 ## 目录结构
 
@@ -61,8 +61,7 @@ blu-ray-player-system-backup/
 │   ├── decision/   决策记录、边界、仓库治理
 │   └── reference/  手册、硬件信息、使用说明
 ├── CoreELEC-cpm/          ← CE 源码树快照（构建用的真东西，内层独立 git）
-├── skin.dunehd/           ← 旧皮肤源（历史保留）
-├── build-custom/          ← 构建注入层（历史残留，不参与当前编译）
+├── build-custom/          ← 构建注入层（历史残留，不参与当前编译；原 skin.dunehd 副本已删）
 ├── dune-firmware/         ← 原厂解包（只留结论性材料）
 ├── firmware-analysis/     ← 逆向取证
 ├── forbxy-research/       ← 跨机型参考

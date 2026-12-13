@@ -30,8 +30,29 @@
 
 ## 未做（按用户授权范围）
 
-- 第五批历史治理（filter-repo 剔 98.5MB APK blob + 强推）：属第三批不可逆操作，本轮未授权，未执行。APK blob `34b02a4f68` 仍在历史中。
+- 第五批历史治理（filter-repo 剔 98.5MB APK blob + 强推）：属第三批不可逆操作，未授权，未执行。APK blob `34b02a4f68` 仍在历史中。
 - 版本号立即统一、自检脚本重发：按用户决定保持已发布口径。
-- 物理删除两份 skin.dunehd（各约 12MB）：本轮只加防呆说明，未删。
 
 > 本记录保留"当时怎么想、哪条判断错了"，供后续接手人参考，不追求好看。
+
+---
+
+## R62 追加：物理删除两份 skin.dunehd（2026-12-13）
+
+**授权**：用户本轮明确选择"只删旧 skin.dunehd"，不动历史、不强推、版本口径保持现状。
+**操作**：`git rm -r skin.dunehd build-custom/packages/skin.dunehd`，共 825 个文件（412+413），外层 backup 仓库跟踪，内层 CoreELEC-cpm 不跟踪（0 文件）。**历史仍完整保留，可随时 `git checkout` 恢复，可逆。**
+
+删除前安全核实：
+- 构建链 `scripts/build-dune-dual` / `scripts/image release`：不读这两份目录 ✅
+- 真机自检 `dune-selftest.sh`（内层）：不引用 ✅
+- 当前镜像默认皮肤 `skin.estuary.modv2`（kodi-theme-modv2）：不依赖这两份目录 ✅
+
+**删除后仍硬引用该路径的历史脚本（均不参与当前构建/发布，属预期内失效，未改代码）**：
+
+| 脚本 | 性质 | 影响 |
+|---|---|---|
+| `scripts/tests/test_py_runtime.py` | 开发期全家桶测试 | 以已删目录为素材，运行会 FAIL；如需再跑须先从 git 恢复皮肤源 |
+| `scripts/deploy.sh` | 历史 U 盘部署（R10 后已不走） | 第 23 行有 `-d` 保护、复制步骤会跳过；第 52 行仍会把 `skin.dunehd` 写进 guisettings，运行后须留意 |
+| `scripts/apply_p5.py` / `patch-osd-entry.py` / `ant_audit_fix.py` | 历史一次性补丁重放工具 | 硬编码三树路径，当前无需重放；如重放须先恢复皮肤源 |
+
+配套文档同步：README.md 三处描述由"历史保留"改为"R62 已物理删除，仅留 git 历史"。
