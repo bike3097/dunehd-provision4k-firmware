@@ -207,8 +207,9 @@
 
   # [Dune HD Pro Vision 4K 版本号 · 1.0.1R1 线]
   #   版本唯一来源 DUNE_RELEASE_TAG：CUSTOM_VERSION / 镜像名 / release-notes 全部引用它。
-  #   beta 阶段 = 1.0.1R1beta11（豆包《系统完善建议》源码级 5 项：热插拔音频重算/机型门禁/
-  #   STRICT 预检/一键回滚/进桌面三里程碑；不降低 beta10 的 fail-closed 强度）；稳定后把下面一行改成 "1.0.1R1"
+  #   beta 阶段当前 = 1.0.1R1beta15（R53-R59：8080口径收敛/代码审计加固/tinyppi入口/本地化路径修复/
+  #   自检v2.7同步/wifi自愈不阻塞开机；含 beta11 的豆包《系统完善建议》源码级 5 项：热插拔音频重算/
+  #   机型门禁/STRICT 预检/一键回滚/进桌面三里程碑；不降低 beta10 的 fail-closed 强度）；稳定后把下面一行改成 "1.0.1R1"
   #   即全链路同步切换，无需再改 CUSTOM_VERSION / 镜像名 / release-notes / 冒烟脚本。
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），

@@ -1,20 +1,23 @@
 #!/bin/sh
 # ============================================================
-# Dune HD Pro Vision 4K (腾讯极光4 Pro / S905X4-J) 真机一键自检
+# Dune HD Pro Vision 4K (腾讯极光4 Pro / S905X4-J) 真机一键自检 + 日志打包
 # ------------------------------------------------------------
 # 目的：在真机命令行一次运行，自动只读检测硬件/驱动/固件/服务/卷标/新功能，
-#       判定 PASS/WARN/FAIL，落盘结构化日志，供技术支持一次性取回。
+#       判定 PASS/WARN/FAIL；随后自动把排障所需日志打成一个 tar.gz 压缩包，
+#       下次反馈只需回传这一个压缩包，无需逐个下载日志再手工打包。
 #
 # 用法（真机 SSH 或串口）：
-#   sh /storage/dune-selftest.sh                          # 默认写 /storage/dune-selftest-<时间>.txt
-#   sh /storage/dune-selftest.sh --out /storage/xx.txt    # 指定输出路径（仅限安全目录）
-#   sh /storage/dune-selftest.sh --sysroot /mnt/mock      # 离线 mock 测试（只读探测走覆盖根）
+#   sh /storage/dune-selftest.txt                   # 默认：自检 + 自动打包日志
+#   sh /storage/dune-selftest.txt --no-bundle       # 只自检、不打包日志
+#   sh /storage/dune-selftest.txt --out /storage/xx.txt  # 指定报告路径（仅限安全目录）
+#   sh /storage/dune-selftest.txt --sysroot /mnt/mock    # 离线 mock 测试（只读探测走覆盖根）
 #
 # 设计原则：
-#   1. 只读：不修改任何系统配置；唯一写入是一份自检日志（路径经安全白名单校验）。
+#   1. 只读系统：不修改任何系统配置；写入仅限 /storage 下两份产物——
+#      自检报告(*.txt) 与 日志压缩包(*.tar.gz)，路径经安全白名单校验。
 #   2. 无交互：全部自动判定，不等待人工输入。
 #   3. 可回滚安全：不升级、不刷写、不重启任何服务。
-#   4. 容错：任何命令失败记为 WARN/FAIL，不外抛、不中断。
+#   4. 容错：任何单项失败记为 WARN/FAIL 或跳过，不外抛、不中断整体。
 #   5. 无 eval：命令集合固定，参数不经 shell 解释，防命令注入。
 #
 # 兼容：CoreELEC busybox ash / POSIX sh。
@@ -23,6 +26,7 @@
 # ---------- 参数解析（安全：拒绝缺值、拒绝危险输出路径）----------
 OUT=""
 SYSROOT=""
+BUNDLE=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --out)
@@ -31,7 +35,9 @@ while [ $# -gt 0 ]; do
     --sysroot)
       [ $# -ge 2 ] || { echo "--sysroot 缺少参数" >&2; exit 2; }
       SYSROOT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    --no-bundle)
+      BUNDLE=0; shift ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) shift ;;
   esac
 done
@@ -94,7 +100,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : 2.5 (R53/beta13：修§9 8080 双重假阳性[读runtime配置+区分9090/8080]、§12 适配 rpc_not_ready)"
+report "脚本版本      : 2.8 (R58/beta16：§9 8080 判定与固件口径同步——默认关闭/webserver=false 属正常，开启须用户名密码；固件已移除 beta13 的免密强开)"
 report "================================================================"
 
 # ---------- 1. 系统身份 / 内核 / 版本 ----------
@@ -302,10 +308,14 @@ if [ -e "$DVBL" ]; then pass "dovi5 脚本" "已安装（DV_OUTPUT=auto / FEL �
 
 # ---------- 9. 服务：8080 JSON-RPC / SSH ----------
 section "9. 服务 (8080 JSON-RPC / SSH / mDNS)"
-# [R53/beta13] 修双重假阳性：
-#   旧版配置读镜像模板 /usr/share/kodi/config/guisettings.xml（恒为 true）-> 恒 PASS；
-#   旧版 curl 无响应时拿 9090 的 "JSONRPC Server: Successfully initialized" 当 8080
-#   证据降级为 info -> 8080 从未监听也无法暴露。改读 runtime 配置，并区分 9090/8080。
+# [R54/v2.6] 判定基线修正：
+#   Kodi Web 服务默认关闭是正常状态，且 Kodi 要求在「设置→服务→Web 服务」里
+#   填写用户名和密码才能开启——因此 webserver=false / 8080 不监听一律不再判
+#   FAIL/WARN，改为 info（注明开启方法）。仅当配置声明已开启(true)但 8080 仍
+#   不监听时，才提示复核（那是真异常）。
+#   不再用 9090 的 "JSONRPC Server: Successfully initialized" 充当 8080 证据
+#   （两者不同进程/端口）。
+_WS_HINT="如需 8080：Kodi 设置→服务→Web 服务，勾选允许并填写用户名+密码后开启"
 RT_GS="${SYSROOT:+${SYSROOT}}/storage/.kodi/userdata/guisettings.xml"
 WS_STATE="absent"
 if [ -f "$RT_GS" ]; then
@@ -316,9 +326,9 @@ if [ -f "$RT_GS" ]; then
   fi
 fi
 case "$WS_STATE" in
-  true)   pass "Kodi webserver 配置" "runtime guisettings services.webserver=true" ;;
-  false)  fail "Kodi webserver 配置" "runtime guisettings services.webserver=false（8080 将不监听）" ;;
-  *)      warn "Kodi webserver 配置" "runtime guisettings 无 services.webserver 项（读不到或被重置）" ;;
+  true)   pass "Kodi webserver 配置" "runtime guisettings services.webserver=true（已开启）" ;;
+  false)  info "Kodi webserver 配置" "services.webserver=false（默认关闭，正常）｜$_WS_HINT" ;;
+  *)      info "Kodi webserver 配置" "runtime 未见 webserver 项（默认关闭，正常）｜$_WS_HINT" ;;
 esac
 if has curl; then
   RPC="$(curl -sS -m 5 -H 'Content-Type: application/json' \
@@ -327,22 +337,25 @@ if has curl; then
   case "$RPC" in
     *'"result"'*) pass "8080 JSON-RPC" "响应正常（$RPC）" ;;
     *)
-      # [R53] 8080 无响应就是无响应。9090 TCPServer 的 "JSONRPC Server: Successfully
-      #   initialized" 不能作为 8080 HTTP webserver 的证据（两者不同进程/端口），
-      #   故不再降级为 info；仅当 kodi.log 明确有 CWebserver 监听 8080 才视为时机问题。
-      _klog=""
-      for _kl in "${ROOT}/storage/.kodi/temp/kodi.log" "${ROOT}/storage/.kodi/temp/kodi.old.log"; do
-        [ -f "$_kl" ] && _klog="$_kl" && break
-      done
-      if [ -n "$_klog" ] && grep -qiE 'CWebserver.*8080|WebServer.*port 8080' "$_klog" 2>/dev/null; then
-        info "8080 JSON-RPC" "curl 未响应但 kodi.log 有 8080 监听记录（时机/白名单），从电脑侧 http://<设备IP>:8080/jsonrpc 复核"
+      # 8080 无响应：若配置本就未开启(false/absent)，属预期，记 info；
+      # 仅当配置声明已开启(true)却仍不监听，才提示复核。
+      if [ "$WS_STATE" = "true" ]; then
+        _klog=""
+        for _kl in "${ROOT}/storage/.kodi/temp/kodi.log" "${ROOT}/storage/.kodi/temp/kodi.old.log"; do
+          [ -f "$_kl" ] && _klog="$_kl" && break
+        done
+        if [ -n "$_klog" ] && grep -qiE 'CWebserver.*8080|WebServer.*port 8080' "$_klog" 2>/dev/null; then
+          info "8080 JSON-RPC" "配置已开启但 curl 未响应，kodi.log 有监听记录（时机/白名单）；从电脑侧 http://<设备IP>:8080/jsonrpc 复核"
+        else
+          warn "8080 JSON-RPC" "配置声明已开启(true)但 8080 不监听——需复核用户名/密码是否填写正确、webserver 是否真正启动"
+        fi
       else
-        warn "8080 JSON-RPC" "8080 无响应且 kodi.log 无 8080 监听记录（webserver 未起）；异机从 http://<设备IP>:8080/jsonrpc 复核"
+        info "8080 JSON-RPC" "未监听（Web 服务默认关闭，正常，非故障）｜$_WS_HINT"
       fi
       ;;
   esac
 else
-  info "8080 JSON-RPC" "本环境无 curl，跳过在线探测"
+  info "8080 JSON-RPC" "本环境无 curl，跳过在线探测（默认关闭属正常）"
 fi
 SSHP="$(awk '$2 ~ /:0016$/ {n++} END{print n+0}' "${ROOT}/proc/net/tcp" 2>/dev/null)"
 if [ "${SSHP:-0}" -gt 0 ]; then pass "SSH 22 端口" "监听中"; else info "SSH 22 端口" "未监听（如已关闭 SSH 属正常）"; fi
@@ -576,11 +589,138 @@ if [ "$N_FAIL" -eq 0 ]; then
 else
   report " 总体结论: 存在 $N_FAIL 项 FAIL，请重点核对上方 [FAIL] 行并回传本日志。"
 fi
+# ============================================================
+# 18. 日志一键打包（v2.6 新增）
+# ------------------------------------------------------------
+# 自检完成后，把排障所需日志集中到暂存目录，打成单个 tar.gz。
+# 核心四件套：dmesg / ce-debug_info / kodi.log / kodi.old.log
+# 补充：log-paths.html 关键日志 + 自检报告自身 + 命令快照。
+# 全部只读采集；唯一写入是 /storage 下的暂存目录与压缩包。
+# ============================================================
+BUNDLE_ARCHIVE=""
+if [ "$BUNDLE" -eq 1 ]; then
+  report ""
+  report "---- 18. 日志一键打包 ----"
+
+  _LP_STAGE="/storage/dune-logpack-${TS}"
+  _LP_OUT="/storage/dune-logs-${TS}.tar.gz"
+
+  # 安全闸门：暂存目录与压缩包只能落在白名单前缀，且不得覆盖脚本自身
+  _lp_safe=0
+  case "$_LP_STAGE" in /storage/*|/tmp/*|/flash/*) _lp_safe=1 ;; esac
+  case "$_LP_OUT" in /storage/*|/tmp/*|/flash/*) : ;; *) _lp_safe=0 ;; esac
+  [ "$_LP_STAGE" = "$0" ] && _lp_safe=0
+  [ "$_LP_OUT" = "$0" ] && _lp_safe=0
+
+  if [ "$_lp_safe" -ne 1 ]; then
+    fail "日志打包" "输出路径不在白名单（$_LP_OUT）"
+  elif ! mkdir -p "$_LP_STAGE" 2>/dev/null; then
+    fail "日志打包" "无法创建暂存目录 $_LP_STAGE"
+  else
+    _LP_LIST="$_LP_STAGE/.files.lst"
+    _LP_OK=0; _LP_MISS=0
+    : > "$_LP_LIST" 2>/dev/null
+
+    # 采集文件（源路径已含 ROOT 前缀）
+    _lp_add_file() {
+      _lp_src="$1"; _lp_dst="$2"; _lp_note="${3:-}"
+      if [ -r "$_lp_src" ] && cp "$_lp_src" "$_LP_STAGE/$_lp_dst" 2>/dev/null; then
+        printf '%s\t%s\t%s\n' "$_lp_dst" "$_lp_src" "$_lp_note" >> "$_LP_LIST" 2>/dev/null
+        _LP_OK=$((_LP_OK+1))
+      else
+        printf 'MISS\t%s\t%s\n' "$_lp_dst" "$_lp_src" >> "$_LP_LIST" 2>/dev/null
+        _LP_MISS=$((_LP_MISS+1))
+      fi
+    }
+    # 采集命令输出（mock 模式跳过命令类，避免污染沙箱且不可复现）
+    _lp_add_cmd() {
+      _lp_dst="$1"; shift
+      if [ -z "$SYSROOT" ] && "$@" > "$_LP_STAGE/$_lp_dst" 2>/dev/null && [ -s "$_LP_STAGE/$_lp_dst" ]; then
+        printf '%s\t%s\t%s\n' "$_lp_dst" "cmd:$*" "命令现场输出" >> "$_LP_LIST" 2>/dev/null
+        _LP_OK=$((_LP_OK+1))
+      else
+        rm -f "$_LP_STAGE/$_lp_dst" 2>/dev/null
+        printf 'MISS\t%s\t%s\n' "$_lp_dst" "cmd:$*" >> "$_LP_LIST" 2>/dev/null
+        _LP_MISS=$((_LP_MISS+1))
+      fi
+    }
+
+    # --- 核心四件套 ---
+    _lp_add_cmd dmesg.txt dmesg
+    # ce-debug_info：优先现场生成，失败则取已落盘文件
+    if [ -z "$SYSROOT" ] && has ce-debug && ce-debug -l > "$_LP_STAGE/ce-debug_info.txt" 2>/dev/null && [ -s "$_LP_STAGE/ce-debug_info.txt" ]; then
+      printf '%s\t%s\t%s\n' "ce-debug_info.txt" "cmd:ce-debug -l" "CoreELEC Debug 现场包" >> "$_LP_LIST" 2>/dev/null
+      _LP_OK=$((_LP_OK+1))
+    else
+      rm -f "$_LP_STAGE/ce-debug_info.txt" 2>/dev/null
+      _lp_add_file "${ROOT}/storage/ce-debug_info.txt" ce-debug_info.txt "CoreELEC Debug（已落盘）"
+    fi
+    _lp_add_file "${ROOT}/storage/.kodi/temp/kodi.log"     kodi.log     "Kodi 主日志"
+    _lp_add_file "${ROOT}/storage/.kodi/temp/kodi.old.log" kodi.old.log "Kodi 上一轮日志"
+
+    # --- log-paths.html 关键日志 ---
+    _lp_add_file "${ROOT}/storage/.kodi/temp/kodi_crash.log"               kodi_crash.log               "Kodi 崩溃栈"
+    _lp_add_file "${ROOT}/storage/.kodi/temp/log/dune-control.log"         dune-control.log             "dune-control 菜单"
+    _lp_add_file "${ROOT}/storage/.kodi/temp/wifi-selfheal.log"            wifi-selfheal.log            "WiFi 自愈"
+    _lp_add_file "${ROOT}/storage/.kodi/temp/wifi-selfheal.log.old"        wifi-selfheal.log.old        "WiFi 自愈(轮转)"
+    _lp_add_file "${ROOT}/storage/.kodi/temp/audio-passthrough-policy.log" audio-passthrough-policy.log "音频透传策略"
+    _lp_add_file "${ROOT}/storage/dovi5.log"                               dovi5.log                    "dovi5 主日志"
+    _lp_add_file "${ROOT}/storage/dovi5.1.log"                             dovi5.1.log                  "dovi5 轮转"
+    _lp_add_file "${ROOT}/storage/.kodi/temp/dovi5-apply.log"              dovi5-apply.log              "dovi5 应用/FEL"
+    _lp_add_file "${ROOT}/storage/.config/dovi5.conf"                      dovi5.conf                   "dovi5 配置"
+    _lp_add_file "${ROOT}/flash/device-guard.status"                       device-guard.status          "设备门禁状态"
+    _lp_add_file "${ROOT}/flash/device-guard.model"                        device-guard.model           "机型白名单"
+    _lp_add_file "${ROOT}/storage/.kodi/userdata/guisettings.xml"          guisettings.xml              "runtime Kodi 配置"
+    _lp_add_cmd  journalctl.txt journalctl
+    _lp_add_cmd  fw_printenv.txt fw_printenv
+    _lp_add_cmd  lsmod.txt lsmod
+
+    # boot-trace：最新 3 份
+    _lp_bfiles="$(find "${ROOT}/flash/boot-trace" -name 'boot-*.log' 2>/dev/null | sort -r | head -n3)"
+    _lp_bn=0
+    for _lp_bf in $_lp_bfiles; do
+      _lp_bn=$((_lp_bn+1))
+      _lp_add_file "$_lp_bf" "boot-${_lp_bn}.log" "$(basename "$_lp_bf" 2>/dev/null)"
+    done
+
+    # 自检报告自身
+    _lp_add_file "$LOG" "$(basename "$LOG" 2>/dev/null)" "本自检报告"
+
+    # 生成 manifest（基于实际采集清单）
+    _LP_MAN="$_LP_STAGE/00_MANIFEST.txt"
+    {
+      printf 'Dune HD Pro Vision 4K - 真机日志包\n'
+      printf '生成时间 : %s\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+      printf '内核     : %s\n' "$(cmd_out uname_r)"
+      printf '设备型号 : %s\n' "$MODEL"
+      printf '打包脚本 : dune-selftest.txt v2.6\n'
+      printf '采集结果 : 成功 %s / 缺失 %s\n' "$_LP_OK" "$_LP_MISS"
+      printf '说明     : MISS 项为该日志不存在（未启用/未产生），非错误。\n'
+      printf '\n== 文件清单（包内名 <= 来源）==\n'
+      sed 's/\t/  <=  /g' "$_LP_LIST" 2>/dev/null
+    } > "$_LP_MAN" 2>/dev/null
+
+    rm -f "$_LP_LIST" 2>/dev/null
+    if has tar && tar -czf "$_LP_OUT" -C "$_LP_STAGE" . 2>/dev/null && [ -s "$_LP_OUT" ]; then
+      BUNDLE_ARCHIVE="$_LP_OUT"
+      _lp_size="$(du -h "$_LP_OUT" 2>/dev/null | head -n1 | cut -f1)"
+      pass "日志压缩包" "$_LP_OUT（$_lp_size，成功 $_LP_OK / 缺失 $_LP_MISS）"
+      rm -rf "$_LP_STAGE" 2>/dev/null
+    else
+      fail "日志打包" "tar 创建失败，暂存目录保留在 $_LP_STAGE"
+    fi
+  fi
+fi
+
 report "================================================================"
 report " 回传方式："
-report "   1) U 盘拷贝：把 $LOG 复制到 U 盘后发给我；"
-report "   2) SSH：scp root@<设备IP>:$LOG ./ ；"
-report "   3) 直接把本文件全文粘贴到对话。"
+if [ -n "$BUNDLE_ARCHIVE" ]; then
+  report "   ★ 首选：只回传这一个压缩包 → $BUNDLE_ARCHIVE"
+  report "     （已含自检报告 + dmesg/ce-debug_info/kodi/kodi.old 四件套 + 其它关键日志）"
+fi
+report "   1) U 盘拷贝：把日志文件复制到 U 盘后发给我；"
+report "   2) SSH：scp root@<设备IP>:<日志文件> ./ ；"
+report "   3) 直接把日志全文粘贴到对话。"
 report "================================================================"
 
 exit 0
