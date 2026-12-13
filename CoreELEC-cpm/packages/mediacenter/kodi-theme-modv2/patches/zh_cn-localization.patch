@@ -2440,11 +2440,11 @@
  msgstr "使用海报视图"
  
  msgctxt "#31644"
- msgid "Arial Unicode based"
+ msgid "Noto Sans CJK SC based"
 -msgstr ""
 -
 -#: /xml/Includes_MediaMenu.xml
-+msgstr "基于 Arial Unicode"
++msgstr "基于思源黑体 SC"
  
  msgctxt "#31645"
  msgid "Quick Navigation"
