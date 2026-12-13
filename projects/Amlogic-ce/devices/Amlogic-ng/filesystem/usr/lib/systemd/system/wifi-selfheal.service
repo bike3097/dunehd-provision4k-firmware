@@ -1,14 +1,17 @@
 [Unit]
 Description=Aurora4Pro WiFi self-heal (retry dhdpci probe if wlan0 missing after boot)
-# 与项目现有 boot-trace.service 同构：仅 After=local-fs.target，保持默认依赖。
+# [R59/beta15][修开机阻塞] 与 boot-trace.service 同构：Type=simple + After=local-fs.target。
+#   original Type=oneshot + WantedBy=multi-user.target 会让 multi-user.target -> graphical.target
+#   -> kodi-autostart 整条链等待脚本 sleep 15s + 最多 3 次重试(每次 5s)，beta13 日志实测拖慢 M2。
+#   Type=simple 下 systemd 拉起脚本即返回，自愈在后台照常执行，不再阻塞进桌面；
+#   且不像 After=kodi.service 那样依赖 Kodi 一定启动（纯 SSH 修复场景仍生效）。
 # 不用 DefaultDependencies=no / udev-settle（CoreELEC 上该 unit 可能不存在且拖慢启动）。
 # 脚本内部已 sleep 15s 覆盖 dhdpci 加载窗口(7.7s/9.9s)，无需显式 After 驱动模块。
 After=local-fs.target
 
 [Service]
-Type=oneshot
+Type=simple
 ExecStart=/usr/lib/libreelec/wifi-selfheal.sh
-RemainAfterExit=yes
 # 自愈最多 3 次重试后写 FAIL 日志退出；不反复拉起，避免与 dhd 驱动重试叠加。
 Restart=no
 StandardOutput=null
