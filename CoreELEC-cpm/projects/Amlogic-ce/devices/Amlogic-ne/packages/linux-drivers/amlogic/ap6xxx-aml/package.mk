@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0
 # Copyright (C) 2022-present Team CoreELEC (https://coreelec.org)
+#
+# 【防呆】本目录不参与 Amlogic-ng（本机 4Pro / S905X4-J）构建，改这里无效。
+# NG 实际使用 projects/Amlogic-ce/packages/linux-drivers/amlogic/ap6xxx-aml/（共享那份）。
+# 本份是上游 NE 设备结构，保留仅为 rebase 兼容，删除会导致与上游冲突。
 
 PKG_NAME="ap6xxx-aml"
 PKG_VERSION="7a64f4c3f0435e56b8e02c7bff0a77f11d650089"

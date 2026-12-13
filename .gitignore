@@ -62,3 +62,18 @@ backup/compile-prep-bak/
 backup/official-settings-skins-removed-*/
 backup/p0-integration-*/
 backup/skin-sync-*/
+
+# 整包与媒体，一律不入库（防 99MB APK 之类重新混入）
+*.apk
+*.apk.*
+*.iso
+*.mkv
+*.m2ts
+*.7z
+*.rar
+*.onnx.*
+derived/
+*.dump
+
+# 例外：dovi5 预编译 blob 必须入库（无源码，构建必需，唯一 *.ko 例外）
+!CoreELEC-cpm/projects/Amlogic-ce/packages/sysutils/dovi5-prepare/blob/dovi5-blob.ko

@@ -52,3 +52,6 @@ projects/**/*.old
 scripts/__pycache__/
 __pycache__/
 *.pyc
+
+# dovi5 预编译 blob 必须入库（无源码，唯一的 *.ko 例外）
+!projects/Amlogic-ce/packages/sysutils/dovi5-prepare/blob/dovi5-blob.ko
