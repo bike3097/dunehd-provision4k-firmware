@@ -7,6 +7,7 @@
 ![kernel](https://img.shields.io/badge/kernel-4.9.269-orange)
 ![kodi](https://img.shields.io/badge/Kodi-21.3-ef5da8)
 ![status](https://img.shields.io/badge/status-beta-yellow)
+![license](https://img.shields.io/badge/license-GPL--2.0-blueviolet)
 ![language](https://img.shields.io/badge/language-中文-orange)
 
 把一台通用 Android 电视盒子改造成**开箱即用的 Dolby Vision 蓝光播放器**：DV FEL 双层、VS10 画质、正版蓝光整链、源码音频透传，保留 DuneHD 品牌界面，同时收敛掉一切不必要的服务与标识。
@@ -244,12 +245,13 @@ dunehd-provision4k-firmware/
 
 ## 合规与许可
 
-- 本仓库自研部分为 DTS、defconfig、init.d 脚本、构建脚本与文档；所有原厂二进制驱动（`.ko`）、固件分区（`.img`）等 proprietary 内容**不纳入版本控制**（唯一例外为已登记的 dovi5 blob，见 [BINARIES.md](BINARIES.md)）。
-- 字体**全部为 OFL 开源许可**（R60 起）：Noto Sans CJK SC、Fredoka One、Ranchers，已彻底移除此前受限字体。
-- 上游 CoreELEC / Kodi 遵循各自许可证（GPL 等），本项目仅在其上做定制整合。
+- **自研代码采用 GPL-2.0**，完整条款见仓库根目录 [LICENSE](LICENSE)。范围包括 DTS、defconfig、init.d 脚本、构建脚本、Python 工具与文档。
+- 所有原厂二进制驱动（`.ko`）、固件分区（`.img`）等 proprietary 内容**不纳入版本控制**（唯一例外为已登记的 dovi5 blob，见 [BINARIES.md](BINARIES.md)）；它们不受本 LICENSE 授权。
+- 字体**全部为 OFL 开源许可**（R60 起）：Noto Sans CJK SC、Fredoka One、Ranchers，已彻底移除此前受限字体。字体的 OFL 许可独立于本项目 GPL-2.0。
+- 上游 `CoreELEC-cpm/` 内的 CoreELEC / Kodi 遵循各自许可证（GPL 系列），**不受本仓库 LICENSE 覆盖**；本项目仅在其上做定制整合。
 - 品牌的保留仅用于兼容对标机型的用户体验，不构成对 Dune HD 商标权利的声明。
 
-> ⚠️ 本项目尚未指定统一的代码许可证文件（LICENSE）。在对外分发或商业使用前，请根据自研代码与上游许可证的关系确定并补充 LICENSE。
+> 代码许可证为 GPL-2.0：这意味着基于本项目自研部分的再分发须同样以 GPL-2.0 开源。商业分发或闭源集成前请自行评估许可证兼容性。
 
 ---
 
