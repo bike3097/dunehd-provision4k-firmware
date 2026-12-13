@@ -853,8 +853,8 @@
 				<fadetime>0</fadetime>
 				<aspectratio align="right" aligny="top">keep</aspectratio>
 				<texture>$VAR[DuneFormatFlagVar]</texture>
-				<!-- R56/beta15: 仅当角标变量非空才贴，读不到片源格式时不误标 SDR -->
-				<visible>[String.IsEqual(ListItem.DBType,movie) | String.IsEqual(ListItem.DBType,musicvideo) | String.IsEqual(ListItem.DBType,episode)] + !ListItem.IsParentFolder + !Skin.HasSetting(hide_dune_format_badge) + !String.IsEmpty($VAR[DuneFormatFlagVar])</visible>
+				<!-- R64/beta15: 去掉 $VAR[] 嵌套条件（Kodi 可视表达式不支持，Misplaced [ 导致整个条件解析失败、角标失效）。空值贴图由 DuneFormatFlagVar 回退值兜底 -->
+				<visible>[String.IsEqual(ListItem.DBType,movie) | String.IsEqual(ListItem.DBType,musicvideo) | String.IsEqual(ListItem.DBType,episode)] + !ListItem.IsParentFolder + !Skin.HasSetting(hide_dune_format_badge)</visible>
 			</control>
 		</definition>
 	</include>

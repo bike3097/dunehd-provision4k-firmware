@@ -1,0 +1,33 @@
+Subject: [DuneHD R64] accept .otf (CFF) font files in Font.xml
+
+Kodi filtered font <filename> by .ttf extension only, silently dropping
+.otf CJK fonts (Noto Sans CJK SC) since R60, leaving all Chinese text
+blank. FreeType-backed CGUIFontTTF renders CFF fine; also log a warning
+for any future silently-skipped font instead of failing silently.
+
+--- a/xbmc/guilib/GUIFontManager.cpp
++++ b/xbmc/guilib/GUIFontManager.cpp
+@@ -511,7 +511,7 @@
+     XMLUtils::GetString(fontNode, "filename", fileName);
+     GetStyle(fontNode, iStyle);
+ 
+-    if (!fontName.empty() && URIUtils::HasExtension(fileName, ".ttf"))
++    if (!fontName.empty() && URIUtils::HasExtension(fileName, ".ttf|.otf"))
+     {
+       //! @todo Why do we tolower() this shit?
+       std::string strFontFileName = fileName;
+@@ -519,6 +519,14 @@
+       LoadTTF(fontName, strFontFileName, textColor, shadowColor, iSize, iStyle, false, lineSpacing,
+               aspect);
+     }
++    else if (!fontName.empty() && !fileName.empty())
++    {
++      // DuneHD (R64/beta16): surface silently-skipped font files (was .ttf-only filter
++      // that dropped .otf CJK fonts without any log trace).
++      CLog::Log(LOGWARNING,
++                "GUIFontManager: font '{}' skipped, unsupported file extension in '{}'", fontName,
++                fileName);
++    }
+     fontNode = fontNode->NextSibling("font");
+   }
+ }
