@@ -29,6 +29,7 @@ CoreELEC-cpm/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec
 CoreELEC-cpm/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/cn-defaults-heal.py
 CoreELEC-cpm/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/webserver-selfheal.py
 CoreELEC-cpm/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/wifi-power-cycle.py
+scripts/strm-probe.py
 "
 
 SH_FILES="
