@@ -10,6 +10,10 @@ ConditionPathExists=/storage/.kodi/userdata/addon_data/service.libreelec.setting
 
 [Service]
 Type=oneshot
+# [Aurora4Pro][R90] WAIT_NETWORK_TIME 兜底：实测该文件给出的超时约 5s，
+#   且本机必然超时（status=110）后 network-online 才达成，纯损耗。
+#   Environment= 在前、EnvironmentFile= 在后，配置文件仍可覆盖本默认值。
+Environment=WAIT_NETWORK_TIME=3
 EnvironmentFile=/storage/.cache/libreelec/network_wait
 ExecStart=/usr/bin/wait-time-sync --timeout ${WAIT_NETWORK_TIME}
 StandardOutput=tty

@@ -1,7 +1,8 @@
 [Unit]
 Description=Kodi user autostart script
 Before=kodi.service
-After=network-online.target graphical.target
+# [Aurora4Pro][R90] 同 kodi.service：autostart 脚本不应被网络就绪阻塞。
+After=graphical.target
 
 [Service]
 Type=oneshot

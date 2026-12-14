@@ -1,0 +1,48 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta27
+版本 1.0.1R1beta27　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮只改 4 个文件：3 个 systemd unit + 1 个 firmware 包的安装脚本。
+不碰内核、不碰 dtb、不碰驱动、不碰分区、不动 bootloader，
+最坏情况是某个服务启动早了几秒，不存在刷砖路径。
+
+一、启动优化：Kodi 不再等网络（预计省 3~5 秒）
+　• 证据（beta23 实测 journal，逐秒事件数）：
+　　01:26:12 bluetooth.target 达成，此后三个空档；01:26:17
+　　kodi-waitonnetwork 以 status=110(ETIMEDOUT) 失败退出，
+　　network-online.target 才达成；01:26:18 graphical → kodi.service。
+　　即 Kodi 在 12 秒已具备启动条件，却硬等到 17 秒。
+　• 根因：kodi.service 与 kodi-autostart.service 都是
+　　After=network-online.target，而 Kodi 出画本身不需要网络；
+　　network-online 又被 kodi-waitonnetwork（wait-time-sync）拖到超时才放弃。
+　• 改动：
+　　1) kodi.service：After=network-online.target graphical.target
+　　　　→ After=graphical.target，保留 Wants=network-online.target
+　　2) kodi-autostart.service：同上处理
+　　3) kodi-waitonnetwork.service：补 Environment=WAIT_NETWORK_TIME=3 兜底
+　　　　（Environment 在前、EnvironmentFile 在后，配置文件仍可覆盖）
+　• 网络仍会被拉起，只是不再阻塞出画。已知副作用：开机瞬间时间尚未 NTP
+　　同步，个别依赖 HTTPS 证书的插件首屏可能失败一次后重试。
+　　回滚：把 kodi.service 的 After 行改回原样即可，单行改动。
+
+二、修复：蓝牙 HCD 补丁从未被加载（真 bug）
+　• 现象：每次开机日志都打印
+　　"hciattach: Searching for patch: BCM4362A2.hcd"
+　　"hciattach: Patch not found, continue anyway"
+　　实机自检里 "hci0 已注册但 MAC 读回为空" 即此症状。
+　• 根因：bluez 把 /etc/firmware 软链到 /usr/lib/firmware，hciattach 的
+　　bcm43xx 分支只在 /etc/firmware、/lib/firmware 的**顶层**按
+　　"BCM<chip>.hcd" 查找补丁；而 brcmfmac_sdio-firmware-aml 把 .hcd 全部
+　　装在 .../firmware/brcm/ 子目录。结果 R42 为 4Pro dLNA 天线专门换上的
+　　原厂专用 HCD（73,745 B，Version 1100.1189）从未真正生效。
+　• 改动：安装时在固件根目录补一层 brcm/*.hcd 的软链，hciattach 即可命中。
+　• 代价与回滚：补丁 73,745 B 走 115200 上传约 6.4 秒。若实测开机明显变慢
+　　且不用蓝牙，删掉 package.mk 里那个 for 循环三行即可完整回滚。
+
+三、本轮未动（保持现状）
+　• WiFi 软重启兜底：实机仍是 beta23，R87 的"开机前先硬复位一次"尚未上机。
+　　本轮未改自愈逻辑，刷入后请重点看 /storage/.kodi/temp/wifi-selfheal.log
+　　首行是否提前出现 PREPWR。
+　• 驱动：实机已是 dhdpci 103.20.56.42(ab62e2f)，首载失败
+　　(invalid ramsize 7864320 / chipid=0xffff) 与驱动版本无关，属上电时序，
+　　换 103 不会解决，仍靠 aml_wifi 的 WIFI_POWER_UP(0x6d03) 硬复位救回。

@@ -52,4 +52,16 @@ makeinstall_target() {
   done
   ln -sr bcm4335_V0343.0353.hcd bcm4335a0.hcd 2>/dev/null || true
   ln -sr bcm4335_V0343.0353.hcd BCM4335A0.hcd 2>/dev/null || true
+  # [Aurora4Pro][R90] 蓝牙 HCD 查找路径修复（真 bug，非优化）：
+  #   bluez 在 /etc/firmware 处建了指向 /usr/lib/firmware 的软链，而 hciattach
+  #   的 bcm43xx 分支只在 /etc/firmware、/lib/firmware 的**顶层**按 "BCM<chip>.hcd"
+  #   找补丁；本包却把 .hcd 全部装在 .../firmware/brcm/ 子目录里。结果每次开机
+  #   都打印 "Searching for patch: BCM4362A2.hcd / Patch not found, continue anyway"，
+  #   R42 为 4Pro dLNA 天线换上的原厂专用 HCD 从未真正加载（实机自检里
+  #   "hci0 已注册但 MAC 读回为空" 即此症状）。在固件根目录补一层同名软链即可命中。
+  #   ⚠ 代价：该补丁 73,745 B，走 115200 上传约 6.4s。若实测开机明显变慢且不用
+  #   蓝牙，删掉下面这个 for 循环三行即可完整回滚（其余改动不受影响）。
+  for h in BCM*.hcd; do
+    ln -sf brcm/$h "$INSTALL/$(get_full_firmware_dir)/$h" 2>/dev/null || true
+  done
 }

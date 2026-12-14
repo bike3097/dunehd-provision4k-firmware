@@ -1,6 +1,11 @@
 [Unit]
 Description=Kodi Media Center
-After=network-online.target graphical.target
+# [Aurora4Pro][R90] 启动优化：Kodi 出画不依赖网络，不再 After=network-online.target。
+#   实测 beta23 开机 kodi-waitonnetwork 以 status=110 超时，把 network-online 拖到 17s，
+#   graphical.target 18s 才达成，Kodi 白等 5s。Wants 保留：网络仍会被拉起，
+#   只是不阻塞 Kodi。若遇到时间未同步导致插件首次加载异常，把下一行改回
+#   "After=network-online.target graphical.target" 即可回滚。
+After=graphical.target
 Requires=graphical.target
 Wants=network-online.target
 
