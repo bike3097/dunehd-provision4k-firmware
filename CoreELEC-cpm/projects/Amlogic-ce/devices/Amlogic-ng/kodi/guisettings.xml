@@ -4,12 +4,26 @@
        xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk）-->
   <lookandfeel>
     <setting id="lookandfeel.skin" value="skin.estuary.modv2" />
+    <!-- [R72] 中文字体：modv2 皮肤自带 4 个字体集（Default / Arial / Arial Unicode MS /
+         Economica），只有 "Arial Unicode MS" 用的是 NotoSansCJKsc-Regular.otf（简中全字库）。
+         Default 用的 NotoSans-Regular.ttf 没有 CJK 覆盖，语言切成中文后界面全是方块。
+         这是 Kodi 官方的中文设置顺序（先字体后语言），非本固件发明。
+         皮肤固定为 modv2（skin-selfheal.sh 强制），故该字体集一定存在。 -->
+    <setting id="lookandfeel.font" value="Arial Unicode MS" />
+    <!-- [R72] 关闭 RSS 新闻滚动条：Kodi 21 默认已是 false，这里显式写死，
+         防止上游默认值变化后首页顶部又冒出英文新闻跑马灯。 -->
+    <setting id="lookandfeel.enablerssfeeds" value="false" />
   </lookandfeel>
   <!-- [R64] 国内操作习惯适配（依据见 docs/fix/CN_UX_DEFAULTS.md）
        实机 guisettings 取证：locale.country="Beijing (12h)" 是 zh_cn 语言包默认值，
        国内用户普遍用 24 小时制。use24hourclock 优先级高于 country 串，
        写 true 即可覆盖，不必去改 language addon。 -->
   <locale>
+    <!-- [R72] 界面默认简体中文。值必须是语言 addon 的 id（resource.language.zh_cn），
+         不是 "Chinese (Simple)" 这种显示名。资源包随镜像（/usr/share/kodi/addons/），
+         实机日志已确认该 addon 存在并被加载过。
+         注意：语言只翻 UI 文案，不解决字形渲染——中文字体见上面 lookandfeel.font。 -->
+    <setting id="locale.language" value="resource.language.zh_cn" />
     <setting id="locale.use24hourclock" value="true" />
   </locale>
   <!-- [R64] 蓝光区码：原默认 1（A 区，美洲/日韩港台），国行影碟为 C 区。
@@ -57,4 +71,13 @@
     <setting id="audiooutput.guisoundmode" value="0" />
     <setting id="audiooutput.guisoundvolume" value="0" />
   </audiooutput>
+  <!-- [R72] 允许从 zip 安装第三方插件。Kodi 默认 false —— 这是国内用户第一个撞上的墙：
+       中文内容源、字幕、皮肤、插件库几乎都要先打开它才能装。
+       取舍说明：这项确实是安全边界（Kodi 官方把它标红警告），
+       但它只影响"用户主动装本地 zip"，不开放任何网络入口，
+       与 R58 关掉 8080 免密 Web 服务是两件事。
+       若你希望保持最严口径，把下面这行删掉即可回到默认 false。 -->
+  <addons>
+    <setting id="addons.unknownsources" value="true" />
+  </addons>
 </settings>

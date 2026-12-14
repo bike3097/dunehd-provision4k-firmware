@@ -93,9 +93,11 @@ else
   log "WARN: webserver-selfheal.py or python3 missing, skipped"
 fi
 
-# [R64] 国内操作习惯默认值一次性迁移（24 小时制 / 关 GUI 按键音 / 蓝光 C 区）。
-# 只在首次运行时改，之后落 /storage/.config/.cn-defaults-r64-applied 标记，
-# 用户事后自行改回不会被覆盖。见 docs/fix/CN_UX_DEFAULTS.md。
+# [R64/R72] 国内操作习惯默认值一次性迁移。
+#   R64（无条件一次）：24 小时制 / 关 GUI 按键音 / 蓝光 C 区
+#   R72（只改没动过的）：界面语言 -> 简体中文 / 中文字体 -> Arial Unicode MS
+# 两个阶段各自落标记（.cn-defaults-r64-applied / .cn-defaults-r72-language-applied），
+# 用户事后自行改回不会被覆盖。见 docs/fix/R64_CN_UX_DEFAULTS.md、R72_CN_LANGUAGE_DEFAULT.md。
 if [ -x /usr/bin/python3 ] && [ -f /usr/lib/libreelec/cn-defaults-heal.py ]; then
   if /usr/bin/python3 /usr/lib/libreelec/cn-defaults-heal.py >/dev/null 2>&1; then
     log "ok: cn-defaults-heal.py completed"

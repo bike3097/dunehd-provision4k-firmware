@@ -56,6 +56,7 @@
 | R69_SUPER_PARTITION_READER.md | NG 只读解析 super(LP)：列逻辑分区/单段 ext4 只读挂载/多段导出 | R69 | ✅ | 仅 Amlogic-ng |
 | R70_DTB_WARNING_QUIET.md | 96 条 dtc 告警=风格项，内核本就默认关；独立脚本补齐同口径后 0 告警 0 错误，DTB 逐字节不变 | R70 | ✅ | 只改 compile_dtb.sh |
 | R71_LINT_AND_TESTS.md | Python/Shell 全家桶全绿；修 5 处（编码/静默失败/SC2086/SC2015/宽异常），AST 哈希证明 black 重排零语义变化 | R71 | ✅ | 新增 scripts/lint.sh |
+| R72_CN_LANGUAGE_DEFAULT.md | 出厂默认简中界面 + modv2 自带 NotoSansCJKsc 字库；存量迁移只改 default="true" 的项，不覆盖用户手选 | R72 | ✅ | 含 unknownsources 取舍说明 |
 | R20_网卡驱动核验与清理升级报告.md | R20 网卡驱动核验、残留清理与升级 | R20 | ✅ | |
 | R21-WiFi与Skin修复报告.md | R21 真机 WiFi 驱动恢复 + Skin 修复 | R21 | 部分 | WiFi 方案后于 R55 治本替换 |
 | BOOT_DESKTOP_FIX_REPORT.md | 进桌面故障定位与修复（第一轮） | R3 | ❌ 已被取代 | 结论由 R59/R24 覆盖 |
