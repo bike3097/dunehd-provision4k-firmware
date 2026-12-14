@@ -70,3 +70,21 @@ Amlogic 基树里叫 `pcieA@f5000000`。改名会把 sysfs 路径从 `f5000000.p
 **功能收益为 0**：`aml_aucpu` 服务的是 DVB 音频 DSP，4 Pro 没有 tuner、CoreELEC 不开 DVB，
 Kodi 软解/直通/DV 全绕开它。所以要么为了日志干净直接关掉，要么为了"形态正确"改 =m，
 两条路对播放体验完全等价。
+
+## 五、处置（已执行）
+
+按"零收益优先"的口径，改配置而不是改驱动：
+
+```
+projects/Amlogic-ce/devices/Amlogic-ng/linux/linux.aarch64.conf
+- CONFIG_AMLOGIC_AUCPU=y
++ # CONFIG_AMLOGIC_AUCPU is not set
+```
+
+不改 DTS：`aucpu` 节点留着无害（没有驱动绑定就不 probe），
+`linux,dsp_fw` 是 `shared-dma-pool` 且 `reusable`，其它驱动可复用，不浪费 8 MiB。
+
+改后预期：`aml_aucpu` 三行（`Direct firmware load ... -2` /
+`load aucpu_fw.bin fail` / `load start_aucpu_fw fail`）整体消失；
+自检 §6 会走"未见 aucpu_fw load fail"的 PASS 分支；§15 的已知噪声表里保留
+aucpu 正则只为兼容旧镜像，不影响新镜像。
