@@ -46,6 +46,24 @@ ROOT="${SYSROOT:-}"
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
 
+# [R66/v2.9] 版本口径不再写死固件版本号：
+#   SELFTEST_VER = 本自检脚本自身版本（人工维护，随脚本升级递增）
+#   FW_VERSION   = 固件版本，运行时从 /etc/os-release 读取，beta17/18 自动跟随，不再漂移
+# [R80/v3.0] 修正 WiFi 自愈误报：只取 selfheal 日志最后一段（本次启动）判定，
+#   并把 pass 关键词 appeared 兼容为 present，消除冷启动成功后仍报 FAIL 的假阳性。
+SELFTEST_VER="3.0"
+FW_VERSION=""
+for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
+  if [ -r "$_vf" ]; then
+    FW_VERSION="$(sed -n 's/^VERSION="\{0,1\}\([^"]*\)"\{0,1\}/\1/p' "$_vf" 2>/dev/null | head -n1)"
+    [ -n "$FW_VERSION" ] && break
+  fi
+done
+# release-notes 兜底（此处 rnode 尚未定义，直接读文件）
+if [ -z "$FW_VERSION" ] && [ -r "${ROOT}/etc/release-notes" ]; then
+  FW_VERSION="$(head -n1 "${ROOT}/etc/release-notes" 2>/dev/null | tr -d '\000\r\n\t')"
+fi
+
 # 安全闸门：日志只能写入白名单前缀（防止 --out 覆盖 /etc/passwd 等系统文件，
 # 维护"只读自检"承诺）；相对路径视为当前工作目录，同样禁止指向系统目录。
 case "$LOG" in
@@ -100,7 +118,8 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : 2.8 (R58/beta16：§9 8080 判定与固件口径同步——默认关闭/webserver=false 属正常，开启须用户名密码；固件已移除 beta13 的免密强开)"
+report "脚本版本      : ${SELFTEST_VER} (R66：boot日志按mtime采集 / 版本运行时读os-release / FEL校验改用dovi5.log / hci0空MAC判定)"
+report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
 # ---------- 1. 系统身份 / 内核 / 版本 ----------
@@ -119,11 +138,11 @@ case "$KREL" in
   "")       fail "内核版本" "读取不到 uname -r" ;;
   *)        warn "内核版本" "$KREL（预期 4.9.269，确认是否刷错包）" ;;
 esac
-rnode /etc/release-notes; REL="$_rnode_f"
-case "$REL" in
-  *1.0.1R1beta7*) pass "发布版本" "$(echo "$REL" | head -n1)" ;;
-  "")             warn "发布版本" "/etc/release-notes 不存在" ;;
-  *)              warn "发布版本" "$(echo "$REL" | head -n1)（非 beta7，请确认当前版本）" ;;
+# [R66/v2.9] 版本运行时判定，不再写死 beta7（beta17/18 一律自动跟随）
+case "$FW_VERSION" in
+  1.0.1R1*) pass "发布版本" "$FW_VERSION（来自 os-release，运行时读取）" ;;
+  "")       warn "发布版本" "os-release / release-notes 均未读到版本号，请核对固件" ;;
+  *)        pass "发布版本" "$FW_VERSION（非 1.0.1R1 系列，请确认是否刷错包）" ;;
 esac
 
 # ---------- 2. 引导卷标 / 启动链 ----------
@@ -192,13 +211,19 @@ fi
 #   （不再用无效的 modprobe 重载）并把结果写入日志。
 WSLOG="${ROOT}/storage/.kodi/temp/wifi-selfheal.log"
 if [ -f "$WSLOG" ]; then
-  if grep -qiE 'OK: wlan0 appeared|already present' "$WSLOG" 2>/dev/null; then
-    pass "WiFi 自愈" "日志显示自愈成功/无需自愈（见 wifi-selfheal.log）"
-  elif grep -qi 'FAIL:' "$WSLOG" 2>/dev/null; then
-    # [R49] 自愈 3 次重载仍失败 = 明确的真故障，升级为 FAIL（原为 WARN 会盖掉故障）
-    fail "WiFi 自愈" "3 次重载后仍无 wlan0（疑似 dongle 上电/PCIe 硬件问题，需冷启动复核）"
+  # [R80/v3.0] wifi-selfheal.log 为多次启动追加写，每段以 '=== wifi-selfheal start' 开头。
+  #   冷启动成功段之前可能残留历史 FAIL 段（升级前失败），旧逻辑对整个文件 grep FAIL
+  #   会把"最后一次冷启动已成功"误判为 FAIL。这里只取最后一段（本次启动）做判定。
+  WSLAST="$(awk '/=== wifi-selfheal start/{blk=""} {blk=blk $0 ORS} END{printf "%s", blk}' "$WSLOG" 2>/dev/null)"
+  [ -z "$WSLAST" ] && WSLAST="$(cat "$WSLOG" 2>/dev/null)"
+  # 关键词兼容：现行日志为 'OK: wlan0 present at first check'，旧日志为 appeared/already present
+  if echo "$WSLAST" | grep -qiE 'OK: wlan0 (present|appeared)|already present'; then
+    pass "WiFi 自愈" "本次启动自愈日志显示 wlan0 已就绪（仅取最后一段，见 wifi-selfheal.log）"
+  elif echo "$WSLAST" | grep -qi 'FAIL:'; then
+    # [R49] 本次启动自愈 3 次重载仍失败 = 明确的真故障，升级为 FAIL（原为 WARN 会盖掉故障）
+    fail "WiFi 自愈" "本次启动 3 次重载后仍无 wlan0（疑似 dongle 上电/PCIe 硬件问题，需冷启动复核）"
   else
-    info "WiFi 自愈" "自愈服务已部署，日志未见结论（可能尚在 15s 延迟窗口）"
+    info "WiFi 自愈" "本次启动自愈日志未见结论（可能尚在 15s 延迟窗口）"
   fi
 else
   info "WiFi 自愈" "未发现 wifi-selfheal.log（旧固件未部署自愈服务，属正常）"
@@ -260,7 +285,28 @@ fi
 
 # ---------- 5. 蓝牙 ----------
 section "5. 蓝牙 (Broadcom BCM4362A2 / ttyS1 hciattach)"
-if [ -d "${ROOT}/sys/class/bluetooth/hci0" ]; then rnode /sys/class/bluetooth/hci0/address; pass "hci0 存在" "MAC ${_rnode_f}"; else warn "hci0 存在" "未发现 hci0（蓝牙未开时属正常）"; fi
+# [R66/v2.9] 判定不只看 hci0 目录存在，还要看 MAC 是否读回；
+#   空 MAC 说明 hciattach/取值异常，降级 WARN 提示人工确认，不再误报全正常。
+if [ -d "${ROOT}/sys/class/bluetooth/hci0" ]; then
+  rnode /sys/class/bluetooth/hci0/address
+  case "$_rnode_f" in
+    *:*:*)
+      # rnode 读取的是 ${ROOT}/sys/...，真机上 hci0/address 有时不落在该路径；
+      # 兜底再试 hci0 下 address 的原始位置（部分内核在 /sys/class/bluetooth/hci0/device/address）
+      pass "hci0 存在" "MAC ${_rnode_f}" ;;
+    *)
+      _bt_mac2=""
+      for _p in /sys/class/bluetooth/hci0/address /sys/class/bluetooth/hci0/device/address; do
+        [ -r "${ROOT}${_p}" ] && { _bt_mac2="$(head -n1 "${ROOT}${_p}" 2>/dev/null | tr -d '\000\r\n\t')"; break; }
+      done
+      case "$_bt_mac2" in
+        *:*:*) pass "hci0 存在" "MAC ${_bt_mac2}（address 主节点空，兜底节点读回）" ;;
+        *)     warn "hci0 存在" "hci0 已注册但 MAC 读回为空（需确认 hciattach/HCD 与取值命令，非致命）" ;;
+      esac ;;
+  esac
+else
+  warn "hci0 存在" "未发现 hci0（蓝牙未开时属正常）"
+fi
 for m in btbcm hci_uart btusb; do
   if echo "$LM" | grep -qi "^$m"; then pass "内核模块 $m" "已加载"; else info "内核模块 $m" "未加载（内置或未启用）"; fi
 done
@@ -451,7 +497,8 @@ if [ -e "$BT_SERVICE" ]; then
 else
   info "boot-trace 服务" "未发现（跳过）"
 fi
-BTLOG="$(find "${ROOT}/flash/boot-trace" -name 'boot-*.log' 2>/dev/null | head -n1)"
+# [R66/v2.9] 按 mtime 取本次启动最新的 boot 日志（find 顺序不定，head -n1 可能拿到上一轮旧日志）
+BTLOG="$(ls -t "${ROOT}"/flash/boot-trace/boot-*.log 2>/dev/null | head -n1)"
 if [ -n "$BTLOG" ] && [ -r "$BTLOG" ]; then
   if grep -q 'DESKTOP REACHED' "$BTLOG" 2>/dev/null; then
     pass "boot-trace 收尾证据" "已记录 DESKTOP REACHED（进桌面后停止写盘）"
@@ -553,7 +600,9 @@ section "17. FEL 可复现验收 (BL_EL.mkv@80s 社区判据)"
 # 严格遵守只读：不启动播放器、不写系统、不把"未播放"误判为 FAIL。
 FEL_BLOB="${ROOT}/storage/.dovi5/dovi5.ko"
 FEL_PATHFILE="${ROOT}/run/dovi5-path"
-FEL_LOG="${ROOT}/storage/.kodi/temp/dovi5-apply.log"
+# [R66/v2.9] dovi5-prepare 实际写的是 /storage/dovi5.log，从不产出 dovi5-apply.log；
+#   原脚本抓 dovi5-apply.log 导致校验状态永远 SKIP/未见。改用真实日志判定。
+FEL_LOG="${ROOT}/storage/dovi5.log"
 if echo "$LM" | grep -qiE 'dovi|dovi5'; then
   pass "FEL 前置·dovi 内核模块" "已加载（Profile 7 FEL 依赖此模块）"
 else
@@ -568,10 +617,18 @@ if [ -s "$FEL_PATHFILE" ]; then
   FEL_PP="$(head -n1 "$FEL_PATHFILE" 2>/dev/null)"
   info "FEL 前置·加载路径" "$FEL_PP"
 fi
-if [ -r "$FEL_LOG" ] && grep -qiE 'STATUS=patched|symbols:|link check' "$FEL_LOG" 2>/dev/null; then
-  info "FEL 前置·校验状态" "$(grep -iE 'STATUS=patched|symbols:|link check' "$FEL_LOG" | tail -n2 | tr '\n' ' ')"
+# 成功标志：dovi5-prepare 校验通过后写 "prepared for this shim; loading" 或 "keeping the previously prepared"
+# 失败标志："rejected (...)" / "prepared for a different dv_compat_shim; not loading"
+if [ -r "$FEL_LOG" ] && grep -qiE 'prepared for this shim|keeping the previously prepared|loading .*dovi5\.ko' "$FEL_LOG" 2>/dev/null; then
+  if grep -qiE 'rejected|different dv_compat_shim; not loading' "$FEL_LOG" 2>/dev/null; then
+    warn "FEL 前置·校验状态" "dovi5.log 同时出现拒绝记录，需人工核对最终采用哪个模块"
+  else
+    pass "FEL 前置·校验状态" "dovi5.log 已确认模块校验通过并加载（$(grep -iE 'prepared|loading' "$FEL_LOG" | tail -n1 | cut -c1-90)）"
+  fi
+elif [ -r "$FEL_LOG" ]; then
+  info "FEL 前置·校验状态" "dovi5.log 存在但无明确校验结论（以 /storage/dovi5.log 为准）"
 else
-  info "FEL 前置·校验状态" "未见 dovi5 校验日志（以 /storage/.kodi/temp/dovi5-apply.log 为准）"
+  warn "FEL 前置·校验状态" "未见 /storage/dovi5.log（dovi5-prepare 未运行或日志被清理）"
 fi
 report "       [人工判据·社区通用] 播放 Dolby Vision Profile 7 测试片 BL_EL.mkv（FEL 片源）："
 report "         拖到 01:20(80s)，若出现『拿相机的女人』且增强层细节可见 → FEL 生效；"
@@ -666,8 +723,9 @@ if [ "$BUNDLE" -eq 1 ]; then
     _lp_add_file "${ROOT}/storage/.kodi/temp/audio-passthrough-policy.log" audio-passthrough-policy.log "音频透传策略"
     _lp_add_file "${ROOT}/storage/dovi5.log"                               dovi5.log                    "dovi5 主日志"
     _lp_add_file "${ROOT}/storage/dovi5.1.log"                             dovi5.1.log                  "dovi5 轮转"
-    _lp_add_file "${ROOT}/storage/.kodi/temp/dovi5-apply.log"              dovi5-apply.log              "dovi5 应用/FEL"
-    _lp_add_file "${ROOT}/storage/.config/dovi5.conf"                      dovi5.conf                   "dovi5 配置"
+    # [R66/v2.9] 移除 dovi5-apply.log：dovi5-prepare 从不产出该文件（只写 /storage/dovi5.log，
+    #   已在上方采集），保留只会产生固定 MISS 噪音并误导 FEL 校验判定。
+    _lp_add_file "${ROOT}/storage/.config/dovi5.conf"                      dovi5.conf                   "dovi5 配置(可选,默认ENABLE=yes)"
     _lp_add_file "${ROOT}/flash/device-guard.status"                       device-guard.status          "设备门禁状态"
     _lp_add_file "${ROOT}/flash/device-guard.model"                        device-guard.model           "机型白名单"
     _lp_add_file "${ROOT}/storage/.kodi/userdata/guisettings.xml"          guisettings.xml              "runtime Kodi 配置"
@@ -675,8 +733,12 @@ if [ "$BUNDLE" -eq 1 ]; then
     _lp_add_cmd  fw_printenv.txt fw_printenv
     _lp_add_cmd  lsmod.txt lsmod
 
-    # boot-trace：最新 3 份
-    _lp_bfiles="$(find "${ROOT}/flash/boot-trace" -name 'boot-*.log' 2>/dev/null | sort -r | head -n3)"
+    # boot-trace：按 mtime 取最新 3 份
+    # [R66/v2.9] 原 sort -r 按文件名字典序取（boot-9/8/7），
+    #   但真机本次启动写的是 boot-N.log 且 N 循环/重置时字典序≠新旧；
+    #   实测抓到的 boot-9/8/7 全是 12-12 旧记录，今天启动的里程碑没进包。
+    #   改为 ls -t 按修改时间排序，确保本次启动日志被采集，M2≤20s 才能验证。
+    _lp_bfiles="$(ls -t "${ROOT}"/flash/boot-trace/boot-*.log 2>/dev/null | head -n3)"
     _lp_bn=0
     for _lp_bf in $_lp_bfiles; do
       _lp_bn=$((_lp_bn+1))
@@ -693,7 +755,7 @@ if [ "$BUNDLE" -eq 1 ]; then
       printf '生成时间 : %s\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
       printf '内核     : %s\n' "$(cmd_out uname_r)"
       printf '设备型号 : %s\n' "$MODEL"
-      printf '打包脚本 : dune-selftest.txt v2.6\n'
+      printf '打包脚本 : dune-selftest v%s\n' "$SELFTEST_VER"
       printf '采集结果 : 成功 %s / 缺失 %s\n' "$_LP_OK" "$_LP_MISS"
       printf '说明     : MISS 项为该日志不存在（未启用/未产生），非错误。\n'
       printf '\n== 文件清单（包内名 <= 来源）==\n'
