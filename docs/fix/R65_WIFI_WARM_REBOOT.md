@@ -1,5 +1,10 @@
 # R65 WiFi 软重启后不启用：WL_REG_ON 从未被拉低
 
+> **已被 R67 更正（2026-12-14）**：本文"DTS 补 `gpio_wl_reg_on`"的结论作废——
+> 基树 label 是 `pcie_A`（`&pcie` 编译直接失败），且 `GPIOX_6` 已由 `aml_wifi`
+> 独占，dhd 走 `BCMDHD_PLATDEV` 读 `pdev->dev.of_node`（PCI 设备为 NULL）也与属性无关。
+> 现行方案见 `R67_WIFI_WARM_REBOOT_FIX.md`（`/dev/wifi_power` ioctl）。
+
 一句话结论：**软重启后 wlan0 出不来，不是驱动版本、不是固件、也不是 DTB 匹配错，
 而是 WiFi 模块的供电脚 WL_REG_ON 在整个开机过程里没有被拉低过一次**——芯片带着上一次
 运行中的固件状态起来，dhd 的 `dhdpcie_probe_attach` 读到的是脏的共享内存结构，直接失败；

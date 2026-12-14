@@ -1,8 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# [Aurora4Pro R65] 手工复位阶梯 —— 在盒子上直接跑，不用刷镜像
-# 用法:  sh wifi-reset-ladder.sh          # 依次尝试 4 级
-#        sh wifi-reset-ladder.sh pulse    # 额外做一次 WL_REG_ON 低->高脉冲（需先确认脚号）
+# [Aurora4Pro R65/R67] 手工复位阶梯 —— 在盒子上直接跑，不用刷镜像
+# 用法:  sh wifi-reset-ladder.sh          # 依次尝试 5 级（0=厂商电源复位 ... 4=remove+rescan）
+#        sh wifi-reset-ladder.sh pulse    # 额外做一次 WL_REG_ON 低->高脉冲（R67 起仅作取证用，
+#                                          # 脚号被 aml_wifi 独占，正常不会出现该 debugfs 条目）
 # 说明: 与 /usr/lib/libreelec/wifi-selfheal.sh 的阶梯同口径，区别只是不等待、逐级打印。
 #       任何一级让 wlan0 出现即退出；全程只碰 PCIe/模块，不改网络配置。
 
@@ -51,6 +52,31 @@ fi
 say "当前 gpio_wl_reg_on: $(dmesg 2>/dev/null | grep -i 'gpio_wl_reg_on=' | tail -n 1)"
 BDF=$(find_bdf) || true
 say "BDF=${BDF:-none}  host=$(find_pcie_host 2>/dev/null)"
+
+# ---- 0) 厂商电源硬复位 /dev/wifi_power（R67 首选） ----
+# aml_wifi 独占 GPIOX_6(power_on_pin)，并导出 _IO('m',3)：
+#   pci_remove() -> 供电低 200ms -> 高 200ms -> 整条 PCIe 总线 rescan
+# 这是软重启唯一能拿到“真实低电平脉冲”的入口，不需要 DTB。
+if [ -e /dev/wifi_power ] && command -v python3 >/dev/null 2>&1; then
+  say "step 0: /dev/wifi_power ioctl WIFI_POWER_UP(0x6d03)"
+  python3 - <<'PY' 2>&1 | sed 's/^/    /'
+import fcntl, os, sys, time
+try:
+    fd = os.open("/dev/wifi_power", os.O_RDWR)
+except OSError as e:
+    print("open failed: %s" % e); sys.exit(3)
+try:
+    fcntl.ioctl(fd, 0x6d03, 0)
+    print("ioctl ok, power cycled + bus rescanned")
+except OSError as e:
+    print("ioctl failed: %s" % e); sys.exit(3)
+finally:
+    os.close(fd)
+PY
+  sleep 5; report
+else
+  say "step 0: 跳过（/dev/wifi_power 不存在或无 python3）"
+fi
 
 # ---- 1) FLR ----
 if [ -n "$BDF" ]; then

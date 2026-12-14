@@ -121,16 +121,23 @@ find_bdf() {
   return 1
 }
 
-# ---------- [R65] 软重启后 wlan0 不出现：四级复位阶梯 ----------
+# ---------- [R65/R67] 软重启后 wlan0 不出现：五级复位阶梯 ----------
 # 背景（2026-12-13 日志 dune-logs-20261213_212344）：
 #   软重启后 PCIe 设备在总线上可见（PCI_PROBE ... 14E4 449D good PCI location），
 #   但 dhdpcie_probe_attach 连续失败 -> "PCIe Enumeration failed"，3 次 remove+rescan 全部无效。
-#   冷启动正常。说明不是驱动/固件/DTB 匹配问题，而是芯片带着上次运行的固件状态起来：
-#   驱动上电只做 gpio_direction_output(HIGH)，没有低电平脉冲，等于没复位。
+#   冷启动正常。芯片带着上次运行的固件状态起来，缺少一次真正的低电平复位。
+# [R67] 更正：R65 曾想用 DTB 的 gpio_wl_reg_on 补这个脚，实测两处都错：
+#   a) 基树 label 是 pcie_A，R65 的 &pcie 编译直接 "Label or path pcie not found"；
+#   b) ah212 基树里 wifi.power_on_pin=GPIOX_6 已被 aml_wifi 驱动独占，dhd 再请求
+#      同脚只会 -EBUSY；而 dhd.ko 走 BCMDHD_PLATDEV，读 pdev->dev.of_node（PCI 设备
+#      无 DT 子节点时为 NULL），所以 -1 与属性无关。
+#   正解是 step 0：调用 aml_wifi 导出的 /dev/wifi_power ioctl（pci_remove ->
+#   200ms 低 -> 200ms 高 -> 整条总线 rescan），这是厂商自己的硬复位原语。
 # 阶梯（从最轻到最彻底，每级成功即退出）：
+#   0) /dev/wifi_power 电源硬复位（WIFI_POWER_UP）  <- 首选
 #   1) PCIe Function Level Reset（FLR）
 #   2) PCIe 主机控制器 unbind/rebind（PERST 重新拉低 -> 链路重训 + 重新枚举）
-#   3) dhdpci 卸载/重载（配合 DTB 的 gpio_wl_reg_on，重载时重新走总线 attach）
+#   3) dhdpci 卸载/重载
 #   4) remove+rescan（原有兜底路径）
 # 安全：所有 BDF/设备名都从 sysfs 按 vendor:device 白名单反查，不 eval、不写系统分区。
 
@@ -167,13 +174,29 @@ else
   log "info: BDF=$BDF  host=$(find_pcie_host 2>/dev/null)"
 fi
 
-# 记录 DTB 是否已把 WL_REG_ON 交给驱动（-1 = DTB 仍未生效，R65 的 DTS 补丁没跑上）
+# 记录 dhd 是否拿到 WL_REG_ON（-1 = 走的是 pdev->dev.of_node，PCI 设备无 DT 子节点，
+# 与 DTB 属性无关；真正复位靠下面 step 0 的 /dev/wifi_power）
 GPIO_LINE=$(dmesg 2>/dev/null | grep -i 'gpio_wl_reg_on=' | tail -n 1)
 log "info: $GPIO_LINE"
 
+# ---- 0) 厂商电源硬复位：/dev/wifi_power ioctl（首选，最接近"拔电重插"） ----
+POWER_CYCLE=/usr/lib/libreelec/wifi-power-cycle.py
+if [ -f "$POWER_CYCLE" ] && command -v python3 >/dev/null 2>&1; then
+  log "step 0/5: 电源硬复位 $POWER_CYCLE (WIFI_POWER_UP=0x6d03)"
+  if python3 "$POWER_CYCLE" --wait 3 >>"$LOG_FILE" 2>&1; then
+    sleep 1
+    wait_iface "step0 power cycle" && exit 0
+    log "step 0 failed: 电源复位后 $IFACE 仍未出现"
+  else
+    log "step 0 skipped: wifi-power-cycle 返回非 0（详见上一行）"
+  fi
+else
+  log "step 0 skipped: 缺 $POWER_CYCLE 或 python3"
+fi
+
 # ---- 1) FLR：函数级复位，不动供电，最轻 ----
 if [ -n "$BDF" ]; then
-  log "step 1/4: PCIe FLR $BDF"
+  log "step 1/5: PCIe FLR $BDF"
   echo 1 > "/sys/bus/pci/devices/$BDF/reset" 2>/dev/null
   wait_iface "step1 FLR" && exit 0
   log "step 1 failed: FLR 后 $IFACE 仍未出现"
@@ -184,7 +207,7 @@ HOST=$(find_pcie_host 2>/dev/null)
 if [ -n "$HOST" ]; then
   DRVDIR=$(readlink -f "/sys/bus/platform/devices/$HOST/driver" 2>/dev/null)
   if [ -n "$DRVDIR" ] && [ -w "$DRVDIR/unbind" ]; then
-    log "step 2/4: PCIe host $HOST unbind/rebind ($(basename "$DRVDIR"))"
+    log "step 2/5: PCIe host $HOST unbind/rebind ($(basename "$DRVDIR"))"
     echo "$HOST" > "$DRVDIR/unbind" 2>/dev/null
     sleep 1
     echo "$HOST" > "$DRVDIR/bind" 2>/dev/null
@@ -201,7 +224,7 @@ fi
 
 # ---- 3) dhdpci 卸载/重载：重走 _dhd_module_init 的电源 + attach ----
 KO_EXTRA=/storage/.config/extra/dhdpci.ko
-log "step 3/4: rmmod + modprobe dhdpci"
+log "step 3/5: rmmod + modprobe dhdpci"
 modprobe -r dhdpci 2>/dev/null || rmmod dhdpci 2>/dev/null
 sleep 1
 if modprobe dhdpci 2>/dev/null; then
@@ -234,6 +257,6 @@ while [ "$i" -le "$MAX_TRY" ]; do
 done
 
 # 全部失败：仅记录，不反复拉起。保留 dmesg 片段供送检。
-log "FAIL: $IFACE absent after 4-step reset ladder - dongle 未复位(供电脚未被拉低); 见 docs/fix/R65_WIFI_WARM_REBOOT.md"
+log "FAIL: $IFACE absent after 5-step reset ladder ([R67] /dev/wifi_power 电源复位也无效); 见 docs/fix/R67_WIFI_WARM_REBOOT_FIX.md"
 dmesg 2>/dev/null | grep -iE 'dhdpcie|probe_attach|Firmware up|Register interface|PCI_PROBE|ARM core reset|NVRAM|gpio_wl_reg_on' | tail -n 20 >> "$LOG_FILE" 2>/dev/null
 exit 0

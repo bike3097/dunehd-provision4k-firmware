@@ -51,6 +51,7 @@
 | R66_LOG_TRIAGE.md | 1213 日志包全量汇总：39 行内核噪声逐类判定 + 13 项非内核问题的处置状态 | R66 | ✅ | 自检噪声白名单同源 |
 | R65_WIFI_WARM_REBOOT.md | WiFi 软重启不启用：WL_REG_ON 未被拉低，DTB 补供电脚 + 自愈四级复位阶梯 | R65 | ✅ | 判据 `gpio_wl_reg_on=56`（非 -1） |
 | R64_CN_UX_DEFAULTS.md | 国内操作习惯默认值适配（24h/按键音/蓝光C区/遥控延迟）+ 存量一次性迁移 | R64 | ✅ | 迁移标记 `.cn-defaults-r64-applied` |
+| R67_WIFI_WARM_REBOOT_FIX.md | DTB 编译暴露 R65 label 错误；改用 /dev/wifi_power ioctl 硬复位 | R67 | ✅ | 取代 R65 的 DTB 结论 |
 | R20_网卡驱动核验与清理升级报告.md | R20 网卡驱动核验、残留清理与升级 | R20 | ✅ | |
 | R21-WiFi与Skin修复报告.md | R21 真机 WiFi 驱动恢复 + Skin 修复 | R21 | 部分 | WiFi 方案后于 R55 治本替换 |
 | BOOT_DESKTOP_FIX_REPORT.md | 进桌面故障定位与修复（第一轮） | R3 | ❌ 已被取代 | 结论由 R59/R24 覆盖 |
