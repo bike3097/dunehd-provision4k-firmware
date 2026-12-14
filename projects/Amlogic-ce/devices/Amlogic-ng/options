@@ -226,12 +226,17 @@
   #   P1 自检 v3.2 自愈联动降噪：wlan0 为真固件 MAC 且健康时，把已由硬件复位救回的
   #   WiFi 首载历史 error 降为 INFO；wlan0 缺失/假 MAC 时不启用，崩溃硬信号始终必 FAIL。
   #   （硬件专家确认无变砖/过热/掉电风险；P2/P3/P4 为官方瞬态/已知设计/用户环境问题，不动）
+  #   R88/beta25 国人使用习惯针对性优化：dune-control 插件新增「字幕编码」快捷切换，
+  #   走 Kodi 原生设置 subtitles.charset（JSON-RPC 读写，立即生效+持久化），
+  #   可选 DEFAULT 自动检测 / GBK 简体 / BIG5 繁体 / BIG5-HKSCS 港繁；
+  #   解决 GBK/GB2312 老字幕乱码，且不强制预设（避免 UTF-8 新字幕反被弄乱）。
+  #   只改插件 default.py + 中英 strings.po + addon.xml(1.0.2)，不动内核/dtb/blob/驱动。
   #   稳定后把下面一行改成 "1.0.1R1"
   #   即全链路同步切换，无需再改 CUSTOM_VERSION / 镜像名 / release-notes / 冒烟脚本。
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），
   #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
-    DUNE_RELEASE_TAG="1.0.1R1beta24"
+    DUNE_RELEASE_TAG="1.0.1R1beta25"
     CUSTOM_VERSION="${DUNE_RELEASE_TAG}"
     CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"
     DUNE_BRAND="Dune HD"

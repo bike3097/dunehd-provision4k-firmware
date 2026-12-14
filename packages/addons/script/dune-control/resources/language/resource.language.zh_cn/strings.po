@@ -137,3 +137,28 @@ msgstr "中"
 msgctxt "#30213"
 msgid "High"
 msgstr "高"
+
+# --- 字幕编码快捷切换（default.py CHARSETS / _pick_charset） ---
+msgctxt "#30500"
+msgid "Subtitle encoding"
+msgstr "字幕编码"
+
+msgctxt "#30501"
+msgid "Auto-detect (default)"
+msgstr "自动检测（默认）"
+
+msgctxt "#30502"
+msgid "Chinese Simplified (GBK)"
+msgstr "简体中文 (GBK)"
+
+msgctxt "#30503"
+msgid "Chinese Traditional (Big5)"
+msgstr "繁体中文 (Big5)"
+
+msgctxt "#30504"
+msgid "Hong Kong (Big5-HKSCS)"
+msgstr "香港繁体 (Big5-HKSCS)"
+
+msgctxt "#30505"
+msgid "Subtitle encoding: %s (reload subtitles to apply)"
+msgstr "字幕编码：%s（需重新载入字幕生效）"

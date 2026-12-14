@@ -14,12 +14,17 @@
   device-fingerprint.sh  --probe | --id | --short | --json
   device-guard.sh        --status | --enroll | --check | --reset
   ess-hw-detect.sh       --probe | --json | --has <cap>
+
+字幕编码（[R88]）：通过 Kodi 原生 JSON-RPC Settings.Get/SetSettingValue 读写
+  settings 项 subtitles.charset（DEFAULT/GBK/BIG5/BIG5-HKSCS），即时生效且持久化。
 """
 
+import json
 import os
 import subprocess  # nosec B404 - 固定脚本+固定参数，无外部拼接
 
 import dune_menu_log as LOG
+import xbmc
 import xbmcaddon
 import xbmcgui
 
@@ -37,6 +42,17 @@ SCRIPTS = {
     "guard": "device-guard.sh",
     "ess": "ess-hw-detect.sh",
 }
+
+# [R88] 字幕编码选项：值来自 Kodi 21.3 g_charsets 表（无 UTF-8 项）。
+# 默认 DEFAULT 让 Kodi 自动检测（覆盖绝大多数现代 UTF-8 字幕）；
+# 仅老 GBK/BIG5 字幕需要手动切到对应编码。
+CHARSETS = [
+    ("DEFAULT", 30501),
+    ("GBK", 30502),
+    ("BIG5", 30503),
+    ("BIG5-HKSCS", 30504),
+]
+CHARSET_SETTING = "subtitles.charset"
 
 # 档位值 -> (中英 label id)。VXP 已改名 Picture Preset；off 亦可选。
 VXP_PRESETS = [
@@ -103,6 +119,26 @@ def _notify(msg, error=False):
     xbmcgui.Dialog().notification(L(30000), msg, icon=icon, time=4000)
 
 
+def _rpc(method, params):
+    """Kodi 原生 JSON-RPC；失败返回空字典，绝不抛异常打断 UI。"""
+    req = json.dumps({"jsonrpc": "2.0", "method": method, "params": params, "id": 1})
+    try:
+        return json.loads(xbmc.executeJSONRPC(req) or "{}")
+    except Exception as exc:  # noqa: BLE001
+        LOG.error("RPC", f"{method} failed: {exc}")
+        return {}
+
+
+def _charset_get():
+    data = _rpc("Settings.GetSettingValue", {"setting": CHARSET_SETTING})
+    return (data.get("result") or {}).get("value", "")
+
+
+def _charset_set(value):
+    data = _rpc("Settings.SetSettingValue", {"setting": CHARSET_SETTING, "value": value})
+    return "error" not in data
+
+
 def _show(title_id, text):
     LOG.debug("SHOW", f"#{title_id} len={len(text or '')}")
     xbmcgui.Dialog().textviewer(L(title_id), text or L(30006))
@@ -130,9 +166,28 @@ def _pick_apply(key, presets, title_id):
     _notify(f"{L(title_id)}: {val} — {L(30003) if ok else L(30004)}", error=not ok)
 
 
+def _pick_charset():
+    """[R88] 字幕编码快捷切换：Read当前值 -> 勾选列表 -> SetSettingValue。"""
+    current = _charset_get()
+    LOG.info("CHARSET", f"当前字幕编码={current!r}")
+    labels = [
+        "{} [{}] {}".format(L(tid), "✓" if val == current else "",
+                            L(30005) if val == current else "")
+        for val, tid in CHARSETS
+    ]
+    idx = xbmcgui.Dialog().select(L(30500), labels)
+    if idx < 0:
+        LOG.info("CHARSET", "用户取消（未修改）")
+        return
+    val = CHARSETS[idx][0]
+    ok = _charset_set(val)
+    LOG.info("CHARSET", f"设置 {val} -> {'成功' if ok else '失败'}")
+    _notify(L(30505) % L(CHARSETS[idx][1]) if ok else L(30004), error=not ok)
+
+
 def menu_picture():
     """视频 → 画质档位 / AI PQ / 画质节点探测。"""
-    items = [L(30200), L(30220), L(30230), L(30231)]  # 画质档位/AI PQ/VXP探测/AI PQ探测
+    items = [L(30200), L(30220), L(30230), L(30231), L(30500)]  # 画质档位/AI PQ/VXP探测/AI PQ探测/字幕编码
     while True:
         idx = xbmcgui.Dialog().select(L(30101), items)  # 视频
         LOG.info("NAV", f"视频菜单选择 idx={idx}")
@@ -148,6 +203,8 @@ def menu_picture():
         elif idx == 3:
             ok, out = _run("aipq", ["--probe"])
             _show(30231, out if ok else "[aipq] " + out)
+        elif idx == 4:
+            _pick_charset()
 
 
 def menu_system():

@@ -15,16 +15,42 @@
 #       ⑱1.0.1R1beta9: 自检v2.3 dhdpcie独立断言+wlan0真故障判FAIL+国家码运行时佐证
 #       ⑲1.0.1R1beta10: dovi5 CRC/符号校验严格模式 STRICT=yes（校验被跳过/无 patched 候选 fail-closed）
 #       ⑳1.0.1R1beta11: 源码级5项(热插拔音频重算/机型门禁dtb白名单/STRICT预检/一键回滚/进桌面三里程碑)
+# [R88 清理硬编码] 版本断言改为数值比较（beta>=10/11、selftest>=2.3/2.4），兼容 beta20+ 与 selftest 3.x；
+#   R48 service 断言更新为 R59 的 Type=simple 非阻塞实现（oneshot 是已修复的旧断言）；修正插件 po 路径。
 # 输出: 每项是 PASS/FAIL；全部 PASS 退出0，否则退出1。
 set -u
-REL="${1:-1.0.1R1beta11}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# [R88 清理硬编码] 默认版本从 options 唯一来源动态读取，不再写死 beta11
+OPT="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options"
+REL="${1:-$(grep -oP '(?<=DUNE_RELEASE_TAG=")[^"]+' "$OPT" 2>/dev/null | head -1)}"
+[ -z "$REL" ] && REL="1.0.1R1beta11"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
 TARGET="$ROOT/target"
 PASS=0; FAIL=0
 ok(){ echo "  [PASS] $1"; PASS=$((PASS+1)); }
 ng(){ echo "  [FAIL] $1"; FAIL=$((FAIL+1)); }
+
+# [R88 清理硬编码] 版本数值比较工具：从字符串提取 beta 号 / selftest 版本号做 >= 比较，
+# 避免每次升版都要改正则（原 beta1[0-9] 遇 beta25 失配、selftest 正则遇 3.2 失配）。
+beta_num(){ echo "$1" | grep -oE '[0-9]+' | tail -1; }
+ver_ge(){  # ver_ge <当前版本串> <最小beta号>：当前 >= 最小 返回0
+  local n; n="$(beta_num "$1")"
+  [ -n "$n" ] && [ "$n" -ge "$2" ] 2>/dev/null
+}
+selftest_ver(){  # 读镜像内 SELFTEST_VER="x.y"（脚本里是变量字面量，不能 grep "脚本版本: x.y"）
+  local v; v="$(grep -oE 'SELFTEST_VER="[0-9]+\.[0-9]+"' "$1" 2>/dev/null | head -1)"
+  echo "$v" | grep -oE '[0-9]+\.[0-9]+' | head -1
+}
+st_ge(){  # st_ge <x.y> <最小x.y>：点分版本数值比较，当前 >= 最小 返回0
+  local cur="$1" min="$2"
+  local cmaj cmin mmaj mmin
+  cmaj="$(echo "$cur" | cut -d. -f1)"; cmin="$(echo "$cur" | cut -d. -f2)"
+  mmaj="$(echo "$min" | cut -d. -f1)"; mmin="$(echo "$min" | cut -d. -f2)"
+  [ -z "$cmaj" ] && return 1
+  { [ "$cmaj" -gt "$mmaj" ] 2>/dev/null; } || \
+  { [ "$cmaj" -eq "$mmaj" ] 2>/dev/null && [ "$cmin" -ge "$mmin" ] 2>/dev/null; }
+}
 
 echo "===== 冒烟测试 $REL ====="
 
@@ -301,8 +327,9 @@ for s in vxp-engine.sh aipq-engine.sh device-fingerprint.sh device-guard.sh ess-
     ok "default.py 调用 $s" || ng "default.py 未调用 $s"
 done
 # 6c: 双语 strings.po 对齐 + label 降级
-AZ="$ADDON/resources/language/resource.language.zh_cn/strings/strings.po"
-AE="$ADDON/resources/language/resource.language.en_gb/strings/strings.po"
+# [R88 清理硬编码] 原路径多写一层 strings/（strings/strings.po），Kodi addon 实际布局为 language/<locale>/strings.po
+AZ="$ADDON/resources/language/resource.language.zh_cn/strings.po"
+AE="$ADDON/resources/language/resource.language.en_gb/strings.po"
 python3 - "$AZ" "$AE" <<'PY' >/dev/null 2>&1 && \
   ok "R32 插件双语 strings.po 对齐(缺失0/空翻译0)" || ng "R32 插件双语未对齐"
 import sys
@@ -657,11 +684,11 @@ if grep -vE '^[[:space:]]*#' "$WSH" 2>/dev/null | grep -qE '(^|[^[:alnum:]_])eva
 else
   ok "R48 脚本无 eval"
 fi
-# service 存在且安全（oneshot/Restart=no/After=local-fs/无 udev-settle）
+# service 存在且安全（R59/beta15 起 oneshot→simple 修开机阻塞，两者均为安全的非循环类型；Restart=no 防反复拉起）
 [ -f "$WSVC" ] && ok "R48 wifi-selfheal.service 已注入镜像" || ng "R48 service 缺失"
-grep -q '^Type=oneshot' "$WSVC" 2>/dev/null && \
+grep -qE '^(Type=oneshot|Type=simple)' "$WSVC" 2>/dev/null && \
   grep -q '^Restart=no' "$WSVC" 2>/dev/null && \
-  ok "R48 service oneshot+Restart=no" || ng "R48 service 类型/重启策略错误"
+  ok "R48 service 非循环类型(oneshot/simple)+Restart=no" || ng "R48 service 类型/重启策略错误"
 # 只看非注释行的实际配置，避免注释里"不用 DefaultDependencies=no"字样误报
 RISK_DEP=$(grep -vE '^[[:space:]]*#' "$WSVC" 2>/dev/null | grep -cE '^(After|Wants|Requires)=.*udev-settle|^DefaultDependencies=no')
 if grep -q '^After=local-fs.target' "$WSVC" 2>/dev/null && [ "${RISK_DEP:-1}" -eq 0 ]; then
@@ -676,9 +703,10 @@ grep -q '^WantedBy=multi-user.target' "$WSVC" 2>/dev/null && \
 # ---------- 18. R49 beta9(自检v2.3: dhdpcie独立断言+wlan0真故障FAIL+国家码运行时佐证) ----------
 echo "--- 18. R49 beta9(自检 v2.3 判定口径) ---"
 RN9="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta9"
-# 自检脚本版本 >=2.3（2.4 向下兼容 2.3 全部判定；防回退到 2.2 及以下）
-grep -qE '脚本版本      : 2\.[34]' "$SELFTEST" 2>/dev/null && \
-  ok "R49 selftest 版本>=2.3" || ng "R49 selftest 版本回退(<2.3)"
+# [R88 清理硬编码] 读 SELFTEST_VER 变量做数值比较：兼容 2.x/3.x，防回退到 2.2 及以下
+ST_VER="$(selftest_ver "$SELFTEST")"
+st_ge "$ST_VER" "2.3" && \
+  ok "R49 selftest 版本=$ST_VER(>=2.3)" || ng "R49 selftest 版本回退($ST_VER <2.3)"
 # dhdpcie 独立断言：失败链关键字存在 + 有独立检查项输出
 grep -q 'dhdpcie_probe_attach failed' "$SELFTEST" 2>/dev/null && \
   ok "R49 selftest 含 dhdpcie 失败链断言" || ng "R49 selftest 无 dhdpcie 失败链断言"
@@ -739,15 +767,15 @@ grep -q 'STRICT=no 一键回滚\|STRICT=no.*回退\|no  = 宽松' "$DCONF" 2>/de
 # release-notes beta10
 [ -f "$RN10" ] && grep -q '1.0.1R1beta10' "$RN10" 2>/dev/null && \
   ok "R50 release-notes beta10 存在" || ng "R50 release-notes beta10 缺失"
-# 版本 beta10 及之后（beta11 兼容：R50 是 fail-closed 能力断言，不绑死具体 beta 号）
-grep -qE '1\.0\.1R1beta1[0-9]' "$IMG/system/etc/os-release" 2>/dev/null && \
-  ok "R50 版本=beta10+ (STRICT fail-closed 能力保留)" || ng "R50 版本非 beta10+"
+# [R88 清理硬编码] R50 是 fail-closed 能力断言，不绑死 beta 号；原正则 beta1[0-9] 遇 beta25 失配，改为数值比较 >=10
+ver_ge "$(grep -oE '1\.0\.1R1beta[0-9]+' "$IMG/system/etc/os-release" 2>/dev/null | head -1)" 10 && \
+  ok "R50 版本=$(beta_num "$(grep -oE '1\.0\.1R1beta[0-9]+' "$IMG/system/etc/os-release" 2>/dev/null | head -1)")>=10 (STRICT fail-closed 能力保留)" || ng "R50 版本非 beta10+"
 
 # ---------- 19. R51 自检 v2.4：第17节 FEL 可复现验收卡 ----------
 echo "--- 19. R51(自检 v2.4 FEL 验收卡) ---"
-# 脚本版本 2.4
-grep -qE '脚本版本      : 2\.4' "$SELFTEST" 2>/dev/null && \
-  ok "R51 selftest 版本=2.4" || ng "R51 selftest 非 2.4"
+# [R88 清理硬编码] selftest 版本 >=2.4（3.x 向下兼容全部 2.x 判定），数值比较不绑死具体版本
+st_ge "$ST_VER" "2.4" && \
+  ok "R51 selftest 版本=$ST_VER(>=2.4)" || ng "R51 selftest 非 2.4 ($ST_VER)"
 # 第17节 FEL 验收章节存在
 grep -q '17\. FEL 可复现验收' "$SELFTEST" 2>/dev/null && \
   ok "R51 含第17节 FEL 验收" || ng "R51 缺第17节 FEL 验收"
@@ -793,9 +821,9 @@ grep -q -- '--confirm' "$CORE_DIR/dune-rollback.sh" 2>/dev/null && \
 BT="$IMG/system/usr/lib/libreelec/boot-trace.sh"
 grep -q 'MILESTONE_SUMMARY' "$BT" 2>/dev/null && \
   ok "R52 boot-trace 三里程碑汇总" || ng "R52 boot-trace 缺里程碑"
-# 版本与 release-notes
-grep -q '1.0.1R1beta11' "$IMG/system/etc/os-release" 2>/dev/null && \
-  ok "R52 版本=1.0.1R1beta11" || ng "R52 版本非 beta11"
+# [R88 清理硬编码] R52 是 beta11 引入的能力断言，版本用数值比较 >=11（beta25 等后续版均兼容）
+ver_ge "$(grep -oE '1\.0\.1R1beta[0-9]+' "$IMG/system/etc/os-release" 2>/dev/null | head -1)" 11 && \
+  ok "R52 版本=$(beta_num "$(grep -oE '1\.0\.1R1beta[0-9]+' "$IMG/system/etc/os-release" 2>/dev/null | head -1)")>=11" || ng "R52 版本非 beta11+"
 RN11="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta11"
 [ -f "$RN11" ] && grep -q '1.0.1R1beta11' "$RN11" 2>/dev/null && \
   ok "R52 release-notes beta11 存在" || ng "R52 release-notes beta11 缺失"

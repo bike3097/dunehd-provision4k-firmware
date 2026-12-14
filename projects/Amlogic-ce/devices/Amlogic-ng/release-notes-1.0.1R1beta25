@@ -1,0 +1,43 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta25
+版本 1.0.1R1beta25　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮是针对国人使用习惯的针对性优化（多引擎检索社区痛点 + 源码实证后落地）：
+GBK/GB2312 老中文字幕乱码是国内反馈最集中的痛点之一。本固件在 dune-control
+功能菜单新增「字幕编码」快捷切换入口，让用户按片源一键切换，而不是强制预设
+（强制预设 GBK 会让绝大多数现代 UTF-8 字幕反而乱码，属"修一个坏一片"）。
+版本号唯一来源仍为 options 的 DUNE_RELEASE_TAG。OTA 升级可正常覆盖本变更。
+
+一、字幕编码快捷切换（script.dune-control 插件，R88）
+　• 入口：Dune HD 增强功能 → 画面 → 新增第 5 项「字幕编码」，与 dv-tune / vs10 /
+　　　vxp / aipq 等功能同一菜单范式（xbmcgui.Dialog().select + 当前值勾选标记）。
+　• 四个选项（值来自 Kodi 21.3 源码 g_charsets 表，已实证，非猜测）：
+　　　- 自动检测（DEFAULT）：默认项，Kodi 自动识别，覆盖绝大多数现代 UTF-8 字幕；
+　　　- 简体中文（GBK）：老 GBK/GB2312 字幕；
+　　　- 繁体中文（BIG5）：老 Big5 字幕；
+　　　- 香港繁体（BIG5-HKSCS）：老香港繁体字幕。
+　　　Kodi 无独立 "UTF-8" 选项值（UTF-8 由内核自动处理），故未设该项。
+　• 读写走 Kodi 原生 JSON-RPC（Settings.GetSettingValue / Settings.SetSettingValue），
+　　　设置后即时生效并持久化到 Kodi 配置；RPC 失败安全降级、不抛异常打断 UI。
+　• 切换后提示"需重新载入字幕生效"（更换已加载字幕的编码需重新载入该字幕）。
+　• 中英双语 label（30500-30505）齐全，zh_cn / en_gb 的 strings.po 均已补齐；
+　　　插件版本 1.0.1 → 1.0.2，双语 changelog 已记录。
+
+二、验证（无证据不算完成）
+　• Python 语法编译 default.py：通过；
+　• msgfmt 校验 zh_cn / en_gb 两个 strings.po：零警告；
+　• addon.xml XML 良构校验：通过；
+　• mock Kodi 环境功能仿真：JSON-RPC 请求格式、当前值勾选、%s 替换、用户取消不改值、
+　　　四个合法值均可设置——全部通过；
+　• 一致性检查：30500-30505 每个 ctxt 在两个 po 中各 1 次，无重复、无越界改动。
+
+三、延续既有能力（未改动）
+　• R87/beta24 P0 WiFi 预防性干净上电前移 + P1 自检 v3.2 自愈联动降噪；
+　• R86/beta23 103 版 dhdpci.ko（103.20.56.42 / 4.9.269）+ R85 真假 MAC 判据 + 五级硬件复位阶梯；
+　• 默认简体中文（zh_cn + Arial Unicode MS）+ cn-defaults-heal.py 存量迁移；
+　• 禁用 Kodi 播放缓存（filecache.buffermode=3）+ strm-probe.py 起播探针；
+　• DV/VS10/FEL、AI PQ 三档、音频按 sink 能力透传、SSH、8080 默认关闭+认证、品牌/中文保留。
+
+说明：本轮仅改 dune-control 插件 4 个文件（default.py + 中英 strings.po + addon.xml）+ 版本号
+与发布说明，不修改内核/dtb/dovi blob/驱动 ko/固件，不触碰任何红线。
+刷机包/升级包仅随资料库交付，不进 Git Release。

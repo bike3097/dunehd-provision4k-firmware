@@ -137,3 +137,28 @@ msgstr "Middle"
 msgctxt "#30213"
 msgid "High"
 msgstr "High"
+
+# --- subtitle encoding quick-switch (default.py CHARSETS / _pick_charset) ---
+msgctxt "#30500"
+msgid "Subtitle encoding"
+msgstr "Subtitle encoding"
+
+msgctxt "#30501"
+msgid "Auto-detect (default)"
+msgstr "Auto-detect (default)"
+
+msgctxt "#30502"
+msgid "Chinese Simplified (GBK)"
+msgstr "Chinese Simplified (GBK)"
+
+msgctxt "#30503"
+msgid "Chinese Traditional (Big5)"
+msgstr "Chinese Traditional (Big5)"
+
+msgctxt "#30504"
+msgid "Hong Kong (Big5-HKSCS)"
+msgstr "Hong Kong (Big5-HKSCS)"
+
+msgctxt "#30505"
+msgid "Subtitle encoding: %s (reload subtitles to apply)"
+msgstr "Subtitle encoding: %s (reload subtitles to apply)"
