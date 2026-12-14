@@ -38,7 +38,24 @@
  * ============================================================ */
 &pcie {
 	reset-gpio = <&gpio GPIOX_3 GPIO_ACTIVE_HIGH>;
+	/* [R65] WL_REG_ON：WiFi 模块供电使能脚（原厂 aml_wifi.power_on-gpios = <0x19 0x38 0>，
+	   0x38=56=GPIOX_6）。dhd（BCMDHD_PLATDEV）从 pci 设备的 of_node 上读 gpio_wl_reg_on，
+	   缺它驱动拿到 -1，上电那段 printf 出来是 "PULL WL_REG_ON(-1) HIGH"，实际什么都没做。
+	   软重启后芯片还在旧会话状态 -> probe_attach 必失败，日志实证见
+	   docs/fix/R65_WIFI_WARM_REBOOT.md。 */
+	gpio_wl_reg_on = <&gpio GPIOX_6 GPIO_ACTIVE_HIGH>;
 	status = "okay";
+};
+
+/* [R65] aml_wifi：内核里 aml-wifi 平台驱动（dmesg 实证 "aml_wifi wifi:
+ * [wifi_dev_probe] no interrupt pin"）在每次启动时按 power_on-gpios 给 WiFi 模块
+ * 做一次真实掉电/上电。原厂 DT 有这段，我们这条继承链没有 -> 软重启时没人把
+ * WL_REG_ON 拉低过，芯片带着上次运行的固件状态起来，dhd 直接 attach 失败。
+ * 只补供电脚，不重复声明 compatible/status，避免与基类节点同名属性冲突。 */
+/ {
+	wifi {
+		power_on-gpios = <&gpio GPIOX_6 GPIO_ACTIVE_HIGH>;
+	};
 };
 
 /* ============================================================

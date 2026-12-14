@@ -121,6 +121,102 @@ find_bdf() {
   return 1
 }
 
+# ---------- [R65] 软重启后 wlan0 不出现：四级复位阶梯 ----------
+# 背景（2026-12-13 日志 dune-logs-20261213_212344）：
+#   软重启后 PCIe 设备在总线上可见（PCI_PROBE ... 14E4 449D good PCI location），
+#   但 dhdpcie_probe_attach 连续失败 -> "PCIe Enumeration failed"，3 次 remove+rescan 全部无效。
+#   冷启动正常。说明不是驱动/固件/DTB 匹配问题，而是芯片带着上次运行的固件状态起来：
+#   驱动上电只做 gpio_direction_output(HIGH)，没有低电平脉冲，等于没复位。
+# 阶梯（从最轻到最彻底，每级成功即退出）：
+#   1) PCIe Function Level Reset（FLR）
+#   2) PCIe 主机控制器 unbind/rebind（PERST 重新拉低 -> 链路重训 + 重新枚举）
+#   3) dhdpci 卸载/重载（配合 DTB 的 gpio_wl_reg_on，重载时重新走总线 attach）
+#   4) remove+rescan（原有兜底路径）
+# 安全：所有 BDF/设备名都从 sysfs 按 vendor:device 白名单反查，不 eval、不写系统分区。
+
+wait_iface() {
+  _tag=$1
+  _n=0
+  while [ "$_n" -lt "$RETRY_WAIT" ]; do
+    if [ -d "/sys/class/net/$IFACE" ]; then
+      MAC=$(cat "/sys/class/net/$IFACE/address" 2>/dev/null)
+      log "OK: $IFACE appeared after $_tag (MAC=$MAC), self-heal succeeded"
+      return 0
+    fi
+    sleep 1
+    _n=$((_n + 1))
+  done
+  return 1
+}
+
+find_pcie_host() {
+  # 返回形如 f5000000.pcieA 的平台设备名（唯一匹配 *pcie* 且已绑定驱动的）
+  for d in /sys/bus/platform/devices/*pcie*; do
+    [ -e "$d" ] || continue
+    [ -e "$d/driver" ] || continue
+    basename "$d"
+    return 0
+  done
+  return 1
+}
+
+BDF=$(find_bdf)
+if [ -z "$BDF" ]; then
+  log "WARN: PCIe device $PCI_VENDOR_DEVICE 不在总线上（芯片未上电/链路未训练）"
+else
+  log "info: BDF=$BDF  host=$(find_pcie_host 2>/dev/null)"
+fi
+
+# 记录 DTB 是否已把 WL_REG_ON 交给驱动（-1 = DTB 仍未生效，R65 的 DTS 补丁没跑上）
+GPIO_LINE=$(dmesg 2>/dev/null | grep -i 'gpio_wl_reg_on=' | tail -n 1)
+log "info: $GPIO_LINE"
+
+# ---- 1) FLR：函数级复位，不动供电，最轻 ----
+if [ -n "$BDF" ]; then
+  log "step 1/4: PCIe FLR $BDF"
+  echo 1 > "/sys/bus/pci/devices/$BDF/reset" 2>/dev/null
+  wait_iface "step1 FLR" && exit 0
+  log "step 1 failed: FLR 后 $IFACE 仍未出现"
+fi
+
+# ---- 2) 主机控制器 unbind/rebind：PERST 重新拉低，链路重训 ----
+HOST=$(find_pcie_host 2>/dev/null)
+if [ -n "$HOST" ]; then
+  DRVDIR=$(readlink -f "/sys/bus/platform/devices/$HOST/driver" 2>/dev/null)
+  if [ -n "$DRVDIR" ] && [ -w "$DRVDIR/unbind" ]; then
+    log "step 2/4: PCIe host $HOST unbind/rebind ($(basename "$DRVDIR"))"
+    echo "$HOST" > "$DRVDIR/unbind" 2>/dev/null
+    sleep 1
+    echo "$HOST" > "$DRVDIR/bind" 2>/dev/null
+    sleep 1
+    echo 1 > /sys/bus/pci/rescan 2>/dev/null
+    wait_iface "step2 host rebind" && exit 0
+    log "step 2 failed: host rebind 后 $IFACE 仍未出现"
+  else
+    log "step 2 skipped: 未找到可写的 $HOST 驱动目录"
+  fi
+else
+  log "step 2 skipped: 未找到 PCIe 主机控制器设备"
+fi
+
+# ---- 3) dhdpci 卸载/重载：重走 _dhd_module_init 的电源 + attach ----
+KO_EXTRA=/storage/.config/extra/dhdpci.ko
+log "step 3/4: rmmod + modprobe dhdpci"
+modprobe -r dhdpci 2>/dev/null || rmmod dhdpci 2>/dev/null
+sleep 1
+if modprobe dhdpci 2>/dev/null; then
+  :
+elif [ -f "$KO_EXTRA" ] && insmod "$KO_EXTRA" 2>>"$LOG_FILE"; then
+  log "info: 已用 $KO_EXTRA 重新加载"
+else
+  log "WARN: dhdpci 重载失败（modprobe 与 $KO_EXTRA 都不可用）"
+fi
+sleep 2
+echo 1 > /sys/bus/pci/rescan 2>/dev/null
+wait_iface "step3 module reload" && exit 0
+log "step 3 failed: 重载 dhdpci 后 $IFACE 仍未出现"
+
+# ---- 4) remove+rescan（原兜底路径，最多 MAX_TRY 次） ----
 i=1
 while [ "$i" -le "$MAX_TRY" ]; do
   BDF=$(find_bdf)
@@ -128,29 +224,16 @@ while [ "$i" -le "$MAX_TRY" ]; do
     log "try $i/$MAX_TRY: PCIe device $PCI_VENDOR_DEVICE not found on bus (hw/power ?)"
     break
   fi
-
   log "try $i/$MAX_TRY: PCIe remove+rescan $BDF (retrigger dhdpcie_pci_probe)"
   echo 1 > "/sys/bus/pci/devices/$BDF/remove" 2>/dev/null
   sleep 1
   echo 1 > /sys/bus/pci/rescan 2>/dev/null
-
-  # 等待枚举：轮询 sysfs，最多 RETRY_WAIT 秒
-  w=0
-  while [ "$w" -lt "$RETRY_WAIT" ]; do
-    if [ -d "/sys/class/net/$IFACE" ]; then
-      MAC=$(cat "/sys/class/net/$IFACE/address" 2>/dev/null)
-      log "OK: $IFACE appeared on try $i (MAC=$MAC), self-heal succeeded"
-      exit 0
-    fi
-    sleep 1
-    w=$((w + 1))
-  done
-
+  wait_iface "try $i rescan" && exit 0
   log "try $i failed: $IFACE still absent after rescan $BDF"
   i=$((i + 1))
 done
 
 # 全部失败：仅记录，不反复拉起。保留 dmesg 片段供送检。
-log "FAIL: $IFACE absent after $MAX_TRY PCIe rescans - dongle not ready (hw power/reset); cold-boot + hw check advised"
-dmesg 2>/dev/null | grep -iE 'dhdpcie|probe_attach|Firmware up|Register interface|PCI_PROBE|ARM core reset|NVRAM' | tail -n 20 >> "$LOG_FILE" 2>/dev/null
+log "FAIL: $IFACE absent after 4-step reset ladder - dongle 未复位(供电脚未被拉低); 见 docs/fix/R65_WIFI_WARM_REBOOT.md"
+dmesg 2>/dev/null | grep -iE 'dhdpcie|probe_attach|Firmware up|Register interface|PCI_PROBE|ARM core reset|NVRAM|gpio_wl_reg_on' | tail -n 20 >> "$LOG_FILE" 2>/dev/null
 exit 0
