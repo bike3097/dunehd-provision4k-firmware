@@ -4,7 +4,34 @@
        xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk）-->
   <lookandfeel>
     <setting id="lookandfeel.skin" value="skin.estuary.modv2" />
+    <!-- [R72] 中文字体：modv2 皮肤自带 4 个字体集（Default / Arial / Arial Unicode MS /
+         Economica），只有 "Arial Unicode MS" 用的是 NotoSansCJKsc-Regular.otf（简中全字库）。
+         Default 用的 NotoSans-Regular.ttf 没有 CJK 覆盖，语言切成中文后界面全是方块。
+         这是 Kodi 官方的中文设置顺序（先字体后语言），非本固件发明。
+         皮肤固定为 modv2（skin-selfheal.sh 强制），故该字体集一定存在。 -->
+    <setting id="lookandfeel.font" value="Arial Unicode MS" />
+    <!-- [R72] 关闭 RSS 新闻滚动条：Kodi 21 默认已是 false，这里显式写死，
+         防止上游默认值变化后首页顶部又冒出英文新闻跑马灯。 -->
+    <setting id="lookandfeel.enablerssfeeds" value="false" />
   </lookandfeel>
+  <!-- [R64] 国内操作习惯适配（依据见 docs/fix/CN_UX_DEFAULTS.md）
+       实机 guisettings 取证：locale.country="Beijing (12h)" 是 zh_cn 语言包默认值，
+       国内用户普遍用 24 小时制。use24hourclock 优先级高于 country 串，
+       写 true 即可覆盖，不必去改 language addon。 -->
+  <locale>
+    <!-- [R72] 界面默认简体中文。值必须是语言 addon 的 id（resource.language.zh_cn），
+         不是 "Chinese (Simple)" 这种显示名。资源包随镜像（/usr/share/kodi/addons/），
+         实机日志已确认该 addon 存在并被加载过。
+         注意：语言只翻 UI 文案，不解决字形渲染——中文字体见上面 lookandfeel.font。 -->
+    <setting id="locale.language" value="resource.language.zh_cn" />
+    <setting id="locale.use24hourclock" value="true" />
+  </locale>
+  <!-- [R64] 蓝光区码：原默认 1（A 区，美洲/日韩港台），国行影碟为 C 区。
+       Kodi 对带区码锁的正版碟按此判定，A 区设定会让国行碟被拒。
+       改 3（C 区）适配国内；放全区碟不受影响。 -->
+  <bluray>
+    <setting id="bluray.playerregion" value="3" />
+  </bluray>
   <!-- [R58/beta16] 8080 Web 服务口径：默认关闭；如需开启须在 Kodi
        「设置→服务→Web 服务」填写用户名+密码（Kodi 原生认证机制）。
        固件不再预设/强开免密通道。webserver=false + authentication=true
@@ -39,5 +66,34 @@
     <setting id="audiooutput.truehdpassthrough" value="true" />
     <!-- 透传走 HDMI/SPDIF 时无需 Kodi 解码多声道，规避 surround71 PCM fd 竞态 -->
     <setting id="audiooutput.channels" value="2" />
+    <!-- [R64] 关闭 GUI 按键音：CoreELEC 默认 1（每次按键都响），国内用户普遍嫌吵。
+        国内教程的"音效提示关掉"即指此项。0=Never。 -->
+    <setting id="audiooutput.guisoundmode" value="0" />
+    <setting id="audiooutput.guisoundvolume" value="0" />
   </audiooutput>
+  <!-- [R72] 允许从 zip 安装第三方插件。Kodi 默认 false —— 这是国内用户第一个撞上的墙：
+       中文内容源、字幕、皮肤、插件库几乎都要先打开它才能装。
+       取舍说明：这项确实是安全边界（Kodi 官方把它标红警告），
+       但它只影响"用户主动装本地 zip"，不开放任何网络入口，
+       与 R58 关掉 8080 免密 Web 服务是两件事。
+       若你希望保持最严口径，把下面这行删掉即可回到默认 false。 -->
+  <addons>
+    <setting id="addons.unknownsources" value="true" />
+  </addons>
+  <!-- [R73] 关闭 Kodi 自带播放缓存（buffermode=3 = No buffer）。
+       理由不是"国内用不上"这么简单，而是本机同时跑着 vfs.stream.fast（FastVFS），
+       它自己就有一套按 2MB 分块的 LRU 环形缓冲 + ISO 尾部预取 + UDF 解析。
+       两层缓冲叠在一起是串联排队：Kodi 的 CFileCache 先把数据整块吃进来，
+       FastVFS 再从里面分块发出去，起播时两层的首次填充时间相加。
+       实机早就在 buffermode=3 下播放正常（kodi_crash.log 里 FastVFS 的
+       ISO tail prefetch / LRU Block# 全都在跑），说明关掉 Kodi 这一层不影响
+       strm/302/ISO 的读取——真正在做随机读和缓存的是 FastVFS。
+
+       代价（必须说清）：关掉后 Kodi 对普通 http 流不再预读，
+       若某个片源没走 FastVFS、又是高码率 4K，WiFi 抖动时容易卡。
+       想退回预读：把 value="3" 改成 "1"（缓冲全部，含本地）或 "2"（只缓冲 http）。
+       实测拨回后无需重启 Kodi，重新选片即生效。 -->
+  <filecache>
+    <setting id="filecache.buffermode" value="3" />
+  </filecache>
 </settings>
