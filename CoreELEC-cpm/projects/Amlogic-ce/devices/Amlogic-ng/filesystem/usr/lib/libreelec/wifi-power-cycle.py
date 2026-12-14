@@ -22,7 +22,7 @@ import sys
 import time
 
 DEV = os.environ.get("WIFI_POWER_DEVICE", "/dev/wifi_power")
-CMD_UP = 0x6D03    # _IO('m', 3) WIFI_POWER_UP
+CMD_UP = 0x6D03  # _IO('m', 3) WIFI_POWER_UP
 CMD_DOWN = 0x6D04  # _IO('m', 4) WIFI_POWER_DOWN
 BCM_VID, BCM_DID = "0x14e4", "0x449d"
 
@@ -36,9 +36,11 @@ def find_bcm():
     for n in sorted(names):
         p = os.path.join(base, n)
         try:
-            with open(os.path.join(p, "vendor")) as f:
+            # sysfs 属性内容是纯 ASCII（十六进制 id），显式声明避免设备上
+            # LANG 为空时默认编码退化成 ASCII 之外的意外，也让 pylint 静态可查。
+            with open(os.path.join(p, "vendor"), encoding="ascii", errors="replace") as f:
                 v = f.read().strip()
-            with open(os.path.join(p, "device")) as f:
+            with open(os.path.join(p, "device"), encoding="ascii", errors="replace") as f:
                 d = f.read().strip()
         except OSError:
             continue

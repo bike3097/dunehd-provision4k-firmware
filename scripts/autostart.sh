@@ -45,7 +45,13 @@ fi
 # ---------- 2. Broadcom PCIe WiFi 驱动 ----------
 if [ -f "$EXTRA/dhdpci.ko" ]; then
     if ! lsmod | grep -q '^dhdpci'; then
-        insmod "$EXTRA/dhdpci.ko" 2>>"$LOG" && log "dhdpci.ko 加载成功" || log "dhdpci.ko 加载失败"
+        # 用显式 if/else：A && B || C 在 B 失败时会连着跑 C，
+        # 日志会同时出现"加载成功"和"加载失败"，误导排障。
+        if insmod "$EXTRA/dhdpci.ko" 2>>"$LOG"; then
+            log "dhdpci.ko 加载成功"
+        else
+            log "dhdpci.ko 加载失败"
+        fi
     fi
 fi
 
@@ -58,8 +64,11 @@ done
 # 默认重复延迟偏高，长按方向键像"卡住"，国内教程一律调 -D 200 -P 100。
 # 设备不存在或不带 v4l-utils 时静默跳过，不影响启动。
 if command -v ir-keytable >/dev/null 2>&1; then
-    ir-keytable -D 200 -P 100 >>"$LOG" 2>&1 && log "遥控重复延迟已设为 200ms/100ms" \
-        || log "提示: ir-keytable 调参失败（可能无 rc 设备）"
+    if ir-keytable -D 200 -P 100 >>"$LOG" 2>&1; then
+        log "遥控重复延迟已设为 200ms/100ms"
+    else
+        log "提示: ir-keytable 调参失败（可能无 rc 设备）"
+    fi
 else
     log "提示: 未找到 ir-keytable，跳过遥控调参"
 fi

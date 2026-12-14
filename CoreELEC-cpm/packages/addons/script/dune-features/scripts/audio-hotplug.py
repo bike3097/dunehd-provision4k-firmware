@@ -48,7 +48,11 @@ _default_caps = (
     "/sys/devices/virtual/amhdmitx/amhdmitx0/aud_cap",
     "/sys/class/amhdmitx/amhdmitx0/aud_cap",
 )
-CAP_PATHS = os.environ.get("AUD_CAP_PATHS", "").split(":") if os.environ.get("AUD_CAP_PATHS") else list(_default_caps)
+CAP_PATHS = (
+    os.environ.get("AUD_CAP_PATHS", "").split(":")
+    if os.environ.get("AUD_CAP_PATHS")
+    else list(_default_caps)
+)
 
 # [R52-fix/beta12] JSONRPC 就绪等待窗口（秒）：真机开机 udev→JSONRPC 约 16s 差距，
 # 默认 30s 覆盖并留余量；可通过环境变量注入缩短（测试）或延长（慢机器）。
@@ -117,12 +121,14 @@ def json_value(v: str):
 
 def _rpc_call(method: str, params: dict, timeout: int = 3):
     """单次 JSON-RPC 调用，返回 (ok, info)。网络/解析任何失败都降级为静默。"""
-    payload = json.dumps({
-        "jsonrpc": "2.0",
-        "method": method,
-        "params": params,
-        "id": 1,
-    }).encode("utf-8")
+    payload = json.dumps(
+        {
+            "jsonrpc": "2.0",
+            "method": method,
+            "params": params,
+            "id": 1,
+        }
+    ).encode("utf-8")
     req = urllib.request.Request(
         RPC_URL, data=payload, headers={"Content-Type": "application/json"}
     )
@@ -134,7 +140,9 @@ def _rpc_call(method: str, params: dict, timeout: int = 3):
         if "error" in obj:
             return False, str(obj["error"])
         return True, "ok"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  pylint: disable=broad-exception-caught
+        # 这里必须宽：urlopen 可能抛 URLError/TimeoutError/ConnectionResetError/
+        # json.JSONDecodeError 等十余种，逐一列举无收益；调用方只关心成功与否。
         return False, str(exc)
 
 
@@ -158,16 +166,19 @@ def wait_rpc_ready(max_wait: float = 30.0, interval: float = 1.5) -> bool:
                 log(f"rpc_ready after {attempt} probes (~{(attempt-1)*interval:.0f}s wait)")
             return True
         if time.monotonic() >= deadline:
-            log(f"rpc_not_ready after {attempt} probes / {max_wait:.0f}s; "
+            log(
+                f"rpc_not_ready after {attempt} probes / {max_wait:.0f}s; "
                 "webserver 默认关闭（R58 口径：默认关且不许免密），实时推送不可用；"
-                "策略留待下次开机由 webserver-selfheal.py 落盘生效，exit 0")
+                "策略留待下次开机由 webserver-selfheal.py 落盘生效，exit 0"
+            )
             return False
         time.sleep(interval)
 
 
 def rpc_set(setting: str, value, timeout: int = 3):
-    return _rpc_call("Settings.SetSettingValue",
-                     {"setting": setting, "value": value}, timeout=timeout)
+    return _rpc_call(
+        "Settings.SetSettingValue", {"setting": setting, "value": value}, timeout=timeout
+    )
 
 
 def main() -> int:
@@ -178,7 +189,9 @@ def main() -> int:
 
     cap = read_aud_cap()
     if not cap:
-        log(f"source={args.source} aud_cap unavailable (early boot or sink not ready); no change, exit 0")
+        log(
+            f"source={args.source} aud_cap unavailable (early boot or sink not ready); no change, exit 0"
+        )
         return 0
 
     compact = " ".join(cap.split())

@@ -72,9 +72,7 @@ def heal(path, desired):
 
     # 情形1：属性式 <setting id="X" ... value="Y" ... />
     for sid, val in desired.items():
-        pat = re.compile(
-            r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*\bvalue=")[^"]*(")'
-        )
+        pat = re.compile(r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*\bvalue=")[^"]*(")')
         if pat.search(text):
             text = pat.sub(partial(_repl, value=val), text)
             changed.add(sid)
@@ -83,9 +81,7 @@ def heal(path, desired):
     for sid, val in desired.items():
         if sid in changed:
             continue
-        pat = re.compile(
-            r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*>)[^<]*(</setting>)'
-        )
+        pat = re.compile(r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*>)[^<]*(</setting>)')
         if pat.search(text):
             text = pat.sub(partial(_repl, value=val), text)
             changed.add(sid)
@@ -95,14 +91,10 @@ def heal(path, desired):
     if missing:
         buckets = {}
         for sid in missing:
-            group = next(
-                (g for p, g in GROUP_OF.items() if sid.startswith(p)), FALLBACK_GROUP
-            )
+            group = next((g for p, g in GROUP_OF.items() if sid.startswith(p)), FALLBACK_GROUP)
             buckets.setdefault(group, []).append(sid)
         for group, ids in buckets.items():
-            chunk = "".join(
-                f'    <setting id="{sid}" value="{desired[sid]}" />\n' for sid in ids
-            )
+            chunk = "".join(f'    <setting id="{sid}" value="{desired[sid]}" />\n' for sid in ids)
             if f"<{group}>" in text:
                 text = text.replace(f"<{group}>", f"<{group}>\n" + chunk, 1)
             elif "</settings>" in text:
@@ -142,7 +134,10 @@ def main():
                 + ",".join(f"{k}={v}" for k, v in DESIRED.items())
                 + f" (touched={touched})\n"
             )
-    except OSError:
+    except OSError as exc:
+        # 别静默退出：调用方是 skin-selfheal.sh，只看到退出码 1 无从查起。
+        # /storage 不存在（容器/开发机）或只读时都走这里，设备上正常不会有。
+        sys.stderr.write(f"cn-defaults-heal: 无法写入标记 {MARKER}: {exc}\n")
         return 1
     return 0
 

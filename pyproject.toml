@@ -1,0 +1,8 @@
+[tool.black]
+line-length = 100
+target-version = ["py38"]
+# 设备端 Python 是 3.11，但写成 3.8 兼容语法更保险；构建目录与第三方源码不参与格式化
+extend-exclude = '''
+/(build|output|\.git)/
+|/CoreELEC-cpm/packages/.*/sources/
+'''

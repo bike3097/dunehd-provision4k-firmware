@@ -34,14 +34,20 @@ echo "==> 3/4 dtc 编译 DTB"
 # 拉回和 `make dtbs` 一样，之前 96 条告警纯属本脚本没带这套参数所致。
 #   关掉的是提示，不是校验：ERROR / FATAL 一项没动，
 #   产物与不关时逐字节相同（sha256 9e10afad…b7b1fc 可复核）。
-DTC_WARN_QUIET="-W no-unit_address_vs_reg -W no-simple_bus_reg \
--W no-unit_address_format -W no-pci_bridge \
--W no-pci_device_bus_num -W no-pci_device_reg"
-dtc -I dts -O dtb ${DTC_WARN_QUIET} \
+# 参数直接内联而不走变量：-W 与 no-xxx 之间是空格分隔的两个 argv，
+# 放进变量会依赖 IFS 拆词（SC2086），内联就没有这层隐患。
+dtc -I dts -O dtb \
+  -W no-unit_address_vs_reg \
+  -W no-simple_bus_reg \
+  -W no-unit_address_format \
+  -W no-pci_bridge \
+  -W no-pci_device_bus_num \
+  -W no-pci_device_reg \
   -o "${OUT_DIR}/sc2_s905x4_tencent_aurora4pro.dtb" \
   -b 8 \
   "${OUT_DIR}/step2_eval.dts"
-echo "    ✅ $(ls -lh "${OUT_DIR}/sc2_s905x4_tencent_aurora4pro.dtb" | awk '{print $5}')"
+DTB_FILE="${OUT_DIR}/sc2_s905x4_tencent_aurora4pro.dtb"
+echo "    ✅ $(wc -c < "$DTB_FILE" | tr -d ' ') 字节  $DTB_FILE"
 
 echo
 echo "==> 4/4 verify关键属性"
