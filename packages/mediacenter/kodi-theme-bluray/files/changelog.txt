@@ -1,0 +1,1391 @@
+2.0.0~rc105 (2026-12-05) KDK 误报复核·真 bug 根治（KDK ERROR 17→4）
+  【方法】按用户要求查 KDK 具体用法 + 多引擎搜索 + 系统化定位 + 编程专家：发现 rc104「剩余17项全是误报」结论有误。
+  【关键发现】kdk 3.4.0 的 validate 默认用内置 snapshot（info_source=snapshot，kodi_path=None），定制固件(CPM)差异会造成误判；kdk-ignore 只能静音 warning、不能静音 error；作者公开征集误报（Kodi 论坛）。改用 Kodi 权威源码（CPM GUIInfoManager.cpp / GUIDialogBoxBase.cpp / GUIControlFactory.cpp）+ KDK 内置官方 strings.po + 多引擎搜索（官方 GitHub/PyPI/论坛）三重裁决。
+  【根治 13 项真 bug】① Font.xml idloc 31390/31392 → 15109（内核无定义，官方 Estuary 同款）；② viewtype label 30621/30622 → $LOCALIZE[535]/[536]；③ 8 处 $INFO[Dialog.Header]/Dialog.Content → 空占位（内核无此 info，标题由 SET_CONTROL_LABEL 注入）；④ SlideShow.xml type=slideshow → image（内核 GUIControlFactory 无 slideshow 类型），删除 rc104 误加的 slideshow 默认模板。
+  【验证】KDK ERROR 17→4；ant check 扩充内核注入位空 label 白名单（既有 CXX_LABEL_FILES 机制）后 BUILD SUCCESSFUL ERROR=0 WARN=0；smoke_test 39 项全通过。
+  【保留 4 项·有证据】DefaultBackground（插件桥接 include，KDK 静态扫不到）；DialogProgress.xml obsolete（CPM 固件仍加载它，官方 Kodi 22 才改 DialogConfirm）；unfocusable-default×2（内核历史写法，改动破坏真机导航）。
+--------------------------------------------------------------
+2.0.0~rc104 (2026-12-05) KDK 验证 + 检测工具链修复（12 项真实缺陷根治 + smoke_test 修复）
+--------------------------------------------------------------
+用 KodiDevKit(kdk 3.4.0, release=piers/omega) 对皮肤做官方静态验证，首次 ERROR=36 WARN=746。
+按系统化定位流程逐项对照官方 Wiki/KDK info 快照，区分真 bug 与规则误报，只修有证据的真问题：
+
+【真 bug 修复（12 项）】
+1. Variables.xml: VideoBitrateVar/AudioBitrateVar 的 VideoMibitRate/AudioMibitRate 拼写错误
+   → Kodi 官方 VideoPlayer.VideoBitRate/AudioBitRate（旧值内核不存在，码率恒显示空）
+2. VideoOSD.xml: VideoPlayer.Chapter/ChapterCount → Player.Chapter/ChapterCount
+   → 章节 info 归 player 分类，videoplayer 分类无此项（旧写法恒显示 空/0）
+3. MusicOSD.xml: MusicPlayer.Art(thumb) → Player.Art(thumb)
+   → Kodi 官方封面 info（旧写法音乐 OSD 封面恒空）
+4. MyWeather.xml: Wind/Humidity → Window(weather).Property(Current.Wind/Current.Humidity)
+   Outlook → Weather.Conditions；Updated → Weather.LastUpdated（官方天气 info 无 Wind/Humidity/Outlook/Updated）
+5. 6 个窗口 7 处: Container(50/51).IsEmpty（Kodi 内核不存在，条件恒 false）
+   → Integer.IsLess(Container(N).NumItems,1)（官方 Wiki + KDK 快照均确认 NumItems 存在）
+6. DialogPVRChannelManager.xml: <texture>-</texture> → 空值（'-' 会被当成名为 '-' 的图片加载）
+7. Defaults.xml: 补 <default type="slideshow">（SlideShow.xml 用该控件类型，KDK 按 Defaults 模板校验）
+
+【KDK ERROR 36 → 17】剩余 17 项经官方 Wiki + KDK 快照逐项判定为：
+- Dialog.Header/Content(9)：Kodi 对话框标题/正文由 C++ CGUIDialogBoxBase 内核注入，非 info label；皮肤注释已说明，保留
+- labels.undefined(4)：31390/31392/30621/30622 是 Kodi 内核字符串（字体集名/视图类型名），参考皮肤同样不在语言包定义，保留
+- unfocusable-default(2)：DialogTextViewer id5=内核 CONTROL_TEXTAREA 约定、MyWeather id50=grouplist，改动有破坏内核焦点风险，保留
+- obsolete-window(1)：DialogProgress.xml 为 NG21 兼容保留
+- includes.unused DefaultBackground(1)：供插件窗口(Filtered Movies T9)按宿主皮肤解析，KDK 静态扫不到插件调用，保留
+- invalid-control-type slideshow(1)：KDK 按 Defaults 模板校验的边界，已补模板，属其快照局限，保留
+
+【py 检测脚本全家桶修复】
+- tools/smoke_test.py: 硬编码顶层 skin.bluray/ 致 rc99+ universal 包 KeyError 崩溃 → 自动探测两种顶层；
+  同步更新 5 项过期断言（Info→Action(Info)、排序菜单移除 31813、302 搜索接插件）。
+  实测 rc103 包 39/39 通过；rc82 旧包正确识别旧顶层（其失败项为旧包本就不含的新契约，属正常）。
+- 其余 py 脚本（analyzer/plugin_static/plugin_runtime/bridge/py_syntax/4个预览）逐项实跑通过。
+
+【验证】ant check BUILD SUCCESSFUL（皮肤 ERROR=0 WARN=0 INFO=162；插件静态 0/0；运行时 0/0）；
+smoke_test 39/39；KDK ERROR 36→17；未覆盖范围：17 项保留项需真机验证显示行为。
+
+2.0.0~rc103 (2026-12-04) OSD「影片信息」按钮空操作根治（裸 Info → Action(Info)）
+--------------------------------------------------------------
+现象：播放页 OSD 点「影片信息」键，面板自动消失，但影片信息窗始终不弹。
+
+根因（因果链，与详情页 rc88 完全同源）：
+  onclick_pre = Action(Close)   ← 先把 OSD 面板关掉（用户看到的"自动隐藏"）
+  onclick     = Info            ← 裸命令，Kodi 21.3 不认识，空操作（信息窗没弹出）
+  → 只剩面板消失。
+  Kodi 21.3 CGUIBuiltins::GetOperations() 注册表里没有裸 "info" 命令
+  （只有 action / activatewindow / dialog.close 等），裸 Info 被 clickActions
+  当成未知命令吞掉，默认 OnClick 不再派发；前置 Action(Close) 又已关面板，
+  故信息窗无从弹出。
+
+修法（只改这一行，与详情页 rc89 同修法）：
+  VideoOSD.xml 70017「影片信息」按钮：onclick=Info → onclick=Action(Info)
+  ActionTranslator 把 info 映射为 ACTION_SHOW_INFO → CGUIWindowVideoBase::
+  OnItemInfo → CGUIDialogVideoInfo，携带当前播放项上下文（本地库与 Emby/
+  plugin 同步项均可显示）。
+  备选 ActivateWindow(playerprocessinfo) 对齐官方但与右侧 70021「播放统计」
+  语义重复，不采用；onclick_pre=Action(Close) 保持不变。
+
+防回归（skin_analyzer.py）：
+  ① OSD 动作白名单移除裸 Info（原白名单放行裸 Info 正是本次漏检原因）；
+  ② 必备动作表 value="Info" → value="Action(Info)"；
+  ③ 新增 70017 专项契约：onclick 须恰为 Action(Info)、onclick_pre 须先关 OSD；
+  ④ 详情页契约撤销「裸 Info 亦兼容」，列表50/海报墙51 容器 onclick 须恰为
+     Action(Info)，首页/详情页/OSD 三处标准统一。
+
+验证：ant check BUILD SUCCESSFUL；皮肤分析器 ERROR=0 WARN=0；裸 Info 零残留。
+
+2.0.0~rc102 (2026-12-04) 选择样式统一图五竖条（调用公用模板·0重复）
+--------------------------------------------------------------
+背景：用户实机图2/3/4 的选择项（皮肤设置页主题切换、选择对话框等）仍是橙色整框横条
+      —— focus.png 描边(colordiffuse=ThemeAccentVar 橙) + 两端橙块，
+      与图五「系统设置页」的左侧竖条焦点(SettingOptionItemFocusedL/R → FocusCaret)不一致。
+
+改动（全部经公用类，零重复）：
+  ① 公用 HighlightBox：删除 focus.png 整框描边 + 手写左竖条，改为调用公用 FocusCaret
+     竖条（图五同款，高度固定 68 垂直居中）；保留淡底渐显动画(AnimFocusZoom/
+     AnimContentFade)。一处改动覆盖全部 5 个引用点：CategoryItemFocused、
+     SimpleListItemFocused、MediaListItemFocused、DialogSelect 详表、SkinSettings 主题切换。
+  ② FileManagerRowFocused：删除 focus.png 整框描边，只保留已调用的 FocusCaret 竖条。
+  ③ 清理因改动产生的死组件：AnimContentFade 调用已保留于 HighlightBox 淡底，无死代码。
+  ④ skin_analyzer 新增 rc102 契约：HighlightBox 必须调用 FocusCaret、不得含
+     focus.png 整框描边，杜绝橙框横条回退。
+
+说明：MyVideoNav 海报卡片的 focus.png 边框属海报墙焦点语义（非选择项），保留不动；
+      滚动条滑块已于 rc101 改中性色，本版专注选择项焦点样式。
+
+验证：ant check BUILD SUCCESSFUL；皮肤分析器 ERROR=0 WARN=0 INFO=162；
+      两套主题一致、零死色零重复。
+
+2.0.0~rc101 (2026-12-04) 滚动条橙色方块彻底消除（中性色方案）
+--------------------------------------------------------------
+背景：用户实机截图反馈选择框/皮肤设置页仍有橙色方块。取色证实橙块=rgb(195,112,32)
+      ≈ ThemeAccentDimVar(FFB0702A 暗橙)。根因升级：OPPO 主题下 ThemeBrightVar(FFE08A2E)、
+      ThemeAccentVar、ThemeAccentDimVar 三者全是橙色系——rc100 把滑块从暗橙换成亮橙，
+      在 OPPO 主题下依然是橙色方块，等于没修。
+
+改动：
+  ① 全局 <default type="scrollbar"> 滑块 texturesliderbar 改中性色 ThemeSecondaryVar
+     （OPPO=FFD6DEE8 浅蓝白 / 黑金=FF9C9A93 暖灰），聚焦态 texturesliderbarfocus 改
+     ThemePrimaryVar（近白）；轨道 ThemePanelVar 融入面板、nib 置空，官方标签体系不变。
+  ② 13 个窗口共 26 个显式滚动条（设置/文件管理/PVR/游戏/歌单/播放列表编辑器/
+     颜色选择器/字幕等）滑块与聚焦态同步中性化，双主题一致、零橙色。
+  ③ 保留 progress 进度条（OSD 播放进度/技术信息条/进度对话框）的主题色填充——
+     那是正常的进度语义，非用户所指的滚动条方块，避免过度改动误伤。
+  ④ skin_analyzer rc100 契约改 rc101：滑块须中性色，且禁止 ThemeAccent/Bright/
+     AccentDim/OSDBoxFocus 等橙金变量进入滚动条，杜绝回退。
+
+验证：ant check BUILD SUCCESSFUL；皮肤分析器 ERROR=0 WARN=0 INFO=161；
+      全皮肤滚动条滑块零橙金、零硬编码、两套主题一致。
+
+2.0.0~rc100 (2026-12-04) 收藏页橙色滚动条方块彻底修复（rc99 失效根因）
+--------------------------------------------------------------
+背景：rc99 声称"滚动条统一、消除橙蓝方块"，但用户实机反馈收藏页仍有橙色方块。
+排查确认 rc99 的修复从未生效——是标签用错导致的假通过。
+
+根因（Kodi 官方文档 + Estuary 源码双重核实）：
+  Kodi scrollbar 控件只识别 texturesliderbar / texturesliderbackground /
+  texturesliderbarfocus / textureslidernib 系列标签；而 rc99 在
+  <default type="scrollbar"> 里写的是 thumbtexture / bartexture / texturebg——
+  这些是 slider 控件的标签。Kodi 解析 scrollbar 时完全忽略它们 → 回退到内置
+  橙色滑块。收藏页 MyFavourites.xml 的列表没有显式滚动条，正是走这个全局
+  default，所以橙色方块一直在。旧分析器契约也检查同样的错误标签，因此误报通过。
+
+改动：
+  ① Defaults.xml 全局 default 改用 Kodi 官方标签体系：texturesliderbackground
+     =ThemePanelVar（轨道融入面板）、texturesliderbar / barfocus=ThemeBrightVar
+     （与 FocusCaret 焦点竖条同色）、nib 置空、showonepage=false。
+  ② 13 个窗口共 26 个显式 scrollbar 的滑块/聚焦态，从暗橙 ThemeAccentDimVar /
+     ThemeAccentVar 统一为 ThemeBrightVar，覆盖设置/文件管理/PVR/游戏/歌单/
+     播放列表编辑器/颜色选择器/字幕等全部页面；轨道 ThemeScrollTrackVar 保持不变。
+  ③ skin_analyzer 契约同步修正：rc98 旧契约改检查 texturesliderbar 标签体系，
+     新增全皮肤扫描——任何显式滚动条滑块非 ThemeBrightVar 即报错，杜绝再回退。
+
+验证：ant check BUILD SUCCESSFUL；皮肤分析器 ERROR=0 WARN=0 INFO=161；
+      全皮肤滚动条滑块零暗橙、零硬编码；两套主题一致。
+
+2.0.0~rc99 (2026-12-04) 对齐 OPPO UDP-203 官方布局（真机测试版 + 主线修复合流）
+--------------------------------------------------------------
+背景：资料库 "rc98-测试版本" 是 CoreELEC 真机固件配套皮肤分支（七图联动壁纸、
+      详情页 clearlogo、胶囊按钮、A-Z 搜索在海报墙、启动链加固），与本地主线 rc98
+      （动态媒体库分类、统一焦点模板、死色清理）是两条分叉。本版以测试版为真机基线，
+      按用户决定合流为单一 rc99。
+
+改动：
+  ① 入口布局（用户决定）：影库搜索从「海报墙顶栏 id=24」移到「影视详情页右上胶囊 id=302」，
+     对齐 UDP-203 真机——海报墙只管浏览/排序，搜索属详情页动作。id=302 接 Filtered Movies
+     插件 A-Z/九宫格检索（参数带 0 满足 HANDLE=int(argv[1])），含 HasAddon 条件门 +
+     未装回退影片库；海报墙排序按钮 onleft 改自环避免死焦点。动态媒体库分类入口整体移除
+     （真机无此概念，用户明确不要），CategoryFilterMenu/skincategories/31813 全部清理。
+  ② 保留真机视觉：七图联动壁纸(HomeBgVar 按 home.section 映射 bg_oppo_1~7 + 板块色罩
+     HomeTintVar)、详情页 clearlogo 艺术字标题、VideoSpecVar 技术规格行、胶囊按钮。
+  ③ 合回主线质量修复（测试版曾回退）：FocusCaret/FocusLabel 焦点公用模板唯一实现 +
+     AddonBrowser/设置页双列/文件管理器行统一调用；死色 oppo_orange 清理；
+     滚动条 thumb 统一 ThemeBrightVar（消除橙蓝方块）；通知窗口 id400/401/402 官方
+     fadelabel 机制；详情页单击容器用 Action(Info)（Kodi 官方 builtin Action(action)，
+     action id=Info；裸 Info 非注册命令，已同步修正分析器契约）。
+  ④ 去重复/语义化：海报角标(4K/HDR/观看进度)抽 PosterBadges 公用模板（item/focused 两态共用）；
+     新增 badge_hdr 语义色、31830=HDR 双语；硬编码 ARGB 全部收编；DefaultBackground
+     作为插件跨 skin 兜底组件加白名单。
+
+验证：skin_analyzer ERROR=0 WARN=0 INFO=161；两套主题(黑金/OPPO深蓝灰)一致；零死色零重复。
+兼容 CoreELEC NG21.3 (Kodi 21) 与 no22 (Kodi 22)。
+
+2.0.0~rc98 (2026-12-03) 修复 fs-resize 的 timeout 命令不存在（真机日志实证）
+--------------------------------------------------------------
+现象：/rc97 刷入后问题依旧。真机 /flash/fs-resize.log 逐字报：
+      /usr/lib/libreelec/functions: line 99: timeout: command not found
+根因（真机日志 + 镜像命令入口核对）：
+  - fs-resize 第102行写成 "timeout 90 e2fsck -p $PART"，经 functions 第99行
+    eval 执行。但本镜像没有 /usr/bin/timeout 命令入口（busybox 虽编译了
+    timeout applet 但未建软链），裸调用 timeout 必然 command not found。
+  - eval 返回 127 → e2fsck 从未执行 → 扩容的"检查文件系统"环节失效。
+  - 这是我在 rc90 前后引入的回归：原生 CoreELEC 是直接的 "e2fsck -f -p"。
+修复：恢复原生直接调用 "e2fsck -p $PART"（去掉 timeout 依赖；保留去 -f
+      优化，因 mke2fs 刚建的干净文件系统无需强制全扫）。零外部命令依赖。
+排查：核对镜像全部命令入口，timeout 是唯一缺失的调用点；usleep/parted/
+      mke2fs/e2fsck/blkid 等均有入口，无其他遗漏。
+验证：无 timeout 环境复现 —— 修复前返回127、修复后返回0且命令执行。
+
+2.0.0~rc97 (2026-12-03) 修复 rc96 引入的开机转圈圈（StopProgress 竞态死转）
+--------------------------------------------------------------
+现象：刷入 rc96 全新固件后开机一直转圈圈，无法进 Kodi。
+根因（系统化定位 + 本机最小复现竞态）：
+  - spinner 的退出条件只有 while [ ! -f stop ]，它只看 stop 文件。
+  - rc96 的 StopProgress 超时（3s）后会强删 run 并 rm -f stop。当 spinner
+    响应慢（U 盘首启高负载 / 多脚本 source 清标记）还没看到 stop 时，stop
+    已被删除 → spinner 永远等不到信号 → 开机一直转圈圈。
+  - 本机复现：慢 spinner(4s) + 3s 超时，输出字节 77→79 持续增长（死转）。
+修复：
+  - 超时后保留 stop 不删，迟到的 spinner 仍能看到退出信号；
+  - 仅在确认 run 已被 spinner 删除后才删 stop（happens-before）；
+  - 超时从 3s 放宽到 10s；StartProgress 开头清理上次残留的 stop；
+  - 保留 rc96 的 ensure_progress_dir（补挂可写 tmpfs）与错误写 kmsg。
+验证：本机三场景（正常/慢4s/超长12s）spinner 均正常退出，无死转。
+
+2.0.0~rc96 (2026-12-03) 修复 fs-resize 进度标记删除失败导致的启动卡死
+--------------------------------------------------------------
+现象：刷全新固件 U 盘首次启动，分区扩容完成（Resizing partition... done）后
+      控制台刷 can't remove '/dev/.progress/run': Permission denied，随后卡住。
+根因（系统化定位 + 本机 busybox 逐字复现）：
+  - /dev/.progress 是进度条进程间通信目录：StartProgress 建 run 标记，
+    StopProgress 用 while [ -f run ] 等后台 spinner 删标记。
+  - /dev/.progress 不可写时 rm -f run 失败（实测 busybox 逐字复现
+    "can't remove '...': Permission denied"），run 残留 → StopProgress 无限等待
+    → 启动卡死在本应 "done" 的位置。
+  - rc95 的 fs-resize 加固误装到 /usr/sbin/fs-resize，而 service 实际执行
+    /usr/lib/libreelec/fs-resize（旧版），加固未生效；校验脚本也只查 usr/sbin。
+修复：
+  - functions: 加载时探测 /dev/.progress 可写性，不可写则补挂 tmpfs；
+    所有标记 rm/echo 错误写 kmsg 不刷屏；StopProgress 等待上限 3 秒，
+    超时强制清标记继续启动，绝不阻塞；进度条显示/计时逻辑不变。
+  - 加固版 fs-resize 同步到真机执行的 /usr/lib/libreelec/fs-resize。
+  - 校验断言同时覆盖 usr/lib/libreelec 与 usr/sbin 两个路径，杜绝再次漏检。
+  扩容主流程（parted/mke2fs/e2fsck）一字未改。
+
+2.0.0~rc95 (2026-12-03) 启动链加固：修复全新固件 U 盘首次启动满屏错误
+--------------------------------------------------------------
+现象：刷全新固件从 U 盘启动，屏幕刷满
+  can't create '/run/kernel-overlays/modules/4.9.269/...': Path does not exist
+  can't create directory '/run/kernel-overlays/.../mt7668_uifi': No such file or directory
+  底部 can't remove '/storage/.please_resize_me': Permission denied
+定位（系统化问题定位技能）：
+- 实测 busybox cp -rfs：目标目录不存在→逐字复现满屏报错；存在→零错误。
+- 三份 kernel-overlays-setup（镜像/relroot/源码）md5 一致且都带 mkdir -p，
+  故根因是运行时 /run 未挂成可写 tmpfs，chroot 后 mkdir -p 静默失败。
+- PARTITION RESIZING / Moulebox(=MovieBox) device 逐字对应 fs-resize；
+  flashing partition / progress-rws / Invalid mobile in U-BOOT 在源码 0 命中，
+  属刷机引导阶段，非 CoreELEC 本身。
+- 非 rc94 引入：kernel.img 与母版逐字节一致，新旧 SYSTEM kernel-overlays 均 2049 条一致。
+修复（纯防御，正常启动路径行为不变）：
+- kernel-overlays-setup：/run 只读时补挂 tmpfs；mkdir 后校验目录；
+  cp 错误写 kmsg 不刷屏；目录始终不可用则安全退出，不阻塞启动。
+- fs-resize：删标记前 remount,rw /storage（含按设备节点兜底）；
+  rm/LOG 错误重定向不刷屏；parted/mke2fs/e2fsck 主流程不变。
+
+2.0.0~rc94 (2026-12-03) 主界面七图联动，深度还原 OPPO 蓝光机
+--------------------------------------------------------------
+素材来源
+- 多引擎检索到 HD199「獨一無二 OPPO UDP-203 彩色圖介面」帖，作者按其换图程序
+  做出 OPPO 原机七个板块的主界面图，每张泡泡高亮项不同＝七张不同背景。
+- 逐张按高亮项确认板块归属，以 OPPO 真机截图为参考重绘为 1920x1080 无 UI 大图，
+  构图与色彩忠于原图，去掉状态栏/图标栏/选中气泡/水印。
+
+七图一一对应（OPPO 原机板块 → 皮肤 section → 图片）
+- 碟片 → movies      → bg_oppo_1.jpg  马尔代夫水上屋
+- 音乐 → music       → bg_oppo_2.jpg  马特洪峰雪山小镇
+- 图片 → pictures    → bg_oppo_3.jpg  新西兰草原小屋
+- 视频 → tvshows     → bg_oppo_4.jpg  大理石峡谷
+- 网络 → network     → bg_oppo_5.jpg  雪山湖泊倒影
+- 设置 → settings    → bg_oppo_6.jpg  雪山山脉
+- 收藏 → favorites   → bg_oppo_7.jpg  红色波浪岩
+- 全部影片 video 不是 OPPO 原生入口，复用碟片图 bg_oppo_1。
+
+实现（Home.xml + Variables.xml，零脚本）
+- Home.xml 上半屏由单控件改为七个背景控件各绑一个 home.section，配
+  Visible/Hidden fade 450ms：选中底部图标即淡入淡出切到对应图，还原真机过渡。
+- 兜底控件仍引用 $VAR[HomeBgVar]，仅在无板块记忆时显示用户自选壁纸。
+- Variables.xml HomeBgVar 从 rc91 的「七板块复用四张风景」改为七图一一映射。
+
+2.0.0~rc93 (2026-12-03) 搜索键盘由 T9 九宫格改为 26 字母
+--------------------------------------------------------------
+替换范围
+- 撤掉搜索页左侧的 T9 九宫格（原 Custom_5111 里两个 6050 panel，3 列 6 行，
+  2=ABC/3=DEF…，同一数字键连按轮换）。这套东西是给有字母键的遥控准备的，
+  电视遥控只有方向键和 OK，连按三次才出一个 L，实际很难按准。
+- 新增 Custom_1118_LetterKeyboard.xml：26 字母按 ABC 顺序排 7 列 4 行，
+  键帽 140x86；下方一行 0-9（片名带数字的片，如 1917/007）；
+  最下一行「删除 / 清空 / 空格 / 完成」。焦点态用香槟金 FFE08A2E 填充，
+  非焦点 15% 白，与蓝光机主题一致。
+
+交互
+- 进入搜索页默认焦点在左侧「A-Z 键盘」入口（6050 由 panel 变 button），
+  按 OK 唤起键盘；遥控直接按 0-9 任意数字键也唤起，不用先移焦点。
+- 键盘方向键走位由 XML 显式指定 onup/ondown/onleft/onright（40 个控件、
+  160 条导航，行尾左右环绕），不依赖 Kodi 的几何猜测。
+- 每按一个字母即时回调 FilterWindow 的 input_queue，worker 500ms 内刷新
+  海报墙，键盘保持打开可以连续输入；「完成」或返回键收起，输入保留。
+- 键盘里按遥控数字键直接输数字，退格键等同「删除」。
+
+兼容
+- 原 T9 弹窗 Custom_1117_CharSelector.xml 与 CharSelectorDialog 保留，
+  仅当设置 input_mode=pure_digit 时走纯数字路径，其它情况不再进入。
+- 5111 里 SetFocus(6050,N) 的索引式跳转统一改为 SetFocus(6050)，
+  9000 桥接按钮（按 Container(6050).CurrentItem 分流）随九宫格一起删除。
+
+2.0.0~rc92 (2026-12-03) 影库首字母搜索
+--------------------------------------------------------------
+搜索入口
+- 海报墙顶栏、排序胶囊左侧新增「搜索」按钮（id=24，x=1310/y=150，140x52），
+  与排序同一行同一胶囊风格；列表视图（50）共用窗口顶栏，两个视图都能调起。
+- onclick 为 RunScript(plugin.video.filteredmovies, 0, ?mode=launch_t9)。
+  参数里的 0 不能省：插件顶层 HANDLE=int(sys.argv[1])，
+  写成 RunScript(插件, ?mode=...) 会让 argv[1] 变成 "?mode=..." 直接 ValueError。
+
+T9 九宫格
+- 方向键选 1-9 键位，同一键连按切换键上字母（7=PQRS、8=TUV、9=WXYZ），
+  8 按一次 T、9 按一次 X，即「XT」= 信条；也可切纯数字模式走全拼。
+- 搜索结果由插件填充，仍用本皮肤的海报墙渲染，选中进详情页逻辑与本地库一致。
+- 首次进入会构建拼音索引（写 originaltitle 的 |码 段，皮肤不显示 OriginalTitle，
+  界面无感）；Emby 若覆盖该字段，下次进入自动补建。
+
+固件侧配套（不属于皮肤包）
+- 插件内置 /usr/share/kodi/addons/plugin.video.filteredmovies 1.6.1，
+  并写入 /usr/share/kodi/system/addon-manifest.xml —— 不写则 SyncInstalled 置
+  enabled=0，点搜索只会弹「插件已禁用」。
+- addon.xml 补 <import addon="xbmc.gui" version="5.15.0"/>；
+  WindowXML 窗口需要 GUI 依赖声明才能加载自定义布局。
+- 本皮肤 Includes.xml 新增 DefaultBackground：插件窗口里的同名 include 按宿主皮肤
+  解析（CGUIWindow::LoadIncludes 读 g_SkinInfo 的 Includes.xml），原先未定义会报
+  Unresolved include，补 90% 黑全屏底。
+- 插件 service 的 MFG.FocusColor 对 skin.bluray 改为 FFE08A2E（香槟金），
+  与 ui.theme=1 的强调色一致，不再用默认亮蓝。
+
+2.0.0~rc91 (2026-12-03) 全界面对照 OPPO 蓝光机系统完善
+--------------------------------------------------------------
+2.0.0~rc91 (2026-12-03) 全界面对照 OPPO 蓝光机系统完善
+--------------------------------------------------------------
+主界面
+- 板块联动背景：七个入口各对应一张背景，对齐 OPPO 真机「每个菜单背景图不同」。
+  每个入口按钮带 onfocus 写 Skin.String(home.section,<key>)，背景取 $VAR[HomeBgVar]；
+  再叠 10% 冷调色罩（HomeTintVar），复用同一张风景图的板块也能一眼区分。
+  首次进入、焦点尚未落到按钮时回退用户在皮肤设置里选的壁纸 BgTextureVar。
+- 板块切换动画：新增 AnimWindowSlide（80px 横向轻推 + 淡入），用于影视页进入；
+  不做全宽位移，避免在 4K 面板上露出下层窗口黑边。
+
+海报墙（MyVideoNav）
+- 右上角 4K 徽标：String.IsEqual(ListItem.VideoResolution,4K)。
+- 左上角 HDR 徽标：ListItem.HDRType 非空即显示。
+- 海报底部观看进度条：ListItem.PercentPlayed>0 才出现。
+- 三项全部取自 InfoLabel，普通 1080p 未看过的片子不会多出任何角标。
+
+详情页（DialogVideoInfo）
+- 新增技术规格行「分辨率 · 声道 · 片长」，位于文件路径下方 y=744。
+  用 VideoSpecVar 做 7 级降级，缺项不会留下孤立的分隔符或 "ch"。
+
+播放页（VideoOSD）
+- 片名右侧显示「当前章 / 总章」，仅当 VideoPlayer.ChapterCount>1 时出现。
+- 片名宽度 872→700 让位，二者同处顶部玻璃面板内不重叠。
+
+设置页（Settings）
+- 维持 OPPO Setup Menu 两栏复刻（左分类/右选项），本版不改结构。
+
+2.0.0~rc90 (2026-12-03) 海报页与详情页对齐参考图
+--------------------------------------------------------------
+详情页
+- 标题改 clearlogo：ListItem.Art(clearlogo) 有图就显示 logo，没有才回退文字水印。
+  TMDB/Emby 刮削自带 logo，参考图正中那种艺术字就是这张图，旧版一直用文字。
+- 位置重排：logo 150~340，评分 348，简介 396，分级 556，播放键 596 不变。
+  旧版评分在 248，logo 一显示就压字，所以整体下移。
+- 顶部首页/收藏/搜索/设置、右上排序按钮换 capsule 底，视觉更接近参考图。
+
+海报页
+- 删掉盖在海报上的 20% 黑遮罩（colordiffuse 33000000）。旧版每张海报都发灰，
+  参考图是亮的；焦点辨识交给 focusedlayout 的 4px 描边。
+- 排序按钮只写当前排序名（添加时间/年份/评分…），去掉「排序:」前缀，
+  宽 300→220，右边界仍对齐 1686。
+
+修死键
+- 详情页心形：Action(togglefavourite) 在 ActionTranslator 的 222 条动作表里不存在，
+  点击走到 CBuiltins 的未知分支后 return 0，什么都不发生。改成 ActivateWindow(FavouritesBrowser)。
+- DialogPVRChannelManager 的 <texture>-</texture>：Kodi 会把 "-" 当文件名，
+  加载失败并记日志。改成空纹理。
+
+默认配色
+- Startup.xml 在 Skin.String(ui.theme) 为空时写入 1（OPPO 主题）：
+  播放键 FF27C08A 薄荷绿、焦点绿、文字银白。用户选过黑金会写 0，不会覆盖。
+
+2.0.0~rc89 (2026-12-03) 【点击影片进详情页真根治·Emby 集成】现象：海报墙/列表单击影片无任何反应，既不出详情页也不播放（rc88 回归）。系统化定位：Kodi 21.3 源码 CGUIBuiltins::GetOperations() 注册表无 "info" 命令，rc88 的 <onclick>Info</onclick> 属未知命令；CGUIBaseContainer::OnClick 判定 m_clickActions.HasActionsMeetingCondition() 为真后只执行皮肤动作并 return true，不再调用 m_listProvider->OnClick(item)，因此点击被空动作吞掉。证据：ActionTranslator.cpp:40 仅把 "info" 映射为 ACTION_SHOW_INFO（动作层），而 builtin 层需写成 Action(Info)。修复：列表 50 与海报墙 51 的容器 onclick 改为 <onclick>Action(Info)</onclick>，窗口收到 ACTION_SHOW_INFO 后走 CGUIWindowVideoBase::OnItemInfo(iItem)→ShowInfoAndRefresh→CGUIDialogVideoInfo，携带当前高亮 item，本地库与 Emby 同步项都可进详情页。配套：出厂 guisettings 与 settings.xml 默认 myvideos.selectaction=3（显示信息），存量用户由 moviebox-ui-defaults.service 一次性迁移（仅当值为出厂默认 1 时改）。Emby：集成 Emby for Kodi Next Gen（service 12.4.24 + video/audio helper 10.1.2），视频库由 Emby 同步进 Kodi 原生库，详情页可直接读取 info tag。
+2.0.0~rc88 (2026-12-02) 【详情页真正的官方解法·右上角彻底去字·时间底衬】用户实拍反馈『依旧没有详情页、点确认直接播放』+『上一轮UI美化没成功』。详情页第四次定位（推翻 rc52~rc87 全部方案）——查 Kodi 内核源码 CGUIBaseContainer::OnClick 证实无条件 onclick 必过 HasActionsMeetingCondition、必然执行（rc87 逻辑无误），但日志铁证 rc87 会话 21:31:25 进海报墙→21:31:29 加载 DialogContextMenu→21:31:30 EMBY onPlay、全程零 DialogVideoInfo 加载。查 Kodi 官方论坛（Team-Kodi 开发者 Hitcher、资深皮肤作者 butchabay、用户 kenmoon 2023 实测）一致结论：点击 item 进详情页在 skin 引擎里【只能用内置动作 Info（ACTION_SHOW_INFO）或设置 Default Select Action=Show Information】；ActivateWindow(MovieInformation) 只是开窗口、不携带当前选中 item，Emby/plugin 项无本地 DB info tag 时 CGUIWindowVideoBase::ShowInfo() 直接返回 error、详情页不显示——这就是 rc52 以来四版全败的真正根因。kenmoon 实测把 Info 放在 panel 容器 onclick 即可点影片进详情页。修复：列表50+海报墙51 容器 onclick 由 ActivateWindow(MovieInformation) 改为 Info。UI 三项实拍核对：①右上角去字——上一轮只去了按钮 label，实拍残留的『画质引擎』(31197)/『TinyPPI』(31198) 是 OSDSectionLabel 分区标题、『DV片源·转SDR』是 HDRRouteVar 状态行；本版给 OSDSectionLabel 加 visible 参数(默认true零影响)、两处标题调用传 visible=false 隐藏，状态行加 visible=false；按钮 label 6 键仍保持置空。②底部按钮——实拍压住按钮的『抓紧时间先/our own time,g』是电影字幕层(z-order 在 OSD 之上)，皮肤无法干预；rc87 的 radioposy=6/textoffsety=78 垂直居中参数保留。③时间——rc87 的 Menu 字体/两端布局实拍已生效，本版给两个时间标签各加半透明深色底衬(99000000)解决亮画面(实拍战场)上金色时间对比不足。TinyPPI 面板『HDMI2/1080p@24Hz』由插件自身渲染，皮肤无法移除。契约(分析器+冒烟)全部改 rc88 口径：容器 onclick=Info、标题 visible=false、状态行隐藏、时间底衬。分析器 ERROR=0 WARN=0。请覆盖安装核对版本 2.0.0~rc88：海报墙单击影片应弹详情页(焦点在播放按钮)。如仍直接播放，则证明此项受 Keymap/Emby 插件层接管，需改 Kodi 设置『视频→文件列表→默认选择操作=显示信息』，属用户配置项非皮肤可覆盖。\n2.0.0~rc87 (2026-12-02) 【详情页真根治·播放页5项UI调整】用户上传rc86实机日志反馈『还是没有详情页』+播放信息点击无反应+右上角去字+底部按钮文字垂直居中+播放时间调整。详情页第二次根因(推翻rc86)：Kodi CGUIAction::ExecuteActions()会执行【所有】满足条件的动作而非第一条；rc86加noop让HasActionsMeetingCondition预检通过后，Emby影片项在CoreELEC ng21.3被判ListItem.IsFolder=true，遂执行Container.Update($INFO[ListItem.Path])(Emby path即播放地址)直接进播放，详情页仍不弹。修复：列表50+海报墙51容器onclick改为无条件单条ActivateWindow(MovieInformation)——预检必过(无condition)、执行必达、不受IsFolder判定影响；rc52/rc86旧契约全部改写为无条件单条口径。播放信息70021：rc83给的Action(Close)在modal OSD下未解除窗口激活致ActivateWindow(playerprocessinfo)被拒(与rc83前70018/70020同症状)，改用已验证生效的Dialog.Close(all,true)前置。右上角去字：画质引擎4键(31414-17)+TinyPPI2键(31418-19)按钮label置空保留图标与功能，分区标题(画质引擎/TinyPPI)保留；两个语言包删死字符串31418/31419。底部按钮文字垂直居中：70200/70300两簇OSDIconButton显式radioposy=6/textoffsety=78，图标(6..70)+文字(78..98)在104高槽内上下等距。播放时间：Player.Time/Duration由Small改Menu(30)字号、宽150、y864贴进度条(908)上方两端(左x200右x1570)，清晰不裁切。新增rc87契约(分析器+冒烟)：容器onclick恰为无条件单条·70021前置Dialog.Close·右上角6键去字·底部居中·时间显示；契约检测剥离XML注释避免历史说明误报。分析器ERROR=0 WARN=0、ant check通过、冒烟全过、XML良构。请覆盖安装核对版本2.0.0~rc87，进海报墙单击影片应弹详情页(焦点播放按钮)、右上角按钮只剩图标、底部文字居中、时间放大清晰。
+2.0.0~rc86 (2026-12-02) 【视频详情页老问题根治·动态容器 onclick 预检坑】用户反馈『老早的问题，没有视频详情页』并上传 rc85 实机日志。日志铁证：20:40:14 加载 MyVideoNav、20:40:20 EMBY onPlay 直接播放、全程零 DialogVideoInfo.xml 加载/零 12003 窗口激活——按 OK 从海报墙直接进播放，详情页从未弹出。源码级定位（Kodi GUIAction.cpp/GUIBaseContainer.cpp/GUIControlFactory.cpp）：容器级 onclick 会被工厂存入 SetClickActions；CGUIBaseContainer::OnClick 在 ACTION_SELECT_ITEM 时先用 CGUIAction::HasActionsMeetingCondition() 预检，该函数调用 EvaluateBool(condition, INFO::DEFAULT_CONTEXT) **不传当前 item**；rc52 写的唯一 onclick 带 condition=!ListItem.IsFolder，在无 item 上下文预检无法通过 → 整组 clickActions 被判不满足，直接走 m_listProvider->OnClick(item) 播放。故 rc52/63/85 的静态契约全绿但真机从未生效。修复：列表50+海报墙51 各加第一条无条件 <onclick>noop</onclick>（保证预检必过）；执行阶段 ExecuteActions 会带当前 item 逐条判条件，随后两条条件动作精确分流——文件(!ListItem.IsFolder)→ActivateWindow(MovieInformation) 进详情页；文件夹(ListItem.IsFolder)→Container.Update($INFO[ListItem.Path]) 进入下一级保持原导航。原详情页窗口12003/默认焦点=播放按钮8/布局零改动。新增 rc86 契约(分析器+冒烟)：两视图必须含无条件noop预检+两条件分流；媒体库类型隔离规则为 rc86 文件夹导航加白名单(旧规则禁 Container.Update 针对媒体库类型自刷新，非本用途)。日志其余问题全量定级：rc85 Startup.xml 报错已在本会话消失(修复验证通过)；FastVFS 403/7/28、UDF GetDirectory×39、Unsupported audio codec×2、CAMLCodec timeout、EMBY 404、DBus/仓库摘要错、Control155/6000 均非皮肤。请覆盖安装核对版本 2.0.0~rc86，进海报墙单击影片应弹详情页(焦点在播放按钮)，按 OK 才播放；单击文件夹应正常进入下一级。
+2.0.0~rc85 (2026-12-02) 【补齐缺失 Startup.xml + 排序下拉菜单被海报墙遮挡根治】用户上传 rc84 实机日志并反馈“进入海报墙，排序被影片墙遮挡”。日志逐条定级：①皮肤级错误1条——每轮加载皮肤报 Unable to load window XML: /storage/.kodi/addons/skin.bluray/1080p/Startup.xml. Line 0 / Failed to open file，对照源码确认 1080p 目录从未包含 Startup.xml（80 个窗口文件里独缺此文件）；Kodi 每次加载皮肤都会初始化 Startup 窗口（LOAD_EVERY_TIME），缺文件即报错。②皮肤级 bug 1个——MyVideoNav.xml 中排序菜单 group 9000 定义在海报墙(panel 51)/列表(list 50)之前，Kodi XML 后定义者渲染在上层，进入海报墙后点排序按钮，下拉菜单被影片墙整体盖住。修复：①补齐 1080p/Startup.xml（对齐明大/官方 Estuary 最小实现，仅 onload ReplaceWindow($INFO[System.StartupWindow])，零渲染控件）；②group 9000 块整体移到视图控件之后、BottomNav 之前（渲染层级上移），控件 id/导航链/onclick/可见条件/标签零改动。另定级非皮肤问题：Control 155/6000 in window 13004 focus 报错来自第三方插件窗口（Emby users 对话框/TinyPPI 的 13004 脚本窗口），本皮肤无 13004 窗口、无控件 155/6000；其余 FastVFS 403/7/28、EMBY 404、CAMLCodec timeout、CRepository digest 均为网络/解码器/插件环境问题。新增 rc85 契约（分析器+冒烟）：Startup.xml 必须存在且含 ReplaceWindow、group 9000 必须定义在 panel 51/list 50 之后。请覆盖安装后核对版本 2.0.0~rc85，进入海报墙点排序确认下拉菜单浮在影片墙上层，日志不再出现 Startup.xml 报错。
+2.0.0~rc84 (2026-11-29) 【虚拟键盘遥控器上下左右失灵根治·补齐四向导航链】用户反馈虚拟键盘确认键正常但遥控器方向键无法移动焦点。系统化定位：对照官方 Estuary/明克斯/forbxy 键盘源码——三者都用 grouplist 包裹按键并显式写 onup/ondown/onleft/onright(明克斯每个键都有)，defaultcontrol=300；本皮肤 DialogKeyboard.xml 的 63 个键是散落在 window 里的独立 button，KeyboardKey 组件无任何导航属性。Kodi CGUIDialogKeyboardGeneric::OnAction 把方向键交回基类常规导航，散控件无显式链时内核无法可靠定位下一个焦点，故上下左右失灵；确认键由内核按 id 派发故正常。修复：KeyboardKey 组件新增 onup/ondown/onleft/onright 四个导航参数(默认 noop，DialogNumeric 的13键零影响)；DialogKeyboard.xml 按本皮肤5行13列物理布局为63键逐键计算并写入四向导航——左右同行相邻严格对称、字母区13列按列索引上下对齐、行首功能键与宽键按中心点就近映射(与明克斯宽键多对一做法一致)。defaultcontrol=100、各键 id/x/y/w/label/点击派发零改动。新增 rc84 契约锁定63键导航完整性(目标无悬空·左右对称·字母区上下对齐)。请覆盖安装后核对版本 2.0.0~rc84，在需要输入文字/密码的界面实测遥控器上下左右能逐键移动、确认键正常输入。
+2.0.0~rc83 (2026-11-29) 【播放页信息/设置按钮点不开根治·对齐官方Estuary先关OSD】用户上传两张实机截图(齿轮=播放设置提示、ⓘ=播放信息提示均正常显示但点不出窗口)与定性文档。系统化定位确认根因：播放页 OSD(window 12901) 本身是 modal dialog，内核 GUIWindowManager::ActivateWindow 打开普通窗口(10030 playersettings/10028 videoplaylist)时会因 active modal dialogs 拒绝；本皮肤四个"开新窗口"按钮为裸切窗口，缺官方 Estuary 的"先关 OSD 再开窗"步骤(对照官方源码：播放列表 Dialog.Close(all,true)+ActivateWindow(videoplaylist)、播放信息 Action(Close)+ActivateWindow(playerprocessinfo))。修正 rc82 中"皮肤侧无可靠手段、维持不改"的保守结论——官方做法证明皮肤侧先关 OSD 是上游标准、风险可控。修复：OSDIconButton 组件新增 onclick_pre 前置动作槽(默认 noop，对其余20键零影响)，仅 70017 信息/70021 播放信息传 Action(Close)、70018 播放列表/70020 设置传 Dialog.Close(all,true)；动作顺序 pre→主动作→diag。控件id/图标/标签/导航链/焦点环/可见条件全部零改动。新增 rc83 防回归契约锁定四个前置动作。请覆盖安装后核对版本 2.0.0~rc83，实测设置/信息/播放信息/播放列表四键能正常弹出窗口。
+2.0.0~rc82 (2026-11-29) 【视频设置置顶 + 信息/设置点击问题定级】用户要求把"视频设置"移到"音轨"前面。修复：VideoOSD.xml 右簇 70027 由原位置移到首位，顺序变为"视频设置→音轨→字幕→书签→列表→信息→播放信息→菜单→设置(+直播录制/频道/指南)"。同步重接焦点环：左簇末键 70005.onright=70027、70000.onleft=70026、70027.onleft=70005/onright=70010、70020.onright=70024、70024.onleft=70020，保证从 defaultcontrol 70002 出发 18 键 onright 环完整闭合；各按钮 onclick/图标/标签/visible 零改动。关于"信息和设置点击没反应"：调用系统化排障+日志取证+源码对照三路技能分工，取证结论为非皮肤 bug——全日志多次出现 "Activate of window '10030' refused because there are active modal dialogs"(10030=设置键 playersettings，rc72 已定级为 Kodi 内核 modal dialog 保护：关闭对话框后 1.3 秒内连按触发)；"信息"键 Info 是标准 builtin，CPM/明大同样写法、analyzer 白名单通过、无失效日志；精确 diff 确认 rc81 重排前后 onclick/diag 零丢失，排除皮肤回归。皮肤侧无可靠手段清除内核模态栈(强加 Dialog.Close 会误关窗口)，故点击逻辑维持不改，用户侧规避：关闭对话框后稍等约 1 秒再按设置键。请覆盖安装后核对版本 2.0.0~rc82。
+2.0.0~rc81 (2026-11-29) 【播放页底部按钮按同类型分组重排】用户反馈播放页底部按钮排列有点乱。系统化定位：VideoOSD.xml 右簇 grouplist 70300 的 12 键同类被打散——书签与播放列表之间夹了信息、信息与播放信息之间夹了列表/菜单、设置与视频设置被 PVR 三键隔开。组件契约确认左右导航由 grouplist 物理顺序决定，重排块顺序即可带动焦点链。修复：右簇重排为六组同类相邻——流选择(音轨/字幕)|列表导航(书签/播放列表)|信息查看(信息/播放信息)|视频菜单|播放设置(设置/视频设置)|直播PVR(录制/频道/指南)。同步更新每个按钮 onleft/onright 保持从 defaultcontrol 70002 出发的 18 键焦点环完整闭合；各按钮 id/图标/标签/onclick/visible/onup 全部零改动，控件契约不受影响。分析器全绿、预览对比确认分组清晰无重叠。新增 rc81 契约锁定分组顺序与导航链。请覆盖安装后重启核对版本 2.0.0~rc81。
+2.0.0~rc80 (2026-11-29) 【视频添加/刮削对话框版式美化·皮肤统一视觉语言】用户测试反馈"视频添加对话框和刮削对话框没修复、还是老布局"。系统化定位取证：rc75当时把"对话框美化"理解成文件管理器路径框(FileBrowser/FileManager, mtime 22:21)，而添加视频源流程里连续弹出的DialogMediaSource(mtime停在rc68)、DialogSettings内容设置/刮削器(mtime停在rc64)从未进入美化范围；发布包与源码MD5一致、9个主题变量齐全、CPM控件契约匹配、日志正常加载，排除打包遗漏/配色失效/渲染回退——根因是rc75改错对象，这两个对话框只有历史功能性修复(rc25/rc28能显示)、从未做视觉美化。修复：按皮肤统一视觉语言(rc75 FileBrowser/DialogAddonInfo标杆)重构两框版式——标题区补icon_video/icon_settings+分隔线、Path/Name与设置项容器补ThemePanelHiVar底板+ThemeAccentVar强调竖条、列表焦点态补强调条、底部按钮区补分区底板，全部走$VAR[Theme*Var]随双主题切换。控件id/导航链/模板控件(7/8/9/11/12/13/14)/按钮派发(11/13/14/20/18/19/28/29/30无onclick)零改动，C++按id派发不受影响。分析器全绿(添加视频源按钮契约OK+内容设置框契约OK)。请覆盖安装后重启核对版本2.0.0~rc80，进入添加视频源/设置内容界面核对标题图标、分区底板与强调竖条随主题切换。
+
+2.0.0~rc79 (2026-11-28) 【播放器信息页空值兜底·手机显示根治】手机Android Kodi无CoreELEC/CPM专有的Player.Process()属性，直接字符串拼接残留裸后缀：色深"-bit"、分辨率"x"、缓存/内存"%"、DV版本"."、元数据"/"、VS10模式误显示"转DV"。系统化定位确认：残留后缀本身证明$INFO为(空)串、Player.Process系列在本变量文件已有IsEmpty先用且多版稳定(与Skin.String的IsEmpty坑无关)。修复：Variables.xml新增BitDepthVar/VideoResolutionVar/CachePctVar/MemoryPctVar/CpuPctVar五个兜底变量+DVVersionVar/7个元数据变量加IsEmpty守卫+VSModeShortVar加VS10空值守卫，空则显示—；DialogPlayerProcessInfo.xml色深/分辨率/三处百分比改引用兜底变量。全部为空值显示层改动，CoreELEC有值时走原分支不受影响、控件id/布局/导航零改动。冒烟新增rc79契约。请覆盖安装后重启核对版本2.0.0~rc79，手机端裸后缀应消失；CoreELEC实机测试待后续进行。
+
+2.0.0~rc78 (2026-11-28) 【导航选中文字可见性修复·亮块配深字】rc77方案B把导航焦点块染成亮主题色(NavFocusColorVar=暖金/OPPO橙/银/红)后，56处focusedcolor仍共用同一亮色变量，亮字压亮块导致两套主题选中文字均不可见。系统化定位取证：焦点贴图260x220覆盖整按钮含文字区、texturefocus与focusedcolor共用亮变量、其它176处控件用深色块(ThemePanelHiVar)+亮字对比正常故仅导航受影响。修复：Variables.xml新增NavFocusTextVar深褐近黑(FF141008，与中性图黑图标同调，四种亮块上对比均清晰)，Home.xml全部56处focusedcolor改深色变量、texturefocus块色染色保持不变；同步预览脚本与验证契约(分析器新增防回归守卫、冒烟新增rc78契约)。控件id/导航链/焦点逻辑零改动。请覆盖安装后重启Kodi核对版本2.0.0~rc78。
+
+2.0.0~rc77 (2026-11-28) 【底部导航焦点贴图主题化·方案B根治】系统化定位技能专项取证：确认button的<texturefocus>走GetTexture()字面文件名路径、不解析$VAR(官方文档坐实历史"选中空白"根因)，故不能用$VAR换文件名；唯一可靠手段colordiffuse相乘着色。方案B：用PIL把8张nav_*_f_blue.png(蓝底RGB46,92,154+白图标)转为nav_*_f_neutral.png(白底+黑图标)——白底×主题色=纯主题色块、黑图标×任意色=黑恒清晰；Home.xml全部56处(7槽位×8图标)texturefocus改neutral图+colordiffuse=$VAR[NavFocusColorVar]。该变量已随主题联动(OPPO=FFE08A2E橙/黑金=FFF0D696暖金/银/红四色)，切主题焦点块与文字色同步变色，遥控器焦点链/控件id/导航零改动。清理：移出17个孤儿贴图(8旧蓝底焦点+2旧滑块烘焙+7遗留Default内核图标)至cache备份可回滚，孤儿归零；cache 352M→197M(删15个可重建staging+pycache，保留rc76基线/31日志/19备份)。ant check(XML语法+Python语法+源码分析)全绿、Python四件套全过。请覆盖安装后重启Kodi核对版本2.0.0~rc77。
+
+2.0.0~rc76 (2026-11-28) 【全皮肤主题一致性排查·硬编码残留根治】应要求全量源码排查所有「不随主题切换」的UI与未美化布局，系统化定位技能+多代理并行分工(颜色/贴图/窗口三路)+系统架构师风险分级定案。三路结论：①硬编码颜色43处中40处为中性遮罩(scrim/半透明黑/透明)或受visible条件/覆盖层保护的品牌色(oppo_orange/oppo_bg)，切主题不残留，判定可保留；确凿需改3处。②贴图56处底部导航焦点蓝底(nav_*_f_blue.png)虽确凿不随主题，但为遥控器焦点最高风险区——官方手册不支持texturefocus内联多值、文件名字段用$VAR曾致「选中空白」、无跨版本可靠切换手段，且用户零回归+无实机测试条件，架构决策「保留+报告标注」不臆改；其余贴图(NavBarBgVar/SetupBgVar/MenuBgTextureVar)均已随主题切换。③18个低主题变量窗口仅DialogBusy需处理，其余为include委托/非UI/全屏渲染控件，确认无需改。本次修复3处确凿低风险残留：DialogSlider.xml滑块条写死暖棕烘焙贴图slider_bg.png+white→solid.png+$VAR[ThemeAccentVar]/[ThemeBrightVar](与全皮肤其它slider统一)；DialogPlayerProcessInfo.xml面板底bg_base(FF0D0D10固定暖黑)→$VAR[ThemePanelVar](OPPO深蓝/黑金原色)；DialogBusy.xml金环logo加colordiffuse=$VAR[ThemeAccentVar]相乘着色随主题(黑底不变、logo形态保留)。均为视觉层、不动控件id/导航链/焦点。分析器ERROR=0 WARN=0、冒烟31/31。请覆盖安装后重启Kodi核对版本2.0.0~rc76。
+
+2.0.0~rc75 (2026-11-28) 【文件管理器/选择路径对话框美化·双主题匹配】系统化定位+CPM/Estuary交叉验证。用户反馈文件管理器浏览界面与「选择路径」类对话框样式不匹配当前选中皮肤。①确凿双主题bug：Includes.xml FileManagerRow 图标硬编码 text_secondary(灰)、FileManagerRowFocused 图标硬编码 gold_bright(金)，切到 OPPO 深蓝灰主题时图标仍残留黑金配色→改 $VAR[ThemeSecondaryVar]/$VAR[ThemeBrightVar] 随主题同步。②焦点框不统一：文件管理器焦点行原仅 solid 填充+竖条，缺皮肤统一 HighlightBox 的 focus.png 描边→补 focus.png 描边层(ThemeAccentVar,border=2)，与全皮肤列表焦点语言一致。③缺当前路径显示框：CPM/Estuary 文件管理器用 haspath=true 的 label 显示当前目录完整路径，本皮肤原无→FileManager.xml 左右栏各补 haspath label(id101/102)+主题化底板+强调竖条(位置 y142 金线下、列表 y186 上方，不遮挡)。④选择路径显示框：FileBrowser.xml 路径 label 412 原裸文字→补 ThemePanelVar 底板+ThemeAccentVar 竖条，对齐面板+竖条语言。所有配色走 $VAR[Theme*Var] 随经典黑金/OPPO 深蓝灰双主题切换；全部为视觉层改动，控件id/导航链(pagecontrol 60/61、onup/ondown/onleft/onright、defaultcontrol、BottomNav 9990)零改动，零焦点回归。Estuary 源码确认 haspath 靠属性机制写入路径、与 label id 无关，id101/102 不冲突不影响导航。分析器 ERROR=0 WARN=0、冒烟30/30。请覆盖安装后重启Kodi核对版本2.0.0~rc75。
+2.0.0~rc74 (2026-11-28) 【网络入口对齐CPM·去服务设置】系统化定位：主界面底部导航「网络」(7槽位)与设置页「网络设置」(31212)旧版均绑 ActivateWindow(ServiceSettings)——那是Kodi「服务设置」(天气/UPnP/Web服务器/远程控制)，并非配置WiFi/IP的网络界面，标签与功能不符。实机日志确认用户环境为CoreELEC(service.coreelec.settings v22.0.13)，真正的网络配置由该插件提供；对照CPM/Estuary官方写法：CoreELEC入口用 RunAddon(service.coreelec.settings)。修复：两处网络入口改严格互斥条件门——System.AddonIsEnabled(service.coreelec.settings)→RunAddon(service.coreelec.settings)(CoreELEC/CPM打开真正的网络配置插件)；!AddonIsEnabled→ActivateWindow(NetworkSetup)(WINDOW_DIALOG_NETWORK_SETUP 10128，原生Kodi/Android无该插件时兜底，Kodi内置网络配置对话框)。沿用rc67已验证的正向门+兜底互斥模式，Kodi18+标准boolean、NG21.1/21.3/Kodi22全支持；不改配色/贴图/字符串/其它导航。分析器补 NetworkSetup→DialogSettings.xml 窗口映射防误报黑屏；ERROR=0 WARN=0、冒烟29/29。请覆盖安装后重启Kodi，底部「网络」与设置页「网络设置」均进入网络配置界面。
+2.0.0~rc73 (2026-11-28) 【视频信息/DV-HDR面板对齐CPM·信息正确性根治】系统化定位(逐项对照 forbxy CPM 皮肤 DialogPlayerProcessInfo.xml/Variables.xml + 实机日志 UHD DV P7 FEL)。①Tab1「视频信息」色彩空间行(31133)旧版误绑 VideoAspect(那是宽高比非色彩空间)→按 CPM 改用 Player.Process(video.color.space)，新增 ColourSpaceVar 过滤 unknown 空值。②Tab2「DV/HDR」DV 配置档(31161)：旧版 DVProfileVar 只映射 P5/P7/P8，丢失 BL 信号兼容位(如 7.6 被错判)→对齐 CPM DVProfileExtVar=profile.bl.signal.compatibility 显示完整档位；新增 DVProfileSourceVar 片源对照(VS10 转 SDR/HDR 后 video.dovi.* 变输出值，片源真实档位只在 video.source.dovi.*，仅档位不同时附加)。③EL 类型(31166)：旧版直接显示英文原值 full/minimum/none→按 CPM DVELVar 映射为 FEL/MEL 标准缩写，新增 DVELTypeSourceVar 片源对照。三项均用 CPM 已提供属性，取值空/0 时变量回退兜底，不影响 CoreELEC NG21.1/NG21.3/Kodi22；不改配色/贴图/导航/字符串。分析器 ERROR=0 WARN=0、冒烟 28/28。
+2.0.0~rc72 (2026-11-28) 【CoreELEC设置窗口文字空白根治·字体别名兼容】系统化定位(克隆 CoreELEC service.coreelec.settings 官方源码 service-CoreELEC-Settings-mainWindow.xml 逐行核实)：s1/s2「显示/音频/输入/互联网访问/省电模式/插件/日志/画质引擎」设置菜单是插件自带窗口(日志20:40:10加载 /usr/share/kodi/addons/service.coreelec.settings/resources/skins/Default/1080i/...)，非皮肤文件；该窗口28处引用 font10(6)/font12(12)/font13_title(2)/font24_title(8) 四个字体名，而本皮肤Font.xml原未定义→Kodi找不到字体名时该行label不渲染→左侧标签文字空白、右侧值仍显示(焦点行用默认字体故可见)，与s3/s4皮肤SettingsCategory(音频/视频分类)文字完整形成铁证对照。修复：Font.xml四个fontset各补这四个字体别名(映射已有中文fzltdhk.ttf，size对齐Estuary 18/24/28/36)，纯新增零影响皮肤自身。另核实：s5刮削框(20:49 rc69时段)确定选不中已由rc70的DialogSettings焦点链修复覆盖；OSD「设置」键10030被拒5次(20:57:34-36)系内核GUIWindowManager modal dialog保护——用户从播放信息框10116按Back后1.3秒内连按OK遇模态标记未清的时机竞态，非皮肤XML bug，皮肤无可靠手段清内核模态栈，维持不改(与v1.7.2既有定级一致)。ERROR=0 WARN=0、冒烟全过。
+2.0.0~rc71 (2026-11-28) 【OSD TinyPPI 选不中根治·跨组焦点链】系统化定位+Kodi内核 CGUIControlGroupList::AddControl 源码交叉验证。实机日志：rc70已生效，播放ISO进入VideoOSD，用户连按右键到70014「转SDR」即停、选不中右侧TinyPPI两键。根因：VS10四键在水平grouplist 70101、TinyPPI两键(70022/70023)在独立group 70400；内核对水平grouplist用SetAction(ACTION_MOVE_LEFT/RIGHT,before/after)不带false覆盖子控件XML导航，中间控件重连为链内相邻、链尾70014右键=容器onright、链首70013左键=容器onleft。原70014子控件写onright=70022被内核覆盖成回环70013，永远到不了独立组的TinyPPI。对照底部两簇grouplist(70200 onright=70010/70300 onright=70000)早已用容器级跨簇跳转，唯70101漏配。修复：grouplist 70101 加容器级 onright/onleft，条件与70400可见性同源——装了TinyPPI时链尾70014右→70022、链首70013左→70023，与组内70022↔70023组成完整环；未装时回环70013/70014不指向隐藏控件(兼容纯CoreELEC NG21/no22)。"点击部分按钮不显示"经日志核实：用户按OK触发的窗口(10116播放信息/10123视频设置/10159字幕)均有正常Window Init，10030无Window Init是KEEP_IN_MEMORY已加载的正常行为、非皮肤bug；真正点击失效仅TinyPPI(因选不中)。ERROR=0 WARN=0、冒烟全过。
+2.0.0~rc70 (2026-11-28) 【刮削内容设置对话框确定选不中根治】系统化定位。实机日志：rc69已生效，添加源点确定成功后进入 DialogSettings.xml(window 10132,「设置此目录内容类型」刮削对话框)，用户反复按方向键(含right/down/left)仍选不中确定28。根因：DialogSettings.xml grouplist 9000 写 onleft/ondown/onup/onright=9000/5 自环+跨行导航，且按钮28/29/30 各自写死 onleft=30/onright=29 等显式环——与内核grouplist默认导航冲突、焦点锁死。对照 CPM/明大/forbxy/avdvplus 四家一致写法：容器9000仅 onleft=5/onright=5，按钮经 DefaultDialogButton 模板且无任何导航段，全交内核默认。修复：删除容器自环改 onleft/onright=5，删除三按钮全部显式导航段。不动配色/贴图/字符串/内核，不影响 CoreELEC NG21/no22。ERROR=0 WARN=0、冒烟全过。
+2.0.0~rc69 (2026-11-28) 【添加视频源确定/取消选不中·真正根因根治】系统化定位二次复判。实机日志证据：20:40:10.697 皮肤成功重载为 2.0.0~rc68（用户确认测的就是 rc68，非旧版缓存）；DialogMediaSource window 10129；从 FileBrowser(10126) 返回后 20:40:46~50 连按约10次 Down 无任何窗口切换，焦点困在右侧按钮组、到不了底部确定/取消。真正根因：rc68 删除 grouplist 9000/9001 自环是对的，但 9000 组漏补 <ondown>12</ondown> 这一跳——右侧「浏览/添加/移除」按钮按「下」无出路，无法进入名称编辑框12，自然到不了底部9001。对照 Estuary 官方 DialogMediaSource.xml：9000 组明确写 <onleft>10</onleft><onright>10</onright><ondown>12</ondown>，本皮肤缺 ondown。修复：9000 组补 <ondown>12</ondown>，打通 右侧按钮9000→(下)→编辑框12→(下)→底部确定/取消9001 完整焦点链；9001 保留 <onup>12</onup>。内核交叉验证补充：GUIDialogMediaSource.cpp UpdateButtons() 的 CONTROL_ENABLE_ON_CONDITION(CONTROL_OK, path非空 && name非空) ——「确定」按钮在名称未填时被内核 disable，这是 Kodi/Estuary 一致的标准 UX（须先填名称才亮），非皮肤 bug；「取消」19 无 disable 条件始终可选，本次修复后遥控器可靠选中。ERROR=0 WARN=0、冒烟全过。
+2.0.0~rc68 (2026-11-28) 【遥控器焦点导航两处根治】系统化问题定位技能(现象/证据/对照/根因/修复/验证)。①添加视频源对话框遥控器选不中确定/取消：DialogMediaSource.xml 底部 grouplist 9001 写了 ondown/onleft/onright=9001 自环、右侧 grouplist 9000 写了 onup/ondown=9000 自环；依据 rc46 内核事实 grouplist 的 action 会强制覆盖子控件导航，自环把焦点锁死在容器上，遥控器无法在 18确定/19取消 及右侧按钮间移动。对照 CPM/明大参考皮肤（同文件仅写跨容器 onup/onleft/onright、无自环）确认。修复：删除两处自环，只留跨容器导航，左右/上下交内核 grouplist 默认处理。②排序下拉菜单按「下」直接跳返回：MyVideoNav.xml 排序按钮23 的 rc63 九条同帧 SetFocus(910x) 与 SetString(sortmenu,open) 同帧执行，menu group9000 visible 下一帧才重算，SetFocus 落在仍隐藏的菜单项被内核拒绝（同 rc66 设置页焦点错误根因），焦点仍停按钮23，按下走 ondown→容器51→再按下→9990返回。修复：删九条同帧 SetFocus，改 ondown 按菜单状态条件化——open 时按当前 ui.sort 指向对应 910x（此时菜单已可见、SetFocus 可靠），close 时维持原行为进容器；与 rc66 条件化导航已验证模式一致。内核源码交叉验证：GUIDialogMediaSource.cpp CONTROL_OK=18/CANCEL=19 由 C++ 依 id 派发、CONTROL_ENABLE_ON_CONDITION 按路径/名称非空启用（截图确定灰是失焦态非 disabled）。ERROR=0 WARN=0、冒烟全过。
+2.0.0~rc67 (2026-11-27) 【filteredmovies 报错根治·不影响 CoreELEC】rc66 实机日志(Kodi22.0-RC2/HUAWEI)仍有 2 条 ExecuteAsync - Not executing non-existing script plugin.video.filteredmovies(打开设置窗/焦点切换触发)。根因：rc66 仅在兜底段加 !HasAddon 条件，但原始 RunScript 段仍无条件执行——Kodi 对同名多标签是「执行所有满足条件的」，兜底命中不阻止原始段，故插件缺失时两段都跑、报错依旧。修复：OSDIconButton 模板新增 onup_vis/ondown_vis/onfocus_vis 正向条件门(默认 true 对其余 20+ 按钮零影响)，70010 音轨/70011 字幕键 6 处 RunScript 传 System.HasAddon(plugin.video.filteredmovies)。正向门与 rc66 的 !HasAddon 兜底段严格互斥：插件存在→正向命中、行为与 rc66 完全一致(CoreELEC NG21/no22 装 CPM/filteredmovies 照常就地选流)；插件缺失→正向不命中、兜底接管(noop/内置音轨字幕窗)，不再执行注定失败的 RunScript。Kodi18+ 标准 boolean，NG21/21.1/21.3/no22 全支持。VS10 vs10.sdr/original 固件 action 报错按用户决定保持现状(官方 Android Kodi 未注册，CoreELEC 确认键切换不受影响)。内核/环境类(bluray UDF/CCurlFile 192.168.1.15:3911/OutputPicture/JSONRPC/音频)依旧不修。ERROR=0 WARN=0。
+2.0.0~rc66 (2026-11-27) 【实机日志三类皮肤错误根治】系统化定位(三技能分工)+两份kodi.log+内核源码交叉验证。①设置页焦点错误(Control 51-54 in window 10035 can't focus ×5)：rc58左列分组onclick先写settings.group再同帧SetFocus(51..54)，Kodi控件visible下一帧才重算，SetFocus落在仍隐藏的右列list上，内核GetFirstFocusableControl只认可见控件故拒绝。修复：删4条同帧SetFocus，进右列改用左列已有条件化onright(按settings.group定向51/52/53/54)；代价是点分组后需再按右键进右列。②filteredmovies缺失报错(non-existing script ×7)：VideoOSD音轨/字幕键onfocus/onup/ondown裸跑RunScript，注释称'未装走内置窗'但实现无兜底。修复：OSDIconButton模板新增onup/ondown/onfocus条件兜底段，70010/70011传HasAddon条件——未装插件时onfocus noop、上/下键回退ActivateWindow(osd*settings)。③VS10 vs10.sdr/original报错：Android官方Kodi未注册vs10.*固件缺陷，按用户决定保持现状(CoreELEC按确认键切换不失效)。内核/环境问题(bluray UDF探测/MediaCodec InstanceGuard/OutputPicture timeout/CCurlFile 192.168.1.15:3911/JSONRPC/音频warning)均判定非皮肤可修，向用户说明。分析器第71节改契约+新增11f2兜底契约+修range(31816,30820)死循环。ERROR=0 WARN=0。
+2.0.0~rc65 (2026-11-27) 【补齐内核默认图标·零warning·兼容ng21.1】实机日志(HUAWEI/Kodi22.0-RC2)确认rc64版本与236条中文串均正常加载；剩余7条 debug warning 均为内核内置对话框(文件浏览器/添加源/插件列表)按固定名请求 DefaultFolder/AddonVideo/AddSource/FolderBack/HardDisk/VideoPlaylists/AddonPicture.png，皮肤media未提供。从Estuary官方media补齐7个标准图标(256x256 LA)，消除全部texture warning。纯PNG增量添加、不改任何XML逻辑，xbmc.gui=5.17.0，ng21.1/21.3/Kodi22全兼容。分析器加内核默认图标白名单避免误报死贴图。ERROR=0 WARN=0。
+2.0.0~rc64 (2026-11-27) 【Kodi22中文文字消失根治·皮肤字符串段迁移30000→31000】系统化定位(HUAWEI ADA-AL00/Kodi22.0-RC2实机日志+截图+内核源码三重铁证)：Kodi22新增皮肤字符串分段机制——Skin.h定义 SKIN_STRING_RANGE_START=31000/END=31999，IsSkinStringId()仅31000-31999走皮肤专属表GetAddonString；GetLocalizedString()对非皮肤段走核心表Get(id)。本皮肤264条自定义串在原30000-30819段，Kodi22查核心表(该段核心占用0条)故$LOCALIZE全空，而$INFO时钟/版本号正常——这正是rc39/40改颜色两轮无效的真根因(非颜色/非字体/非语言包)。Kodi21无此分段(g_localizeStrings.Get全段可读)，故主力机ng21.3正常。修复：strings.po(中英)+全部XML $LOCALIZE引用30000-30819整体+1000→31000-31819(236条定义=236引用全匹配，核心<30000与33084不动)；分析器/冒烟写死编号契约同步+1000(含正则\\$LOCALIZE\\[3080、307\\d\\d帮助串)。此段为21/22唯一兼容段，双版本均正确。ERROR=0 WARN=0、ant check通过。请覆盖安装后重启Kodi核对版本2.0.0~rc64及中文导航文字。
+2.0.0~rc63 (2026-11-27) 【排序下拉框根治+避让时间+固定海报墙】根因:rc54/55用Skin.ToggleBool/BoolIsSet/ClearBool三个Kodi不存在builtin(内核0次)致点按钮不弹菜单;改用Skin.SetString(sortmenu,open/close)+String.IsEqual(与已验证主题切换同模式);按钮posy88→150避让时间、宽230→300;删视图切换按钮21(不要一键切换)+onload强制SetViewMode(51)默认海报墙;清死变量/死字符串30623/24。分析器第75节+冒烟第17项。ERROR=0 WARN=0。
+2.0.0~rc62 (2026-11-27) 【系统化清理+Python全家桶检测】精简addon.xml news(24版50KB→3版1.7KB,历史在changelog)、清7份staging缓存70MB、删2个404残片与临时图标目录；源码零死素材/死变量/死include/死字符串；Python全家桶(py_compile/pyflakes/flake8/pylint)修4项冗余：3处空f-string、未用io、重复_params、LANCZOS规范写法；C/C++工具因产品0个C++文件不适用。ERROR=0 WARN=0、ant check通过。
+2.0.0~rc61 (2026-11-27) 【VS10隐藏键不留空白】rc60四键固定坐标致隐藏DV/HDR10键后留空槽;改由内层grouplist70101承载(相对坐标0/0+itemgap6),隐藏键自动跳过补位;背景标题不进grouplist;显式导航与alt参数保留;修正分析器11h顶部grouplist误报。分析器第74节+冒烟第16项。ERROR=0 WARN=0。
+2.0.0~rc60 (2026-11-27) 【VS10顶部导航跳过隐藏键根治】澄清:切换按确认键(OK),左右键仅移焦点;真问题是HDR/HLG/DV片源下70016/70015按片源隐藏、无TinyPPI时70022整组隐藏,显式onright/onleft指向隐藏键致焦点卡死。OSDIconButton模板新增4组可见性感知条件导航段(默认false零影响其余按钮),四键按片源传备用导航,双隐藏条件优先。经CPM内核+estuary证实写法可靠。分析器第73节+冒烟第15项。ERROR=0 WARN=0。
+2.0.0~rc59 (2026-11-27) 【全量源码逐行审查+对照CPM内核修bug】四组代理逐行审查82个XML/11k行+双语238条，对照forbxy CPM/Embuary/明大/CPM内核源码逐条核实，修复12项确凿bug：中文包30814/15 msgid写反(中文显示英文)、滚动滑块alpha00透明、DlgActionButton缺visible、MyPVRProviders ondown悬空、MyMusicNav缺onup、3处写死黑金色、DialogSubtitles按CPM契约重建(list120/150+160)、DialogProgress/Extended补progress id20+取消button10、详情页按钮组360→900、颜色注释错位。VS10导航链断链已定位列真机验证项。分析器第72节+冒烟第14项。ERROR=0 WARN=0、ant check通过。
+2.0.0~rc58 (2026-11-27) 【皮肤设置页左右两列联动分组】系统化定位：原 SkinSettings 把主题/壁纸/菜单背景/导航风格17项平铺同一list，混乱难辨。重构为左列分组导航(list20: 界面主题30816/壁纸背景30817/菜单背景30818/导航风格30819)+右列4套按分组visible的list(51主题/52壁纸/53菜单/54导航)：点击左列写Skin.String(settings.group,值)+SetFocus右列，label2回显当前值，空值默认主题组兜底。四类底层写入动作/壁纸预览无中央文字/7槽位按钮全保留。新增双语30816-19；分析器第71节+冒烟第13项契约同步。ERROR=0 WARN=0、ant check通过。
+2.0.0~rc57 (2026-11-27) 【详情页对齐OPPO参考图+右上按钮功能归位】修正右上4按钮文案编号错配(30814首页/30016收藏/30815搜索/30015设置)与功能逐一对应；详情页减轻遮罩+片名水印大字(Clock/watermark)+评分行融类型变量+删类型徽标/剧情小标题/导演行+播放收藏返回主轴相连+文件位置上移；清30804死字符串、加双语30814/15；分析器/冒烟契约同步。ERROR=0 WARN=0、ant check通过。
+2.0.0~rc56 (2026-11-27) 【按OPPO参考图重构影片墙】删左侧栏(id20，分类切换归主页)；海报墙铺满posx56/width1808/6列286x428、列表50同步铺满、右侧预览移除；标题改左上品牌竖条+MediaRootNameVar(影片/连续剧)+计数，排序/切换按钮右上；views=51,50+defaultcontrol=51默认海报墙；清13条双语死字符串+2死变量；分析器/冒烟契约适配无左侧栏。ERROR=0 WARN=0、ant check通过。
+2.0.0~rc55 (2026-11-27) 【修复排序下拉框两个bug】①重开默认回Title：改为按Skin.String(ui.sort)记忆值动态SetFocus到当前项(9101..9108)+空值兜底；②点选中的不消失：改用Skin.ToggleBool原子切换(再点即收起)+visible=Skin.BoolIsSet+选中项Skin.ClearBool原子收起。分析器/冒烟契约同步。ERROR=0 WARN=0、ant check通过。
+2.0.0~rc54 (2026-11-27) 【右上角排序改为 Emby 风格排序菜单】经国内镜像克隆 sualfred/skin.embuary 对照：排序按钮显示当前方式+点击弹列表+选中调 Container.SortBy()。本皮肤零依赖实现：排序按钮(id23)显示「排序: 当前方式」(30813+SortLabelVar)，点击弹 group9000(SortMenuOpen 显隐)，8 项(标题/添加时间/年份/评分/片长/最近播放/播放次数/随机)用 Kodi21 内置 Container.SetSortMethod(整数ID 7/40/16/17/9/41/42/45)，选中即排序+Skin.String(ui.sort)记忆+SortLabelVar回显；双主题走 Theme*Var；新增双语30805-30813。分析器第70节升级、冒烟新增第10项。ERROR=0 WARN=0、ant check 通过。
+2.0.0~rc53 (2026-11-27) 【按OPPO参考图重构海报墙+详情页】海报墙加计数/排序/片名+年份两行/亮色焦点框；详情页改全屏剧照+左侧信息区(评分星级/简介/分级/文件路径)+胶囊播放按钮(ThemePlayButtonVar)+收藏返回+右上导航+分段进度条(progress_segments.png)；保留C++契约与双主题；新增30800-30804双语。分析器第70节布局契约。ERROR=0 WARN=0。
+2.0.0~rc52 (2026-11-27) 【单击影片进详情页·OPPO风格】MyVideoNav列表50与海报墙51加容器级onclick ActivateWindow(MovieInformation)（条件!ListItem.IsFolder），单击影片先弹详情页(12003)，详情页默认焦点=播放按钮id8按OK才播放；文件夹走默认导航进入下一级。对照CPM确认其单击也直接播放，故新增此OPPO交互。分析器第69节新增契约。ERROR=0 WARN=0。
+2.0.0~rc51 (2026-11-27) 【缓存清理+源码审计净化】无功能改动。清理 cache 441MB→25MB（删26个staging+14份旧备份）；零重复调用（include/变量/控件id 全无重复）；零死代码（死组件/贴图/字符串/变量全为0）；双主题复测 24/24 变量双分支色值不同、71窗口497处colordiffuse走变量、零写死黑金语义色；重新打包+冒烟测试通过。ERROR=0 WARN=0。
+2.0.0~rc50 (2026-11-27) 【两套主题全界面配色统一】用户反馈黑金/OPPO 两套主题部分界面和对话框颜色不统一。系统化审计：rc14 一键切换只联动 4 个文件，其余 71 个窗口/对话框仍写死黑金命名色(509 处 colordiffuse、445 处 textcolor、164 处 focusedcolor)。修复：依据 Kodi CGUIInfoColor::Parse 源码确认 $VAR 可用于三类颜色属性，新增 24 个 Theme*Var 双主题语义色变量并批量替换，OPPO=深蓝灰+银灰字+橙金强调，黑金=暖金暖黑；保留中性色与 nav.style 四风格。检测器第 68 节新增一致性契约。ERROR=0 WARN=0、ant check 通过。
+2.0.0~rc49 (2026-11-26) 【设置页焦点看不出·根因修正】用户实机截图复核：设置首页 11 项文字颜色完全一致，确认 rc48 只加竖条未解决根因——黑金主题 ThemeTextVar(正文) 与 ThemeFocusVar(焦点) 旧值同为 FFF0D696，字面同色，遥控器无法定位。修复：①黑金焦点色改纯白 FFFFFFFF；OPPO 主题橙金对银灰本可区分保持不变。②焦点竖条 6px×56px 加粗到 10px×68px，双主题联动、仅焦点列显示。③检测器 44 节新增焦点色≠正文色与竖条尺寸契约。ERROR=0 WARN=0、ant check 通过。
+2.0.0~rc48 (2026-11-26) 【设置页焦点标识·UI美化】用户反馈设置页左右两栏选中项难辨焦点。系统化核查：主设置菜单(10004)焦点色对比度实测黑金主题12.0:1、OPPO主题4.3:1均未撞色，根因是纯文字变色缺独立焦点指示器+OPPO主题对比偏低。修复：SettingOptionItemFocusedL/R新增左侧6px×56px焦点竖条(solid.png+命名色)，黑金gold_bright/OPPO oppo_orange双主题联动，visible绑Control.HasFocus(20/50)+ui.theme，仅焦点列显示保证单一高亮；竖条在文字左侧留白不遮挡，纯指示器非选中框。检测器44节新增焦点竖条防回归契约。ERROR=0 WARN=0、ant check通过。
+2.0.0~rc47 (2026-11-26) 【OSD音轨字幕就地选流·对照forbxy CPM】CPM音轨/字幕按钮用 filteredmovies 插件实现按上就地选流(onfocus预取+open_osd_*_list弹窗)，比Kodi内置窗口快且带中文流名。核实用户机已装 filteredmovies v1.5.6且service.py正常，源码四个mode(populate_audio/subtitle、open_osd_audio/subtitle_list)均存在，依赖闭环。本版组件新增onfocus透传；70010/70011加onfocus populate_*+onup/ondown open_osd_*_list；onclick保留Kodi内置窗口兜底。不加新按钮不改布局不动rc46左右键导航环；检测器新增11f1防回归。ERROR=0 WARN=0、ant check通过。通用搜索页需新增按钮改导航环、风险高，留待下阶段。
+2.0.0~rc46 (2026-11-26) 【OSD底部左右键源码级根治】用户对照确认：主界面导航栏左右正常、唯独播放OSD底部左右不动，排除遥控器与输入系统。查Kodi21.3源码 CGUIControlGroupList::AddControl() 得两层真因：①水平grouplist主轴 SetAction(ACTION_MOVE_LEFT/RIGHT,before/after)不带false参数，强制覆盖子控件onleft/onright，rc42~rc45显式id环从加载起即被覆盖、从未生效；②AddControl把m_children每个control都纳入导航链且不检查visible，OSDIconButton展开为2个image+1个radiobutton，不可聚焦的image占链位致左右键撞上即断。对照主界面导航栏与forbxy CPM皮肤(每按钮仅1个radiobutton)印证。根治：删除两个image控件，底块视觉并入radiobutton自身纹理(带box条件)，每按钮仅1个可聚焦item，左右交给grouplist前后链；检测器新增11f0禁止image/label混入导航链。顶部6键显式环保留。ERROR=0 WARN=0、ant check通过。覆盖后重启Kodi并核对首页版本号2.0.0~rc46。
+2.0.0~rc45 (2026-11-25) 【顶部标题截断根治+版本自检强化+TinyPPI诊断修正】系统化复定位：用户反馈覆盖后仍无变化。唯一实机日志铁证——加载版本停在2.0.0~rc41(20:44:38)，rc42/43/44三次交付均无实机日志佐证，『没变化』最大可能是实机未真正加载新版本（覆盖解压后须重启Kodi/重载皮肤才生效）。本版基于截图确证事实做真修复：右上角TinyPPI面板标题『TinyPPI 专...』省略号截断，根因30198文案『TinyPPI 专业信息』在标题控件w=188内放不下，中英文统一改短为『TinyPPI』彻底消除截断；VS10状态行延续rc43的align=left修复(左溢出压标题)。TinyPPI诊断修正：rc44称预置字体可绕过注入是误判——官方源码_install_fonts()在_get_skin_path()返回None时(Skin path not found)直接return，走不到字体检查；不显示真因在插件路径+固件只读分区，属插件/固件侧非皮肤缺陷。首页版本号保留供覆盖后自检。验证ERROR=0 WARN=0、ant check通过。请覆盖后重启Kodi并核对首页版本号为2.0.0~rc45。
+2.0.0~rc44 (2026-11-25) 【TinyPPI兼容+顶部重叠延续】系统化日志定位（结合上一轮kodi日志+TinyPPI官方源码）定性：TinyPPI不显示责任在插件侧+固件只读分区，非皮肤bug。日志证据：四次点击均 script successfully run（皮肤按钮链路正常）、KodiMonitor正常；阻塞点为 TinyPPI: Skin path not found（插件只查/usr/share与/addons，皮肤实际在/storage/.kodi/addons）+ 对内置estuary写Font.xml报Read-only file system（固件系统分区只读），导致其运行时注入字体(font23_narrow size21/font32 size32)失败、overlay字体缺失不显示；另官方TinyPPI仅支持CE22，用户NG21.3存在版本不匹配。皮肤侧兼容：Font.xml四个fontset预置TinyPPI精确字体条目(name+filename=special://xbmc/media/Fonts/arial.ttf+size全匹配)，ensure_fonts()直接通过无需注入；检测器豁免special://系统字体路径。顶部重叠延续rc43修复(状态行去scroll+align=left+x148/w244)。验证ERROR=0 WARN=0、ant check通过。请覆盖安装rc44核对主页版本号。
+2.0.0~rc43 (2026-11-25) 【右上角文字重叠根治+底部左右键核验】系统化定位（结合实机截图+上一轮kodi日志+Kodi21.3源码）两处修复。①右上角VS10画质面板状态行「SDR 片源 · 自动」文字重叠：截图放大后逐像素定位，文字向左溢出面板、压住「画质引擎」标题与左侧信息板。根因——rc29 给状态行设的 scroll=true + align=right 组合；Kodi 21.3 CGUILabel::Render 在 overFlows&&scrolling 时走 RenderScrolling(m_renderRect.x1,...)，而 align=right 下 m_renderRect.x1 = m_maxRect.x2 - width 按整串文本宽度反算，长文本起点被推到控件左边界之外→左溢出重叠。修复：VideoOSD.xml 状态行去掉 scroll、改 align=left、x148/w244 收进面板内；HDRRouteVar 最长「HDR10 片源 · 转HDR10」在 Small 字体 244px 内完整显示，从机制上消除左溢出；中英文文案与面板标题不变。检测器新增第61节：OSD 状态行若同时 scroll=true 且 align=right 直接 ERROR 防回归。②底部左右键：rc42 已把18个底部键写成显式相邻id环（包内核验48组导航/0个noop、双环闭合），方向经 Kodi 源码 CGUIWindow::OnMove 确认正确；但上一轮日志(20:43-20:51)铁证显示实机装的是 rc41（20:44 安装 rc41、load skin 2.0.0~rc41），rc42 从未上机，故用户所见『没解决』测的是旧版本。本版完整继承 rc42 导航链，请覆盖安装 rc43 并核对主页版本号为 2.0.0~rc43。验证：ERROR=0 WARN=0、ant check BUILD SUCCESSFUL、包内版本 2.0.0~rc43。
+2.0.0~rc42 (2026-11-25) 【播放OSD底部左右键失灵修复·源码级】实机 ng21.3：播放页底部按钮栏遥控器左右键焦点不动。日志铁证：OSD时段左右键正确接收（action is Right/Left, window 12901），零焦点报错——排除按键接收/窗口加载。Kodi源码定位：CGUIAction::GetNavigation()仅对整数id返回导航目标，noop→0；CGUIWindow::OnMove()中nextControl=0直接return false→焦点原地不动。根因：OSDIconButton组件给每个按钮写onleft/onright默认noop，底部两簇grouplist(70200/70300)调用未传参→18个按钮全noop→左右键被noop吃掉。Estuary/明大基准对照：grouplist内每个子按钮显式写相邻id，不依赖容器自动导航。修复：底部18键写入完整左右环（70000→70001→…→70027→回绕70000），每键onleft/onright为显式相邻id；顶部6键(VS10/TinyPPI)原有环保留。检测器11f/11g重写：读取子项实际onleft/onright参数、强制非noop、校验底部18键环与顶部6键环各自闭合；动作串ActivateWindow(...)豁免。验证：ERROR=0 WARN=0 INFO=129、ant check BUILD SUCCESSFUL、包内版本2.0.0~rc42。仅改导航链，布局几何/外观/VS10四键不变。
+2.0.0~rc41 (2026-11-25) 【回归 ng21.3 基线·放弃 no22】用户决策：放弃 Kodi 22（no22），只用 CoreELEC/No 21.3 CPM 带 VS10 固件，皮肤只需兼容 ng21.3。回退内容：rc39（$VAR→裸内联ARGB）、rc40（裸内联→命名色）两次均为 no22 文字不显示打的补丁，本机 Kodi22 反复实测未解决且牺牲了双主题文字联动；ng21.3 上 rc37 原写法一直正常，故回退到 rc38 基线文字色写法。Home.xml 56组+Includes.xml 5处文字色恢复 $VAR[ThemeTextVar]/$VAR[ThemeFocusVar]/$VAR[NavFocusColorVar]——双主题文字色随 ui.theme 切换、导航4风格文字切换全部恢复（与 rc07-rc13 一致）。检测器第30a/30e/32b/44 同步回退到 $VAR 契约，恢复严格零死变量。保留：rc38 版本 bump（2.0.0 越过内置 v1.6.4）、rc09-rc37 全部功能修复（导航/OSD/VS10/音轨字幕/统计页/IP输入/书签等）、VS10 四键 Action(vs10.*) CPM 21.3 适配。验证：ERROR=0 WARN=0、ant check BUILD SUCCESSFUL、包内版本 2.0.0~rc41。适用固件：CoreELEC/No 21.3（CPM，带 VS10）；不再支持 Kodi 22。\n2.0.0~rc40 (2026-11-25) 【no22列表文字空·命名色修正·待实机验证】用户确认 rc39 已生效（主页版本2.0.0~rc39）但影片库/设置页两列列表项仍全空。日志铁证：rc39 加载零错误、字体/语言正常、用户流畅浏览各页面——排除版本压制/加载失败/字体/媒体库空。逐像素放大截图确认：列表项有焦点框背景、文字完全不渲染（左端仅"…"）。关键对照：同皮肤同机器的时钟 label 用 Colors.xml 命名色 text_primary 显示正常；而 rc39 把列表项文字色改成了裸内联 ARGB FFD6DEE8/FFE08A2E（依据rc06在Kodi21固件的经验）——本机Kodi22恰好相反。本版把 Home.xml 56组+Includes.xml 5处文字色全部改回命名色 oppo_silver/oppo_orange，与时钟同一套已证有效机制；检测器30a/32b/44同步。风险说明：本版为对照推断，未实机复测。若仍空则颜色方向排除，下一步转向自定义字体名(Menu)与参数化include在itemlayout的渲染排查。ERROR=0 WARN=0。
+2.0.0~rc39 (2026-11-25) 【no22文字不显示修复·内联ARGB】实机截图（CoreELEC no22 / Kodi22，rc38 首次真正生效）：设置页两列与底部导航文字全部消失，只剩蓝底金框，焦点项仅剩"..."残留；右上时钟/日期正常（静态命名色 text_primary）。系统化定位——时钟正常排除字体/语言/全局色链路；消失的文字全部用 $VAR 动态色（ThemeTextVar/ThemeFocusVar/NavFocusColorVar），时钟用静态色，差异精确指向 textcolor 走 CGUIInfoLabel 解析 $VAR 在该固件返回空→透明。历史铁证：同固件 rc04→rc06 曾因命名色链路失效致文字消失，rc06 用内联 ARGB（sscanf 兜底）修复；rc14 报告第23行明确把文字色从内联改回 $VAR，等于重新引入该坑。修复：Home.xml 56 导航按钮 + Includes.xml 设置页组件文字色全部改回内联 ARGB（正文 FFD6DEE8 银灰、焦点 FFE08A2E 橙金，与 Colors.xml 等值），彻底绕开 $VAR 解析；三色变量有意保留供其他固件/未来切回。壁纸/导航选中块/菜单背景/设置页底色的双主题切换不变（走 texture 路径，可靠），仅文字色固定 OPPO 色系（黑金底上同样清晰可读）。检测器 30a/30e/32b/44 同步。Kodi21/22 依赖、窗口契约、布局几何不变，ERROR=0 WARN=0。
+2.0.0~rc38 (2026-11-25) 【版本号越权修复·安装生效】实机 kodi.log 20:00:42 铁证：装 rc37 后 FindAddons 报『skin.bluray already present with higher version 1.6.4 at /usr/share/kodi/addons/skin.bluray/ - other version 1.0.1~rc37 will be ignored』→ CAddonMgr could not reload → install failed。根因：固件内置皮肤 v1.6.4 高于本皮肤 1.0.1~rc37，Kodi 同 id 取高版本，rc37 被直接忽略，装多少次都还是内置旧皮肤（问题依旧）。修复：主版本号由 1.0.1 提升为 2.0.0（2.0.0 > 1.6.4，彻底越过内置版本），rc 序号续为 rc38；检测器第47节版本契约同步放宽为支持 1.x/2.x。皮肤内容、布局、窗口契约与 rc37 完全一致，仅版本号变化。Kodi21/22 依赖不变，ERROR=0 WARN=0。
+1.0.1~rc37 (2026-11-25) 【书签等文字按钮空白修复·组件级】实机截图 19:28（书签窗口 VideoOSDBookmarks）：用户反馈「书签下面没有文字，可以点击」。系统定位——Includes.xml 的 DlgActionButton 组件 definition 漏写 <label> 元素，导致所有传入 $LOCALIZE 文案被丢弃：书签窗口底部「添加书签/清除书签/剧集书签/关闭」4 个按钮只剩高亮框无文字（能点击说明 id 派发正常，纯粹文字丢失）。该组件被 9 个窗口调用 18 处、其中 15 处传了 label（书签/播放列表/视频管理/文本查看/音乐信息/事件日志/登录屏），全部受影响。对照明大 DefaultDialogButton（含 <label>$PARAM[label]</label>），组件级补回 <label> + texturenofocus 淡底，一次覆盖全部窗口，不动 onclick（保持可点击）。中英文文案齐全（30565 添加书签/30566 清除书签等均已存在）。检测器新增第 66 节固化防回归。Kodi21/22 依赖、布局不变，ERROR=0 WARN=0。
+1.0.1~rc36 (2026-11-25) 【数字输入框 IP 地址：数字显示 + 确认键可点】实机截图 19:22（虚拟键盘点 IP 键弹出的 DialogNumeric）：用户反馈「可以点，但是数字没有，另外下面 Close 点不了」。系统定位（Kodi 源码 GUIDialogNumeric.cpp）：IP 输入走 CGUIDialogNumeric，控件 id 契约 10-19=数字键、20=上一段、21=确认、22=下一段，内核 GUI_MSG_CLICKED 按 sender id 派发 OnNumber/OnOK。根因——本皮肤 DialogNumeric.xml 的 13 个键全走 DlgActionButton 组件：①该组件定义无 <label> 元素，传入的 1-9/0 全被丢弃 →「数字没有」；②注入 onclick=noop 覆盖内核按 id 派发 →「Close 点不了」。与 rc25/26 修 DialogMediaSource 同类坑。修复：13 键改用皮肤已有的 KeyboardKey 组件（带 label、无 onclick、完整双态纹理），按钮完全由内核按 id 驱动，轻触/遥控均可，中英文通用（数字与 < > 走 $LOCALIZE）。DlgActionButton 组件保留（另 9 个窗口仍用）。检测器新增第65节固化防回归。Kodi21/22 依赖、其余窗口契约与布局不变，ERROR=0 WARN=0。
+1.0.1~rc35 (2026-11-25) 【播放底部按明大逻辑重排 + 图标重绘·只改不符合的】接 rc34：
+  - 用户要求「播放底部按明大皮肤排序，部分图标不符合，重新生成」。方案：保留全部功能键（不引入当前设备用不到的 PVR频道/指南/图文/3D/流等），按明大功能分组逻辑理顺右簇顺序。
+  - 顺序：右簇调整为 音轨→字幕→书签→信息→列表→菜单→播放信息(统计)→设置→视频设置（直播三键 录制/频道/指南 仍按 visible 插入）；核心改动是把「播放信息(70021)」由设置之后移到设置之前（明大把统计类置于设置前）。左簇播放控制键与明大本就一致，不动。
+  - 图标重绘（只改不符合的，从明大皮肤 Textures.xbt 提取的纯白实心图标缩放 96px）：
+    · 70021「播放信息」原误用 vs10_auto.png 环形箭头 → 新建 osd_processinfo.png（文档+齿轮，明大 processinfo 风格）；vs10_auto.png 保持给右上 VS10 组用，不受影响。
+    · osd_playlist.png 细横线 → 明大 playlist（播放三角+列表，纯白实心）
+    · osd_menu.png 细横线 → 明大 home（房子，纯白实心；MusicOSD 共用同获益）
+    · osd_subtitle.png 圆角方框 → 明大 settings-subtitle（对话框+字幕线，纯白实心）
+  - 检测器新增第64节固化契约（统计在设置前、12 键保留、70021 图标语义、4 图标 96x96 RGBA）；ERROR=0 WARN=0；ant check BUILD SUCCESSFUL。
+1.0.1~rc34 (2026-11-25) 【焦点提示位置对齐明大·移到按钮栏正上方】接 rc31 的 OSDHelpTextVar：
+  - 问题：rc31 焦点帮助文字固定在屏幕顶部 y276，遥控器焦点在底部按钮栏时，视线要在屏幕上下两端来回跳，看提示不方便。
+  - 用户要求「和明大皮肤一致」：明大把 OSDHelpTextVar 提示条放在底部按钮栏正上方一行。修：VideoOSD.xml 提示条 posy 276→920（进度条 y908 下缘 916 与按钮栏 y952 之间的空档）、posx 160→200、width 920→1520、height 32→30，居中对齐；内容仍由 OSDHelpTextVar 按焦点切换，中英文文案不变。
+  - 检测器第62节新增位置契约：提示条 posy 必须在 900~950，防止回退到顶部；ERROR=0 WARN=0；ant check BUILD SUCCESSFUL。
+1.0.1~rc33 (2026-11-25) 【Tab2 HDR/杜比视界页字段名截断修复·中英文通用】依实机截图（18:25 Tab2）定位两类字段截断，接续 rc32：
+  - 问题①带进度条的队列字段截断：实机「Audio Que.../Video Que...」（右侧 VS10 & Queues 四条带进度条行）被省略号。根因 InfoBar 字段名 keyw=200，英文「Audio Queue Data」实测 290px、「Video Queue」207px 均超。修：InfoBar keyw 200→330（x=1000+330=1330，进度条 barx=1340 起，留 10px 不重叠），Tab1 缓存/内存/CPU 同步受益；中文「音频队列数据」180px 本就不截断，现更宽裕。
+  - 问题②三条 DV 元数据超长标签：30170「L6 MaxCLL / MaxFALL」英文 363px、30172「Source Min / Max nits」341px、30173「L1 Min / Max / Avg nits」353px，中文 314~344px，均超 330px（rc32 已用 scroll 兜底但静态截图仍显示省略号）。修：InfoRow 新增独立 labelfont 参数（默认 Menu，只作用字段名、不影响 value），三条调用处传 labelfont=Body(27)：英文降到 306~327px、中文 244~309px，中英文均完整容纳。
+  - 检测器第63节扩展：新增 InfoBar keyw>=330、labelfont 参数存在、三超长行 labelfont=Body 三项契约；ERROR=0 WARN=0；ant check BUILD SUCCESSFUL。
+1.0.1~rc32 (2026-11-25) 【播放器统计页显示不全修复·中英文通用】依实机英文截图（18:25）定位三处截断，中文界面实际不受影响但一并加固：
+  - 问题①字段名截断：实机英文显示 Screen Reso.../Dropped Fra.../CPU Frequenc.../Audio Lang.../Subtitle Lang... 省略号。根因 InfoRow 字段名 keyw=240，Menu(30) 字体下 17 字符英文标签约需 300px 放不下。修：keyw 240→330（左栏 x120+330=450 距值区 x460 留 10px、右栏 x1000+330=1330 距 x1340 留 10px，均不重叠），字段名再加 scroll=true 兜底超长标签。
+  - 问题②百分比截断：Cache/Memory 显示「…%」。根因 InfoBar pctw=80，带小数长值放不下。修：pctw 80→110（右边界 1720+110=1830 < 面板右边 1840 不越界），字体 Menu→Small(23)。
+  - 问题③值超长：ScreenResolution「120.00 Hz – Full screen | 26...」等已有 scroll=true 滚动，属预期行为，静态截图只截到一帧；中文界面该值为系统返回的英文数字串，同样滚动可看全。
+  - 关于顶部 LOG/MEM/CPU 三行：经全包 XML/po 精确搜索零匹配，该内容不在皮肤内，属外部诊断插件/Kodi debug overlay 注入，皮肤无法控制；MEM 与 FPS 粘连是注入方格式问题，与本皮肤无关。
+  - 检测器新增第63节固化契约（keyw>=330 + 字段 scroll + pctw>=110 + 百分比 Small）；ant check BUILD SUCCESSFUL，零错误零警告。
+1.0.1~rc31 (2026-11-25) 【OSD 焦点帮助文字 + 齿轮去重复】对照明大皮肤 OSDHelpTextVar（实机截图 18:08，接 rc30）：
+  - 问题：底部右侧「设置(70020)」与「视频设置(70027)」共用 osd_settings.png 齿轮图标，分不清；且图标下小字看不见，不知道每个按钮做啥。
+  - Variables.xml 新增 OSDHelpTextVar，按 Control.HasFocus(id) 映射 15 个 OSD 按钮的中文功能说明（对齐明大写法），无焦点回退到「音轨/字幕：按上键选择」。
+  - VideoOSD.xml 顶部提示条（y=276）label 改为 $VAR[OSDHelpTextVar]，金色高亮：遥控器焦点停在哪个按钮，就显示该按钮做啥。
+  - 70027「视频设置」贴图改 icon_video.png（与 70020 齿轮区分），帮助文字明确为「调整画面比例/色彩/缩放」。
+  - 新增中英文字符串 30700-30713 共14条（按钮功能说明），中英文均完整。
+  - 检测器新增第62节固化契约：OSDHelpTextVar 必须覆盖关键按钮、提示条必须引用、70027 禁用齿轮图标、307xx 中英文齐全；注入测试已验证可拦截回退。
+
+1.0.1~rc30 (2026-11-25) 【CoreELEC 兼容版】恢复 VS10「转SDR」键 onclick 为 Action(vs10.sdr)：
+  - CoreELEC/Amlogic 固件 ActionTranslator 注册了完整 vs10.* action（original/dv/hdr10/sdr），四键切换功能全部可用。
+  - rc29 曾因本机 Android 官方 Kodi 未注册 vs10.sdr（全日志唯一皮肤 error）把该键降级 noop 消错；本版专供 CoreELEC，撤销降级、恢复强校验（四键必须 Action(vs10.*)）。
+  - 注意：若把本版装回那台 Android 官方 Kodi，点「转SDR」会再报 no such action 'vs10.sdr'（固件缺陷，非皮肤问题）；请用回 rc29。
+  - 音轨/字幕：全量 20 份日志核查零 error，action=ActivateWindow(osdaudiosettings/osdsubtitlesettings) 合法（明大同款）、字符串完整、按钮常显正确，确认正常无需改动。
+  - TinyPPI：为独立插件 script.tinyppi，按钮 onclick=RunScript(script.tinyppi) 合法；换 CoreELEC 后需在插件里重新安装/启用该插件，皮肤侧无需改动。
+  - 检测器第36节恢复四键 Action 强校验（撤销 rc29 的 70014 noop 白名单），注入测试已验证可拦截 noop 回退。
+
+1.0.1~rc29 (2026-11-25) 【系统化调试·图片布局+日志错误】依实机 3 截图 + kodi.log/kodi.old.log 逐项定位（接 rc28）：
+  平台事实：日志『Starting Kodi 21.3 Platform: Android ARM 64-bit』——本机是 Android 官方 Kodi（带 Amlogic Player.Process 标签），非 CoreELEC CPM。
+  修复①（统计页文字重叠）：DialogPlayerProcessInfo Tab1 多处值压字段名——InfoRow 组件 value 用 align=right + 固定 valw=460，ScreenResolution(2688x1224@112@60Hz)、videodecoder(amlogic.hevc(S))、CPU频率+温度(1844 MHz/Not available)、帧率(23.976fps) 等长值从右向左溢出压到 label（截图实证「Video D」+「amlogic.hevc(S)」粘连）。改 value 为 align=left + scroll=true + scrollspeed=30（对齐明大 playerprocessInfo 用 scroll 防溢出），超长值在自身宽度内滚动、不再侵入字段名区。InfoRow 仅本页使用，零外溢影响。
+  修复②（OSD 画质面板标题重叠）：右上角 group 70100 的标题 OSDSectionLabel(x20 w110→文字区 x34~144) 与状态行 $VAR[HDRRouteVar](原 x110 w270) 重叠，实机挤成「Video SDR Source To D.V.」一团。状态行右移到 x150、宽230、加 scroll，与标题区彻底分离。
+  修复③（日志 error）：kodi.log 唯一皮肤 error『Keymapping error: no such action 'vs10.sdr' defined』(17:34:57)——本机 Android Kodi 未注册 vs10.sdr action（original/dv/hdr10 三键无报错、全日志仅此一条）。把 OSD「转SDR」键(70014) onclick 从 Action(vs10.sdr) 降级为 noop，保留 vs10,sdr diag 诊断埋点，消除 error；按钮保留作遥控器焦点锚点，待固件补齐 action 注册后可将该值改回 Action(vs10.sdr) 恢复切换功能。
+  未改（非皮肤）：OutputPicture timeout waiting for buffer / CDVDMessageQueue(audio) MSGQ_NOT_INITIALIZED = 播放器缓冲；JSONRPC Setting.Details.SettingList / ValidateOutputDevices = 内核警告；Startup.xml LoadEveryTime 找不到 = 历史定论无害噪音。
+  检测器：第36节改为按 id 配对校验，仅放行 70014 的 noop 平台降级（须带 vs10,sdr diag），其余三键仍强制 Action(vs10.*) 包装；注入把 70013 改 noop 被精确拦截（ERROR=2），还原全绿。新增第60节固化统计页 value left+scroll、OSD 状态行与标题分离、70014 降级白名单。ERROR=0 WARN=0 INFO=121；ant check BUILD SUCCESSFUL；zip 单顶层冒烟通过。
+1.0.1~rc28 (2026-11-25) 【实机日志定位真正根因】修复添加视频源点确定后「内容设置」框完全空白、按键无反应（实机 kodi.log 17:24:12，接 rc27）：
+  根因：该步弹出的是 WINDOW_DIALOG_SETTINGS(10123 / Window.Is(contentsettings))，由 DialogSettings.xml 提供，日志明确 17:24:02 DialogMediaSource → 17:24:04 FileBrowser → 17:24:12 DialogSettings，前几轮误判为 DialogConfirm。原 DialogSettings.xml 仅含 DialogBase+DialogTitle+SimpleList(id=3)，缺 Kodi CGUIDialogSettings 运行时注入所需的 grouplist 5（设置项容器+defaultcontrol）、scrollbar 60、模板控件 button7/radiobutton8/spincontrolex9/image11/edit12/sliderex13/label14、按钮 28确定/29取消/30设置 —— C++ 找不到注入目标 → 整框只剩灰底+金线、正文与按钮全不渲染、按键无反应。
+  修复：对照明大 skin.confluence.minsk 与本皮肤已实机验证的 DialogAddonSettings.xml，按本皮肤深蓝灰+金色主题重建 DialogSettings.xml 全部控件契约；三按钮改原生 button、无 onclick（交回 C++ 按 id 派发）、完整双态纹理始终可见；遮罩内联不用 include（规避换皮回退）；标题字体用已定义的 Title、颜色全部用现有语义色。检测器新增第59节（grouplist5+scrollbar60+模板7/8/9/11/12/13/14+按钮28/29/30+defaultcontrol=5），注入测试精确拦截。ERROR=0 WARN=0 INFO=120；ant check BUILD SUCCESSFUL；zip 单顶层冒烟通过。
+1.0.1~rc27 (2026-11-25) 按明大皮肤加固「是否扫描此目录」确认框（DialogConfirm，实机截图 17:07，接 rc26）：
+①【现象】添加视频源填好路径/名称、点最后确定后，弹出的确认框只有灰底+顶部金线，正文（是否扫描）和「是/否」按钮全不渲染；方向键/确定键无反应，只能按返回退出。用户实机为 Android Kodi（路径 /storage/emulated/0/）。
+②【定位】该框即 Kodi WINDOW_DIALOG_YES_NO(10100)，由 DialogConfirm.xml 提供。对照排除 DialogBusy(旋转图标)与 DialogProgress(800x200 无金线)，确认是本文件。旧版把 <depth>DepthDialog+</depth> 写在 window 根、按钮用 left/top 定位；明大把 depth 放 group 内、按钮靠 grouplist 自动排布。
+③【加固】对照明大：depth 移入 group 内；三按钮(11是/10否/12自定义)去 left/top 改 grouplist 自动排布，加 pulseonselect=false，完整双态纹理；正文 textbox id=9、进度 id=20、无 window id/defaultcontrol、centertop/centerleft 居中、控件 id 契约全部保留（不破坏换皮确认框）。
+④【说明】本轮为对照明大的结构加固，根因未被日志证实（无本轮 kodi.log）；若实机仍空白，需提供该次操作日志进一步定位。检测器第58节防回归。
+
+1.0.1~rc26 (2026-11-25) 修复「Browse for new share」目录浏览对话框右侧空白、看不到确定按钮（实机截图 17:00，接 rc25）：
+①【根因】rc25 修好 DialogMediaSource 的 Browse 后，点「浏览」弹出的目录浏览器是 FileBrowser.xml；其右侧 413=OK/414=Cancel/415=新建文件夹/416=切换视图四按钮仍走 DlgActionButton 组件（onclick=noop + 空 texturenofocus），未聚焦时全透明、点击无反应——截图右侧一大片空白、无法确认选定目录。另 415 的 visible 条件写在 include 参数里，但 DlgActionButton 组件根本不读 visible 参数，条件失效。
+②【修复】对照明大 skin.confluence.minsk，四按钮改原生 button 直接定义：无 onclick（交回 C++ 依 id 派发）、完整双态纹理 texturefocus=bg_panel_hi/texturenofocus=bg_panel（始终可见）、双语 label 保留。415 可见性改原生 <visible>Control.IsEnabled(415)</visible> 标签。
+③【对齐明大】补右侧 ListItem.Icon 图片预览区（含 416 翻转态 flipx），填掉截图右侧空白。
+④ 检测器新增第57节：防 FileBrowser 四按钮 DlgActionButton/noop/空纹理回归。
+
+1.0.1~rc25 (2026-11-25) 修复「添加视频源」对话框看不到浏览按钮、无法选本地目录（实机截图 14:15）：
+①【根因】DialogMediaSource.xml 六个动作按钮（11=Browse/13=Add/14=Remove/20=Content/18=OK/19=Cancel）走 DlgActionButton 组件，该组件注入 onclick=noop + 空 texturenofocus：noop 覆盖了 Kodi 内核按 control id 派发的点击（Browse 无反应），空纹理让按钮未聚焦时完全透明（截图只剩 Path/Name 两个框、看不到任何按钮）。
+②【修复】对照明大皮肤 skin.confluence.minsk 的黄金标准，六个按钮改为原生 button 直接定义：无 onclick（交回 C++ 依 id 派发）、完整双态纹理 texturefocus=bg_panel_hi / texturenofocus=bg_panel（始终可见）、双语 label 保留 $LOCALIZE[30559/30557/30555/30560/186/222]。焦点可达与 id 契约（2/10/11/12/13/14/18/19/20）全部保留。
+③【对照】与本皮肤 rc04 已成功修复 DialogAddonInfo 同源问题同一解法；明大 Browse=1024/Add=15019/Remove=1210 内核 label 亦为无 onclick 原生按钮。
+④ 检测器新增第56节：防 DlgActionButton/noop/空纹理回归到六个 id 按钮。
+
+1.0.1~rc24 (2026-11-25) 修复 video 入口看不到连续剧（实机截图 13:59）：
+①【根因】点底部「视频」进去是文件浏览器（列表首行 .. / Watched% 列头），刮削进媒体库的连续剧在 Files 视图看不到。历史为避开与连续剧入口画面重复，把 video 入口写成 ActivateWindow(Videos,Files,return)，代价就是看不到库内连续剧。
+②【修复】Home.xml 7 处 video 入口改 ActivateWindow(Videos,library://video/,return)（Kodi 官方 Videos Root），进去可见 Movies/TvShows/MusicVideos 分类节点，与连续剧入口(videodb://tvshows/titles/ 直达剧集列表)画面不同、不重复。
+③【配套】MyVideoNav.xml 通用回退 3 项非官方 library://video/movies|tvshows|musicvideos/ 改标准 videodb://movies|tvshows|musicvideos/（官方文档确认 Root=library://video/，子项为 videodb://xxx/）。
+④ 检测器新增第39b节（video入口走库根 + 无 Files 回退 + 通用回退标准路径）；第28节注释同步。
+
+1.0.1~rc23 (2026-11-25) 选中块撑满整条导航条，对齐 OPPO 图2（实机截图 rc22 / 参考图2 对比）：
+①【选中块大小不一致根因】实机测量：图2 选中块(无缝，深蓝)从条顶撑到条底、高≈整条导航条；
+ rc22 选中块 260x140 只占 220 高条的 64%，上下留白，视觉偏小。
+②【修复】按钮/贴图 260x140→260x220（=导航条高），grouplist y920→860 与条齐平；
+ focus 白图标高100 置顶42(y46-137)，未选中线框图标高80；文字偏移 96→150 落块下部（图2 图标上/文字下排布）。
+③ 检测器：第41节贴图 260x220；第40/52节偏移150；第55节图标高度88-115。
+
+1.0.1~rc22 (2026-11-25) 蓝色背景加高 + 图标再放大（实机截图 rc21 / 参考 OPPO 图2）：
+①【导航条加高】rc21 的 180 偏矮（用户"蓝色背景高些"）：180→220 高（y860 起，金线同步），
+ 取 rc20(252) 与 rc21(180) 中间值，对齐图2 条占比；按钮组 y920/140 在条内居中。
+②【按钮加高+图标再放大】260x110→260x140；16 张贴图重制 260x140：focus 白图标 70→88 置顶6
+ （占比 63%，"放大效果"），n 线框图标 58→72；nav_bar_bg/gold →1920x220。
+③【文字适配】textoffsety 76→96：文字顶 y=96 在图标(y10-90)正下方、底 y≈124 不出 140 高块。
+ 检测器：第41节 260x140；第40/52节 96；第55节图标高度 78-100。
+
+1.0.1~rc21 (2026-11-25) 底部导航对齐 OPPO 图2 逼真化：压矮 + 扁宽 + 大图标（实机截图 rc20 / 参考 OPPO 图2）：
+①【导航条压矮】用户反馈"浅蓝色区域还是高了点"：导航条 252→180 高（y828→y900 起），金线同步下移；
+ 按钮组 grouplist 50 随之为 x30/y935/1860x110，贴底设计（检测器安全区检查已豁免贴底导航）。
+②【按钮扁宽加宽】250x150 → 260x110（对齐图2 扁宽选中块），7 槽位 7x260=1820 在 1860 组内居中。
+③【贴图全部重制 260x110】focus=深蓝圆角块(46,92,154)+白图标高70置顶4（占块高64%，视觉更大）；
+  n=透明底+线框图标高58置顶6（图2 未选中更小）；nav_bar_bg/gold 1920x207→1920x180。
+④【文字适配】aligny=top+textoffsety 106→76：文字顶 y=76 在图标(y4-74)正下方、底 y≈104 不出 110 高块。
+ 检测器：第41节贴图尺寸契约 250x150→260x110；第40/52节偏移 106→76；第55节图标高度断言改 58-85。
+
+1.0.1~rc20 (2026-11-25) 电源纯符号 + 导航文字真下移 + 选中图标放大（实机截图 rc19 / 参考 OPPO 图2）：
+①【电源按钮移除文字】实机放大图确认按钮内 "Power/电源"(30604) 文字与电源符号重叠：移除 label、删除双语 30604 死字符串与死引用，按钮仅留电源符号贴图（检测器第31/55节断言 label 不回归）。
+②【导航文字压图标根因修复】rc17/rc18 只改 textoffsety(32→46) 但实机无变化——查 Kodi 源码：aligny=center 会重算文字矩形、忽略 textoffsety。56 处导航按钮改 aligny=top + textoffsety=106，文字顶 y=106 真正落到图标下方，选中/未选中位置统一（对齐 OPPO 图2 文字在图标下方样式）；检测器第40/52节契约改写并断言 32/46 不回归。
+③【选中图标放大】8 张 nav_*_f_blue.png 白色图标区域放大 1.15（y10-103），贴合 OPPO 真机"选中图标更大"；检测器新增第55节按白色像素高度断言放大不回归。
+
+1.0.1~rc19 (2026-11-25) 电源/文字防重叠 + 导航选中块改深蓝（华为ADA-AL00 / Kodi 21.3）：
+依 12:00 实机截图（右上角电源按钮被文字压住）与用户确认（选中橙色改深蓝、复查另一套主题）。
+①【电源/文字重叠修复】实机右上角放大图确认：时间「12:00 PM」与日期「Wednesday, November 25, ...」直接压在电源按钮上。根因是几何性的——Includes.xml 的 TopBar 中时钟(font Clock 62号)与日期(font Small 23号)用 align=right 右对齐到 x=1864，文字向左延伸：PIL 实测「12:00 PM」宽309(起点1555)、英文长日期「Wednesday, November 25, 2026」宽396(起点1468)、中文日期「2026年11月25日 星期一」宽263(起点1601)，均覆盖 x=1370~1466 的电源按钮；rc11 旧注释「文字起点约1557」只在中文/24小时制成立，实机英文12小时制+长日期必然重叠。修复：时钟、日期由 align=right 改为 align=left，起点 x=1490（电源右缘1466 + 24px 固定间隙），宽度 364→430；最长英文日期 1490+396=1886<1920、时钟 1490+309=1799<1920，文字只向右扩展、任何语言/日期格式都不会再压电源。电源按钮位置 x=1370 不变，注释同步更新。
+②【导航选中块橙色→深蓝】用户实机截图选中块为橙色，要求改深蓝并复查另一套主题。根因：8 张 nav_*_f_blue.png 选中贴图底色均为橙色 RGB(224,138,46)+白图标；两套主题共用此贴图（rc17 起风格差异改由 focusedcolor 变量体现，贴图写死纯文件名），故经典黑金主题此前同为橙色块。修复：8 张贴图底色统一改深蓝 RGB(46,92,154)，按 r-b 权重插值保留白图标与抗锯齿边缘；两套主题同步脱离橙色。
+检测器新增第53节（时钟/日期 align=left 起点1490 · 电源右缘1466 留24px · 防右对齐长日期压电源回归）与第54节（8张选中块贴图底色 B>R 且 B>110 为深蓝，防橙色回归）。ERROR=0 WARN=0；ant check BUILD SUCCESSFUL；zip 单顶层冒烟通过。
+
+1.0.1~rc18 (2026-11-25) 主界面中央纯壁纸 + 底部导航图标/文字分离（华为ADA-AL00 / Kodi 21.3）：
+依 11:50 实机截图与同附 kodi.log。
+①【中央文字移除】主界面中部原有 BLU-RAY 蓝光大字品牌图(brand_logo.png, 900x260)与标语($LOCALIZE[30600]=蓝光皮肤·自研版)，挡住壁纸中部、不符 OPPO 真机「中部只有壁纸、无品牌字」。删除该图片控件与标语 label，主界面中央回归纯壁纸；同步删除无引用的 media/brand_logo.png 与两套语言包 #30600 死字符串，保持零死资源。左上角 OPPO 水印(30632)与版本诊断号保留未动（不在中部、诊断用）。
+②【底部导航文字压图标修复】实机截图见 Movies/TV Shows/Music 等文字压在图标上。根因：导航按钮高 150px，图标贴图 alpha 实测只画到 y≈90，文字用 aligny=center+textoffsety=32 时文字顶部约 y=92，紧贴图标底边、叠加字体上伸部分必然重叠。这是皮肤固定 1920x1080 虚拟坐标，电视与手机同样会重叠（非设备特有）。修复：56 处导航按钮 textoffsety 32→46，文字顶部约 y=106、与图标留约 16px 间距，文字底部仍在 150px 按钮内；电源按钮 textoffsety=40 保持不变。
+③【日志复核】新 kodi.log 确认 rc17 已成功安装并加载；上轮的 Startup.xml 加载失败与 Control 1138 焦点报错在本版日志均无，黑屏过渡修复生效。其余为 Android/Kodi 正常项（音频设备自动修正、JSONRPC 类型提示、外设热插拔、纹理缓存清理），与皮肤无关。
+检测器新增第52节（主页无中央品牌图/标语·无 brand_logo 死贴图与 30600 死字符串·56处textoffsety=46·电源40不变）防回归，第40节 textoffsety 契约同步 46；注入测试可精确拦截。ERROR=0 WARN=0；ant check BUILD SUCCESSFUL；zip 单顶层皮肤包冒烟通过。
+
+1.0.1~rc17 (2026-11-25) 实机截图四项修复（华为ADA-AL00 / Kodi 21.3）：
+①【高】底部导航选中只有文字、看不到图标/橙金块——根因经 Kodi 21 源码(CGUIControlFactory.cpp)实证：GetTexture() 只取 texture 标签第一个子节点值作纯文件名（image.filename=pNode->FirstChild()->Value()），button 的 <texturefocus> 不解析 $VAR、也不支持多<value>（取到的文件名是标签名"value"）；此前 v1.7.1 基于错误假设把多值$VAR改成内联多<value>，两写法在实机都选中空白。修复：38 个导航按钮 texturefocus 写死纯文件名 nav_<key>_f_blue.png（与正常显示的 texturenofocus 同为纯文件名写法），风格差异改由 focusedcolor 走 $VAR[NavFocusColorVar] 按 nav.style 切4色（0亮金/1OPPO橙/2银/3红）；删除从未生效的 nav_*_f.png/_f_silver.png/_f_red.png 共24张死贴图。
+②【中】用户配置页(SettingsProfile)左栏第一项空白——$LOCALIZE[31420] 既不在皮肤语言包(最大30652)也非Kodi核心label，解析为空；新增 30653 常规/General（中英双语）并改用之。
+③【中】设置页两个入口都进图1(Look and feel)——左列「界面设置」(30208→InterfaceSettings)与右列「更换皮肤」(30510→InterfaceSettings,lookandfeel.skin)重复；删除左列该项、同步删除死字符串30208、检测器设置页契约12项→11项。
+④【说明】系统信息页 TV 标签灰色不可选属 Kodi 原生行为——源码 CGUIWindowSystemInfo.cpp 用 CONTROL_ENABLE_ON_CONDITION(CONTROL_BT_PVR, PVRManager.IsStarted()) 强制按PVR是否启动启用，无电视后端时必然灰，皮肤无法覆盖，非缺陷不改。
+检测器第32节镜像源码结论（texturefocus 必为纯文件名+focusedcolor走变量）、28b贴图契约改_f_blue、新增 rc17 防回归；注入测试ERROR=2精确拦截。ERROR=0 WARN=0 INFO=111；ant check BUILD SUCCESSFUL；zip单顶层规范冒烟通过。
+1.0.1~rc16 (2026-11-25) 消除切换皮肤后的黑屏过渡，直接进主页：依据两份实机日志(kodi.log/kodi.old.log 09:31)定位——切换皮肤后 Kodi 恢复到「切换前窗口」，用户从 zip 安装时切换前停在插件浏览器(AddonBrowser 10040)，容器为空→黑屏；rc12 的一次性欢迎跳转目标是设置页(Settings)，用户看到「黑屏→设置页→再进主页」的多段过渡。本版把欢迎跳转目标由 Settings 改为 Home，切换后直接进主界面，不再经过设置页中转。关键：rc12 的 bluray.welcomed 标记已在用户设备写入，若沿用旧标记则不触发，故换新标记 bluray.routed.home，确保老用户升级后本次仍能路由一次；onload 仍保持「先 ActivateWindow 后 SetBool」顺序。Startup.xml 缺失报错(09:31:06)经源码核实为无害噪音（v1.3.3 已定论：加 Startup.xml 反而冷启动卡启动页，检测器第18e节禁止），不改动；AnimWindowFade 300ms 淡入按用户选择保留（观感柔和）。检测器新增第51节固化「欢迎跳转=Home+新标记+旧标记不再用于跳转」防回归；注入测试验证生效。皮肤本体仅 AddonBrowser.xml 一处跳转逻辑变更，其余零改动。ERROR=0 WARN=0；ant check BUILD SUCCESSFUL；zip 单顶层文件夹规范冒烟通过。
+1.0.1~rc15 (2026-11-25) 代码审计与去冗余（五技能联合审计：系统化问题定位/系统架构师/编程专家/编程专家Pro/编程大神）：对交付皮肤与工具链做独立交叉审计（不依赖检测器自身结论，从原始文件重采数据）。审计结论——皮肤本体在死贴图(98/98引用)、死字符串(220/220双语)、死变量(43定义全调用)、死include(42定义全调用)、硬编码颜色(23处在Colors.xml集中定义+4处主题变量白名单)、字体引用配对(7名全定义/font13保留/ttf存在)、孤儿窗口/重复window id、Kodi插件规范(addon.xml/res/metadata/单顶层打包)等维度全部通过，无真缺陷；3处Emby脚本dialog共用id=3301经核为插件约定(择一加载)非缺陷。唯一实质发现——dialog/ppi/osd 三个预览工具内联了完全相同函数体 load_strings()/params()（重复代码），抽取 tools/_preview_common.py 集中复用，三脚本改 import（已验证两种正则解析strings.po结果220条完全一致，三脚本实跑生成预览图正常、osd gap 56px不变）。检测器新增第49节(开发工具零跨文件重复函数体)、第50节(字体引用配对完整性)防回归。皮肤本体XML/贴图/语言零改动，版本迭代仅为记录审计。检测器 ERROR=0 WARN=0 INFO=110；ant check BUILD SUCCESSFUL；zip 单顶层文件夹规范冒烟通过。
+1.0.1~rc14 (2026-11-25) 彻底双主题切换：此前 rc13 把主界面/设置页统一为 OPPO 深蓝灰，但两套主题切换不彻底——切「经典黑金」时壁纸/菜单背景/导航选中块会变金，而导航条底色、设置页底色、导航文字色仍写死为 OPPO 深蓝灰/银灰，形成混色。本版补齐此前写死的 3 处：①新增 Variables.xml 四个主题变量 NavBarBgVar/SetupBgVar/ThemeTextVar/ThemeFocusVar，均按 ui.theme(0/空=经典黑金,1=OPPO) 切换；②新增 3 张 1920x1080 贴图 nav_bar_bg_gold.png(黑金暖色导航底)、setup_bg_oppo.png(深蓝灰)、setup_bg_gold.png(黑金暖渐变)；③Home.xml 导航条贴图 nav_bar_bg.png→$VAR[NavBarBgVar]，56 个导航文字 oppo_silver→$VAR[ThemeTextVar]、white→$VAR[ThemeFocusVar]；④Settings.xml 背景改为 $VAR[SetupBgVar]（保留 colordiffuse=oppo_bg 作底层 fallback 兜底）；⑤Includes.xml 设置项文字色 3 组件 5 处内联 ARGB 改为主题变量。全部用 <texture>/<textcolor> 直出 $VAR（Kodi 原生机制，同 BgTextureVar），CoreELEC 零失效风险。一键切换开关(ui.theme)本就联动 bg_style/menu.bg_theme/nav.style，现加上这 4 变量后两套主题真正彻底：切黑金→黑金壁纸+金菜单+金块+黑金导航+黑金设置页+暖金字；切OPPO→风景壁纸+蓝菜单+橙金块+深蓝灰导航+深蓝灰设置页+银灰字。检测器 ERROR=0 WARN=0 INFO=108（30a 白名单加 Variables 主题色、第44条改查变量引用），ant check BUILD SUCCESSFUL；四张预览确认两套色调各自统一、OPPO 主题回归无变化。
+1.0.1~rc13 (2026-11-25) 统一主界面与设置页配色（消除「同一套像两套皮肤」的割裂感）：主界面底部导航原为浅蓝渐变底+深蓝选中块，设置页却是 OPPO 深蓝灰纯底(oppo_bg)+橙金选中，两个页面明度反差大、配色不统一。本版把导航统一到设置页的 OPPO 语言——①导航条底 nav_bar_bg.png 由浅蓝渐变(#4A9BE4→#7CC0F2)重生成为深蓝灰渐变(#1F2C40→#2B3A52)，与 oppo_bg 对齐；②8 张选中块 nav_*_f_blue.png 由深蓝(#1048A0)改橙金(#E08A2E)，白色图标沿原 alpha 蒙版贴回，尺寸 250x150 不变；③56 个导航文字未选中 text_primary→oppo_silver(银灰)、选中保持 white(白字压橙金块清晰，避免橙字压橙块)；④导航条顶部收边线 white→gold，与设置页顶部金线一致；⑤注释/检测器第41条契约/预览脚本配色文案同步。设置页、其它窗口零改动。检测器 ERROR=0 WARN=0 INFO=108；预览确认选中白字清晰、深蓝灰导航与设置页同色系。
+1.0.1~rc12 (2026-11-25) 修复「切换皮肤后黑屏，应按返回键才回主界面」：依据切换日志(kodi.log 07:31:20~23)定位根因——Kodi 切换皮肤后会恢复到「切换前所在窗口」，用户从 zip 安装时切换前停在插件浏览器(AddonBrowser 10040)，该窗口此刻容器为空、看起来就是全黑；按返回键把它 pop 掉才露出 Home，证明皮肤渲染本身正常、与 Startup.xml 报错(Estuary 启动同样加载、属无害噪音)无关。修复：在 AddonBrowser.xml 顶层加一次性欢迎跳转——首次进入(!Skin.HasSetting(bluray.welcomed))自动 ActivateWindow(Settings) 打开设置界面并置标记，仅引导一次，之后正常进插件浏览器不受影响；只用 ActivateWindow/Skin.SetBool，不挂接切换确认框、无 RunScript/SetSkin。检测器 ERROR=0 WARN=0 INFO=108，ant check BUILD SUCCESSFUL。打包沿用 Kodi 21 规范(zip 根套 skin.bluray/ 单顶层文件夹)。
+1.0.1~rc11 (2026-11-25) 主界面/播放页遥控器焦点修复+底部导航浅蓝改版：①修复「主界面右上角电源按上选不中」——56个导航子按钮及grouplist显式绑定 onup=1200（Kodi部分版本子按钮不继承父容器onup），遥控器按上必达电源。②修复「电源与时钟重叠」——电源按钮 posx 1410→1370 左移40px，与时钟文字实拍起点约1557留90px间隙彻底分离。③修复「播放详情页按上选不中右上按钮」——底部所有功能键补 onup=70013；根因是右上VS10组(70100)带 visible=Player.Process(videohwdecoder)，非硬解整组隐藏导致 onup 指向不可见控件按上落空，去掉该 visible 使四键常驻成为稳定焦点锚点（非CPM固件仅状态行不亮，点击无害）。④底部导航条改矮约1/3并改浅蓝主题——蓝条 310→252(828..1080贴底)、按钮贴图 250x216→250x150、grouplist 835..985(底边<990安全区)、textoffsety 48→32；背景改浅蓝渐变(#4A9BE4→#7CC0F2)、选中块改深蓝(#1048A0)，深蓝底配白字保证选中项图标与文字清晰可见。⑤重生成8键全风格导航贴图(250x150)+浅蓝渐变背景；新增 home_nav_preview.py 预览工具。检测器契约同步(textoffsety32/250x150/nav_bar_bg≥200)。检测器 ERROR=0 WARN=0；双场景 gap 视频56px/直播160px零重叠。
+1.0.1~rc10 (2026-11-25) 播放页美化+音轨字幕可见+按上直接选（对齐明大交互）：①修复「直播看不到音轨/字幕」根因——音轨(70010)/字幕(70011)按钮原 visible=!LiveTV 在直播时被隐藏，改为常显（明大两键常年可见）；修正音轨按钮误用 30406「音量」文案的 bug，改用新 30424「音轨」。②新增「按上直接选择」——两键 onup 绑定 Kodi 内置 osdaudiosettings/osdsubtitlesettings，遥控器焦点停在音轨/字幕键按「上」即可弹选择框就地切流，等价明大的按上进流列表；不引入 script.skinvariables（避免白屏/富信息页缺图标）。③顶部信息板下方新增「音轨/字幕状态条」（当前编码/声道/语言 + 字幕语言 + 30426「按上键选择」提示），用 Kodi 原生 VideoPlayer.AudioCodec/AudioChannels/AudioLanguage/SubtitlesLanguage，零脚本依赖，让音轨字幕可见且交互可发现。④镜像修复直播按钮数增多：列表/菜单键加 !LiveTV 隐藏，两场景底部零重叠（视频 gap 56px/直播 160px）。⑤新增双语 30424-30426、清理死字符串 30406。检测器 ERROR=0 WARN=0 INFO=108；osd_preview 场景过滤兼容复合 !LiveTV 条件。
+1.0.1~rc09 (2026-11-25) 播放页对照明大全面完善：①VideoOSD 补 4 键——录制(PVR.ToggleRecordPlayingChannel)/频道列表(PVROSDChannels)/频道指南(PVRChannelGuide) 仅直播可见 + 视频设置(OSDVideoSettings) 仅非直播；复用现有图标 icon_pvr_rec/icon_pvr/osd_playlist/osd_settings，新增双语文案 30420-30423。②字幕按钮去掉 HasSubtitles 限制（非直播常显，点开弹 Kodi 内置字幕选择框，零白屏风险）——音轨/字幕继续走 Kodi 内置 osdaudiosettings/osdsubtitlesettings，未引入 script.skinvariables 依赖。③底部两簇 itemgap 14→8，保证普通视频9键/直播7键两场景零重叠。④播放信息详情页经核查已 33 项 INFO 双Tab，远完整于明大（其 DialogPlayerProcessInfo 仅1控件），无需改动。检测器：窗口表补 pvrosdchannels/pvrchannelguide、onclick 白名单补 PVR.ToggleRecordPlayingChannel、必备动作 17→21 项、新增字幕可见性契约。
+1.0.1~rc08 (2026-11-25) 设置页单一高亮+去分割线：①左右两列改为全局仅一个选中项——焦点所在列用 Control.HasFocus(20/50) 判断，选中项文字转橙金，失焦列选中项退回银灰（等同未选中），解决「两边都选中」；拆分为 SettingOptionItemFocusedL/R 两个组件。②删除中间圆角联动线（OppoLinkLine 组件+linkline.png）。③保留遥控器上下换项/左右换列导航(onup/ondown/onleft/onright)。检测器第44条改为单一高亮契约。
+1.0.1~rc07 (2026-11-25) 按实机截图+OPPO官方参考图重构设置页布局：①完全去掉左右列选中框（蓝底橙框），焦点仅文字由银灰转橙金；②每项改单行分类名，删除副标题（清理30637-30648双语死字符串）；③背景改OPPO深蓝灰纯色底(oppo_bg)对齐参考图；④4条短横线改为1条圆角联动线(linkline.png)。检测器第14e/44/45条同步新契约，两处配色加oppo_bg(37色)。实机确认文字已正常显示，本版纯布局优化。
+1.0.1~rc06 (2026-11-24) 修复rc05装载后设置页文字仍不显示：依据 Kodi CGUIColorManager::GetColor() 源码，命名色走 m_colors 查表、查不到才 sscanf("%x")；部分 CoreELEC nightly 固件命名色链路不可靠（rc05 已补齐 colors/defaults.xml 且加载正常仍不显示）。将设置页两列组件（SettingOptionItem/Focused/OppoLinkLine）的 6 处命名色内联为等值 ARGB（oppo_silver=FFD6DEE8 / oppo_silver_dim=FF9AA8BC / oppo_orange=FFE08A2E / oppo_panel=CC1A304E），走 sscanf 兜底彻底绕开命名色查表；色值不变、视觉零变化。检测器第30a条加设置页内联白名单、第44条加内联ARGB防回归。
+1.0.1~rc05 (2026-11-24) 修复4K电视设置页错乱（橙框变白条/文字消失）：根因 colors/defaults.xml 缺19色（含oppo_*），CPM固件从colors/目录加载配色取不到→透明；补齐两处配色一致(36色)，检测器新增第48节防回归
+- 用户诉求：设置页改成和 OPPO 蓝光机官方设置界面相同（三列 Setup Menu）。
+- 对照：OPPO UDP-203/205 官方 Setup Menu = 左列 Section 分类 + 中列 Menu Item 设置项 + 右列 Selection 数值/说明，橙色细框选中，深蓝灰底，浅色圆角联动线。
+- 改造：Settings.xml（10004）从「两列平级跳转菜单」重构为 OPPO 三列——
+  · 左列 list#20 = 设置分类（播放器/媒体/界面/皮肤/用户/系统）；
+  · 中列 list#50 = 设置项目（更换皮肤/插件/网络/文件/系统信息/退出），橙框焦点；
+  · 右列 = Selection 展示区：橙框面板 + 当前项名称/说明跨容器联动 Container(50).ListItem + OPPO 数值框示意；
+  · 新增 OppoLinkLine 联动线组件（左列右缘→中列左缘）。
+- 修复：SettingOptionItem 组件 label 宽度写死 1080 塞进窄列导致文字重叠，改为 $PARAM[tw] 参数化（左列384/中列564）。
+- 文案：新增 30653-30656（设置分类/设置项目/当前选择/当前值）双语；清理死字符串 30514/30515。
+- 契约：检测器 27j（list20/50+零重复+lookandfeel.skin）、44（12项label2+4色OPPO+组件）、33（字号高度）全绿；零 ERROR/零 WARN。
+- 限制：Kodi 架构不允许皮肤在菜单内直接改设置值，右列 Selection 为说明展示（形似最优解），改值仍进二级设置页。
+
+1.0.1~rc01 (2026-11-24) 版本号体系改为 1.0.1~rcNN（~ 分隔预发布标签，rc 逐次递增；修复 zip 安装失败）
+- 用户约定：主版本固定 1.0.1，每次修改皮肤把 ~rc01 递增为 ~rc02、~rc03……（~ 分隔符合 Kodi 官方版本规范）
+- 目的：主页诊断号走 System.AddonVersion 动态读取，日志/界面版本号始终对应当前安装包。
+- 本版基于 v1.12.0（主页已加版本诊断号），仅调整版本号体系，功能无删减。
+
+1.12.0 (2026-11-24) 主页加皮肤版本诊断号
+- 用户诉求：主界面显示当前皮肤版本号，方便诊断加载的是否目标版本。
+- 实现：Home.xml 左上角「蓝光」品牌 / OPPO 水印下方（x88/y162）新增版本行，
+  格式「皮肤版本 <版本号>」。版本号走 $INFO[System.AddonVersion(skin.bluray)]
+  动态读取 addon.xml 的 version（Kodi 官方 infolabel），升级后自动更新、零硬编码；
+  前缀文案走 $LOCALIZE[30652] 中英双语；沿用 watermark 半透明白色，诊断不抢眼。
+- 检测器新增第46节契约：动态读取/LOCALIZE前缀/y162定位/禁硬编码版本号/双语，
+  注入硬编码版本号测试精确拦截（ERROR=1），恢复后全绿。
+- 全量 ERROR=0 WARN=0 INFO=107。
+
+1.11.0 (2026-11-24) 整套界面主题一键切换（经典黑金 ↔ OPPO 蓝光机）
+- 用户诉求：添加「切换样式」功能——不是壁纸、也不是单个开关，而是一键把整套界面
+  在「经典黑金」与「OPPO 蓝光机」两套完整主题间切换。
+- 现状确认：此前只有 3 个各自独立的开关（bg_style 壁纸 / menu.bg_theme 菜单背景 /
+  nav.style 导航风格），无任何一键联动，也没有统一主题变量——用户反馈准确。
+- 新增 ui.theme 全局主题变量 + 皮肤设置页顶部「界面主题（一键切换）」入口：
+  · 一次点击同时写 4 个值：ui.theme(记录) + bg_style + menu.bg_theme + nav.style；
+  · CPM 内核同 item 多 onclick 按 XML 顺序同步执行（v1.8.1 已验证），切换即时生效；
+  · 另给「经典黑金」「OPPO 蓝光机」两个直接选项，各自同样四项联动；
+  · UIThemeLabelVar 显示当前主题名（30649-30651 中英双语）。
+- 修正 v1.10.0 遗留：Settings.xml 背景由写死 menu_blue.png 改为 $VAR[MenuBgTextureVar]，
+  切到黑金主题时设置页背景随之变 menu_gold，不再固定 OPPO 蓝——真正做到整套联动。
+- 检测器：新增第45节契约（ui.theme 双向四项联动 + 直接选项 + 主题变量 + 双语 +
+  设置页背景走主题变量），注入回归测试精确拦截；第44节背景断言同步改为主题变量。
+  全量 ERROR=0 WARN=0 INFO=106。
+
+1.10.0 (2026-11-24) 设置页 OPPO 化（方案B：左列分类 + 每项说明联动）
+- 用户诉求：设置页做成 OPPO 蓝光机官方效果。对照 OPPO UDP-203/205 官方 Setup Menu
+  （深蓝灰底 + 橙金细边框选中框 + 银灰白字），确认视觉可完整复刻，但「菜单内直接改设置值」
+  受 Kodi 架构限制做不到（设置数据由 C++ 管理，皮肤不能枚举/写入），故取形似方案 B。
+- 设置页 Settings.xml：背景改 menu_blue.png（上#335790→下#0A1632 深蓝渐变，零新贴图）；
+  两列焦点态改 OPPO 橙金细边框空心框（SettingOptionItemFocused 组件重写）；每项加 label2
+  功能说明（30637-30648 双语12条），上下两行渲染「分类名+说明」，选中即见——即 OPPO
+  「左选中→右侧展开内容」的 Kodi 可实现近似。
+- 保留检测器契约：list 20/50 两列零重复、ActivateWindow(InterfaceSettings,lookandfeel.skin)
+  切换皮肤入口、全部 12 个跳转目标及窗口 XML 不变。
+- 检测器：14e 规则认可 OPPO label2 说明方案；新增第44节契约（背景/橙框组件/12项说明/
+  4色OPPO配色/双语/切换入口），注入回归测试精确拦截。全量 ERROR=0 WARN=0 INFO=105。
+
+1.9.1 (2026-11-24) 详情页复查：选季路径精准化（照明大 Path_Library_Episodes）
+- 复查结论：播放按钮 id=8（C++契约，$LOCALIZE[208]，默认焦点）在电影/剧集详情页都在，
+  与明大 sendclick(8) 一致；「选择第几季」入口为选集按钮 id=60，明大同样靠跳季/集列表选季，
+  无详情页内嵌选季控件——功能范式一致。
+- 改进：原选集按钮固定跳 videodb://tvshows/titles/{id}/（剧集根），现升级为明大验证的
+  三级精准路径 VideoInfoEpisodesPathVar：
+  · 多季剧集 tvshow → 进季列表先选第几季再选集；
+  · 单季剧集 tvshow(TotalSeasons=1) → -1/-1 直达全集列表；
+  · season/episode → 带季号直达该季集列表。
+- 详情页副标题对 tvshow 增加「共N季」提示（30636，双语），用户进详情页即可见季数。
+- 检测器第43节扩展精准路径断言，注入回归测试通过。移除已被替代的死变量 VideoInfoShowIdVar。
+
+1.9.0 (2026-11-24) 详情页电影/剧集区分 + 剧集选集观看
+- 用户核心诉求：进入影视只有电影、连续剧只有剧集；海报墙一键切换影视剧集通用；
+  电影详情页与连续剧详情页要区分，连续剧按集播放、可选集观看。
+- 内容隔离（沿用 v1.8.1 并复验）：主页入口先打 media.root=movies/tvshows，
+  MyVideoNav 筛选栏按 media.root 隔离，电影根只含 videodb://movies/*、剧集根只含 tvshows/*，
+  不含音乐视频；第39节契约全通过。
+- 海报墙一键切换（沿用 v1.8.0 并复验）：同一窗口 10025 的 views=50,51，
+  Container.SetViewMode 一键切换对电影/剧集同样生效，剧集取 Art(poster) 渲染海报墙。
+- 详情页区分：DialogVideoInfo 新增 VideoInfoTypeVar，按 ListItem.DBTYPE 显示「电影/电视剧」
+  金色类型徽标；剧集额外显示 SxxExx·集名副标题（VideoInfoEpisodeInfoVar）。电影页无选集按钮。
+- 剧集选集：新增皮肤自有 id=60「选集观看」按钮（不占 C++ 契约 3/4/8/9/11/13/50），
+  仅 tvshow/season/episode 显示，点击关闭详情页后跳 videodb://tvshows/titles/{剧集DBID}/ 季列表，
+  再选季选集播放——Kodi 原生机制，零新增依赖。DBID 由 VideoInfoShowIdVar 兼容三种层级。
+- 文案 $LOCALIZE[30633-30635]（电影/电视剧/选集观看）中英双语齐全，零硬编码。
+- 检测器新增第43节契约（类型区分+选集入口+C++契约+海报墙+文案），注入测试通过。
+
+1.8.5 (2026-11-24) 主页左上角新增 OPPO 白字水印
+- 用户诉求：左上角加个白字水印 OPPO。
+- 实现：Home.xml 在「蓝光」金字品牌(x88/y56)正下方 x88/y124 加半透明白字 label，
+  左缘与品牌对齐、字号 Small、不刺眼不遮挡；新增语义色 watermark(B3FFFFFF) 零硬编码配色。
+- 文案 $LOCALIZE[30632]=OPPO，中英文双语齐全；检测器新增第42节契约防回归（注入测试通过）。
+
+1.8.4 (2026-11-24) 撤销壁纸预览图中央文字（纠正 1.8.3 理解偏差）
+- 用户澄清：切换三张默认壁纸(含自定义)时，预览图中央"不要出现文字"，
+  默认图片本身保持不变；1.8.3 在中央叠加的壁纸名称块属理解反了，予以撤销。
+- 改动：删除 SkinSettings.xml 预览图中央的金边黑底块 + BgStyleLabelVar 文字控件；
+  预览图恢复纯图片；下方"当前壁纸/名称"说明保留不变。
+- 检测器第41节改为反向契约：预览图中央若再出现叠加文字/底块即报错，防止回退。
+- 三张默认壁纸(bg_snow/bg_lake/bg_city)、bg_main、自定义图片文件均未改动。
+
+1.8.3 (2026-11-24) 底部导航 OPPO 化 + 壁纸预览图中央文字
+- 用户诉求（对照 OPPO 真机截图）：① 底部导航背景透明不符合 OPPO 蓝光机主界面；
+  ② 选择背景图片时预览图中间没有文字；③ 配色要"选中蓝色、未选中浅蓝"。
+- 根因：旧版底部导航条是半透明黑 scrim + 金线，壁纸透上来，与 OPPO 实机的
+  实色浅蓝紫渐变导航条完全不符；图标是灰线框压透明底、选中蓝块偏暗；
+  壁纸预览区只有一张图 + 下方说明，图中央空无所指。
+- 修复：① 新增 nav_bar_bg.png（1920x310 浅蓝→浅紫渐变）替代 scrim，顶部改亮蓝
+  细线去掉金线，整条实色不再透壁纸；② 8 套导航贴图从原灰图标提取 alpha 蒙版
+  重新着色——未选中 n.png 改白图标透明底（压浅蓝条上即"白图标白字"），
+  选中 f_blue.png 改 OPPO 深蓝圆角方块 #1A6FE0 + 白图标，方块覆盖到文字区；
+  ③ 56 个导航文字改未选中 text_primary 近白、选中 white 纯白（旧值 text_secondary/
+  bg_deep 在浅蓝底上看不清）；④ SkinSettings 壁纸预览图中央新增带金边黑底块的
+  $VAR[BgStyleLabelVar] 壁纸名称标签（y=332，压在任意亮/暗壁图上均清晰）；
+  ⑤ 检测器新增第41节固化契约，注入测试验证拦截。
+- 注：只改默认 OPPO 蓝风格(n/f_blue)与通用白图标，金/银/红三套可选风格保留原样。
+- 验证：离线渲染 OPPO 主页导航 + 选中态 + 壁纸预览图确认；皮肤分析器 ERROR=0 WARN=0。
+
+1.8.2 (2026-11-24) 主页布局全面体检 + 电源按钮重做（修"看不清电源按钮"）
+- 用户诉求：全面检查布局/宽度/字体/重叠/样式，尤其主页右上角电源看不清，都要改。
+- 实拍证据：右上角时钟左侧全黑、电源按钮完全看不见；底部 5 个图标下方没有任何文字标签。
+- 根因（Kodi 源码实锤）：CGUIControlFactory::GetAlignmentY 只识别 "center"，
+  "bottom"/"top" 无分支处理一律返回 0（顶对齐）。主页 56 个导航按钮与电源 label
+  全用 <aligny>bottom</aligny> + 负 textoffsety：文字被顶到控件顶部再往上推 40px，
+  跑到控件外被裁掉——这就是"导航没文字"的直接原因。电源按钮更叠加三重问题：
+  48x48 细线灰图标（非透明像素仅 13%）、无实色底块压在黑色 scrim 上、位置贴边。
+- 修复：① 全皮肤清除所有 aligny=bottom（Home 56 处 + SettingsCategory 1 处）统一改 center；
+  ② 导航文字改 aligny=center + textoffsety=48，精确落在图标下方（图标贴图内容 y=33-112，
+  文字中心 y≈156，间距 44px 不重叠）；③ 电源按钮重做为 96x128，重绘 icon_power_f/n.png
+  两张带实色圆角底块的双态贴图（金边/灰边 + 加粗电源符号），label 用 aligny=center +
+  textoffsety=40 落在底块下部；④ 电源位置 x=1410（时钟文字起点约 1544，留 38px 间隙），
+  y=30 与时钟同处顶栏 scrim 内，实机一眼可见；⑤ 检测器新增第40节主页布局可见性契约，
+  钉死"全皮肤禁 aligny=bottom / 导航文字 center+48 / 电源 96x128 底块贴图 + 位置安全区"。
+- 全面体检结论：越界 0、字体高度不足 0、电源与时钟无重叠；顶部/底部 scrim、金线、
+  品牌、主标题、6 图标布局均正常；导航文字宽度最宽 90px（连续剧）远小于按钮宽 250px。
+- 验证：离线渲染完整主页预览 + 电源前后对比图确认可见性；皮肤分析器 ERROR=0 WARN=0。
+
+1.8.1 (2026-11-24) 媒体库类型隔离：影片页只显示电影、连续剧页只显示连续剧
+- 用户诉求：进入影片里面只显示电影影片，进入连续剧里面只显示连续剧。
+- 根因：主页入口路径本已带 videodb://movies/titles/ 过滤且日志证明生效，但媒体库窗口左侧筛选栏是固定的跨类型列表（电影/剧集/音乐视频/最近添加/全部视频），且用 Container.Update（焦点在筛选栏时更新的是筛选栏自身而非主视图），进入影片后仍可切到剧集/全部视频，造成「没锁死类型」。
+- 修复：① 主页 7 个影片 + 7 个连续剧 + 7 个文件入口在跳转前先用 Skin.SetString(media.root, movies/tvshows/all) 打标记（内核 GetActions 按文档顺序收集、ExecuteActions 同步顺序执行，保证 SetString 先于 ActivateWindow）；② 筛选栏每项加 visible 按 media.root 分组：电影根只列 5 个 videodb://movies/* 与 recentlyaddedmovies 节点，剧集根只列 2 个 videodb://tvshows/* 节点，未打标时回退通用 4 项；③ 筛选项跳转 Container.Update → ActivateWindow(Videos,<path>,return) 修正焦点/内容错乱；④ 新增语言包 30625-30631（zh_cn + en_gb）；⑤ 检测器新增第39节固化类型隔离契约，注入测试精确拦截打标缺失/路径混入。
+- 内核证据：CGUIStaticItem.cpp:101/121 静态 item 支持 visible；VideoDatabase.cpp:8145-8232 确认 genres/years/sets/titles 节点；GUIAction.cpp:62-95 确认多 onclick 按文档顺序同步执行。
+- 视觉/海报墙双视图 / 左侧筛选保留 / 零硬编码 / 零死资源，全部沿用。
+- 验证：皮肤分析器 ERROR=0 WARN=0 INFO=100，ant check、Python 语法全通过，注入测试精确拦截，zip 标准结构。
+
+1.8.0 (2026-11-24) 媒体库海报墙：列表 / 海报墙双视图一键切换
+- 用户诉求：检查源码能否做海报墙，参考明大（明克斯）皮肤插件。已确认可做并实现。
+- 背景分析：原 MyVideoNav 仅 1 个视图（<views>50</views> 三栏列表式：左侧筛选+单行列表+右侧海报预览），无海报墙。明克斯有 13 个视图，海报是横向 fixedlist 带倒影/3D 蒙版，依赖海量专有 diffuse 蒙版、cdart 目录、动画与脚本，无法照搬；采用其「panel + Art(poster) + 焦点框」核心思路，用本皮肤黑金语义色重写。
+- 用户确认的方向：多行多列海报网格墙 + 保留左侧筛选栏 + 新增视图切换按钮（不替换列表）。
+- 实现（MyVideoNav.xml）：
+  1) 新增海报墙容器 id=51：type=panel，6 列 x 多行网格（每格 236x336），海报 208x296 取 $INFO[ListItem.Art(poster)]、fallback=poster_default.png、aspectratio=scale；普通态暗化遮罩 + text_secondary 片名，焦点态金色 focus.png 边框(3px) + 金色角标 + gold_bright 片名。
+  2) <views>50,51</views> 声明双视图；每个容器带 viewtype label（30621 列表 / 30622 海报墙）。
+  3) 切换按钮 id=21（右上）：onclick 走内核 Container.SetViewMode(50)/(51)。关键技术依据：CPM 内核 CGUIViewControl.cpp:89-92 在视图切换时对所有 view 容器 SetVisible(false)、仅当前 SetVisible(true)，皮肤若写 <visible> 会被内核覆盖——故两个 view 容器均不写 <visible>，切换交给内核（内核同时自动管理焦点 SetFocused）。
+  4) 辅助 UI（视图标题、按钮文案、右侧海报预览、空库提示）一律以 Control.IsVisible(51) 为权威判据（内核视图状态自动反映），比 Skin.String 可靠——用遥控器视图键切视图也能同步。Variables.xml 的 MediaViewSwitchLabelVar / MediaViewNameVar 同步改此判据。
+  5) 左侧筛选栏 id=20 的 onright、切换按钮 ondown、容器 onup/onleft 都按当前视图导航，形成焦点闭环。
+  6) 语言包新增 30621 列表视图/30622 海报墙/30623 切换到海报墙/30624 切换到列表（中英双语，203 条）。
+- 检测器第 38 节：海报墙契约（views 含 50,51 / panel+Art(poster)+itemlayout+focusedlayout / SetViewMode 切换 / view 容器无 visible / 无残留 Skin.String(media.view)），用 ET 解析容器避免正则嵌套截断；双注入测试（改裸 SetString、加 visible）均精确拦截。
+- 全套检测：ERROR=0 WARN=0 INFO=99，ant check / py 全绿，XML 良构。前版本修复全保留。
+- 注意：海报墙效果取决于片库是否刮削 poster 海报图——Emby/ISO 刮削后为满墙海报，未刮削显示 poster_default.png 占位图。这是媒体库数据问题，非皮肤缺陷。
+
+1.7.6 (2026-11-23) 代码审计复核：用新源码逐项对照旧日志 + 补齐 white.png
+- 方法：把实机日志（25305 行）暴露的每类问题当审计清单，逐项在源码核查是否残留，而非笼统复述"日志是旧版"。
+- 审计结论（9 项）：
+  1) $VAR[NavFocus*Var] 找不到纹理（日志各 56-65 次）—— 已修 v1.7.1（改内联多值），源码 0 引用，Variables.xml 仅剩说明注释。
+  2) Control 3 in window 10106 焦点失败（日志 3 次）—— 坐实为右键菜单，已修 v1.7.2（defaultcontrol 996、grouplist 996、无 id=3）。
+  3) Default*.png 找不到（数十次）—— Kodi 内核媒体库列表回退图，新源码未直接引用，非皮肤责任。
+  4) TinyPPI 写 Font.xml 只读失败（2 次）—— 插件行为；源码 Font.xml 字体定义完整，非皮肤缺陷。
+  5) Activate refused due to active modal dialogs（7 次）—— Kodi GUIWindowManager 保护机制，非皮肤。
+  6) 语言包"只加载 17 条"（日志 v1.7.0）—— 旧包问题；源码 zh_cn 199 条 msgctxt 全部已翻译（msgstr 非空），完整。
+  7) label 31420/33084 无本地定义 —— Kodi 核心 label（Profiles / Auto login），真机核心语言包正常显示，非缺陷。
+  8) 周期性闪屏/重启 —— 固件/系统层，换 Estuary 仍复现，与皮肤无关。
+  9)【真实缺陷·已修】white.png 被 23 处引用（Emby 跳过片头/片尾 3 个对话框 + DialogVideoInfo 影片信息页焦点底/金边），皮肤却从未提供该文件 —— 日志 4 次 could not find texture 'white.png'，从 v1.6.4 遗留至今，导致这些按钮无焦点底/金边。本版补齐 media/white.png（复制 solid.png，8x8 纯白 RGBA，功能等价），23 处引用全部生效。
+- 检测器新增第 37 节：静态纹理存在性审计（扫描 <texture> 标签/texture* 属性的静态图片，排除 $ 动态/special:// /Default 核心回退/模板占位，检查文件存在）。注入移走白图精确拦截 ERROR=1，还原全绿。
+- 全套检测：ERROR=0 WARN=0 INFO=98，ant check / py_syntax 全绿。前版本修复全部保留。
+
+1.7.5 (2026-11-23) 播放页按钮触发审计 + 日志全面诊断（无皮肤运行时改动）
+- 用户诉求：确保播放页所有按钮都能触发；检查日志有无皮肤问题。
+- 日志铁证：该机本次运行先加载 v1.6.4（/usr/share 只读分区），22:12 才换成 v1.7.0（/storage/.kodi），全程从未加载 v1.7.1-v1.7.4。
+- 按钮审计：VideoOSD 20 个按钮 onclick 全部合法（VS10 四键均 Action(vs10.*) 包装，CPM ActionTranslator.cpp 63-66 已确认内核有定义），6 个 ActivateWindow 目标窗口 XML 齐全。日志中 window 12901 的方向键/Select 与 Activating window ID 10030/10028/10116/10124/10159/12005 证明按钮点击确实生效。
+- 「点击没反应」真因（非皮肤）：7 次「Activate of window 10030/10028 refused because there are active modal dialogs」——点播放器设置/播放列表时恰有模态框（DialogNotification/DialogSettings）打开，Kodi GUIWindowManager.cpp:919 保护机制拒绝激活，属内核行为。
+- 日志中真正的皮肤相关项：$VAR[NavFocus*Var] 找不到纹理 56-65 次（v1.7.0 导航焦点 bug，v1.7.1 已修，因未升级仍在）；Default*.png/white.png 找不到是片库缺封面时 Kodi 回退内置默认图（非皮肤 bug）；TinyPPI 写 Font.xml 只读失败是插件行为（非皮肤）；EMBY=网络、DBus/UPower/xkb/Pulseaudio=系统层，均与皮肤无关。
+- 本版：检测器新增第 36 节固化按钮触发契约（20 id 唯一 / onclick 非空合法 / VS10 Action 包装 / 6 个目标窗口 XML 齐全），注入测试 ERROR=3 精确拦截、还原全绿 INFO=97。皮肤 XML/配色/布局零改动。
+
+1.7.4 (2026-11-24) 修复播放信息页（双栏技术信息页）数值列不对齐
+- 实机反馈：播放信息页整体参差、不好看。
+- 根因：绝对坐标手工摆放，各列右缘各写各的——左栏数值右缘 880 vs 金线右端 920（差40），右栏 1780 vs 1800（差20），进度条行百分比 1320 vs 其他数值 1800（差460），数值列分裂成多条。
+- 修复（只调坐标不改配色，保留黑金）：左栏 25 处 InfoRow valw 420→460→右缘齐平 920；右栏 13 处 valw 440→460→右缘齐平 1800；7 处 InfoBar 的 pctx 1260→1720 / barx 1320→1340 / barw 460→360，百分比右缘齐平 1800、进度条缩到其左侧。
+- 左右两栏数值列各自成一条整齐竖线并与分区金线端点对齐；零配色/硬编码/结构变更；前版本修复全部保留。
+
+1.7.3 (2026-11-24) 播放页右上角 UI 改良（画质引擎/TinyPPI 面板）
+- 实机反馈：右上角面板太丑、没背景色、按钮选不上（亮画面下焦点不可见）。
+- OSDIconButton 加 box 参数：右上角6按钮启用实色底块(深灰/聚焦金块)，底部14键保持原样。
+- 两个面板改 bg_deep 深实底 + 完整金边；新增 osd_box/osd_box_focus 语义色。
+- 修复状态行 Small 字号高度裁剪、消除重复控件告警；ant/py 全绿 ERROR=0 WARN=0。
+
+1.7.2 (2026-11-24) 修复右键上下文菜单选不上（右上角组件点击无反应，CPM/Kodi22RC2）
+- 根因：DialogContextMenu 误用 list id=3（DialogSelect 契约）；CGUIDialogContextMenu 实际要 grouplist 996 + button 模板 1000，找不到不注入菜单项。
+- 日志证据：Control 3 in window 10106 has been asked to focus but it cannot（3 次）。
+- 修复：按官方契约重写 grouplist 996 + button 1000 + 背景 999 + defaultcontrol 996，保留金色主题。
+- 检测器第34节新增契约校验，注入测试 4 条精确拦截；ant/py 全绿 ERROR=0 WARN=0。
+
+1.7.1 (2026-11-24) 修复底部导航选中空白（CPM/Kodi22RC2 兼容）
+- 根因：v1.6.6 把 button texturefocus 从直接文件名改成多值 $VAR，CPM 的 Kodi22RC2 不解析→选中贴图名为空→无高亮。
+- 修复：Home.xml 56 处焦点改内联多值 <value condition>（CTextureInfo 原生写法），绕过变量系统。
+- 默认选中色改为 OPPO 蓝（对齐 OPPO 真机）；4 套风格切换保留（0金/1蓝默认/2银/3红）。
+- 删除 8 个失效 NavFocus*Var 变量；检测器第32节同步改校验；ant/py 全绿 ERROR=0 WARN=0。
+
+1.7.0 (2026-11-24) 字号对齐明克斯量级 + 全面布局审查
+- 全皮肤字号放大一档：Small 16→23 / Body 20→27 / Menu 26→30 / font13 20→28 / Title 32→38 / Header 42→48 / Clock 56→62，四字体集同步。
+- 119 处控件高度按新字号提升；公共列表项、设置双列、首页时钟手工精修。
+- 修复 4 处重叠（系统信息/书签列表×2/首页时钟日期）+ 2 处文案超宽（设置说明 textbox 换行/槽位说明归位）+ 右列按钮行高 40。
+- 检测器新增第 33 节字号-高度契约；ant check + pysyntax 全绿 ERROR=0 WARN=0；Kodi 21/22 依赖与窗口契约不变。
+
+1.6.9 (2026-11-23) 虚拟键盘改为明克斯布局
+- 按用户要求照明克斯虚拟键盘重排：规整5行网格 + 行首功能宽键，替换错位stagger风格。
+- 行1布局+数字 / 行2上档+字母 / 行3大写锁定+字母 / 行4显示·IP·符号+字母 / 行5完成·空格·退格·左右移·清空·取消。
+- 字母键统一75px等宽、行首Shift/Caps为300px宽键；补301取消键(Kodi21契约)。
+- 字符由Kodi按id填入仅重排坐标，id集合不变输入映射零改动；检测器第23c节改明克斯布局契约防回归。
+- ant check + pysyntax 全绿 ERROR=0 WARN=0；Kodi21/22依赖与窗口契约不变。
+
+1.6.8 (2026-11-23) 虚拟键盘改为 PC QWERTY 布局
+- 按用户要求：从等宽网格改为实体 PC 键盘风格，四行标准 QWERTY + 行间错位(stagger)。
+- 加宽功能键：右上角退格 / A 行完成(Enter) / Z 行符号 / 底部超宽空格 + 功能行。
+- 字符仍由 Kodi 按 id 填入，仅重排坐标，全部控件 id 集合不变，输入映射零改动。
+- 补齐英文 layout 第13列 112(`)/132(\)；检测器第23c节新增 PC 布局契约防回归。
+- ant check + pysyntax 全绿 ERROR=0 WARN=0；Kodi 21/22 依赖与窗口契约不变。
+
+1.6.7 (2026-11-23) 虚拟键盘重建：首次设置 WiFi 密码可正常输入
+- 根因：DialogKeyboard.xml 只有 edit id=312 输入框，无任何按键控件；Kodi 只自动补建 313/314，其余按键必须由 skin 提供，加载残缺文件后不回退官方键盘。
+- 新增 KeyboardKey 通用按键组件（solid.png + 命名色，零硬编码）。
+- 配齐 48 个字母键（4 行 × 12 列，id 100-111/120-131/140-151/160-171）+ 13 个功能键（上档/大写/符号/显示/左右移/退格/空格/布局/清空/IP/取消/完成）+ 标题 311 + 输入法标签 313/314。
+- 检测器第 23c 节升级为完整键盘契约校验；注入删键测试精确拦截。新增 11 条中英文案 30610-30620。
+- ant check + pysyntax 全绿 ERROR=0 WARN=0；Kodi 21/22 依赖与窗口契约不变。
+
+1.6.6 (2026-11-23) 底部导航选中风格可切换：4 套配色随心换
+- 皮肤设置新增「导航选中风格」：经典黑金(默认)/OPPO蓝/典雅银/中国红，点一次循环切换，label2 显示当前风格，也可直接点选。
+- 8 个入口 × 4 套 focus 贴图（24 张新增），图标形状位置与原版完全一致，只换配色；未选中态全风格共用灰图标。
+- Home.xml 56 处 focus 贴图改走 $VAR[NavFocus*Var]，按 Skin.String(nav.style) 切换；零硬编码、零死资源。
+- 检测器新增第 32 节（贴图/变量/Home引用/设置项/中英文案）；ant+py 全绿 ERROR=0 WARN=0；注入测试通过。
+- Kodi 21/22 依赖与全部窗口契约不变。
+
+1.6.5 (2026-11-23) 主页电源按钮：参考明大皮肤，遥控器可达
+- 主页顶栏右侧新增电源按钮 id=1200，onclick=ActivateWindow(ShutdownMenu)。
+- 关机菜单 DialogButtonMenu.xml（v1.4.0 已补齐）含 Quit/重启/待机/休眠/定时关机，无需新建窗口。
+- 新增 icon_power_f/n.png 金灰双态图标（PIL 绘制，风格匹配顶栏）；文案 $LOCALIZE[30604] 中英。
+- 焦点互联：grouplist 50 的 onup→1200，电源 ondown→50，遥控器从图标条按上可达电源。
+- 检测器第31节：电源按钮存在/动作/双态图标/文案/焦点互联防回归；补 _WIN_FILE ShutdownMenu 映射。
+- 注入测试：改错动作精确报 ERROR=1，还原 ERROR=0。全绿 ERROR=0 WARN=0 INFO=92。
+
+1.6.4 (2026-11-23) 全量清理：零硬编码 + 零死资源
+- 系统化扫描全部 XML/语言/贴图/变量/include（audit.py 六维取证 + 二次核实）。
+- 硬编码颜色 67 处 → Colors.xml 命名色（12 个新语义色）；控件属性零 ARGB 残留。
+  DialogSlider 6 位 FFFFFF → white（8 位 ARGB 规范）。
+- 硬编码文字 4 处 → $LOCALIZE 30600-30603（品牌标语 / DEL / ‹ / ›）。
+- 死贴图 3 个（icon_disc/picture/network.png）删除。
+- 死字符串 23 个删除：旧设置分类/确认框/VS10/tooltip 遗留 + 焦点提示专属文案。
+- 死变量 OSDHelpTextVar 删除（对应焦点提示条功能已从 VideoOSD 移除）。
+- 检测器新增第 30 节：零硬编码颜色/文字、零死贴图/字符串/变量/include 全局检测；
+  移除失效的 11e 焦点提示 WARN 规则（检查对象已删除）。
+- 全绿：ant check ERROR=0 WARN=0 INFO=91；注入硬编码颜色被精确拦截。
+- 冒烟测试补充（交付级，针对交付包解压验证）：发现 icon_tvshow.png 死贴图被 docs/55
+  历史描述误保活，删除；检测器第 30c 节移除 docs/*.md 引用源（文档提及 ≠ 运行时引用），
+  注入假死贴图验证被精确拦截。冒烟 24 项全通过，覆盖 TinyPPI/菜单背景/零硬编码/零死资源回归。
+
+1.6.3 (2026-11-23) 菜单背景 OPPO 化：切背景再也不糊字
+- 问题：切换背景（雪山/自定义亮图）后进菜单文字看不清。根因是菜单窗口共用
+  GlobalBackground 铺风景壁纸，仅底部 360px 有遮罩，中部文字压在亮度 125 的雪山上；
+  默认黑金壁纸亮度 33 把问题藏住。
+- 对照 OPPO UDP-203 真机：主界面用风景壁纸，进菜单换纯色渐变底，文字永远清晰。
+- 修法：菜单背景改用 $VAR[MenuBgTextureVar] 纯色渐变，与壁纸解耦；Home 主界面仍用壁纸。
+  三色系 0=黑金渐变 / 1=OPPO蓝渐变 / 2=自定义(/storage/.kodi/userdata/bluray_menu_bg.jpg)，
+  皮肤设置列表点击循环切换。渐变上浅下深+底部压暗，白字中部对比 4.7:1。
+- 详情页保留影片 fanart + 全屏 scrim 不变。检测器第 29 节新增 6 组防回归。
+- 新增素材 media/menu_gold.png、media/menu_blue.png；中英文案 30309-30314。
+
+1.6.2 (2026-11-23) TinyPPI 入口可见性加固（全量代码体检后执行）
+- 体检结论：TinyPPI 入口在 v1.6.1 源码与交付包中完整无损（70022/70023 双按钮、
+  RunScript(script.tinyppi) 与 ,dialog 双入口、两图标、中英文案 30198/30199/30418/30419、
+  诊断埋点、检测器第13节七项防回归），从未删减。
+- 隐患（v1.6.2 修）：面板 group 70400 可见性原先只有
+  String.IsEqual(Window(10000).Property(TinyPPI.Service),1)，该属性由插件服务写入、皮肤不可控。
+  实机日志显示用户同时装了 script.signde.tinyppi(v17.2.7.5) 与 script.tinyppi(v2.7.6)，
+  若插件版本/固件不写该属性，入口永久隐藏，被误认为 TinyPPI 被删。
+  改为双保险：System.AddonIsEnabled(script.tinyppi) | String.IsEqual(...,1)——
+  装了并启用入口插件即显示，属性保留作服务就绪增强信号；纯 CPM 固件两条件皆假，入口照旧隐藏。
+- 检测器 13a2 新增防回归：70400 可见条件缺 AddonIsEnabled(script.tinyppi) 兜底直接 ERROR。
+- 检测器默认 ROOT 改为从脚本位置定位仓库内 skin.bluray.universal，单独运行不再崩。
+- 更正 docs/15「独立导航子环」措辞为与代码一致的「嵌入 VS10 主环、group 不可见时导航自动跳过」。
+- Kodi 21/22 依赖（xbmc.gui 5.17.0）与全部 51 窗口/35 契约不变；ant check / py_syntax /
+  skin_analyzer 全绿（ERROR=0 WARN=0）。
+- 边界说明：入口仅对接 script.tinyppi；若只启用签名版 script.signde.tinyppi 而禁用前者，
+  入口仍隐藏（RunScript 目标即 script.tinyppi）。双插件建议停用不用的那个，避免两服务争用。
+
+1.6.1 (2026-11-22) 双版本兼容审计：Kodi 21.3 与 Kodi 22 同包支持
+- 依据：Kodi 22 的 xbmc.gui addon 声明 version=5.18.0 且带 <backwards-compatibility abi="5.17.0"/>。
+  这表示 22 仍接受声明 5.17.0 的皮肤；反过来 Kodi 21 只提供 5.17.0，若把依赖升到 5.18.0，
+  21 会判版本不足拒绝安装。因此 5.17.0 是「一款包同时装 21 与 22」的唯一取值，本版把它钉进检测器 18k。
+- 修一个会在 Kodi 22 上变空白的缺陷：DialogSelect.xml 原本只有 list id=3。
+  CGUIDialogSelect 的常量在 21.3 与 22 完全一致：HEADING=1 / NUMBER_OF_ITEMS=2 /
+  SIMPLE_LIST=3 / DETAILED_LIST=6 / CANCEL=7；C++ 用 SetCurrentView(useDetails ? 6 : 3) 切换。
+  Kodi 22 把音轨/字幕/播放版本选择统一成 dialogselectvideo/audio/subtitle(12300-12302)，
+  全部复用本文件并按详表（DETAILED_LIST=6）渲染，缺 6 时会切到不存在的视图 → 列表空白只剩面板。
+  本版补 1/2/6/7：标题与条目数交给 C++ 写入，详表显示「名称 + 编码/声道/语言」，取消按钮走 Close。
+- 新增 MyPVRProviders.xml：Kodi 22 新增 WINDOW_TV_PROVIDERS(10712) / WINDOW_RADIO_PROVIDERS(10713)，
+  构造函数写死 "MyPVRProviders.xml"。和 docs/63 的 19 个窗口同一条根因：文件缺失 →
+  CGUIWindow::LoadXML 直接 SetID(WINDOW_INVALID) → 整屏黑。已按 GUIWindowPVRProviders.cpp 契约
+  （HEADING1=29 / 30、列表由 <views>50 注册）补齐；Kodi 21 无此窗口类，文件存在不会被打开。
+- 检测器 18k 新增三条：xbmc.gui 必须是 5.17.0；皮肤内不得引用 Kodi 22 已移除的
+  selectvideoversion/selectvideoextra；MyPVRProviders 纳入必需窗口（51 个）与媒体视图校验。
+- 已知差异（不修，理由写进 docs/67）：
+  Kodi 22 系统信息页多一个「策略」按钮 CONTROL_BT_POLICY=100，若在皮肤里加，Kodi 21 会多出一个
+  点击无反应的死键（21 的 CONTROL_END=99），故保持 21 布局；GameDiscManager(10832) 属 RetroPlayer
+  光盘管理，量极少且 Kodi 22 源码路径未稳定，暂不覆盖。
+- 日志复核（19:25 那份，皮肤版本 1.3.1）：零贴图缺失、零窗口 XML 加载失败、零控件 not found；
+  仅 6 条 String.IsEmpty 表达式错误（1.3.2 已修）、startup.xml taints init process（1.3.3 已删该文件）。
+  即日志里的皮肤问题都已在后续版本闭环，最新包没有新增回归。
+
+1.6.0 (2026-11-22) 对照明克斯补齐「信息密度」：详情页、列表行、空库提示
+- 详情页 DialogVideoInfo 从 31 行重做为完整信息页：海报 / 标题 / 年份·时长·分级·评分 /
+  类型 / 导演·编剧·制片 / 剧情（可滚动）/ 演员栏（头像+姓名+角色）/ 四个操作按钮。
+- 修一个真 bug：原版剧情框写成 id=50，正好是 C++ 的 CONTROL_LIST（演员列表）。
+  GUIDialogVideoInfo.cpp 用 GUI_MSG_LABEL_BIND 往 50 塞演员，等于把 textbox 当列表容器，
+  演员永远出不来、剧情框还可能被清空。改为 CONTROL_TEXTAREA=4 后两者各归其位。
+- 详情页控件契约（Kodi 21.3 第 74~88 行）：image 3 / textbox 4 / list 50 /
+  button 8(播放) 9(续播) 11(预告) 13(导演)；defaultcontrol=8，进页直接 OK 就能播。
+  刻意不放 CONTROL_BTN_TRACKS=5：C++ 见到 5 就会接管 4/50 的显隐切换，本页要让两者同屏。
+- 媒体列表行（MediaListItemContent）补两项信息：右上「已看」、右下观看进度百分比，
+  追剧时不用进详情页就知道看到哪儿；标题与副标题相应收窄到 760，避免与右栏撞上。
+- 5 个媒体窗口（视频/音乐/插件/收藏/程序）加空库提示 30598「这里还没有内容」，
+  空列表时不再只有一片背景，也顺便解释「插件页空白」是没内容而不是皮肤坏了。
+- 首页中央标识去掉写死的 v1.3.2（三个大版本没更新过，反而成了误导），只保留「蓝光皮肤 · 自研版」。
+- 检测器 18j：DialogVideoInfo 必须保留 3/4/50/8/9/11/13 七个 id，防以后改版又撞 CONTROL_LIST。
+
+- 明克斯还有、本轮未吸收的三项，原因写进 docs/66：
+  视图切换（需要多个容器 + C++ view switch 契约，无法离线验证焦点与内容绑定）、
+  首页 widget 墙（与 OPPO 蓝光机单屏布局冲突，属于设计取舍而非缺陷）、
+  UI 透明度滑杆（Kodi 颜色名不能运行时改，需要整套 $VAR 颜色变量，改动面覆盖全部窗口）。
+
+1.5.1 (2026-11-22) 第三方插件适配：Emby 跳过片头/片尾提示条改黑金
+- 依据：19:25 实机日志。装了 plugin.service.emby-next-gen 12.4.15.11 与 vfs.stream.fast 1.3.3，
+  Emby 在启动时加载了 3 个 script-emby-*.xml（LOAD_ON_GUI_INIT），日志路径为插件自带
+  resources/skins/default/1080i/ → 说明这三处弹窗在本皮肤下走的是 Estuary 风格默认皮肤。
+- 新增 3 个皮肤覆盖文件（同名优先，Kodi 的 CGUIWindow::LoadXML 先找皮肤再回退插件目录）：
+  script-emby-skipintrodialog.xml / script-emby-skipcreditsdialog.xml /
+  script-emby-skipintrodialogembuary.xml
+- 位置改到右下 1540,800,320,60：原版贴屏幕顶部 2%~9%，会压住本皮肤播放页顶部
+  VS10 画质面板（1120..1520, 48..200）与 TinyPPI 面板（1540..1760, 48..200）；
+  右下这块是唯一不与 OSD 任何控件相交的空白区（胶囊底边 860，早于时间标签 896）。
+- 契约原样保留：window id=3301 / type=dialog / defaultcontrol=1 / 唯一 button id=1。
+  文案不再用 $ADDON[plugin.service.emby-next-gen 33417]（皮肤场景取空），改皮肤自有 30595/30596。
+- vfs.stream.fast 无需任何皮肤文件：它是 C++ VFS（只做 WebDAV/HTTP 分块缓存），
+  唯一界面是「设置 → 插件 → 我的插件 → 虚拟文件系统」的设置页，走 DialogAddonSettings.xml，已在 1.4.0 覆盖。
+- 检测器 18i：script-emby-*.xml 必须保留 id=3301 / 焦点=1 / 唯一 button=1，防手改导致「能显示但按不动」；
+  窗口 id 校验对 script-emby-* 放行（插件弹窗统一用 3301，同一时刻只显示一个）。
+- 未覆盖：script-emby-resume / script-emby-context / script-emby-connect-*（5 个连接向导）。
+  它们依赖 Estuary 私有贴图（dialogs/menu_back.png、dialogs/dialog_back.png、logo-white.png、
+  userflyoutdefault.png），本皮肤 media/ 没有这些图，硬覆盖会变成空白块；要做得先补图，留待需要时再做。
+
+1.5.0 (2026-11-22) 直播 / 游戏 / 播放列表编辑器：把「还没补的」一次补完
+- 方法：仍以「C++ 构造函数里的 XML 名 + .cpp/.h 的 CONTROL_* 常量」为唯一依据；
+  文件清单用明克斯(113)与 Estuary(21.3) 双向比对，逐个确认是否真的会被 LoadXML。
+- 新增 16 个窗口：
+  MyPVRChannels / MyPVRGuide(含 epggrid) / MyPVRRecordings / MyPVRTimers / MyPVRSearch /
+  DialogPVRInfo(指南+录像共用) / DialogPVRChannelManager / DialogPVRGroupManager /
+  DialogPVRGuideSearch / DialogPVRRadioRDSInfo / DialogPVRGuideControls /
+  MyGames / MyMusicPlaylistEditor / SmartPlaylistEditor / SmartPlaylistRule / DialogColorPicker
+- 修复既有文件 2 个：DialogPVRChannelsOSD / DialogPVRChannelGuide 的列表 id 由 3 改为 11
+  （CGUIDialogPVRItemsViewBase::CONTROL_LIST=11；原 id 会让频道列表永远不渲染）
+- 设置类对话框确认不需要单独文件：PVR 定时器/录像设置、客户端优先级都用 DialogSettings.xml
+  （GUIDialogSettingsManualBase 构造第二参数），已有文件即覆盖。
+- 新增组件：RowIcon / RowLabel（列表行图标与单行文本，item/focused 共用，避免复制粘贴漂移）
+- 新增贴图：icon_pvr / icon_pvr_rec / icon_game（沿用既有图形的语义别名）
+- 新增文案：30590「排序」
+- 检测器升级：18b 必需窗口 34→50；18f 契约窗口 16→33（含 PVR 全部控件 id）；
+  18h 子布局(item/focused/ruler/channel layout)内 id 不再计入窗口级重复；
+  18g2 新增「全部 14 个 CGUIMediaWindow 的 <views> 指向真实视图控件」校验
+- tools/dialog_preview.py 支持绝对坐标对话框与 grouplist 自动排版模拟
+- 未覆盖（有意）：PVR 客户端私有对话框、游戏控制器配置对话框（Kodi 21 已无 GameOSD，
+  旧皮肤里的 GameOSD.xml/DialogGameControllers.xml 是 Kodi 17 遗留），脚本插件私有窗口
+
+1.4.0 (2026-11-22) 补齐 19 个系统窗口，消灭「按下去就黑屏」的路径
+- 方法：对照明克斯(113)/官方 Estuary(104) 逐文件比对 → 对每个缺文件回到 Kodi C++
+  核对窗口 XML 名与 CONTROL_* 常量 → 只补契约明确的，不猜。
+- 根因：CGUIWindow::LoadXML 文件缺失时 SetID(WINDOW_INVALID) + return false
+  （xbmc/guilib/GUIWindow.cpp:125-139），窗口无效即整屏黑，不回退默认皮肤。
+- 实测可达的两处：OSD「书签」→ VideoOSDBookmarks、OSD「播放列表」→ MyPlaylist。
+- 新增窗口（19）：
+  VideoOSDBookmarks / MyPlaylist / DialogFullScreenInfo / DialogSlider / DialogNumeric /
+  PlayerControls / MusicOSD / DialogMusicInfo / DialogAddonInfo / DialogAddonSettings /
+  DialogMediaSource / FileBrowser / DialogVideoManager / DialogTextViewer / DialogPictureInfo /
+  SettingsScreenCalibration / LoginScreen / EventLog / DialogButtonMenu
+- 新增组件：DlgActionButton；PlaylistRowMain / VideoAssetRowMain（普通/焦点共用，零重复）
+- 新增贴图：slider_bg(_focus)/slider_nib(_focus)/cal_tl/cal_br/cal_ratio/cal_sub/cal_reset
+- 新增文案：30550-30586 共 28 条（中英同步）
+- 检测器：18b 必需窗口扩到 33 项；18f 15 个窗口的控件契约；18g MyPlaylist <views>；
+  18h 同一窗口控件 id 不得重复；NO_ID_WINDOWS 解释 C++ 托管 id 的对话框
+- 新增 tools/dialog_preview.py：对话框几何离线渲染，上机前自检重叠
+- 未覆盖：PVR 13 个 / 游戏 2 个 / 智能播放列表 2 个 / 音乐列表编辑器 1 个（见 docs/63）
+
+1.3.5 (2026-11-22) 画质按钮语义澄清：自动 = 按电视能力直通
+- 问题：按钮写「强制DV / 强制SDR」，被理解为皮肤默认在转换；截图里 SDR 片源
+  却高亮 HDR10（mode.raw=2），是此前手点过转换档位留下的状态。
+- VS10 行为本身不变：vs10.original 就是「跟随片源 + 电视能力」——
+  SDR 源+SDR 电视→直通；HDR 源+HDR 电视→直通；DV 源+DV 电视→DV 原生 bypass；
+  电视不支持时由固件自动降级。
+- 四键改名为：自动 / 转 DV / 转 HDR10 / 转 SDR（去掉「强制」措辞）。
+- OSD 面板标题右侧新增状态行「片源 · 当前模式」，如「SDR 片源 · 自动」
+  「DV 片源 · 转 SDR」，直接暴露是否处于自动。
+- 焦点提示改为「自动直通（按电视能力）」「手动转 DV（电视无 DV 时）」等。
+- 信息页 VS10 模式行改用模式短名，与 OSD 一致。
+- 变量：删除 DVVS10Var；新增 SourceShortVar / VSModeShortVar / HDRRouteVar。
+- 检测器：9b 文案守卫，四键再出现「强制/Force」即 WARN。
+
+1.3.4 (2026-11-22) 播放页图标布局重做（参照明克斯）+ 修复图标与文字重叠
+- 重叠根因：文字用 <aligny>bottom</aligny> 想贴底，但 Kodi
+  CGUIControlFactory::GetAlignmentY 只识别 center，bottom/top 都映射为 0
+  → 文字实际画在控件顶部，压在图标上；且 46px 图标塞 112×92 格子，比例失衡。
+- 布局改为明克斯式单排：传输键左簇（left=160）+ 功能键右簇（right=160），
+  同一基线 y=952，图标 64px，间距 14，两簇中间留 88px 呼吸位。
+- 进度条上移到 y=908（与图标排间距 36px），时间贴进度条两端，纵向零侵入。
+- 两簇改用 grouplist：不可见按钮自动跳过重排（无章节/单集/无菜单/未装 TinyPPI）。
+- VS10 四键与 TinyPPI 两键移到顶部右侧（y=48..200，与信息板同高），
+  删除右侧 280px 竖条与左下 TinyPPI 浮窗，取消 840/1080 宽的两条窄玻璃条。
+- OSDIconButton 重构为单一 radiobutton（图标+文字同控件），文字用 textoffsety
+  下移（h=104→72 / h=84→56），focusedcolor 随焦点变色；删除未再使用的 OSDStatusChip。
+- VideoFullScreen 顶部提示统一到 160 边距、920 宽。
+- 检测器：11f/11g 改为 grouplist 容器语义建图（组内相邻 + 组级边缘），
+  11h 查进度条/时间/图标排纵向间距，新增 11i 查面板压盖与安全边；10d 边距 160。
+- 新增 tools/osd_preview.py：离线把 VideoOSD 几何渲染成 PNG，改布局先看图再上机。
+
+1.3.3 (2026-11-22) 冷启动停在启动页 / 返回键落到全黑空窗口
+- 日志证据：19:16:44.214 ActivateWindow(12999) 加载 Startup.xml；19:16:44.327 已 initialize done；
+  19:17:10.192 用户按返回才 Window Deinit(Startup.xml)，中间 26 秒停在启动页；
+  返回后 PreviousWindow 激活 9999(WINDOW_INVALID)，日志为 "Window Init ()"，全黑空窗口。
+- 根因：CSkinInfo::GetFirstWindow() 只要 HasSkinFile("Startup.xml") 为真就返回
+  WINDOW_STARTUP_ANIM(12999)；CApplication::Initialize 据此把 uiInitializationFinished
+  置 false，且没有任何代码主动 deinit 该窗口（UI_READY 只在 CGUIWindowStartup::OnDeinitWindow 发）
+  → 冷启动不自动进主界面，UI_READY 永不发送（Emby/TinyPPI/skinshortcuts 不启动）。
+- 修复：删除 1080p/Startup.xml。首窗口回到 GetStartWindow()（默认 Home，界面设置可改），
+  启动画面交回 Kodi/CoreELEC splash。
+- 检测器：EXPECTED 移除 Startup；新增 18e —— 出现 1080p/Startup.xml 直接 ERROR。
+
+1.3.2 (2026-11-22) 文件管理/系统信息黑屏 + 主页导航整排消失
+- 补 1080p/FileManager.xml（WINDOW_FILES 10003）：CGUIWindowFileManager 双 list 20/21 +
+  scrollbar 60/61 + 页头 + 底部返回条；缺文件时窗口全黑。
+- 补 1080p/SettingsSystemInfo.xml（WINDOW_SYSTEM_INFORMATION 10007）：文件名由
+  CGUIWindowSystemInfo 写死为 SettingsSystemInfo.xml；控件 id 2..13（12 行信息）、
+  52/53（应用名/版本）、94..99（存储/默认/网络/视频/硬件/电视，焦点即切换 section）。
+  另加 30/101/102/103/104 隐藏占位，消除源码 SET_CONTROL_HIDDEN 的 not found 警告。
+- 主页底部导航 visible 改为 Skin.String(name,默认值) 纯等值比较：
+  原 [IsEqual | IsEmpty] 在部分固件上 IsEmpty 取不到空串，导致 8 个候选全部不可见、
+  整排图标消失只剩金线。设置页 onclick 与 $VAR[navSlotNameN] 同步改写。
+- TopBar 品牌「蓝光」仅 Home 显示，避免与二级页面 PageHeader 标题叠字。
+- Includes 新增 FileManagerRow / FileManagerRowFocused 复用两栏行布局。
+- 检测器：EXPECTED 增 FileManager/SettingsSystemInfo；新增 27k ActivateWindow→窗口 XML 映射；
+  28 节适配新写法（默认值作 Skin.String 第二参数）；21e 放行 C++ 填充的空 label。
+
+1.3.1 (2026-11-22) 删除底部第 3 个重复入口（视频与连续剧同页）
+- 根因：第 3 槽入口为「视频」，动作是裸 ActivateWindow(Videos)，不带路径时回到上次浏览位置；
+  上次停在剧集库，所以「视频」和「连续剧」两个图标进入同一画面。
+- 默认槽位改为 6 格：影片 / 连续剧 / 音乐 / 网络 / 设置 / 收藏；第 7 格默认「无」，
+  主页显示 6 个图标并自动居中（grouplist 跳过不可见项）。
+- 「视频」保留为候选，动作改 ActivateWindow(Videos,Files,return) 显式进文件浏览；
+  设置页循环顺序改为 影片→连续剧→音乐→图片→网络→设置→收藏→视频→无。
+- 检测器 28：前 6 槽必须有 String.IsEmpty 兜底（第 7 槽允许默认隐藏）；
+  默认入口去重；新增拦截裸 ActivateWindow(Videos)。
+- 顺带删除 SkinSettings.xml 中重复的底部提示标签（触发 WARN）。
+
+1.3.0 (2026-11-22) 设置页去重 + 切换皮肤直达 + 插件管理空白修复
+- 设置页 10004 左右两列重新分工，消除 皮肤设置/网络设置/播放设置 三处同义重复：
+  左列 常用设置（播放器/媒体/界面/皮肤/用户配置/系统），右列 更多工具（更换皮肤/插件/网络/文件管理/系统信息/退出）。
+- 新增「更换皮肤」：ActivateWindow(InterfaceSettings,lookandfeel.skin)。
+  依据 CGUIWindowSettingsCategory::OnMessage：GUI_MSG_WINDOW_INIT 的 string param 会走 FocusElement，
+  第二个参数即目标设置项 id。
+- 修复插件管理空白：AddonBrowser.xml 补 <views>50</views>。
+  CGUIWindowAddonBrowser 继承 CGUIMediaWindow（日志 CGUIMediaWindow::GetDirectory (addons://)），
+  缺 views 则不注册视图，列表永远空白。
+- 检测器：AddonBrowser 纳入媒体窗口 views 校验；新增 27j（两列不得同名、必须有切换皮肤入口）。
+
+1.2.9 (2026-11-22) 补 Startup.xml，消除皮肤加载后唯一 error
+- 实机确认 1.2.8 已解决回退：确认框存活 1.7s（用户按下 Select），皮肤保留成功，无 Unloaded 回退。
+- 新增 1080p/Startup.xml（WINDOW_STARTUP 12999）：Kodi 加载皮肤后与每次 ReloadSkin 后都会
+  加载它再切 Home(10000)，缺失会报 Unable to load window XML。内容为黑底 + 字标 + 金线 + 版本，
+  零 include、零外部贴图。
+- 检测器 EXPECTED 增 Startup.xml(12999)。
+- 日志其余错误与皮肤无关：udf/http 403、ffmpeg、内容缺封面回退默认图、其它皮肤的 fontset 警告。
+
+1.2.8 (2026-11-22) 只有本皮肤回退的真因：确认框由新皮肤自己提供
+- 依据：ReloadSkin = 卸载旧皮肤 → 加载新皮肤 → 弹「是否保留此皮肤?」。第三步的框来自
+  刚加载的新皮肤，所以框坏了只有该皮肤会回退，其它皮肤不受影响。实机日志 112ms 内
+  Init/Deinit 且无按键，确认框建好即消失，返回值必非 YES。
+- DialogConfirm.xml 对齐官方 skin.estuary：window 去 id、去 defaultcontrol、
+  group + centertop/centerleft 居中、按钮用 left/top。
+- Font.xml 补标准字体集 id="Arial based"（原有 "Arial" 与系统值不匹配会 fallback 并改写设置，
+  改写触发第二次 ReloadSkin，把确认框关掉）。
+- 检测器 27h 确认框结构 / 27i 字体集标准名；窗口 id 检查放行 DialogConfirm。
+
+1.2.7 (2026-11-22) CoreELEC 回退真因定位 + 日志降噪
+- 真因：Kodi ReloadSkin 的「保留此皮肤?」确认框（ShowYesNoDialogText 13123/13111，10 秒）被随后的
+  第二次 ReloadSkin（GUI_MSG_LOAD_SKIN 关闭所有窗口）打断，返回非 YES → SetString(SKIN, oldSkin) 回退。
+  皮肤本身加载成功（skin loaded），不是 XML 问题。
+- 生效方式：把 guisettings.xml 的 lookandfeel.skin 直接写成 skin.bluray 后重启 Kodi（启动路径不弹确认框）。
+  附带 tools/coreelec-set-skin.sh 一键完成。
+- 10 处 <texturenofocus>-</texturenofocus> 改空标签（Kodi 21 把 - 当文件名，日志刷 could not find texture '-'）。
+- 补 1080p/Timers.xml（空 <timers>），消除每次加载皮肤的 Could not load timers file 警告。
+- 检测器：Timers.xml 加入非窗口白名单，<timers> 根标签放行。
+
+1.2.6 (2026-11-22) 影片/连续剧分流 + 底部导航可排序可隐藏
+- 新增入口：影片 Movies（videodb://movies/titles/）、连续剧 TV Shows（videodb://tvshows/titles/），
+  与「视频（文件浏览）」三者分开，电视剧/动画连续剧直接进剧集库。
+- 底部导航改为槽位系统：7 槽 × 8 候选，值存 Skin.String(home.slot1..7)，
+  候选 = movies/tvshows/video/music/pictures/network/settings/favorites/none。
+  默认槽位 = 影片 / 连续剧 / 视频 / 音乐 / 网络 / 设置 / 收藏（图片默认不显示，可随时放回）。
+- 容器 list → grouplist：grouplist 会跳过不可见子控件并重排，所以设为「无」时图标自动左移补位。
+- 皮肤设置页右侧新增「底部导航」7 行，点一下循环切换；底部返回条「上」回最后一行。
+- 新贴图 16 张 nav_<key>_f/n.png（金块+深色图标 / 灰图标），文字仍由 $LOCALIZE 渲染。
+- 删除不再引用的 HomeMenuIcon / HomeMenuIconFocused 两个死组件。
+- 检测器第 28 节：grouplist 载体/7 槽完整性/兜底默认值不重复/贴图存在/文案存在/设置页可设 none。
+
+1.2.5 (2026-11-22) 返回改为遥控器式箭头 + 撤掉右上角设置
+- 删除主界面顶栏「设置」入口（id=9991）：底部齿轮已足够，避免重复。
+- BottomNav 重做：U 形回转返回箭头 media/back_arrow.png（30x30，随焦点变色）+ 小字「返回」。
+- 返回动作 ActivateWindow(Home) → Back：与遥控器硬件返回键一致，返回上一级、不拍平窗口栈。
+- 语言包 #30001：返回主页/Home → 返回/Back。
+- 检测器 27b：强制 Back 动作、back_arrow.png 存在、箭头随焦点变色。
+
+1.2.4 (2026-11-22) 整屏文字消失根因：$ADDON 改 $LOCALIZE
+- 现象（实机截图）：皮肤生效但顶栏品牌、底部图标标签、设置页分类名全空，只剩图标。
+- 根因：皮肤字符串被 Kodi 加载进全局字符串表（日志 LocalizeStrings: loaded 132 strings），
+  $ADDON[skin.bluray N] 查 addon 自有 strings 表，皮肤场景取不到 → 空串。
+- 修复：167 处 $ADDON[skin.bluray N] → $LOCALIZE[N]（官方皮肤标准写法；30000 段为核心未占用的 addon 段）。
+- 新增顶栏「设置」文字入口 id=9991（y=122，右对齐，可触摸可遥控），主页列表 ↑ 指向它、它 ↓ 回列表。
+- 检测器 21c：禁止 $ADDON[skin.bluray ...]，每个 $LOCALIZE[30xxx] 必须在两套语言包有非空定义。
+
+1.2.3 (2026-11-22) 收藏/媒体库空列表根因：缺 <views> 声明
+- 根因：Kodi 的 CGUIMediaWindow 子类（收藏 10060 / 视频 10025 / 音乐 10502 / 图片 10002 / 程序 10001）
+  OnWindowLoaded 读取窗口 <views> 属性注册视图；5 个窗口全缺 → 视图列表为空 → 数据不渲染，
+  表现为「收藏打开是空的/黑屏」。对照 Estuary 同文件确认其有 <views>50,51,52,...</views>。
+- 修复：MyFavourites/MyVideoNav/MyMusicNav/MyPics/MyPrograms 统一补 <views>50</views>。
+- 设置页右列：7 个入口 label2 与 label 同文案（渲染成「播放设置 …… • 播放设置」），改为「›」。
+- 检测器：新增 27g 校验媒体窗口 <views> 存在/id 真实/类型合法；14e 改为拦截 label2 与 label 重复。
+
+1.2.2 (2026-11-22) 设置入口 / 收藏返回主页修复 + Android 与 CoreELEC 双端遥控器可达性
+- 设置入口：Home「网络」由失效的 ActivateWindow(Settings,4) 改为 ActivateWindow(ServiceSettings)；
+  「设置」由裸数字 10004 改为官方窗口名 ActivateWindow(Settings)。
+- 窗口名纠错：皮肤设置 11100→skinsettings(10035)；网络设置 NetworkSetup→servicesettings；
+  音频设置 OSDAudioSettings→playersettings；插件管理 AddonSettings→addonbrowser。
+  依据 Kodi 21 CWindowTranslator 名称表，非法名点击无反应。
+- 收藏/媒体库等 10 个二级页面统一挂载参数化 BottomNav（金线 + 可聚焦「返回主页」id=9990）。
+- BottomNav 的 onup 改为参数 up：默认 50，SkinSettings 传 20、SettingsProfile 传 9000。
+  CoreELEC 遥控器从底部导航按「上」必定回到本页列表，不再落到几何最近控件。
+- 补 SettingsProfile.xml(10034)，消除「用户配置」空白页；SkinSettings id 对齐 10035。
+- 屏幕安全区：底部图标区 836→782，列表高度统一 690~700，导航按钮位于 932~972（≤976 安全线）。
+- 检测器第 27 节：BottomNav 挂载/content 调用/9990/onup 参数/up 目标存在/ActivateWindow 白名单/安全区。
+- 跨平台：addon.xml platform=all，仅依赖 xbmc.gui 5.17.0；改动全部为 Kodi 21 上游行为或纯 XML 布局，
+  无 System.Platform 判断、无触摸专属控件、无平台路径，CoreELEC 21.3 与 Android 21.3 同一包通用。
+
+1.1.3 (2026-11-22) 死代码清理 + Ant 构建配置修复（皮肤功能不变）
+- 死代码清理：删除按钮文字统一改造后遗留的 14 个未引用字符串（30060-30101/30200-30201 段，
+  中英双语同步，146→132 条；这些旧编号已被 30400+ 常驻标签编号完全替代，XML 无任何引用）；
+  删除 resources/colors 与 resources/sounds 两个空壳目录（无文件、无引用）。
+- 独立审计确认无其它死代码：include 37 个/VAR 22 个全部被引用、40 张图片全部被引用、
+  颜色/字体定义均有效（font13 为 Kodi 内置 fallback 保留）。
+- Ant 构建配置修复：build.xml 检测目标由过期旧版 skin.bluray/xml 改为当前交付版
+  skin.bluray.universal/1080p；python 命令改为系统可用的 python3；新增 pysyntax target
+  用 tools/py_syntax_check.py 校验全部 Python 脚本语法（内存编译、零 __pycache__ 副作用），
+  纳入 check 依赖。ant check 现为 XML语法+Python语法+源码分析三项，BUILD SUCCESSFUL。
+- 工作区清理：移除 3 个旧版皮肤目录（0.15.0/0.16.0-kodi22/1.0.0-selfdeveloped）与 16 个旧 zip，
+  仅保留当前交付版、minsk 对照包、诊断脚本与工具文档。
+
+1.1.3 (2026-11-22) 防回归：固化「点是把切换失败/显示原版」的全部静态前提
+- 现象复测：安装 zip 后点「是」→ Kodi 立即切换并加载新皮肤，加载过程任一致命错误都会自动回退固件默认皮肤
+  （实机表现为「点了是却还是原版」）。这是一个动态行为，无法用 11-18 旧日志证明当前版本——
+  那份日志里皮肤从未被加载且是更早版本，据此下结论不合格。
+- 静态对照（对照明克斯可用包）：addon.xml 现逐项一致（id/res 单 1920x1080 folder=1080p/xbmc.gui 5.17.0/effectslowdown）；
+  zip 顶层目录=id、唯一 addon.xml、res folder 含 Home.xml、字体在皮肤根 fonts/、语言目录规范——全部对齐。
+- 历次「切换后回退原版」的静态可控根因（字体目录错、addon.xml 裸尖括号致解析失败、res folder 缺失、扩展点丢失）
+  现已全部修复。为防回归，检测器新增第20节「皮肤切换成功前提」：校验扩展点/res folder+Home/字体目录/
+  语言目录/id 一致性，任一命中即 ERROR。实测破坏扩展点立即报错，防回归有效。
+- 本版仅新增防回归检测，不改皮肤内容；版本号 1.1.2→1.1.3。
+
+1.1.2 (2026-11-22) 彻底修复简体中文乱码（真正根因）+ 安装可直接点「是」切换
+- 根因：中文字体此前放错目录。Kodi 官方 Fonts 规范：Font.xml 里 filename 指定的字体从「皮肤根/fonts/」加载，
+  找不到才回退 Kodi/media/fonts，再找不到用默认 font13（不含中文字形）→ 中文显示方块/乱码。
+  我们把 NotoSansSC 两字体放在 resources/fonts/，Kodi 从不查该目录，字体从未被加载——
+  这是 v0.13.0 修好语言路径后乱码「依旧」的真正原因（语言对了但字体没加载）。
+- 对照证据：明克斯皮肤字体放 skin 根 fonts/（规范位置），点「是」直接切换也不乱码；
+  Kodi 官方 Fonts 文档原文确认加载路径。字体本身 7547 字形、中文覆盖测试无缺字，字体文件没问题，是位置错了。
+- 修复：两款字体 resources/fonts/ → 皮肤根 fonts/；检测器字体检查同步改为皮肤根 fonts/，
+  并把字体误放 resources/fonts/ 列为 ERROR 防回归（此前检测器硬编码 resources/fonts/，是假全绿的检测盲区）。
+- 连锁效果：字体加载正常后，安装 zip 完成可直接点「是」切换皮肤，中文即时正确，无需再点否手动切换或反复切语言，
+  与明克斯行为一致。news 中旧的「请点否」说明为历史记录保留，本版在 news 开头澄清。
+- 验证：检测器 ERROR=0 WARN=0；防回归实测把字体放回旧位置立即报 ERROR=15；XML 全合法；zip 完整。
+
+1.1.1 (2026-11-22) BUG修复：影片缩略图/海报不显示（一直显示圆圈占位图）
+- 根因：$INFO[label,第2参数] 的第2参是前缀(prefix)而非 fallback，旧写法把
+  resources/media/poster_default.png 当前缀拼到缩略图路径前，产生无效路径导致缩略图加载失败，
+  圆圈占位图常驻。经 Kodi 官方语法与明克斯包(96处 fallback 属性/0处逗号塞路径)双重对照确认。
+- 修复6处：MyVideoNav 影片列表海报、MyMusicNav 专辑封面、MyPics 图片缩略图×2、
+  DialogVideoInfo 影片信息页海报与 fanart 背景，全部改用 <texture fallback=...> 属性写法。
+- 参照明克斯 PosterThumb 新增 ContainerPosterVar/ListItemPosterVar/InfoFanartVar 三个变量，
+  按 poster→thumb→icon 多 art 回退链取当前影片海报；信息页 fanart 缺失时回退到用户所选背景。
+- 系统化定位审计：include 引用全定义、变量全定义、无重复控件 id、
+  $ADDON 字符串132个引用全部有定义、中英语言各146条完全对齐、检测器全绿。
+
+1.1.0 (2026-11-21) 按钮文字统一 + 布局美化 + 明克斯骨架通吃兼容
+- 实证：下载实机可正常安装的明克斯 skin.confluence.minsk 包逐项对比，按已验证骨架重构
+  窗口目录 xml→1080p；分辨率声明 3 条精简为唯一 1 条 1920x1080；一款包同时兼容 NG21/no22
+- 按钮文字统一（本次核心）：OSD 两排 14 个控制按钮 + VS10 四模式 + TinyPPI 入口，
+  全部增加常驻中文标签（上一段/快退/播放·暂停/停止/快进/下一段、音量/字幕/书签/信息/列表/菜单/设置/播放信息、
+  自动/强制DV/HDR10/强制SDR），文字颜色随各自焦点切换（聚焦金色/非聚焦灰），用词严格统一
+- OSDHelpTextVar 焦点提示与按钮短标签用词对齐；VS10 面板底部保留描述性说明
+- 主界面中央英文水印改为纯中文「蓝光皮肤 · 自研版 · v1.1」，全界面中文统一
+- 布局美化：播放/功能两排按钮重排等距居中，VS10 竖排四按钮间距加大容纳文字，
+  TinyPPI 面板移至左下避开 VS10，全部面板零重叠
+- 新增字符串 30400-30419（中英双语）；Ant 全绿 ERROR=0 WARN=0
+
+1.0.0 (2026-11-21) SELF-DEVELOPED 全新自研版
+- 背景：用户实机反复显示固件原版 skin.cpm.estuary.search，图形界面切换不生效
+- 核查：本皮肤所有文件与原版 skin.avdvplus.estuary 逐一 MD5 比对，零相同文件，确认为完全自研（非二次开发）
+- 视觉：主界面中央新增醒目的 BLU-RAY/蓝光 黑金发光品牌 Logo + "SELF-DEVELOPED · v1.0 · skin.bluray" 水印
+        加载后一眼即可确认，绝不与固件原版混淆
+- 名称：name 改为 "BluRay SELF-DEVELOPED"，版本跳至 1.0.0（与旧 0.x 系列明确区分）
+- 配套：一键集成脚本（SSH）自动完成 停Kodi→安装皮肤→强制设 lookandfeel.skin=skin.bluray→移除原版皮肤→重启
+        另附固件编译集成说明（CoreELEC options SKINS/SKIN_DEFAULT + kodi settings.xml 默认皮肤替换）
+- 功能完整继承 v0.15.0：三套实景壁纸+自定义图片+VS10/TinyPPI+播放器信息页+全简体中文
+- Ant 全量检测通过
+
+0.15.0 (2026-11-21)
+- 主界面背景切换 + 自定义图片（用户"三种实景壁纸都要、可指定其一、新增自定义图片"需求）
+  三张无版权实景壁纸（Pexels License：免费商用/无需署名/无水印，多引擎搜索锁定并实机验证）：
+    bg_snow.jpg  雪山 —— 珠峰雪山（photo 6642124）
+    bg_lake.jpg  湖泊 —— 梦莲湖雪山倒影（photo 417074）
+    bg_city.jpg  城市夜景 —— 霓虹天际线（photo 15399602）
+    bg_main.jpg  默认黑金光晕（保留）
+  切换方式：主界面 → 设置 → 皮肤设置（窗口 id=11100）→ 壁纸样式，逐个点选或循环切换，带右侧大图预览
+  自定义图片：把任意 JPG 复制到 /storage/.kodi/userdata/bluray_custom.jpg（special://profile/），选"自定义图片"即生效
+  技术实现（纯 Kodi 官方机制，零新依赖）：
+    新增 xml/SkinSettings.xml（设置窗口 id=11100，复用 PageHeader/HighlightBox/KeyHintBar 组件，零重复）
+    Variables.xml 新增 BgTextureVar（按 Skin.String(bg_style) 索引返回纹理）/ BgStyleLabelVar（当前样式名）
+    Home.xml / Includes.xml(GlobalBackground) / DialogVideoInfo.xml(fanart fallback) 背景全部改走 $VAR[BgTextureVar]
+    Settings.xml 左侧分类新增"皮肤设置"入口跳转 11100
+    语言包 117→126 条（30300-30308 中英双语同步）
+  检测器：EXPECTED 增加 SkinSettings.xml:11100；Ant 全绿 ERROR=0 WARN=0 INFO=53
+
+0.14.1 (2026-11-21)
+- 修复主界面背景 bg_main.jpg 近纯黑无内容（用户开图反馈"背景黑色不对"）
+  原图：1920x1080 死黑，平均 RGB (5.7,5.7,6.6)、最亮仅 32，实机主界面是黑条一片、缺乏黑金主题氛围
+  重做：深黑垂直渐变底 + 中心暖金径向光晕 + 斜向微光束 + 四角暗角；平均 RGB (33,25,14)、中心 (84,64,32)、四角深黑
+  效果：黑金聚光氛围明显，同时前景 scrim 压暗层 + 金色文字/图标叠加后可读性不受影响
+  纯素材替换，XML 结构零改动；三处引用（Home 全屏背景 / GlobalBackground / 视频信息页 fanart 回退）自动生效
+
+0.14.0 (2026-11-20)
+- 兼容性深度审计与修复（模拟 Kodi 皮肤加载流程逐窗口展开引用）
+  致命缺陷修复：Defaults.xml 存在但从未被 Includes.xml 引入 —— Kodi 不会加载控件默认样式，该文件是死文件
+                 参考官方 skin.estuary 与 avdvplus.estuary：Includes.xml 第3行即 <include file="Defaults.xml" />
+                 修复：Includes.xml 首行加入 <include file="Defaults.xml" />（在 Font/Colors 之前）
+  Ant 新增第18d节：Defaults 必须被 Includes 引入，否则报 ERROR（防回归）
+  全面核验通过（ERROR=0 WARN=0 INFO=53）：
+    - 24 个 include 组件调用全部有定义；9 个贴图引用全部存在（4 个 $INFO fallback 为误报，文件真实存在）
+    - 16 个颜色语义名 / 6 个字体引用全部定义在 Colors.xml/Font.xml
+    - 16 个核心窗口 id 与官方规范一致；2 个 defaultcontrol 锚点经核实为参数化 id，有效
+    - 语言包规范路径 language/resource.language.*/ 正确，字体 7547 字形覆盖语言包全部 172 个中文字
+  注：这些检查此前静态检测器未覆盖，是新的检测盲区，已补入
+
+0.13.0 (2026-11-18)
+- 修复实机简体中文乱码（用户重装后反馈"乱码"，经源码+日志+参考皮肤三方核对定位）
+  真正根因：语言文件放在 resources/language/zh_CN/（这是插件 addon 的路径风格），但 Kodi 21 皮肤只加载
+             language/resource.language.<locale小写>/strings.po —— 实机 CPM 日志 L734 证实：
+             skin.cpm.estuary.search 从 language/resource.language.zh_cn/strings.po 加载 218 条字符串
+  修复：语言包迁移到 language/resource.language.zh_cn/ 与 language/resource.language.en_gb/（原先 zh_CN/en_GB 大写也错）
+        删除错误的 resources/language/ 目录；117/117 字符串编号全部可解析
+  Ant 第5节修复检测盲区：ctx() 改读规范路径 + 新增"禁止残留 resources/language/"强校验（此前检查旧路径造成假全绿）
+  字体验证：NotoSansSC Regular/Bold 各 7547 字形，语言包 172 个中文字形 100% 覆盖，fontset 两个均 unicode=true，字体无问题
+  勘误：v0.12.0 基于日志推断"皮肤目录未加载/安装被拒"，用户澄清 L141 uninstalled 是其本人手动卸载 —— 该推断不成立；
+        皮肤其实已成功安装并加载，乱码才是唯一真实缺陷
+
+0.12.0 (2026-11-18)
+- 基于真实 kodi.log 定位真正根因并修复（用户上传实机日志）
+  日志铁证：L141 "CAddonDatabase: skin.bluray has been uninstalled."
+            L197-199 仅 skin.cpm.estuary.search / skin.avdvplus.estuary / skin.estuary 三款皮肤 installed，无 skin.bluray
+            L205 xbmc.gui v5.17.0 installed（依赖其实满足）
+            L728/1288/1449 三次 load skin from 均为 /storage/.kodi/addons/skin.cpm.estuary.search/（CPM 固件原皮肤）
+  真正根因：皮肤目录从未被 Kodi 识别加载（未安装成功 / 依赖声明导致安装被拒），与 Defaults/动画/窗口 XML 内容无关
+  修复：移除 addon.xml 对 script.bluray.diag 的 optional 依赖声明，皮肤改为零外部依赖纯净包
+        诊断埋点仍由 XML 内 System.AddonIsEnabled(script.bluray.diag) 条件保护，装脚本才生效、未装零副作用
+  Ant 第16f节同步放宽：允许"不声明可选依赖"为合法（诊断脚本完全可选），避免误报 WARN
+  关键提醒：Kodi「从 zip 安装」≠「启用」，必须到 界面→皮肤 手动选 BluRay 并确认目录存在于 addons 目录
+
+0.11.0 (2026-11-18)
+- 修复实机皮肤加载失败（用户反馈"所有界面全是官方原版"）
+  根因定位：皮肤缺 Defaults.xml（Kodi 控件默认样式基础文件）+ Ant 检测器从不校验窗口齐全，导致静态全绿但实机回退
+  补齐 Defaults.xml：用本皮肤自有 solid.png/focus.png + 语义色自洽定义，覆盖 image/label/button/progress/slider 等 12 类控件默认样式
+  Ant 新增第18节皮肤加载完整性检测：Defaults 存在 + 15 核心窗口齐全 + 窗口根标签合法（ERROR=0/WARN=0/INFO=52）
+  重要说明：缺窗口只会导致"部分回退"，"全部原版"更可能是未切换或加载失败；本次先补基础文件，仍需实机验证切换
+
+0.10.3 (2026-11-18)
+- 动画效果对齐蓝光机同固件 2D 平面风格（多引擎对照证据 + 架构决策修正）
+  对照 avdvplus 同固件官方皮肤动画画像：fade 285/zoom 85/slide 69/rotate 11，rotatey 与倒影镜像均为 0
+  移除 v0.10.2 的 AnimMirrorGlow（rotatey 3D 镜像翻转 + 倒影淡影层）——该效果不符蓝光机 2D 平面 UI，属主观加戏
+  焦点层次改用同固件主流纯 2D 动效：fade 渐显（AnimContentFade）+ zoom 焦点缩放（AnimFocusZoom）
+  清理 reflection 死色；Ant 第17节新增"禁止 rotatey/倒影镜像"防回归断言（ERROR=0/WARN=0/INFO=49）
+
+0.10.2 (2026-11-18)
+- 加载动画与镜像特效（多引擎搜索 + 架构师设计 + 编程技能实现 + 系统化定位排障）
+  新增 4 个参数化动画组件 AnimWindowFade/AnimFocusZoom/AnimMirrorGlow/AnimContentFade（一次定义多处调用、零重复）
+  6 主窗口 + DialogBusy 接入窗口淡入淡出；焦点列表项/Osd按钮/主菜单图标接入焦点缩放与镜像倒影
+  倒影层用静态语义色 reflection(3BC8A85C) + VisibleChange 渐显 + rotatey 微翻（修复 Focus fade end 回落导致常驻不透明的缺陷）
+  全部 tween=sine 缓动适配 Amlogic；Ant 新增第17节动画检测（结构合法性/零死组件/GPU友好/零硬编码ARGB）
+  ERROR=0 WARN=0 INFO=48
+
+0.10.1 (2026-11-18)
+- 新增可选诊断日志链路 script.bluray.diag：VS10 四模式/TinyPPI/OSD/播放器信息页埋点写入 kodi.log，使用 xbmc.LOGDEBUG 跟随 Kodi 调试开关（默认零污染）
+- 皮肤 addon.xml 以 optional=true 声明对诊断脚本的可选依赖，未安装时不影响皮肤加载
+- 死代码清理：删除 8 个无引用字符串（30091-30095/30202/30203/30205，中英同步）+ 1 个死颜色 amber；语言包 125→117 条、颜色 18→17 色
+- 编号审核：全部 117 个 $ADDON 引用均可解析、中英编号一致、无重复、无空译文
+- Ant 新增第16节诊断链路检测，ERROR=0 WARN=0 INFO=42
+
+0.10.0 (2026-11-18)
+- 设置菜单功能补全（路径A）：左侧7分类与右侧7入口全部改为真实 Kodi 官方设置子窗口跳转
+  消除 Container.Update(10004) 原地自刷新空壳；右侧 list#50 填充可点击细分入口
+  新增检测器第15节：设置菜单功能完整性（无自刷新/列表已填充/onclick真实/目标合法）
+  新增中英字符串 30206-30212；视觉零改动（复用 SettingOptionItem/整框高亮/键位条）
+
+0.9.0 (2026-11-18)
+- 对照 OPPO UDP-205 真机界面（多引擎检索比对）统一主界面/播放界面/设置菜单三大界面
+  新增 PageHeader 统一页头组件：功能窗口页头（图标+标题+金线）坐标/强调色与 TopBar 一致
+  新增 HighlightBox 整框高亮组件：全界面焦点态从"单侧金条"统一为蓝光机"整框选中框"
+  新增 KeyHintBar 底部键位提示条：设置菜单与媒体库统一，纯文案无冗余说明
+  设置菜单对齐真机范式：齿轮页头 + 左侧分类整框高亮 + 右侧"字段…• 值" + 底部键位提示
+  TopBar 页头规范统一（左边距 70 / 强调色 gold_bright），Home 与媒体库视觉一致
+  SettingOptionItem 值加圆点前缀，符合蓝光机"• 值"排版；零重复、语义色
+
+0.8.0 (2026-11-18)
+- 集成 TinyPPI 专业播放器信息插件（外挂式，服务就绪时自动显示入口）
+  新增 OSD 独立入口：TinyPPI 信息叠加层(RunScript script.tinyppi) + VS10 模式对话框(RunScript script.tinyppi,dialog)
+  基于 Window(10000).Property(TinyPPI.Service) 检测插件状态，未安装时入口自动隐藏，兼容纯 CPM 固件
+- OSD 深度优化与 UI 美化：新增 OSDGlassPanel/OSDSectionLabel/OSDStatusChip 三个参数化组件
+  顶部信息区/VS10 区/播放条/功能条统一玻璃背板 + 金色细线 + 分区标题 + 就绪徽标，全部语义色零硬编码
+- 新增 osd_tinyppi.png / osd_vs10_dialog.png 两个线性图标，风格对齐现有图标
+- 零重复：所有按钮仍统一调用 OSDIconButton；分析器新增第13节 TinyPPI 集成与美化检测
+
+0.7.0 (2026-11-18)
+- 播放器进程信息页全面重做：单页6项 → 双Tab 45项数据信息（播放器/HDR·DV）
+  覆盖 显示输出(分辨率/输出模式/EOTF/像素格式/帧率/丢帧)、视频(片源HDR/编码/分辨率/
+  色域/色深/片源帧率)、音频(编码/采样/语言/字幕)、解码性能(解码器/去隔行/码率/
+  缓存/内存/CPU/频率)、DV全套(版本/配置档/等级/RPU/BL/EL/EL类型/元数据/L6/L1/L5)、
+  HDR10元数据(MaxCLL/亮度范围/原色)、VS10模式、音视频队列与数据队列
+- 新增组件：InfoRow(全参数化)/InfoSectionTitle/InfoBar/InfoTabButton/OSDTechInfo
+  ——所有信息行/分组/进度条统一调用，信息页52处组件调用、零内联、零重复
+- Tab 切换由 Window(10116).Property(InfoTab) 驱动，与焦点解耦，稳定不闪烁
+- OSD 顶部新增技术信息条（分辨率·HDR·视频编码·帧率·音频编码）
+- 新增字符串 30103-30196（中英各 55→105 条，编号一致）+ 值变量 15 个
+- Ant 分析器新增第 12 节：信息页双Tab/Property驱动/26项信息覆盖/双栏排版零重叠
+  修复字体检测对 $PARAM 占位符的假阳性；检测结果 ERROR=0 WARN=0 INFO=16
+- 系统化问题定位复查：修正信息页排版坐标，补全音频/视频数据队列与片源帧率
+
+0.6.0 (2026-11-18)
+- OSD 全按钮改造：新增 14 个播放/功能图标按钮（上一曲/快退/播放暂停/停止/快进/
+  下一曲/音轨/字幕/书签/信息/播放列表/视频菜单/设置/播放处理信息）
+- 抽取唯一组件 OSDIconButton（radiobutton 参数化：id/x/y/双图标/动作/选中态/可见性/
+  四向导航），替换原 VS10Button 与 OSDControlNormal/Focused，18 个按钮统一调用，零重复
+- 新增 14 个黑金风格 OSD 图标（osd_*.png），与 vs10_*.png 视觉统一
+- 播放/暂停按钮支持选中态双图标随 Player.Paused 自动切换
+- 导航拓扑：播放条/功能条横向成环、上下贯通、与 VS10 竖排互通；defaultcontrol 指向播放键
+- 焦点提示 OSDHelpTextVar 覆盖全部 18 个按钮；新增字符串 30097-30100（中英一致）
+- 系统化问题定位：修复 onleft 悬空(70006)、onright 错位、底部元素重叠三类缺陷
+- Ant 分析器新增第 11 节：按钮完整性/动作齐全/图标存在/焦点覆盖/导航成环/悬空目标/
+  坐标重叠共 8 项检测；检测结果 ERROR=0 WARN=0
+
+0.5.0 (2026-11-18)
+- 零重复重构：建立参数化 include 组件库（24 个组件，全部被引用，零死代码）
+- 新增通用组件：SolidRect/ScrimFull/GoldRule/DialogTitle/DialogButton/SimpleList/
+  SimpleListItem/SimpleListItemFocused/SettingOptionItem/InfoRow/OSDControlNormal/
+  OSDControlFocused/HomeMenuIcon/HomeMenuIconFocused/VS10Button/SeekProgress
+- 全部窗口改写为调用组件：Home/媒体库/设置/所有对话框/OSD/信息页
+- 统一布局：顶栏坐标全局统一（Home 复用 TopBar）、主内容区左边距统一 56、对话框底板统一
+- 统一字体：6 种语义化字体全部来自 Font.xml，无硬编码
+- 统一配色：所有色值集中在 Colors.xml，窗口零硬编码颜色
+- 纹理引用由 93 处降至 41 处（色块集中到组件）
+- Ant 分析器新增：include 死组件检测、标签配对校验、字体语义化校验、
+  重复控件块检测（窗口间零重复）、布局左边距一致性检测、参数化 include 引用统计
+- 检测结果：22 XML 良构 / 17 窗口 / 24 组件零死代码 / 重复控件 0 处 / ERROR=0 WARN=0
+
+0.4.0 (2026-11-18)
+- 深度改造：新增 VS10 引擎 OSD 快捷按钮（适配 CoreELEC CPM 固件内置 VS10）
+- OSD 右侧新增 4 个模式按钮：自动跟随片源(vs10.original)/强制DV(vs10.dv)/强制HDR10(vs10.hdr10)/强制SDR(vs10.sdr)
+- 用 Player.Process(amlogic.vs10.mode.raw) 高亮当前模式，Player.Process(video.hdr.type) 按片源显示可用按钮
+- 新增 Variables.xml：DVVS10Var/SourceHDRTypeVar/OSDHelpTextVar
+- 新增播放器信息页 DialogPlayerProcessInfo.xml（窗口 10116）：显示 VS10 模式、片源 HDR 类型、DV Profile、音视频信息
+- OSD 音轨/字幕项改用独立本地化字符串，聚焦提示走 OSDHelpTextVar
+- 新增 4 个 VS10 黑金风格图标；Ant 分析器新增 VS10 专项检测
+- 参考来源：github.com/forbxy/skin.cpm.estuary.search
+
+0.3.1 (2026-11-18)
+- 修复 CoreELEC NG 21.3 切换简体中文乱码/方块
+- Font.xml 补齐标准 <fontset> 结构，两个字体集均声明 unicode="true"
+- 两个字体集统一使用自带思源黑体（含 GB2312 全部常用中文），规避 issue #26002 的 Arial based 选项消失问题
+- 补充 Kodi 必需的 font13 字体定义
+- Ant 分析器新增 unicode 字体集校验，防止回归
+- 新增文档 10-CoreELEC-NG-21.3-简体中文与乱码解决.md
+
+0.3.0 (2026-11-18)
+- 源码审计修复（含 Ant 自动化检测 + 三技能审计）
+- 窗口文件名规范化：VideoLibrary/MusicLibrary/Pictures -> MyVideoNav/MyMusicNav/MyPics（Kodi 按文件名加载窗口，原名会导致窗口回退）
+- 修正 16 个窗口根元素 id 为官方 Window IDs 标准值
+- 修复 4 个对话框缺失 type="dialog"（避免打开时中断底层播放）
+- 修复导航窗口名：MusicLibrary->Music、Favourites->FavouritesBrowser、Bookmarks->VideoBookmarks
+- 重构列表项为 MediaListItem/MediaListItemFocused 双 include，消除未传参的 $PARAM 焦点逻辑
+- 清理零引用死代码（FocusBracket/GoldButton）与 15 条死字符串
+- 清理 3 个冗余纹理，修正 addon.xml source 占位符
+- 新增 Ant 构建（ant check）：XML 良构性 + 8 类源码规范自动检测
+
+0.2.1 (2026-11-17)
+- 界面纯净：移除所有操作提示与说明性文字（主菜单副标题、方向键提示、设置菜单底部按键条）
+- 字体统一：全界面改用思源黑体 Noto Sans CJK SC，中英文风格一致，贴近蓝光机现代无衬线风格
+- 字体按 GB2312 常用字子集化（约 3.4MB），覆盖中文片名与界面文字；移除 DejaVu 字体
+
+0.2.0 (2026-11-17)
+- 按 OPPO UDP-20X 真实蓝光机界面重构主菜单：全屏壁纸 + 底部横向 7 大图标栏
+- 按真实蓝光机样式重构设置菜单：左侧分类 + 右侧选项两栏 + 底部按键提示条
+- 全部界面文本改为简体中文（strings.po 中英文双包，编号一致）
+- 新增 7 个主菜单线性图标（光盘/音乐/图片/视频/网络/设置/收藏）
+- 依据联网检索的 OPPO UDP-203/205 真机截图确定布局与交互
+
+0.1.0 (2026-11-17)
+- 初始开发骨架
+- 主菜单、视频/音乐/图片库
+- 播放器 OSD 与全屏
+- 核心对话框（确认/选择/进度/等待/上下文/键盘/视频信息/音量/跳转）
+- 黑金极简主题资源

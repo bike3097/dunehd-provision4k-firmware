@@ -1,0 +1,1175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Includes.xml —— 皮肤唯一复用中枢（零重复原则）
+  ============================================================
+  所有窗口的公共控件、列表项、按钮、进度条、图标按钮全部在此"一次定义"，
+  窗口只写 <include content="..."/> 调用，不允许内联重复的控件结构。
+
+  参数化 include 标准语法（Kodi/Estuary 官方）：
+    定义：<include name="X"><param name="k">默认值</param><definition>...$PARAM[k]...</definition></include>
+    调用：<include content="X"><param name="k" value="值"/></include>
+
+  组件清单：
+    基础：SolidRect / ScrimFull / GoldRule / DialogBase / DialogTitle
+    列表：SimpleListItem / SimpleListItemFocused / MediaListItemContent / MediaListItem / MediaListItemFocused
+    页头：PageHeader（功能窗口统一页头：图标+标题+金线）
+    控件：SeekProgress / OSDIconButton（全部 OSD 按钮统一调用）
+    高亮：HighlightBox（蓝光机整框高亮，焦点态统一）
+    OSD美化：OSDGlassPanel / OSDSectionLabel / OSDStatusChip（面板/分区/状态徽标）
+    布局：TopBar / BottomNav / KeyHintBar / GlobalBackground
+-->
+<includes>
+  <!-- 只 include 根元素为 <includes> 的文件。Font.xml/Colors.xml 由 Kodi 自动单独加载，
+       若在此 include 会报 "Root element <includes> required"（见 Kodi GUIIncludes.cpp::Load_Internal）。 -->
+  <include file="Defaults.xml" />
+  <include file="Variables.xml" />
+
+  <!-- ==================== 基础组件 ==================== -->
+
+  <!-- 纯色矩形块：所有 colordiffuse 色块统一由此产出，杜绝散落的 solid.png 重复 -->
+  <!-- 虚拟键盘按键通用样式（v1.6.7）：字符 label 由 Kodi C++ 的 UpdateButtons() 动态写入，
+       skin 只需给出正确的按钮 id（字母 100-179 / 功能键 8、32、300-310）与本样式。 -->
+  <include name="KeyboardKey">
+    <param name="id">100</param>
+    <param name="x">0</param><param name="y">0</param>
+    <param name="w">76</param><param name="h">72</param>
+    <!-- 字母键的实际字符由 Kodi UpdateButtons() 动态写入，skin 侧 label 保持空。 -->
+    <param name="label"></param>
+    <!-- rc84 四向导航：虚拟键盘的 CGUIDialogKeyboardGeneric::OnAction 会把方向键
+         交回基类常规导航，散控件若无显式 onup/ondown/onleft/onright 则遥控器上下左右
+         无法移动焦点（确认键由内核按 id 派发故正常）。默认 noop → DialogNumeric 的
+         13 个数字键零影响；仅 DialogKeyboard 的 63 键逐键传入物理相邻的 id。 -->
+    <param name="onup">noop</param>
+    <param name="ondown">noop</param>
+    <param name="onleft">noop</param>
+    <param name="onright">noop</param>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelAccentVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <onup>$PARAM[onup]</onup>
+        <ondown>$PARAM[ondown]</ondown>
+        <onleft>$PARAM[onleft]</onleft>
+        <onright>$PARAM[onright]</onright>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+  <include name="SolidRect">
+    <param name="x">0</param>
+    <param name="y">0</param>
+    <param name="w">0</param>
+    <param name="h">0</param>
+    <param name="color">$VAR[ThemePanelVar]</param>
+    <definition>
+      <control type="image">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <texture colordiffuse="$PARAM[color]">solid.png</texture>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 全屏遮罩 -->
+  <include name="ScrimFull">
+    <definition>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+        <texture colordiffuse="scrim">solid.png</texture>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 金色分隔线（水平）：对齐统一用 56/70 两边距 -->
+  <include name="GoldRule">
+    <param name="x">0</param>
+    <param name="y">0</param>
+    <param name="w">1920</param>
+    <param name="color">$VAR[ThemeAccentDimVar]</param>
+    <param name="h">2</param>
+    <param name="visible">true</param>
+    <definition>
+      <control type="image">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <texture colordiffuse="$PARAM[color]">solid.png</texture>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 功能窗口统一页头（蓝光机范式）：齿轮/功能图标 + 标题 + 全宽金线。
+       与 TopBar 共用同一左边距 70 / y=54 基线，保证 Settings 与 Home/媒体库视觉统一。
+       图标、标题、标题字体、金线颜色全部参数化；标题取自语言包，不写死。 -->
+  <include name="PageHeader">
+    <param name="icon">icon_settings.png</param>
+    <param name="label"></param>
+    <param name="font">Header</param>
+    <param name="iconx">70</param>
+    <param name="labelx">156</param>
+    <param name="y">54</param>
+    <param name="ruley">132</param>
+    <param name="rulew">1780</param>
+    <definition>
+      <control type="image">
+        <posx>$PARAM[iconx]</posx><posy>$PARAM[y]</posy><width>64</width><height>64</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">$PARAM[icon]</texture>
+        <aspectratio>keep</aspectratio>
+      </control>
+      <control type="label">
+        <posx>$PARAM[labelx]</posx><posy>56</posy><width>900</width><height>64</height>
+        <font>$PARAM[font]</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+        <label>$PARAM[label]</label>
+        <aligny>center</aligny>
+      </control>
+      <include content="GoldRule">
+        <param name="x" value="70"/><param name="y" value="$PARAM[ruley]"/>
+        <param name="w" value="$PARAM[rulew]"/><param name="color" value="$VAR[ThemeAccentDimVar]"/>
+      </include>
+    </definition>
+  </include>
+
+  <!-- 分类项焦点态（蓝光机整框高亮 + 文字）：一次定义，设置菜单左栏/筛选栏统一调用 -->
+  <include name="CategoryItemFocused">
+    <param name="w">520</param>
+    <param name="h">80</param>
+    <param name="padx">30</param>
+    <param name="texty">18</param>
+    <definition>
+      <include content="HighlightBox">
+        <param name="w" value="$PARAM[w]"/><param name="h" value="$PARAM[h]"/>
+      </include>
+      <control type="label">
+        <posx>$PARAM[padx]</posx><posy>$PARAM[texty]</posy>
+        <width>$PARAM[w]</width><height>44</height>
+        <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- rc102：焦点样式全皮肤统一为图五竖条——原「整框橙边 focus.png + 两端橙块」造成
+       选择项橙色横条（用户截图图2/3/4），与系统设置页(图五)的左侧竖条焦点不一致。
+       现改为调用公用 FocusCaret（与 SettingOptionItemFocusedL/R 同源），零重复一处覆盖
+       CategoryItemFocused/SimpleListItemFocused/MediaListItemFocused/DialogSelect/SkinSettings
+       全部引用；w/h/edge/fill 参数保留兼容旧调用，但不再画整框。 -->
+  <include name="HighlightBox">
+    <param name="w">520</param>
+    <param name="h">80</param>
+    <param name="edge">$VAR[ThemeAccentVar]</param>
+    <param name="fill">$VAR[ThemePanelHiVar]</param>
+    <definition>
+      <!-- rc102 焦点样式统一图五：仅淡底渐显 + 公用竖条，去掉原整框描边（两端橙块根因） -->
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <texture colordiffuse="$PARAM[fill]">solid.png</texture>
+        <include>AnimFocusZoom</include>
+        <include>AnimContentFade</include>
+      </control>
+      <!-- 唯一焦点指示：公用竖条（图五同款），高度固定 68 垂直居中，不随行高拉伸 -->
+      <include content="FocusCaret">
+        <param name="y" value="6"/>
+        <param name="h" value="68"/>
+      </include>
+    </definition>
+  </include>
+
+  <!-- ==================== 对话框组件 ==================== -->
+
+  <!-- 对话框底板：遮罩 + 中央面板(460,240,1000,600) + 顶部金线 -->
+  <include name="DialogBase">
+    <definition>
+      <include>ScrimFull</include>
+      <control type="image">
+        <posx>460</posx><posy>240</posy><width>1000</width><height>600</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <include content="GoldRule">
+        <param name="x" value="460"/><param name="y" value="240"/>
+        <param name="w" value="1000"/><param name="color" value="$VAR[ThemeAccentVar]"/>
+      </include>
+    </definition>
+  </include>
+
+  <!-- 通用对话框动作按钮：焦点金框 + 底部金条，文字居中。
+       onclick 传空串表示由 C++ 依 sender id 处理（对话框类按钮必须这样）。 -->
+  <include name="DlgActionButton">
+    <param name="id">1</param>
+    <param name="x">0</param><param name="y">0</param>
+    <param name="w">200</param><param name="h">56</param>
+    <param name="label"></param>
+    <param name="onclick">noop</param>
+    <!-- rc59：补 visible 参数。VideoOSDBookmarks 传入 Control.IsEnabled(4) 但原组件未定义，
+         参数被静默丢弃 → 该按钮显隐条件失效。默认 true 不影响其余调用。 -->
+    <param name="visible">true</param>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <!-- rc37：补 label 元素（原组件漏写，导致 15 处文字按钮全空白：书签/播放列表/视频管理等）。
+             对齐明大 DefaultDialogButton：button 必须有 <label> 才显示文字。 -->
+        <label>$PARAM[label]</label>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <!-- rc37：未聚焦补淡底，避免按钮全透明看不见边界 -->
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        <onclick>$PARAM[onclick]</onclick>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 对话框标题：统一 Title 字体 + gold_bright，坐标参数化 -->
+  <include name="DialogTitle">
+    <param name="x">510</param>
+    <param name="y">270</param>
+    <param name="w">900</param>
+    <param name="label"></param>
+    <definition>
+      <control type="label">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>54</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ==================== 列表项组件 ==================== -->
+
+  <!-- 简单列表项（普通态）：Menu 字体 + text_secondary，宽/高/缩进/文字Y偏移参数化 -->
+  <include name="SimpleListItem">
+    <param name="w">900</param>
+    <param name="h">40</param>
+    <param name="padx">16</param>
+    <param name="texty">8</param>
+    <param name="label">$INFO[ListItem.Label]</param>
+    <definition>
+      <control type="label">
+        <posx>$PARAM[padx]</posx><posy>$PARAM[texty]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 简单列表项（焦点态）：底纹 + 左侧金条 + gold_bright 文字 -->
+  <include name="SimpleListItemFocused">
+    <param name="w">900</param>
+    <param name="boxw">900</param>
+    <param name="h">56</param>
+    <param name="padx">16</param>
+    <param name="texty">8</param>
+    <param name="label">$INFO[ListItem.Label]</param>
+    <definition>
+      <include content="HighlightBox">
+        <param name="w" value="$PARAM[boxw]"/><param name="h" value="$PARAM[h]"/>
+      </include>
+      <control type="label">
+        <posx>$PARAM[padx]</posx><posy>$PARAM[texty]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 通用简单列表：封装 itemgap + itemlayout/focusedlayout（菜单/上下文/筛选共用） -->
+  <include name="SimpleList">
+    <param name="id">3</param>
+    <param name="x">510</param>
+    <param name="y">340</param>
+    <param name="w">900</param>
+    <param name="h">420</param>
+    <param name="itemw">900</param>
+    <param name="labelw">868</param>
+    <param name="itemh">56</param>
+    <param name="padx">16</param>
+    <param name="itemgap">2</param>
+    <definition>
+      <control type="list" id="$PARAM[id]">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <itemgap>$PARAM[itemgap]</itemgap>
+        <itemlayout width="$PARAM[itemw]" height="$PARAM[itemh]">
+          <include content="SimpleListItem">
+            <param name="w" value="$PARAM[labelw]"/><param name="h" value="40"/><param name="padx" value="$PARAM[padx]"/>
+          </include>
+        </itemlayout>
+        <focusedlayout width="$PARAM[itemw]" height="$PARAM[itemh]">
+          <include content="SimpleListItemFocused">
+            <param name="w" value="$PARAM[labelw]"/><param name="boxw" value="$PARAM[itemw]"/>
+            <param name="h" value="$PARAM[itemh]"/><param name="padx" value="$PARAM[padx]"/>
+          </include>
+        </focusedlayout>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 设置项（双列：名称 + 右对齐当前值）：普通态 -->
+  <!-- 设置项（OPPO 风格 v2.0.0）：上下两行——上行分类名，下行功能说明。
+       普通态银灰白字，宽度由 w 参数控制（左列 560 / 右列 1140 共用）。 -->
+  <!-- 普通态：OPPO 参考图每行仅单行分类名，银灰白字，无副标题、无框 -->
+  <!-- ==================== rc99 焦点公用组件（合回主线 rc91，图一=图二竖条样式） ====================
+       对齐 OPPO UDP-203 官方 Setup Menu 选中态：左侧竖条 + 文字变色，无整行底纹/无整框。
+       ThemeBrightVar 一套覆盖双主题（OPPO=橙金/黑金=亮金），杜绝旧死色双写。 -->
+  <include name="FocusCaret">
+    <param name="x">4</param>
+    <param name="y">10</param>
+    <param name="w">10</param>
+    <param name="h">68</param>
+    <param name="color">$VAR[ThemeBrightVar]</param>
+    <param name="visible">true</param>
+    <definition>
+      <control type="image">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <texture colordiffuse="$PARAM[color]">solid.png</texture>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <include name="FocusLabel">
+    <param name="x">28</param>
+    <param name="y">0</param>
+    <param name="w">900</param>
+    <param name="h">88</param>
+    <param name="font">Menu</param>
+    <param name="visible">true</param>
+    <param name="label">$INFO[ListItem.Label]</param>
+    <definition>
+      <control type="label">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <font>$PARAM[font]</font><aligny>center</aligny>
+        <textcolor>$VAR[ThemeFocusVar]</textcolor>
+        <label>$PARAM[label]</label>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- rc99 海报墙角标（对齐 OPPO 影库）：4K 徽标 / HDR 徽标 / 观看进度。
+       itemlayout 与 focusedlayout 共用，零重复；全部来自 InfoLabel，无数据整块隐藏。 -->
+  <include name="PosterBadges">
+    <definition>
+            <control type="image">
+              <posx>206</posx><posy>12</posy><width>58</width><height>28</height>
+              <texture colordiffuse="shadow_soft">solid.png</texture>
+              <visible>String.IsEqual(ListItem.VideoResolution,4K)</visible>
+            </control>
+            <control type="label">
+              <posx>206</posx><posy>12</posy><width>58</width><height>28</height>
+              <font>font10</font><textcolor>white</textcolor><align>center</align><aligny>center</aligny>
+              <label>$INFO[ListItem.VideoResolution]</label>
+              <visible>String.IsEqual(ListItem.VideoResolution,4K)</visible>
+            </control>
+            <control type="image">
+              <posx>18</posx><posy>12</posy><width>48</width><height>28</height>
+              <texture colordiffuse="badge_hdr">solid.png</texture>
+              <visible>!String.IsEmpty(ListItem.HDRType)</visible>
+            </control>
+            <control type="label">
+              <posx>18</posx><posy>12</posy><width>48</width><height>28</height>
+              <font>font10</font><textcolor>white</textcolor><align>center</align><aligny>center</aligny>
+              <label>$LOCALIZE[31830]</label>
+              <visible>!String.IsEmpty(ListItem.HDRType)</visible>
+            </control>
+            <control type="progress">
+              <posx>12</posx><posy>352</posy><width>262</width><height>5</height>
+              <info>ListItem.PercentPlayed</info>
+              <texturebg colordiffuse="shadow_soft">solid.png</texturebg>
+              <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
+              <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
+            </control>
+    </definition>
+  </include>
+
+  <include name="SettingOptionItem">
+    <param name="w">1160</param>
+    <param name="tw">1104</param>
+    <definition>
+      <control type="label">
+        <posx>28</posx><posy>0</posy><width>$PARAM[tw]</width><height>88</height>
+        <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeTextVar]</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 焦点态（rc49）：全局仅一个高亮。仅当本列 list 有焦点时选中项文字走 $VAR[ThemeFocusVar]
+       （黑金=纯白 / OPPO=橙金），加左侧 10px 焦点竖条；失焦列退回正文色，避免左右两列各亮一个。
+       用 Control.HasFocus(列id) 写死判断。黑金旧焦点色与正文色字面完全相同，导致看不出选中项。 -->
+  <include name="SettingOptionItemFocusedL">
+    <param name="w">1160</param>
+    <param name="tw">1104</param>
+    <definition>
+      <!-- rc91：焦点竖条统一调用 FocusCaret（ThemeBrightVar 一套覆盖双主题，
+           取代旧「每主题各写一个竖条 image」的重复分支）。
+           纯焦点指示器、非选中框，放在文字 posx=28 左侧留白区(posx=4)；仅本列有焦点时显示。 -->
+      <include content="FocusCaret">
+        <param name="visible" value="Control.HasFocus(20)"/>
+      </include>
+      <!-- 左列有焦点：橙金/亮金（统一 FocusLabel） -->
+      <include content="FocusLabel">
+        <param name="w" value="$PARAM[tw]"/><param name="h" value="88"/>
+        <param name="visible" value="Control.HasFocus(20)"/>
+      </include>
+      <!-- 左列失焦：银灰，等同未选中 -->
+      <control type="label">
+        <posx>28</posx><posy>0</posy><width>$PARAM[tw]</width><height>88</height>
+        <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeTextVar]</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>!Control.HasFocus(20)</visible>
+      </control>
+    </definition>
+  </include>
+  <include name="SettingOptionItemFocusedR">
+    <param name="w">1160</param>
+    <param name="tw">1104</param>
+    <definition>
+      <!-- rc91：焦点竖条统一调用 FocusCaret（ThemeBrightVar 一套覆盖双主题） -->
+      <include content="FocusCaret">
+        <param name="visible" value="Control.HasFocus(50)"/>
+      </include>
+      <!-- 右列有焦点：橙金/亮金（统一 FocusLabel） -->
+      <include content="FocusLabel">
+        <param name="w" value="$PARAM[tw]"/><param name="h" value="88"/>
+        <param name="visible" value="Control.HasFocus(50)"/>
+      </include>
+      <control type="label">
+        <posx>28</posx><posy>0</posy><width>$PARAM[tw]</width><height>88</height>
+        <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeTextVar]</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>!Control.HasFocus(50)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- OPPO 三列「联动线」（v3.0.0）：从左列选中项右缘横向绕到中列选中项，
+       浅灰蓝圆角细线，表达「左选中分类 → 中列内容」的从属关系（OPPO 标志视觉）。
+       纯装饰、不聚焦，宽度由 w 参数控制。 -->
+  <!-- 媒体列表项内容（itemlayout/focusedlayout 共用） -->
+  <include name="MediaListItemContent">
+    <control type="image">
+      <posx>16</posx><posy>8</posy><width>68</width><height>68</height>
+      <texture>$INFO[ListItem.Icon]</texture>
+      <aspectratio>keep</aspectratio>
+    </control>
+    <control type="label">
+      <posx>100</posx><posy>10</posy><width>760</width><height>41</height>
+      <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <label>$INFO[ListItem.Label]</label>
+    </control>
+    <control type="label">
+      <posx>100</posx><posy>50</posy><width>760</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <label>$INFO[ListItem.Label2]</label>
+    </control>
+    <!-- 观看进度（百分比）：追剧时一眼看出看到哪儿，和明克斯列表行一致 -->
+    <control type="label">
+      <posx>860</posx><posy>50</posy><width>120</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor><align>right</align><aligny>center</aligny>
+      <label>$INFO[ListItem.PercentPlayed]%</label>
+      <visible>!String.IsEqual(ListItem.PercentPlayed,0)</visible>
+    </control>
+    <!-- 已看标记 -->
+    <control type="label">
+      <posx>860</posx><posy>10</posy><width>120</width><height>40</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentDimVar]</textcolor><align>right</align><aligny>center</aligny>
+      <label>$LOCALIZE[16102]</label>
+      <visible>!String.IsEqual(ListItem.PlayCount,0)</visible>
+    </control>
+  </include>
+
+  <include name="MediaListItem">
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1000</width><height>84</height>
+      <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+    </control>
+    <include>MediaListItemContent</include>
+  </include>
+
+  <include name="MediaListItemFocused">
+    <include content="HighlightBox">
+      <param name="w" value="1000"/><param name="h" value="84"/>
+    </include>
+    <include>MediaListItemContent</include>
+  </include>
+
+  <!-- 播放列表行内容（MyPlaylist 普通/焦点共用）：图标 + 标题 + 副标题 + 时长 -->
+  <!-- 列表行通用件（v1.5.0）：把「图标 / 单行文本」抽出来，
+       让 itemlayout 与 focusedlayout 共用同一段控件、只改颜色参数。
+       目的：避免两套布局复制粘贴导致的状态不一致（改一处忘一处）与静态检查告警。 -->
+  <include name="RowIcon">
+    <param name="x">0</param>
+    <param name="y">0</param>
+    <param name="w">48</param>
+    <param name="h">48</param>
+    <param name="texture">$INFO[ListItem.Icon]</param>
+    <definition>
+      <control type="image">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <texture>$PARAM[texture]</texture>
+        <aspectratio>keep</aspectratio>
+      </control>
+    </definition>
+  </include>
+
+  <include name="RowLabel">
+    <param name="x">0</param>
+    <param name="y">0</param>
+    <param name="w">300</param>
+    <param name="h">56</param>
+    <param name="font">Small</param>
+    <param name="color">$VAR[ThemePrimaryVar]</param>
+    <param name="align">left</param>
+    <param name="text"></param>
+    <definition>
+      <control type="label">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <font>$PARAM[font]</font>
+        <textcolor>$PARAM[color]</textcolor>
+        <align>$PARAM[align]</align>
+        <aligny>center</aligny>
+        <label>$PARAM[text]</label>
+      </control>
+    </definition>
+  </include>
+
+  <include name="PlaylistRowMain">
+    <param name="titlecolor">$VAR[ThemePrimaryVar]</param>
+    <param name="durationcolor">$VAR[ThemeMutedVar]</param>
+    <definition>
+      <control type="image">
+        <posx>16</posx><posy>8</posy><width>68</width><height>68</height>
+        <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+      </control>
+      <control type="label">
+        <posx>100</posx><posy>10</posy><width>1180</width><height>41</height>
+        <font>Menu</font><textcolor>$PARAM[titlecolor]</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+      </control>
+      <control type="label">
+        <posx>100</posx><posy>50</posy><width>1180</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+        <label>$INFO[ListItem.Label2]</label>
+      </control>
+      <control type="label">
+        <posx>1300</posx><posy>14</posy><width>420</width><height>56</height>
+        <font>Small</font><textcolor>$PARAM[durationcolor]</textcolor><align>right</align><aligny>center</aligny>
+        <label>$INFO[ListItem.Duration]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 影片版本/花絮管理行内容（DialogVideoManager 普通/焦点共用） -->
+  <include name="VideoAssetRowMain">
+    <param name="titlecolor">$VAR[ThemePrimaryVar]</param>
+    <definition>
+      <control type="label">
+        <posx>16</posx><posy>8</posy><width>980</width><height>41</height>
+        <font>Menu</font><textcolor>$PARAM[titlecolor]</textcolor><label>$INFO[ListItem.Label]</label>
+      </control>
+      <control type="label">
+        <posx>16</posx><posy>48</posy><width>980</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label>$INFO[ListItem.Label2]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ==================== 播放器信息页组件 ==================== -->
+
+  <!-- 信息行：左侧字段名 + 右侧值。x/valx/keyw/valw/字体/显隐全参数化，双栏任意排布 -->
+  <include name="InfoRow">
+    <param name="x">610</param>
+    <param name="y">380</param>
+    <param name="label"></param>
+    <param name="value"></param>
+    <param name="visible">true</param>
+    <!-- rc32：字段名宽度 240→330。实机英文截图 Screen Reso.../Dropped Fra.../
+         CPU Frequenc.../Audio Lang.../Subtitle Lang... 全被省略号截断（Menu 30 字体下
+         17 字符英文标签约需 300px），330 可完整容纳最长英文标签；中文本就 2~6 字不受影响。
+         valx 左栏=460/右栏=1340，keyw=330 后各留 10px 间隔，不与值区重叠。 -->
+    <param name="keyw">330</param>
+    <param name="valw">460</param>
+    <param name="valx">850</param>
+    <param name="h">36</param>
+    <param name="font">Menu</param>
+    <!-- rc33：字段名独立字体 labelfont（默认 Menu），超长 DV 元数据行可单独降为 Body，
+         value 仍用 font 不受影响。rc32 的 scroll 保留作二级兜底。 -->
+    <param name="labelfont">Menu</param>
+    <param name="valcolor">text_primary</param>
+    <definition>
+      <control type="label">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[keyw]</width><height>$PARAM[h]</height>
+        <font>$PARAM[labelfont]</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <!-- rc32：字段名加 scroll 兜底，tab2 超长中文标签（L1 最小/最大/平均 nits）亦能滚完整 -->
+        <scroll>true</scroll>
+        <scrollspeed>30</scrollspeed>
+        <label>$PARAM[label]</label>
+        <visible>$PARAM[visible]</visible>
+      </control>
+      <control type="label">
+        <posx>$PARAM[valx]</posx><posy>$PARAM[y]</posy><width>$PARAM[valw]</width><height>$PARAM[h]</height>
+        <font>$PARAM[font]</font><textcolor>$PARAM[valcolor]</textcolor><align>left</align><aligny>center</aligny>
+        <!-- rc29：value 改左对齐 + 超长滚动（对齐明大 playerprocessInfo）。
+             旧版 align=right 时，ScreenResolution/解码器/CPU 等长值会从右向左溢出，
+             压到左侧字段名（实机截图「Video D」+「amlogic.hevc(S)」粘连）。left+scroll 根除溢出。 -->
+        <scroll>true</scroll>
+        <scrollspeed>30</scrollspeed>
+        <label>$PARAM[value]</label>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 分组标题：金色小标题 + 下方金线，信息页各分区统一分隔 -->
+  <include name="InfoSectionTitle">
+    <param name="x">610</param>
+    <param name="y">380</param>
+    <param name="w">700</param>
+    <param name="label"></param>
+    <definition>
+      <control type="label">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[w]</width><height>41</height>
+        <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <label>$PARAM[label]</label>
+      </control>
+      <include content="GoldRule">
+        <param name="x" value="$PARAM[x]"/><param name="y" value="$PARAM[y]"/>
+        <param name="w" value="$PARAM[w]"/><param name="color" value="$VAR[ThemeAccentDimVar]"/><param name="h" value="2"/>
+      </include>
+    </definition>
+  </include>
+
+  <!-- 信息进度行：字段名 + 百分比 + 进度条（缓存/内存/CPU/音视频队列统一）。
+       三块坐标各自独立传入，避免重叠：x(label) / pctx(百分比) / barx(进度条) -->
+  <include name="InfoBar">
+    <param name="x">120</param>
+    <param name="pctx">320</param>
+    <param name="barx">400</param>
+    <param name="y">380</param>
+    <param name="label"></param>
+    <param name="info">Player.CacheLevel</param>
+    <param name="pct">$INFO[Player.CacheLevel,,%]</param>
+    <param name="visible">true</param>
+    <!-- rc33：进度行字段名宽度 200→330。实机 Tab2「Audio Que.../Video Que...」英文队列字段
+         被省略号截断（Audio Queue Data 需 290px），中文「音频队列数据」180px。
+         x=1000 + keyw=330 = 1330，进度条 barx=1340 起，留 10px 间隔不重叠；Tab1 缓存/内存/CPU 同步受益。 -->
+    <param name="keyw">330</param>
+    <!-- rc32：百分比宽度 80→110，右边界 1720+110=1830 < 面板右边 1840，不越界。
+         Menu(30) 字体下 "100.00%" 等带小数长值放不下会被截成「…%」（实机 Cache/Memory 截图），
+         字体同时降为 Small(23)：110px 可容纳约 8~9 字符，长百分比完整显示。align=right 不变。 -->
+    <param name="pctw">110</param>
+    <param name="barw">440</param>
+    <definition>
+      <control type="label">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[keyw]</width><height>41</height>
+        <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$PARAM[label]</label>
+        <visible>$PARAM[visible]</visible>
+      </control>
+      <control type="label">
+        <posx>$PARAM[pctx]</posx><posy>$PARAM[y]</posy><width>$PARAM[pctw]</width><height>41</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>right</align><aligny>center</aligny>
+        <label>$PARAM[pct]</label>
+        <visible>$PARAM[visible]</visible>
+      </control>
+      <control type="progress">
+        <posx>$PARAM[barx]</posx><posy>$PARAM[y]</posy><width>$PARAM[barw]</width><height>30</height>
+        <info>$PARAM[info]</info>
+        <texturesliderbackground colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbackground>
+        <texturesliderbar colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturesliderbar>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- OSD 技术信息条：单行紧凑显示片源关键参数，位置/值/宽度参数化 -->
+  <include name="OSDTechInfo">
+    <param name="x">56</param>
+    <param name="y">142</param>
+    <param name="w">1500</param>
+    <param name="value"></param>
+    <param name="visible">true</param>
+    <definition>
+      <control type="label">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[w]</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$PARAM[value]</label>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 信息页 Tab 按钮：普通态/选中态统一，label + id + 导航参数化 -->
+  <include name="InfoTabButton">
+    <param name="id">70030</param>
+    <param name="x">610</param>
+    <param name="y">220</param>
+    <param name="w">300</param>
+    <param name="label"></param>
+    <param name="onleft">70031</param>
+    <param name="onright">70031</param>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[w]</width><height>56</height>
+        <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <label>$PARAM[label]</label><align>center</align><aligny>center</aligny>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        <onleft>$PARAM[onleft]</onleft><onright>$PARAM[onright]</onright>
+        <ondown>$PARAM[id]</ondown><onup>$PARAM[id]</onup>
+        <onclick>SetProperty(InfoTab,$PARAM[id],10116)</onclick>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ==================== OSD UI 美化组件（蓝光机玻璃面板） ==================== -->
+
+  <!-- 玻璃面板：半透明深色底 + 顶部金色细线，用于 OSD 各信息/按钮区背板。
+       纯视觉装饰、无文字说明，保持界面纯净；坐标/尺寸/透明度参数化，全部语义色。 -->
+  <include name="OSDGlassPanel">
+    <param name="x">0</param>
+    <param name="y">0</param>
+    <param name="w">600</param>
+    <param name="h">96</param>
+    <param name="bg">$VAR[ThemePanelVar]</param>
+    <param name="edge">$VAR[ThemeAccentDimVar]</param>
+    <param name="edgeh">2</param>
+    <definition>
+      <control type="image">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <texture colordiffuse="$PARAM[bg]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[edgeh]</height>
+        <texture colordiffuse="$PARAM[edge]">solid.png</texture>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 分区小标题：左侧金色竖条 + 极简文字，用于标注 OSD 分区（如"画质引擎"）。
+       文字来自语言包，不写死；仅作分区标识，非说明性文案。 -->
+  <include name="OSDSectionLabel">
+    <param name="x">0</param>
+    <param name="y">0</param>
+    <param name="w">300</param>
+    <param name="label"></param>
+    <!-- rc88：新增 visible 开关（默认 true 零影响其它调用）。右上角去字时传 false，
+         保留组件被引用（不算死组件）、文字与竖条均隐藏。 -->
+    <param name="visible">true</param>
+    <definition>
+      <control type="image">
+        <visible>$PARAM[visible]</visible>
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>3</width><height>24</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="label">
+        <visible>$PARAM[visible]</visible>
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[w]</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor><label>$PARAM[label]</label>
+        <textoffsetx>14</textoffsetx><aligny>center</aligny>
+      </control>
+    </definition>
+  </include>
+
+
+
+  <!-- ==================== 播放器控件组件 ==================== -->
+
+  <!-- 播放进度条：位置/宽度/info 参数化，纹理统一 -->
+  <include name="SeekProgress">
+    <param name="x">56</param>
+    <param name="y">960</param>
+    <param name="w">1808</param>
+    <param name="info">Player.Progress</param>
+    <definition>
+      <control type="progress">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>8</height>
+        <info>$PARAM[info]</info>
+        <texturesliderbackground colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturesliderbackground>
+        <texturesliderbar colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturesliderbar>
+      </control>
+    </definition>
+  </include>
+
+  <!-- OSD 图标按钮（唯一按钮组件）：VS10 模式 / 播放控制 / 功能按钮全部由此产出。
+       参数：id/x/y/纹理/动作/选中态/可见性/四向导航，全部 $PARAM 注入，零重复。 -->
+  <!-- OSD 图标按钮（统一带常驻中文标签，与蓝光机真机一致）：
+       图标在上、文字在下，文字颜色随本按钮焦点切换（聚焦金色/非聚焦灰）。
+       label 参数传字符串编号引用，零硬编码、零重复。 -->
+  <include name="OSDIconButton">
+    <param name="id">0</param>
+    <param name="x">0</param>
+    <param name="y">0</param>
+    <param name="w">96</param>
+    <param name="h">104</param>
+    <!-- 图标尺寸与居中偏移：默认按 96 宽槽位内 58 见方居中 -->
+    <param name="radiosize">64</param>
+    <param name="radioposx">16</param>
+    <param name="radioposy">2</param>
+    <!-- 文字下移量：Kodi 的 aligny 只识别 center（CGUIControlFactory::GetAlignmentY 把
+         bottom/top 都映射为 0），写 aligny=bottom 文字其实贴在控件顶部、会盖住图标。
+         所以改用 textoffsety 精确下移：h=104 传 74，h=84 传 58。 -->
+    <param name="textoffsety">72</param>
+    <param name="texture">osd_stop.png</param>
+    <param name="texture2">osd_stop.png</param>
+    <param name="label"></param>
+    <param name="onclick">noop</param>
+    <!-- rc83 modal 规避前置动作：默认 noop（对其余 20 个按钮零影响）。
+         播放页 OSD(12901) 是 modal dialog，内核 ActivateWindow 普通窗口(10030 设置/
+         10028 播放列表)时会因 active modal dialogs 拒绝开窗。官方 Estuary 做法是先
+         Dialog.Close(all,true)/Action(Close) 关掉 OSD 再开窗。只有 70017/70018/
+         70020/70021 四个"开新窗口"按钮传值，其余保持 noop。 -->
+    <param name="onclick_pre">noop</param>
+    <!-- 诊断动作：默认 noop；仅 VS10/TinyPPI 按钮传入 RunScript(script.bluray.diag,...) -->
+    <param name="diag">noop</param>
+    <param name="selected">false</param>
+    <param name="visible">true</param>
+    <!-- box：是否画实色底块（右上角画质/工具专用，v1.7.3）。默认 false 保持底部播放条纯图标风格。
+         底块铺满按钮，不聚焦深灰、聚焦金色，解决亮画面上「没背景色/选中看不见」。 -->
+    <param name="box">false</param>
+    <param name="onup">noop</param>
+    <param name="ondown">noop</param>
+    <param name="onfocus">noop</param>
+    <!-- rc67 正向条件门：默认 true 对其余按钮零影响；音轨/字幕键传入
+         "System.HasAddon(plugin.video.filteredmovies)"，插件不存在时原始 RunScript
+         不再执行，根治 "Not executing non-existing script" 报错。插件存在时条件为真，
+         行为与 rc66 完全一致（CoreELEC NG21/no22 不受影响）。 -->
+    <param name="onup_vis">true</param>
+    <param name="ondown_vis">true</param>
+    <param name="onfocus_vis">true</param>
+    <!-- rc66 插件兜底：filteredmovies 缺失时，音轨/字幕键的上/下键与预取不该
+         报 "non-existing script"。条件段排在原始段之前，命中时优先执行。
+         默认 vis=false + 目标 noop → 对其余 OSD 按钮零影响。
+         传参：onup_fb_vis="!System.HasAddon(plugin.video.filteredmovies)" onup_fb="ActivateWindow(osdaudiosettings)" -->
+    <param name="onup_fb_vis">false</param>
+    <param name="onup_fb">noop</param>
+    <param name="ondown_fb_vis">false</param>
+    <param name="ondown_fb">noop</param>
+    <param name="onfocus_fb_vis">false</param>
+    <param name="onfocus_fb">noop</param>
+    <param name="onleft">noop</param>
+    <param name="onright">noop</param>
+    <!-- rc60 可见性感知备用导航：VS10 四键按片源 hdr.type 显隐，显式 onright/onleft
+         若指向隐藏键，遥控器左右键会把焦点撞在隐藏键上卡住，够不到目标键、自然无法
+         再按确认键切换该模式。备用段在条件为真时优先跳转，跳过隐藏键。
+         默认 vis=false + 目标 noop → 条件段恒不触发，对其余所有 OSD 按钮零影响。
+         传参格式：onright_alt1_vis="!Control.IsVisible(70016)" onright_alt1="70015"。 -->
+    <param name="onright_alt1_vis">false</param>
+    <param name="onright_alt1">noop</param>
+    <param name="onright_alt2_vis">false</param>
+    <param name="onright_alt2">noop</param>
+    <param name="onleft_alt1_vis">false</param>
+    <param name="onleft_alt1">noop</param>
+    <param name="onleft_alt2_vis">false</param>
+    <param name="onleft_alt2">noop</param>
+    <definition>
+      <!-- rc46 OSD 左右键根治：整个组件只剩下面 1 个 radiobutton，绝不放额外的
+           image/label 控件。Kodi 21.3 CGUIControlGroupList::AddControl() 把 m_children
+           里每个 control 都纳入导航链、且「不检查 visible」。旧版 box=true 的两个
+           image 底块即使 visible=false 也占链位，链变成 image→image→按钮→image→image…
+           image 不可聚焦 → 左右键撞上就断。现把底块视觉并入按钮自身纹理
+           （texturefocus/texturenofocus 带 box 条件），底栏按钮与右上角面板视觉不变，
+           但每个按钮在 grouplist 里只占 1 个可聚焦 item，主轴链全部落在 radio 上。
+           另：水平 grouplist 的 SetAction(ACTION_MOVE_LEFT/RIGHT, before/afterAction)
+           不带 false 参数，会强制覆盖子控件 XML 的 onleft/onright，故显式 id 环本来就
+           无效；真正的左右移动交给 grouplist 前后链（见 VideoOSD.xml 两簇 onleft/onright）。 -->
+      <!-- 单一控件：图标（radio 纹理）+ 文字（按钮自带 label）+ 底块（按钮纹理）三者合一。
+           文字若另起 label、底块若另起 image，放进 grouplist 都会被当成额外 item 参与
+           排布，把不可聚焦控件塞进导航链、拆散图标与文字；合一后每按钮 = 1 个可聚焦 item。 -->
+      <control type="radiobutton" id="$PARAM[id]">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <font>Small</font>
+        <align>center</align>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <textoffsety>$PARAM[textoffsety]</textoffsety>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">$PARAM[texture2]</textureradioonfocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">$PARAM[texture2]</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeSecondaryVar]">$PARAM[texture]</textureradioofffocus>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">$PARAM[texture]</textureradiooffnofocus>
+        <!-- rc46 底块并入按钮自身：box=false 底栏沿用 focus.png 焦点底（原表现不变）；
+             box=true 右上角面板用 osd_box_focus/osd_box 实色块替代原两个 image。
+             texture 铺满整个按钮槽位（radio 纹理仍只画 64px 图标，二者叠加互不遮挡）。 -->
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]" condition="!String.IsEqual($PARAM[box],true)">focus.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[ThemeOSDBoxFocusVar]" condition="String.IsEqual($PARAM[box],true)">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeOSDBoxVar]" condition="String.IsEqual($PARAM[box],true)">solid.png</texturenofocus>
+        <radiowidth>$PARAM[radiosize]</radiowidth><radioheight>$PARAM[radiosize]</radioheight>
+        <radioposx>$PARAM[radioposx]</radioposx><radioposy>$PARAM[radioposy]</radioposy>
+        <include>AnimFocusZoom</include>
+        <onclick>$PARAM[onclick_pre]</onclick>
+        <onclick>$PARAM[onclick]</onclick>
+        <onclick condition="System.AddonIsEnabled(script.bluray.diag)">$PARAM[diag]</onclick>
+        <selected>$PARAM[selected]</selected>
+        <visible>$PARAM[visible]</visible>
+        <!-- rc66 条件兜底段必须排在原始段之前：Kodi 按顺序取第一个条件为真者 -->
+        <onup condition="$PARAM[onup_fb_vis]">$PARAM[onup_fb]</onup>
+        <ondown condition="$PARAM[ondown_fb_vis]">$PARAM[ondown_fb]</ondown>
+        <onfocus condition="$PARAM[onfocus_fb_vis]">$PARAM[onfocus_fb]</onfocus>
+        <!-- rc67：原始调用段加正向条件门，默认 true 零影响；插件缺失时不执行 RunScript。 -->
+        <onup condition="$PARAM[onup_vis]">$PARAM[onup]</onup>
+        <ondown condition="$PARAM[ondown_vis]">$PARAM[ondown]</ondown>
+        <onfocus condition="$PARAM[onfocus_vis]">$PARAM[onfocus]</onfocus>
+        <!-- rc60 条件导航段必须排在无条件段之前：Kodi 按顺序取第一个条件为真者，
+             默认 false 时不命中，落到下方原始 onleft/onright，行为与修复前完全一致。 -->
+        <onright condition="$PARAM[onright_alt1_vis]">$PARAM[onright_alt1]</onright>
+        <onright condition="$PARAM[onright_alt2_vis]">$PARAM[onright_alt2]</onright>
+        <onleft condition="$PARAM[onleft_alt1_vis]">$PARAM[onleft_alt1]</onleft>
+        <onleft condition="$PARAM[onleft_alt2_vis]">$PARAM[onleft_alt2]</onleft>
+        <onleft>$PARAM[onleft]</onleft><onright>$PARAM[onright]</onright>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ==================== 布局组件 ==================== -->
+
+  <!-- 顶部品牌栏（时钟 + 日期），Home/媒体库共用。
+       与 PageHeader 统一：左边距 70、强调色 gold_bright、标题 y=56 基线。 -->
+  <include name="TopBar">
+    <!-- 品牌只在主界面显示：二级页面左上角是 PageHeader 的页面标题（x=156 起），
+         两者同时出现会叠字（标题压在「蓝光」上）。 -->
+    <control type="image">
+      <visible>String.IsEqual(System.CurrentWindow,Home)</visible>
+      <posx>70</posx><posy>54</posy><width>2</width><height>34</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+    </control>
+    <control type="label">
+      <visible>String.IsEqual(System.CurrentWindow,Home)</visible>
+      <posx>88</posx><posy>56</posy><width>420</width><height>64</height>
+      <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <label>$LOCALIZE[31000]</label>
+      <aligny>center</aligny>
+    </control>
+    <!-- rc19 电源/时钟防重叠：旧版时钟、日期用 align=right 贴右缘 x=1864，
+         英文环境 "12:00 PM"(62号字宽309) 与长日期 "Wednesday, November 25, 2026"(宽396)
+         会向左延伸到 x≈1468/1555，压在 x=1370~1466 的电源按钮上（实机截图确认）。
+         改为 align=left + 起点 x=1490（电源右缘 1466 + 24px 间隙）：文字只向右扩展，
+         最长日期 1490+396=1886<1920、时钟 1490+309=1799<1920，任何语言/格式都不再压电源。 -->
+    <control type="label">
+      <posx>1490</posx><posy>36</posy><width>430</width><height>84</height>
+      <font>Clock</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <label>$INFO[System.Time]</label>
+      <align>left</align><aligny>center</aligny>
+    </control>
+    <control type="label">
+      <posx>1490</posx><posy>108</posy><width>430</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <label>$INFO[System.Date]</label>
+      <align>left</align>
+    </control>
+  </include>
+
+  <!-- 底部返回条（二级页面统一）：金线 + 可聚焦「返回箭头」按钮。
+       设计对齐电视盒子遥控器返回键语义（v1.2.5 起）：
+         · 图形是 U 形回转箭头 back_arrow.png，不是文字标牌；
+         · 动作是 Back（返回上一级，与遥控器硬件返回键完全一致），
+           不是 ActivateWindow(Home)（那会把窗口栈拍平，从皮肤设置返回会直接跳主界面）；
+         · 图标随焦点在 text_secondary / gold_bright 之间切换。
+       —— 所有二级页面（收藏/媒体库/节目/天气/插件）必须用 content 方式调用：
+          <include content="BottomNav"/>
+       —— up 参数 = 本页主列表的控件 id，决定遥控器「上」键回到哪个控件。
+          默认 50（媒体库/设置类页面统一主列表 id）。列表 id 不是 50 的页面
+          （SkinSettings=20、SettingsProfile=9000）必须在调用处显式传入。 -->
+  <include name="BottomNav">
+    <param name="up">50</param>
+    <definition>
+      <include content="GoldRule">
+        <param name="x" value="0"/><param name="y" value="1018"/>
+        <param name="w" value="1920"/><param name="color" value="$VAR[ThemeAccentDimVar]"/>
+      </include>
+      <control type="button" id="9990">
+        <posx>56</posx><posy>916</posy><width>250</width><height>60</height>
+        <font>Small</font>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus></texturenofocus>
+        <textoffsetx>56</textoffsetx>
+        <align>left</align><aligny>center</aligny>
+        <label>$LOCALIZE[31001]</label>
+        <onclick>Back</onclick>
+        <onleft>9990</onleft>
+        <onright>9990</onright>
+        <onup>$PARAM[up]</onup>
+        <ondown>9990</ondown>
+      </control>
+      <control type="image">
+        <posx>70</posx><posy>931</posy><width>30</width><height>30</height>
+        <texture colordiffuse="$VAR[ThemeSecondaryVar]">back_arrow.png</texture>
+        <aspectratio>keep</aspectratio>
+        <visible>!Control.HasFocus(9990)</visible>
+      </control>
+      <control type="image">
+        <posx>70</posx><posy>931</posy><width>30</width><height>30</height>
+        <texture colordiffuse="$VAR[ThemeBrightVar]">back_arrow.png</texture>
+        <aspectratio>keep</aspectratio>
+        <visible>Control.HasFocus(9990)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 底部键位提示条（蓝光机范式）：左侧当前操作提示 + 右侧键位徽标（确认/返回）。
+       全部取自语言包、语义色、极简无冗余说明；坐标参数化，与 GoldRule 底部线统一。 -->
+  <include name="KeyHintBar">
+    <param name="y">1030</param>
+    <param name="hint"></param>
+    <param name="showhint">false</param>
+    <param name="rule">true</param>
+    <definition>
+      <include content="GoldRule">
+        <param name="x" value="70"/><param name="y" value="1018"/>
+        <param name="w" value="1780"/><param name="color" value="$VAR[ThemeDividerVar]"/><param name="h" value="1"/>
+        <param name="visible" value="$PARAM[rule]"/>
+      </include>
+      <control type="label">
+        <posx>70</posx><posy>$PARAM[y]</posy><width>900</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+        <label>$PARAM[hint]</label>
+        <visible>$PARAM[showhint]</visible>
+      </control>
+      <control type="label">
+        <posx>1200</posx><posy>$PARAM[y]</posy><width>650</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align>
+        <label>$LOCALIZE[31204]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ==================== 加载动画 / 镜像特效组件（v0.10.2） ==================== -->
+  <!-- 设计依据：docs/23；参考 avdvplus 同固件用法 + Kodi 官方 Animating_your_skin。
+       全部为纯 <animation> 片段参数化组件，一次定义多处调用（零重复）。
+       tween=sine + easing=inout 为 GPU 友好的平滑曲线，适配 Amlogic 机顶盒。 -->
+
+  <!-- 窗口淡入淡出：注入到 <window> 根级。默认 in=300ms out=250ms -->
+  <include name="AnimWindowFade">
+    <param name="in">300</param>
+    <param name="out">250</param>
+    <definition>
+      <animation effect="fade" start="0" end="100" time="$PARAM[in]" tween="sine" easing="out">WindowOpen</animation>
+      <animation effect="fade" start="100" end="0" time="$PARAM[out]" tween="sine" easing="in">WindowClose</animation>
+    </definition>
+  </include>
+
+  <!-- rc91 板块切换动画（对齐 OPPO 主界面→影库的横向推入）：
+       整窗做 80px 轻推 + 淡入，不做全宽位移——全宽滑动会在 4K 面板上露出下层窗口黑边，
+       80px 既有方向感又不露底。WindowClose 只淡出，避免返回时与主界面背景互相穿插。 -->
+  <include name="AnimWindowSlide">
+    <param name="time">280</param>
+    <definition>
+      <animation effect="slide" start="80,0" end="0,0" time="$PARAM[time]" tween="cubic" easing="out">WindowOpen</animation>
+      <animation effect="fade" start="0" end="100" time="240" tween="sine" easing="out">WindowOpen</animation>
+      <animation effect="fade" start="100" end="0" time="180" tween="sine" easing="in">WindowClose</animation>
+    </definition>
+  </include>
+
+  <!-- 控件焦点缩放：注入到焦点态控件。默认放大到 108%，200ms，中心自动 -->
+  <include name="AnimFocusZoom">
+    <param name="zoom">108</param>
+    <param name="time">200</param>
+    <param name="center">auto</param>
+    <definition>
+      <animation effect="zoom" start="100" end="$PARAM[zoom]" time="$PARAM[time]" center="$PARAM[center]" tween="sine" easing="inout" reversible="true">Focus</animation>
+      <animation effect="zoom" start="$PARAM[zoom]" end="100" time="$PARAM[time]" center="$PARAM[center]" tween="sine" easing="inout" reversible="true">Unfocus</animation>
+    </definition>
+  </include>
+
+  <!-- 内容渐显：列表项/面板 Visible 时淡入（用于列表滚动、OSD 出现）
+       蓝光机为 2D 平面 UI（avdvplus 同固件 0 处 rotatey/倒影），焦点层次统一用 fade 渐显 + zoom 缩放表达 -->
+  <include name="AnimContentFade">
+    <param name="time">200</param>
+    <param name="delay">0</param>
+    <definition>
+      <animation effect="fade" start="0" end="100" time="$PARAM[time]" delay="$PARAM[delay]" tween="sine">VisibleChange</animation>
+    </definition>
+  </include>
+
+  <!-- 全局菜单背景（v1.6.3 / OPPO 蓝光机范式）
+       菜单窗口统一用纯色渐变底 $VAR[MenuBgTextureVar]，与主界面风景壁纸解耦，
+       从根本上避免浅色壁纸压住文字看不清。黑金/OPPO蓝/自定义三色系可在皮肤设置切换。
+       渐变图自带“上浅下深”，底部再叠 overlay_bottom.png 保证底部导航文字可读。 -->
+  <include name="GlobalBackground">
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture fallback="menu_gold.png">$VAR[MenuBgTextureVar]</texture>
+      <aspectratio>stretch</aspectratio>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>720</posy><width>1920</width><height>360</height>
+      <texture>overlay_bottom.png</texture>
+      <aspectratio>stretch</aspectratio>
+    </control>
+  </include>
+
+
+  <!-- ==================== 文件管理器行（FileManager.xml 两栏共用） ==================== -->
+  <include name="FileManagerRow">
+    <definition>
+      <!-- rc75：图标原用硬编码灰/金固定色，改双主题变量，
+           切 OPPO 深蓝灰主题时图标随主题同步为银灰蓝，不再残留黑金灰。 -->
+      <control type="image">
+        <posx>12</posx><posy>10</posy><width>44</width><height>44</height>
+        <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        <colordiffuse>$VAR[ThemeSecondaryVar]</colordiffuse>
+      </control>
+      <control type="label">
+        <posx>68</posx><posy>8</posy><width>776</width><height>48</height>
+        <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+        <label>$INFO[ListItem.Label]</label><aligny>center</aligny>
+      </control>
+    </definition>
+  </include>
+
+  <include name="FileManagerRowFocused">
+    <definition>
+      <!-- rc75：焦点框对齐皮肤统一 HighlightBox（fill+focus.png描边+左侧竖条），
+           原简化版仅 solid 填充无描边；图标原用固定亮金色改主题变量随主题。 -->
+      <!-- rc102：焦点统一步图五竖条——去掉原 focus.png 整框描边（橙框横条），
+           只留公用 FocusCaret 竖条，零重复、双主题一致。 -->
+      <include content="FocusCaret">
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="w" value="4"/><param name="h" value="64"/>
+        <param name="color" value="$VAR[ThemeAccentVar]"/>
+      </include>
+      <control type="image">
+        <posx>12</posx><posy>10</posy><width>44</width><height>44</height>
+        <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        <colordiffuse>$VAR[ThemeBrightVar]</colordiffuse>
+      </control>
+      <control type="label">
+        <posx>68</posx><posy>8</posy><width>776</width><height>48</height>
+        <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+        <label>$INFO[ListItem.Label]</label><aligny>center</aligny>
+      </control>
+    </definition>
+  </include>
+  <!-- rc92：WindowXML 插件窗口（Filtered Movies 的 T9 搜索页等）会按「宿主皮肤」解析
+       include。Kodi 的 CGUIWindow::LoadIncludes() 读的是 g_SkinInfo->GetSkinPath()/Includes.xml，
+       插件自带的 resources/skins/Default 目录里并没有 Includes.xml，所以插件里那行
+       <include>DefaultBackground</include> 原先在本皮肤下是未解析状态（日志报
+       "Unresolved include"）。这里补一个等价全屏暗底：90% 黑，压住下层内容又留一点
+       空间感，不引入任何新素材。 -->
+  <include name="DefaultBackground">
+    <definition>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+        <texture colordiffuse="shadow_soft">solid.png</texture>
+      </control>
+    </definition>
+  </include>
+</includes>

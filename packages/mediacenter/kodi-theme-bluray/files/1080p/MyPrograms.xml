@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  程序窗口 MyPrograms.xml —— 窗口 id=10001（WINDOW_PROGRAMS）。
+  由 CGUIWindowPrograms 填充到控件 id=50。
+-->
+<window id="10001">
+  <defaultcontrol always="true">50</defaultcontrol>
+  <views>50</views>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+  <controls>
+    <include>GlobalBackground</include>
+    <include>TopBar</include>
+    <include content="PageHeader">
+      <param name="icon" value="icon_video.png"/>
+      <param name="label" value="$LOCALIZE[1]"/>
+    </include>
+
+    <control type="wraplist" id="50">
+      <posx>56</posx><posy>200</posy><width>1808</width><height>690</height>
+      <orientation>horizontal</orientation>
+      <itemgap>16</itemgap>
+      <onup>50</onup><ondown>9990</ondown><onleft>50</onleft><onright>50</onright>
+      <itemlayout width="300" height="240">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>300</width><height>200</height>
+          <texture background="true" fallback="thumb_default.png">$INFO[ListItem.Icon]</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>0</posx><posy>206</posy><width>300</width><height>32</height>
+          <font>Small</font><align>center</align><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="300" height="240">
+        <control type="image">
+          <posx>-6</posx><posy>-6</posy><width>312</width><height>212</height>
+          <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>300</width><height>200</height>
+          <texture background="true" fallback="thumb_default.png">$INFO[ListItem.Icon]</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>0</posx><posy>206</posy><width>300</width><height>32</height>
+          <font>Small</font><align>center</align><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <include content="BottomNav"/>
+    <include content="KeyHintBar">
+      <param name="rule" value="false"/>
+    </include>
+
+    <!-- 空库提示：容器为空时给一句话，避免整页只有背景（明克斯同类页也有此提示） -->
+    <control type="label">
+      <posx>56</posx><posy>515</posy><width>1808</width><height>60</height>
+      <font>Menu</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <label>$LOCALIZE[31598]</label>
+      <visible>Integer.IsLess(Container(50).NumItems,1)</visible>
+    </control>
+  </controls>
+</window>

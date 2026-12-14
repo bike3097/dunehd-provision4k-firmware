@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window id="10115" type="dialog">
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include content="SolidRect">
+      <param name="x" value="0"/><param name="y" value="940"/>
+      <param name="w" value="1920"/><param name="h" value="140"/><param name="color" value="scrim"/>
+    </include>
+    <include content="SeekProgress">
+      <param name="x" value="56"/><param name="y" value="960"/>
+      <param name="w" value="1808"/><param name="info" value="Player.Progress"/>
+    </include>
+    <control type="label">
+      <posx>56</posx><posy>990</posy><width>300</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><label>$INFO[Player.Time]</label>
+    </control>
+    <control type="label">
+      <posx>1564</posx><posy>990</posy><width>300</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>right</align><label>$INFO[Player.Duration]</label>
+    </control>
+  </controls>
+</window>

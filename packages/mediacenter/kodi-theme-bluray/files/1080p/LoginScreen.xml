@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LoginScreen.xml —— Kodi WINDOW_LOGIN_SCREEN（多用户/开机登录）
+  【必须存在】开启「登录屏幕」或多用户后，开机/切换用户会进入；缺失 → WINDOW_INVALID → 黑屏，
+  且此时没有可返回的上一个窗口，只能强制重启。
+  【控件契约】xbmc/windows/GUIWindowLoginScreen.cpp：fixedlist 52 = 用户列表，button 20 = 登录。
+-->
+<window>
+  <defaultcontrol always="true">52</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>GlobalBackground</include>
+
+    <control type="label">
+      <posx>0</posx><posy>150</posy><width>1920</width><height>60</height>
+      <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><align>center</align>
+      <label>$LOCALIZE[31583]</label>
+    </control>
+
+    <control type="fixedlist" id="52">
+      <posx>660</posx><posy>260</posy><width>600</width><height>420</height>
+      <pagecontrol>60</pagecontrol><scrolltime tween="sine">200</scrolltime>
+      <onup>52</onup><ondown>52</ondown>
+      <itemlayout height="90" width="600">
+        <control type="image">
+          <posx>16</posx><posy>17</posy><width>56</width><height>56</height>
+          <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>90</posx><posy>0</posy><width>490</width><height>90</height>
+          <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout height="90" width="600">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>600</width><height>90</height>
+          <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>0</posx><posy>18</posy><width>3</width><height>54</height>
+          <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>16</posx><posy>17</posy><width>56</width><height>56</height>
+          <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>90</posx><posy>0</posy><width>490</width><height>90</height>
+          <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <control type="scrollbar" id="60">
+      <posx>1270</posx><posy>260</posy><width>10</width><height>420</height>
+      <orientation>vertical</orientation>
+      <onleft>52</onleft><onright>52</onright>
+    </control>
+
+    <include content="DlgActionButton">
+      <param name="id" value="20"/><param name="x" value="860"/><param name="y" value="720"/>
+      <param name="w" value="200"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31583]"/>
+    </include>
+  </controls>
+</window>

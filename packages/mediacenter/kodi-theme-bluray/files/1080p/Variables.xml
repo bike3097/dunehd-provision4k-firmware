@@ -1,0 +1,667 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Variables.xml —— VS10 / OSD 动态文本变量。
+  根元素必须为 <includes>（Kodi 21 GUIIncludes.cpp::Load_Internal 强制校验），
+  且必须由 Includes.xml 里 <include file="Variables.xml"/> 显式加载——Kodi 不会自动加载本文件。
+  数据源为 CPM 固件（avdvplus xbmc 21.3 cpm 分支）提供的 Player.Process(amlogic.vs10.*) 内置标签。
+-->
+<includes>
+  <!-- 片源短名（状态行左侧）-->
+  <variable name="SourceShortVar">
+    <value condition="String.Contains(Player.Process(video.hdr.type),Dolby)">DV</value>
+    <value condition="String.Contains(Player.Process(video.hdr.type),HDR10)">HDR10</value>
+    <value condition="String.Contains(Player.Process(video.hdr.type),HLG)">HLG</value>
+    <value condition="String.Contains(Player.Process(video.hdr.type),HDR)">HDR</value>
+    <value>SDR</value>
+  </variable>
+
+  <!-- 当前 VS10 模式短名（与四个按钮一一对应，供状态行使用）
+       raw=5：VS10 关闭 = 自动（由固件按片源与电视能力决定输出，即直通/自动降级）
+       raw=0/1 + DV 片源：原生 DV 输出，同样算「自动」
+       raw=2/3/0/1：手动转换档，分别对应「转 HDR10 / 转 SDR / 转 DV」 -->
+  <variable name="VSModeShortVar">
+    <!-- rc79：手机等非CoreELEC环境无VS10属性，不能误显示「自动/转DV」；无属性时显示 — -->
+    <value condition="String.IsEmpty(Player.Process(amlogic.vs10.mode.raw))">—</value>
+    <value condition="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),5)">$LOCALIZE[31414]</value>
+    <value condition="[[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + String.Contains(Player.Process(video.hdr.type),Dolby)]">$LOCALIZE[31414]</value>
+    <value condition="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)">$LOCALIZE[31416]</value>
+    <value condition="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)">$LOCALIZE[31417]</value>
+    <value condition="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)">$LOCALIZE[31415]</value>
+    <value>$LOCALIZE[31414]</value>
+  </variable>
+
+  <!-- 状态行主文本：片源 · 当前模式。例：SDR 片源 · 自动 / DV 片源 · 转 SDR。
+       只陈述「片源」与「皮肤处于哪个模式」，不臆测最终输出格式 ——
+       自动模式下的实际输出由固件按电视能力决定，皮肤无法读到电视 EDID。 -->
+  <variable name="HDRRouteVar">
+    <value>$VAR[SourceShortVar] $LOCALIZE[31542] · $VAR[VSModeShortVar]</value>
+  </variable>
+
+  <!-- 片源 HDR 类型（用于判断可用模式）-->
+  <variable name="SourceHDRTypeVar">
+    <value condition="String.Contains(Player.Process(video.hdr.type),Dolby)">Dolby Vision</value>
+    <value condition="String.Contains(Player.Process(video.hdr.type),HDR10)">HDR10</value>
+    <value condition="String.Contains(Player.Process(video.hdr.type),HLG)">HLG</value>
+    <value condition="String.Contains(Player.Process(video.hdr.type),SDR)">SDR</value>
+    <value>SDR</value>
+  </variable>
+
+  <!-- rc73：视频信息页「色彩空间」修正。旧版误绑 VideoAspect（那是宽高比，不是色彩空间），
+       按 CPM 改用 Player.Process(video.color.space)；unknown/空时留空，避免显示 "unknown"。 -->
+  <variable name="ColourSpaceVar">
+    <value condition="String.Contains(Player.Process(video.color.space),unknown)"></value>
+    <value>$INFO[Player.Process(video.color.space)]</value>
+  </variable>
+
+  <!-- rc79：空值兜底——手机等非CoreELEC环境 Player.Process() 返回空串，
+       直接拼接会残留裸后缀(-bit / x / % / / / .)。用 IsEmpty 守卫：空则显示 —，有值走原分支。
+       Player.Process 系列在 Variables.xml 已有 IsEmpty 先用(60/68行)且多版稳定。 -->
+  <variable name="BitDepthVar">
+    <value condition="!String.IsEmpty(Player.Process(video.bit.depth))">$INFO[Player.Process(video.bit.depth)]-bit</value>
+    <value>—</value>
+  </variable>
+
+  <variable name="VideoResolutionVar">
+    <value condition="!String.IsEmpty(Player.Process(video.width.raw)) + !String.IsEmpty(Player.Process(video.height.raw))">$INFO[Player.Process(video.width.raw)] x $INFO[Player.Process(video.height.raw)]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- rc79：百分比空值兜底——CacheLevel/Memory/CPUUsage 为空时 ,,% 只剩裸 %，空则显示 —。
+       进度条的 info 参数仍用原属性驱动填充，这里只管显示文本。 -->
+  <variable name="CachePctVar">
+    <value condition="!String.IsEmpty(Player.CacheLevel)">$INFO[Player.CacheLevel,,%]</value>
+    <value>—</value>
+  </variable>
+
+  <variable name="MemoryPctVar">
+    <value condition="!String.IsEmpty(system.memory(used.percent))">$INFO[system.memory(used.percent),,%]</value>
+    <value>—</value>
+  </variable>
+
+  <variable name="CpuPctVar">
+    <value condition="!String.IsEmpty(System.CPUUsage)">$INFO[System.CPUUsage,,%]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- ============ 播放器进程信息页值变量 ============ -->
+
+  <!-- DV Profile：对齐 CPM DVProfileExtVar = profile.bl.signal.compatibility（如 7.6）。
+       旧版只映射 P5/P7/P8，丢失 BL 信号兼容位且把 7.6 错判为空档。优先显示完整
+       profile.compatibility；固件不提供 compatibility（返回空/0）时回退纯 profile。 -->
+  <variable name="DVProfileVar">
+    <value condition="!String.IsEmpty(Player.Process(video.dovi.bl.signal.compatibility)) + !String.IsEqual(Player.Process(video.dovi.bl.signal.compatibility),0)">$INFO[Player.Process(video.dovi.profile)].$INFO[Player.Process(video.dovi.bl.signal.compatibility)]</value>
+    <value>$INFO[Player.Process(video.dovi.profile)]</value>
+  </variable>
+
+  <!-- rc73：片源 DV 配置档对照（对齐 CPM DVSourceProfileExtVar）。
+       VS10 转 SDR/HDR 后 video.dovi.* 变为输出值，片源真实规格只在 video.source.dovi.*。
+       仅当片源档有效(非0/非空)且与输出不同时附加，避免正常 DV 直通时冗余显示。 -->
+  <variable name="DVProfileSourceVar">
+    <value condition="!String.IsEqual(Player.Process(video.source.dovi.profile),0) + !String.IsEmpty(Player.Process(video.source.dovi.profile)) + !String.IsEqual(Player.Process(video.source.dovi.profile),Player.Process(video.dovi.profile))"> ($LOCALIZE[31542] $INFO[Player.Process(video.source.dovi.profile)].$INFO[Player.Process(video.source.dovi.bl.signal.compatibility)])</value>
+  </variable>
+
+  <!-- RPU 标志：1=开启 0=关闭 -->
+  <variable name="RPUVar">
+    <value condition="String.IsEqual(Player.Process(video.dovi.rpu.present),1)">$LOCALIZE[31193]</value>
+    <value>$LOCALIZE[31194]</value>
+  </variable>
+
+  <!-- 基础层 BL -->
+  <variable name="BLVar">
+    <value condition="String.IsEqual(Player.Process(video.dovi.bl.present),1)">$LOCALIZE[31193]</value>
+    <value>$LOCALIZE[31194]</value>
+  </variable>
+
+  <!-- 增强层 EL -->
+  <variable name="ELVar">
+    <value condition="String.IsEqual(Player.Process(video.dovi.el.present),1)">$LOCALIZE[31193]</value>
+    <value>$LOCALIZE[31194]</value>
+  </variable>
+
+  <!-- rc73：EL 类型对齐 CPM DVELVar/DVSourceELVar——用 MEL/FEL 标准缩写替代原始英文
+       full/minimum/none。这是 OPPO/CPM 蓝光机的专业表述，用户看 "FEL" 即知全增强层。 -->
+  <variable name="DVELTypeVar">
+    <value condition="String.IsEqual(Player.Process(video.dovi.el.type),minimum)">MEL</value>
+    <value condition="String.IsEqual(Player.Process(video.dovi.el.type),full)">FEL</value>
+    <value condition="String.IsEqual(Player.Process(video.dovi.el.type),none)">—</value>
+    <value>$INFO[Player.Process(video.dovi.el.type)]</value>
+  </variable>
+
+  <!-- rc73：片源 EL 类型对照（对齐 CPM DVSourceELVar），仅片源存在且与输出不同时附加。
+       同样用 MEL/FEL 缩写，与主值表述一致。 -->
+  <variable name="DVELTypeSourceVar">
+    <value condition="!String.IsEqual(Player.Process(video.source.dovi.profile),0) + !String.IsEqual(Player.Process(video.source.dovi.el.type),minimum) + !String.IsEqual(Player.Process(video.source.dovi.el.type),Player.Process(video.dovi.el.type))"> ($LOCALIZE[31542] MEL)</value>
+    <value condition="!String.IsEqual(Player.Process(video.source.dovi.profile),0) + !String.IsEqual(Player.Process(video.source.dovi.el.type),full) + !String.IsEqual(Player.Process(video.source.dovi.el.type),Player.Process(video.dovi.el.type))"> ($LOCALIZE[31542] FEL)</value>
+  </variable>
+
+  <!-- DV 版本：主版本.次版本（rc79：空值兜底，避免手机显示裸"."） -->
+  <variable name="DVVersionVar">
+    <value condition="!String.IsEmpty(Player.Process(video.dovi.version.major))">$INFO[Player.Process(video.dovi.version.major)].$INFO[Player.Process(video.dovi.version.minor)]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- L6 MaxCLL / MaxFALL（rc79：空值兜底，避免手机显示裸"/"） -->
+  <variable name="L6CLLVar">
+    <value condition="!String.IsEmpty(Player.Process(video.dovi.l6.max.cll))">$INFO[Player.Process(video.dovi.l6.max.cll)] / $INFO[Player.Process(video.dovi.l6.max.fall)]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- 亮度范围 min / max -->
+  <variable name="LuminanceRangeVar">
+    <value condition="!String.IsEmpty(Player.Process(video.dovi.l6.min.lum))">$INFO[Player.Process(video.dovi.l6.min.lum)] / $INFO[Player.Process(video.dovi.l6.max.lum)]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- 片源最小 / 最大 nits -->
+  <variable name="SourceNitsVar">
+    <value condition="!String.IsEmpty(Player.Process(video.dovi.source.min.nits))">$INFO[Player.Process(video.dovi.source.min.nits)] / $INFO[Player.Process(video.dovi.source.max.nits)]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- L1 最小 / 最大 / 平均 nits -->
+  <variable name="L1NitsVar">
+    <value condition="!String.IsEmpty(Player.Process(video.dovi.l1.min.nits))">$INFO[Player.Process(video.dovi.l1.min.nits)] / $INFO[Player.Process(video.dovi.l1.max.nits)] / $INFO[Player.Process(video.dovi.l1.avg.nits)]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- L5 裁剪偏移：left / right / top / bottom -->
+  <variable name="L5OffsetVar">
+    <value condition="!String.IsEmpty(Player.Process(video.dovi.l5.left.offset))">$INFO[Player.Process(video.dovi.l5.left.offset)] / $INFO[Player.Process(video.dovi.l5.right.offset)] / $INFO[Player.Process(video.dovi.l5.top.offset)] / $INFO[Player.Process(video.dovi.l5.bottom.offset)]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- HDR MaxCLL / MaxFALL -->
+  <variable name="HDRCLLVar">
+    <value condition="!String.IsEmpty(Player.Process(video.hdr.max.cll))">$INFO[Player.Process(video.hdr.max.cll)] / $INFO[Player.Process(video.hdr.max.fall)]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- HDR 亮度范围 min / max -->
+  <variable name="HDRRangeVar">
+    <value condition="!String.IsEmpty(Player.Process(video.hdr.min.lum))">$INFO[Player.Process(video.hdr.min.lum)] / $INFO[Player.Process(video.hdr.max.lum)]</value>
+    <value>—</value>
+  </variable>
+
+  <!-- 视频码率（Mbps）：Kodi 官方 info=VideoPlayer.VideoBitRate；
+       旧值 VideoMibitRate 为拼写错误，Kodi 内核无此 info，显示恒为空 -->
+  <variable name="VideoBitrateVar">
+    <value>$INFO[VideoPlayer.VideoBitRate,, Mbps]</value>
+  </variable>
+
+  <!-- 音频码率（kbps）：Kodi 官方 info=VideoPlayer.AudioBitRate -->
+  <variable name="AudioBitrateVar">
+    <value>$INFO[VideoPlayer.AudioBitRate,, kbps]</value>
+  </variable>
+
+  <!-- ============ 主界面背景切换（v0.15.0）============
+       来源：皮肤设置窗口 SkinSettings.xml 的按钮用 Skin.SetString(bg_style,索引) 写入。
+       0=默认黑金光晕 / 1=雪山 / 2=湖泊 / 3=城市夜景 / 4=自定义图片。
+       自定义图片：用户把任意 jpg/png 放到 special://profile/bluray_custom.jpg
+       （即 CoreELEC 的 /storage/.kodi/userdata/bluray_custom.jpg），选"自定义图片"即可。 -->
+  <variable name="BgTextureVar">
+    <value condition="String.IsEqual(Skin.String(bg_style),1)">bg_snow.jpg</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),2)">bg_lake.jpg</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),3)">bg_city.jpg</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),4)">special://profile/bluray_custom.jpg</value>
+    <value>bg_main.jpg</value>
+  </variable>
+
+  <!-- ============ rc94 主界面七图联动背景（对齐 OPPO UDP-20X 真机「七張圖」） ============
+       真机特征：底部七个入口，选中哪个板块，整屏背景就切成该板块专属的主题图，
+       七张各不相同，不是复用同一张壁纸。rc91 曾用四张风景给七个板块复用，
+       rc94 按 OPPO 原机七个板块各自的高亮背景图重绘为七张独立大图（1920x1080）：
+         · 碟片→马尔代夫水上屋    bg_oppo_1.jpg
+         · 音乐→马特洪峰雪山小镇  bg_oppo_2.jpg
+         · 图片→新西兰草原小屋    bg_oppo_3.jpg
+         · 视频→大理石峡谷        bg_oppo_4.jpg
+         · 网络→雪山湖泊倒影      bg_oppo_5.jpg
+         · 设置→雪山山脉          bg_oppo_6.jpg
+         · 收藏→红色波浪岩        bg_oppo_7.jpg
+       实现方式零脚本：
+         · Home.xml 每个入口按钮 onfocus 写 Skin.SetString(home.section,板块key)；
+         · 本变量按 home.section 一对一映射到 bg_oppo_1~7；
+         · 「全部影片」(video) 不是 OPPO 原生入口，复用碟片图 bg_oppo_1；
+         · 未设置（首次进主界面、焦点尚未落到按钮）时回退用户自选壁纸 BgTextureVar。
+       注意：home.section 只在主界面被写，离开主界面后保留上次板块，
+       因此再次进入主界面会先显示上次板块背景，与真机记忆行为一致。 -->
+  <variable name="HomeBgVar">
+    <value condition="String.IsEqual(Skin.String(home.section),movies)">bg_oppo_1.jpg</value>
+    <value condition="String.IsEqual(Skin.String(home.section),music)">bg_oppo_2.jpg</value>
+    <value condition="String.IsEqual(Skin.String(home.section),pictures)">bg_oppo_3.jpg</value>
+    <value condition="String.IsEqual(Skin.String(home.section),tvshows)">bg_oppo_4.jpg</value>
+    <value condition="String.IsEqual(Skin.String(home.section),network)">bg_oppo_5.jpg</value>
+    <value condition="String.IsEqual(Skin.String(home.section),settings)">bg_oppo_6.jpg</value>
+    <value condition="String.IsEqual(Skin.String(home.section),favorites)">bg_oppo_7.jpg</value>
+    <value condition="String.IsEqual(Skin.String(home.section),video)">bg_oppo_1.jpg</value>
+    <!-- 兜底：直接展开 BgTextureVar 的五个分支，不用 $VAR 嵌套。
+         好处是即使某些内核版本对「变量值里再引用变量」解析不稳定，用户自选壁纸也不会丢；
+         代价只是多四行，优先级仍与 BgTextureVar 完全一致。 -->
+    <value condition="String.IsEqual(Skin.String(bg_style),1)">bg_snow.jpg</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),2)">bg_lake.jpg</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),3)">bg_city.jpg</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),4)">special://profile/bluray_custom.jpg</value>
+    <value>bg_main.jpg</value>
+  </variable>
+
+  <!-- 板块色罩：叠在背景图上做轻微冷调，让七个板块即使复用同一张风景图也能一眼区分。
+       8 位 AARRGGBB（Kodi 标准），透明度 0x1A≈10%，不压暗画面、不影响顶栏/底栏可读性。
+       默认 00000000（全透明）：无板块记忆时不改变用户壁纸。 -->
+  <variable name="HomeTintVar">
+    <value condition="String.IsEqual(Skin.String(home.section),movies)">1A0A1E3C</value>
+    <value condition="String.IsEqual(Skin.String(home.section),tvshows)">1A102A44</value>
+    <value condition="String.IsEqual(Skin.String(home.section),music)">1A24103A</value>
+    <value condition="String.IsEqual(Skin.String(home.section),pictures)">1A0C2A28</value>
+    <value condition="String.IsEqual(Skin.String(home.section),network)">1A0A2440</value>
+    <value condition="String.IsEqual(Skin.String(home.section),settings)">1A061A2E</value>
+    <value condition="String.IsEqual(Skin.String(home.section),favorites)">1A2A1A10</value>
+    <value condition="String.IsEqual(Skin.String(home.section),video)">1A0A1E3C</value>
+    <value>00000000</value>
+  </variable>
+
+  <!-- ============ rc91 影片信息页技术规格行 ============
+       OPPO 详情页在片名/评分下方有一行硬指标（分辨率·声道·片长）。
+       三项都来自 Kodi InfoLabel，缺失时逐级降级，绝不留下空的分隔符：
+         ListItem.VideoResolution（如 4K/1080）、ListItem.AudioChannels（数字）、
+         ListItem.Duration（已本地化的 h:mm:ss）。 -->
+  <variable name="VideoSpecVar">
+    <value condition="!String.IsEmpty(ListItem.VideoResolution) + !String.IsEmpty(ListItem.AudioChannels) + !String.IsEmpty(ListItem.Duration)">$INFO[ListItem.VideoResolution]  ·  $INFO[ListItem.AudioChannels] ch  ·  $INFO[ListItem.Duration]</value>
+    <value condition="!String.IsEmpty(ListItem.VideoResolution) + !String.IsEmpty(ListItem.AudioChannels)">$INFO[ListItem.VideoResolution]  ·  $INFO[ListItem.AudioChannels] ch</value>
+    <value condition="!String.IsEmpty(ListItem.VideoResolution) + !String.IsEmpty(ListItem.Duration)">$INFO[ListItem.VideoResolution]  ·  $INFO[ListItem.Duration]</value>
+    <value condition="!String.IsEmpty(ListItem.AudioChannels) + !String.IsEmpty(ListItem.Duration)">$INFO[ListItem.AudioChannels] ch  ·  $INFO[ListItem.Duration]</value>
+    <value condition="!String.IsEmpty(ListItem.VideoResolution)">$INFO[ListItem.VideoResolution]</value>
+    <value condition="!String.IsEmpty(ListItem.AudioChannels)">$INFO[ListItem.AudioChannels] ch</value>
+    <value condition="!String.IsEmpty(ListItem.Duration)">$INFO[ListItem.Duration]</value>
+  </variable>
+
+  <!-- 影片列表右侧海报：优先取当前项 poster/thumb，取不到由 texture fallback 兜底占位图。
+       对齐明克斯 PosterThumb 的多 art 回退链；用 Container(50).ListItem 指向右侧主列表当前项。 -->
+  <!-- 影片信息页左侧海报：ListItem 上下文中按 poster→thumb→icon 回退 -->
+  <variable name="ListItemPosterVar">
+    <value condition="!String.IsEmpty(ListItem.Art(poster))">$INFO[ListItem.Art(poster)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+    <value condition="!String.IsEmpty(ListItem.Thumb)">$INFO[ListItem.Thumb]</value>
+    <value condition="!String.IsEmpty(ListItem.Icon)">$INFO[ListItem.Icon]</value>
+  </variable>
+
+  <!-- 影片信息页 fanart 背景：优先用影片 fanart，没有则用用户选择的背景图 -->
+  <variable name="InfoFanartVar">
+    <value condition="!String.IsEmpty(ListItem.Art(fanart))">$INFO[ListItem.Art(fanart)]</value>
+    <value>$VAR[BgTextureVar]</value>
+  </variable>
+
+  <!-- 当前背景样式的可读名称（用于设置窗口 label2 显示） -->
+  <variable name="BgStyleLabelVar">
+    <value condition="String.IsEqual(Skin.String(bg_style),1)">$LOCALIZE[31303]</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),2)">$LOCALIZE[31304]</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),3)">$LOCALIZE[31305]</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),4)">$LOCALIZE[31306]</value>
+    <value>$LOCALIZE[31302]</value>
+  </variable>
+
+  <!-- ============ 菜单背景色系（v1.6.3 / OPPO 蓝光机范式）============
+       主界面(Home)保留用户选择的风景壁纸 $VAR[BgTextureVar]；进入菜单后改用
+       OPPO 式纯色渐变背景，与壁纸解耦，从根本上避免浅色壁纸压住文字看不清。
+       menu.bg_theme: 0=黑金渐变 / 1=OPPO蓝渐变 / 2=自定义图片
+       自定义图片：把 jpg 放到 special://profile/bluray_menu_bg.jpg。 -->
+  <variable name="MenuBgTextureVar">
+    <value condition="String.IsEqual(Skin.String(menu.bg_theme),1)">menu_blue.png</value>
+    <value condition="String.IsEqual(Skin.String(menu.bg_theme),2)">special://profile/bluray_menu_bg.jpg</value>
+    <value>menu_gold.png</value>
+  </variable>
+  <variable name="MenuBgLabelVar">
+    <value condition="String.IsEqual(Skin.String(menu.bg_theme),1)">$LOCALIZE[31310]</value>
+    <value condition="String.IsEqual(Skin.String(menu.bg_theme),2)">$LOCALIZE[31312]</value>
+    <value>$LOCALIZE[31314]</value>
+  </variable>
+
+  <!-- ============ 底部导航选中风格（v1.6.6 引入，v1.7.1 改内联）============
+       皮肤设置 Skin.String(nav.style)：0=经典黑金 / 1=OPPO蓝(默认) / 2=典雅银 / 3=中国红。
+       v1.7.1：CoreELEC/CPM 的 Kodi22RC2 在 button 的 texturefocus 里不解析多值
+       $VAR 变量，会导致选中贴图名变空→选中空白。8 个入口的焦点贴图已改为在
+       Home.xml 内用 CTextureInfo 原生内联多值 <value condition> 写法（更通用），
+       故删除下列 NavFocus*Var 变量，避免死变量。nofocus 全风格共用 nav_<key>_n.png。
+       贴图已烘焙「色块+图标」，四套仅换配色；未设置 nav.style 时默认 OPPO 蓝。 -->
+  <variable name="NavStyleLabelVar">
+    <value condition="String.IsEqual(Skin.String(nav.style),0)">$LOCALIZE[31606]</value>
+    <value condition="String.IsEqual(Skin.String(nav.style),2)">$LOCALIZE[31608]</value>
+    <value condition="String.IsEqual(Skin.String(nav.style),3)">$LOCALIZE[31609]</value>
+    <value>$LOCALIZE[31607]</value>
+  </variable>
+
+  <!-- 底部导航槽位显示名（皮肤设置页「底部导航」区用）：
+       home.slotN 为空时回落到该槽位默认入口名，与 Home.xml 的 visible 判断一一对应。 -->
+
+  <!-- 底部导航槽位显示名（皮肤设置页「底部导航」区用）：
+       home.slotN 为空时回落到该槽位默认入口名，与 Home.xml 的 visible 判断一一对应。
+       第 7 槽默认「无」，为空即显示「无」。 -->
+
+  <!-- 底部导航槽位显示名（皮肤设置页「底部导航」区用）：
+       默认值写在 Skin.String 第二个参数里，与 Home.xml 的 visible 判断完全一致；
+       为空即等于该槽位默认入口，所以不需要 String.IsEmpty 分支。 -->
+
+  <!-- 底部导航槽位显示名（皮肤设置页「底部导航」区用）：
+       条件与 Home.xml 保持一致（Skin.String 单参数等值），最后一条无 condition
+       的 <value> 即默认项 —— 槽位为空或残留未知值时显示默认入口名。 -->
+  <variable name="navSlotName1">
+    <value condition="String.IsEqual(Skin.String(home.slot1),tvshows)">$LOCALIZE[31018]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot1),music)">$LOCALIZE[31011]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot1),pictures)">$LOCALIZE[31012]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot1),network)">$LOCALIZE[31014]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot1),settings)">$LOCALIZE[31015]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot1),favorites)">$LOCALIZE[31016]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot1),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot1),none)">$LOCALIZE[31508]</value>
+    <value>$LOCALIZE[31017]</value>
+  </variable>
+
+  <variable name="navSlotName2">
+    <value condition="String.IsEqual(Skin.String(home.slot2),movies)">$LOCALIZE[31017]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot2),music)">$LOCALIZE[31011]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot2),pictures)">$LOCALIZE[31012]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot2),network)">$LOCALIZE[31014]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot2),settings)">$LOCALIZE[31015]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot2),favorites)">$LOCALIZE[31016]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot2),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot2),none)">$LOCALIZE[31508]</value>
+    <value>$LOCALIZE[31018]</value>
+  </variable>
+
+  <variable name="navSlotName3">
+    <value condition="String.IsEqual(Skin.String(home.slot3),movies)">$LOCALIZE[31017]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot3),tvshows)">$LOCALIZE[31018]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot3),pictures)">$LOCALIZE[31012]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot3),network)">$LOCALIZE[31014]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot3),settings)">$LOCALIZE[31015]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot3),favorites)">$LOCALIZE[31016]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot3),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot3),none)">$LOCALIZE[31508]</value>
+    <value>$LOCALIZE[31011]</value>
+  </variable>
+
+  <variable name="navSlotName4">
+    <value condition="String.IsEqual(Skin.String(home.slot4),movies)">$LOCALIZE[31017]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot4),tvshows)">$LOCALIZE[31018]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot4),music)">$LOCALIZE[31011]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot4),pictures)">$LOCALIZE[31012]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot4),settings)">$LOCALIZE[31015]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot4),favorites)">$LOCALIZE[31016]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot4),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot4),none)">$LOCALIZE[31508]</value>
+    <value>$LOCALIZE[31014]</value>
+  </variable>
+
+  <variable name="navSlotName5">
+    <value condition="String.IsEqual(Skin.String(home.slot5),movies)">$LOCALIZE[31017]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot5),tvshows)">$LOCALIZE[31018]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot5),music)">$LOCALIZE[31011]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot5),pictures)">$LOCALIZE[31012]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot5),network)">$LOCALIZE[31014]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot5),favorites)">$LOCALIZE[31016]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot5),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot5),none)">$LOCALIZE[31508]</value>
+    <value>$LOCALIZE[31015]</value>
+  </variable>
+
+  <variable name="navSlotName6">
+    <value condition="String.IsEqual(Skin.String(home.slot6),movies)">$LOCALIZE[31017]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot6),tvshows)">$LOCALIZE[31018]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot6),music)">$LOCALIZE[31011]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot6),pictures)">$LOCALIZE[31012]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot6),network)">$LOCALIZE[31014]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot6),settings)">$LOCALIZE[31015]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot6),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot6),none)">$LOCALIZE[31508]</value>
+    <value>$LOCALIZE[31016]</value>
+  </variable>
+
+  <variable name="navSlotName7">
+    <value condition="String.IsEqual(Skin.String(home.slot7),movies)">$LOCALIZE[31017]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot7),tvshows)">$LOCALIZE[31018]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot7),music)">$LOCALIZE[31011]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot7),pictures)">$LOCALIZE[31012]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot7),network)">$LOCALIZE[31014]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot7),settings)">$LOCALIZE[31015]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot7),favorites)">$LOCALIZE[31016]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot7),video)">$LOCALIZE[31013]</value>
+    <value>$LOCALIZE[31508]</value>
+  </variable>
+
+  <!-- rc63：删除 MediaViewSwitchLabelVar（视图切换按钮已移除，变量零引用成死代码） -->
+  <!-- rc56 OPPO 参考图：标题显示媒体类型名（影片/连续剧），不是视图名。
+       按主页入口打标的 media.root 映射：movies→影片(30017)、tvshows→连续剧(30018)、其余→影片。 -->
+  <variable name="MediaRootNameVar">
+    <value condition="String.IsEqual(Skin.String(media.root),tvshows)">$LOCALIZE[31018]</value>
+    <value>$LOCALIZE[31017]</value>
+  </variable>
+
+  <!-- v1.9.0 详情页类型区分：按 ListItem.DBType 显示「电视剧/电影/剧集」徽标。
+       值来自 Kodi 官方 InfoLabel（ListItem.DBTYPE: movie/tvshow/season/episode）。 -->
+  <variable name="VideoInfoTypeVar">
+    <value condition="String.IsEqual(ListItem.DBTYPE,tvshow)">$LOCALIZE[31634]</value>
+    <value condition="String.IsEqual(ListItem.DBTYPE,season)">$LOCALIZE[31634]</value>
+    <value condition="String.IsEqual(ListItem.DBTYPE,episode)">$LOCALIZE[31634]</value>
+    <value>$LOCALIZE[31633]</value>
+  </variable>
+
+  <!-- v1.9.0 剧集层级副标题：季号/集号。电影兜底分支不放空值（检测器禁止空分支），
+       电影详情页由 label 的 visible 条件隐藏整行，故此兜底不会被看到。 -->
+  <variable name="VideoInfoEpisodeInfoVar">
+    <value condition="String.IsEqual(ListItem.DBTYPE,episode)">S$INFO[ListItem.Season,01]E$INFO[ListItem.Episode,01] · $INFO[ListItem.Title]</value>
+    <value condition="String.IsEqual(ListItem.DBTYPE,season)">$LOCALIZE[20360] $INFO[ListItem.Season]</value>
+    <value condition="String.IsEqual(ListItem.DBTYPE,tvshow) + !String.IsEmpty(ListItem.Property(TotalSeasons))">$LOCALIZE[31636] $INFO[ListItem.Property(TotalSeasons)]</value>
+    <value>$LOCALIZE[31633]</value>
+  </variable>
+
+  <!-- v1.9.1 选集精准路径（照明克斯 Path_Library_Episodes 成熟写法，零依赖）：
+       ① 单季剧集(tvshow 且总季数=1) → -1/-1 直达全集列表，省去多一次点季；
+       ② season/episode 层级且有季号 → 带季号直达该季集列表；
+       ③ 多季剧集(tvshow) → 进季列表，让用户先「选择第几季」，再进集列表选集。
+       TotalSeasons 由 ListItem.Property(TotalSeasons) 提供（Kodi 21 视频库项属性）。 -->
+  <variable name="VideoInfoEpisodesPathVar">
+    <value condition="String.IsEqual(ListItem.DBTYPE,tvshow) + Integer.IsEqual(ListItem.Property(TotalSeasons),1)">videodb://tvshows/titles/$INFO[ListItem.DBID]/-1/-1/</value>
+    <value condition="!String.IsEqual(ListItem.DBTYPE,tvshow) + !String.IsEmpty(ListItem.TVShowDBID) + !String.IsEmpty(ListItem.Season)">videodb://tvshows/titles/$INFO[ListItem.TVShowDBID]/$INFO[ListItem.Season]/?tvshowid=$INFO[ListItem.TVShowDBID]</value>
+    <value>videodb://tvshows/titles/$INFO[ListItem.DBID]/?tvshowid=$INFO[ListItem.DBID]</value>
+  </variable>
+
+  <!-- v1.11.0 整套界面主题：ui.theme 1=OPPO蓝光机 / 0或空=经典黑金（默认黑金）。
+       用于皮肤设置页「界面主题」项显示当前主题名，与一键联动的 bg_style/menu.bg_theme/nav.style 同步。 -->
+  <variable name="UIThemeLabelVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">$LOCALIZE[31651]</value>
+    <value>$LOCALIZE[31650]</value>
+  </variable>
+
+  <!-- ===== rc14 彻底双主题：导航条底色 / 设置页底色 / 文字色全部随 ui.theme 切换 =====
+       ui.theme=1(OPPO蓝光机) → 深蓝灰底+银灰字；0/空(经典黑金) → 黑金暖底+暖金字。
+       贴图/颜色用 $VAR 输出，控件 <texture>/<textcolor> 直接引用（Kodi 原生支持，
+       CoreELEC CPM 无需 colordiffuse 变量链路，零失效风险）。壁纸/菜单背景/导航选中块
+       已由 bg_style/menu.bg_theme/nav.style 各自联动，本组补齐此前写死的 3 处。 -->
+  <!-- 导航条底色贴图：OPPO=深蓝灰 nav_bar_bg.png / 黑金=nav_bar_bg_gold.png -->
+  <variable name="NavBarBgVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_bar_bg.png</value>
+    <value>nav_bar_bg_gold.png</value>
+  </variable>
+  <!-- 设置页底色贴图：OPPO=oppo_bg 深蓝灰 / 黑金=黑金暖色渐变 -->
+  <variable name="SetupBgVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">setup_bg_oppo.png</value>
+    <value>setup_bg_gold.png</value>
+  </variable>
+  <!-- 导航/设置页正文色：OPPO=银灰 / 黑金=暖金亮字 -->
+  <variable name="ThemeTextVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFD6DEE8</value>
+    <value>FFF0D696</value>
+  </variable>
+  <!-- 焦点高亮色（rc49 修正）：OPPO=橙金 / 黑金=纯白。
+       黑金旧值与正文色同为 FFF0D696，是「看不出选中哪里」的直接根因——
+       焦点项与普通项字面同色，只剩一条 6px 细竖条，遥控器上无法一眼定位。
+       rc49 把黑金焦点改为纯白 FFFFFFFF，与暖金正文形成明确对比；
+       OPPO 主题橙金 FFE08A2E 与银灰正文本就有区分，保持不变。 -->
+  <variable name="ThemeFocusVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE08A2E</value>
+    <value>FFFFFFFF</value>
+  </variable>
+
+  <!-- ===== rc53 OPPO 参考图：主行动按钮（播放）填充色 =====
+       参考图详情页「▷ 播放」是亮青绿胶囊，黑金主题沿用暖金，双主题各用自身强调色。 -->
+  <variable name="ThemePlayButtonVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF27C08A</value>
+    <value>FFC8A85C</value>
+  </variable>
+  <!-- rc53 海报墙焦点描边：OPPO=青绿 / 黑金=亮金，比普通强调更亮，一眼定位焦点海报 -->
+  <variable name="ThemePosterFocusVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF27C08A</value>
+    <value>FFF0D696</value>
+  </variable>
+
+  <!-- ===== rc50 全界面/对话框配色统一：所有语义色随 ui.theme 切换 =====
+       rc14 只让导航条、设置页底色和两处文字色跟随主题；50+ 个界面/对话框仍写死
+       黑金命名色(gold/gold_bright/bg_panel/bg_panel_hi/divider...)，切到 OPPO 主题后
+       这些窗口依旧暖金+暖黑，颜色不统一。本组把每个语义色做成 $VAR，
+       Kodi CGUIInfoColor::Parse 原生支持 $VAR，textcolor/focusedcolor/colordiffuse 均可用。
+       ui.theme=1(OPPO) → 深蓝灰底 + 银灰字 + 橙金强调；0/空(黑金) → 暖黑底 + 暖金字。 -->
+  <variable name="ThemePrimaryVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFFFFFFF</value>
+    <value>FFF2EFE6</value>
+  </variable>
+  <variable name="ThemeSecondaryVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFD6DEE8</value>
+    <value>FF9C9A93</value>
+  </variable>
+  <variable name="ThemeMutedVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF9AA8BC</value>
+    <value>FF5E5D58</value>
+  </variable>
+  <variable name="ThemeAccentVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE08A2E</value>
+    <value>FFC8A85C</value>
+  </variable>
+  <variable name="ThemeBrightVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE08A2E</value>
+    <value>FFF0D696</value>
+  </variable>
+  <variable name="ThemeAccentDimVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFB0702A</value>
+    <value>FF7A6537</value>
+  </variable>
+  <variable name="ThemeEdgeVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF5A779E</value>
+    <value>FFC8A24A</value>
+  </variable>
+  <variable name="ThemeLightVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE8A85C</value>
+    <value>FFD8B573</value>
+  </variable>
+  <variable name="ThemeGlowVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFFFD08A</value>
+    <value>FFFFE7AE</value>
+  </variable>
+  <variable name="ThemePanelVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF1A2B40</value>
+    <value>FF161619</value>
+  </variable>
+  <variable name="ThemePanelHiVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF243B57</value>
+    <value>FF202024</value>
+  </variable>
+  <variable name="ThemePanelNoFocusVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">CC1A2B40</value>
+    <value>CC16161A</value>
+  </variable>
+  <variable name="ThemePanelAccentVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">CC1A304E</value>
+    <value>CC1E1A10</value>
+  </variable>
+  <variable name="ThemeDividerVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF3A4A63</value>
+    <value>FF3A352A</value>
+  </variable>
+  <variable name="ThemeScrollTrackVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">22D6DEE8</value>
+    <value>22FFFFFF</value>
+  </variable>
+  <variable name="ThemeScrollTrackDimVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">0CD6DEE8</value>
+    <value>0CFFFFFF</value>
+  </variable>
+  <variable name="ThemeScrollNibVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">CCD6DEE8</value>
+    <value>CCFFFFFF</value>
+  </variable>
+  <variable name="ThemeOSDBoxVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">D91A2B40</value>
+    <value>D9161619</value>
+  </variable>
+  <variable name="ThemeOSDBoxFocusVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE08A2E</value>
+    <value>FFC8A85C</value>
+  </variable>
+  <variable name="ThemeEmbyPanelVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">CC101D2E</value>
+    <value>CC0B0B0D</value>
+  </variable>
+  <variable name="ThemeEmbyFocusVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">E62A4463</value>
+    <value>E64A3A1A</value>
+  </variable>
+  <!-- Emby 跳过片头/片尾对话框半透明描边（原硬编码 55C8A24A） -->
+  <variable name="ThemeEdgeSoftVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">555A779E</value>
+    <value>55C8A24A</value>
+  </variable>
+
+  <!-- ===== rc17 导航焦点块色：按 nav.style 切 4 风格 =====
+       rc77：texturefocus 改中性白底图 nav_<key>_f_neutral.png + colordiffuse=$VAR[NavFocusColorVar]
+       染成亮主题色块（colordiffuse 走 CGUIInfoColor 支持 $VAR；文件名字段不支持，故用中性图）。
+       style 0=亮金 / 1=OPPO橙 / 2=银 / 3=红。 -->
+  <variable name="NavFocusColorVar">
+    <value condition="String.IsEqual(Skin.String(nav.style),1)">FFE08A2E</value>
+    <value condition="String.IsEqual(Skin.String(nav.style),2)">oppo_silver</value>
+    <value condition="String.IsEqual(Skin.String(nav.style),3)">focus_red</value>
+    <value>FFF0D696</value>
+  </variable>
+
+  <!-- ===== rc78 导航选中文字色：亮块必须配深字 =====
+       rc77 后焦点块已是亮主题色(NavFocusColorVar)，若 focusedcolor 仍用同一亮色变量，
+       亮字压亮块=选中文字完全看不见。深褐近黑与中性图的黑图标同调，
+       在亮金/OPPO橙/银/红四种亮块上对比均清晰。 -->
+  <variable name="NavFocusTextVar">
+    <value>FF141008</value>
+  </variable>
+
+  <!-- ===== rc31 OSD 焦点帮助文字（对齐明大 OSDHelpTextVar）=====
+       遥控器焦点停在哪个按钮，播放页顶部提示条就显示该按钮的功能说明，
+       解决「两个齿轮分不清 / 图标看不出做啥」。默认回退到「按上键选音轨字幕」。
+       注意：Control.HasFocus 条件按 id 匹配 VideoOSD.xml 的 OSDIconButton id。 -->
+  <variable name="OSDHelpTextVar">
+    <value condition="Control.HasFocus(70000)">$LOCALIZE[31700]</value>
+    <value condition="Control.HasFocus(70001)">$LOCALIZE[31701]</value>
+    <value condition="Control.HasFocus(70002)">$LOCALIZE[31702]</value>
+    <value condition="Control.HasFocus(70003)">$LOCALIZE[31703]</value>
+    <value condition="Control.HasFocus(70004)">$LOCALIZE[31704]</value>
+    <value condition="Control.HasFocus(70005)">$LOCALIZE[31705]</value>
+    <value condition="Control.HasFocus(70010)">$LOCALIZE[31706]</value>
+    <value condition="Control.HasFocus(70011)">$LOCALIZE[31707]</value>
+    <value condition="Control.HasFocus(70012)">$LOCALIZE[31708]</value>
+    <value condition="Control.HasFocus(70017)">$LOCALIZE[31709]</value>
+    <value condition="Control.HasFocus(70018)">$LOCALIZE[31713]</value>
+    <value condition="Control.HasFocus(70019)">$LOCALIZE[31712]</value>
+    <value condition="Control.HasFocus(70020)">$LOCALIZE[31710]</value>
+    <value condition="Control.HasFocus(70027)">$LOCALIZE[31711]</value>
+    <value condition="Control.HasFocus(70021)">$LOCALIZE[31709]</value>
+    <value>$LOCALIZE[31426]</value>
+  </variable>
+
+  <!-- rc54 右上角排序：把内核当前排序方法映射为可读标签。
+       数据源 Skin.String(ui.sort) 由排序菜单每项 onclick 记忆；Kodi 内核在容器切换时
+       会把排序方法写入 Window.Property(Current.SortMethod)，优先采用它以保持与外部
+       （视图菜单/遥控器排序键）一致，未设置时回退到皮肤记忆值，再回退到「添加时间」。 -->
+  <variable name="SortLabelVar">
+    <value condition="String.IsEqual(Skin.String(ui.sort),title)">$LOCALIZE[31806]</value>
+    <value condition="String.IsEqual(Skin.String(ui.sort),year)">$LOCALIZE[31807]</value>
+    <value condition="String.IsEqual(Skin.String(ui.sort),rating)">$LOCALIZE[31808]</value>
+    <value condition="String.IsEqual(Skin.String(ui.sort),runtime)">$LOCALIZE[31809]</value>
+    <value condition="String.IsEqual(Skin.String(ui.sort),lastplayed)">$LOCALIZE[31810]</value>
+    <value condition="String.IsEqual(Skin.String(ui.sort),playcount)">$LOCALIZE[31811]</value>
+    <value condition="String.IsEqual(Skin.String(ui.sort),random)">$LOCALIZE[31812]</value>
+    <value>$LOCALIZE[31802]</value>
+  </variable>
+</includes>

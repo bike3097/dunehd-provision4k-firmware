@@ -142,19 +142,23 @@ if [ -f "$SC_TARGET" ]; then
   unset _sc_add
 fi
 
-# [Aurora4Pro][FIX 进桌面] 强制纠正当前皮肤为镜像中真实存在的 skin.estuary.modv2。
-# 实机 boot-trace 证实：用户 /storage 残留失效皮肤 ID（skin.avdvplus.estuary / skin.dunehd），
-# 该皮肤不在镜像里，Kodi 加载失败 -> critical Terminating -> 反复重启进不了桌面。
+# [Aurora4Pro][FIX 进桌面] 强制纠正当前皮肤为镜像中真实存在的 skin.bluray。
+# 实机 boot-trace 证实：用户 /storage 残留失效皮肤 ID（skin.avdvplus.estuary / skin.dunehd /
+# skin.estuary.modv2），该皮肤不在镜像里，Kodi 加载失败 -> critical Terminating -> 反复重启进不了桌面。
 # skin-selfheal.service 属 multi-user.target，与 kodi.target 并行，Before=kodi.service
 # 不保证跨 target 顺序；此处作为 ExecStartPre 每次启动前必执行，是最后一道保险。
+# [R93/beta30-fix] 目标皮肤随换肤同步改为 skin.bluray。旧值 skin.estuary.modv2 已随
+# kodi-theme-modv2 删除；若此处仍回写它，会覆盖 skin-selfheal 的修复结果 ->
+# 每次启动都把皮肤改回不存在的 modv2 -> 进不了桌面卡屏重启（与首次换肤失败同源）。
+FIX_SKIN="skin.bluray"
 GS="$KODI_ROOT/userdata/guisettings.xml"
 if [ -f "$GS" ]; then
   cur=$(sed -n 's:.*<setting[^>]*id="lookandfeel.skin"[^>]*value="\([^"]*\)".*:\1:p' "$GS" | head -1)
   [ -n "$cur" ] || cur=$(sed -n 's:.*<setting[^>]*id="lookandfeel.skin"[^>]*>\([^<]*\)</setting>.*:\1:p' "$GS" | head -1)
   if [ -n "$cur" ] && [ ! -d "/usr/share/kodi/addons/$cur" ] && [ ! -d "$KODI_ROOT/addons/$cur" ]; then
     cp -f "$GS" "$GS.kodi-config.bak" 2>/dev/null
-    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*value=\"\)[^\"]*\(\".*\):\1skin.estuary.modv2\2:" "$GS" 2>/dev/null
-    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*>\)\([^<]*\)\(</setting>.*\):\1skin.estuary.modv2\3:" "$GS" 2>/dev/null
+    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*value=\"\)[^\"]*\(\".*\):\1${FIX_SKIN}\2:" "$GS" 2>/dev/null
+    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*>\)\([^<]*\)\(</setting>.*\):\1${FIX_SKIN}\3:" "$GS" 2>/dev/null
   fi
 fi
 
@@ -183,16 +187,20 @@ if [ -f "$GS" ]; then
   sed -i 's:\(id="audiooutput.passthroughdevice"[^>]*value="\)[^"]*\(.*\):\1ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND\2:' "$GS" 2>/dev/null
 fi
 
-# [Aurora4Pro][FIX 进桌面] 兜底：强制在 addon 数据库里 enable skin.estuary.modv2 及其依赖。
+# [Aurora4Pro][FIX 进桌面] 兜底：强制在 addon 数据库里 enable skin.bluray 及其依赖。
 # 根因：Kodi 只对 addon-manifest.xml(system/optional) 内的 addon 置 enabled=1；
 # 老用户 /storage 的 Addons*.db 里皮肤记录为 enabled=0 时，LoadSkin 的
 # GetAddon(SKIN, OnlyEnabled::YES) 返回 false -> 皮肤加载失败 -> 进不了桌面。
 # manifest 修复负责新装/首次，这里负责已有 /storage 的存量升级场景。
+# [R93/beta30-fix] 皮肤 ID 改 skin.bluray；同时禁用已删除的旧皮肤记录（若 enabled=1 会干扰加载）。
 if command -v sqlite3 >/dev/null 2>&1; then
   for ADB in "$KODI_ROOT/userdata/Database"/Addons*.db; do
     [ -f "$ADB" ] || continue
-    for A in skin.estuary.modv2 script.skinshortcuts script.module.unidecode script.module.simpleeval script.image.resource.select; do
+    for A in skin.bluray script.skinshortcuts script.module.unidecode script.module.simpleeval script.image.resource.select; do
       sqlite3 "$ADB" "UPDATE installed SET enabled=1 WHERE addonID='${A}';" 2>/dev/null || :
+    done
+    for A in skin.estuary.modv2 skin.dunehd skin.avdvplus.estuary; do
+      sqlite3 "$ADB" "UPDATE installed SET enabled=0 WHERE addonID='${A}';" 2>/dev/null || :
     done
   done
 fi

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogColorPicker.xml —— WINDOW_DIALOG_COLOR_PICKER(10104)
+  【触发】设置 → 界面 → 皮肤 → 颜色（Kodi 21 起颜色选择改为独立对话框）；缺文件即黑屏。
+  【控件契约】xbmc/dialogs/GUIDialogColorPicker.cpp
+    1 标题（CGUIDialogBoxBase 基类用）
+    2 条目数量 label（C++ 写入「颜色：N」）
+    6 panel（m_viewControl.AddView(GetControl(6)) + SetCurrentView(6)）
+    7 取消按钮（C++ 写 label 为「取消」）
+  【项内容】C++ 只给 ListItem.Label(颜色名) 与 ListItem.Label2(ARGB 十六进制)，没有缩略图，
+  因此皮肤用 Label2 显示色值，避免出现一片空格子。
+-->
+<window>
+  <defaultcontrol always="true">6</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <include content="SolidRect">
+      <param name="x" value="300"/><param name="y" value="140"/>
+      <param name="w" value="1320"/><param name="h" value="800"/><param name="color" value="$VAR[ThemePanelVar]"/>
+    </include>
+    <include content="GoldRule">
+      <param name="x" value="300"/><param name="y" value="140"/><param name="w" value="1320"/><param name="color" value="$VAR[ThemeAccentVar]"/>
+    </include>
+
+    <control type="label" id="1">
+      <posx>350</posx><posy>176</posy><width>900</width><height>52</height>
+      <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+      <label>$LOCALIZE[737]</label>
+    </control>
+    <control type="label" id="2">
+      <posx>1260</posx><posy>182</posy><width>310</width><height>40</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
+      <label></label>
+    </control>
+
+    <control type="panel" id="6">
+      <posx>350</posx><posy>240</posy><width>1220</width><height>600</height>
+      <onup>6</onup><ondown>7</ondown><onleft>6</onleft><onright>6</onright>
+      <orientation>vertical</orientation>
+      <pagecontrol>60</pagecontrol>
+      <viewtype label="$LOCALIZE[21483]">icon</viewtype>
+      <itemgapx>6</itemgapx><itemgapy>6</itemgapy>
+      <itemlayout width="240" height="80">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>240</width><height>80</height>
+          <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+        </control>
+        <control type="label">
+          <posx>12</posx><posy>10</posy><width>216</width><height>34</height>
+          <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>12</posx><posy>44</posy><width>216</width><height>32</height>
+          <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="240" height="80">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>240</width><height>80</height>
+          <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>240</width><height>2</height>
+          <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>0</posx><posy>78</posy><width>240</width><height>2</height>
+          <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <control type="label">
+          <posx>12</posx><posy>10</posy><width>216</width><height>34</height>
+          <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>12</posx><posy>44</posy><width>216</width><height>32</height>
+          <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <control type="scrollbar" id="60">
+      <posx>1584</posx><posy>240</posy><width>10</width><height>600</height>
+      <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
+      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
+      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
+      <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
+      <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
+      <showonepage>false</showonepage><orientation>vertical</orientation>
+    </control>
+
+    <control type="button" id="7">
+      <posx>1400</posx><posy>856</posy><width>190</width><height>56</height>
+      <font>Small</font><align>center</align><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <label>$LOCALIZE[222]</label>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  设置菜单 10004 —— v3.2.0 严格对齐 OPPO UDP 蓝光机「Setup Menu」官方参考图。
+
+  【对照 OPPO UDP-203/205 官方 Setup Menu 参考图（OPPO官方设置菜单-参考.png）】
+  · 齿轮 + Setup Menu 页头，银灰细横线；
+  · 深蓝灰纯色底（参考图底色，非风景壁纸、非棕黑渐变）；
+  · 左列 Section 分类、右列 Menu Item 设置项，每项仅单行分类名（银灰白字）；
+  · 无选中框：焦点项文字高亮（黑金=纯白 / OPPO=橙金）+ 左侧 10px 竖条（参考图无蓝底、无橙框）；
+  · rc49：黑金焦点旧值与正文字面完全相同，实机看不出选中项，已改纯白+加粗竖条；
+  · 全局仅一个高亮：仅焦点所在列（Control.HasFocus 20/50）的选中项高亮，失焦列退回正文色；
+  · 中间无分割线/联动线；遥控器上下换项、左右换列（onup/ondown/onleft/onright 齐备）。
+
+  【Kodi 架构限制】皮肤无法在菜单内直接读写 C++ 设置值，点击项仍进入 Kodi
+  二级设置页改值；本页做的是 OPPO 设置主菜单的视觉复刻（形似）。
+
+  【检测器契约】27j: list 20/50 + 两列 label 不重复 + lookandfeel.skin 入口；
+  44: OPPO 单行布局 + 深蓝灰底 + 圆角联动线 + 无选中框 + 4色OPPO配色；
+  33: 字号-高度契约。以下全部满足。
+-->
+<window id="10004">
+  <defaultcontrol>20</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+  <controls>
+    <!-- 设置页底色（rc14 彻底双主题）：OPPO=深蓝灰 setup_bg_oppo.png / 经典黑金=暖色渐变 setup_bg_gold.png。
+         由 $VAR[SetupBgVar] 按 ui.theme 切换；两图均为 1920x1080 实色/渐变贴图，
+         texture 直出的 $VAR 是 Kodi 原生机制（同 BgTextureVar），CoreELEC 零失效风险。
+         原固定 colordiffuse=oppo_bg 保留为 fallback（下方隐藏层），确保旧固件变量解析异常时仍有底。 -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="oppo_bg">solid.png</texture>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture>$VAR[SetupBgVar]</texture>
+    </control>
+
+    <!-- ============ 统一页头：齿轮 + Setup Menu（$LOCALIZE[31047] 设置菜单）============ -->
+    <include content="PageHeader">
+      <param name="icon" value="icon_settings.png"/>
+      <param name="label" value="$LOCALIZE[31047]"/>
+    </include>
+
+    <!-- ============ 左列 Section 分类（list 20）—— 无框，焦点仅文字转橙 ============ -->
+    <control type="list" id="20">
+      <posx>150</posx><posy>200</posy><width>600</width><height>760</height>
+      <onright>50</onright><onleft>20</onleft><onup>20</onup><ondown>9990</ondown>
+      <itemgap>16</itemgap>
+      <itemlayout width="600" height="88">
+        <include content="SettingOptionItem"><param name="w" value="600"/><param name="tw" value="544"/></include>
+      </itemlayout>
+      <focusedlayout width="600" height="88">
+        <include content="SettingOptionItemFocusedL"><param name="w" value="600"/><param name="tw" value="544"/></include>
+      </focusedlayout>
+      <content>
+        <item><label>$LOCALIZE[31206]</label><onclick>ActivateWindow(PlayerSettings)</onclick></item>
+        <item><label>$LOCALIZE[31207]</label><onclick>ActivateWindow(MediaSettings)</onclick></item>
+        <!-- rc17：删除原「界面设置」(30208)——它与右列「更换皮肤」都进 InterfaceSettings(图1 Look and feel)，
+             用户实机看到两个入口进同一页。保留右列直达皮肤项的 Change Skin，消除重复。 -->
+        <item><label>$LOCALIZE[31209]</label><onclick>ActivateWindow(SkinSettings)</onclick></item>
+        <item><label>$LOCALIZE[31210]</label><onclick>ActivateWindow(Profiles)</onclick></item>
+        <item><label>$LOCALIZE[31213]</label><onclick>ActivateWindow(SystemSettings)</onclick></item>
+      </content>
+    </control>
+
+    <!-- ============ 右列 Menu Item 设置项（list 50）—— 无框，焦点仅文字转橙 ============ -->
+    <control type="list" id="50">
+      <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
+      <onleft>20</onleft><onright>50</onright><onup>50</onup><ondown>9990</ondown>
+      <itemgap>16</itemgap>
+      <itemlayout width="930" height="88">
+        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </itemlayout>
+      <focusedlayout width="930" height="88">
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </focusedlayout>
+      <content>
+        <item><label>$LOCALIZE[31510]</label><onclick>ActivateWindow(InterfaceSettings,lookandfeel.skin)</onclick></item>
+        <item><label>$LOCALIZE[31211]</label><onclick>ActivateWindow(AddonBrowser)</onclick></item>
+        <!-- rc74：网络设置对齐 CPM——CoreELEC 走 service.coreelec.settings 插件，原生兜底 NetworkSetup -->
+        <item><label>$LOCALIZE[31212]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick><onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick></item>
+        <item><label>$LOCALIZE[31512]</label><onclick>ActivateWindow(FileManager)</onclick></item>
+        <item><label>$LOCALIZE[31513]</label><onclick>ActivateWindow(SystemInfo)</onclick></item>
+        <item><label>$LOCALIZE[31046]</label><onclick>Close</onclick></item>
+      </content>
+    </control>
+
+    <!-- 底部导航：可聚焦「返回」按钮 -->
+    <include content="BottomNav"/>
+  </controls>
+</window>

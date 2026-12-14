@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Emby for Kodi Next Gen ——「跳过片头」提示（皮肤覆盖版）
+
+  插件自带 resources/skins/default/1080i/script-emby-skipintrodialog.xml，
+  是 Estuary 风格的淡蓝全宽条（colordiffuse=203077ff，几乎透明）。本皮肤提供同名文件后，
+  Kodi 的 CGUIWindow::LoadXML 会优先取皮肤内这份，于是提示与黑金界面一致。
+
+  【位置为什么在右下】
+  原版贴在屏幕顶部 2%~9%，而本皮肤播放页顶部 y=48..200 已被 VS10 画质面板（x1120..1520）
+  与 TinyPPI 面板（x1540..1760）占满；底部 y=896 起是时间标签、y=952 起是两簇功能键。
+  右下 1540,800,320,60 是唯一不与 OSD 任何控件相交的空白区（胶囊底边 860 < 时间标签 896）。
+
+  【必须保留的契约】
+  - window id=3301、type=dialog：插件的 WindowXMLDialog 按它加载
+  - defaultcontrol=1：焦点必须落在 id=1 上，回车/OK 即触发跳过
+  - 唯一的 button id=1：插件只绑定这个 id，增减控件都会让按钮失灵
+-->
+<window id="3301" type="dialog">
+  <defaultcontrol always="true">1</defaultcontrol>
+  <zorder>200</zorder>
+  <animation type="WindowOpen" reversible="false">
+    <effect type="fade" start="0" end="100" time="200"/>
+  </animation>
+  <animation type="WindowClose" reversible="false">
+    <effect type="fade" start="100" end="0" time="200"/>
+  </animation>
+  <coordinates>
+    <system>0</system>
+    <top>0</top>
+    <left>0</left>
+  </coordinates>
+  <controls>
+    <!-- 胶囊本体：整块可点，焦点态用暖金色底 + 亮金文字区分 -->
+    <control type="button" id="1">
+      <left>1540</left>
+      <top>800</top>
+      <width>320</width>
+      <height>60</height>
+      <label>$LOCALIZE[31595]</label>
+      <font>Menu</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>$VAR[ThemeLightVar]</textcolor>
+      <focusedcolor>$VAR[ThemeGlowVar]</focusedcolor>
+      <shadowcolor>shadow_soft</shadowcolor>
+      <texturefocus colordiffuse="$VAR[ThemeEmbyFocusVar]">white.png</texturefocus>
+      <texturenofocus colordiffuse="$VAR[ThemeEmbyPanelVar]">white.png</texturenofocus>
+    </control>
+    <!-- 左侧金条与底部收边：与 OSD 的按钮语言一致，不引入新贴图 -->
+    <control type="image">
+      <left>1540</left>
+      <top>800</top>
+      <width>5</width>
+      <height>60</height>
+      <texture colordiffuse="$VAR[ThemeEdgeVar]">white.png</texture>
+    </control>
+    <control type="image">
+      <left>1540</left>
+      <top>860</top>
+      <width>320</width>
+      <height>1</height>
+      <texture colordiffuse="$VAR[ThemeEdgeSoftVar]">white.png</texture>
+    </control>
+  </controls>
+</window>

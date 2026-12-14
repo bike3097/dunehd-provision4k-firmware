@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MusicOSD.xml —— Kodi WINDOW_DIALOG_MUSIC_OSD（音乐播放时按菜单/OK 呼出）
+  【必须存在】音乐播放中按菜单键会激活 CGUIDialogMusicOSD；缺失 → 黑屏，音乐还在放但界面没了。
+  【说明】该对话框没有 C++ 控件契约，按钮全部由 skin 用 PlayerControl builtin 驱动；
+  id 87 留给进度条（与官方皮肤一致），仅作显示。
+-->
+<window>
+  <defaultcontrol always="true">601</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <control type="group">
+      <posx>0</posx><posy>760</posy>
+      <width>1920</width><height>320</height>
+
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1920</width><height>320</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1920</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <control type="image">
+        <posx>80</posx><posy>28</posy><width>180</width><height>180</height>
+        <!-- Kodi 官方封面 info=Player.Art(thumb)；MusicPlayer.Art 不存在，恒无封面 -->
+        <texture background="true">$INFO[Player.Art(thumb)]</texture><aspectratio>keep</aspectratio>
+      </control>
+
+      <control type="label">
+        <posx>290</posx><posy>36</posy><width>1100</width><height>52</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <label>$INFO[MusicPlayer.Title]</label>
+      </control>
+      <control type="label">
+        <posx>290</posx><posy>84</posy><width>1100</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$INFO[MusicPlayer.Artist]  ·  $INFO[MusicPlayer.Album]</label>
+      </control>
+
+      <control type="progress" id="87">
+        <posx>290</posx><posy>126</posy><width>900</width><height>6</height>
+        <texturebg colordiffuse="$VAR[ThemeDividerVar]">solid.png</texturebg>
+        <lefttexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</lefttexture>
+        <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
+        <righttexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</righttexture>
+        <info>Player.Progress</info>
+      </control>
+      <control type="label">
+        <posx>290</posx><posy>140</posy><width>900</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+        <label>$INFO[Player.Time] / $INFO[Player.Duration]</label>
+      </control>
+
+      <control type="grouplist" id="200">
+        <posx>1300</posx><posy>28</posy><width>560</width><height>200</height>
+        <orientation>horizontal</orientation><itemgap>10</itemgap><align>left</align>
+        <onup>200</onup><ondown>200</ondown><onleft>200</onleft><onright>200</onright>
+        <include content="OSDIconButton">
+          <param name="id" value="600"/><param name="x" value="0"/><param name="y" value="0"/>
+          <param name="w" value="100"/><param name="h" value="104"/>
+          <param name="radiosize" value="52"/><param name="radioposx" value="24"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="72"/><param name="texture" value="osd_previous.png"/>
+          <param name="texture2" value="osd_previous.png"/><param name="label" value="$LOCALIZE[31400]"/>
+          <param name="onclick" value="PlayerControl(Previous)"/>
+        </include>
+        <include content="OSDIconButton">
+          <param name="id" value="601"/><param name="x" value="110"/><param name="y" value="0"/>
+          <param name="w" value="100"/><param name="h" value="104"/>
+          <param name="radiosize" value="52"/><param name="radioposx" value="24"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="72"/><param name="texture" value="osd_play.png"/>
+          <param name="texture2" value="osd_pause.png"/><param name="label" value="$LOCALIZE[31402]"/>
+          <param name="onclick" value="PlayerControl(Play)"/>
+        </include>
+        <include content="OSDIconButton">
+          <param name="id" value="602"/><param name="x" value="220"/><param name="y" value="0"/>
+          <param name="w" value="100"/><param name="h" value="104"/>
+          <param name="radiosize" value="52"/><param name="radioposx" value="24"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="72"/><param name="texture" value="osd_stop.png"/>
+          <param name="texture2" value="osd_stop.png"/><param name="label" value="$LOCALIZE[31403]"/>
+          <param name="onclick" value="PlayerControl(Stop)"/>
+        </include>
+        <include content="OSDIconButton">
+          <param name="id" value="603"/><param name="x" value="330"/><param name="y" value="0"/>
+          <param name="w" value="100"/><param name="h" value="104"/>
+          <param name="radiosize" value="52"/><param name="radioposx" value="24"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="72"/><param name="texture" value="osd_next.png"/>
+          <param name="texture2" value="osd_next.png"/><param name="label" value="$LOCALIZE[31405]"/>
+          <param name="onclick" value="PlayerControl(Next)"/>
+        </include>
+        <include content="OSDIconButton">
+          <param name="id" value="608"/><param name="x" value="440"/><param name="y" value="0"/>
+          <param name="w" value="100"/><param name="h" value="104"/>
+          <param name="radiosize" value="52"/><param name="radioposx" value="24"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="72"/><param name="texture" value="osd_menu.png"/>
+          <param name="texture2" value="osd_menu.png"/><param name="label" value="$LOCALIZE[31573]"/>
+          <param name="onclick" value="Action(close)"/>
+        </include>
+      </control>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,454 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  皮肤设置窗口（id=10035 / WINDOW_SKIN_SETTINGS）—— rc58 左右两列联动分组版
+
+  【本次改动】把原先混在一个列表里的 17 项设置按「左列分组 / 右列具体样式」拆开：
+   · 左列 list 20 = 4 个分组（界面主题 30816 / 壁纸背景 30817 / 菜单背景 30818 / 导航风格 30819）
+   · 右列 4 个独立 list 按 Skin.String(settings.group) 的 visible 切换：
+       51=主题样式（一键切换30649 + 经典黑金30650 + OPPO蓝光30651）
+       52=壁纸背景（循环30301 + 默认/雪山/湖泊/夜景/自定义 30302-30306）
+       53=菜单背景（循环30311 + 黑金/OPPO蓝/自定义 30314/30310/30312）
+       54=导航风格（循环30605 + 黑金/OPPO蓝/典雅银/中国红 30606-30609）
+   · 左列分组项 onclick 写 settings.group + SetFocus 对应右列；label2 回显当前值，不进右列也知现状。
+   · 分组值为空时默认显示主题组（list 51），与旧版行为一致。
+
+  【保留契约】底部导航 7 槽位按钮 30-36、壁纸预览图（中央无文字）、
+   四组切换动作与当前值变量（UIThemeLabelVar/BgStyleLabelVar/MenuBgLabelVar/NavStyleLabelVar）全部保留。
+   menu.bg_theme / nav.style / home.slot1-7 / ui.theme 四类底层写入动作位置不变，检测器契约不回退。
+-->
+<window id="10035">
+  <defaultcontrol>20</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+  <controls>
+    <include>GlobalBackground</include>
+
+    <!-- 统一页头：齿轮 + 皮肤设置 + 全宽金线 -->
+    <include content="PageHeader">
+      <param name="icon" value="icon_settings.png"/>
+      <param name="label" value="$LOCALIZE[31300]"/>
+    </include>
+
+    <!-- ============ 左列：分组导航（list 20）—— 选主题 / 选背景图先在这里分类 ============ -->
+    <control type="list" id="20">
+      <posx>70</posx><posy>200</posy><width>440</width><height>740</height>
+      <onright condition="String.IsEqual(Skin.String(settings.group),wallpaper)">52</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.group),menubg)">53</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.group),navstyle)">54</onright>
+      <onright>51</onright>
+      <onleft>20</onleft><onup>20</onup><ondown>9990</ondown>
+      <itemgap>10</itemgap>
+      <itemlayout width="440" height="130">
+        <control type="label">
+          <posx>28</posx><posy>22</posy><width>384</width><height>48</height>
+          <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>28</posx><posy>74</posy><width>384</width><height>38</height>
+          <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeMutedVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="440" height="130">
+        <include content="HighlightBox">
+          <param name="w" value="440"/><param name="h" value="130"/>
+        </include>
+        <control type="label">
+          <posx>28</posx><posy>22</posy><width>384</width><height>48</height>
+          <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>28</posx><posy>74</posy><width>384</width><height>38</height>
+          <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeAccentVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </focusedlayout>
+      <content>
+        <!-- rc66：左列分组单击只写 settings.group，不再同帧 SetFocus(51..54)。
+             Kodi 控件 visible 到下一帧才重算，同帧聚焦落在仍隐藏的右列 list 上，
+             内核 GetFirstFocusableControl 拒绝 → "Control N can't focus" error。
+             进右列改用左列已有的条件化 onright（按 settings.group 定向 51/52/53/54）。 -->
+        <!-- 界面主题：右侧 list 51 显示主题样式 -->
+        <item>
+          <label>$LOCALIZE[31816]</label>
+          <label2>$VAR[UIThemeLabelVar]</label2>
+          <onclick>Skin.SetString(settings.group,theme)</onclick>
+        </item>
+        <!-- 壁纸背景：右侧 list 52 显示具体壁纸 -->
+        <item>
+          <label>$LOCALIZE[31817]</label>
+          <label2>$VAR[BgStyleLabelVar]</label2>
+          <onclick>Skin.SetString(settings.group,wallpaper)</onclick>
+        </item>
+        <!-- 菜单背景：右侧 list 53 显示菜单色系 -->
+        <item>
+          <label>$LOCALIZE[31818]</label>
+          <label2>$VAR[MenuBgLabelVar]</label2>
+          <onclick>Skin.SetString(settings.group,menubg)</onclick>
+        </item>
+        <!-- 导航风格：右侧 list 54 显示导航配色 -->
+        <item>
+          <label>$LOCALIZE[31819]</label>
+          <label2>$VAR[NavStyleLabelVar]</label2>
+          <onclick>Skin.SetString(settings.group,navstyle)</onclick>
+        </item>
+      </content>
+    </control>
+
+    <!-- ============ 右列 51：界面主题样式（默认组）============ -->
+    <control type="list" id="51">
+      <posx>560</posx><posy>200</posy><width>700</width><height>540</height>
+      <visible>[String.IsEqual(Skin.String(settings.group),theme) | String.IsEmpty(Skin.String(settings.group))]</visible>
+      <onleft>20</onleft><onright>51</onright><onup>51</onup><ondown>30</ondown>
+      <itemgap>8</itemgap>
+      <itemlayout width="700" height="78">
+        <include content="SimpleListItem">
+          <param name="w" value="660"/><param name="h" value="52"/>
+          <param name="padx" value="20"/><param name="texty" value="13"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="700" height="78">
+        <include content="CategoryItemFocused">
+          <param name="w" value="700"/><param name="h" value="78"/>
+          <param name="padx" value="20"/><param name="texty" value="17"/>
+        </include>
+      </focusedlayout>
+      <content>
+        <!-- 一键切换整套主题：ui.theme 联动 bg_style + menu.bg_theme + nav.style（双向各一次） -->
+        <item>
+          <label>$LOCALIZE[31649]</label>
+          <label2>$VAR[UIThemeLabelVar]</label2>
+          <onclick condition="String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(ui.theme,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(bg_style,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(menu.bg_theme,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(nav.style,0)</onclick>
+          <onclick condition="!String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(ui.theme,1)</onclick>
+          <onclick condition="!String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(bg_style,1)</onclick>
+          <onclick condition="!String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(menu.bg_theme,1)</onclick>
+          <onclick condition="!String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(nav.style,1)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31650]</label>
+          <onclick>Skin.SetString(ui.theme,0)</onclick>
+          <onclick>Skin.SetString(bg_style,0)</onclick>
+          <onclick>Skin.SetString(menu.bg_theme,0)</onclick>
+          <onclick>Skin.SetString(nav.style,0)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[31651]</label>
+          <onclick>Skin.SetString(ui.theme,1)</onclick>
+          <onclick>Skin.SetString(bg_style,1)</onclick>
+          <onclick>Skin.SetString(menu.bg_theme,1)</onclick>
+          <onclick>Skin.SetString(nav.style,1)</onclick>
+        </item>
+      </content>
+    </control>
+
+    <!-- ============ 右列 52：壁纸背景（左侧选「壁纸背景」后显示具体哪张）============ -->
+    <control type="list" id="52">
+      <posx>560</posx><posy>200</posy><width>700</width><height>540</height>
+      <visible>String.IsEqual(Skin.String(settings.group),wallpaper)</visible>
+      <onleft>20</onleft><onright>52</onright><onup>52</onup><ondown>30</ondown>
+      <itemgap>8</itemgap>
+      <itemlayout width="700" height="78">
+        <include content="SimpleListItem">
+          <param name="w" value="660"/><param name="h" value="52"/>
+          <param name="padx" value="20"/><param name="texty" value="13"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="700" height="78">
+        <include content="CategoryItemFocused">
+          <param name="w" value="700"/><param name="h" value="78"/>
+          <param name="padx" value="20"/><param name="texty" value="17"/>
+        </include>
+      </focusedlayout>
+      <content>
+        <item>
+          <label>$LOCALIZE[31301]</label>
+          <label2>$VAR[BgStyleLabelVar]</label2>
+          <onclick condition="String.IsEqual(Skin.String(bg_style),4)">Skin.SetString(bg_style,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(bg_style),3)">Skin.SetString(bg_style,4)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(bg_style),2)">Skin.SetString(bg_style,3)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(bg_style),1)">Skin.SetString(bg_style,2)</onclick>
+          <onclick condition="!String.IsEqual(Skin.String(bg_style),1) + !String.IsEqual(Skin.String(bg_style),2) + !String.IsEqual(Skin.String(bg_style),3) + !String.IsEqual(Skin.String(bg_style),4)">Skin.SetString(bg_style,1)</onclick>
+        </item>
+        <item><label>$LOCALIZE[31302]</label><onclick>Skin.SetString(bg_style,0)</onclick></item>
+        <item><label>$LOCALIZE[31303]</label><onclick>Skin.SetString(bg_style,1)</onclick></item>
+        <item><label>$LOCALIZE[31304]</label><onclick>Skin.SetString(bg_style,2)</onclick></item>
+        <item><label>$LOCALIZE[31305]</label><onclick>Skin.SetString(bg_style,3)</onclick></item>
+        <item><label>$LOCALIZE[31306]</label><onclick>Skin.SetString(bg_style,4)</onclick></item>
+      </content>
+    </control>
+
+    <!-- ============ 右列 53：菜单背景色系 ============ -->
+    <control type="list" id="53">
+      <posx>560</posx><posy>200</posy><width>700</width><height>540</height>
+      <visible>String.IsEqual(Skin.String(settings.group),menubg)</visible>
+      <onleft>20</onleft><onright>53</onright><onup>53</onup><ondown>30</ondown>
+      <itemgap>8</itemgap>
+      <itemlayout width="700" height="78">
+        <include content="SimpleListItem">
+          <param name="w" value="660"/><param name="h" value="52"/>
+          <param name="padx" value="20"/><param name="texty" value="13"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="700" height="78">
+        <include content="CategoryItemFocused">
+          <param name="w" value="700"/><param name="h" value="78"/>
+          <param name="padx" value="20"/><param name="texty" value="17"/>
+        </include>
+      </focusedlayout>
+      <content>
+        <item>
+          <label>$LOCALIZE[31311]</label>
+          <label2>$VAR[MenuBgLabelVar]</label2>
+          <onclick condition="String.IsEqual(Skin.String(menu.bg_theme),2)">Skin.SetString(menu.bg_theme,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(menu.bg_theme),1)">Skin.SetString(menu.bg_theme,2)</onclick>
+          <onclick condition="![String.IsEqual(Skin.String(menu.bg_theme),1) | String.IsEqual(Skin.String(menu.bg_theme),2)]">Skin.SetString(menu.bg_theme,1)</onclick>
+        </item>
+        <item><label>$LOCALIZE[31314]</label><onclick>Skin.SetString(menu.bg_theme,0)</onclick></item>
+        <item><label>$LOCALIZE[31310]</label><onclick>Skin.SetString(menu.bg_theme,1)</onclick></item>
+        <item><label>$LOCALIZE[31312]</label><onclick>Skin.SetString(menu.bg_theme,2)</onclick></item>
+      </content>
+    </control>
+
+    <!-- ============ 右列 54：底部导航选中风格 ============ -->
+    <control type="list" id="54">
+      <posx>560</posx><posy>200</posy><width>700</width><height>540</height>
+      <visible>String.IsEqual(Skin.String(settings.group),navstyle)</visible>
+      <onleft>20</onleft><onright>54</onright><onup>54</onup><ondown>30</ondown>
+      <itemgap>8</itemgap>
+      <itemlayout width="700" height="78">
+        <include content="SimpleListItem">
+          <param name="w" value="660"/><param name="h" value="52"/>
+          <param name="padx" value="20"/><param name="texty" value="13"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="700" height="78">
+        <include content="CategoryItemFocused">
+          <param name="w" value="700"/><param name="h" value="78"/>
+          <param name="padx" value="20"/><param name="texty" value="17"/>
+        </include>
+      </focusedlayout>
+      <content>
+        <item>
+          <label>$LOCALIZE[31605]</label>
+          <label2>$VAR[NavStyleLabelVar]</label2>
+          <onclick condition="String.IsEqual(Skin.String(nav.style),3)">Skin.SetString(nav.style,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(nav.style),2)">Skin.SetString(nav.style,3)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(nav.style),1)">Skin.SetString(nav.style,2)</onclick>
+          <onclick condition="![String.IsEqual(Skin.String(nav.style),1) | String.IsEqual(Skin.String(nav.style),2) | String.IsEqual(Skin.String(nav.style),3)]">Skin.SetString(nav.style,1)</onclick>
+        </item>
+        <item><label>$LOCALIZE[31606]</label><onclick>Skin.SetString(nav.style,0)</onclick></item>
+        <item><label>$LOCALIZE[31607]</label><onclick>Skin.SetString(nav.style,1)</onclick></item>
+        <item><label>$LOCALIZE[31608]</label><onclick>Skin.SetString(nav.style,2)</onclick></item>
+        <item><label>$LOCALIZE[31609]</label><onclick>Skin.SetString(nav.style,3)</onclick></item>
+      </content>
+    </control>
+
+    <!-- 自定义图片说明（仅选中自定义壁纸时显示，位于右列下方） -->
+    <control type="group">
+      <posx>560</posx><posy>752</posy><width>700</width><height>150</height>
+      <visible>String.IsEqual(Skin.String(bg_style),4)</visible>
+      <include content="OSDGlassPanel">
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="w" value="700"/><param name="h" value="150"/>
+        <param name="edge" value="$VAR[ThemeAccentVar]"/>
+      </include>
+      <control type="label">
+        <posx>24</posx><posy>18</posy><width>652</width><height>40</height>
+        <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+        <label>$LOCALIZE[31306]</label>
+      </control>
+      <control type="textbox">
+        <posx>24</posx><posy>64</posy><width>652</width><height>72</height>
+        <font>Body</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+        <label>$LOCALIZE[31307]</label>
+      </control>
+    </control>
+
+    <!-- 壁纸预览：当前选中壁纸的大图预览（中央不叠加任何文字，名称放下方说明区） -->
+    <control type="image">
+      <posx>1290</posx><posy>200</posy><width>560</width><height>315</height>
+      <texture background="true" fallback="bg_main.jpg">$VAR[BgTextureVar]</texture>
+      <aspectratio>scale</aspectratio>
+      <border thickness="2">$VAR[ThemeAccentDimVar]</border>
+    </control>
+    <control type="label">
+      <posx>1290</posx><posy>530</posy><width>560</width><height>36</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor><align>center</align>
+      <label>$LOCALIZE[31308]</label>
+    </control>
+    <control type="label">
+      <posx>1290</posx><posy>566</posy><width>560</width><height>44</height>
+      <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><align>center</align>
+      <label>$VAR[BgStyleLabelVar]</label>
+    </control>
+
+    <!-- ===== 底部导航配置：7 个槽位，点一次循环到下一个入口 ===== -->
+    <control type="label">
+      <posx>1290</posx><posy>616</posy><width>560</width><height>41</height>
+      <font>Menu</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+      <label>$LOCALIZE[31500]</label>
+    </control>
+    <control type="button" id="30">
+      <posx>1290</posx><posy>660</posy><width>560</width><height>40</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <align>left</align><textoffsetx>14</textoffsetx>
+      <label>$LOCALIZE[31501]  ›  $VAR[navSlotName1]</label>
+      <onclick condition="String.IsEqual(Skin.String(home.slot1),movies)">Skin.SetString(home.slot1,tvshows)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot1),tvshows)">Skin.SetString(home.slot1,music)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot1),music)">Skin.SetString(home.slot1,pictures)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot1),pictures)">Skin.SetString(home.slot1,network)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot1),network)">Skin.SetString(home.slot1,settings)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot1),settings)">Skin.SetString(home.slot1,favorites)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot1),favorites)">Skin.SetString(home.slot1,video)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot1),video)">Skin.SetString(home.slot1,none)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot1),none)">Skin.SetString(home.slot1,movies)</onclick>
+      <onclick condition="![String.IsEqual(Skin.String(home.slot1),movies) | String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),none)]">Skin.SetString(home.slot1,tvshows)</onclick>
+      <onup>20</onup><ondown>31</ondown>
+      <onleft>20</onleft><onright>30</onright>
+    </control>
+    <control type="button" id="31">
+      <posx>1290</posx><posy>700</posy><width>560</width><height>40</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <align>left</align><textoffsetx>14</textoffsetx>
+      <label>$LOCALIZE[31502]  ›  $VAR[navSlotName2]</label>
+      <onclick condition="String.IsEqual(Skin.String(home.slot2),movies)">Skin.SetString(home.slot2,tvshows)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot2),tvshows)">Skin.SetString(home.slot2,music)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot2),music)">Skin.SetString(home.slot2,pictures)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot2),pictures)">Skin.SetString(home.slot2,network)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot2),network)">Skin.SetString(home.slot2,settings)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot2),settings)">Skin.SetString(home.slot2,favorites)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot2),favorites)">Skin.SetString(home.slot2,video)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot2),video)">Skin.SetString(home.slot2,none)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot2),none)">Skin.SetString(home.slot2,movies)</onclick>
+      <onclick condition="![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),tvshows) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),none)]">Skin.SetString(home.slot2,music)</onclick>
+      <onup>30</onup><ondown>32</ondown>
+      <onleft>20</onleft><onright>30</onright>
+    </control>
+    <control type="button" id="32">
+      <posx>1290</posx><posy>740</posy><width>560</width><height>40</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <align>left</align><textoffsetx>14</textoffsetx>
+      <label>$LOCALIZE[31503]  ›  $VAR[navSlotName3]</label>
+      <onclick condition="String.IsEqual(Skin.String(home.slot3),movies)">Skin.SetString(home.slot3,tvshows)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot3),tvshows)">Skin.SetString(home.slot3,music)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot3),music)">Skin.SetString(home.slot3,pictures)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot3),pictures)">Skin.SetString(home.slot3,network)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot3),network)">Skin.SetString(home.slot3,settings)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot3),settings)">Skin.SetString(home.slot3,favorites)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot3),favorites)">Skin.SetString(home.slot3,video)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot3),video)">Skin.SetString(home.slot3,none)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot3),none)">Skin.SetString(home.slot3,movies)</onclick>
+      <onclick condition="![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),music) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),none)]">Skin.SetString(home.slot3,pictures)</onclick>
+      <onup>31</onup><ondown>33</ondown>
+      <onleft>20</onleft><onright>30</onright>
+    </control>
+    <control type="button" id="33">
+      <posx>1290</posx><posy>780</posy><width>560</width><height>40</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <align>left</align><textoffsetx>14</textoffsetx>
+      <label>$LOCALIZE[31504]  ›  $VAR[navSlotName4]</label>
+      <onclick condition="String.IsEqual(Skin.String(home.slot4),movies)">Skin.SetString(home.slot4,tvshows)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot4),tvshows)">Skin.SetString(home.slot4,music)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot4),music)">Skin.SetString(home.slot4,pictures)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot4),pictures)">Skin.SetString(home.slot4,network)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot4),network)">Skin.SetString(home.slot4,settings)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot4),settings)">Skin.SetString(home.slot4,favorites)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot4),favorites)">Skin.SetString(home.slot4,video)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot4),video)">Skin.SetString(home.slot4,none)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot4),none)">Skin.SetString(home.slot4,movies)</onclick>
+      <onclick condition="![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),network) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),none)]">Skin.SetString(home.slot4,settings)</onclick>
+      <onup>32</onup><ondown>34</ondown>
+      <onleft>20</onleft><onright>30</onright>
+    </control>
+    <control type="button" id="34">
+      <posx>1290</posx><posy>820</posy><width>560</width><height>40</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <align>left</align><textoffsetx>14</textoffsetx>
+      <label>$LOCALIZE[31505]  ›  $VAR[navSlotName5]</label>
+      <onclick condition="String.IsEqual(Skin.String(home.slot5),movies)">Skin.SetString(home.slot5,tvshows)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot5),tvshows)">Skin.SetString(home.slot5,music)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot5),music)">Skin.SetString(home.slot5,pictures)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot5),pictures)">Skin.SetString(home.slot5,network)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot5),network)">Skin.SetString(home.slot5,settings)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot5),settings)">Skin.SetString(home.slot5,favorites)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot5),favorites)">Skin.SetString(home.slot5,video)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot5),video)">Skin.SetString(home.slot5,none)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot5),none)">Skin.SetString(home.slot5,movies)</onclick>
+      <onclick condition="![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),settings) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),none)]">Skin.SetString(home.slot5,favorites)</onclick>
+      <onup>33</onup><ondown>35</ondown>
+      <onleft>20</onleft><onright>30</onright>
+    </control>
+    <control type="button" id="35">
+      <posx>1290</posx><posy>860</posy><width>560</width><height>40</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <align>left</align><textoffsetx>14</textoffsetx>
+      <label>$LOCALIZE[31506]  ›  $VAR[navSlotName6]</label>
+      <onclick condition="String.IsEqual(Skin.String(home.slot6),movies)">Skin.SetString(home.slot6,tvshows)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot6),tvshows)">Skin.SetString(home.slot6,music)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot6),music)">Skin.SetString(home.slot6,pictures)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot6),pictures)">Skin.SetString(home.slot6,network)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot6),network)">Skin.SetString(home.slot6,settings)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot6),settings)">Skin.SetString(home.slot6,favorites)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot6),favorites)">Skin.SetString(home.slot6,video)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot6),video)">Skin.SetString(home.slot6,none)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot6),none)">Skin.SetString(home.slot6,movies)</onclick>
+      <onclick condition="![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),favorites) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),none)]">Skin.SetString(home.slot6,video)</onclick>
+      <onup>34</onup><ondown>36</ondown>
+      <onleft>20</onleft><onright>30</onright>
+    </control>
+    <control type="button" id="36">
+      <posx>1290</posx><posy>900</posy><width>560</width><height>40</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <align>left</align><textoffsetx>14</textoffsetx>
+      <label>$LOCALIZE[31507]  ›  $VAR[navSlotName7]</label>
+      <onclick condition="String.IsEqual(Skin.String(home.slot7),movies)">Skin.SetString(home.slot7,tvshows)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot7),tvshows)">Skin.SetString(home.slot7,music)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot7),music)">Skin.SetString(home.slot7,pictures)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot7),pictures)">Skin.SetString(home.slot7,network)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot7),network)">Skin.SetString(home.slot7,settings)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot7),settings)">Skin.SetString(home.slot7,favorites)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot7),favorites)">Skin.SetString(home.slot7,video)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot7),video)">Skin.SetString(home.slot7,none)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(home.slot7),none)">Skin.SetString(home.slot7,movies)</onclick>
+      <onclick condition="![String.IsEqual(Skin.String(home.slot7),movies) | String.IsEqual(Skin.String(home.slot7),tvshows) | String.IsEqual(Skin.String(home.slot7),music) | String.IsEqual(Skin.String(home.slot7),pictures) | String.IsEqual(Skin.String(home.slot7),network) | String.IsEqual(Skin.String(home.slot7),settings) | String.IsEqual(Skin.String(home.slot7),favorites) | String.IsEqual(Skin.String(home.slot7),video) | String.IsEqual(Skin.String(home.slot7),none)]">Skin.SetString(home.slot7,movies)</onclick>
+      <onup>35</onup><ondown>9990</ondown>
+      <onleft>20</onleft><onright>30</onright>
+    </control>
+    <control type="label">
+      <posx>70</posx><posy>944</posy><width>1760</width><height>30</height>
+      <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <label>$LOCALIZE[31509]</label>
+    </control>
+
+    <!-- 底部导航：可聚焦「返回主页」按钮 -->
+    <include content="BottomNav">
+      <param name="up" value="36"/>
+    </include>
+  </controls>
+</window>

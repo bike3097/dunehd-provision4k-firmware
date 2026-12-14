@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogMediaSource.xml —— Kodi WINDOW_DIALOG_MEDIA_SOURCE（添加/编辑视频源）
+  【必须存在】文件管理、设置→媒体→资料库→管理源、插件安装源都会打开它；
+  缺失 → SetID(WINDOW_INVALID) → 整屏黑。
+  【控件契约】xbmc/dialogs/GUIDialogMediaSource.cpp：
+    CONTROL_HEADING=2 / CONTROL_PATH=10（路径列表，C++ bind）
+    CONTROL_PATH_BROWSE=11 / CONTROL_NAME=12（编辑框）/ CONTROL_PATH_ADD=13 / CONTROL_PATH_REMOVE=14
+    CONTROL_OK=18 / CONTROL_CANCEL=19 / CONTROL_CONTENT=20
+  按钮一律不写 onclick，由 C++ 依 sender id 处理。
+
+  【rc80 版式美化】对齐皮肤统一视觉语言（rc75 FileBrowser / DialogAddonInfo 标杆）：
+  标题区补 icon_video + 分隔线；Path / Name 分区标签补 ThemePanelHiVar 底板 + ThemeAccentVar 强调竖条；
+  路径列表普通态补底板、焦点态补强调竖条；底部确定/取消补分区底板。
+  全部配色走 $VAR[Theme*Var] 随经典黑金 / OPPO 深蓝灰双主题切换。
+  控件 id / 导航链 / 按钮派发契约零改动（11/13/14/20/18/19 原生 button、无 onclick、完整双态纹理）。
+-->
+<window>
+  <defaultcontrol always="true">10</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <control type="group">
+      <centertop>50%</centertop><centerleft>50%</centerleft>
+      <width>1240</width><height>760</height>
+
+      <!-- 面板底 + 顶部强调线（皮肤对话框统一语言） -->
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1240</width><height>760</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1240</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <!-- 标题区：图标 + 标题（C++ 写入 id=2）+ 分隔线 -->
+      <control type="image">
+        <posx>36</posx><posy>22</posy><width>48</width><height>48</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">icon_video.png</texture>
+      </control>
+      <control type="label" id="2">
+        <posx>100</posx><posy>22</posy><width>1104</width><height>48</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny><label></label>
+      </control>
+      <control type="image">
+        <posx>36</posx><posy>80</posy><width>1168</width><height>1</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+      </control>
+
+      <!-- Path 分区标签：底板 + 左侧强调竖条（对齐 FileBrowser 412 语言） -->
+      <control type="image">
+        <posx>36</posx><posy>94</posy><width>830</width><height>34</height>
+        <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>36</posx><posy>94</posy><width>3</width><height>34</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="label">
+        <posx>52</posx><posy>94</posy><width>800</width><height>34</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31561]</label>
+      </control>
+
+      <!-- 路径列表 id=10（导航链原样：onup=9001 / ondown=12 / onleft=9000 / onright=60） -->
+      <control type="list" id="10">
+        <posx>36</posx><posy>134</posy><width>830</width><height>280</height>
+        <pagecontrol>60</pagecontrol><scrolltime tween="sine">200</scrolltime>
+        <onup>9001</onup><ondown>12</ondown><onleft>9000</onleft><onright>60</onright>
+        <itemlayout height="56" width="830">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>830</width><height>56</height>
+            <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>16</posx><posy>25</posy><width>8</width><height>6</height>
+            <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+          </control>
+          <control type="label">
+            <posx>36</posx><posy>0</posy><width>780</width><height>56</height>
+            <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout height="56" width="830">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>830</width><height>56</height>
+            <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>0</posx><posy>12</posy><width>3</width><height>32</height>
+            <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+          </control>
+          <control type="label">
+            <posx>16</posx><posy>0</posy><width>800</width><height>56</height>
+            <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <control type="scrollbar" id="60">
+        <posx>872</posx><posy>134</posy><width>10</width><height>280</height>
+        <orientation>vertical</orientation>
+        <onleft>10</onleft><onright>9000</onright>
+      </control>
+
+      <!-- Name 分区标签：底板 + 左侧强调竖条 -->
+      <control type="image">
+        <posx>36</posx><posy>424</posy><width>830</width><height>34</height>
+        <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>36</posx><posy>424</posy><width>3</width><height>34</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="label">
+        <posx>52</posx><posy>424</posy><width>800</width><height>34</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31562]</label>
+      </control>
+
+      <!-- 名称编辑框 id=12 -->
+      <control type="edit" id="12">
+        <posx>36</posx><posy>464</posy><width>830</width><height>56</height>
+        <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><textcolor2>$VAR[ThemeBrightVar]</textcolor2>
+        <aligny>center</aligny><textoffsetx>16</textoffsetx>
+        <bordersize>2</bordersize><bordertexture colordiffuse="$VAR[ThemeDividerVar]">solid.png</bordertexture>
+        <onup>10</onup><ondown>9001</ondown>
+      </control>
+
+      <!-- 右侧动作按钮组 9000：原生 button、无 onclick（C++ 按 id 派发）、完整双态纹理。
+           rc68 删 onup/ondown=9000 自环；rc69 补 ondown=12 打通右侧→名称框→底部确定/取消。 -->
+      <control type="grouplist" id="9000">
+        <posx>890</posx><posy>94</posy><width>314</width><height>426</height>
+        <orientation>vertical</orientation><itemgap>14</itemgap><align>left</align>
+        <onleft>60</onleft><onright>10</onright><ondown>12</ondown>
+        <control type="button" id="11">
+          <width>314</width><height>56</height>
+          <label>$LOCALIZE[31559]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <control type="button" id="13">
+          <width>314</width><height>56</height>
+          <label>$LOCALIZE[31557]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <control type="button" id="14">
+          <width>314</width><height>56</height>
+          <label>$LOCALIZE[31555]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <control type="button" id="20">
+          <width>314</width><height>56</height>
+          <label>$LOCALIZE[31560]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+      </control>
+
+      <!-- 底部确定/取消分区：底板 + 强调竖条；18=OK、19=Cancel（无 onclick，交内核派发）。
+           rc68 删除 grouplist 的 ondown/onleft/onright=9001 自环，左右移动交回内核默认导航。 -->
+      <control type="image">
+        <posx>660</posx><posy>660</posy><width>540</width><height>64</height>
+        <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>660</posx><posy>660</posy><width>3</width><height>64</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="grouplist" id="9001">
+        <posx>660</posx><posy>660</posy><width>540</width><height>64</height>
+        <orientation>horizontal</orientation><itemgap>20</itemgap><align>right</align>
+        <onup>12</onup>
+        <control type="button" id="18">
+          <width>240</width><height>60</height>
+          <label>$LOCALIZE[186]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <control type="button" id="19">
+          <width>240</width><height>60</height>
+          <label>$LOCALIZE[222]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

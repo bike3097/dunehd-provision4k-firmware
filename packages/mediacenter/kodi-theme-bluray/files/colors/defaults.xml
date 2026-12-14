@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 皮肤根 colors/ 目录：Kodi 皮肤配色主加载点。
+     CoreELEC CPM 等定制固件从 special://skin/colors/ 加载配色，
+     而部分环境从 1080p/Colors.xml 加载。两处必须逐字一致，
+     否则只在其中一处定义的颜色（如 v1.6.4 后的语义色、v2.0.0 的 oppo_*）
+     在另一条加载路径上会取不到 → colordiffuse/textcolor 回退为透明
+     → 文字消失、焦点框露出贴图原色（白条）。此文件即 1080p/Colors.xml 的完整镜像。 -->
+<colors>
+  <!-- 背景层 -->
+  <color name="bg_deep">FF050507</color>
+  <color name="bg_base">FF0D0D10</color>
+  <color name="bg_panel">FF161619</color>
+  <color name="bg_panel_hi">FF202024</color>
+  <!-- 金色主色板 -->
+  <color name="gold">FFC8A85C</color>
+  <color name="gold_bright">FFF0D696</color>
+  <color name="gold_dim">FF7A6537</color>
+  <!-- 文本 -->
+  <color name="text_primary">FFF2EFE6</color>
+  <color name="text_secondary">FF9C9A93</color>
+  <color name="text_muted">FF5E5D58</color>
+  <!-- 状态 -->
+  <color name="focus">FFF0D696</color>
+  <color name="selected">FFC8A85C</color>
+  <color name="divider">FF3A352A</color>
+  <color name="black">FF000000</color>
+  <color name="transparent">00000000</color>
+  <color name="scrim">CC000000</color>
+  <color name="white">FFFFFFFF</color>
+
+  <!-- ===== v1.6.4 语义色：收编散落在各窗口的硬编码 ARGB，零硬编码 ===== -->
+  <color name="gold_edge">FFC8A24A</color>
+  <color name="gold_light">FFD8B573</color>
+  <color name="gold_glow">FFFFE7AE</color>
+  <color name="panel_nofocus">CC16161A</color>
+  <color name="panel_accent">CC1E1A10</color>
+  <color name="emby_panel">CC0B0B0D</color>
+  <color name="emby_focus">E64A3A1A</color>
+  <color name="osd_box">D9161619</color>
+  <color name="osd_box_focus">FFC8A85C</color>
+  <color name="scroll_track">22FFFFFF</color>
+  <color name="scroll_nib">00FFFFFF</color>
+  <color name="scroll_track_dim">0CFFFFFF</color>
+  <color name="disabled_white">66FFFFFF</color>
+  <color name="shadow_soft">99000000</color>
+  <color name="watermark">B3FFFFFF</color>
+  <!-- ===== v2.0.0 OPPO 设置菜单配色（深蓝灰底 + 橙金选中框 + 银灰白字）=====
+       rc91：oppo_orange 已删——焦点橙金统一走 ThemeBrightVar(OPPO 分支即 FFE08A2E)。 -->
+  <color name="oppo_silver">FFD6DEE8</color>
+  <color name="focus_red">FFE5484C</color>      <!-- rc17 导航红风格焦点色 -->
+  <color name="oppo_silver_dim">FF9AA8BC</color>  <!-- OPPO 次要说明灰蓝 -->
+  <!-- rc99 海报墙角标：HDR 金色底（对齐 OPPO 影库 HDR 徽标） -->
+  <color name="badge_hdr">CC8A6A18</color>
+  <color name="oppo_panel">CC1A304E</color>       <!-- OPPO 半透明深蓝面板 -->
+  <color name="oppo_bg">FF2B3A52</color>          <!-- OPPO Setup 深蓝灰纯色底（对齐官方参考图） -->
+</colors>

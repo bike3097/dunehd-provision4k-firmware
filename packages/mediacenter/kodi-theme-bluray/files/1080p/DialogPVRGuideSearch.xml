@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogPVRGuideSearch.xml —— WINDOW_DIALOG_PVR_GUIDE_SEARCH(10614)
+  【触发】指南页 → 搜索；缺文件即黑屏。
+  【控件契约】xbmc/pvr/dialogs/GUIDialogPVRGuideSearch.cpp
+    9 搜索词 edit          10 含简介(radio)      11 区分大小写(radio)
+    12 最短时长 spin       13 最长时长 spin      14 开始日期 edit     15 结束日期 edit
+    16 开始时间 edit       17 结束时间 edit      18 类型 spin         19 避免重复(radio)
+    20 含未知类型(radio)   21 分组 spin          22 仅免费频道(radio) 23 频道 spin
+    24 忽略已有定时器(radio) 27 忽略已有录像(radio) 30 忽略已完成(radio) 31 忽略将来(radio)
+    25 取消  26 搜索  28 默认值  29 保存
+  日期/时间用 edit：C++ 在点击时把文本设为可编辑并回读，换成 label 会点不动。
+-->
+<window>
+  <defaultcontrol always="true">9</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <include content="SolidRect">
+      <param name="x" value="160"/><param name="y" value="90"/>
+      <param name="w" value="1600"/><param name="h" value="880"/><param name="color" value="$VAR[ThemePanelVar]"/>
+    </include>
+    <include content="GoldRule">
+      <param name="x" value="160"/><param name="y" value="90"/><param name="w" value="1600"/><param name="color" value="$VAR[ThemeAccentVar]"/>
+    </include>
+
+    <include content="DialogTitle">
+      <param name="x" value="210"/><param name="y" value="126"/><param name="w" value="1000"/>
+      <param name="label" value="$LOCALIZE[137]"/>
+    </include>
+
+    <!-- 左列 -->
+    <control type="label">
+      <posx>210</posx><posy>196</posy><width>700</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+      <label>$LOCALIZE[19133]</label>
+    </control>
+    <control type="edit" id="9">
+      <posx>210</posx><posy>226</posy><width>700</width><height>56</height>
+      <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>14</textoffsetx><aligny>center</aligny>
+    </control>
+
+    <control type="radiobutton" id="10">
+      <posx>210</posx><posy>296</posy><width>340</width><height>50</height>
+      <font>Small</font><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <label>$LOCALIZE[19134]</label>
+    </control>
+    <control type="radiobutton" id="11">
+      <posx>560</posx><posy>296</posy><width>350</width><height>50</height>
+      <font>Small</font><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <label>$LOCALIZE[19135]</label>
+    </control>
+
+    <control type="label">
+      <posx>210</posx><posy>356</posy><width>700</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+      <label>$LOCALIZE[19126] / $LOCALIZE[19127]</label>
+    </control>
+    <control type="edit" id="14">
+      <posx>210</posx><posy>386</posy><width>340</width><height>52</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>12</textoffsetx><aligny>center</aligny>
+    </control>
+    <control type="edit" id="16">
+      <posx>560</posx><posy>386</posy><width>350</width><height>52</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>12</textoffsetx><aligny>center</aligny>
+    </control>
+    <control type="edit" id="15">
+      <posx>210</posx><posy>446</posy><width>340</width><height>52</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>12</textoffsetx><aligny>center</aligny>
+    </control>
+    <control type="edit" id="17">
+      <posx>560</posx><posy>446</posy><width>350</width><height>52</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>12</textoffsetx><aligny>center</aligny>
+    </control>
+
+    <control type="label">
+      <posx>210</posx><posy>512</posy><width>700</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+      <label>$LOCALIZE[19130] / $LOCALIZE[19131]</label>
+    </control>
+    <control type="spincontrolex" id="12">
+      <posx>210</posx><posy>542</posy><width>340</width><height>52</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>12</textoffsetx><aligny>center</aligny>
+    </control>
+    <control type="spincontrolex" id="13">
+      <posx>560</posx><posy>542</posy><width>350</width><height>52</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>12</textoffsetx><aligny>center</aligny>
+    </control>
+
+    <!-- 右列 -->
+    <control type="label">
+      <posx>960</posx><posy>196</posy><width>740</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+      <label>$LOCALIZE[515]</label>
+    </control>
+    <control type="spincontrolex" id="18">
+      <posx>960</posx><posy>226</posy><width>740</width><height>52</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>12</textoffsetx><aligny>center</aligny>
+    </control>
+    <control type="radiobutton" id="20">
+      <posx>960</posx><posy>288</posy><width>740</width><height>50</height>
+      <font>Small</font><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <label>$LOCALIZE[19132]</label>
+    </control>
+
+    <control type="label">
+      <posx>960</posx><posy>348</posy><width>740</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+      <label>$LOCALIZE[19042] / $LOCALIZE[19029]</label>
+    </control>
+    <control type="spincontrolex" id="21">
+      <posx>960</posx><posy>378</posy><width>360</width><height>52</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>12</textoffsetx><aligny>center</aligny>
+    </control>
+    <control type="spincontrolex" id="23">
+      <posx>1340</posx><posy>378</posy><width>360</width><height>52</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>12</textoffsetx><aligny>center</aligny>
+    </control>
+
+    <control type="radiobutton" id="19">
+      <posx>960</posx><posy>440</posy><width>360</width><height>48</height>
+      <font>Small</font><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <label>$LOCALIZE[19121]</label>
+    </control>
+    <control type="radiobutton" id="22">
+      <posx>1330</posx><posy>440</posy><width>370</width><height>48</height>
+      <font>Small</font><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <label>$LOCALIZE[19123]</label>
+    </control>
+    <control type="radiobutton" id="24">
+      <posx>960</posx><posy>492</posy><width>360</width><height>48</height>
+      <font>Small</font><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <label>$LOCALIZE[19124]</label>
+    </control>
+    <control type="radiobutton" id="27">
+      <posx>1330</posx><posy>492</posy><width>370</width><height>48</height>
+      <font>Small</font><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <label>$LOCALIZE[19125]</label>
+    </control>
+    <control type="radiobutton" id="30">
+      <posx>960</posx><posy>544</posy><width>360</width><height>48</height>
+      <font>Small</font><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <label>$LOCALIZE[19339]</label>
+    </control>
+    <control type="radiobutton" id="31">
+      <posx>1330</posx><posy>544</posy><width>370</width><height>48</height>
+      <font>Small</font><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <label>$LOCALIZE[19340]</label>
+    </control>
+
+    <control type="grouplist" id="9000">
+      <posx>210</posx><posy>866</posy><width>1500</width><height>60</height>
+      <orientation>horizontal</orientation><itemgap>10</itemgap>
+      <onup>12</onup><ondown>9000</ondown><onleft>9000</onleft><onright>9000</onright>
+
+      <control type="button" id="28">
+        <width>190</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[409]</label>
+      </control>
+      <control type="button" id="29">
+        <width>190</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[190]</label>
+      </control>
+      <control type="button" id="26">
+        <width>220</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[137]</label>
+      </control>
+      <control type="button" id="25">
+        <width>170</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[222]</label>
+      </control>
+    </control>
+  </controls>
+</window>

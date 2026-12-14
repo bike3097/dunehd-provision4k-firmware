@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- rc85：补齐缺失的 Startup.xml（参考明大/官方 Estuary 最小实现）。
+     Kodi 每次加载皮肤都会初始化 Startup 窗口，缺文件时报
+     "Unable to load window XML: Startup.xml. Line 0 / Failed to open file"。
+     职责仅一个：皮肤加载完成后立即跳转到系统启动目标窗口（通常为 Home）。 -->
+<window>
+  <!-- rc90：首次加载（Skin.String(ui.theme) 为空 = 用户从未在设置里选过主题）
+       初始化为 OPPO 主题，播放键薄荷绿、焦点绿、文字银白，与参考图一致。
+       用户之后在「皮肤设置 → 主题」选黑金会显式写入 0，不再被覆盖。 -->
+  <onload condition="String.IsEmpty(Skin.String(ui.theme))">Skin.SetString(ui.theme,1)</onload>
+  <onload>ReplaceWindow($INFO[System.StartupWindow])</onload>
+  <controls />
+</window>

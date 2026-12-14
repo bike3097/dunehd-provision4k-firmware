@@ -89,11 +89,12 @@
   # build and install ALSA Audio support (yes / no)
     ALSA_SUPPORT="yes"
 
-  # [Aurora4Pro] 蓝光机皮肤：改用成熟的 Estuary MOD V2 (Omega)，删除自研 dunehd。
-  # mediacenter virtual 包据 SKIN_DEFAULT/SKINS 拉入 kodi-theme-modv2，
-  # 皮肤 addon id = skin.estuary.modv2，兼容 Kodi 21.3 且支持超宽屏与 PPI/DV/VS10 状态显示。
-    SKINS="modv2"
-    SKIN_DEFAULT="modv2"
+  # [Aurora4Pro][R93/beta30] 蓝光机皮肤：彻底替换为 BluRay 蓝光 2.0.0~rc105，modv2 已移除。
+  # mediacenter virtual 包据 SKIN_DEFAULT/SKINS 拉入 kodi-theme-bluray，
+  # 皮肤 addon id = skin.bluray，OPPO/索尼旗舰蓝光机风格黑金极简，全简体中文，
+  # 自带 fzltdhk.ttf 中文字体与双语语言包，零外部 addon 依赖，保留 PPI/DV/VS10 状态显示。
+    SKINS="bluray"
+    SKIN_DEFAULT="bluray"
   # [Aurora4Pro] libdovi 用 CoreELEC 官方预编译包，绕过 rust/cargo 工具链（CI 源不可达）
   BUILD_FROM_SRC="no"
 
@@ -231,12 +232,15 @@
   #   可选 DEFAULT 自动检测 / GBK 简体 / BIG5 繁体 / BIG5-HKSCS 港繁；
   #   解决 GBK/GB2312 老字幕乱码，且不强制预设（避免 UTF-8 新字幕反被弄乱）。
   #   只改插件 default.py + 中英 strings.po + addon.xml(1.0.2)，不动内核/dtb/blob/驱动。
+  #   R93/beta30 彻底替换默认皮肤：skin.estuary.modv2 → skin.bluray 2.0.0~rc105
+  #   （OPPO/索尼旗舰蓝光机风格黑金极简，全简体中文，自带 fzltdhk.ttf 中文字体与双语语言包，
+  #   零外部依赖，保留 VS10/DV/HDR10/PPI 状态显示）。modv2 皮肤包已从源码树彻底删除。
   #   稳定后把下面一行改成 "1.0.1R1"
   #   即全链路同步切换，无需再改 CUSTOM_VERSION / 镜像名 / release-notes / 冒烟脚本。
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），
   #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
-    DUNE_RELEASE_TAG="1.0.1R1beta29"
+    DUNE_RELEASE_TAG="1.0.1R1beta30"
     CUSTOM_VERSION="${DUNE_RELEASE_TAG}"
     CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"
     DUNE_BRAND="Dune HD"

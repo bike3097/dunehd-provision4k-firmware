@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  上下文菜单（右键菜单 / WINDOW_DIALOG_CONTEXT_MENU = 10106）
+
+  【控件 id 是 Kodi C++ 硬编码契约，不可改】CGUIDialogContextMenu.cpp：
+    #define BACKGROUND_IMAGE  999
+    #define GROUP_LIST        996
+    #define BUTTON_TEMPLATE  1000
+    #define BUTTON_START     1001
+  SetupButtons() 流程：
+    1) GetControl(1000) 找 button 模板 → 找不到直接 return，菜单一项都不注入；
+    2) GetControl(996) 强转为 CGUIControlGroupList → 把每个菜单项克隆成 button
+       塞进 grouplist（id=1001、1002…），label 由 C++ 用真实菜单文案设置；
+    3) m_defaultControl = 996，焦点落到 grouplist 的第一项。
+
+  【v1.7.2 修复】旧版误用 list 控件 id=3 + defaultcontrol=3
+  （那是 CGUIDialogSelect 的契约，不是 ContextMenu 的）。Kodi 找不到 1000/996，
+  按钮一项都不生成，list 3 永远为空 → 焦点失败 → 实机报
+  "Control 3 in window 10106 has been asked to focus, but it can't"，
+  表现为右键菜单在右上角弹出却选不上/点击无反应。本版改为官方 grouplist 契约。
+
+  视觉：右侧定位（x=1300,y=200,w=560,h=680）与金色主题沿用 bluray 原设计，
+  仅替换控件类型与 id，保持与背景切换/4 套导航风格一致。
+-->
+<window id="10106" type="dialog">
+  <defaultcontrol>996</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <!-- 全屏透明按钮：点击菜单外区域关闭（Estuary 同款做法） -->
+    <control type="button">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texturefocus/><texturenofocus/>
+      <onclick>Action(close)</onclick>
+    </control>
+
+    <!-- 背景板 id=999：Kodi 用它按 grouplist 实际高度自动裁剪背景 -->
+    <control type="image" id="999">
+      <posx>1300</posx><posy>200</posy><width>560</width><height>680</height>
+      <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+    </control>
+
+    <!-- 菜单容器 id=996：Kodi 把菜单项按钮动态注入这里，纵向排列 -->
+    <control type="grouplist" id="996">
+      <posx>1320</posx><posy>220</posy><width>520</width>
+      <height max="640">auto</height>
+      <orientation>vertical</orientation>
+      <itemgap>4</itemgap>
+    </control>
+
+    <!-- 按钮模板 id=1000：Kodi 克隆它生成每个菜单项（label/onclick 由 C++ 写入）。
+         金色高亮沿用 bluray 焦点色，geometry 与 grouplist 宽度一致。 -->
+    <control type="button" id="1000">
+      <posx>1320</posx><posy>220</posy><width>520</width><height>64</height>
+      <font>Menu</font><align>center</align><aligny>center</aligny>
+      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemeBrightVar]">solid.png</texturefocus>
+      <texturenofocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturenofocus>
+    </control>
+  </controls>
+</window>

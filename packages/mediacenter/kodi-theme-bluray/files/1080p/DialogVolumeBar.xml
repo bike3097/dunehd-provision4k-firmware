@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window id="10104" type="dialog">
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include content="SolidRect">
+      <param name="x" value="1600"/><param name="y" value="120"/>
+      <param name="w" value="260"/><param name="h" value="60"/><param name="color" value="$VAR[ThemePanelVar]"/>
+    </include>
+    <control type="label"><posx>1616</posx><posy>126</posy><width>228</width><height>48</height>
+      <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><align>center</align><aligny>center</aligny>
+      <label>$INFO[Player.Volume]</label></control>
+  </controls>
+</window>

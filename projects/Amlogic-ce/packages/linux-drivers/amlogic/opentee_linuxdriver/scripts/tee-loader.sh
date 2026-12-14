@@ -27,7 +27,7 @@ android_wrapper() {
   LD_LIBRARY_PATH=/system/lib${bit64}/bootstrap:/system/lib${bit64}:/vendor/lib${bit64} \
     ${arg_exec} \
     /system/bin/bootstrap/linker${bit64} \
-    ${@}
+    "$@"
 
   return ${?}
 }

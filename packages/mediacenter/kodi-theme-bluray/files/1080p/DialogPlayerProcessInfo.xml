@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  播放器进程信息页（playerprocessinfo，窗口 ID 10116）—— 全信息双 Tab 版。
+  参考 forbxy/skin.cpm.estuary.search 的信息体系，覆盖显示/视频/音频/解码/性能/
+  DV/HDR 元数据/VS10/队列等 40+ 项。所有行/分组/进度条统一调用 Includes 组件，零重复。
+  Tab 由 Window(10116).Property(InfoTab) 驱动（与焦点解耦，排版稳定不闪烁）。
+-->
+<window id="10116" type="dialog">
+  <defaultcontrol>70030</defaultcontrol>
+  <onload>SetProperty(InfoTab,70030,10116)</onload>
+  <onload condition="System.AddonIsEnabled(script.bluray.diag)">RunScript(script.bluray.diag,ppi)</onload>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <!-- 面板 + 顶部金线 -->
+    <include content="SolidRect">
+      <param name="x" value="80"/><param name="y" value="60"/>
+      <param name="w" value="1760"/><param name="h" value="980"/><param name="color" value="$VAR[ThemePanelVar]"/>
+    </include>
+    <include content="GoldRule">
+      <param name="x" value="80"/><param name="y" value="60"/>
+      <param name="w" value="1760"/><param name="color" value="$VAR[ThemeAccentVar]"/><param name="h" value="4"/>
+    </include>
+
+    <!-- 标题 -->
+    <include content="DialogTitle">
+      <param name="x" value="120"/><param name="y" value="88"/><param name="w" value="900"/>
+      <param name="label" value="$LOCALIZE[31102]"/>
+    </include>
+
+    <!-- ========== Tab 按钮：左右切换，Property 驱动 ========== -->
+    <include content="InfoTabButton">
+      <param name="id" value="70030"/><param name="x" value="120"/><param name="y" value="152"/>
+      <param name="w" value="360"/><param name="label" value="$LOCALIZE[31103]"/>
+      <param name="onleft" value="70031"/><param name="onright" value="70031"/>
+    </include>
+    <include content="InfoTabButton">
+      <param name="id" value="70031"/><param name="x" value="500"/><param name="y" value="152"/>
+      <param name="w" value="440"/><param name="label" value="$LOCALIZE[31104]"/>
+      <param name="onleft" value="70030"/><param name="onright" value="70030"/>
+    </include>
+    <include content="GoldRule">
+      <param name="x" value="120"/><param name="y" value="220"/>
+      <param name="w" value="1680"/><param name="color" value="$VAR[ThemeAccentDimVar]"/><param name="h" value="2"/>
+    </include>
+
+    <!-- ============================================================ -->
+    <!-- Tab 1：播放器信息                                             -->
+    <!-- ============================================================ -->
+    <control type="group" id="71000">
+      <visible>String.IsEqual(Window(10116).Property(InfoTab),70030)</visible>
+
+      <!-- 左栏：显示与输出 -->
+      <include content="InfoSectionTitle">
+        <param name="x" value="120"/><param name="y" value="248"/><param name="w" value="800"/>
+        <param name="label" value="$LOCALIZE[31105]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="292"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31120]"/><param name="value" value="$INFO[System.ScreenResolution]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="334"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31121]"/><param name="value" value="$INFO[Player.Process(amlogic.displaymode)]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="376"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31122]"/><param name="value" value="$INFO[Player.Process(amlogic.eoft_gamut)]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="418"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31123]"/><param name="value" value="$INFO[Player.Process(amlogic.pixformat)]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="460"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31124]"/><param name="value" value="$INFO[Player.Process(amlogic.video.fps.info)]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="502"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31125]"/><param name="value" value="$INFO[Player.Process(amlogic.video.fps.drop)]"/>
+      </include>
+
+      <!-- 左栏：视频信息 -->
+      <include content="InfoSectionTitle">
+        <param name="x" value="120"/><param name="y" value="568"/><param name="w" value="800"/>
+        <param name="label" value="$LOCALIZE[31106]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="612"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31130]"/><param name="value" value="$INFO[Player.Process(video.source.hdr.type)]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="654"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31131]"/><param name="value" value="$INFO[VideoPlayer.VideoCodec]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="696"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31132]"/><param name="value" value="$VAR[VideoResolutionVar]"/>
+      </include>
+      <!-- rc73：色彩空间错绑修正——旧版误用 VideoAspect（那是宽高比，非色彩空间），
+           按 CPM 改用 Player.Process(video.color.space)，通过 ColourSpaceVar 过滤 unknown。 -->
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="738"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31133]"/><param name="value" value="$VAR[ColourSpaceVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="780"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31134]"/><param name="value" value="$VAR[BitDepthVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="822"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31124]"/><param name="value" value="$INFO[Player.Process(videofps),, fps]"/>
+      </include>
+
+      <!-- 右栏：解码与性能 -->
+      <include content="InfoSectionTitle">
+        <param name="x" value="1000"/><param name="y" value="248"/><param name="w" value="800"/>
+        <param name="label" value="$LOCALIZE[31108]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="292"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31150]"/><param name="value" value="$INFO[Player.Process(videodecoder)]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="334"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31151]"/><param name="value" value="$INFO[Player.Process(deintmethod)]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="376"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31152]"/><param name="value" value="$VAR[VideoBitrateVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="418"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31153]"/><param name="value" value="$VAR[AudioBitrateVar]"/>
+      </include>
+      <include content="InfoBar">
+        <param name="x" value="1000"/><param name="pctx" value="1720"/><param name="barx" value="1340"/><param name="y" value="468"/>
+        <param name="barw" value="360"/><param name="label" value="$LOCALIZE[31154]"/>
+        <param name="info" value="Player.CacheLevel"/><param name="pct" value="$VAR[CachePctVar]"/>
+      </include>
+      <include content="InfoBar">
+        <param name="x" value="1000"/><param name="pctx" value="1720"/><param name="barx" value="1340"/><param name="y" value="510"/>
+        <param name="barw" value="360"/><param name="label" value="$LOCALIZE[31155]"/>
+        <param name="info" value="system.memory(used.percent)"/><param name="pct" value="$VAR[MemoryPctVar]"/>
+      </include>
+      <include content="InfoBar">
+        <param name="x" value="1000"/><param name="pctx" value="1720"/><param name="barx" value="1340"/><param name="y" value="552"/>
+        <param name="barw" value="360"/><param name="label" value="$LOCALIZE[31156]"/>
+        <param name="info" value="System.CPUUsage"/><param name="pct" value="$VAR[CpuPctVar]"/>
+        <param name="visible" value="System.SupportsCPUUsage"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="594"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31157]"/><param name="value" value="$INFO[System.CpuFrequency] $INFO[System.CPUTemperature]"/>
+      </include>
+
+      <!-- 右栏：音频信息 -->
+      <include content="InfoSectionTitle">
+        <param name="x" value="1000"/><param name="y" value="660"/><param name="w" value="800"/>
+        <param name="label" value="$LOCALIZE[31107]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="704"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31140]"/><param name="value" value="$INFO[VideoPlayer.AudioCodec] $INFO[VideoPlayer.AudioChannels]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="746"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31141]"/><param name="value" value="$INFO[Player.Process(audio.sample.rate),, kHz]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="788"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31142]"/><param name="value" value="$INFO[VideoPlayer.AudioLanguage]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="830"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31143]"/><param name="value" value="$INFO[VideoPlayer.SubtitlesLanguage]"/>
+      </include>
+    </control>
+
+    <!-- ============================================================ -->
+    <!-- Tab 2：HDR / 杜比视界                                          -->
+    <!-- ============================================================ -->
+    <control type="group" id="71001">
+      <visible>String.IsEqual(Window(10116).Property(InfoTab),70031)</visible>
+
+      <!-- 左栏：Dolby Vision 配置 -->
+      <include content="InfoSectionTitle">
+        <param name="x" value="120"/><param name="y" value="248"/><param name="w" value="800"/>
+        <param name="label" value="$LOCALIZE[31109]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="292"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31160]"/><param name="value" value="$VAR[DVVersionVar]"/>
+      </include>
+      <!-- rc73：DV 配置档对齐 CPM——完整 profile.compatibility；VS10 转码后附加片源真实档位对照 -->
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="334"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31161]"/><param name="value" value="$VAR[DVProfileVar]$VAR[DVProfileSourceVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="376"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31162]"/><param name="value" value="$INFO[Player.Process(video.dovi.level)]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="418"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31163]"/><param name="value" value="$VAR[RPUVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="460"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31164]"/><param name="value" value="$VAR[BLVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="502"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31165]"/><param name="value" value="$VAR[ELVar]"/>
+      </include>
+      <!-- rc73：EL 类型对齐 CPM——MEL/FEL 标准缩写；转码后附加片源 EL 类型对照 -->
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="544"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31166]"/><param name="value" value="$VAR[DVELTypeVar]$VAR[DVELTypeSourceVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="586"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31167]"/><param name="value" value="$INFO[Player.Process(video.dovi.meta.version)]"/>
+      </include>
+
+      <!-- 左栏：DV 亮度元数据 -->
+      <include content="InfoSectionTitle">
+        <param name="x" value="120"/><param name="y" value="652"/><param name="w" value="800"/>
+        <param name="label" value="$LOCALIZE[31109] - $LOCALIZE[31110]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="696"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="labelfont" value="Body"/>
+        <param name="label" value="$LOCALIZE[31170]"/><param name="value" value="$VAR[L6CLLVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="738"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31171]"/><param name="value" value="$VAR[LuminanceRangeVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="780"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="labelfont" value="Body"/>
+        <param name="label" value="$LOCALIZE[31172]"/><param name="value" value="$VAR[SourceNitsVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="822"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="labelfont" value="Body"/>
+        <param name="label" value="$LOCALIZE[31173]"/><param name="value" value="$VAR[L1NitsVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="120"/><param name="y" value="864"/><param name="valx" value="460"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31174]"/><param name="value" value="$VAR[L5OffsetVar]"/>
+      </include>
+
+      <!-- 右栏：HDR10 元数据 -->
+      <include content="InfoSectionTitle">
+        <param name="x" value="1000"/><param name="y" value="248"/><param name="w" value="800"/>
+        <param name="label" value="$LOCALIZE[31110]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="292"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31180]"/><param name="value" value="$VAR[HDRCLLVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="334"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31171]"/><param name="value" value="$VAR[HDRRangeVar]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="376"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31181]"/><param name="value" value="$INFO[Player.Process(video.hdr.colour.primaries)]"/>
+      </include>
+
+      <!-- 右栏：VS10 与队列 -->
+      <include content="InfoSectionTitle">
+        <param name="x" value="1000"/><param name="y" value="442"/><param name="w" value="800"/>
+        <param name="label" value="$LOCALIZE[31111]"/>
+      </include>
+      <include content="InfoRow">
+        <param name="x" value="1000"/><param name="y" value="486"/><param name="valx" value="1340"/><param name="valw" value="460"/>
+        <param name="label" value="$LOCALIZE[31190]"/><param name="value" value="$VAR[VSModeShortVar]"/>
+      </include>
+      <include content="InfoBar">
+        <param name="x" value="1000"/><param name="pctx" value="1720"/><param name="barx" value="1340"/><param name="y" value="540"/>
+        <param name="barw" value="360"/><param name="label" value="$LOCALIZE[31191]"/>
+        <param name="info" value="Player.Process(audio.queue.level)"/><param name="pct" value="$INFO[Player.Process(audio.queue.level),,%]"/>
+      </include>
+      <include content="InfoBar">
+        <param name="x" value="1000"/><param name="pctx" value="1720"/><param name="barx" value="1340"/><param name="y" value="582"/>
+        <param name="barw" value="360"/><param name="label" value="$LOCALIZE[31192]"/>
+        <param name="info" value="Player.Process(video.queue.level)"/><param name="pct" value="$INFO[Player.Process(video.queue.level),,%]"/>
+      </include>
+      <include content="InfoBar">
+        <param name="x" value="1000"/><param name="pctx" value="1720"/><param name="barx" value="1340"/><param name="y" value="624"/>
+        <param name="barw" value="360"/><param name="label" value="$LOCALIZE[31195]"/>
+        <param name="info" value="Player.Process(audio.queue.data.level)"/><param name="pct" value="$INFO[Player.Process(audio.queue.data.level),,%]"/>
+      </include>
+      <include content="InfoBar">
+        <param name="x" value="1000"/><param name="pctx" value="1720"/><param name="barx" value="1340"/><param name="y" value="666"/>
+        <param name="barw" value="360"/><param name="label" value="$LOCALIZE[31196]"/>
+        <param name="info" value="Player.Process(video.queue.data.level)"/><param name="pct" value="$INFO[Player.Process(video.queue.data.level),,%]"/>
+      </include>
+    </control>
+
+    <!-- 底部返回提示 -->
+    <control type="label">
+      <posx>120</posx><posy>990</posy><width>900</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <label>$LOCALIZE[31096]</label>
+    </control>
+  </controls>
+</window>

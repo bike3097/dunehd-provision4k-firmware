@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogFullScreenInfo.xml —— Kodi WINDOW_DIALOG_FULLSCREEN_INFO（播放中按「信息」）
+  【必须存在】OSD 的「信息」按钮 onclick=Info，Kodi 激活的就是这个对话框；
+  缺失 → WINDOW_INVALID → 黑屏（和书签、播放列表同一类问题）。
+  【实现说明】官方 Estuary 在这里只放了一个全屏透明按钮 999，真正的信息面板靠
+  VideoFullScreen 依 Window.IsActive(fullscreeninfo) 显示。本皮肤没有把那块面板放进
+  VideoFullScreen，所以直接把信息面板做在这个对话框里：按信息即显示剧情/技术信息，
+  按 OK（按钮 999 的 onclick=OSD）收起并呼出 OSD，按返回直接关闭。
+-->
+<window>
+  <defaultcontrol always="true">999</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <!-- 全屏点击层：按 OK 呼出 OSD（同时关闭本对话框） -->
+    <control type="button" id="999">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <onright>StepForward</onright><onleft>StepBack</onleft>
+      <onup>ChapterOrBigStepForward</onup><ondown>ChapterOrBigStepBack</ondown>
+      <onclick>OSD</onclick>
+    </control>
+
+    <control type="group">
+      <posx>0</posx><posy>620</posy>
+      <width>1920</width><height>460</height>
+
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1920</width><height>400</height>
+        <texture colordiffuse="scrim">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>160</posx><posy>0</posy><width>1600</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <control type="label">
+        <posx>160</posx><posy>30</posy><width>1200</width><height>52</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <label>$INFO[VideoPlayer.Title]</label>
+      </control>
+      <control type="label">
+        <posx>160</posx><posy>86</posy><width>1600</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+        <label>$INFO[VideoPlayer.Year]  ·  $INFO[VideoPlayer.Genre]  ·  $INFO[VideoPlayer.Duration]  ·  $INFO[VideoPlayer.Rating]</label>
+      </control>
+
+      <control type="textbox">
+        <posx>160</posx><posy>126</posy><width>1600</width><height>170</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>left</align>
+        <autoscroll time="5000" delay="6000" repeat="7000">true</autoscroll>
+        <label>$INFO[VideoPlayer.Plot]</label>
+      </control>
+
+      <control type="label">
+        <posx>160</posx><posy>312</posy><width>1600</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+        <label>$INFO[VideoPlayer.VideoResolution]  ·  $VAR[SourceHDRTypeVar]  ·  $INFO[VideoPlayer.VideoCodec]  ·  $INFO[VideoPlayer.AudioCodec]  ·  $INFO[VideoPlayer.AudioChannels]</label>
+      </control>
+
+      <control type="label">
+        <posx>160</posx><posy>352</posy><width>1600</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+        <label>$LOCALIZE[31573]</label>
+      </control>
+    </control>
+  </controls>
+</window>

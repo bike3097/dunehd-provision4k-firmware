@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 插件浏览器 10040：切换皮肤后停留的窗口，LOAD_ON_GUI_INIT/KEEP_IN_MEMORY，缺失会 Failed to open file
+     复用已验证组件（TopBar / SimpleListItem / BottomNav），确保切换后停留窗口正常渲染。
+     列表显式声明，便于把「下」的焦点交给底部「返回主页」按钮（id 9990）。 -->
+<window id="10040">
+  <views>50</views>
+  <defaultcontrol>50</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <!-- rc16：切换皮肤后 Kodi 恢复到「切换前所在窗口」。若用户是从 zip 安装/插件浏览器切换的，
+       恢复的就是本窗口，此刻容器为空 → 看起来像黑屏（用户所谓「黑屏过渡」）。
+       首次进入本皮肤时直接跳到主界面 Home，不再经过设置页中转，消除黑屏过渡；
+       用 bluray.routed.home 标记去重，仅路由一次（rc12 的 bluray.welcomed 已在设备写入，
+       故换新标记，确保旧用户升级后本次仍能触发一次）。
+       两条 onload 顺序要求：先 ActivateWindow 后 SetBool，保证本次两条都执行、后续都不再触发。
+       只用 ActivateWindow/Skin.SetBool，无 RunScript/SetSkin，不挂接切换确认框。 -->
+  <onload condition="!Skin.HasSetting(bluray.routed.home)">ActivateWindow(Home)</onload>
+  <onload condition="!Skin.HasSetting(bluray.routed.home)">Skin.SetBool(bluray.routed.home)</onload>
+  <include>AnimWindowFade</include>
+  <controls>
+    <include>GlobalBackground</include>
+    <include>TopBar</include>
+
+    <control type="list" id="50">
+      <posx>120</posx><posy>200</posy><width>1680</width><height>690</height>
+      <onup>50</onup><ondown>9990</ondown><onleft>50</onleft><onright>50</onright>
+      <itemgap>2</itemgap>
+      <scrolltime>200</scrolltime>
+      <itemlayout width="1680" height="56">
+        <include content="SimpleListItem">
+          <param name="w" value="1648"/><param name="h" value="40"/><param name="padx" value="16"/>
+        </include>
+      </itemlayout>
+      <!-- rc91：焦点态统一为图二（设置页）样式——左侧竖条 FocusCaret + 焦点文字 FocusLabel，
+           无整行底纹/无整框描边。与设置页调用同一组公用模板，双主题走同一套变量自动覆盖，
+           全皮肤竖条/焦点文字实现唯一，0 重复。竖条与文字坐标对齐常态行(padx=16/texty=8/h=40)，
+           焦点切换不跳动。 -->
+      <focusedlayout width="1680" height="56">
+        <include content="FocusCaret">
+          <param name="x" value="4"/><param name="y" value="8"/>
+          <param name="w" value="10"/><param name="h" value="40"/>
+        </include>
+        <include content="FocusLabel">
+          <param name="x" value="16"/><param name="y" value="8"/>
+          <param name="w" value="1648"/><param name="h" value="40"/>
+        </include>
+      </focusedlayout>
+    </control>
+
+    <include content="BottomNav"/>
+
+    <!-- 空库提示：容器为空时给一句话，避免整页只有背景（明克斯同类页也有此提示） -->
+    <control type="label">
+      <posx>120</posx><posy>515</posy><width>1680</width><height>60</height>
+      <font>Menu</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <label>$LOCALIZE[31598]</label>
+      <visible>Integer.IsLess(Container(50).NumItems,1)</visible>
+    </control>
+  </controls>
+</window>

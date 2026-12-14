@@ -1,0 +1,952 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: skin.bluray\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# 品牌与副标题
+
+msgctxt "#31000"
+msgid "BluRay"
+msgstr "蓝光"
+
+msgctxt "#31001"
+msgid "Back"
+msgstr "返回"
+
+msgctxt "#31011"
+msgid "Music"
+msgstr "音乐"
+
+msgctxt "#31012"
+msgid "Pictures"
+msgstr "图片"
+
+msgctxt "#31013"
+msgid "Video"
+msgstr "视频"
+
+msgctxt "#31014"
+msgid "Network"
+msgstr "网络"
+
+msgctxt "#31015"
+msgid "Settings"
+msgstr "设置"
+
+msgctxt "#31016"
+msgid "Favorites"
+msgstr "收藏"
+
+msgctxt "#31017"
+msgid "Movies"
+msgstr "影片"
+
+msgctxt "#31018"
+msgid "TV Shows"
+msgstr "连续剧"
+
+msgctxt "#31033"
+msgid "Recently Added"
+msgstr "最近添加"
+
+msgctxt "#31035"
+msgid "Artists"
+msgstr "歌手"
+
+msgctxt "#31036"
+msgid "Albums"
+msgstr "专辑"
+
+msgctxt "#31037"
+msgid "Songs"
+msgstr "歌曲"
+
+msgctxt "#31038"
+msgid "Genres"
+msgstr "流派"
+
+msgctxt "#31046"
+msgid "Exit"
+msgstr "退出"
+
+msgctxt "#31047"
+msgid "Setup Menu"
+msgstr "设置菜单"
+
+msgctxt "#31096"
+msgid "Press Back to close"
+msgstr "按返回键关闭"
+
+msgctxt "#31102"
+msgid "Player Process Info"
+msgstr "播放处理信息"
+
+msgctxt "#31103"
+msgid "Player"
+msgstr "播放器信息"
+
+msgctxt "#31104"
+msgid "HDR / Dolby Vision"
+msgstr "HDR / 杜比视界"
+
+msgctxt "#31105"
+msgid "Display & Output"
+msgstr "显示与输出"
+
+msgctxt "#31106"
+msgid "Video"
+msgstr "视频信息"
+
+msgctxt "#31107"
+msgid "Audio"
+msgstr "音频信息"
+
+msgctxt "#31108"
+msgid "Decoding & Performance"
+msgstr "解码与性能"
+
+msgctxt "#31109"
+msgid "Dolby Vision"
+msgstr "杜比视界"
+
+msgctxt "#31110"
+msgid "HDR10 Metadata"
+msgstr "HDR10 元数据"
+
+msgctxt "#31111"
+msgid "VS10 & Queues"
+msgstr "VS10 与队列"
+
+msgctxt "#31120"
+msgid "Screen Resolution"
+msgstr "屏幕分辨率"
+
+msgctxt "#31121"
+msgid "Output Mode"
+msgstr "输出模式"
+
+msgctxt "#31122"
+msgid "EOTF / Gamut"
+msgstr "EOTF / 色域"
+
+msgctxt "#31123"
+msgid "Pixel Format"
+msgstr "像素格式"
+
+msgctxt "#31124"
+msgid "Frame Rate"
+msgstr "帧率"
+
+msgctxt "#31125"
+msgid "Dropped Frames"
+msgstr "丢帧"
+
+msgctxt "#31130"
+msgid "Source HDR"
+msgstr "片源 HDR"
+
+msgctxt "#31131"
+msgid "Video Codec"
+msgstr "视频编码"
+
+msgctxt "#31132"
+msgid "Resolution"
+msgstr "分辨率"
+
+msgctxt "#31133"
+msgid "Colour Space"
+msgstr "色彩空间"
+
+msgctxt "#31134"
+msgid "Bit Depth"
+msgstr "色深"
+
+msgctxt "#31140"
+msgid "Audio Codec"
+msgstr "音频编码"
+
+msgctxt "#31141"
+msgid "Sample Rate"
+msgstr "采样率"
+
+msgctxt "#31142"
+msgid "Audio Language"
+msgstr "音频语言"
+
+msgctxt "#31143"
+msgid "Subtitle Language"
+msgstr "字幕语言"
+
+msgctxt "#31150"
+msgid "Video Decoder"
+msgstr "视频解码器"
+
+msgctxt "#31151"
+msgid "Deinterlace"
+msgstr "去隔行"
+
+msgctxt "#31152"
+msgid "Video Bitrate"
+msgstr "视频码率"
+
+msgctxt "#31153"
+msgid "Audio Bitrate"
+msgstr "音频码率"
+
+msgctxt "#31154"
+msgid "Cache"
+msgstr "缓存"
+
+msgctxt "#31155"
+msgid "Memory"
+msgstr "内存"
+
+msgctxt "#31156"
+msgid "CPU Usage"
+msgstr "CPU 占用"
+
+msgctxt "#31157"
+msgid "CPU Frequency"
+msgstr "CPU 频率"
+
+msgctxt "#31160"
+msgid "DV Version"
+msgstr "DV 版本"
+
+msgctxt "#31161"
+msgid "DV Profile"
+msgstr "DV 配置档"
+
+msgctxt "#31162"
+msgid "DV Level"
+msgstr "DV 等级"
+
+msgctxt "#31163"
+msgid "RPU"
+msgstr "RPU"
+
+msgctxt "#31164"
+msgid "Base Layer"
+msgstr "基础层 BL"
+
+msgctxt "#31165"
+msgid "Enhancement Layer"
+msgstr "增强层 EL"
+
+msgctxt "#31166"
+msgid "EL Type"
+msgstr "EL 类型"
+
+msgctxt "#31167"
+msgid "Metadata Version"
+msgstr "元数据版本"
+
+msgctxt "#31170"
+msgid "L6 MaxCLL / MaxFALL"
+msgstr "L6 最大亮度 / 平均亮度"
+
+msgctxt "#31171"
+msgid "Luminance Range"
+msgstr "亮度范围"
+
+msgctxt "#31172"
+msgid "Source Min / Max nits"
+msgstr "片源最小 / 最大 nits"
+
+msgctxt "#31173"
+msgid "L1 Min / Max / Avg nits"
+msgstr "L1 最小 / 最大 / 平均 nits"
+
+msgctxt "#31174"
+msgid "L5 Crop Offsets"
+msgstr "L5 裁剪偏移"
+
+msgctxt "#31180"
+msgid "MaxCLL / MaxFALL"
+msgstr "最大亮度 / 平均亮度"
+
+msgctxt "#31181"
+msgid "Colour Primaries"
+msgstr "色域原色"
+
+msgctxt "#31190"
+msgid "VS10 Mode"
+msgstr "VS10 模式"
+
+msgctxt "#31191"
+msgid "Audio Queue"
+msgstr "音频队列"
+
+msgctxt "#31192"
+msgid "Video Queue"
+msgstr "视频队列"
+
+msgctxt "#31193"
+msgid "On"
+msgstr "开启"
+
+msgctxt "#31194"
+msgid "Off"
+msgstr "关闭"
+
+msgctxt "#31195"
+msgid "Audio Queue Data"
+msgstr "音频队列数据"
+
+msgctxt "#31196"
+msgid "Video Queue Data"
+msgstr "视频队列数据"
+
+msgctxt "#31197"
+msgid "Video Engine"
+msgstr "画质引擎"
+
+msgctxt "#31198"
+msgid "TinyPPI Pro Info"
+msgstr "TinyPPI"
+
+msgctxt "#31204"
+msgid "OK  ·  Back"
+msgstr "确认  ·  返回"
+
+msgctxt "#31206"
+msgid "Player settings"
+msgstr "播放器设置"
+
+msgctxt "#31207"
+msgid "Media settings"
+msgstr "媒体设置"
+
+msgctxt "#31209"
+msgid "Skin settings"
+msgstr "皮肤设置"
+
+msgctxt "#31210"
+msgid "Profiles"
+msgstr "用户配置"
+
+msgctxt "#31211"
+msgid "Add-ons"
+msgstr "插件管理"
+
+msgctxt "#31212"
+msgid "Network setup"
+msgstr "网络设置"
+
+msgctxt "#31213"
+msgid "System"
+msgstr "系统设置"
+
+msgctxt "#31300"
+msgid "Skin settings"
+msgstr "皮肤设置"
+
+msgctxt "#31301"
+msgid "Wallpaper style (cycle)"
+msgstr "壁纸样式（循环切换）"
+
+msgctxt "#31302"
+msgid "Default · black & gold glow"
+msgstr "默认 · 黑金光晕"
+
+msgctxt "#31303"
+msgid "Snow mountain"
+msgstr "雪山"
+
+msgctxt "#31304"
+msgid "Alpine lake"
+msgstr "湖泊"
+
+msgctxt "#31305"
+msgid "City at night"
+msgstr "城市夜景"
+
+msgctxt "#31306"
+msgid "Custom image"
+msgstr "自定义图片"
+
+msgctxt "#31307"
+msgid "Copy your JPG to /storage/.kodi/userdata/bluray_custom.jpg then select Custom image. Any resolution works; 16:9 is recommended."
+msgstr "将你的 JPG 图片复制到 /storage/.kodi/userdata/bluray_custom.jpg，然后选择“自定义图片”。任意分辨率均可，推荐 16:9。"
+
+msgctxt "#31308"
+msgid "Current wallpaper"
+msgstr "当前壁纸"
+
+msgctxt "#31310"
+msgid "OPPO blue"
+msgstr "OPPO 蓝"
+
+msgctxt "#31311"
+msgid "Menu background theme (cycle)"
+msgstr "菜单背景色系（循环切换）"
+
+msgctxt "#31312"
+msgid "Custom image"
+msgstr "自定义图片"
+
+msgctxt "#31314"
+msgid "Default · black & gold"
+msgstr "默认 · 黑金"
+
+msgctxt "#31400"
+msgid "Previous"
+msgstr "上一段"
+
+msgctxt "#31401"
+msgid "Rewind"
+msgstr "快退"
+
+msgctxt "#31402"
+msgid "Play / Pause"
+msgstr "播放·暂停"
+
+msgctxt "#31403"
+msgid "Stop"
+msgstr "停止"
+
+msgctxt "#31404"
+msgid "Fast Forward"
+msgstr "快进"
+
+msgctxt "#31405"
+msgid "Next"
+msgstr "下一段"
+
+msgctxt "#31407"
+msgid "Subtitle"
+msgstr "字幕"
+
+msgctxt "#31408"
+msgid "Bookmark"
+msgstr "书签"
+
+msgctxt "#31409"
+msgid "Info"
+msgstr "信息"
+
+msgctxt "#31410"
+msgid "List"
+msgstr "列表"
+
+msgctxt "#31411"
+msgid "Menu"
+msgstr "菜单"
+
+msgctxt "#31412"
+msgid "Settings"
+msgstr "设置"
+
+msgctxt "#31413"
+msgid "Play Info"
+msgstr "播放信息"
+
+msgctxt "#31414"
+msgid "Auto"
+msgstr "自动"
+
+msgctxt "#31415"
+msgid "To DV"
+msgstr "转 DV"
+
+msgctxt "#31416"
+msgid "To HDR10"
+msgstr "转 HDR10"
+
+msgctxt "#31417"
+msgid "To SDR"
+msgstr "转 SDR"
+
+
+
+msgctxt "#31420"
+msgid "Record"
+msgstr "录制"
+
+msgctxt "#31421"
+msgid "Channels"
+msgstr "频道列表"
+
+msgctxt "#31422"
+msgid "Channel Guide"
+msgstr "频道指南"
+
+msgctxt "#31423"
+msgid "Video Settings"
+msgstr "视频设置"
+
+msgctxt "#31424"
+msgid "Audio track"
+msgstr "音轨"
+
+msgctxt "#31425"
+msgid "Subtitle"
+msgstr "字幕轨"
+
+msgctxt "#31426"
+msgid "Audio / Subtitle: press UP to select"
+msgstr "音轨/字幕：按上键选择"
+
+msgctxt "#31500"
+msgid "Home Navigation"
+msgstr "底部导航"
+
+msgctxt "#31501"
+msgid "Slot 1"
+msgstr "位置 1"
+
+msgctxt "#31502"
+msgid "Slot 2"
+msgstr "位置 2"
+
+msgctxt "#31503"
+msgid "Slot 3"
+msgstr "位置 3"
+
+msgctxt "#31504"
+msgid "Slot 4"
+msgstr "位置 4"
+
+msgctxt "#31505"
+msgid "Slot 5"
+msgstr "位置 5"
+
+msgctxt "#31506"
+msgid "Slot 6"
+msgstr "位置 6"
+
+msgctxt "#31507"
+msgid "Slot 7"
+msgstr "位置 7"
+
+msgctxt "#31508"
+msgid "None"
+msgstr "无"
+
+msgctxt "#31509"
+msgid "Click to cycle: the entry shown in this slot. Set it to None to hide the slot."
+msgstr "点击循环切换：这一格显示哪个入口。设为「无」即隐藏该格，后面的图标会自动前移。"
+
+msgctxt "#31510"
+msgid "Change Skin"
+msgstr "更换皮肤"
+
+msgctxt "#31512"
+msgid "File Manager"
+msgstr "文件管理"
+
+msgctxt "#31513"
+msgid "System Info"
+msgstr "系统信息"
+
+msgctxt "#31517"
+msgid "Default"
+msgstr "默认"
+
+msgctxt "#31518"
+msgid "Storage"
+msgstr "存储"
+
+msgctxt "#31519"
+msgid "Network"
+msgstr "网络"
+
+msgctxt "#31520"
+msgid "Video"
+msgstr "视频"
+
+msgctxt "#31521"
+msgid "Hardware"
+msgstr "硬件"
+
+msgctxt "#31522"
+msgid "TV"
+msgstr "电视"
+
+msgctxt "#31542"
+msgid "Source"
+msgstr "片源"
+
+msgctxt "#31550"
+msgid "Power Menu"
+msgstr "电源菜单"
+
+msgctxt "#31554"
+msgid "Play"
+msgstr "播放"
+
+msgctxt "#31555"
+msgid "Remove"
+msgstr "移除"
+
+msgctxt "#31556"
+msgid "Choose art"
+msgstr "选择图片"
+
+msgctxt "#31557"
+msgid "Add"
+msgstr "添加"
+
+msgctxt "#31559"
+msgid "Browse"
+msgstr "浏览"
+
+msgctxt "#31560"
+msgid "Content"
+msgstr "内容"
+
+msgctxt "#31561"
+msgid "Path"
+msgstr "路径"
+
+msgctxt "#31562"
+msgid "Name"
+msgstr "名称"
+
+msgctxt "#31563"
+msgid "Playlist"
+msgstr "播放列表"
+
+msgctxt "#31564"
+msgid "Bookmarks"
+msgstr "书签"
+
+msgctxt "#31565"
+msgid "Add bookmark"
+msgstr "添加书签"
+
+msgctxt "#31566"
+msgid "Clear bookmarks"
+msgstr "清除书签"
+
+msgctxt "#31567"
+msgid "Add episode bookmark"
+msgstr "剧集书签"
+
+msgctxt "#31568"
+msgid "Shuffle"
+msgstr "随机播放"
+
+msgctxt "#31569"
+msgid "Save playlist"
+msgstr "保存列表"
+
+msgctxt "#31570"
+msgid "Clear playlist"
+msgstr "清空列表"
+
+msgctxt "#31571"
+msgid "Repeat"
+msgstr "循环"
+
+msgctxt "#31573"
+msgid "Close"
+msgstr "关闭"
+
+msgctxt "#31574"
+msgid "Level"
+msgstr "级别"
+
+msgctxt "#31581"
+msgid "New folder"
+msgstr "新建文件夹"
+
+msgctxt "#31582"
+msgid "Switch view"
+msgstr "切换视图"
+
+msgctxt "#31583"
+msgid "Sign in"
+msgstr "登录"
+
+msgctxt "#31584"
+msgid "Event log"
+msgstr "事件日志"
+
+msgctxt "#31585"
+msgid "Details"
+msgstr "显示详情"
+
+msgctxt "#31586"
+msgid "Errors only"
+msgstr "仅错误"
+
+msgctxt "#31590"
+msgid "Sort"
+msgstr "排序"
+
+msgctxt "#31595"
+msgid "Skip Intro"
+msgstr "跳过片头"
+
+msgctxt "#31596"
+msgid "Skip Credits"
+msgstr "跳过片尾"
+
+msgctxt "#31597"
+msgid "Resume"
+msgstr "继续播放"
+
+msgctxt "#31598"
+msgid "Nothing here yet"
+msgstr "这里还没有内容"
+
+msgctxt "#31599"
+msgid "TV providers"
+msgstr "电视提供商"
+
+msgctxt "#31601"
+msgid "DEL"
+msgstr "删除"
+
+msgctxt "#31602"
+msgid "<"
+msgstr "<"
+
+msgctxt "#31603"
+msgid ">"
+msgstr ">"
+
+msgctxt "#31605"
+msgid "Navigation highlight"
+msgstr "导航选中风格"
+
+msgctxt "#31606"
+msgid "Classic Gold"
+msgstr "经典黑金"
+
+msgctxt "#31607"
+msgid "OPPO Blue"
+msgstr "OPPO 蓝"
+
+msgctxt "#31608"
+msgid "Elegant Silver"
+msgstr "典雅银"
+
+msgctxt "#31609"
+msgid "Chinese Red"
+msgstr "中国红"
+
+msgctxt "#31610"
+msgid "Sym"
+msgstr "符号"
+
+msgctxt "#31611"
+msgid "Show"
+msgstr "显示"
+
+msgctxt "#31612"
+msgid "Layout"
+msgstr "布局"
+
+msgctxt "#31613"
+msgid "Clear"
+msgstr "清空"
+
+msgctxt "#31614"
+msgid "IP"
+msgstr "IP"
+
+msgctxt "#31615"
+msgid "Shift"
+msgstr "上档"
+
+msgctxt "#31616"
+msgid "Caps"
+msgstr "大写"
+
+msgctxt "#31617"
+msgid "Backspace"
+msgstr "退格"
+
+msgctxt "#31618"
+msgid "Space"
+msgstr "空格"
+
+msgctxt "#31619"
+msgid "Done"
+msgstr "完成"
+
+msgctxt "#31620"
+msgid "Cancel"
+msgstr "取消"
+
+
+
+msgctxt "#31632"
+msgid "OPPO"
+msgstr "OPPO"
+
+msgctxt "#31633"
+msgid "Movie"
+msgstr "电影"
+
+msgctxt "#31634"
+msgid "TV Show"
+msgstr "电视剧"
+
+msgctxt "#31635"
+msgid "Episodes"
+msgstr "选集观看"
+
+msgctxt "#31636"
+msgid "Seasons:"
+msgstr "共"
+
+msgctxt "#31649"
+msgid "Interface theme"
+msgstr "界面主题（一键切换）"
+
+msgctxt "#31650"
+msgid "Classic gold"
+msgstr "经典黑金"
+
+msgctxt "#31651"
+msgid "OPPO style"
+msgstr "OPPO 蓝光机"
+
+msgctxt "#31652"
+msgid "Skin version"
+msgstr "皮肤版本"
+
+msgctxt "#31653"
+msgid "General"
+msgstr "常规"
+
+msgctxt "#31700"
+msgid "Prev chapter / title"
+msgstr "上一段：跳到上一章节或上一集"
+
+msgctxt "#31701"
+msgid "Rewind"
+msgstr "快退：倒退播放进度"
+
+msgctxt "#31702"
+msgid "Play / Pause"
+msgstr "播放 / 暂停：控制播放状态"
+
+msgctxt "#31703"
+msgid "Stop"
+msgstr "停止：结束当前播放"
+
+msgctxt "#31704"
+msgid "Fast forward"
+msgstr "快进：前进播放进度"
+
+msgctxt "#31705"
+msgid "Next chapter / title"
+msgstr "下一段：跳到下一章节或下一集"
+
+msgctxt "#31706"
+msgid "Audio track - press UP to select"
+msgstr "音轨：按上键选择语言/编码"
+
+msgctxt "#31707"
+msgid "Subtitle - press UP to select"
+msgstr "字幕：按上键选择语言或关闭"
+
+msgctxt "#31708"
+msgid "Bookmarks"
+msgstr "书签：查看/跳转到收藏的播放位置"
+
+msgctxt "#31709"
+msgid "Video information"
+msgstr "播放信息：查看分辨率/码率/解码状态"
+
+msgctxt "#31710"
+msgid "Playback settings"
+msgstr "播放设置：调整音频/字幕延迟等播放选项"
+
+msgctxt "#31711"
+msgid "Video settings - picture"
+msgstr "视频设置：调整画面比例/色彩/缩放"
+
+msgctxt "#31712"
+msgid "Menu"
+msgstr "菜单：打开碟片/文件的播放菜单"
+
+msgctxt "#31713"
+msgid "Playlist"
+msgstr "播放列表：查看当前队列"
+
+msgctxt "#31800"
+msgid "Total "
+msgstr "共 "
+
+msgctxt "#31801"
+msgid " items · Scroll up/down, left/right to select"
+msgstr " 项 · 上下滚动 左右选片"
+
+msgctxt "#31802"
+msgid "Date added"
+msgstr "添加时间"
+
+msgctxt "#31803"
+msgid "File path"
+msgstr "文件路径"
+
+msgctxt "#31805"
+msgid "Sort by"
+msgstr "排序方式"
+
+msgctxt "#31806"
+msgid "Title"
+msgstr "标题"
+
+msgctxt "#31807"
+msgid "Year"
+msgstr "年份"
+
+msgctxt "#31808"
+msgid "Rating"
+msgstr "评分"
+
+msgctxt "#31809"
+msgid "Runtime"
+msgstr "片长"
+
+msgctxt "#31810"
+msgid "Recently played"
+msgstr "最近播放"
+
+msgctxt "#31811"
+msgid "Play count"
+msgstr "播放次数"
+
+msgctxt "#31812"
+msgid "Random"
+msgstr "随机"
+
+
+msgctxt "#31814"
+msgid "Home"
+msgstr "首页"
+
+msgctxt "#31815"
+msgid "Search"
+msgstr "搜索"
+
+msgctxt "#31816"
+msgid "Interface theme"
+msgstr "界面主题"
+
+msgctxt "#31817"
+msgid "Wallpaper background"
+msgstr "壁纸背景"
+
+msgctxt "#31818"
+msgid "Menu background"
+msgstr "菜单背景"
+
+msgctxt "#31819"
+msgid "Navigation style"
+msgstr "导航风格"
+
+msgctxt "#31830"
+msgid "HDR"
+msgstr "HDR"

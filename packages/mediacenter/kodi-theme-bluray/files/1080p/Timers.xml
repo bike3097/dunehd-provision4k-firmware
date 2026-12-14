@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 皮肤定时器（Kodi 21 CSkinTimerManager 要求文件存在，否则每次加载皮肤打 warning）。
+     本皮肤不使用定时器，保留空容器。 -->
+<timers>
+</timers>

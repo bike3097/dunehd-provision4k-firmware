@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogButtonMenu.xml —— Kodi WINDOW_DIALOG_BUTTON_MENU（遥控器电源键 / 长按关机）
+  【必须存在】Kodi 在开机时 Add(new CGUIDialogButtonMenu)，用户按电源键即激活；
+  缺失时窗口 ID 变 WINDOW_INVALID → 整屏黑，只能按 Home 救回。
+
+  【控件契约】xbmc/dialogs/GUIDialogButtonMenu.cpp：
+    面板 id 必须为 9000（列表由本 XML 的 <content> 静态定义，C++ 只负责把焦点按钮的
+    description 写到 label 3100）。按钮不要写 id 之外的绑定，onclick 直接给 builtin。
+-->
+<window>
+  <defaultcontrol always="true">9000</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <control type="group">
+      <centertop>50%</centertop><centerleft>50%</centerleft>
+      <width>620</width><height>740</height>
+
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>620</width><height>740</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>620</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <control type="label">
+        <posx>30</posx><posy>24</posy><width>560</width><height>52</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31550]</label>
+      </control>
+      <control type="image">
+        <posx>30</posx><posy>78</posy><width>560</width><height>1</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+      </control>
+
+      <control type="panel" id="9000">
+        <posx>20</posx><posy>92</posy><width>580</width><height>576</height>
+        <orientation>vertical</orientation>
+        <onup>9000</onup><ondown>9000</ondown><onleft>9000</onleft><onright>9000</onright>
+        <content>
+          <item>
+            <label>$LOCALIZE[13012]</label>
+            <onclick>Quit()</onclick>
+            <visible>System.ShowExitButton</visible>
+          </item>
+          <item>
+            <label>$LOCALIZE[13016]</label>
+            <onclick>Powerdown()</onclick>
+            <visible>System.CanPowerDown</visible>
+          </item>
+          <item>
+            <label>$LOCALIZE[13013]</label>
+            <onclick>Reset()</onclick>
+            <visible>System.CanReboot</visible>
+          </item>
+          <item>
+            <label>$LOCALIZE[13011]</label>
+            <onclick>Dialog.Close(shutdownmenu)</onclick>
+            <onclick>Suspend()</onclick>
+            <visible>System.CanSuspend</visible>
+          </item>
+          <item>
+            <label>$LOCALIZE[13010]</label>
+            <onclick>Dialog.Close(shutdownmenu)</onclick>
+            <onclick>Hibernate()</onclick>
+            <visible>System.CanHibernate</visible>
+          </item>
+          <item>
+            <label>$LOCALIZE[20150]</label>
+            <onclick>AlarmClock(shutdowntimer,Shutdown())</onclick>
+            <visible>!System.HasAlarm(shutdowntimer)</visible>
+            <visible>System.CanPowerDown | System.CanSuspend | System.CanHibernate</visible>
+          </item>
+          <item>
+            <label>$LOCALIZE[20151] $INFO[System.AlarmPos,(,)]</label>
+            <onclick>CancelAlarm(shutdowntimer)</onclick>
+            <visible>System.HasAlarm(shutdowntimer)</visible>
+          </item>
+          <item>
+            <label>$LOCALIZE[13017]</label>
+            <onclick>InhibitIdleShutdown(true)</onclick>
+            <visible>System.HasShutdown +!System.IdleShutdownInhibited</visible>
+          </item>
+          <item>
+            <label>$LOCALIZE[13018]</label>
+            <onclick>InhibitIdleShutdown(false)</onclick>
+            <visible>System.HasShutdown + System.IdleShutdownInhibited</visible>
+          </item>
+          <item>
+            <label>$LOCALIZE[20126] $INFO[system.profilename]</label>
+            <onclick>dialog.close(all,true)</onclick>
+            <onclick>System.LogOff</onclick>
+            <visible>System.HasLoginScreen | Integer.IsGreater(System.ProfileCount,1)</visible>
+            <visible>System.Loggedon</visible>
+          </item>
+        </content>
+        <itemlayout height="62" width="580">
+          <control type="label">
+            <posx>26</posx><posy>0</posy><width>528</width><height>62</height>
+            <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout height="62" width="580">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>580</width><height>62</height>
+            <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>0</posx><posy>14</posy><width>3</width><height>34</height>
+            <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+          </control>
+          <control type="label">
+            <posx>26</posx><posy>0</posy><width>528</width><height>62</height>
+            <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <control type="label" id="3100">
+        <posx>30</posx><posy>684</posy><width>560</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor><aligny>center</aligny>
+        <label></label>
+      </control>
+    </control>
+  </controls>
+</window>

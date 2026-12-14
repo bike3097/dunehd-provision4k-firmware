@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogMusicInfo.xml —— Kodi WINDOW_DIALOG_MUSIC_INFO（歌手/专辑/歌曲信息）
+  【必须存在】音乐库/正在播放里按信息键会激活 CGUIDialogMusicInfo；缺失 → WINDOW_INVALID → 黑屏。
+  【控件契约（按官方 skin.estuary 对齐）】
+    list 41 = 曲目列表（C++ bind 当前专辑/歌手的曲目）
+    label 400 = 简介/说明文本（C++ 写）
+    panel 50 = 图片区（C++ 绑定 fanart/thumb）
+  说明：本皮肤只做「能看、能返回」的最小实现，未复刻官方的评分/花絮等扩展按钮 ——
+  这些按钮的 C++ 语义需要逐个核对 CGUIDialogMusicInfo，宁缺毋滥，避免做出按了没反应的假按钮。
+-->
+<window>
+  <defaultcontrol always="true">41</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <control type="group">
+      <centertop>50%</centertop><centerleft>50%</centerleft>
+      <width>1240</width><height>860</height>
+
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1240</width><height>860</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1240</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <control type="image">
+        <posx>40</posx><posy>40</posy><width>220</width><height>220</height>
+        <texture background="true">$INFO[ListItem.Art(thumb)]</texture><aspectratio>keep</aspectratio>
+      </control>
+
+      <control type="label">
+        <posx>290</posx><posy>40</posy><width>900</width><height>54</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <label>$INFO[ListItem.Label]</label>
+      </control>
+      <control type="label">
+        <posx>290</posx><posy>96</posy><width>900</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$INFO[ListItem.Label2]</label>
+      </control>
+
+      <!-- 简介（C++ 写入 400） -->
+      <control type="label" id="400">
+        <posx>290</posx><posy>136</posy><width>900</width><height>110</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>left</align>
+        <label></label>
+      </control>
+
+      <!-- 图片区（C++ 绑定 50） -->
+      <control type="panel" id="50">
+        <posx>40</posx><posy>270</posy><width>1160</width><height>150</height>
+        <orientation>horizontal</orientation><itemgap>10</itemgap>
+        <itemlayout width="200" height="150">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>200</width><height>150</height>
+            <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+        </itemlayout>
+        <focusedlayout width="200" height="150">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>200</width><height>150</height>
+            <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>4</posx><posy>4</posy><width>192</width><height>142</height>
+            <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <control type="list" id="41">
+        <posx>40</posx><posy>440</posy><width>1160</width><height>320</height>
+        <pagecontrol>60</pagecontrol><scrolltime tween="sine">200</scrolltime>
+        <itemlayout height="56" width="1160">
+          <control type="label">
+            <posx>16</posx><posy>0</posy><width>700</width><height>56</height>
+            <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <posx>730</posx><posy>0</posy><width>414</width><height>56</height>
+            <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeMutedVar]</textcolor><align>right</align>
+            <label>$INFO[ListItem.Duration]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout height="56" width="1160">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>1160</width><height>56</height>
+            <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>0</posx><posy>12</posy><width>3</width><height>32</height>
+            <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+          </control>
+          <control type="label">
+            <posx>16</posx><posy>0</posy><width>700</width><height>56</height>
+            <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <posx>730</posx><posy>0</posy><width>414</width><height>56</height>
+            <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align>
+            <label>$INFO[ListItem.Duration]</label>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <control type="scrollbar" id="60">
+        <posx>1210</posx><posy>440</posy><width>10</width><height>320</height>
+        <orientation>vertical</orientation>
+        <onleft>41</onleft><onright>41</onright>
+      </control>
+
+      <include content="DlgActionButton">
+        <param name="id" value="7"/><param name="x" value="540"/><param name="y" value="790"/>
+        <param name="w" value="160"/><param name="h" value="48"/><param name="label" value="$LOCALIZE[31573]"/>
+        <param name="onclick" value="Action(close)"/>
+      </include>
+    </control>
+  </controls>
+</window>

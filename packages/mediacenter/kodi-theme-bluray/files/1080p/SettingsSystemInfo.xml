@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  系统信息 SettingsSystemInfo.xml —— 窗口 WINDOW_SYSTEM_INFORMATION = 10007
+  注意文件名：CGUIWindowSystemInfo 构造函数固定加载 "SettingsSystemInfo.xml"
+  （不是 SystemInfo.xml），皮肤缺这个文件时窗口全黑 —— 实机「系统信息进去黑屏」的原因。
+
+  控件 id 由 C++ 硬编码，不可改：
+    · label 2..13      12 行系统信息（C++ SetLabel 填充）
+    · label 52 / 53    应用名+版本 / 编译日期（GUI_MSG_WINDOW_INIT 时填充）
+    · button 94 存储  95 默认  96 网络  97 视频  98 硬件  99 电视（PVR）
+      —— 焦点移到按钮即切换 section（CGUIWindowSystemInfo::OnMessage 的
+         GUI_MSG_SETFOCUS 分支按 focusedControl 判定），不需要 onclick。
+    · label 30         策略提示行，源码会 SET_CONTROL_HIDDEN(30)，占位避免报 not found。
+-->
+<window id="10007">
+  <defaultcontrol always="true">95</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+  <controls>
+    <include>GlobalBackground</include>
+    <include>TopBar</include>
+    <include content="PageHeader">
+      <param name="icon" value="icon_settings.png"/>
+      <param name="label" value="$LOCALIZE[31513]"/>
+    </include>
+
+    <!-- 分类按钮组：左右移动焦点即切换显示内容 -->
+    <control type="grouplist" id="90">
+      <posx>70</posx><posy>150</posy><width>1780</width><height>52</height>
+      <orientation>horizontal</orientation>
+      <align>left</align>
+      <itemgap>10</itemgap>
+      <onup>90</onup><ondown>9990</ondown><onleft>90</onleft><onright>90</onright>
+
+      <control type="button" id="95">
+        <width>190</width><height>48</height>
+        <font>Small</font>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturefocus>
+        <texturenofocus></texturenofocus>
+        <align>center</align><aligny>center</aligny>
+        <label>$LOCALIZE[31517]</label>
+      </control>
+      <control type="button" id="94">
+        <width>190</width><height>48</height>
+        <font>Small</font>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturefocus>
+        <texturenofocus></texturenofocus>
+        <align>center</align><aligny>center</aligny>
+        <label>$LOCALIZE[31518]</label>
+      </control>
+      <control type="button" id="96">
+        <width>190</width><height>48</height>
+        <font>Small</font>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturefocus>
+        <texturenofocus></texturenofocus>
+        <align>center</align><aligny>center</aligny>
+        <label>$LOCALIZE[31519]</label>
+      </control>
+      <control type="button" id="97">
+        <width>190</width><height>48</height>
+        <font>Small</font>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturefocus>
+        <texturenofocus></texturenofocus>
+        <align>center</align><aligny>center</aligny>
+        <label>$LOCALIZE[31520]</label>
+      </control>
+      <control type="button" id="98">
+        <width>190</width><height>48</height>
+        <font>Small</font>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturefocus>
+        <texturenofocus></texturenofocus>
+        <align>center</align><aligny>center</aligny>
+        <label>$LOCALIZE[31521]</label>
+      </control>
+      <control type="button" id="99">
+        <width>190</width><height>48</height>
+        <font>Small</font>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturefocus>
+        <texturenofocus></texturenofocus>
+        <align>center</align><aligny>center</aligny>
+        <label>$LOCALIZE[31522]</label>
+      </control>
+    </control>
+
+    <!-- 应用名 + 版本 / 编译日期（C++ 填充） -->
+    <control type="label" id="52">
+      <posx>70</posx><posy>216</posy><width>1780</width><height>41</height>
+      <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <label></label>
+    </control>
+    <control type="label" id="53">
+      <posx>70</posx><posy>257</posy><width>1780</width><height>30</height>
+      <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <label></label>
+    </control>
+
+    <!-- 12 行信息：id 2..13 由 C++ 逐行填充 -->
+    <control type="label" id="2"><posx>70</posx><posy>300</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="3"><posx>70</posx><posy>336</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="4"><posx>70</posx><posy>372</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="5"><posx>70</posx><posy>408</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="6"><posx>70</posx><posy>444</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="7"><posx>70</posx><posy>480</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="8"><posx>70</posx><posy>516</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="9"><posx>70</posx><posy>552</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="10"><posx>70</posx><posy>588</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="11"><posx>70</posx><posy>624</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="12"><posx>70</posx><posy>660</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="13"><posx>70</posx><posy>696</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+
+    <!-- 策略提示占位（源码会 SET_CONTROL_HIDDEN(30)） -->
+    <control type="label" id="30"><visible>false</visible><posx>70</posx><posy>740</posy><width>1780</width><height>24</height><label></label></control>
+
+    <!-- 源码可能 SET_CONTROL_HIDDEN 的占位控件：101 捐赠按钮 / 102 捐赠组 / 103 捐赠图 / 104 状态栏组 -->
+    <control type="button" id="101"><visible>false</visible><width>1</width><height>1</height><label></label></control>
+    <control type="group" id="102"><visible>false</visible><width>1</width><height>1</height></control>
+    <control type="image" id="103"><visible>false</visible><width>1</width><height>1</height><texture>solid.png</texture></control>
+    <control type="group" id="104"><visible>false</visible><width>1</width><height>1</height></control>
+
+    <include content="BottomNav">
+      <param name="up" value="95"/>
+    </include>
+  </controls>
+</window>

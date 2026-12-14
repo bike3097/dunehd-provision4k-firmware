@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MyPlaylist.xml —— video/music 共用播放列表窗口（WINDOW_VIDEO_PLAYLIST / WINDOW_MUSIC_PLAYLIST）
+  【必须存在】OSD 的「播放列表」按钮 onclick=ActivateWindow(videoplaylist)。
+  缺失时 CGUIWindow::LoadXML 走 SetID(WINDOW_INVALID) → 整屏黑。
+
+  【控件契约】xbmc/video/windows/GUIWindowVideoPlaylist.cpp：
+    窗口是 CGUIWindowVideoBase 子类 → 必须有 <views> 且指向真实 list/wraplist，
+    否则列表永远不渲染（本项目媒体窗口空白的同一条根因）。
+    CONTROL_BTNSHUFFLE=20 / BTNSAVE=21 / BTNCLEAR=22 / BTNREPEAT=26
+    CONTROL_LABELFILES=12（留给 C++ 显示文件名标签）
+-->
+<window>
+  <defaultcontrol always="true">55</defaultcontrol>
+  <menucontrol>9000</menucontrol>
+  <views>55</views>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>GlobalBackground</include>
+
+    <include content="PageHeader">
+      <param name="icon" value="icon_movie.png"/>
+      <param name="label" value="$LOCALIZE[31563]"/>
+    </include>
+
+    <control type="label">
+      <posx>1000</posx><posy>62</posy><width>820</width><height>48</height>
+      <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
+      <label>$INFO[Container(55).CurrentItem,,/]$INFO[Container(55).NumItems]  ·  $INFO[Container(55).TotalTime]</label>
+    </control>
+
+    <control type="list" id="55">
+      <posx>70</posx><posy>160</posy><width>1740</width><height>700</height>
+      <pagecontrol>60</pagecontrol>
+      <scrolltime tween="sine">200</scrolltime>
+      <onup>9000</onup><ondown>9000</ondown>
+      <itemlayout height="84" width="1740">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>1740</width><height>84</height>
+          <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+        </control>
+        <include>PlaylistRowMain</include>
+      </itemlayout>
+      <focusedlayout height="84" width="1740">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>1740</width><height>84</height>
+          <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>0</posx><posy>14</posy><width>3</width><height>56</height>
+          <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <include content="PlaylistRowMain">
+          <param name="titlecolor" value="$VAR[ThemeBrightVar]"/>
+          <param name="durationcolor" value="$VAR[ThemeSecondaryVar]"/>
+        </include>
+      </focusedlayout>
+    </control>
+
+    <control type="scrollbar" id="60">
+      <posx>1826</posx><posy>160</posy><width>12</width><height>700</height>
+      <orientation>vertical</orientation>
+      <onleft>55</onleft><onright>55</onright>
+    </control>
+
+    <!-- 底部操作条：20=随机 21=保存 22=清空 26=循环 -->
+    <control type="image">
+      <posx>70</posx><posy>884</posy><width>1740</width><height>112</height>
+      <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+    </control>
+    <control type="image">
+      <posx>70</posx><posy>884</posy><width>1740</width><height>2</height>
+      <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
+    </control>
+    <control type="label">
+      <posx>94</posx><posy>900</posy><width>400</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor><label>$LOCALIZE[31563]</label>
+    </control>
+
+    <control type="grouplist" id="9000">
+      <posx>94</posx><posy>928</posy><width>900</width><height>56</height>
+      <orientation>horizontal</orientation><itemgap>16</itemgap><align>left</align>
+      <onup>55</onup><ondown>55</ondown><onleft>9000</onleft><onright>9000</onright>
+      <control type="radiobutton" id="20">
+        <posx>0</posx><posy>0</posy><width>200</width><height>56</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[31568]</label>
+      </control>
+      <include content="DlgActionButton">
+        <param name="id" value="21"/><param name="x" value="216"/><param name="y" value="0"/>
+        <param name="w" value="200"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31569]"/>
+      </include>
+      <include content="DlgActionButton">
+        <param name="id" value="22"/><param name="x" value="432"/><param name="y" value="0"/>
+        <param name="w" value="200"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31570]"/>
+      </include>
+      <include content="DlgActionButton">
+        <param name="id" value="26"/><param name="x" value="648"/><param name="y" value="0"/>
+        <param name="w" value="200"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31571]"/>
+      </include>
+    </control>
+
+  </controls>
+</window>

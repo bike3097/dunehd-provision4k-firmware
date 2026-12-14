@@ -76,7 +76,8 @@ ACTIVE_SKIN=""
 if [ -f "$KDR_GUISETTINGS" ]; then
   ACTIVE_SKIN=$(sed -n 's:.*<setting id="lookandfeel.skin"[^>]*>\([^<]*\)</setting>.*:\1:p' "$KDR_GUISETTINGS" | head -1)
 fi
-[ -n "$ACTIVE_SKIN" ] || ACTIVE_SKIN="skin.avdvplus.estuary"
+# [R93/beta30-fix] 兜底皮肤改 skin.bluray；旧值 avdvplus 已删除，回退到它会 pin 一个不存在的皮肤。
+[ -n "$ACTIVE_SKIN" ] || ACTIVE_SKIN="skin.bluray"
 
 TOTAL_MB=$(awk '/MemTotal:/ {print int($2/1024)}' /proc/meminfo)
 if [ -n "$KDR_BUDGET_MB" ] && [ "$KDR_BUDGET_MB" != "0" ]; then

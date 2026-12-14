@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 鼠标指针 10099：LOAD_ON_GUI_INIT，缺失会 Failed to open file。用纯色小方块避免依赖 pointer-*.png -->
+<window id="10099" type="dialog">
+  <coordinates><left>0</left><top>0</top><width>32</width><height>32</height></coordinates>
+  <controls>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>24</width><height>24</height>
+      <texture colordiffuse="$VAR[ThemeBrightVar]">solid.png</texture>
+    </control>
+  </controls>
+</window>

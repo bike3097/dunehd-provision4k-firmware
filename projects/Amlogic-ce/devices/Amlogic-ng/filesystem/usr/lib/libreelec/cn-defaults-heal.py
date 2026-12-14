@@ -13,7 +13,7 @@
 #     这三项即使老用户改过，也按国内口径收敛一次，然后落标记永不再动。
 #
 #   R72 语言项（只改"没动过"的）：界面语言 -> resource.language.zh_cn，
-#     字体 -> Arial Unicode MS。
+#     字体 -> Default（bluray 自带 fzltdhk.ttf 覆盖简中）。
 #     语言和字体是最强的个人偏好，绝不能覆盖用户手选过的值，所以只用
 #     Kodi 自己写的 default="true" 属性做判据 —— Kodi 每次落盘都会标记
 #     "这一项还是默认值"，一旦用户改过，该属性就消失。只改带 default="true"
@@ -27,9 +27,9 @@
 #   3) bluray.playerregion：默认 1 = A 区（美洲/日韩港台），国行影碟是 C 区，改 3。
 #      放全区碟不受影响；用户若主要看海外 A 区正版碟，可在 Kodi 界面改回 1。
 #   4) locale.language：语言 addon 的 id，不是显示名。语言只翻 UI 文案。
-#   5) lookandfeel.font：modv2 皮肤只有 "Arial Unicode MS" 字体集用
-#      NotoSansCJKsc-Regular.otf（简中全字库）；Default 的 NotoSans-Regular.ttf
-#      没有 CJK 覆盖，只切语言不换字体会满屏方块。顺序必须是先字体后语言。
+#   5) lookandfeel.font：bluray 皮肤自带 fonts/fzltdhk.ttf（简中全字库），字体集 id 只有
+#      Default / Arial based / Arial / Noto（无 "Arial Unicode MS"），全部 unicode=true 用
+#      fzltdhk.ttf；Default 即含完整中文，不需外挂字体。顺序仍是先字体后语言。
 
 import os
 import re
@@ -62,7 +62,7 @@ DESIRED_R64 = {
 # R72：只改用户没动过的项（带 default="true"）
 DESIRED_R72 = {
     "locale.language": "resource.language.zh_cn",
-    "lookandfeel.font": "Arial Unicode MS",
+    "lookandfeel.font": "Default",
 }
 
 # setting id 前缀 -> guisettings 段名，用于节点缺失时就近补齐

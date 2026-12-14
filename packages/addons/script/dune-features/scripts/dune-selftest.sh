@@ -418,15 +418,15 @@ if [ "${SSHP:-0}" -gt 0 ]; then pass "SSH 22 端口" "监听中"; else info "SSH
 
 # ---------- 10. Kodi / 皮肤 / 插件 ----------
 section "10. Kodi / 皮肤 / 插件"
-# [R48] 皮肤：真机为 skin.estuary.modv2（skin-selfheal.sh 的 TARGET_SKIN），
-#   旧脚本只查 skin.estuary 导致每次误报 WARN。两目录任一存在即 PASS。
+# [R93/beta30] 皮肤：真机为 skin.bluray（skin-selfheal.sh 的 TARGET_SKIN），
+#   bluray 优先，官方 skin.estuary 仅作回退。两目录任一存在即 PASS。
 SKIN_OK=no
-for _sk in skin.estuary skin.estuary.modv2; do
+for _sk in skin.bluray skin.estuary; do
   [ -d "${ROOT}/usr/share/kodi/addons/${_sk}" ] && SKIN_OK="$_sk" && break
 done
 case "$SKIN_OK" in
-  no) warn "皮肤 Estuary" "未发现皮肤目录（含 modv2 变体）" ;;
-  *)  pass "皮肤 Estuary" "已安装 ${SKIN_OK}（官方/ModV2 皮肤，无自研套壳）" ;;
+  no) warn "皮肤 BluRay" "未发现皮肤目录（含官方 estuary 回退）" ;;
+  *)  pass "皮肤 BluRay" "已安装 ${SKIN_OK}（BluRay/官方皮肤，无自研套壳）" ;;
 esac
 # 必备插件（v2.2 修订）
 #   script.dune-control  : R32 起承载全部增强菜单，必须在

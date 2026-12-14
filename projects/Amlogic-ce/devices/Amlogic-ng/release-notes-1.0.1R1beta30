@@ -1,0 +1,38 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta30
+版本 1.0.1R1beta30　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮彻底替换默认皮肤：Estuary MOD V2 → BluRay 蓝光 2.0.0~rc105。
+新皮肤为 OPPO/索尼旗舰蓝光机风格黑金极简，全简体中文，自带 fzltdhk.ttf
+中文字体与 zh_cn/en_gb 双语语言包，零外部 addon 依赖；保留 VS10/DV/HDR10/PPI
+状态显示等蓝光机核心功能。modv2 皮肤包已从源码树彻底删除。
+
+一、核心改动：皮肤彻底替换
+　• 新增 packages/mediacenter/kodi-theme-bluray/（files/ 为皮肤本体，addon id=skin.bluray，
+　　version=2.0.0~rc105，物理安装到 /usr/share/kodi/addons/skin.bluray）。
+　• 彻底删除 packages/mediacenter/kodi-theme-modv2/ 整个目录，无残留引用。
+　• 字体：原 modv2 的 "Arial Unicode MS"（NotoSansCJKsc）改为 bluray 自带
+　　fzltdhk.ttf；bluray 字体集 id 只有 Default / Arial based / Arial / Noto
+　　（无 Arial Unicode MS），全部 unicode=true，Default 即含完整中文。
+
+二、同步改动（全链路一致指向 skin.bluray）
+　• options：SKINS="bluray" / SKIN_DEFAULT="bluray"，版本标签升 beta30。
+　• guisettings.xml：lookandfeel.skin=skin.bluray，lookandfeel.font=Default。
+　• skin-selfheal.sh：TARGET_SKIN=skin.bluray，残留 modv2 配置可自愈。
+　• cn-defaults-heal.py：R72 字体迁移目标 "Arial Unicode MS" → "Default"
+　　（24小时制/按键音/C区/语言等其它迁移项一律不动）。
+　• kodi/package.mk：settings.xml 三处 default 改 skin.bluray；manifest 注入
+　　skin.bluray 并把 modv2 加入 rm 列表；skinshortcuts 等依赖由 skin-deps
+　　提供，保守保留注入不影响功能。
+　• dune-selftest.sh / smoke-test-dune：皮肤判据改指向 bluray。
+
+三、判据处理口径（不删判据、不放宽安全项）
+　• 安全判据（XML 良构、manifest 注入、默认皮肤一致、中英 label 对齐）改指向保留。
+　• modv2 专属功能判据（skinshortcuts bootstrap、汉化补丁、poster badge、
+　　31802-31808 死 label）合理降级为 SKIP，并逐条注明原因，不直接删除。
+　• 源码级冒烟：0 FAIL；SKIP 均为上述合理降级，非放宽。
+
+四、本轮红线（一律未动）
+　• 内核 / dtb / dovi blob / 驱动 ko / 固件 / 分区 / bootloader 未动。
+　• 8080 JSON-RPC、SSH 口径未动。
+　• 本轮仅源码改动，未编译、未提交、未推送、未发布。

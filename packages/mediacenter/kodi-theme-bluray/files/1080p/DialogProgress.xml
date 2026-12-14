@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window id="10101" type="dialog">
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+    <include content="SolidRect">
+      <param name="x" value="560"/><param name="y" value="440"/>
+      <param name="w" value="800"/><param name="h" value="200"/><param name="color" value="$VAR[ThemePanelVar]"/>
+    </include>
+    <include content="DialogTitle">
+      <param name="x" value="600"/><param name="y" value="470"/><param name="w" value="720"/>
+      <param name="label" value=""/>
+    </include>
+    <control type="label">
+      <posx>600</posx><posy>520</posy><width>720</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label>
+    </control>
+    <!-- rc59 C++契约修复：进度控件必须是 id=20（GUIDialogBoxBase.h CONTROL_PROGRESS_BAR=20），
+         且不能写无效 info=Progress——CPM GUIDialogProgress::OnWindowLoaded 仅在该控件「无 info」
+         时自动设 System.Progressbar；写了无效标签反而阻止内核注入，进度条永远不动。
+         取消按钮 id=10（CONTROL_CHOICES_START），本机可取消时由内核 SET_CONTROL_VISIBLE。 -->
+    <control type="progress" id="20">
+      <posx>600</posx><posy>580</posy><width>720</width><height>12</height>
+      <texturesliderbackground colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturesliderbackground>
+      <texturesliderbar colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturesliderbar>
+    </control>
+    <control type="button" id="10">
+      <posx>1130</posx><posy>620</posy><width>190</width><height>44</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+      <label>106</label>
+      <align>center</align><aligny>center</aligny>
+    </control>
+  </controls>
+</window>

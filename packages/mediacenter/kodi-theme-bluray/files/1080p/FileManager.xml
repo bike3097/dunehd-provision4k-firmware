@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  文件管理器 FileManager.xml —— 窗口 WINDOW_FILES = 10003
+  CGUIWindowFileManager 固定用两个 list：id=20（左栏）、id=21（右栏），
+  滚动条 id=60/61 通过 list 的 <pagecontrol> 绑定。
+  皮肤不提供这个文件时，Kodi 找不到 XML → 窗口全黑（实机反馈「文件管理进去黑屏」）。
+  两栏都用 ListItem.Icon / ListItem.Label，内容由 C++ 填充。
+-->
+<window id="10003">
+  <defaultcontrol always="true">20</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+  <controls>
+    <include>GlobalBackground</include>
+    <include>TopBar</include>
+    <include content="PageHeader">
+      <param name="icon" value="icon_settings.png"/>
+      <param name="label" value="$LOCALIZE[31512]"/>
+    </include>
+
+    <!-- ===== rc75 当前路径显示框（对齐 CPM haspath 机制）=====
+         Kodi CGUIWindowFileManager 会向带 haspath=true 的 label 自动写入当前目录完整路径。
+         左栏 id=101 / 右栏 id=102，均为不可聚焦 label，不占用也不干扰 20/21/60/61/9990 的导航链。
+         配色全部走 $VAR[Theme*Var]，随经典黑金/OPPO 深蓝灰双主题切换。 -->
+    <control type="image">
+      <posx>70</posx><posy>142</posy><width>860</width><height>40</height>
+      <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+    </control>
+    <control type="image">
+      <posx>70</posx><posy>142</posy><width>3</width><height>40</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+    </control>
+    <control type="label" id="101">
+      <posx>88</posx><posy>142</posy><width>828</width><height>40</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <aligny>center</aligny><haspath>true</haspath>
+    </control>
+
+    <control type="image">
+      <posx>1000</posx><posy>142</posy><width>860</width><height>40</height>
+      <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+    </control>
+    <control type="image">
+      <posx>1000</posx><posy>142</posy><width>3</width><height>40</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+    </control>
+    <control type="label" id="102">
+      <posx>1018</posx><posy>142</posy><width>828</width><height>40</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <aligny>center</aligny><haspath>true</haspath>
+    </control>
+
+    <!-- 左栏：当前目录 -->
+    <control type="list" id="20">
+      <posx>70</posx><posy>186</posy><width>860</width><height>700</height>
+      <onup>20</onup><ondown>9990</ondown><onleft>20</onleft><onright>21</onright>
+      <pagecontrol>60</pagecontrol>
+      <itemgap>2</itemgap>
+      <scrolltime>200</scrolltime>
+      <itemlayout width="860" height="64">
+        <include>FileManagerRow</include>
+      </itemlayout>
+      <focusedlayout width="860" height="64">
+        <include>FileManagerRowFocused</include>
+      </focusedlayout>
+    </control>
+    <control type="scrollbar" id="60">
+      <posx>936</posx><posy>186</posy><width>16</width><height>700</height>
+      <texturesliderbackground colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbackground>
+      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
+      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
+      <onleft>20</onleft><onright>21</onright>
+      <showonepage>false</showonepage>
+      <orientation>vertical</orientation>
+    </control>
+
+    <!-- 分隔金线 -->
+    <control type="image">
+      <posx>966</posx><posy>186</posy><width>2</width><height>700</height>
+      <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
+    </control>
+
+    <!-- 右栏：目标目录 -->
+    <control type="list" id="21">
+      <posx>1000</posx><posy>186</posy><width>860</width><height>700</height>
+      <onup>21</onup><ondown>9990</ondown><onleft>20</onleft><onright>21</onright>
+      <pagecontrol>61</pagecontrol>
+      <itemgap>2</itemgap>
+      <scrolltime>200</scrolltime>
+      <itemlayout width="860" height="64">
+        <include>FileManagerRow</include>
+      </itemlayout>
+      <focusedlayout width="860" height="64">
+        <include>FileManagerRowFocused</include>
+      </focusedlayout>
+    </control>
+    <control type="scrollbar" id="61">
+      <posx>1866</posx><posy>186</posy><width>16</width><height>700</height>
+      <texturesliderbackground colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbackground>
+      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
+      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
+      <onleft>21</onleft><onright>21</onright>
+      <showonepage>false</showonepage>
+      <orientation>vertical</orientation>
+    </control>
+
+    <include content="BottomNav">
+      <param name="up" value="20"/>
+    </include>
+  </controls>
+</window>

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogSettings.xml —— Kodi WINDOW_DIALOG_SETTINGS（window 10123）
+  标题栏 "内容设置 / Contentsettings"：添加视频源成功后 Kodi 弹出的「设置此目录内容类型」对话框走的就是本窗口。
+  【控件契约】CGUIDialogSettings（Estuary / 明大同构，缺一即整框空白、按键无反应）：
+    grouplist 5 = 设置项容器 + defaultcontrol；scrollbar 60 = 翻页
+    button 7 / radiobutton 8 / spincontrolex 9 / image 11 / edit 12 / sliderex 13 / label 14
+      —— C++ 运行时克隆用的模板控件，必须存在且带完整样式，否则设置项渲染不出来
+    grouplist 9000 = button 28 确定 / 29 取消 / 30 设置（文案与点击由 C++ 按 id 派发，故不写 onclick）
+  本文件原仅含 DialogBase + DialogTitle + SimpleList(id=3)，缺全部上述控件 → 内容设置框完全空白。
+
+  【rc80 版式美化】对齐皮肤统一视觉语言（rc75 FileBrowser / DialogAddonInfo 标杆）：
+  标题区补 icon_settings + 分隔线；设置项容器补 ThemePanelHiVar 底板 + ThemeAccentVar 强调竖条；
+  底部按钮区补分区底板。全部配色走 $VAR[Theme*Var] 随双主题切换。
+  控件 id / 导航链 / 模板控件 / 按钮派发契约零改动。
+-->
+<window id="10123" type="dialog">
+  <defaultcontrol always="true">5</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <!-- 遮罩内联（不用 include，零依赖规避换皮回退） -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="scrim">solid.png</texture>
+    </control>
+
+    <control type="group">
+      <centertop>50%</centertop><centerleft>50%</centerleft>
+      <width>1400</width><height>780</height>
+
+      <!-- 面板底 + 顶部强调线（本皮肤对话框统一风格） -->
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1400</width><height>780</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1400</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <!-- 标题区：图标 + 标题（id=2 由内核 CGUIDialogSettingsBase::SetControlLabel 注入，皮肤留空 label）+ 分隔线 -->
+      <control type="image">
+        <posx>36</posx><posy>22</posy><width>48</width><height>48</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">icon_settings.png</texture>
+      </control>
+      <control type="label">
+        <posx>100</posx><posy>22</posy><width>1264</width><height>56</height>
+        <font>Title</font><align>left</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeBrightVar]</textcolor>
+        <label></label>
+      </control>
+      <control type="image">
+        <posx>36</posx><posy>84</posy><width>1328</width><height>1</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+      </control>
+
+      <!-- 设置项容器 + 滚动条（Kodi 注入目标，核心）
+           底板 ThemePanelHiVar + 左侧强调竖条，对齐 FileBrowser/MediaSource 分区语言 -->
+      <control type="image">
+        <posx>30</posx><posy>96</posy><width>1340</width><height>540</height>
+        <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>30</posx><posy>96</posy><width>3</width><height>540</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="grouplist" id="5">
+        <posx>50</posx><posy>110</posy><width>1300</width><height>512</height>
+        <orientation>vertical</orientation><itemgap>4</itemgap><align>left</align>
+        <pagecontrol>60</pagecontrol>
+        <onleft>9000</onleft><onright>60</onright><onup>5</onup><ondown>5</ondown>
+      </control>
+      <control type="scrollbar" id="60">
+        <posx>1370</posx><posy>110</posy><width>10</width><height>512</height>
+        <orientation>vertical</orientation>
+        <onleft>5</onleft><onright>9000</onright>
+      </control>
+
+      <!-- ===== 设置项模板控件（C++ 克隆用，勿删）===== -->
+      <control type="button" id="7">
+        <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      </control>
+      <control type="radiobutton" id="8">
+        <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <radioposx>1240</radioposx><radioposy>20</radioposy>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">solid.png</textureradioonfocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</textureradioofffocus>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeDividerVar]">solid.png</textureradiooffnofocus>
+        <radiowidth>32</radiowidth><radioheight>32</radioheight>
+      </control>
+      <control type="spincontrolex" id="9">
+        <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      </control>
+      <control type="image" id="11">
+        <posx>0</posx><posy>0</posy><width>1300</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+      </control>
+      <control type="edit" id="12">
+        <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
+        <font>Menu</font><aligny>center</aligny><textoffsetx>16</textoffsetx>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      </control>
+      <control type="sliderex" id="13">
+        <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      </control>
+      <control type="label" id="14">
+        <posx>0</posx><posy>0</posy><width>1300</width><height>60</height>
+        <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor><aligny>center</aligny>
+      </control>
+
+      <!-- 底部按钮分区：底板 + 强调竖条；确定 28 / 取消 29 / 设置 30（无 onclick，交回 C++ 按 id 派发） -->
+      <control type="image">
+        <posx>470</posx><posy>656</posy><width>900</width><height>80</height>
+        <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>470</posx><posy>656</posy><width>3</width><height>80</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="grouplist" id="9000">
+        <posx>470</posx><posy>662</posy><width>900</width><height>72</height>
+        <orientation>horizontal</orientation><itemgap>20</itemgap><align>center</align>
+        <!-- rc70：对齐 CPM/明大/forbxy/avdvplus 四家一致的 DialogSettings 写法：
+             容器 9000 只写 onleft=5/onright=5（左右出容器回设置项），
+             删除原 onleft/ondown/onup/onright=9000/5 的自环与跨行导航。
+             按钮 28/29/30 不写任何 onleft/onright/onup/ondown——交回内核
+             grouplist 默认横向导航，遥控器可在 确定28/取消29/设置30 间移动。 -->
+        <onleft>5</onleft><onright>5</onright>
+        <control type="button" id="28">
+          <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
+          <align>center</align><aligny>center</aligny><font>Menu</font>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <control type="button" id="29">
+          <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
+          <align>center</align><aligny>center</aligny><font>Menu</font>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <control type="button" id="30">
+          <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
+          <align>center</align><aligny>center</aligny><font>Menu</font>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

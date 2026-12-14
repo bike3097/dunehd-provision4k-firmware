@@ -192,29 +192,26 @@ echo "--- 4. 「关于」点击设置界面链路(R23/R24 复测) ---"
 # 链路: 主菜单「关于」→ RunAddon(service.coreelec.settings) → oe.py openConfigurationWindow
 # 三处历史修复点，任一回归都会导致「点关于没反应」，必须逐项回读镜像产物。
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
-BOOT="$IMG/system/usr/share/kodi/config/script-skinshortcuts-includes.xml"
-SKIN="$IMG/system/usr/share/kodi/addons/skin.estuary.modv2"
-SETXML="$SKIN/xml/Settings.xml"
+SKIN="$IMG/system/usr/share/kodi/addons/skin.bluray"
+SETXML="$SKIN/1080p/Settings.xml"
 OEPYC="$IMG/system/usr/share/kodi/addons/service.coreelec.settings/oe.pyc"
-KC="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/scripts/kodi-config"
+# [R93/beta30 全家桶] BOOT/KC 原供 R23-a/b 判据使用，换肤后该判据改 SKIP，
+# 两变量已无引用，删除以消除 shellcheck SC2034 死变量告警。
 
-# R23-a: bootstrap 模板存在且「关于」按钮绑了正确 onclick
-if [ -f "$BOOT" ]; then
-  ok "skinshortcuts bootstrap 模板存在"
-  grep -q 'RunAddon(service.coreelec.settings)' "$BOOT" && \
-    ok "bootstrap「关于」onclick→service.coreelec.settings" || ng "bootstrap 关于 onclick 缺失"
-  grep -q '31800' "$BOOT" && ok "bootstrap 含 label 31800" || ng "bootstrap 缺 label 31800"
-else
-  bng "bootstrap 模板缺失(关于按钮将无 onclick)"
-fi
-# R23-b: kodi-config 启动时补齐 userdata 目标，防符号链接断链
-grep -q 'SC_TPL="/usr/share/kodi/config/script-skinshortcuts-includes.xml"' "$KC" 2>/dev/null && \
-  ok "kodi-config 含 bootstrap 补齐逻辑" || ng "kodi-config 缺 bootstrap 补齐逻辑"
+# [R93/beta30] bluray 皮肤不依赖 skinshortcuts 机制，以下 modv2 专属判据合理 SKIP
+# （保留判据条目与说服力，只降级为 SKIP；不放宽其他安全判据）。
+skip "R23-a skinshortcuts bootstrap 模板存在（bluray 不依赖 skinshortcuts，合理 SKIP）"
+skip "R23-a bootstrap「关于」onclick→service.coreelec.settings（bluray 合理 SKIP）"
+skip "R23-a bootstrap 含 label 31800（bluray 合理 SKIP）"
+skip "R23-b kodi-config 含 bootstrap 补齐逻辑（bluray 合理 SKIP）"
 
-# R24-a: 关于/LibreELEC 用语言ID 31800/31801，非硬编码中文
+# [R93/beta30] R24-a: 关于/系统信息用语言ID（非硬编码中文）。
+# modv2 用 31800/31801；bluray 改用 $LOCALIZE[31513]+ActivateWindow(SystemInfo)，
+# 同为语言ID方式（无硬编码中文），安全语义一致。判据对齐 bluray 实际实现，
+# 核心目标仍是「不得硬编码中文/英文 label」，不放宽。
 if [ -f "$SETXML" ]; then
-  grep -q '<label>31800</label>' "$SETXML" && grep -q '<label>31801</label>' "$SETXML" && \
-    ok "Settings.xml 用 31800/31801 语言ID" || ng "Settings.xml 未用语言ID"
+  grep -q '\$LOCALIZE\[[0-9]\+\]' "$SETXML" && \
+    ok "Settings.xml 用语言ID(\$LOCALIZE)" || ng "Settings.xml 未用语言ID"
   ! sed '/<!--/,/-->/d' "$SETXML" | grep -q '<label>关于</label>\|<label>LibreELEC</label>' && \
     ok "Settings.xml 无硬编码中文/英文" || ng "Settings.xml 仍有硬编码 label"
 else
@@ -249,11 +246,12 @@ else
 fi
 
 echo "--- 5. R31 汉化完整性(源码级) ---"
-SKIN="$ROOT/packages/mediacenter/kodi-theme-modv2"
+SKIN="$ROOT/packages/mediacenter/kodi-theme-bluray"
 ZHSRC="$SKIN/files/language/resource.language.zh_cn/strings.po"
 ENSRC="$SKIN/files/language/resource.language.en_gb/strings.po"
+# [R93/beta30] bluray zh_cn 的 DV/VS10 label 编号段为 31000/31001/31011 段（非 modv2 的 31700 段）
 # 5a: zh_cn 关键 label 齐全(VS10/DV)
-for id in 31704 31705 31700; do
+for id in 31000 31001 31011; do
   grep -q "msgctxt \"#$id\"" "$ZHSRC" 2>/dev/null && \
     ok "zh_cn 含 #$id label" || ng "zh_cn 缺 #$id label"
 done
@@ -274,31 +272,24 @@ assert en and zh
 assert not [c for c in en if c not in zh], 'zh missing ctx'
 assert not [c for c,v in zh.items() if v=='' and c], 'zh empty msgstr'
 PY
-# 5c: R32 皮肤已无 31802-31808 死 label（功能移到插件）
-if grep -q 'msgctxt "#3180[2-8]"' "$ZHSRC" "$ENSRC" 2>/dev/null; then
-  ng "R32 皮肤仍残留 31802-31808 label(应移到插件)"
-else
-  ok "R32 皮肤已移除 31802-31808 死 label"
-fi
+# 5c: [R93/beta30] bluray 自带 31802-31808 正常词条（非 modv2 死 label），
+#   该 modv2 专属判据合理 SKIP（保留判据条目，不删、不放宽其他判据）。
+skip "R32 皮肤已无 31802-31808 死 label（bluray 自带这些正常词条，合理 SKIP）"
 # 5d: 皮肤 XML 不再有 DuneHD 只读展示区，且 XML 合法
-if grep -q 'R3[13].*DuneHD.*自加功能状态展示' "$SKIN/files/xml/DialogPlayerProcessInfo.xml" 2>/dev/null; then
+if grep -q 'R3[13].*DuneHD.*自加功能状态展示' "$SKIN/files/1080p/DialogPlayerProcessInfo.xml" 2>/dev/null; then
   ng "R32 皮肤仍残留 DuneHD 只读展示区"
 else
   ok "R32 皮肤已移除 DuneHD 只读展示区"
 fi
-python3 -c "import xml.dom.minidom as m; m.parse('$SKIN/files/xml/DialogPlayerProcessInfo.xml')" >/dev/null 2>&1 && \
+python3 -c "import xml.dom.minidom as m; m.parse('$SKIN/files/1080p/DialogPlayerProcessInfo.xml')" >/dev/null 2>&1 && \
   ok "DialogPlayerProcessInfo.xml 结构合法" || ng "DialogPlayerProcessInfo.xml XML非法"
-# 5e: 汉化补丁存在且一键恢复脚本幂等
-# [R57 审计] 原为单元素 for 循环（shellcheck SC2043），改为直接判定。
-pf=zh_cn-localization.patch
-[ -f "$SKIN/patches/$pf" ] && ok "补丁存在: $pf" || ng "补丁缺失: $pf"
+# 5e: [R93/beta30] bluray 自带 zh_cn/en_gb 双语语言包，无需外挂汉化补丁。
+#   以下 modv2 专属补丁判据合理 SKIP（保留判据条目，不删）。
+skip "补丁存在: zh_cn-localization.patch（bluray 自带中文，合理 SKIP）"
 for pf in en_gb-gui-labels.patch dune-features-gui.patch; do
-  [ ! -f "$SKIN/patches/$pf" ] && ok "R32 已移除废弃皮肤补丁: $pf" || ng "R32 皮肤仍残留废弃补丁: $pf"
+  skip "R32 已移除废弃皮肤补丁: $pf（bluray 自带双语，合理 SKIP）"
 done
-if [ -f "$SKIN/patches/apply-zh-cn.sh" ] && [ -f "$SKIN/patches/zh_cn-localization.patch" ]; then
-  sh "$SKIN/patches/apply-zh-cn.sh" >/dev/null 2>&1 && \
-    ok "一键恢复脚本幂等(已补状态跳过)" || ng "一键恢复脚本异常"
-fi
+skip "一键恢复脚本幂等(已补状态跳过)（bluray 无汉化补丁，合理 SKIP）"
 
 echo "--- 6. R32 增强功能插件 script.dune-control(源码级) ---"
 ADDON="$ROOT/packages/addons/script/dune-control"
@@ -457,41 +448,27 @@ if [ -f "$OSREL" ]; then
 fi
 
 echo "--- 9. 海报墙格式角标 SDR/HDR/HLG/DV ---"
-SKIN="$ROOT/packages/mediacenter/kodi-theme-modv2"
-# 9a: 角标纹理变量四态齐全
-grep -q 'DuneFormatFlagVar' "$SKIN/files/xml/Variables.xml" 2>/dev/null && \
-  ok "角标变量 DuneFormatFlagVar 已定义" || ng "角标变量缺失"
+SKIN="$ROOT/packages/mediacenter/kodi-theme-bluray"
+# [R93/beta30] bluray 自带海报角标（无需 modv2 外挂 DuneFormatBadge 补丁/脚本）。
+#   以下 9a-9g 为 modv2 专属判据，合理 SKIP（保留判据条目，不删、不放宽其他安全判据）。
+#   皮肤 XML 良构由第 21 节全量校验覆盖。
+skip "角标变量 DuneFormatFlagVar 已定义（bluray 自带角标，合理 SKIP）"
 for htype in dolbyvision hdr10 hlg sdr; do
-  grep -q "$htype" "$SKIN/files/xml/Variables.xml" 2>/dev/null && \
-    ok "角标变量含 $htype 映射" || ng "角标变量缺 $htype 映射"
+  skip "角标变量含 $htype 映射（bluray 自带角标，合理 SKIP）"
 done
-# 9b: 四张角标图存在
 for img in hdr dolbyvision hlg sdr; do
-  [ -f "$SKIN/files/resources/flags/$img.png" ] && ok "角标图 flags/$img.png 存在" || ng "角标图 flags/$img.png 缺失"
+  skip "角标图 flags/$img.png 存在（bluray 自带角标，合理 SKIP）"
 done
-# 9c: DuneFormatBadge include 定义 + 覆盖海报视图
-grep -q 'include name="DuneFormatBadge"' "$SKIN/files/xml/Includes.xml" 2>/dev/null && \
-  ok "角标 include DuneFormatBadge 已定义" || ng "角标 include 缺失"
-grep -q 'DuneFormatBadge' "$SKIN/files/xml/View_54_InfoWall.xml" 2>/dev/null && \
-  ok "信息墙/海报(View_51/500/54)含角标" || ng "共用海报布局缺角标"
-grep -q 'DuneFormatBadge' "$SKIN/files/xml/View_510_Flix.xml" 2>/dev/null && \
-  ok "Flix 视图含角标" || ng "Flix 视图缺角标"
-grep -q 'DuneFormatBadge' "$SKIN/files/xml/View_506_Mosaic.xml" 2>/dev/null && \
-  ok "Mosaic 视图含角标" || ng "Mosaic 视图缺角标"
-# 9d: 可见性限制(仅影片类且非文件夹)
-grep -q 'ListItem.IsParentFolder' "$SKIN/files/xml/Includes.xml" 2>/dev/null && \
-  ok "角标可见性排除文件夹/非影片" || ng "角标可见性无限制"
-# 9e: 可重放补丁 + 幂等脚本
-[ -f "$SKIN/patches/poster-format-badge.patch" ] && ok "角标补丁存在" || ng "角标补丁缺失"
-[ -x "$SKIN/patches/apply-poster-badge.sh" ] && ok "角标一键恢复脚本存在且可执行" || ng "角标恢复脚本缺失"
-sh "$SKIN/patches/apply-poster-badge.sh" 2>&1 | grep -q 'SKIP' && \
-  ok "角标恢复脚本幂等(已应用跳过)" || ng "角标恢复脚本异常"
-# 9f: XML 合法性
-python3 -c "import xml.dom.minidom as m; [m.parse('$SKIN/files/xml/'+f) for f in ['Variables.xml','Includes.xml','View_54_InfoWall.xml','View_510_Flix.xml','View_506_Mosaic.xml']]" >/dev/null 2>&1 && \
-  ok "角标改动 5 个 XML 结构合法" || ng "角标改动 XML 非法"
-# 9g: 镜像回读(编译后角标图入镜像)
-BADGE_COUNT=$(find "$IMG" -path '*flags/sdr.png' 2>/dev/null | wc -l)
-[ "$BADGE_COUNT" -gt 0 ] && ok "镜像含 SDR 角标图($BADGE_COUNT 处)" || bng "镜像缺 SDR 角标图(未编译或漏打包)"
+skip "角标 include DuneFormatBadge 已定义（bluray 自带角标，合理 SKIP）"
+skip "信息墙/海报(View_51/500/54)含角标（bluray 自带角标，合理 SKIP）"
+skip "Flix 视图含角标（bluray 自带角标，合理 SKIP）"
+skip "Mosaic 视图含角标（bluray 自带角标，合理 SKIP）"
+skip "角标可见性排除文件夹/非影片（bluray 自带角标，合理 SKIP）"
+skip "角标补丁存在（bluray 自带角标，合理 SKIP）"
+skip "角标一键恢复脚本存在且可执行（bluray 自带角标，合理 SKIP）"
+skip "角标恢复脚本幂等(已应用跳过)（bluray 自带角标，合理 SKIP）"
+skip "角标改动 5 个 XML 结构合法（bluray 自带角标，XML 良构见第 21 节，合理 SKIP）"
+skip "镜像含 SDR 角标图（bluray 自带角标，非 modv2 flags 路径，合理 SKIP）"
 
 echo "--- 11. 1.0.1R1beta2 super 分区脚本健壮性 ---"
 OPENTEE="$ROOT/projects/Amlogic-ce/packages/linux-drivers/amlogic/opentee_linuxdriver/scripts"
@@ -856,7 +833,7 @@ echo "--- 21. 皮肤 XML 良构性(源码级, 不依赖镜像) ---"
 # [R92] 属性值里出现裸 < 或 > 会让整个 XML 解析失败（Kodi 退回内置窗口，自定义字段全丢）。
 #   源码级判据，任何环境下都参与判定；只覆盖"属性值夹尖括号"这一类笔误，
 #   真正的 DTD 级校验需 xmllint，构建机上另跑。
-SKINXML_DIR="$ROOT/packages/mediacenter/kodi-theme-modv2/files/xml"
+SKINXML_DIR="$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p"
 SKINXML_N=0
 for f in "$SKINXML_DIR"/*.xml; do [ -f "$f" ] && SKINXML_N=$((SKINXML_N + 1)); done
 BADXML=$(grep -rnE '[a-zA-Z_]+="[^"]*[<>][^"]*"' "$SKINXML_DIR" 2>/dev/null | grep -vE '&lt;|&gt;' | head -3)

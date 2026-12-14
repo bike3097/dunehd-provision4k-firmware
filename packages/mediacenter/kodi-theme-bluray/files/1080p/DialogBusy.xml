@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window id="10138" type="dialog">
+  <include>AnimWindowFade</include>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+    <control type="image">
+      <posx>910</posx><posy>500</posy><width>100</width><height>100</height>
+      <!-- rc76：icon.png 黑底金环 BD logo 原为写死金色，加主题强调色相乘着色——
+           金环/金字随主题变（黑金=暖金 / OPPO=橙金），黑底相乘不变，logo 形态保留。 -->
+      <texture>icon.png</texture>
+      <colordiffuse>$VAR[ThemeAccentVar]</colordiffuse>
+      <animation effect="rotate" start="0" end="360" center="auto" time="900" loop="true" condition="true">conditional</animation>
+    </control>
+  </controls>
+</window>

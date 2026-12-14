@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  幻灯片窗口 SlideShow.xml —— 窗口 id=12007（WINDOW_SLIDESHOW）。
+  幻灯片图像由内核 CGUIWindowSlideShow 直接渲染（源码唯一控件契约为 CONTROL_PAUSE=13），
+  皮肤无需自创 slideshow 控件（Kodi 内核 GUIControlFactory 无此类型，官方 Estuary 亦不用）。
+  保留 id=2 的 image 占位控件兼容内核可能的纹理写入，全屏铺满避免边缘黑边。
+-->
+<window id="12007">
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <control type="image" id="2">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <aspectratio>stretch</aspectratio>
+    </control>
+  </controls>
+</window>

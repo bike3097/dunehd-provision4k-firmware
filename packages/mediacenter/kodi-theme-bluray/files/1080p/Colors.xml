@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 配色：索尼黑金极简。ARGB 格式 -->
+<colors>
+  <!-- 背景层 -->
+  <color name="bg_deep">FF050507</color>
+  <color name="bg_base">FF0D0D10</color>
+  <color name="bg_panel">FF161619</color>
+  <color name="bg_panel_hi">FF202024</color>
+  <!-- 金色主色板 -->
+  <color name="gold">FFC8A85C</color>
+  <color name="gold_bright">FFF0D696</color>
+  <color name="gold_dim">FF7A6537</color>
+  <!-- 文本 -->
+  <color name="text_primary">FFF2EFE6</color>
+  <color name="text_secondary">FF9C9A93</color>
+  <color name="text_muted">FF5E5D58</color>
+  <!-- 状态 -->
+  <color name="focus">FFF0D696</color>
+  <color name="selected">FFC8A85C</color>
+  <color name="divider">FF3A352A</color>
+  <color name="black">FF000000</color>
+  <color name="transparent">00000000</color>
+  <color name="scrim">CC000000</color>
+  <color name="white">FFFFFFFF</color>
+
+  <!-- ===== v1.6.4 语义色：收编散落在各窗口的硬编码 ARGB，零硬编码 =====
+       金色三档（描边/浅金/亮金）统一复用主色板 gold(FCC8A85C) 与下列衍生色。
+       C8A24A 比 gold 略深，用于详情页描边与焦点底；D8B573/FFE7AE 用于 Emby 弹窗文字。 -->
+  <color name="gold_edge">FFC8A24A</color>
+  <color name="gold_light">FFD8B573</color>
+  <color name="gold_glow">FFFFE7AE</color>
+  <!-- 面板底色（半透明深色）：详情页按钮未聚焦 / 信息条 / Emby 弹窗底板 -->
+  <color name="panel_nofocus">CC16161A</color>
+  <color name="panel_accent">CC1E1A10</color>
+  <color name="emby_panel">CC0B0B0D</color>
+  <color name="emby_focus">E64A3A1A</color>
+  <!-- OSD 右上角画质/工具按钮底块（v1.7.3）：不聚焦深灰实块、聚焦金块，
+       在明亮影片画面上仍能看清按钮边界与选中态，解决「没背景色/选不上」。 -->
+  <color name="osd_box">D9161619</color>
+  <color name="osd_box_focus">FFC8A85C</color>
+  <!-- 滚动条 / 滑块通用半透明白（PVR 列表、颜色选择器、滑块统一） -->
+  <color name="scroll_track">22FFFFFF</color>
+  <color name="scroll_nib">00FFFFFF</color>
+  <color name="scroll_track_dim">0CFFFFFF</color>
+  <color name="disabled_white">66FFFFFF</color>
+  <!-- 阴影 -->
+  <color name="shadow_soft">99000000</color>
+  <!-- v1.8.5 主页左上角 OPPO 白字水印：半透明白，柔和不刺眼 -->
+  <color name="watermark">B3FFFFFF</color>
+  <!-- ===== v2.0.0 OPPO 设置菜单配色（深蓝灰底 + 橙金选中框 + 银灰白字）=====
+       对齐 OPPO UDP-203/205 官方 Setup Menu：选中项为橙色细边框空心框。
+       rc91：oppo_orange 已删——焦点橙金统一走 ThemeBrightVar(OPPO 分支即 FFE08A2E)。 -->
+  <color name="oppo_silver">FFD6DEE8</color>
+  <color name="focus_red">FFE5484C</color>      <!-- rc17 导航红风格焦点色 -->
+  <color name="oppo_silver_dim">FF9AA8BC</color>  <!-- OPPO 次要说明灰蓝 -->
+  <!-- rc99 海报墙角标：HDR 金色底（对齐 OPPO 影库 HDR 徽标） -->
+  <color name="badge_hdr">CC8A6A18</color>
+  <color name="oppo_panel">CC1A304E</color>       <!-- OPPO 半透明深蓝面板 -->
+  <color name="oppo_bg">FF2B3A52</color>          <!-- OPPO Setup 深蓝灰纯色底（对齐官方参考图） -->
+</colors>

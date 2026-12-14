@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  EventLog.xml —— Kodi WINDOW_EVENT_LOG（设置 → 系统 → 事件日志）
+  【必须存在】Kodi 21 把「事件日志」做成了独立窗口（fixedlist 50）；缺失 → 黑屏。
+  【控件契约】xbmc/windows/GUIWindowEventLog.cpp：fixedlist 50 = 日志列表，
+  radiobutton 22 = 只看错误/全部，togglebutton 4 = 详情开关。
+-->
+<window>
+  <defaultcontrol always="true">50</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>GlobalBackground</include>
+
+    <include content="PageHeader">
+      <param name="icon" value="icon_settings.png"/>
+      <param name="label" value="$LOCALIZE[31584]"/>
+    </include>
+
+    <control type="fixedlist" id="50">
+      <posx>70</posx><posy>160</posy><width>1780</width><height>700</height>
+      <pagecontrol>60</pagecontrol><scrolltime tween="sine">200</scrolltime>
+      <onup>9000</onup><ondown>9000</ondown>
+      <itemlayout height="52" width="1780">
+        <control type="label">
+          <posx>12</posx><posy>0</posy><width>300</width><height>52</height>
+          <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeMutedVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>320</posx><posy>0</posy><width>1448</width><height>52</height>
+          <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout height="52" width="1780">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>1780</width><height>52</height>
+          <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+        </control>
+        <control type="label">
+          <posx>12</posx><posy>0</posy><width>300</width><height>52</height>
+          <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeAccentVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>320</posx><posy>0</posy><width>1448</width><height>52</height>
+          <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <control type="scrollbar" id="60">
+      <posx>1856</posx><posy>160</posy><width>10</width><height>700</height>
+      <orientation>vertical</orientation>
+      <onleft>50</onleft><onright>50</onright>
+    </control>
+
+    <control type="grouplist" id="9000">
+      <posx>70</posx><posy>884</posy><width>1000</width><height>56</height>
+      <orientation>horizontal</orientation><itemgap>16</itemgap>
+      <onup>50</onup><ondown>9000</ondown>
+      <control type="togglebutton" id="4">
+        <posx>0</posx><posy>0</posy><width>220</width><height>56</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[31585]</label>
+      </control>
+      <control type="radiobutton" id="22">
+        <posx>236</posx><posy>0</posy><width>240</width><height>56</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <radioposx>16</radioposx><radioposy>16</radioposy>
+        <radiowidth>24</radiowidth><radioheight>24</radioheight>
+        <label>$LOCALIZE[31586]</label>
+      </control>
+      <include content="DlgActionButton">
+        <param name="id" value="5"/><param name="x" value="492"/><param name="y" value="0"/>
+        <param name="w" value="160"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31573]"/>
+        <param name="onclick" value="Action(close)"/>
+      </include>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window id="10025">
+  <defaultcontrol>51</defaultcontrol>
+  <!-- rc56：51=海报墙放首位作为默认视图（参考图进去即海报墙），50=列表；内核管理焦点/内容注入 -->
+  <views>51,50</views>
+  <!-- rc63：进入即强制海报墙视图(51)。Kodi 会记忆上次视图模式，仅靠 <views> 顺序不够；
+       onload 是内核支持的窗口根动作(GUIWindow.cpp:188)，SetViewMode(51) 保证默认海报墙。 -->
+  <onload>Container.SetViewMode(51)</onload>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowSlide</include>
+  <controls>
+    <include>GlobalBackground</include>
+    <include>TopBar</include>
+
+    <!-- ===== rc56 OPPO 参考图：左上角品牌竖条 + 媒体类型标题 + 计数提示 =====
+         参考图左上「▍影片」、下一行「共 N 项 · 上下滚动 左右选片」，全部左对齐 x=70。 -->
+    <control type="image">
+      <posx>56</posx><posy>88</posy><width>6</width><height>48</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+    </control>
+    <control type="label">
+      <posx>76</posx><posy>86</posy><width>700</width><height>52</height>
+      <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <label>$VAR[MediaRootNameVar]</label>
+      <aligny>center</aligny>
+    </control>
+    <!-- 参考图「共 191 项 · 上下滚动 左右选片」：计数用内核 Container.NumItems，中英文双语 -->
+    <control type="label">
+      <posx>58</posx><posy>142</posy><width>900</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <label>$LOCALIZE[31800]$INFO[Container.NumItems]$LOCALIZE[31801]</label>
+      <aligny>center</aligny>
+    </control>
+    <!-- rc99：影库搜索入口按 OPPO UDP-203 官方布局移到「影视详情页」(DialogVideoInfo)
+         右上导航胶囊 id=302，海报墙顶栏不再放搜索按钮——真机海报墙只保留排序/浏览，
+         搜索属于详情页动作。焦点链：排序按钮 23 的左键改为自环（原指向已删的 24）。 -->
+
+    <!-- rc54 Emby 风格排序按钮：显示「排序: 当前方式」，点击展开右上角排序菜单（id=9000）。
+         标签由 $VAR[SortLabelVar] 按 Skin.String(ui.sort) 驱动；菜单用 Kodi 内置
+         Container.SetSortMethod(整数ID) 即时排序并记忆选择，零外部脚本依赖。 -->
+    <control type="button" id="23">
+      <!-- rc63：y 由 88 下移到 150（时间 Clock y∈[36,120]、日期 y∈[108,140]），彻底避开时间区；
+           宽度 230→300 容纳「排序: 最近添加」等较长文案不再截断。 -->
+      <!-- rc90：参考图右上只写当前排序名（「添加时间」），无「排序:」前缀；
+           宽度收到 220、右边界仍对齐 1686，做成小胶囊。 -->
+      <posx>1466</posx><posy>150</posy><width>220</width><height>52</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">button_capsule.png</texturefocus>
+      <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
+      <padding>10</padding>
+      <align>center</align><aligny>center</aligny>
+      <label>$VAR[SortLabelVar]</label>
+      <!-- rc63 根治：rc54/55 用的 Skin.ToggleBool/BoolIsSet/ClearBool 是 Kodi 不存在的 builtin
+           （CPM 内核 SkinBuiltins.cpp 0 次出现）→ 点击不置位、菜单永远不显示。
+           改用内核真实支持的 Skin.SetString(sortmenu,open/close) + String.IsEqual 条件：
+           点一次开、再点一次关（严格切换，不做任何一键排序），展开时按记忆值聚焦当前项。 -->
+      <onclick condition="!String.IsEqual(Skin.String(sortmenu),open)">Skin.SetString(sortmenu,open)</onclick>
+      <onclick condition="String.IsEqual(Skin.String(sortmenu),open)">Skin.SetString(sortmenu,close)</onclick>
+      <!-- rc68：删除 rc63 的 9 条同帧 SetFocus(910x)。根因同 rc66——SetString(open) 后
+           menu group 9000 的 visible 下一帧才重算，同帧 SetFocus 落在仍隐藏的菜单项上被内核
+           拒绝，焦点仍停在按钮23；用户按下走 ondown→容器51→再按下→9990返回。
+           改为把 ondown 条件化：菜单 open 时按「下」进入当前排序项（此时菜单已可见、SetFocus
+           可靠生效）；菜单 close 时维持原行为进容器。与 rc66 条件化导航已验证模式一致。 -->
+      <onleft>23</onleft><onright>23</onright>
+      <!-- 菜单展开：下键进入当前排序项（8 项 + 空值兜底） -->
+      <ondown condition="String.IsEqual(Skin.String(sortmenu),open) + String.IsEqual(Skin.String(ui.sort),title)">9101</ondown>
+      <ondown condition="String.IsEqual(Skin.String(sortmenu),open) + String.IsEqual(Skin.String(ui.sort),dateadded)">9102</ondown>
+      <ondown condition="String.IsEqual(Skin.String(sortmenu),open) + String.IsEqual(Skin.String(ui.sort),year)">9103</ondown>
+      <ondown condition="String.IsEqual(Skin.String(sortmenu),open) + String.IsEqual(Skin.String(ui.sort),rating)">9104</ondown>
+      <ondown condition="String.IsEqual(Skin.String(sortmenu),open) + String.IsEqual(Skin.String(ui.sort),runtime)">9105</ondown>
+      <ondown condition="String.IsEqual(Skin.String(sortmenu),open) + String.IsEqual(Skin.String(ui.sort),lastplayed)">9106</ondown>
+      <ondown condition="String.IsEqual(Skin.String(sortmenu),open) + String.IsEqual(Skin.String(ui.sort),playcount)">9107</ondown>
+      <ondown condition="String.IsEqual(Skin.String(sortmenu),open) + String.IsEqual(Skin.String(ui.sort),random)">9108</ondown>
+      <ondown condition="String.IsEqual(Skin.String(sortmenu),open) + String.IsEmpty(Skin.String(ui.sort))">9102</ondown>
+      <!-- 菜单收起：下键进容器（原行为） -->
+      <ondown condition="!String.IsEqual(Skin.String(sortmenu),open) + Control.IsVisible(51)">51</ondown>
+      <ondown condition="!String.IsEqual(Skin.String(sortmenu),open) + !Control.IsVisible(51)">50</ondown>
+      <onup>9990</onup>
+    </control>
+
+    <!-- rc63：删除原视图切换按钮 id=21（用户要求「不要一键切换」——不要海报墙/列表一键切换入口，
+         进入固定海报墙）。Kodi 遥控器视图键仍可切视图，但界面不再提供切换按钮。
+         排序按钮 onright 已改为自环 23，不会指向已删除的 21。 -->
+
+    <!-- ===== 视图 2：列表（备用）· 显隐由内核 <views> 视图机制管理，不在皮肤写 visible ===== -->
+    <control type="list" id="50">
+      <posx>56</posx><posy>200</posy><width>1808</width><height>690</height>
+      <onleft>50</onleft><onright>50</onright><onup>23</onup><ondown>9990</ondown>
+      <!-- OPPO 风格：单击条目先弹详情页（窗口 12003），详情页默认焦点=播放按钮(id8)，按 OK 才播放。
+           rc88 起用内置动作 Info（ACTION_SHOW_INFO），携带当前 item 上下文进详情页；
+           文件夹项也会尝试进详情页（按返回退出）。容器级 onclick 不占 itemlayout 导航链。 -->
+      <!-- rc89 详情页真根治（修正 rc88 的无效 builtin）：
+           Kodi 21.3 内核 CGUIBuiltins::GetOperations() 的注册表里没有 "info" 命令
+           （只有 action / activatewindow / dialog.close ...），所以 rc88 的
+           onclick=Info 是未知命令：容器点击被 skin 的 clickActions 拦截后
+           执行空动作，默认 OnClick 不再派发 → 点影片完全无反应，既不进详情也不播放。
+           正确写法是内置命令 action 的参数形式 Action(Info)：ActionTranslator 把 info
+           映射为 ACTION_SHOW_INFO，窗口收到后走 CGUIWindowVideoBase::OnItemInfo(iItem)
+           → ShowInfoAndRefresh → CGUIDialogVideoInfo，携带当前高亮 item 上下文，
+           本地库与 Emby/plugin 同步项都能进详情页。 -->
+      <onclick>Action(Info)</onclick>
+      <itemgap>2</itemgap>
+      <itemlayout width="1796" height="84"><include>MediaListItem</include></itemlayout>
+      <focusedlayout width="1796" height="84"><include>MediaListItemFocused</include></focusedlayout>
+      <viewtype label="$LOCALIZE[535]">list</viewtype>
+    </control>
+
+    <!-- ===== 视图 1：rc56 OPPO 参考图海报墙（默认视图，铺满 6 列网格，海报+片名+年份两行）· 显隐由内核视图机制管理 ===== -->
+    <control type="panel" id="51">
+      <posx>56</posx><posy>218</posy><width>1808</width><height>672</height>
+      <onleft>51</onleft><onright>51</onright><onup>23</onup><ondown>9990</ondown>
+      <!-- 同列表视图：海报墙单击条目用 Info 动作进详情页（rc88，携带 item 上下文） -->
+      <!-- rc89 同列表视图：海报墙单击条目用 Action(Info)（ACTION_SHOW_INFO）进详情页，
+           携带当前 item 上下文；rc88 的裸 Info 不是 Kodi 注册命令，点击被吞掉，本版修正。 -->
+      <onclick>Action(Info)</onclick>
+      <itemgap>10</itemgap>
+      <scrolltime>200</scrolltime>
+      <!-- rc56 铺满：每格 286 宽 x 428 高（6 列：6x286=1716 + 5x12=60 → 1776，容器 1780 内留边） -->
+      <itemlayout width="286" height="428">
+        <control type="image">
+          <posx>12</posx><posy>6</posy><width>262</width><height>360</height>
+          <texture background="true" fallback="poster_default.png">$INFO[ListItem.Art(poster)]</texture>
+          <aspectratio>scale</aspectratio>
+          <fadetime>150</fadetime>
+        </control>
+        <!-- rc90：删掉覆盖整张海报的 20% 黑遮罩（参考图海报是亮的，旧遮罩把图压暗发灰）；焦点辨识由 focusedlayout 描边承担。 -->
+        <!-- 参考图：海报下方片名(亮) + 年份(次) 两行 -->
+        <!-- rc91 海报角标（对齐 OPPO 影库）：4K 徽标 / HDR 徽标 / 观看进度，全部来自 InfoLabel，
+             无数据时整块隐藏，不占视觉。 -->
+        <include content="PosterBadges"/>
+        <control type="label">
+          <posx>6</posx><posy>370</posy><width>274</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>6</posx><posy>394</posy><width>274</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+          <align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Year]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="286" height="428">
+        <!-- 参考图焦点：亮色描边包住整张海报，比普通态醒目 -->
+        <control type="image">
+          <posx>6</posx><posy>0</posy><width>274</width><height>372</height>
+          <texture colordiffuse="$VAR[ThemePosterFocusVar]">focus.png</texture>
+          <border>4</border>
+        </control>
+        <control type="image">
+          <posx>12</posx><posy>6</posy><width>262</width><height>360</height>
+          <texture background="true" fallback="poster_default.png">$INFO[ListItem.Art(poster)]</texture>
+          <aspectratio>scale</aspectratio>
+          <fadetime>150</fadetime>
+        </control>
+        <!-- rc91 海报角标（对齐 OPPO 影库）：4K 徽标 / HDR 徽标 / 观看进度，全部来自 InfoLabel，
+             无数据时整块隐藏，不占视觉。 -->
+        <include content="PosterBadges"/>
+        <control type="label">
+          <posx>6</posx><posy>370</posy><width>274</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>6</posx><posy>394</posy><width>274</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+          <align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Year]</label>
+        </control>
+      </focusedlayout>
+      <viewtype label="$LOCALIZE[536]">icon</viewtype>
+    </control>
+
+    <!-- rc85：排序菜单 group 9000 移到海报墙/列表视图控件之后（XML 后者在上），
+         修复“进入海报墙排序下拉菜单被影片墙遮挡”——原位置在视图之前渲染，
+         海报墙(panel 51)/列表(list 50)晚定义者渲染在上层，把菜单盖住。
+         控件 id/导航链/onclick/可见条件零改动，仅调整渲染层级。 -->
+    <!-- ===== rc54 Emby 风格排序菜单：点击排序按钮弹出，选中即排序并记忆 =====
+         可见性由 skin bool sortmenu.open 控制（按钮 ToggleBool 原子切换，选中 ClearBool 收起）。
+         8 个排序项 id=9101..9108，垂直链焦点；每项 onclick：SetSortMethod(整数ID) + 记忆
+         Skin.String(ui.sort,方法名) + Skin.ClearBool 收起 + 焦点回按钮 23。
+         整数ID 来自 Kodi 21 SortBy 枚举：7=Title 40=DateAdded 16=Year 17=Rating
+         9=Time(片长) 41=LastPlayed 42=Playcount 45=Random。 -->
+    <control type="group" id="9000">
+      <posx>1386</posx><posy>210</posy><width>300</width><height>452</height>
+      <!-- rc63：visible 改用内核真实支持的 String.IsEqual(Skin.String(sortmenu),open) -->
+      <visible>String.IsEqual(Skin.String(sortmenu),open)</visible>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>300</width><height>452</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>300</width><height>452</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">focus.png</texture>
+        <border>2</border>
+      </control>
+      <control type="label">
+        <posx>0</posx><posy>10</posy><width>300</width><height>44</height>
+        <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+        <label>$LOCALIZE[31805]</label><align>center</align><aligny>center</aligny>
+      </control>
+      <!-- 9101 标题 Title=7 -->
+      <control type="button" id="9101">
+        <posx>12</posx><posy>60</posy><width>226</width><height>44</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31806]</label>
+        <onclick>Container.SetSortMethod(7)</onclick>
+        <onclick>Skin.SetString(ui.sort,title)</onclick>
+        <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
+        <onup>9108</onup><ondown>9102</ondown><onleft>9101</onleft><onright>9101</onright>
+      </control>
+      <!-- 9102 添加时间 DateAdded=40 -->
+      <control type="button" id="9102">
+        <posx>12</posx><posy>108</posy><width>226</width><height>44</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31802]</label>
+        <onclick>Container.SetSortMethod(40)</onclick>
+        <onclick>Skin.SetString(ui.sort,dateadded)</onclick>
+        <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
+        <onup>9101</onup><ondown>9103</ondown><onleft>9102</onleft><onright>9102</onright>
+      </control>
+      <!-- 9103 年份 Year=16 -->
+      <control type="button" id="9103">
+        <posx>12</posx><posy>156</posy><width>226</width><height>44</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31807]</label>
+        <onclick>Container.SetSortMethod(16)</onclick>
+        <onclick>Skin.SetString(ui.sort,year)</onclick>
+        <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
+        <onup>9102</onup><ondown>9104</ondown><onleft>9103</onleft><onright>9103</onright>
+      </control>
+      <!-- 9104 评分 Rating=17 -->
+      <control type="button" id="9104">
+        <posx>12</posx><posy>204</posy><width>226</width><height>44</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31808]</label>
+        <onclick>Container.SetSortMethod(17)</onclick>
+        <onclick>Skin.SetString(ui.sort,rating)</onclick>
+        <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
+        <onup>9103</onup><ondown>9105</ondown><onleft>9104</onleft><onright>9104</onright>
+      </control>
+      <!-- 9105 片长 Time=9 -->
+      <control type="button" id="9105">
+        <posx>12</posx><posy>252</posy><width>226</width><height>44</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31809]</label>
+        <onclick>Container.SetSortMethod(9)</onclick>
+        <onclick>Skin.SetString(ui.sort,runtime)</onclick>
+        <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
+        <onup>9104</onup><ondown>9106</ondown><onleft>9105</onleft><onright>9105</onright>
+      </control>
+      <!-- 9106 最近播放 LastPlayed=41 -->
+      <control type="button" id="9106">
+        <posx>12</posx><posy>300</posy><width>226</width><height>44</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31810]</label>
+        <onclick>Container.SetSortMethod(41)</onclick>
+        <onclick>Skin.SetString(ui.sort,lastplayed)</onclick>
+        <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
+        <onup>9105</onup><ondown>9107</ondown><onleft>9106</onleft><onright>9106</onright>
+      </control>
+      <!-- 9107 播放次数 Playcount=42 -->
+      <control type="button" id="9107">
+        <posx>12</posx><posy>348</posy><width>226</width><height>44</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31811]</label>
+        <onclick>Container.SetSortMethod(42)</onclick>
+        <onclick>Skin.SetString(ui.sort,playcount)</onclick>
+        <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
+        <onup>9106</onup><ondown>9108</ondown><onleft>9107</onleft><onright>9107</onright>
+      </control>
+      <!-- 9108 随机 Random=45 -->
+      <control type="button" id="9108">
+        <posx>12</posx><posy>396</posy><width>226</width><height>44</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31812]</label>
+        <onclick>Container.SetSortMethod(45)</onclick>
+        <onclick>Skin.SetString(ui.sort,random)</onclick>
+        <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
+        <onup>9107</onup><ondown>9101</ondown><onleft>9108</onleft><onright>9108</onright>
+      </control>
+    </control>
+
+    <include content="BottomNav">
+      <param name="up" value="50"/>
+    </include>
+    <include content="KeyHintBar">
+      <param name="rule" value="false"/>
+    </include>
+
+    <!-- 空库提示：容器为空时给一句话，避免整页只有背景（明克斯同类页也有此提示） -->
+    <control type="label">
+      <posx>56</posx><posy>515</posy><width>1808</width><height>60</height>
+      <font>Menu</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <label>$LOCALIZE[31598]</label>
+      <visible>Integer.IsLess(Container(50).NumItems,1) + !Control.IsVisible(51)</visible>
+    </control>
+    <control type="label">
+      <posx>56</posx><posy>515</posy><width>1808</width><height>60</height>
+      <font>Menu</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <label>$LOCALIZE[31598]</label>
+      <visible>Integer.IsLess(Container(51).NumItems,1) + Control.IsVisible(51)</visible>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,1076 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  主菜单 —— 按 OPPO UDP-20X 真实蓝光机界面还原：
+  上半屏全屏壁纸 + 统一顶栏(TopBar) + 底部横向 7 图标。
+  所有重复控件（顶栏/色块/图标项）复用 Includes.xml 公共组件（零重复）。
+-->
+<window id="10000">
+  <defaultcontrol>50</defaultcontrol>
+  <allowoverlay>yes</allowoverlay>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+
+  <controls>
+    <!-- 上半屏：OPPO 七图联动壁纸（rc94）
+         七个板块各一张独立 1920x1080 背景，选中按钮时对应图淡入、旧图淡出，
+         还原 OPPO UDP-20X 真机切换板块的柔和过渡。零脚本：
+           · 每个入口按钮 onfocus 写 Skin.String(home.section,<key>)（见本文件底部图标条）；
+           · 下面七个控件按 home.section 各自 visible，配 Visible/Hidden fade 动画；
+           · 兜底控件引用 $VAR[HomeBgVar]，仅在无板块记忆时显示用户自选壁纸。 -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture background="true" fallback="bg_main.jpg">$VAR[HomeBgVar]</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEmpty(Skin.String(home.section))</visible>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture>bg_oppo_1.jpg</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEqual(Skin.String(home.section),movies) | String.IsEqual(Skin.String(home.section),video)</visible>
+      <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
+      <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture>bg_oppo_2.jpg</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEqual(Skin.String(home.section),music)</visible>
+      <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
+      <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture>bg_oppo_3.jpg</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEqual(Skin.String(home.section),pictures)</visible>
+      <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
+      <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture>bg_oppo_4.jpg</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEqual(Skin.String(home.section),tvshows)</visible>
+      <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
+      <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture>bg_oppo_5.jpg</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEqual(Skin.String(home.section),network)</visible>
+      <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
+      <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture>bg_oppo_6.jpg</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEqual(Skin.String(home.section),settings)</visible>
+      <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
+      <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture>bg_oppo_7.jpg</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEqual(Skin.String(home.section),favorites)</visible>
+      <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
+      <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
+    </control>
+    <!-- rc91 板块色罩：10% 冷调区分七个板块，不压暗画面 -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="$VAR[HomeTintVar]">solid.png</texture>
+    </control>
+    <!-- 顶部压暗，保证顶栏可读 -->
+    <include content="SolidRect">
+      <param name="x" value="0"/><param name="y" value="0"/>
+      <param name="w" value="1920"/><param name="h" value="220"/><param name="color" value="scrim"/>
+    </include>
+
+    <!-- 统一顶栏（品牌 + 时钟/日期，坐标与媒体库一致） -->
+    <include>TopBar</include>
+
+    <!-- 主页电源按钮（v1.8.2 重做，参考明大皮肤 power push button + OPPO 实机可见性）:
+         顶栏右侧、时钟左方；可聚焦、遥控器可达（下→图标条 50，图标条上→本按钮）。
+         点击弹出 Kodi 关机菜单 DialogButtonMenu（Quit/重启/待机/休眠/定时关机）。
+         v1.8.2 修复"看不清电源按钮"：① 旧版 48x48 细线灰图标压在黑色 scrim 上、
+         又用失效的 aligny=bottom 把文字顶飞，实机几乎不可见；本版改用 96x128
+         带实色圆角底块的双态贴图 icon_power_f/n.png（金边/灰边 + 加粗电源符号），
+         底块在任何壁纸/压暗层上都清晰；② 图标绘制在贴图上部，下部留白放"电源"
+         文字标签，label 改用 aligny=center + textoffsety 精确下移（Kodi 源码
+         GetAlignmentY 只识别 center，bottom/top 一律返回 0=顶对齐，切勿再用 bottom）；
+         ③ 位置 x=1370（rc19 结构性防重叠：时钟/日期已由 align=right 改为 align=left、
+         起点 x=1490，电源右缘 1466 与文字起点留 24px 固定间隙，任何语言/日期格式都不重叠），
+         与时钟同处 scrim 顶栏内，实机一眼可见。 -->
+    <control type="button" id="1200">
+      <description>Home power button</description>
+      <posx>1370</posx><posy>30</posy><width>96</width><height>128</height>
+      <texturefocus>icon_power_f.png</texturefocus>
+      <texturenofocus>icon_power_n.png</texturenofocus>
+      <!-- rc20：按实机截图移除按钮内 Power/电源 文字(30604)，仅保留电源符号贴图 -->
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <align>center</align><aligny>center</aligny>
+      <textoffsety>40</textoffsety>
+      <onclick>ActivateWindow(ShutdownMenu)</onclick>
+      <onleft>1200</onleft><onright>1200</onright><onup>1200</onup><ondown>50</ondown>
+    </control>
+
+    <!-- rc18：移除中央品牌 Logo 与标语，主界面中央回归纯壁纸（对齐 OPPO 真机：中部只有壁纸，无品牌字） -->
+    <!-- v1.8.5 左上角 OPPO 白字水印：位于「蓝光」金字品牌(x88/y56)正下方，
+         半透明白(watermark)柔和不刺眼，字号小、纯装饰不可聚焦。
+         x=88 与品牌左缘对齐，y=124 避开品牌文字底缘(y120)，文案走 $LOCALIZE[31632] 零硬编码。 -->
+    <control type="label">
+      <posx>88</posx><posy>124</posy><width>300</width><height>36</height>
+      <font>Small</font><textcolor>watermark</textcolor>
+      <label>$LOCALIZE[31632]</label>
+      <align>left</align><aligny>center</aligny>
+    </control>
+
+    <!-- v1.12.0 皮肤版本诊断号：位于水印正下方(x88/y162)，与品牌/水印同列左对齐。
+         版本号走 $INFO[System.AddonVersion(skin.bluray)] 动态读取 addon.xml 的 version，
+         升级后自动更新、零硬编码——一眼可确认当前加载的是否是目标版本。
+         前缀「皮肤版本」走 $LOCALIZE[31652] 双语；半透明白 watermark 色，诊断用不抢眼。 -->
+    <control type="label">
+      <posx>88</posx><posy>162</posy><width>360</width><height>32</height>
+      <font>Small</font><textcolor>watermark</textcolor>
+      <label>$LOCALIZE[31652]  $INFO[System.AddonVersion(skin.bluray)]</label>
+      <align>left</align><aligny>center</aligny>
+    </control>
+
+    <!-- 底部横向图标菜单栏（v1.8.3 OPPO 化）：
+         旧版是半透明黑 scrim + 金线，壁纸透上来，和 OPPO 蓝光机实机的
+         实机深蓝灰导航条完全不符。本版改为整条实色渐变贴图
+         nav_bar_bg.png（深蓝灰渐变，对齐设置页 oppo_bg），上边缘用一条金色细线收口（对齐设置页顶部金线）。 -->
+    <control type="image">
+      <posx>0</posx><posy>860</posy><width>1920</width><height>220</height>
+      <texture>$VAR[NavBarBgVar]</texture>
+      <aspectratio>stretch</aspectratio>
+    </control>
+    <include content="GoldRule">
+      <param name="x" value="0"/><param name="y" value="860"/>
+      <param name="w" value="1920"/><param name="color" value="$VAR[ThemeAccentVar]"/>
+    </include>
+
+    <!-- 底部横向导航（可配置）：7 个槽位 × 8 个候选入口，同槽位互斥显示。
+         值存于 Skin.String(home.slot1..7)，由「皮肤设置 → 底部导航」切换。
+         每个槽位的「默认项」用排除法判定：
+           ![IsEqual(值,候选A) | IsEqual(值,候选B) | ... | IsEqual(值,none)]
+         —— 槽位为空（从未设置）或残留未知值时，所有 IsEqual 都为假，整体为真，
+            默认项必然显示；显式设成 none 时整格隐藏、后面的图标自动左移补位。
+         这里刻意不用 String.IsEmpty 兜底：实机出现过 IsEmpty 取不到空串、
+         整排 8 个候选全部不可见、主页底部只剩一条金线的情况。
+         默认 6 格：影片 / 连续剧 / 音乐 / 网络 / 设置 / 收藏；第 7 格默认 none。
+         贴图 nav_<key>_f/n.png 已烘焙「金块+深色图标 / 灰图标」，
+         文字仍由 $LOCALIZE 渲染，保证中英文跟随系统语言。 -->
+    <control type="grouplist" id="50">
+      <posx>30</posx><posy>860</posy><width>1860</width><height>220</height>
+      <orientation>horizontal</orientation>
+      <align>center</align>
+      <itemgap>0</itemgap>
+      <!-- up 指向顶栏电源按钮 1200：遥控器从底部图标条按「上」可达电源，电源按「下」回图标条（v1.6.5） -->
+      <onleft>50</onleft><onright>50</onright><onup>1200</onup><ondown>50</ondown>
+
+      <!-- ===== 槽位 1（默认 movies） ===== -->
+      <control type="button" id="1101">
+        <visible>![String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),none)]</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturenofocus>nav_movies_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31017]</label>
+        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1102">
+        <visible>String.IsEqual(Skin.String(home.slot1),tvshows)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tvshows_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31018]</label>
+        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1103">
+        <visible>String.IsEqual(Skin.String(home.slot1),music)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturenofocus>nav_music_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31011]</label>
+        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Music)</onclick>
+      </control>
+      <control type="button" id="1104">
+        <visible>String.IsEqual(Skin.String(home.slot1),pictures)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturenofocus>nav_pictures_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31012]</label>
+        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Pictures)</onclick>
+      </control>
+      <control type="button" id="1105">
+        <visible>String.IsEqual(Skin.String(home.slot1),network)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturenofocus>nav_network_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31014]</label>
+        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onup>1200</onup>
+        <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
+             无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
+      </control>
+      <control type="button" id="1106">
+        <visible>String.IsEqual(Skin.String(home.slot1),settings)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturenofocus>nav_settings_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31015]</label>
+        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
+      <control type="button" id="1107">
+        <visible>String.IsEqual(Skin.String(home.slot1),favorites)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturenofocus>nav_favorites_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31016]</label>
+        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(FavouritesBrowser)</onclick>
+      </control>
+      <control type="button" id="1108">
+        <visible>String.IsEqual(Skin.String(home.slot1),video)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturenofocus>nav_video_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31013]</label>
+        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+
+      <!-- ===== 槽位 2（默认 tvshows） ===== -->
+      <control type="button" id="1109">
+        <visible>String.IsEqual(Skin.String(home.slot2),movies)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturenofocus>nav_movies_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31017]</label>
+        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1110">
+        <visible>![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),none)]</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tvshows_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31018]</label>
+        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1111">
+        <visible>String.IsEqual(Skin.String(home.slot2),music)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturenofocus>nav_music_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31011]</label>
+        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Music)</onclick>
+      </control>
+      <control type="button" id="1112">
+        <visible>String.IsEqual(Skin.String(home.slot2),pictures)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturenofocus>nav_pictures_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31012]</label>
+        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Pictures)</onclick>
+      </control>
+      <control type="button" id="1113">
+        <visible>String.IsEqual(Skin.String(home.slot2),network)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturenofocus>nav_network_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31014]</label>
+        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onup>1200</onup>
+        <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
+             无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
+      </control>
+      <control type="button" id="1114">
+        <visible>String.IsEqual(Skin.String(home.slot2),settings)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturenofocus>nav_settings_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31015]</label>
+        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
+      <control type="button" id="1115">
+        <visible>String.IsEqual(Skin.String(home.slot2),favorites)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturenofocus>nav_favorites_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31016]</label>
+        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(FavouritesBrowser)</onclick>
+      </control>
+      <control type="button" id="1116">
+        <visible>String.IsEqual(Skin.String(home.slot2),video)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturenofocus>nav_video_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31013]</label>
+        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+
+      <!-- ===== 槽位 3（默认 music） ===== -->
+      <control type="button" id="1117">
+        <visible>String.IsEqual(Skin.String(home.slot3),movies)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturenofocus>nav_movies_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31017]</label>
+        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1118">
+        <visible>String.IsEqual(Skin.String(home.slot3),tvshows)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tvshows_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31018]</label>
+        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1119">
+        <visible>![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),none)]</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturenofocus>nav_music_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31011]</label>
+        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Music)</onclick>
+      </control>
+      <control type="button" id="1120">
+        <visible>String.IsEqual(Skin.String(home.slot3),pictures)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturenofocus>nav_pictures_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31012]</label>
+        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Pictures)</onclick>
+      </control>
+      <control type="button" id="1121">
+        <visible>String.IsEqual(Skin.String(home.slot3),network)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturenofocus>nav_network_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31014]</label>
+        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onup>1200</onup>
+        <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
+             无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
+      </control>
+      <control type="button" id="1122">
+        <visible>String.IsEqual(Skin.String(home.slot3),settings)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturenofocus>nav_settings_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31015]</label>
+        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
+      <control type="button" id="1123">
+        <visible>String.IsEqual(Skin.String(home.slot3),favorites)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturenofocus>nav_favorites_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31016]</label>
+        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(FavouritesBrowser)</onclick>
+      </control>
+      <control type="button" id="1124">
+        <visible>String.IsEqual(Skin.String(home.slot3),video)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturenofocus>nav_video_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31013]</label>
+        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+
+      <!-- ===== 槽位 4（默认 network） ===== -->
+      <control type="button" id="1125">
+        <visible>String.IsEqual(Skin.String(home.slot4),movies)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturenofocus>nav_movies_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31017]</label>
+        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1126">
+        <visible>String.IsEqual(Skin.String(home.slot4),tvshows)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tvshows_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31018]</label>
+        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1127">
+        <visible>String.IsEqual(Skin.String(home.slot4),music)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturenofocus>nav_music_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31011]</label>
+        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Music)</onclick>
+      </control>
+      <control type="button" id="1128">
+        <visible>String.IsEqual(Skin.String(home.slot4),pictures)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturenofocus>nav_pictures_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31012]</label>
+        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Pictures)</onclick>
+      </control>
+      <control type="button" id="1129">
+        <visible>![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),none)]</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturenofocus>nav_network_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31014]</label>
+        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onup>1200</onup>
+        <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
+             无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
+      </control>
+      <control type="button" id="1130">
+        <visible>String.IsEqual(Skin.String(home.slot4),settings)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturenofocus>nav_settings_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31015]</label>
+        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
+      <control type="button" id="1131">
+        <visible>String.IsEqual(Skin.String(home.slot4),favorites)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturenofocus>nav_favorites_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31016]</label>
+        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(FavouritesBrowser)</onclick>
+      </control>
+      <control type="button" id="1132">
+        <visible>String.IsEqual(Skin.String(home.slot4),video)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturenofocus>nav_video_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31013]</label>
+        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+
+      <!-- ===== 槽位 5（默认 settings） ===== -->
+      <control type="button" id="1133">
+        <visible>String.IsEqual(Skin.String(home.slot5),movies)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturenofocus>nav_movies_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31017]</label>
+        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1134">
+        <visible>String.IsEqual(Skin.String(home.slot5),tvshows)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tvshows_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31018]</label>
+        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1135">
+        <visible>String.IsEqual(Skin.String(home.slot5),music)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturenofocus>nav_music_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31011]</label>
+        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Music)</onclick>
+      </control>
+      <control type="button" id="1136">
+        <visible>String.IsEqual(Skin.String(home.slot5),pictures)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturenofocus>nav_pictures_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31012]</label>
+        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Pictures)</onclick>
+      </control>
+      <control type="button" id="1137">
+        <visible>String.IsEqual(Skin.String(home.slot5),network)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturenofocus>nav_network_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31014]</label>
+        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onup>1200</onup>
+        <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
+             无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
+      </control>
+      <control type="button" id="1138">
+        <visible>![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),none)]</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturenofocus>nav_settings_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31015]</label>
+        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
+      <control type="button" id="1139">
+        <visible>String.IsEqual(Skin.String(home.slot5),favorites)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturenofocus>nav_favorites_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31016]</label>
+        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(FavouritesBrowser)</onclick>
+      </control>
+      <control type="button" id="1140">
+        <visible>String.IsEqual(Skin.String(home.slot5),video)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturenofocus>nav_video_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31013]</label>
+        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+
+      <!-- ===== 槽位 6（默认 favorites） ===== -->
+      <control type="button" id="1141">
+        <visible>String.IsEqual(Skin.String(home.slot6),movies)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturenofocus>nav_movies_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31017]</label>
+        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1142">
+        <visible>String.IsEqual(Skin.String(home.slot6),tvshows)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tvshows_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31018]</label>
+        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1143">
+        <visible>String.IsEqual(Skin.String(home.slot6),music)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturenofocus>nav_music_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31011]</label>
+        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Music)</onclick>
+      </control>
+      <control type="button" id="1144">
+        <visible>String.IsEqual(Skin.String(home.slot6),pictures)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturenofocus>nav_pictures_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31012]</label>
+        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Pictures)</onclick>
+      </control>
+      <control type="button" id="1145">
+        <visible>String.IsEqual(Skin.String(home.slot6),network)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturenofocus>nav_network_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31014]</label>
+        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onup>1200</onup>
+        <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
+             无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
+      </control>
+      <control type="button" id="1146">
+        <visible>String.IsEqual(Skin.String(home.slot6),settings)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturenofocus>nav_settings_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31015]</label>
+        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
+      <control type="button" id="1147">
+        <visible>![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),none)]</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturenofocus>nav_favorites_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31016]</label>
+        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(FavouritesBrowser)</onclick>
+      </control>
+      <control type="button" id="1148">
+        <visible>String.IsEqual(Skin.String(home.slot6),video)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturenofocus>nav_video_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31013]</label>
+        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+
+      <!-- ===== 槽位 7（默认 none） ===== -->
+      <control type="button" id="1149">
+        <visible>String.IsEqual(Skin.String(home.slot7),movies)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturenofocus>nav_movies_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31017]</label>
+        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1150">
+        <visible>String.IsEqual(Skin.String(home.slot7),tvshows)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tvshows_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31018]</label>
+        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+      </control>
+      <control type="button" id="1151">
+        <visible>String.IsEqual(Skin.String(home.slot7),music)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturenofocus>nav_music_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31011]</label>
+        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Music)</onclick>
+      </control>
+      <control type="button" id="1152">
+        <visible>String.IsEqual(Skin.String(home.slot7),pictures)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturenofocus>nav_pictures_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31012]</label>
+        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Pictures)</onclick>
+      </control>
+      <control type="button" id="1153">
+        <visible>String.IsEqual(Skin.String(home.slot7),network)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturenofocus>nav_network_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31014]</label>
+        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onup>1200</onup>
+        <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
+             无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
+      </control>
+      <control type="button" id="1154">
+        <visible>String.IsEqual(Skin.String(home.slot7),settings)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturenofocus>nav_settings_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31015]</label>
+        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
+      <control type="button" id="1155">
+        <visible>String.IsEqual(Skin.String(home.slot7),favorites)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturenofocus>nav_favorites_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31016]</label>
+        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(FavouritesBrowser)</onclick>
+      </control>
+      <control type="button" id="1156">
+        <visible>String.IsEqual(Skin.String(home.slot7),video)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturenofocus>nav_video_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31013]</label>
+        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onup>1200</onup>
+        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+
+    </control>
+  </controls>
+</window>

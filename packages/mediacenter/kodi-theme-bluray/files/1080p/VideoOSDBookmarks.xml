@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  VideoOSDBookmarks.xml —— Kodi WINDOW_DIALOG_VIDEO_BOOKMARKS
+  【为什么必须有这个文件】OSD 的「书签」按钮 onclick=ActivateWindow(videobookmarks)，
+  而 Kodi 的 CGUIWindow::LoadXML 在文件缺失时执行 SetID(WINDOW_INVALID) 并返回 false
+  （GUIWindow.cpp:125-139）→ 窗口无效、整屏转黑，必须按 Home 才能出来。
+  播放页的「播放列表」按钮同理（MyPlaylist.xml）。
+
+  【控件 id 契约】取自 xbmc/video/dialogs/GUIDialogVideoBookmarks.cpp：
+    CONTROL_ADD_BOOKMARK=2 / CONTROL_CLEAR_BOOKMARKS=3 / CONTROL_ADD_EPISODE_BOOKMARK=4
+    CONTROL_THUMBS=11（面板，C++ 把书签列表 bind 到它）
+  按钮不要写 onclick：C++ 依 GUI_MSG_CLICKED 的 sender id 处理。
+-->
+<window>
+  <defaultcontrol always="true">2</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <!-- 点击面板外区域关闭 -->
+    <control type="button">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>560</height>
+      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <onclick>Action(close)</onclick>
+    </control>
+
+    <control type="group">
+      <posx>0</posx><posy>560</posy>
+      <width>1920</width><height>520</height>
+
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1920</width><height>520</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1920</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <control type="label">
+        <posx>80</posx><posy>22</posy><width>600</width><height>52</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><label>$LOCALIZE[31564]</label>
+      </control>
+      <control type="label">
+        <posx>700</posx><posy>30</posy><width>1140</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor><align>right</align>
+        <label>$INFO[VideoPlayer.Title]</label>
+      </control>
+
+      <!-- 空状态提示 -->
+      <control type="label">
+        <posx>80</posx><posy>200</posy><width>1760</width><height>41</height>
+        <font>Menu</font><textcolor>$VAR[ThemeMutedVar]</textcolor><align>center</align>
+        <label>$LOCALIZE[31564]</label>
+        <visible>Integer.IsEqual(Container(11).NumItems,0)</visible>
+      </control>
+
+      <control type="panel" id="11">
+        <posx>80</posx><posy>80</posy><width>1760</width><height>330</height>
+        <orientation>horizontal</orientation>
+        <itemgap>20</itemgap>
+        <onup>9001</onup><ondown>9001</ondown>
+        <scrolltime tween="sine">200</scrolltime>
+        <itemlayout width="300" height="320">
+          <control type="group">
+            <control type="image">
+              <posx>0</posx><posy>0</posy><width>300</width><height>250</height>
+              <texture background="true">$INFO[ListItem.Icon]</texture>
+              <aspectratio>scale</aspectratio>
+            </control>
+            <control type="label">
+              <posx>0</posx><posy>250</posy><width>300</width><height>42</height>
+              <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>center</align><aligny>center</aligny>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <posx>0</posx><posy>290</posy><width>300</width><height>30</height>
+              <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor><align>center</align><aligny>center</aligny>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="320">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>300</width><height>320</height>
+            <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>300</width><height>2</height>
+            <texture colordiffuse="$VAR[ThemeBrightVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>10</posx><posy>10</posy><width>280</width><height>230</height>
+            <texture background="true">$INFO[ListItem.Icon]</texture>
+            <aspectratio>scale</aspectratio>
+          </control>
+          <control type="label">
+            <posx>0</posx><posy>240</posy><width>300</width><height>42</height>
+            <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><align>center</align><aligny>center</aligny>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <posx>0</posx><posy>282</posy><width>300</width><height>30</height>
+            <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>center</align><aligny>center</aligny>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <control type="grouplist" id="9001">
+        <posx>80</posx><posy>430</posy><width>1760</width><height>64</height>
+        <orientation>horizontal</orientation><itemgap>20</itemgap><align>left</align>
+        <onup>11</onup><ondown>11</ondown><onleft>9001</onleft><onright>9001</onright>
+        <include content="DlgActionButton">
+          <param name="id" value="2"/><param name="x" value="0"/><param name="y" value="0"/>
+          <param name="w" value="240"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31565]"/>
+        </include>
+        <include content="DlgActionButton">
+          <param name="id" value="3"/><param name="x" value="260"/><param name="y" value="0"/>
+          <param name="w" value="240"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31566]"/>
+        </include>
+        <include content="DlgActionButton">
+          <param name="id" value="4"/><param name="x" value="520"/><param name="y" value="0"/>
+          <param name="w" value="240"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31567]"/>
+          <param name="visible" value="Control.IsEnabled(4)"/>
+        </include>
+        <include content="DlgActionButton">
+          <param name="id" value="5"/><param name="x" value="780"/><param name="y" value="0"/>
+          <param name="w" value="160"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31573]"/>
+          <param name="onclick" value="Action(close)"/>
+        </include>
+      </control>
+    </control>
+  </controls>
+</window>

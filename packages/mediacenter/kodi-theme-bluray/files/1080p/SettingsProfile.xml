@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 用户配置 / 配置文件窗口 SettingsProfile.xml
+     Kodi 21：WINDOW_SETTINGS_PROFILES = 10034，由 CGUIWindowSettingsProfile 加载本文件。
+     硬编码控件：list 9000（常规设置/配置文件 两个入口）、grouplist 9001（常规设置项）、
+     panel 2（配置文件列表）、radiobutton 4（启用登录屏幕）、button 5（自动登录）。
+     自包含渲染，仅依赖皮肤根 media/ 的 solid.png 与语义色。 -->
+<window id="10034">
+  <defaultcontrol>9000</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+  <controls>
+    <include>GlobalBackground</include>
+    <include>TopBar</include>
+    <include content="PageHeader">
+      <param name="icon" value="icon_settings.png"/>
+      <param name="label" value="$LOCALIZE[31210]"/>
+    </include>
+
+    <!-- 左栏：常规设置 / 配置文件 -->
+    <control type="list" id="9000">
+      <posx>70</posx><posy>190</posy><width>520</width><height>700</height>
+      <onleft>9000</onleft><onright>9000</onright><onup>9000</onup><ondown>9990</ondown>
+      <itemgap>6</itemgap>
+      <itemlayout width="520" height="80">
+        <include content="SimpleListItem">
+          <param name="w" value="460"/><param name="h" value="44"/>
+          <param name="padx" value="30"/><param name="texty" value="18"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="520" height="80">
+        <include content="CategoryItemFocused">
+          <param name="w" value="520"/><param name="h" value="80"/>
+          <param name="padx" value="30"/><param name="texty" value="18"/>
+        </include>
+      </focusedlayout>
+      <content>
+        <item id="1"><label>$LOCALIZE[31653]</label></item>
+        <item id="2"><label>$LOCALIZE[13200]</label></item>
+      </content>
+    </control>
+
+    <!-- 右栏：常规设置项（Kodi 硬编码 id 4 / 5） -->
+    <control type="grouplist" id="9001">
+      <visible>Container(9000).HasFocus(1)</visible>
+      <posx>640</posx><posy>200</posy><width>1150</width><height>300</height>
+      <itemgap>8</itemgap>
+      <onleft>9000</onleft><onright>9000</onright><onup>9001</onup><ondown>9990</ondown>
+      <control type="radiobutton" id="4">
+        <width>1150</width><height>64</height>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus></texturenofocus>
+        <label>$LOCALIZE[20096]</label>
+      </control>
+      <control type="button" id="5">
+        <width>1150</width><height>64</height>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus></texturenofocus>
+        <label>$LOCALIZE[33084]</label>
+        <label2>$INFO[System.ProfileAutoLogin]</label2>
+        <enable>!System.HasLoginScreen</enable>
+      </control>
+    </control>
+
+    <!-- 右栏：配置文件列表 -->
+    <control type="panel" id="2">
+      <visible>Container(9000).HasFocus(2)</visible>
+      <posx>640</posx><posy>200</posy><width>1150</width><height>700</height>
+      <onleft>9000</onleft><onright>9000</onright><onup>2</onup><ondown>9990</ondown>
+      <scrolltime>200</scrolltime>
+      <itemlayout width="270" height="300">
+        <control type="image">
+          <posx>4</posx><posy>4</posy><width>262</width><height>220</height>
+          <texture fallback="icon_settings.png">$INFO[ListItem.Icon]</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>4</posx><posy>232</posy><width>262</width><height>40</height>
+          <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="270" height="300">
+        <control type="image">
+          <posx>4</posx><posy>4</posy><width>262</width><height>220</height>
+          <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>4</posx><posy>4</posy><width>262</width><height>220</height>
+          <texture fallback="icon_settings.png">$INFO[ListItem.Icon]</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>4</posx><posy>232</posy><width>262</width><height>40</height>
+          <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <include content="BottomNav">
+      <param name="up" value="9000"/>
+    </include>
+  </controls>
+</window>

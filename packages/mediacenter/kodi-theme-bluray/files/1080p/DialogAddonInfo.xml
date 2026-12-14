@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogAddonInfo.xml —— Kodi WINDOW_DIALOG_ADDON_INFO（插件信息）
+  【必须存在】插件浏览器里按信息 / 右键「信息」都会打开；缺失 → 整屏黑。
+
+  【控件契约】xbmc/addons/gui/GUIDialogAddonInfo.cpp：
+    CONTROL_BTN_INSTALL=6 / ENABLE=7 / UPDATE=8 / SETTINGS=9 / DEPENDENCIES=10
+    CONTROL_BTN_SELECT=12 / AUTOUPDATE=13（radiobutton）/ VERSIONS=14
+    CONTROL_LIST_SCREENSHOTS=50（面板）
+  6/7/8/12 的文案由 C++ 依状态写入（SET_CONTROL_LABEL + CONTROL_ENABLE_ON_CONDITION），
+  皮肤给数字 label 占位即可，不能写 onclick（会干扰 id 驱动的点击派发）。
+
+  【v1.0.1~rc04 修复 / 对照明大皮肤 skin.confluence.minsk】
+  旧版动作按钮走 DlgActionButton 组件，注入了 onclick=noop + 空 texturenofocus，
+  导致部分固件（CPM/CoreELEC）上按钮灰显不可用、焦点无法落入。本版按明大黄金
+  标准重写：按钮直接定义、数字 label、无 onclick、完整双态纹理、纵向 grouplist
+  排列（明大布局），确保"卸载/禁用/使用"可用且排序与明大一致。
+-->
+<window>
+  <defaultcontrol always="true">9000</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <control type="group">
+      <centertop>50%</centertop><centerleft>50%</centerleft>
+      <width>1420</width><height>900</height>
+
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1420</width><height>900</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1420</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <!-- ============ 左侧：图标 / 标题 / 版本 / 简介 / 描述 / 截图 ============ -->
+      <control type="image">
+        <posx>40</posx><posy>40</posy><width>130</width><height>130</height>
+        <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+      </control>
+
+      <control type="label">
+        <posx>196</posx><posy>44</posy><width>800</width><height>54</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <label>$INFO[ListItem.AddonName]</label>
+      </control>
+      <control type="label">
+        <posx>196</posx><posy>100</posy><width>800</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$INFO[ListItem.AddonVersion]  ·  $INFO[ListItem.AddonCreator]</label>
+      </control>
+
+      <control type="textbox">
+        <posx>196</posx><posy>136</posy><width>800</width><height>86</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>left</align>
+        <label>$INFO[ListItem.AddonSummary]</label>
+      </control>
+
+      <control type="image">
+        <posx>40</posx><posy>236</posy><width>956</width><height>1</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+      </control>
+
+      <control type="textbox">
+        <posx>40</posx><posy>252</posy><width>956</width><height>230</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>left</align>
+        <autoscroll time="5000" delay="6000" repeat="7000">true</autoscroll>
+        <label>$INFO[ListItem.AddonDescription]</label>
+      </control>
+
+      <!-- 截图 -->
+      <control type="panel" id="50">
+        <posx>40</posx><posy>500</posy><width>956</width><height>200</height>
+        <orientation>horizontal</orientation><itemgap>12</itemgap>
+        <scrolltime tween="sine">200</scrolltime>
+        <itemlayout width="300" height="190">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>300</width><height>190</height>
+            <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>4</posx><posy>4</posy><width>292</width><height>182</height>
+            <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="190">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>300</width><height>190</height>
+            <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>300</width><height>2</height>
+            <texture colordiffuse="$VAR[ThemeBrightVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>4</posx><posy>6</posy><width>292</width><height>178</height>
+            <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <!-- ============ 右侧：动作按钮纵向列（明大布局 + 明大写法的按钮）============ -->
+      <!-- 每个按钮：数字 label 占位（C++ 覆盖）、无 onclick、完整双态纹理、colordiffuse 黑金配色 -->
+      <control type="grouplist" id="9000">
+        <posx>1020</posx><posy>40</posy><width>360</width><height>820</height>
+        <orientation>vertical</orientation><itemgap>6</itemgap><align>center</align>
+        <onup>9000</onup><ondown>9000</ondown><onleft>50</onleft><onright>9000</onright>
+
+        <!-- 9 设置 / 配置 -->
+        <control type="button" id="9">
+          <width>360</width><height>64</height>
+          <label>24020</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <!-- 12 使用 / 启动 -->
+        <control type="button" id="12">
+          <width>360</width><height>64</height>
+          <label>518</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <!-- 8 更新 -->
+        <control type="button" id="8">
+          <width>360</width><height>64</height>
+          <label>24069</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <!-- 13 自动更新 -->
+        <control type="radiobutton" id="13">
+          <width>360</width><height>64</height>
+          <label>21340</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</textureradioonfocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</textureradioonnofocus>
+        </control>
+        <!-- 14 版本 -->
+        <control type="button" id="14">
+          <width>360</width><height>64</height>
+          <label>24069</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <!-- 6 卸载 / 安装（C++ 按状态覆盖为"卸载"或"安装"）-->
+        <control type="button" id="6">
+          <width>360</width><height>64</height>
+          <label>24022</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <!-- 7 禁用 / 启用 -->
+        <control type="button" id="7">
+          <width>360</width><height>64</height>
+          <label>24021</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <!-- 10 依赖 -->
+        <control type="button" id="10">
+          <width>360</width><height>64</height>
+          <label>39024</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+      </control>
+
+      <!-- 返回按钮（独立按钮，保留 onclick 关闭）-->
+      <control type="button" id="4">
+        <posx>40</posx><posy>830</posy><width>200</width><height>48</height>
+        <label>$LOCALIZE[31573]</label><align>center</align><aligny>center</aligny>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        <onclick>Action(close)</onclick>
+      </control>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogTextViewer.xml —— Kodi WINDOW_DIALOG_TEXT_VIEWER（插件更新说明 / 长文本查看）
+  【必须存在】插件信息页的「更新说明」、部分插件直接用 ActivateWindow(TextViewer)；
+  缺失 → WINDOW_INVALID → 黑屏。
+  【控件契约】xbmc/dialogs/GUIDialogTextViewer.cpp：CONTROL_HEADING=1 / CONTROL_TEXTAREA=5
+-->
+<window>
+  <defaultcontrol always="true">5</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <control type="group">
+      <centertop>50%</centertop><centerleft>50%</centerleft>
+      <width>1240</width><height>860</height>
+
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1240</width><height>860</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1240</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <control type="label" id="1">
+        <posx>40</posx><posy>24</posy><width>1160</width><height>52</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny><label></label>
+      </control>
+      <control type="image">
+        <posx>40</posx><posy>80</posy><width>1160</width><height>1</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+      </control>
+
+      <control type="textbox" id="5">
+        <posx>40</posx><posy>96</posy><width>1140</width><height>650</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>left</align>
+        <pagecontrol>3000</pagecontrol>
+        <autoscroll time="4000" delay="6000" repeat="6000">true</autoscroll>
+      </control>
+
+      <control type="scrollbar" id="3000">
+        <posx>1190</posx><posy>96</posy><width>10</width><height>650</height>
+        <orientation>vertical</orientation>
+        <onleft>5</onleft><onright>5</onright>
+      </control>
+
+      <include content="DlgActionButton">
+        <param name="id" value="1000"/><param name="x" value="540"/><param name="y" value="780"/>
+        <param name="w" value="160"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31573]"/>
+        <param name="onclick" value="Action(close)"/>
+      </include>
+    </control>
+  </controls>
+</window>

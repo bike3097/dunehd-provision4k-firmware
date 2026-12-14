@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogPVRGuideControls.xml —— WINDOW_DIALOG_PVR_GUIDE_CONTROLS(10616)，KEEP_IN_MEMORY
+  【为什么必须有】CGUIDialogPVRGuideControls 构造时即指定本文件，且 KEEP_IN_MEMORY，
+  冷启动阶段就会被加载；缺文件会直接打 ERROR 并在指南页出现空窗口。
+  【为什么是空的】该类没有任何控件契约（GUIDialogPVRGuideControls.cpp 只有构造/析构），
+  官方 Estuary 用它放图例；本皮肤把图例并入指南页头部，这里只保留一个全透明窗口，
+  避免遮挡 EPG。控件全部 visible=false，不参与焦点循环。
+-->
+<window>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <control type="label" id="1">
+      <visible>false</visible>
+      <posx>0</posx><posy>0</posy><width>1</width><height>1</height>
+      <label></label>
+    </control>
+    <control type="image" id="2">
+      <visible>false</visible>
+      <posx>0</posx><posy>0</posy><width>1</width><height>1</height>
+      <texture colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</texture>
+    </control>
+  </controls>
+</window>

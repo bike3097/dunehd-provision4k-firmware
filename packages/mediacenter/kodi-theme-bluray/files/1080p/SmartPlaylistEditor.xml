@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SmartPlaylistEditor.xml —— WINDOW_DIALOG_SMART_PLAYLIST_EDITOR(10517)
+  【触发】媒体库 → 播放列表 → 新建智能播放列表 / 编辑智能播放列表；缺文件即黑屏。
+  【控件契约】xbmc/dialogs/GUIDialogSmartPlaylistEditor.cpp
+    2 标题 label（C++ 写入 Playlist name / Smart playlist）
+    10 规则固定列表
+    12 名称（C++ 只写 label2；新建时可直接编辑，故用 button）
+    13 新增规则  14 删除规则  15 编辑规则
+    16 规则关系   17 数量限制  18 排序字段  19 排序方向  22 类型  23 分组字段
+    24 分组混合(radiobutton)   20 确定  21 取消
+  所有值文本均由 C++ 用 SET_CONTROL_LABEL2 写入，皮肤只给左侧说明文案。
+-->
+<window>
+  <defaultcontrol always="true">10</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <include content="SolidRect">
+      <param name="x" value="160"/><param name="y" value="90"/>
+      <param name="w" value="1600"/><param name="h" value="900"/><param name="color" value="$VAR[ThemePanelVar]"/>
+    </include>
+    <include content="GoldRule">
+      <param name="x" value="160"/><param name="y" value="90"/><param name="w" value="1600"/><param name="color" value="$VAR[ThemeAccentVar]"/>
+    </include>
+
+    <control type="label" id="2">
+      <posx>210</posx><posy>126</posy><width>1100</width><height>52</height>
+      <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+      <label></label>
+    </control>
+
+    <!-- 左：表单 -->
+    <control type="grouplist" id="500">
+      <posx>210</posx><posy>200</posy><width>660</width><height>640</height>
+      <orientation>vertical</orientation><itemgap>8</itemgap>
+      <onup>2</onup><ondown>13</ondown><onleft>500</onleft><onright>10</onright>
+
+      <control type="button" id="22">
+        <width>660</width><height>56</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <textoffsetx>16</textoffsetx>
+        <label>$LOCALIZE[467]</label>
+      </control>
+      <control type="button" id="12">
+        <width>660</width><height>56</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <textoffsetx>16</textoffsetx>
+        <label>$LOCALIZE[21433]</label>
+      </control>
+      <control type="button" id="16">
+        <width>660</width><height>56</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <textoffsetx>16</textoffsetx>
+        <label>$LOCALIZE[21424]</label>
+      </control>
+      <control type="button" id="17">
+        <width>660</width><height>56</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <textoffsetx>16</textoffsetx>
+        <label>$LOCALIZE[21427]</label>
+      </control>
+      <control type="button" id="18">
+        <width>660</width><height>56</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <textoffsetx>16</textoffsetx>
+        <label>$LOCALIZE[21429]</label>
+      </control>
+      <control type="button" id="19">
+        <width>660</width><height>56</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <textoffsetx>16</textoffsetx>
+        <label>$LOCALIZE[584] / $LOCALIZE[585]</label>
+      </control>
+      <control type="button" id="23">
+        <width>660</width><height>56</height>
+        <font>Menu</font><align>left</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <textoffsetx>16</textoffsetx>
+        <label>$LOCALIZE[21458]</label>
+      </control>
+      <control type="radiobutton" id="24">
+        <width>660</width><height>56</height>
+        <font>Menu</font><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <radioposx>16</radioposx><radiosize>24</radiosize><textoffsetx>56</textoffsetx>
+        <label>$LOCALIZE[467]: $LOCALIZE[21459]</label>
+      </control>
+    </control>
+
+    <!-- 右：规则列表 -->
+    <control type="label">
+      <posx>910</posx><posy>196</posy><width>800</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+      <label>$LOCALIZE[21423]</label>
+    </control>
+    <control type="fixedlist" id="10">
+      <posx>910</posx><posy>228</posy><width>800</width><height>480</height>
+      <onup>500</onup><ondown>13</ondown><onleft>500</onleft><onright>10</onright>
+      <pagecontrol>60</pagecontrol>
+      <itemgap>2</itemgap><scrolltime>200</scrolltime>
+      <itemlayout width="800" height="60">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>800</width><height>60</height>
+          <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+        </control>
+        <control type="label">
+          <posx>14</posx><posy>0</posy><width>772</width><height>60</height>
+          <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="800" height="60">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>800</width><height>60</height>
+          <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>0</posx><posy>12</posy><width>3</width><height>36</height>
+          <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <control type="label">
+          <posx>14</posx><posy>0</posy><width>772</width><height>60</height>
+          <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+    </control>
+    <control type="scrollbar" id="60">
+      <posx>1716</posx><posy>228</posy><width>10</width><height>480</height>
+      <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
+      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
+      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
+      <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
+      <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
+      <showonepage>false</showonepage><orientation>vertical</orientation>
+    </control>
+
+    <!-- 底部动作 -->
+    <control type="grouplist" id="9001">
+      <posx>210</posx><posy>870</posy><width>1500</width><height>60</height>
+      <orientation>horizontal</orientation><itemgap>10</itemgap>
+      <onup>10</onup><ondown>9001</ondown><onleft>9001</onleft><onright>9001</onright>
+
+      <control type="button" id="13">
+        <width>190</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[15019]</label>
+      </control>
+      <control type="button" id="14">
+        <width>190</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[1210]</label>
+      </control>
+      <control type="button" id="15">
+        <width>190</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[21435]</label>
+      </control>
+      <control type="button" id="20">
+        <width>170</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[186]</label>
+      </control>
+      <control type="button" id="21">
+        <width>170</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[222]</label>
+      </control>
+    </control>
+  </controls>
+</window>

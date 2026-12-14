@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  影片 / 剧集信息页（DialogVideoInfo，窗口 12003，type=dialog）
+  rc53：按 OPPO 蓝光机参考图重构布局 —— 全屏剧照 + 左侧信息区
+        （标题 / 评分星级 / 年份·类型 / 简介 / 分级标签 / 胶囊播放按钮+收藏 / 文件路径）
+        + 右上角导航胶囊 + 底部分段进度条。
+
+  【控件 id 是 C++ 契约，不能改】
+  Kodi 21.3 xbmc/video/dialogs/GUIDialogVideoInfo.cpp 第 74~88 行：
+    CONTROL_IMAGE      = 3    C++ 用 SetFileName(art("thumb")) 直接写这张图
+    CONTROL_TEXTAREA   = 4    C++ 用 SetLabel(4, 剧情) 写入，必须可滚动
+    CONTROL_BTN_PLAY   = 8    点击 → Play()
+    CONTROL_BTN_RESUME = 9    点击 → Play(true)；无续播点时被 DISABLE
+    CONTROL_BTN_PLAY_TRAILER = 11
+    CONTROL_BTN_DIRECTOR     = 13
+    CONTROL_LIST       = 50   演员列表，C++ 用 GUI_MSG_LABEL_BIND 绑定
+    （Label=演员名，Label2=角色，Art(thumb)=头像）
+
+  不放 id=5（演职员按钮）：C++ 有 5 时会替皮肤切换 4 和 50 显隐；本页让剧情与演员同屏，
+  显隐交给皮肤，故刻意不放 5。
+-->
+<window id="12003" type="dialog">
+  <!-- 默认焦点给「播放」：进详情页直接按 OK 就能播，符合蓝光机直觉（rc52 契约） -->
+  <defaultcontrol always="true">8</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>GlobalBackground</include>
+
+    <!-- ===== 背景：全屏影片 fanart（参考图为整屏剧照） ===== -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture background="true" fallback="bg_main.jpg">$VAR[InfoFanartVar]</texture>
+      <aspectratio>scale</aspectratio>
+    </control>
+    <!-- rc57 左侧渐暗遮罩：减轻到 56% 黑、加宽到 1400，参考图剧照清晰可见同时托住文字 -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1400</width><height>1080</height>
+      <texture colordiffuse="90000000">solid.png</texture>
+    </control>
+    <!-- 底部渐暗遮罩：托住底部分段进度条 -->
+    <control type="image">
+      <posx>0</posx><posy>900</posy><width>1920</width><height>180</height>
+      <texture colordiffuse="A0000000">solid.png</texture>
+    </control>
+
+    <!-- ===== 左上角品牌（参考图 OPPO CINEMA） ===== -->
+    <control type="image">
+      <posx>80</posx><posy>62</posy><width>3</width><height>40</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+    </control>
+    <control type="label">
+      <posx>98</posx><posy>58</posy><width>420</width><height>62</height>
+      <font>Header</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <label>$LOCALIZE[31000]</label>
+      <aligny>center</aligny>
+    </control>
+
+    <!-- ===== 右上角导航胶囊：文案与功能逐一对应，严格按参考图 首页/收藏/搜索/设置 =====
+         rc53 bug：label 误引 30634(电视剧)/31013(core未定义)/30611(显示)/30615(上档)，
+         文字与功能完全错配。rc57 修正为 30814(首页)/30016(收藏)/30815(搜索)/30015(设置)；
+         功能对应 Home/FavouritesBrowser/影库检索(rc99)/Settings。
+         rc99：搜索(id302)从「海报墙顶栏」搬到本详情页，接 Filtered Movies 插件
+         A-Z 检索（对齐 OPPO UDP-203 真机：搜索属于详情页动作，不在海报墙）。 -->
+    <control type="grouplist">
+      <posx>1490</posx><posy>60</posy><width>360</width><height>52</height>
+      <orientation>horizontal</orientation><align>right</align>
+      <itemgap>10</itemgap>
+      <onleft>8</onleft><ondown>8</ondown><onup>8</onup>
+      <!-- 首页：30814 → ActivateWindow(Home) -->
+      <control type="button" id="300">
+        <width>80</width><height>52</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">button_capsule.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
+        <label>$LOCALIZE[31814]</label>
+        <onclick>ActivateWindow(Home)</onclick>
+      </control>
+      <!-- 收藏：30016 → ActivateWindow(FavouritesBrowser) -->
+      <control type="button" id="301">
+        <width>80</width><height>52</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">button_capsule.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
+        <label>$LOCALIZE[31016]</label>
+        <onclick>ActivateWindow(FavouritesBrowser)</onclick>
+      </control>
+      <!-- rc99：搜索入口按 OPPO UDP-203 官方布局落在「影视详情页」右上导航胶囊。
+           对齐真机——海报墙只管浏览/排序，搜索是详情页动作。接影库搜索插件
+           Filtered Movies 的 A-Z/九宫格检索，按标题首字母直达影片。
+           参数必须带 0：插件顶部 HANDLE=int(sys.argv[1])，缺 0 会抛 ValueError。
+           安装插件时走真实检索，未装时回退影片库（Kodi21 无内置 Search 窗口），
+           双主题胶囊样式不变。 -->
+      <control type="button" id="302">
+        <width>80</width><height>52</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">button_capsule.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
+        <label>$LOCALIZE[31815]</label>
+        <onclick condition="System.HasAddon(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, 0, ?mode=launch_t9)</onclick>
+        <onclick condition="!System.HasAddon(plugin.video.filteredmovies)">ActivateWindow(Videos)</onclick>
+      </control>
+      <!-- 设置：30015 → ActivateWindow(Settings) -->
+      <control type="button" id="303">
+        <width>80</width><height>52</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">button_capsule.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
+        <label>$LOCALIZE[31015]</label>
+        <onclick>ActivateWindow(Settings)</onclick>
+      </control>
+    </control>
+
+    <!-- ===== rc57 左侧信息区：严格按 OPPO 参考图，剧照上直接叠信息 ===== -->
+    <!-- 剧集层级副标题保留（剧集三级显示），上移到剧照右上不干扰主视觉 -->
+    <control type="label">
+      <posx>80</posx><posy>112</posy><width>1000</width><height>30</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentDimVar]</textcolor>
+      <aligny>center</aligny>
+      <visible>String.IsEqual(ListItem.DBTYPE,tvshow) | String.IsEqual(ListItem.DBTYPE,season) | String.IsEqual(ListItem.DBTYPE,episode)</visible>
+      <label>$VAR[VideoInfoEpisodeInfoVar]</label>
+    </control>
+
+    <!-- 海报缩略图 id=3：C++ 写 art("thumb")；参考图左侧主视觉是剧照，海报缩到右上角小图 -->
+    <control type="image" id="3">
+      <posx>1710</posx><posy>150</posy><width>140</width><height>210</height>
+      <texture background="true" fallback="poster_default.png">$VAR[ListItemPosterVar]</texture>
+      <aspectratio>keep</aspectratio>
+    </control>
+
+    <!-- rc90 参考图「艺术字标题」：Kodi 的 ListItem.Art(clearlogo) 是影片 logo 图，
+         TMDB/Emby 刮削会写入，OPPO 参考图正中就是这种透明 logo 而不是文字。
+         有 logo 时显示 logo（保持比例、左对齐、最高 190），没有才回退文字水印。 -->
+    <control type="image">
+      <posx>80</posx><posy>150</posy><width>820</width><height>190</height>
+      <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+      <aspectratio>keep</aspectratio>
+      <visible>!String.IsEmpty(ListItem.Art(clearlogo))</visible>
+    </control>
+    <control type="label">
+      <posx>80</posx><posy>150</posy><width>1100</width><height>150</height>
+      <font>Clock</font><textcolor>watermark</textcolor>
+      <aligny>center</aligny>
+      <label>$INFO[ListItem.Label]</label>
+      <visible>String.IsEmpty(ListItem.Art(clearlogo))</visible>
+    </control>
+
+    <!-- rc57 参考图评分行：★ 7.8 · 2025 · 动作 · 剧情；类型名 VideoInfoTypeVar 融入本行(契约43) -->
+    <control type="label">
+      <posx>82</posx><posy>348</posy><width>1100</width><height>34</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+      <label>★ $INFO[ListItem.Rating] · $VAR[VideoInfoTypeVar] · $INFO[ListItem.Year]$INFO[ListItem.Genre,  ·  ]</label>
+    </control>
+
+    <!-- rc57 剧情（id=4，C++ 写入）：参考图简介直接铺在剧照上，无小标题 -->
+    <control type="textbox" id="4">
+      <posx>80</posx><posy>396</posy><width>1080</width><height>150</height>
+      <font>Body</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <label>$INFO[ListItem.Plot]</label>
+    </control>
+
+    <!-- 参考图分级标签（小方块）：用 Mpaa 分级，缺失时隐藏 -->
+    <control type="image">
+      <posx>80</posx><posy>556</posy><width>64</width><height>34</height>
+      <texture colordiffuse="$VAR[ThemePanelAccentVar]">white.png</texture>
+      <visible>!String.IsEmpty(ListItem.Mpaa)</visible>
+    </control>
+    <control type="label">
+      <posx>80</posx><posy>556</posy><width>64</width><height>34</height>
+      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <visible>!String.IsEmpty(ListItem.Mpaa)</visible>
+      <label>$INFO[ListItem.Mpaa]</label>
+    </control>
+
+    <!-- ===== 操作按钮（参考图：绿色胶囊「▷ 播放」+ 收藏心形 + 返回） =====
+         id 8/9/60/11/13 是 C++ 契约，label 由皮肤给；grouplist 主轴承载左右键，
+         全部为可聚焦 button（不放不可聚焦 image，避免占导航链）。 -->
+    <!-- rc59 修复：原 width=360 容不下按钮组合——
+         续播(9,150)+播放(8,200)+收藏(61,56)+返回(62,56)=462 已超 360，
+         剧集/预告/导演态再加 60/11/13(各150) 更被裁剪、右侧按钮看不见。
+         扩到 900 容纳最大组合(762)+gap，右侧 y=596 无其他控件不冲突。 -->
+    <control type="grouplist">
+      <posx>80</posx><posy>596</posy><width>900</width><height>68</height>
+      <orientation>horizontal</orientation><align>left</align>
+      <itemgap>16</itemgap>
+      <onup>50</onup><ondown>50</ondown>
+      <!-- 参考图主行动：亮色圆角胶囊播放按钮（button_capsule.png 预着白色，$VAR 上色） -->
+      <control type="button" id="8">
+        <width>200</width><height>68</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>bg_deep</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePlayButtonVar]">button_capsule.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_capsule.png</texturenofocus>
+        <label>▷ $LOCALIZE[208]</label>
+      </control>
+      <control type="button" id="9">
+        <width>150</width><height>68</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <disabledcolor>disabled_white</disabledcolor>
+        <texturefocus colordiffuse="$VAR[ThemeEdgeVar]">button_capsule.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
+        <label>$LOCALIZE[31597]</label>
+        <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
+      </control>
+      <!-- 选集观看：仅剧集显示，跳季列表（Kodi 原生 videodb 路径，零依赖） -->
+      <control type="button" id="60">
+        <width>150</width><height>68</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeEdgeVar]">button_capsule.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
+        <label>$LOCALIZE[31635]</label>
+        <visible>String.IsEqual(ListItem.DBTYPE,tvshow) | String.IsEqual(ListItem.DBTYPE,season) | String.IsEqual(ListItem.DBTYPE,episode)</visible>
+        <onclick>Dialog.Close(all,true)</onclick>
+        <onclick>ActivateWindow(Videos,$VAR[VideoInfoEpisodesPathVar],return)</onclick>
+      </control>
+      <control type="button" id="11">
+        <width>150</width><height>68</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeEdgeVar]">button_capsule.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
+        <label>$LOCALIZE[20410]</label>
+        <visible>!String.IsEmpty(ListItem.Trailer)</visible>
+      </control>
+      <control type="button" id="13">
+        <width>150</width><height>68</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeEdgeVar]">button_capsule.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
+        <label>$LOCALIZE[20348]</label>
+        <visible>!String.IsEmpty(ListItem.Director)</visible>
+      </control>
+      <!-- rc57 参考图：收藏空心心形 + 返回箭头，纳入 grouplist 主轴与播放按钮紧凑相连 -->
+      <!-- rc90 修复死键：Action(togglefavourite) 不是 Kodi 的动作名
+           （ActionTranslator 的 222 条动作表里只有 togglewatched，没有 togglefavourite），
+           点下去被 CBuiltins 判为未知命令后静默返回 0，心形按钮等于没接线。
+           Kodi 皮肤层没有「加入收藏夹」的 builtin，收藏的唯一入口是收藏夹窗口，
+           因此改为打开 FavouritesBrowser：按钮有反应，语义与参考图的心形一致。 -->
+      <control type="button" id="61">
+        <width>56</width><height>68</height>
+        <texturefocus colordiffuse="$VAR[ThemeFocusVar]">icon_fav.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_fav.png</texturenofocus>
+        <onclick>ActivateWindow(FavouritesBrowser)</onclick>
+      </control>
+      <control type="button" id="62">
+        <width>56</width><height>68</height>
+        <texturefocus colordiffuse="$VAR[ThemeFocusVar]">back_arrow.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeSecondaryVar]">back_arrow.png</texturenofocus>
+        <onclick>Dialog.Close(all,true)</onclick>
+      </control>
+    </control>
+
+    <!-- 参考图文件路径：/nfs/... -->
+    <control type="label">
+      <posx>82</posx><posy>682</posy><width>200</width><height>30</height>
+      <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <label>$LOCALIZE[31803]</label>
+    </control>
+    <control type="label">
+      <posx>82</posx><posy>708</posy><width>1080</width><height>30</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <label>$INFO[ListItem.Path]</label>
+    </control>
+
+    <!-- ===== rc91 技术规格行（对齐 OPPO 详情页硬指标）：
+         分辨率 · 声道 · 片长，全部来自 InfoLabel，缺项自动降级，不留空分隔符。
+         位置在文件路径下方 y=744，与上方路径行(708..738)留 6px，与底部分段进度(978)无冲突。 ===== -->
+    <control type="label">
+      <posx>82</posx><posy>744</posy><width>1080</width><height>30</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <label>$VAR[VideoSpecVar]</label>
+    </control>
+
+    <!-- ===== 演员（id=50，C++ 绑定）：移到右侧窄栏，保留契约 ===== -->
+
+    <control type="label">
+      <posx>1500</posx><posy>392</posy><width>380</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentDimVar]</textcolor><align>left</align>
+      <label>$LOCALIZE[206]</label>
+    </control>
+    <control type="list" id="50">
+      <posx>1500</posx><posy>428</posy><width>380</width><height>420</height>
+      <onleft>8</onleft><onright>50</onright><onup>300</onup><ondown>50</ondown>
+      <itemgap>2</itemgap>
+      <itemlayout width="380" height="66">
+        <control type="image">
+          <posx>6</posx><posy>5</posy><width>54</width><height>54</height>
+          <texture fallback="icon_fav.png">$INFO[ListItem.Thumb]</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>72</posx><posy>6</posy><width>300</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>72</posx><posy>34</posy><width>300</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="380" height="66">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>380</width><height>66</height>
+          <texture colordiffuse="$VAR[ThemePanelAccentVar]">white.png</texture>
+        </control>
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>4</width><height>66</height>
+          <texture colordiffuse="$VAR[ThemeEdgeVar]">white.png</texture>
+        </control>
+        <control type="image">
+          <posx>6</posx><posy>5</posy><width>54</width><height>54</height>
+          <texture fallback="icon_fav.png">$INFO[ListItem.Thumb]</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <control type="label">
+          <posx>72</posx><posy>6</posy><width>300</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>72</posx><posy>34</posy><width>300</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemeAccentDimVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <!-- ===== 底部分段进度条（参考图一排小方块）：按播放进度着色 ===== -->
+    <control type="image">
+      <posx>80</posx><posy>978</posy><width>1760</width><height>2</height>
+      <texture colordiffuse="$VAR[ThemeDividerVar]">white.png</texture>
+    </control>
+    <control type="progress">
+      <posx>80</posx><posy>984</posy><width>1760</width><height>18</height>
+      <info>ListItem.PercentPlayed</info>
+      <texturebg colordiffuse="$VAR[ThemePanelVar]">progress_segments.png</texturebg>
+      <midtexture colordiffuse="$VAR[ThemePlayButtonVar]">progress_segments.png</midtexture>
+    </control>
+  </controls>
+</window>

@@ -7,10 +7,10 @@
 #       Kodi 加载失败 -> critical Terminating -> 崩溃循环 -> safe-mode 反复重启。
 # 处理：只把失效的皮肤 ID 修正为镜像中真实存在的目标皮肤，保留用户其他所有设置。
 
-TARGET_SKIN="skin.estuary.modv2"
+TARGET_SKIN="skin.bluray"
 ADDONS_DIR="/usr/share/kodi/addons"
-# [Aurora4Pro] skin.estuary.modv2 随镜像打包（kodi-theme-modv2）；若缺失则不做降级（保留原值），
-# 避免指向不存在的皮肤。自研 skin.dunehd 已删除。
+# [Aurora4Pro][R93/beta30] skin.bluray 随镜像打包（kodi-theme-bluray）；若缺失则不做降级（保留原值），
+# 避免指向不存在的皮肤。modv2/dunehd 已删除。
 # 预留降级位，当前刻意留空（shellcheck: 供未来降级路径使用，暂未引用）
 # shellcheck disable=SC2034
 FALLBACK_SKIN=""
@@ -46,7 +46,7 @@ heal_file() {
   cur=$(get_skin "$f")
 
   # 配置里没有皮肤值也算坏值：Kodi 会回退到 settings.xml 的 default。
-  # source default 已在编译期修为 skin.estuary.modv2，但用户残留配置里若为空/失效仍要纠正。
+  # source default 已在编译期修为 skin.bluray，但用户残留配置里若为空/失效仍要纠正。
   if [ -z "$cur" ]; then
     # 只在文件确实含 lookandfeel.skin 但解析不到时介入，避免误改无关文件
     grep -q 'lookandfeel.skin' "$f" || { log "skip: no skin key: $f"; return 0; }
@@ -95,7 +95,7 @@ fi
 
 # [R64/R72] 国内操作习惯默认值一次性迁移。
 #   R64（无条件一次）：24 小时制 / 关 GUI 按键音 / 蓝光 C 区
-#   R72（只改没动过的）：界面语言 -> 简体中文 / 中文字体 -> Arial Unicode MS
+#   R72（只改没动过的）：界面语言 -> 简体中文 / 中文字体 -> Default（bluray 自带 fzltdhk.ttf）
 # 两个阶段各自落标记（.cn-defaults-r64-applied / .cn-defaults-r72-language-applied），
 # 用户事后自行改回不会被覆盖。见 docs/fix/R64_CN_UX_DEFAULTS.md、R72_CN_LANGUAGE_DEFAULT.md。
 if [ -x /usr/bin/python3 ] && [ -f /usr/lib/libreelec/cn-defaults-heal.py ]; then

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  收藏窗口 MyFavourites.xml
+  Kodi v21 (Omega) 起：窗口名 favourites 已被移除，改为 favouritesbrowser，
+  窗口 ID = 10060（旧版 10021 已被 pvrsettings 占用），对应本文件。
+  收藏列表由 C++ CGUIWindowFavourites 填充到控件 id=50，皮肤只负责外观。
+-->
+<window id="10060">
+  <defaultcontrol always="true">50</defaultcontrol>
+  <views>50</views>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+  <controls>
+    <include>GlobalBackground</include>
+    <include>TopBar</include>
+    <include content="PageHeader">
+      <param name="icon" value="icon_fav.png"/>
+      <param name="label" value="$LOCALIZE[31016]"/>
+    </include>
+
+    <control type="list" id="50">
+      <posx>70</posx><posy>186</posy><width>1780</width><height>700</height>
+      <onup>50</onup><ondown>9990</ondown><onleft>50</onleft><onright>50</onright>
+      <itemgap>6</itemgap>
+      <scrolltime>220</scrolltime>
+      <itemlayout width="1740" height="72">
+        <include content="SimpleListItem">
+          <param name="w" value="1700"/>
+          <param name="h" value="44"/>
+          <param name="padx" value="30"/>
+          <param name="texty" value="14"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="1740" height="72">
+        <include content="CategoryItemFocused">
+          <param name="w" value="1740"/>
+          <param name="h" value="72"/>
+          <param name="padx" value="30"/>
+          <param name="texty" value="14"/>
+        </include>
+      </focusedlayout>
+    </control>
+
+    <include content="BottomNav"/>
+    <include content="KeyHintBar">
+      <param name="rule" value="false"/>
+    </include>
+
+    <!-- 空库提示：容器为空时给一句话，避免整页只有背景（明克斯同类页也有此提示） -->
+    <control type="label">
+      <posx>70</posx><posy>506</posy><width>1780</width><height>60</height>
+      <font>Menu</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <label>$LOCALIZE[31598]</label>
+      <visible>Integer.IsLess(Container(50).NumItems,1)</visible>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  FileBrowser.xml —— Kodi WINDOW_DIALOG_FILE_BROWSER（选目录 / 选文件 / 安装 zip）
+  【必须存在】「从 zip 安装插件」「选择字幕文件」「浏览目录」都会打开它；
+  缺失 → SetID(WINDOW_INVALID) → 整屏黑。
+  【控件契约】xbmc/dialogs/GUIDialogFileBrowser.cpp：
+    CONTROL_LIST=450 / CONTROL_THUMBS=451 / CONTROL_HEADING_LABEL=411 / CONTROL_LABEL_PATH=412
+    CONTROL_OK=413 / CONTROL_CANCEL=414 / CONTROL_NEWFOLDER=415 / CONTROL_FLIP=416
+  450/451 都会 AddView 到视图控制器，两个都必须存在（缺一个会少一种视图）。
+-->
+<window>
+  <defaultcontrol always="true">450</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <control type="group">
+      <centertop>50%</centertop><centerleft>50%</centerleft>
+      <width>1320</width><height>880</height>
+
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1320</width><height>880</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>1320</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+
+      <control type="label" id="411">
+        <posx>40</posx><posy>22</posy><width>1240</width><height>52</height>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny><label></label>
+      </control>
+      <!-- rc75：选择路径显示框——路径条主题化底板 + 左侧强调竖条，替代原裸文字，
+           与文件管理器/设置页的“面板+竖条”语言一致，双主题随 $VAR 切换。 -->
+      <control type="image">
+        <posx>40</posx><posy>70</posy><width>1240</width><height>34</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>40</posx><posy>70</posy><width>3</width><height>34</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="label" id="412">
+        <posx>56</posx><posy>70</posy><width>1224</width><height>34</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny><label></label>
+      </control>
+
+      <control type="list" id="450">
+        <posx>40</posx><posy>110</posy><width>880</width><height>600</height>
+        <pagecontrol>60</pagecontrol><scrolltime tween="sine">200</scrolltime>
+        <onup>9000</onup><ondown>9000</ondown><onleft>9000</onleft><onright>60</onright>
+        <itemlayout height="52" width="880">
+          <control type="image">
+            <posx>8</posx><posy>8</posy><width>36</width><height>36</height>
+            <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+          <control type="label">
+            <posx>56</posx><posy>0</posy><width>812</width><height>52</height>
+            <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout height="52" width="880">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>880</width><height>52</height>
+            <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>0</posx><posy>10</posy><width>3</width><height>32</height>
+            <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>8</posx><posy>8</posy><width>36</width><height>36</height>
+            <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+          <control type="label">
+            <posx>56</posx><posy>0</posy><width>812</width><height>52</height>
+            <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <control type="panel" id="451">
+        <posx>40</posx><posy>110</posy><width>880</width><height>600</height>
+        <orientation>horizontal</orientation><itemgap>10</itemgap>
+        <scrolltime tween="sine">200</scrolltime>
+        <onup>9000</onup><ondown>9000</ondown>
+        <itemlayout width="200" height="180">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>200</width><height>140</height>
+            <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+          <control type="label">
+            <posx>0</posx><posy>144</posy><width>200</width><height>32</height>
+            <font>Small</font><align>center</align><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout width="200" height="180">
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>200</width><height>180</height>
+            <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>0</posx><posy>0</posy><width>200</width><height>2</height>
+            <texture colordiffuse="$VAR[ThemeBrightVar]">solid.png</texture>
+          </control>
+          <control type="image">
+            <posx>6</posx><posy>8</posy><width>188</width><height>128</height>
+            <texture>$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
+          </control>
+          <control type="label">
+            <posx>0</posx><posy>146</posy><width>200</width><height>32</height>
+            <font>Small</font><align>center</align><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <control type="scrollbar" id="60">
+        <posx>928</posx><posy>110</posy><width>10</width><height>600</height>
+        <orientation>vertical</orientation>
+        <onleft>450</onleft><onright>9000</onright>
+      </control>
+
+      <!-- 右侧动作按钮（对照明大 skin.confluence.minsk / 本皮肤 rc04、rc25 同源修复）：
+           原生 button 直接定义、不写 onclick（由 C++ 依 control id 派发）、完整双态纹理。
+           413=OK、414=Cancel、415=新建文件夹、416=切换视图。
+           旧版走 DlgActionButton 注入 onclick=noop + 空纹理，导致按钮不可见/点击无反应。 -->
+      <control type="grouplist" id="9000">
+        <posx>960</posx><posy>110</posy><width>320</width><height>380</height>
+        <orientation>vertical</orientation><itemgap>12</itemgap><align>left</align>
+        <onleft>60</onleft><onright>450</onright><onup>9000</onup><ondown>9000</ondown>
+        <control type="button" id="413">
+          <width>320</width><height>56</height>
+          <label>$LOCALIZE[186]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <control type="button" id="414">
+          <width>320</width><height>56</height>
+          <label>$LOCALIZE[222]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+        <control type="button" id="415">
+          <width>320</width><height>56</height>
+          <label>$LOCALIZE[31581]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <visible>Control.IsEnabled(415)</visible>
+        </control>
+        <control type="button" id="416">
+          <width>320</width><height>56</height>
+          <label>$LOCALIZE[31582]</label><align>center</align><aligny>center</aligny>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        </control>
+      </control>
+
+      <!-- 右侧图片预览（对照明大）：显示当前项缩略图，随 416 切换视图翻转 -->
+      <control type="image">
+        <posx>960</posx><posy>520</posy><width>320</width><height>320</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>968</posx><posy>528</posy><width>304</width><height>304</height>
+        <texture background="true">$INFO[ListItem.Icon]</texture>
+        <aspectratio>keep</aspectratio>
+        <visible>!String.Contains(Control.GetLabel(416),*)</visible>
+      </control>
+      <control type="image">
+        <posx>968</posx><posy>528</posy><width>304</width><height>304</height>
+        <texture background="true" flipx="true">$INFO[ListItem.Icon]</texture>
+        <aspectratio>keep</aspectratio>
+        <visible>String.Contains(Control.GetLabel(416),*)</visible>
+      </control>
+    </control>
+  </controls>
+</window>

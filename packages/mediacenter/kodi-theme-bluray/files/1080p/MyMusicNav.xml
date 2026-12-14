@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window id="10502">
+  <defaultcontrol>50</defaultcontrol>
+  <views>50</views>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+  <controls>
+    <include>GlobalBackground</include>
+    <include>TopBar</include>
+
+    <control type="list" id="20">
+      <posx>56</posx><posy>200</posy><width>320</width><height>690</height>
+      <onright>50</onright><onleft>20</onleft><onup>20</onup><ondown>9990</ondown><itemgap>4</itemgap>
+      <itemlayout width="320" height="56">
+        <include content="SimpleListItem">
+          <param name="w" value="288"/><param name="h" value="36"/>
+          <param name="padx" value="16"/><param name="texty" value="10"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="320" height="56">
+        <include content="SimpleListItemFocused">
+          <param name="w" value="288"/><param name="boxw" value="320"/>
+          <param name="h" value="56"/><param name="padx" value="16"/><param name="texty" value="10"/>
+        </include>
+      </focusedlayout>
+      <content>
+        <item><label>$LOCALIZE[31035]</label><onclick>Container.Update(library://music/artists/)</onclick></item>
+        <item><label>$LOCALIZE[31036]</label><onclick>Container.Update(library://music/albums/)</onclick></item>
+        <item><label>$LOCALIZE[31037]</label><onclick>Container.Update(library://music/songs/)</onclick></item>
+        <item><label>$LOCALIZE[31038]</label><onclick>Container.Update(library://music/genres/)</onclick></item>
+        <item><label>$LOCALIZE[31033]</label><onclick>Container.Update(library://music/recentlyadded/)</onclick></item>
+      </content>
+    </control>
+
+    <control type="list" id="50">
+      <posx>400</posx><posy>200</posy><width>1000</width><height>690</height>
+      <onleft>20</onleft><onright>50</onright><onup>50</onup><ondown>9990</ondown><itemgap>2</itemgap>
+      <itemlayout width="1000" height="84"><include>MediaListItem</include></itemlayout>
+      <focusedlayout width="1000" height="84"><include>MediaListItemFocused</include></focusedlayout>
+    </control>
+
+    <control type="image">
+      <posx>1440</posx><posy>300</posy><width>400</width><height>400</height>
+      <texture background="true" fallback="poster_default.png">$INFO[Container(50).ListItem.Thumb]</texture>
+      <aspectratio>keep</aspectratio>
+    </control>
+    <include content="BottomNav"/>
+    <include content="KeyHintBar">
+      <param name="rule" value="false"/>
+    </include>
+
+    <!-- 空库提示：容器为空时给一句话，避免整页只有背景（明克斯同类页也有此提示） -->
+    <control type="label">
+      <posx>400</posx><posy>515</posy><width>1000</width><height>60</height>
+      <font>Menu</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <label>$LOCALIZE[31598]</label>
+      <visible>Integer.IsLess(Container(50).NumItems,1)</visible>
+    </control>
+  </controls>
+</window>

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 字幕选择 10153：LOAD_ON_GUI_INIT，缺失会 Failed to open file。
+     rc59 C++契约重建：CPM GUIDialogSubtitles.cpp 按固定 id 绑定数据——
+     CONTROL_NAMELABEL=100 / NAMELOGO=110 / SUBLIST=120 / SUBSEXIST=130 /
+     SUBSTATUS=140 / SERVICELIST=150 / MANUALSEARCH=160。
+     旧版只用 SimpleList(id=3)（那是 DialogSelect 的契约），C++ 向 120/150 的
+     GUI_MSG_LABEL_BIND 无目标 → 字幕列表/服务列表全空、手动搜索点不动。
+     本版按 CPM 契约补齐全部 id，视觉沿用本皮肤配色（DialogBase + DialogTitle）。 -->
+<window id="10153" type="dialog">
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+    <include content="SolidRect">
+      <param name="x" value="260"/><param name="y" value="180"/>
+      <param name="w" value="1400"/><param name="h" value="720"/>
+      <param name="color" value="$VAR[ThemePanelVar]"/>
+    </include>
+    <include content="DialogTitle">
+      <param name="x" value="300"/><param name="y" value="200"/><param name="w" value="1320"/>
+      <param name="label" value=""/>
+    </include>
+
+    <!-- 当前服务名 label 100 + logo 110 + 状态 label 140（CPM SET_CONTROL_LABEL/FILENAME 目标） -->
+    <control type="label" id="100">
+      <posx>300</posx><posy>262</posy><width>900</width><height>40</height>
+      <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <label></label>
+    </control>
+    <control type="image" id="110">
+      <posx>1560</posx><posy>258</posy><width>56</width><height>44</height>
+      <aspectratio>keep</aspectratio>
+    </control>
+    <control type="label" id="140">
+      <posx>300</posx><posy>860</posy><width>900</width><height>36</height>
+      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+      <label></label>
+    </control>
+
+    <!-- 左侧：字幕列表 120（C++ GUI_MSG_LABEL_BIND 绑定项：label=语言名 / label2=详情） -->
+    <control type="list" id="120">
+      <posx>300</posx><posy>316</posy><width>900</width><height>520</height>
+      <onright>150</onright><onleft>120</onleft><onup>120</onup><ondown>160</ondown>
+      <itemgap>2</itemgap>
+      <itemlayout width="876" height="76">
+        <control type="label">
+          <posx>16</posx><posy>2</posy><width>560</width><height>38</height>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>16</posx><posy>44</posy><width>844</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="876" height="76">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>876</width><height>76</height>
+          <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+        </control>
+        <control type="label">
+          <posx>16</posx><posy>2</posy><width>560</width><height>38</height>
+          <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <posx>16</posx><posy>44</posy><width>844</width><height>30</height>
+          <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </focusedlayout>
+    </control>
+    <control type="scrollbar" id="73">
+      <posx>1180</posx><posy>316</posy><width>16</width><height>520</height>
+      <texturesliderbackground colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturesliderbackground>
+      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
+      <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
+      <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
+    </control>
+
+    <!-- 右侧：服务列表 150（C++ GUI_MSG_LABEL_BIND 绑定在线字幕服务） -->
+    <control type="list" id="150">
+      <posx>1220</posx><posy>316</posy><width>396</width><height>440</height>
+      <onleft>120</onleft><onright>150</onright><onup>150</onup><ondown>160</ondown>
+      <itemgap>2</itemgap>
+      <itemlayout width="372" height="56">
+        <control type="label">
+          <posx>16</posx><posy>10</posy><width>340</width><height>36</height>
+          <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="372" height="56">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>372</width><height>56</height>
+          <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+        </control>
+        <control type="label">
+          <posx>16</posx><posy>10</posy><width>340</width><height>36</height>
+          <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+    </control>
+
+    <!-- 已有字幕提示 grouplist 130（C++ SET_CONTROL_HIDDEN/VISIBLE 控制显隐） -->
+    <control type="grouplist" id="130">
+      <posx>1220</posx><posy>770</posy><width>396</width><height>40</height>
+      <orientation>horizontal</orientation>
+      <control type="label">
+        <width>396</width><height>40</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeAccentVar]</textcolor>
+        <label>24111</label>
+      </control>
+    </control>
+
+    <!-- 手动搜索按钮 160（C++ ON CLICK 目标 CONTROL_MANUALSEARCH） -->
+    <control type="button" id="160">
+      <posx>300</posx><posy>850</posy><width>320</width><height>48</height>
+      <font>Menu</font><align>center</align><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+      <label>24120</label>
+      <onup>120</onup><ondown>160</ondown><onleft>160</onleft><onright>150</onright>
+    </control>
+  </controls>
+</window>

@@ -138,7 +138,7 @@ def build_report(version):
         'IP 地址       : {}'.format(xbmc.getInfoLabel('System.IPAddress') or '-'),
         '当前皮肤      : {}'.format(skin if skin else '(读取失败)'),
         '皮肤目录存在  : {}'.format('yes' if _sys(
-            "test -d /usr/share/kodi/addons/skin.estuary.modv2 && echo yes || echo no") == 'yes' else 'no'),
+            "test -d /usr/share/kodi/addons/skin.bluray && echo yes || echo no") == 'yes' else 'no'),
         '',
         '---- Dolby Vision / VS10 设置 ----',
         _vs10_state(),

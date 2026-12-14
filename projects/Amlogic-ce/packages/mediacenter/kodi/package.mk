@@ -468,14 +468,13 @@ post_makeinstall_target() {
   mkdir -p ${INSTALL}/usr/share/kodi/system/settings
 
   # [Aurora4Pro][FIX 进桌面] Kodi settings.xml 里 lookandfeel.skin 的 <default>
-  # 指向镜像中真实存在的皮肤。默认皮肤已改为 skin.estuary.modv2（自研 dunehd 已删除）。
+  # 指向镜像中真实存在的皮肤。默认皮肤已改为 skin.bluray（modv2/dunehd 已删除）。
   # 用户配置缺失/失效时 Kodi 回退到它；必须是镜像里实际存在的 addon，否则加载失败。
   if [ -f ${INSTALL}/usr/share/kodi/system/settings/settings.xml ]; then
-    sed -i 's|<default>skin\.avdvplus\.estuary</default>|<default>skin.estuary.modv2</default>|g' \
-      ${INSTALL}/usr/share/kodi/system/settings/settings.xml
-    sed -i 's|<default>skin\.dunehd</default>|<default>skin.estuary.modv2</default>|g' \
-      ${INSTALL}/usr/share/kodi/system/settings/settings.xml
-    sed -i 's|<default>skin\.estuary</default>|<default>skin.estuary.modv2</default>|g' \
+    # [R93-fix] 必须覆盖 skin.estuary.modv2：CPM 源码原始 default 就是它，
+    # 旧规则 s|skin.estuary</default>| 因后缀无法匹配，会残留指向已删除的 modv2 -> 进不了桌面。
+    # 用通配 <default>skin\.[^<]*</default> 一次覆盖所有旧皮肤 default（avdvplus/dunehd/modv2/estuary）。
+    sed -i 's|<default>skin\.[^<]*</default>|<default>skin.bluray</default>|g' \
       ${INSTALL}/usr/share/kodi/system/settings/settings.xml
   fi
 
@@ -516,14 +515,17 @@ post_makeinstall_target() {
   # Kodi 的 CAddonDatabase::SyncInstalled() 只对 manifest(system/optional) 内的 addon 置 enabled=1；
   # 皮肤/依赖物理存在但不在 manifest -> enabled=0 -> LoadSkin() 的
   # GetAddon(SKIN, OnlyEnabled::YES) 返回 false -> 加载失败 -> Terminating。
-  # 皮肤 addon id 为 skin.estuary.modv2（自研 skin.dunehd 已删除）。
+  # 皮肤 addon id 为 skin.bluray（modv2/dunehd 已删除）。
   # [R17] 保留官方默认设置插件 service.coreelec.settings（由 DISTRO_PKG_SETTINGS 注入，
   #   见下方 if 块），不再删除；自研 script.dune-settings 已从 manifest 与源码移除。
-  for rmaddon in skin.estuary skin.dunehd skin.avdvplus.estuary service.libreelec.settings; do
+  # [R93/beta30] rmaddon 列表加入 skin.estuary.modv2，确保旧皮肤从 manifest 移除。
+  for rmaddon in skin.estuary.modv2 skin.estuary skin.dunehd skin.avdvplus.estuary service.libreelec.settings; do
     xmlstarlet ed -L -d "/addons/addon[text()='${rmaddon}']" ${ADDON_MANIFEST} 2>/dev/null || :
   done
   # 默认皮肤 + 运行时依赖（skinshortcuts 及其 unidecode/simpleeval、image.resource.select）
-  for addon in skin.estuary.modv2 script.skinshortcuts script.module.unidecode \
+  # [R93/beta30] 注入皮肤改 skin.bluray；bluray 零外部依赖，但 skin-deps 仍提供下列依赖包，
+  # 保守保留其注入不影响功能（enabled 不致害），彻底清理留待后续。
+  for addon in skin.bluray script.skinshortcuts script.module.unidecode \
                script.module.simpleeval script.image.resource.select; do
     xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${addon}" ${ADDON_MANIFEST}
   done
@@ -544,7 +546,7 @@ post_makeinstall_target() {
 
   # [Aurora4Pro][裁剪] 移除不需要的 addon 清单项（保守裁剪，依赖已核）：
   #   - game.controller.*        游戏控制器（游戏功能不需要）
-  #   - skin.estuary             官方皮肤不用（默认皮肤 skin.estuary.modv2 是独立 addon，不受影响）
+  #   - skin.estuary             官方皮肤不用（默认皮肤 skin.bluray 是独立 addon，不受影响）
   #   - webinterface.default     默认网页管理界面（静态资源 10MB；/jsonrpc 由 webserver 核心处理，不依赖它）
   #   - xbmc.webinterface        webinterface 类型 schema（伴随 webinterface.default 一并移除）
   #   - screensaver.xbmc.builtin.black/dim  内置屏保（蓝光机常亮播放，用不到）

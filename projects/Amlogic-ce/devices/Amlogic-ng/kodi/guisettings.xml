@@ -1,15 +1,15 @@
 <settings version="2">
-  <!-- [Aurora4Pro] 默认皮肤：成熟第三方 Estuary MOD V2 (Omega)，兼容 Kodi 21.3，
-       支持 21:9/18:9 超宽屏与 PPI/DV/VS10 状态显示。自研 dunehd 已删除。
-       xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk）-->
+  <!-- [Aurora4Pro][R93/beta30] 默认皮肤：BluRay 蓝光 2.0.0~rc105（skin.bluray），
+       OPPO/索尼旗舰蓝光机风格黑金极简，全简体中文，保留 PPI/DV/VS10 状态显示。
+       modv2/dunehd 已删除。xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk）-->
   <lookandfeel>
-    <setting id="lookandfeel.skin" value="skin.estuary.modv2" />
-    <!-- [R72] 中文字体：modv2 皮肤自带 4 个字体集（Default / Arial / Arial Unicode MS /
-         Economica），只有 "Arial Unicode MS" 用的是 NotoSansCJKsc-Regular.otf（简中全字库）。
-         Default 用的 NotoSans-Regular.ttf 没有 CJK 覆盖，语言切成中文后界面全是方块。
-         这是 Kodi 官方的中文设置顺序（先字体后语言），非本固件发明。
-         皮肤固定为 modv2（skin-selfheal.sh 强制），故该字体集一定存在。 -->
-    <setting id="lookandfeel.font" value="Arial Unicode MS" />
+    <setting id="lookandfeel.skin" value="skin.bluray" />
+    <!-- [R93/beta30] 中文字体：bluray 自带 fonts/fzltdhk.ttf，字体集 id 只有
+         Default / Arial based / Arial / Noto（没有 "Arial Unicode MS"），且全部 unicode=true
+         用 fzltdhk.ttf 覆盖简中全字库。Default 字体集即含完整中文，故字体设为 Default。
+         顺序仍是 Kodi 官方中文设置顺序（先字体后语言），非本固件发明。
+         皮肤固定为 bluray（skin-selfheal.sh 强制），故该字体集一定存在。 -->
+    <setting id="lookandfeel.font" value="Default" />
     <!-- [R72] 关闭 RSS 新闻滚动条：Kodi 21 默认已是 false，这里显式写死，
          防止上游默认值变化后首页顶部又冒出英文新闻跑马灯。 -->
     <setting id="lookandfeel.enablerssfeeds" value="false" />
