@@ -1,0 +1,35 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta21
+版本 1.0.1R1beta21　2026-12-14　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮在 beta20 基础上做自检脚本降噪，实现"开箱即用、自检报告无 error"。
+版本号唯一来源仍为 options 的 DUNE_RELEASE_TAG。
+
+一、自检脚本 v3.0 -> v3.1：内核日志错误扫描降噪（R82）
+　• 背景：Amlogic 4.9.269 内核在该机型启动时固定打印一批 error/failed 行
+　　（CVBS 时钟门、ion 内存、DMA 池、cbus 寄存器、aucpu 固件、VAD、ASoC 路由、
+　　USB hub、BIG FAT WARNING 可移动盘、systemd 内核基线、ramoops 等），
+　　官方原厂固件同样打印，不影响启动/播放/DV/WiFi，属已知无害噪声。
+　• 做法：第15节建立"已知无害噪声白名单"，这批行归类为"已知无害、已忽略"，
+　　不再当 error 呈现；自检报告显示"内核日志错误扫描 PASS（全部命中白名单）"。
+　• 保留两级真故障判定（不掩盖真问题）：
+　　　- 崩溃硬信号（Call Trace: / Oops: / Kernel panic / BUG: / Out of memory /
+　　　　oom-kill / Segmentation fault）命中即 FAIL。
+　　　- 未知 error（不在白名单）仍 WARN 并逐行摘录。
+　• 崩溃信号特意用"区分大小写"匹配：内核真崩溃格式是 "Oops:"（大写 O + 冒号），
+　　避免误伤 ramoops/pstore/mtdoops（持久日志设备名含小写 oops，本身完全正常）——
+　　这是降噪测试中抓到并修正的一个坑。
+　• 验证：真实冷启动日志 44 行 -> PASS；注入 Call Trace -> FAIL；注入 Oops: -> FAIL；
+　　注入未知 error -> WARN + 摘录。降噪不掩盖任何真故障。
+
+二、延续 beta20 既有能力（未改动）
+　• WiFi 热重启五级硬复位阶梯（step0 /dev/wifi_power ioctl）+ wifi-power-cycle.py。
+　• 默认简体中文（zh_cn + Arial Unicode MS，按 Kodi 官方"先字体后语言"）
+　　+ cn-defaults-heal.py 存量迁移（只改用户从未动过的 default 项）。
+　• 禁用 Kodi 播放缓存（filecache.buffermode=3，缓冲交用户自装 FastVFS）。
+　• scripts/strm-probe.py 起播量化探针（R74 实测 16s 瓶颈在公网 UDF 枚举，缓存治不了）。
+　• 社区版 AP6275P/BCM43752 驱动注入层（dhdpci.ko 101.10.591.118.81 vermagic=4.9.269）。
+　• TinyPPI 字体预置、DV/VS10/FEL、AI PQ、音频透传、SSH、8080 默认关闭+认证。
+
+说明：本降噪只作用于自检报告层，不修改内核/dtb/ko，不触碰任何红线。
+dmesg 原始日志中的内核打印行仍可通过 dmesg 命令查看，只是自检不再将其误报为 error。

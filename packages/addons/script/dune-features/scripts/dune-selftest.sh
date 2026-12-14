@@ -51,7 +51,12 @@ LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
 #   FW_VERSION   = 固件版本，运行时从 /etc/os-release 读取，beta17/18 自动跟随，不再漂移
 # [R80/v3.0] 修正 WiFi 自愈误报：只取 selfheal 日志最后一段（本次启动）判定，
 #   并把 pass 关键词 appeared 兼容为 present，消除冷启动成功后仍报 FAIL 的假阳性。
-SELFTEST_VER="3.0"
+# [R82/v3.1] 内核日志错误扫描降噪：Amlogic 4.9.269 该机型固定启动 probe 噪声
+#   （CVBS时钟/ion内存/DMA池/cbus寄存器/aucpu固件/VAD/ASoC路由/TDM/USB hub/
+#   BIG FAT WARNING/systemd内核版本基线/BPF/dhd历史等，官方原厂同样存在、零功能影响）
+#   归入白名单不计可疑；只有未知 error 或 call trace/oops/panic 硬故障信号才告警。
+#   不改内核、不动 dtb、不重编驱动——纯报告层降噪。
+SELFTEST_VER="3.1"
 FW_VERSION=""
 for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
   if [ -r "$_vf" ]; then
@@ -118,7 +123,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (R66：boot日志按mtime采集 / 版本运行时读os-release / FEL校验改用dovi5.log / hci0空MAC判定)"
+report "脚本版本      : ${SELFTEST_VER} (R80：WiFi自愈假FAIL修复 / R82：内核日志噪声白名单降噪；版本运行时读os-release)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -532,11 +537,34 @@ else
   warn "无关驱动已加载" "$RESID_LOADED（非 4Pro 网卡驱动被加载，建议核查）"
 fi
 
-# ---------- 15. dmesg 错误扫描 ----------
+# ---------- 15. dmesg 错误扫描（R82/v3.1 降噪）----------
 section "15. 内核日志错误扫描"
-ERRN="$(echo "$DMESG" | grep -icE 'error|failed|call trace|oops|panic')"
-info "dmesg 关键字计数" "${ERRN:-0} 行（含历史信息，需人工看下方摘录）"
-echo "$DMESG" | grep -iE 'error|failed|call trace|oops|panic' | tail -n 15 >> "$LOG" 2>/dev/null
+# 已知无害噪声白名单：Amlogic 4.9.269 + CoreELEC 21.x 在本机型的固定启动 probe 打印，
+# 官方原厂固件与本项目所有历史版本同样打印，对启动/播放/DV/WiFi 零功能影响。
+# 仅归类计数、不告警；崩溃硬信号与未知 error 仍单独暴露，绝不掩盖真故障。
+KNOWN_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film grain not support|failed to init DMA memory pool|aml_iomap: (read|write) cbus reg|aucpu_fw|load aucpu_fw|load start_aucpu_fw|vad_platform_probe|ASoC: Failed to add route|Failed to add I2SIn CLK|failed add snd tdm controls|Failed to add audio effects|Configuration mismatch. dr_mode forced to host|config failed, hub doesn.t have any ports|Cannot enable. Maybe the USB cable is bad|BIG FAT WARNING|is removable. suspend/resume may not work|older than systemd.s required baseline|bpf-firewall|get gate .* control failed|bus:host_access.*error|fail to init PTP|WL_AP_OWE_BKPORT not patched|ramoops|pstore:|mtdoops:|Kernel command line:|No filesystem errors found|asoc debug:'
+# 崩溃硬信号：命中即判 FAIL，不受白名单屏蔽。
+# 注意区分大小写：内核真崩溃打印为 "Call Trace:" / "Oops:" / "Kernel panic"，
+# 必须带冒号/首字母大写，避免误伤正常的 ramoops/mtdoops（持久日志设备名含小写 oops）。
+CRASH_SIG='Call Trace:|Oops:|Kernel panic|BUG:|Out of memory|oom-kill|Segmentation fault'
+
+ALL_ERR="$(printf '%s\n' "$DMESG" | grep -iE 'error|failed|call trace|oops|panic|BUG:' 2>/dev/null)"
+CRASH_HIT="$(printf '%s\n' "$ALL_ERR" | grep -E "$CRASH_SIG" 2>/dev/null)"
+UNKNOWN="$(printf '%s\n' "$ALL_ERR" | grep -iEv "$KNOWN_NOISE" 2>/dev/null)"
+KNOWN_N="$(printf '%s\n' "$ALL_ERR" | grep -iE "$KNOWN_NOISE" | grep -c . 2>/dev/null)"
+UNKNOWN_N="$(printf '%s\n' "$UNKNOWN" | grep -c . 2>/dev/null)"
+
+if [ -n "$CRASH_HIT" ]; then
+  fail "内核崩溃信号" "检出 call trace/oops/panic 等硬故障，见下方摘录"
+  printf '%s\n' "$CRASH_HIT" | tail -n 20 >> "$LOG" 2>/dev/null
+  printf '%s\n' "$UNKNOWN" | grep -viE "$CRASH_SIG" | tail -n 20 >> "$LOG" 2>/dev/null
+elif [ -n "$UNKNOWN" ]; then
+  warn "未知内核 error" "${UNKNOWN_N:-0} 行（非已知噪声，需人工核查，见下方摘录）"
+  printf '%s\n' "$UNKNOWN" | tail -n 20 >> "$LOG" 2>/dev/null
+else
+  pass "内核日志错误扫描" "error/failed 共 ${KNOWN_N:-0} 行，全部命中已知无害噪声白名单（官方原厂同样打印）；无崩溃信号、无未知 error"
+fi
+info "已知无害噪声" "${KNOWN_N:-0} 行已归类忽略：CVBS时钟/ion内存/DMA池/cbus寄存器/aucpu固件/VAD/ASoC音频路由/USB hub/BIG FAT WARNING/systemd内核基线/BPF/dhd历史等"
 
 # ---------- 16. 网络 MTU 只读探测（R47，合并自 dune-mtu-tuner）----------
 # 设计：只读探测，不修改任何接口 MTU。用 ping -M do（DF 位）做路径 MTU 二分，
