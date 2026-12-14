@@ -53,6 +53,7 @@
 | R64_CN_UX_DEFAULTS.md | 国内操作习惯默认值适配（24h/按键音/蓝光C区/遥控延迟）+ 存量一次性迁移 | R64 | ✅ | 迁移标记 `.cn-defaults-r64-applied` |
 | R67_WIFI_WARM_REBOOT_FIX.md | DTB 编译暴露 R65 label 错误；改用 /dev/wifi_power ioctl 硬复位 | R67 | ✅ | 取代 R65 的 DTB 结论 |
 | R68_DTB_AUDIT_AND_AUCPU.md | DTB 0 错误/告警全为风格；aucpu -2 因固件 4.3s 才就位，已改 is not set 关闭 | R68 | ✅ | 含内核配置改动 |
+| R69_SUPER_PARTITION_READER.md | NG 只读解析 super(LP)：列逻辑分区/单段 ext4 只读挂载/多段导出 | R69 | ✅ | 仅 Amlogic-ng |
 | R20_网卡驱动核验与清理升级报告.md | R20 网卡驱动核验、残留清理与升级 | R20 | ✅ | |
 | R21-WiFi与Skin修复报告.md | R21 真机 WiFi 驱动恢复 + Skin 修复 | R21 | 部分 | WiFi 方案后于 R55 治本替换 |
 | BOOT_DESKTOP_FIX_REPORT.md | 进桌面故障定位与修复（第一轮） | R3 | ❌ 已被取代 | 结论由 R59/R24 覆盖 |
