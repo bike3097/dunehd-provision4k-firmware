@@ -57,6 +57,7 @@
 | R70_DTB_WARNING_QUIET.md | 96 条 dtc 告警=风格项，内核本就默认关；独立脚本补齐同口径后 0 告警 0 错误，DTB 逐字节不变 | R70 | ✅ | 只改 compile_dtb.sh |
 | R71_LINT_AND_TESTS.md | Python/Shell 全家桶全绿；修 5 处（编码/静默失败/SC2086/SC2015/宽异常），AST 哈希证明 black 重排零语义变化 | R71 | ✅ | 新增 scripts/lint.sh |
 | R72_CN_LANGUAGE_DEFAULT.md | 出厂默认简中界面 + modv2 自带 NotoSansCJKsc 字库；存量迁移只改 default="true" 的项，不覆盖用户手选 | R72 | ✅ | 含 unknownsources 取舍说明 |
+| R74_NETPATH_MEASUREMENT.md | 实机链路实测：QMediaSync 302 0.6s + 115 CDN TTFB 0.3s；带宽 13.7MB/s 够用，瓶颈是约 50 次×0.3s 的 UDF 往返（=16s） | R74 | ✅ | 账号/签名已隐去 |
 | R73_CACHE_OFF_AND_STRM_PROBE.md | 关 Kodi 播放缓存（FastVFS 自带缓冲，两层串联）；strm302+ISO 本就支持，慢在 UDF 枚举；新增逐跳计时探针 | R73 | ✅ | FastVFS 源码不在本仓库 |
 | R20_网卡驱动核验与清理升级报告.md | R20 网卡驱动核验、残留清理与升级 | R20 | ✅ | |
 | R21-WiFi与Skin修复报告.md | R21 真机 WiFi 驱动恢复 + Skin 修复 | R21 | 部分 | WiFi 方案后于 R55 治本替换 |

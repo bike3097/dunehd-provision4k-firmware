@@ -40,7 +40,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-DEFAULT_RANGE = 2 * 1024 * 1024
+# [R74] 默认 8MB：实机实测 2MB 样本只测出 3.04 MB/s，同一个 URL 换成 20MB
+# 样本是 13.7 MB/s —— 差 4.5 倍，全是 TCP 慢启动吃掉的。样本太小会得出
+# "带宽不够"的错误结论，进而做出错误的调优决定（比如白开缓存）。
+MIN_TRUSTED_SAMPLE = 8 * 1024 * 1024
+DEFAULT_RANGE = 8 * 1024 * 1024
 MAX_HOPS = 6
 UA = "strm-probe/1.0 (Kodi/21 CoreELEC)"
 
@@ -183,6 +187,12 @@ def probe(url, want, timeout):
     if dt > 0 and got:
         mbps = got / 1024.0 / 1024.0 / dt
         print("    建连 %.3fs，随后 %s / %.3fs -> %.2f MB/s" % (ttfb2, fmt_size(got), dt, mbps))
+        if want < MIN_TRUSTED_SAMPLE:
+            print(
+                "    注意：样本只有 %s（< %s），TCP 慢启动还没跑完，"
+                "这个速度多半被低估。判带宽请用 --range %d。"
+                % (fmt_size(want), fmt_size(MIN_TRUSTED_SAMPLE), MIN_TRUSTED_SAMPLE)
+            )
         if got < want:
             # 短读说明连接提前结束或服务器只给了一段，此时吞吐数字不可当带宽看
             print(
