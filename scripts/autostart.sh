@@ -54,5 +54,15 @@ for m in aml_chcon firmware; do
     [ -f "$EXTRA/$m.ko" ] && insmod "$EXTRA/$m.ko" 2>>"$LOG" && log "$m.ko 加载"
 done
 
-# ---------- 4. 完成 ----------
+# ---------- 4. 遥控器响应（国内社区标配） ----------
+# 默认重复延迟偏高，长按方向键像"卡住"，国内教程一律调 -D 200 -P 100。
+# 设备不存在或不带 v4l-utils 时静默跳过，不影响启动。
+if command -v ir-keytable >/dev/null 2>&1; then
+    ir-keytable -D 200 -P 100 >>"$LOG" 2>&1 && log "遥控重复延迟已设为 200ms/100ms" \
+        || log "提示: ir-keytable 调参失败（可能无 rc 设备）"
+else
+    log "提示: 未找到 ir-keytable，跳过遥控调参"
+fi
+
+# ---------- 5. 完成 ----------
 log "========== Aurora 启动完成 =========="
