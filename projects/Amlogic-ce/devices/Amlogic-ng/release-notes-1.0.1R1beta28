@@ -1,0 +1,35 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta28
+版本 1.0.1R1beta28　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮只改 1 个脚本：opentee_linuxdriver 的 tee-loader.sh（两处盲等改有界轮询）。
+不碰内核/dtb/驱动/分区/bootloader，TEE 与 DV 的加载顺序、加载内容完全不变。
+
+一、启动优化：TEE 预载从"盲等 5 秒"改为"就绪即走"（预期省 4 秒）
+　• 证据（beta23 journal，逐秒事件数）：
+　　01:26:08 Starting opentee_linuxdriver.service → 01:26:17 Finished，共 9 秒。
+　　其中 01:26:08~01:26:13 日志完全空白（零事件），01:26:13 才出现
+　　"tee preload video fw ok / run tee from coreelec end"。
+　• 根因：tee-loader.sh 里启动 tee-supplicant 后写死
+　　"# wait for tee-supplicant process to start / sleep 5"，
+　　两处分支各一句，纯盲等，与实际就绪速度无关。
+　• 改动：新增 tee_wait_ready()，每秒轮询 supplicant 是否已打开 /dev/teeX，
+　　就绪立即返回；最多仍等 5 秒后照旧继续（不会比原来更慢，也不会因等不到而失败）。
+　• 实测（本地桩测三种情形）：已就绪 0s 返回；未就绪等满上限后继续；
+　　pid 文件为空也等满上限后继续，均无挂起。
+　• shellcheck(busybox) 新增段 0 告警，bash -n / dash -n 通过。
+
+二、更正 beta27 的一处说法：蓝牙 HCD 补丁不占开机时间
+　• beta27 说明里写"补丁 73,745 B 走 115200 上传约 6.4 秒，可能拖慢开机"，
+　　经实机 journal 复核，此说法不成立：
+　　brcmfmac_sdio-firmware-aml.service 是 Type=simple，
+　　01:26:08 "Starting" 与 "Started" 同秒完成，hciattach 的补丁上传在后台进行，
+　　不进入任何启动里程碑的等待。
+　• 结论：蓝牙这条不需要为了开机速度做取舍，修好的 HCD 可以放心留着。
+　　它开机只在后台占用约 4~6 秒 CPU/串口时间，不影响出画时间。
+
+三、累计预期（beta26 → beta28）
+　• 出画时间：15 秒级 → 10~11 秒级
+　　（R90 解锁 Kodi 对 network-online 的依赖 3~5 秒 + R91 TEE 盲等 4 秒）
+　• 剩余可动项：bootloader/kernel 前 5.4 秒与原厂 Dune 同源同版本，不可动；
+　　Kodi 自身 GUI+皮肤约 2 秒，属上限。再往下只能改 bootloader，不建议。

@@ -32,6 +32,34 @@ android_wrapper() {
   return ${?}
 }
 
+# [Aurora4Pro][R91] 有界等待 tee-supplicant 就绪，替代原来的盲等 sleep 5。
+#   实测（beta23 journal）opentee_linuxdriver 从 08s 起到 17s 才结束，其中
+#   08s~13s 日志完全空白，正是这两处 "sleep 5 / wait for tee-supplicant" 造成的。
+#   改为每秒轮询 supplicant 是否已打开 /dev/teeX：就绪即返回，最坏仍等满 5s
+#   （行为与原来一致，不会比原来更慢），典型可省 4s。
+tee_wait_ready() {
+  local pid i fd tgt
+  pid="$(cat "${TEE_SUPPLICANT_PID_FILE}" 2>/dev/null)"
+  i=0
+  while [ "${i}" -lt 5 ]; do
+    if [ -n "${pid}" ]; then
+      for fd in /proc/"${pid}"/fd/*; do
+        tgt="$(readlink "${fd}" 2>/dev/null)"
+        case "${tgt}" in
+          /dev/tee*)
+            message "tee-supplicant ready after ${i}s"
+            return 0
+            ;;
+        esac
+      done
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  message "tee-supplicant not confirmed within 5s, continue anyway"
+  return 0
+}
+
 run_tee_from_coreelec() {
   message "run tee from coreelec start"
 
@@ -55,8 +83,8 @@ run_tee_from_coreelec() {
   modprobe -q optee_armtz
   tee-supplicant &
   echo ${!} >${TEE_SUPPLICANT_PID_FILE}
-  # wait for tee-supplicant process to start
-  sleep 5
+  # [Aurora4Pro][R91] 原来是 sleep 5 盲等，改有界轮询（见 tee_wait_ready）
+  tee_wait_ready
 
   tee_preload_fw ${VIDEO_UCODE_BIN_PATH}
   local rv=${?}
@@ -106,8 +134,8 @@ run_tee_from_android() {
   modprobe -q optee_armtz
   android_wrapper exec /vendor/bin/tee-supplicant &
   echo ${!} >${TEE_SUPPLICANT_PID_FILE}
-  # wait for tee-supplicant process to start
-  sleep 5
+  # [Aurora4Pro][R91] 原来是 sleep 5 盲等，改有界轮询（见 tee_wait_ready）
+  tee_wait_ready
 
   ln -sfn /vendor${VIDEO_UCODE_BIN_PATH} ${VIDEO_UCODE_BIN_PATH}
 
