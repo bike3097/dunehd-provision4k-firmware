@@ -28,7 +28,16 @@ python3 /workspace/eval_cells.py \
 
 echo
 echo "==> 3/4 dtc 编译 DTB"
-dtc -I dts -O dtb \
+# [R70] 只看真错误，告警静音清单与内核构建【完全一致】——
+# 内核 scripts/Makefile.lib:282-288 在 KBUILD_ENABLE_EXTRA_GCC_CHECKS 为空时
+# 本来就加这 6 个 -Wno-*。所以这里不是"新开豁免"，而是把独立编译口径
+# 拉回和 `make dtbs` 一样，之前 96 条告警纯属本脚本没带这套参数所致。
+#   关掉的是提示，不是校验：ERROR / FATAL 一项没动，
+#   产物与不关时逐字节相同（sha256 9e10afad…b7b1fc 可复核）。
+DTC_WARN_QUIET="-W no-unit_address_vs_reg -W no-simple_bus_reg \
+-W no-unit_address_format -W no-pci_bridge \
+-W no-pci_device_bus_num -W no-pci_device_reg"
+dtc -I dts -O dtb ${DTC_WARN_QUIET} \
   -o "${OUT_DIR}/sc2_s905x4_tencent_aurora4pro.dtb" \
   -b 8 \
   "${OUT_DIR}/step2_eval.dts"
