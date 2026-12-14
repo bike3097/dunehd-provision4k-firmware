@@ -64,5 +64,22 @@ else
     log "提示: 未找到 ir-keytable，跳过遥控调参"
 fi
 
-# ---------- 5. 完成 ----------
+# ---------- 5. WiFi 监管域（运行时国家码 00 -> CN） ----------
+# config.txt 里 ccode=CN 只作用于驱动加载期；实机 `iw reg get` 仍报 country 00
+# （world domain，dfs-UNSET），5GHz 高段信道与功率上限会按最保守值走。
+# 这里在启动后补一次 iw reg set CN；无 iw 命令或已为 CN 时静默跳过。
+if command -v iw >/dev/null 2>&1; then
+    CUR_REG=$(iw reg get 2>/dev/null | sed -n 's/^country \(..\):.*/\1/p' | head -1)
+    if [ "$CUR_REG" = "CN" ]; then
+        log "WiFi 监管域已为 CN，无需设置"
+    elif iw reg set CN >/dev/null 2>&1; then
+        log "WiFi 监管域已设为 CN（原为 ${CUR_REG:-00}）"
+    else
+        log "提示: iw reg set CN 失败（可能无权限或无无线设备）"
+    fi
+else
+    log "提示: 未找到 iw，跳过 WiFi 监管域设置"
+fi
+
+# ---------- 6. 完成 ----------
 log "========== Aurora 启动完成 =========="

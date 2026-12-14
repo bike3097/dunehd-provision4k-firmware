@@ -158,7 +158,9 @@ def wait_rpc_ready(max_wait: float = 30.0, interval: float = 1.5) -> bool:
                 log(f"rpc_ready after {attempt} probes (~{(attempt-1)*interval:.0f}s wait)")
             return True
         if time.monotonic() >= deadline:
-            log(f"rpc_not_ready after {attempt} probes / {max_wait:.0f}s; skip push, exit 0")
+            log(f"rpc_not_ready after {attempt} probes / {max_wait:.0f}s; "
+                "webserver 默认关闭（R58 口径：默认关且不许免密），实时推送不可用；"
+                "策略留待下次开机由 webserver-selfheal.py 落盘生效，exit 0")
             return False
         time.sleep(interval)
 

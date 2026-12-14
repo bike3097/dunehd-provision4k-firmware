@@ -100,7 +100,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : 2.8 (R58/beta16：§9 8080 判定与固件口径同步——默认关闭/webserver=false 属正常，开启须用户名密码；固件已移除 beta13 的免密强开)"
+report "脚本版本      : 2.10 (R66：§4 WiFi 自愈只认本轮末块，修跨启动假 FAIL / §15 dmesg 分「已知噪声·需关注」两档 / §16 先探测 ping -M do 能力，修网关假不可达 / §5 hci0 空 MAC 降为 INFO)"
 report "================================================================"
 
 # ---------- 1. 系统身份 / 内核 / 版本 ----------
@@ -192,13 +192,26 @@ fi
 #   （不再用无效的 modprobe 重载）并把结果写入日志。
 WSLOG="${ROOT}/storage/.kodi/temp/wifi-selfheal.log"
 if [ -f "$WSLOG" ]; then
-  if grep -qiE 'OK: wlan0 appeared|already present' "$WSLOG" 2>/dev/null; then
-    pass "WiFi 自愈" "日志显示自愈成功/无需自愈（见 wifi-selfheal.log）"
-  elif grep -qi 'FAIL:' "$WSLOG" 2>/dev/null; then
-    # [R49] 自愈 3 次重载仍失败 = 明确的真故障，升级为 FAIL（原为 WARN 会盖掉故障）
-    fail "WiFi 自愈" "3 次重载后仍无 wlan0（疑似 dongle 上电/PCIe 硬件问题，需冷启动复核）"
+  # [R66] 修误报：原实现整份文件 grep，会把上一次启动的 "FAIL:" 也算进本轮 ——
+  #   实机 20261213_212344 里 20:52 那次 FAIL 与 21:23 那次 OK 同在一个文件，
+  #   结果 wlan0 明明正常却报 FAIL=1。改为"只认本轮 + 只认最后一个日志块"。
+  WS_MTIME=$(stat -c %Y "$WSLOG" 2>/dev/null || echo 0)
+  case "$WS_MTIME" in ''|*[!0-9]*) WS_MTIME=0 ;; esac
+  UP_S=$(cut -d. -f1 "${ROOT}/proc/uptime" 2>/dev/null || echo 0)
+  case "$UP_S" in ''|*[!0-9]*) UP_S=0 ;; esac
+  BOOT_EPOCH=$(( $(date +%s) - UP_S ))
+  if [ "$WS_MTIME" -lt "$BOOT_EPOCH" ]; then
+    info "WiFi 自愈" "本轮启动尚未运行自愈（日志早于本次开机；15s 延迟窗口内属正常）"
   else
-    info "WiFi 自愈" "自愈服务已部署，日志未见结论（可能尚在 15s 延迟窗口）"
+    WS_LAST=$(awk '/=== wifi-selfheal start/{buf=""} {buf=buf $0 "\n"} END{printf "%s", buf}' "$WSLOG" 2>/dev/null)
+    case "$WS_LAST" in
+      *"OK:"*)
+        pass "WiFi 自愈" "本轮自愈成功/无需自愈（wifi-selfheal.log 最后一个日志块）" ;;
+      *"FAIL:"*)
+        fail "WiFi 自愈" "本轮四级复位阶梯全部失败；同时核对 dmesg 的 gpio_wl_reg_on 是否为 -1（= DTB 未生效）" ;;
+      *)
+        info "WiFi 自愈" "本轮日志块暂无结论（可能仍在执行中）" ;;
+    esac
   fi
 else
   info "WiFi 自愈" "未发现 wifi-selfheal.log（旧固件未部署自愈服务，属正常）"
@@ -260,7 +273,18 @@ fi
 
 # ---------- 5. 蓝牙 ----------
 section "5. 蓝牙 (Broadcom BCM4362A2 / ttyS1 hciattach)"
-if [ -d "${ROOT}/sys/class/bluetooth/hci0" ]; then rnode /sys/class/bluetooth/hci0/address; pass "hci0 存在" "MAC ${_rnode_f}"; else warn "hci0 存在" "未发现 hci0（蓝牙未开时属正常）"; fi
+# [R66] hci0 存在但 MAC 为空是 btattach/HCD 尚未完成初始化的常态（0.5s 才 enum），
+#   不是故障；只有 hci0 缺失才值得 WARN。原实现把"空 MAC"记 WARN，属噪声。
+if [ -d "${ROOT}/sys/class/bluetooth/hci0" ]; then
+  rnode /sys/class/bluetooth/hci0/address
+  if [ -n "$_rnode_f" ]; then
+    pass "hci0 存在" "MAC ${_rnode_f}"
+  else
+    info "hci0 存在" "设备已注册但地址暂为空（btattach 未完成/固件未下发，蓝牙音频走 HCD 路径，不影响播放）"
+  fi
+else
+  warn "hci0 存在" "未发现 hci0（蓝牙未开或 HCD 缺失时才需关注）"
+fi
 for m in btbcm hci_uart btusb; do
   if echo "$LM" | grep -qi "^$m"; then pass "内核模块 $m" "已加载"; else info "内核模块 $m" "未加载（内置或未启用）"; fi
 done
@@ -487,9 +511,26 @@ fi
 
 # ---------- 15. dmesg 错误扫描 ----------
 section "15. 内核日志错误扫描"
-ERRN="$(echo "$DMESG" | grep -icE 'error|failed|call trace|oops|panic')"
-info "dmesg 关键字计数" "${ERRN:-0} 行（含历史信息，需人工看下方摘录）"
-echo "$DMESG" | grep -iE 'error|failed|call trace|oops|panic' | tail -n 15 >> "$LOG" 2>/dev/null
+# [R66] 分两档计数：已知启动噪声（每条都有判定依据，见 docs/fix/R66_LOG_TRIAGE.md）
+#   与"需关注"。原实现只报一个 43 行的总数，用户无法判断哪些要管。
+KNOWN_RE='cvbs_out: error: cvbsout_clktree_probe|Unable to detect cache hierarchy|serial: clock gate not found|ion-dev: failed get|Reserved memory: failed to init DMA memory pool|aml_iomap: (read|write) cbus reg|aml_aucpu aucpu|load aucpu_fw.bin fail|load start_aucpu_fw fail|vad_platform_probe|aml_codec_T9015|snd_tdm|aml_dai_tdm_probe|Failed to add audio effects|doesn.t have any ports|hctosys: unable to open rtc device|usb usb1-port2: Cannot enable|cgroup2: unknown option|bpf-firewall|get gate .*control failed|fail to init PTP|bus:host_access|WL_AP_OWE_BKPORT|mtdoops: mtd device|No filesystem errors found'
+ERR_LINES="$(echo "$DMESG" | grep -iE 'error|failed|call trace|oops|panic' | grep -viE 'ramoops')"
+ERRN=0
+ATTN=0
+if [ -n "$ERR_LINES" ]; then
+  ERRN=$(echo "$ERR_LINES" | wc -l | tr -d ' ')
+  ATTN=$(echo "$ERR_LINES" | grep -ivE "$KNOWN_RE" | wc -l | tr -d ' ')
+fi
+case "$ERRN" in ''|*[!0-9]*) ERRN=0 ;; esac
+case "$ATTN" in ''|*[!0-9]*) ATTN=0 ;; esac
+KN=$(( ERRN - ATTN ))
+[ "$KN" -lt 0 ] && KN=0
+if [ "$ATTN" -eq 0 ]; then
+  pass "dmesg 异常扫描" "共 ${ERRN} 行，全部属已知启动噪声（逐条判定见 docs/fix/R66_LOG_TRIAGE.md），无新增故障"
+else
+  warn "dmesg 异常扫描" "共 ${ERRN} 行：已知噪声 ${KN} 行、需关注 ${ATTN} 行（下方只摘录需关注的）"
+fi
+echo "$ERR_LINES" | grep -ivE "$KNOWN_RE" | tail -n 15 >> "$LOG" 2>/dev/null
 
 # ---------- 16. 网络 MTU 只读探测（R47，合并自 dune-mtu-tuner）----------
 # 设计：只读探测，不修改任何接口 MTU。用 ping -M do（DF 位）做路径 MTU 二分，
@@ -497,6 +538,16 @@ echo "$DMESG" | grep -iE 'error|failed|call trace|oops|panic' | tail -n 15 >> "$
 # 安全：接口/目标均白名单校验，命令集合固定无 eval，探测超时封顶不卡死。
 section "16. 网络 MTU 只读探测 (R47 / dune-mtu-tuner)"
 if has ping; then
+  # [R66] busybox ping 不一定支持 -M do（DF）。不支持时命令自身就报错，
+  #   旧实现把这种"命令不支持"当成"网关不可达"——实机 eth0 明明 1000M link up，
+  #   却输出"网关 192.168.1.1 不可达"，属误判。先探测能力，再决定走哪条路。
+  PMDF=1
+  if ! ping -M 'do' -c 1 -W 1 -s 56 127.0.0.1 >/dev/null 2>&1; then
+    _perr="$(ping -M 'do' -c 1 -s 56 127.0.0.1 2>&1 >/dev/null)"
+    case "$_perr" in
+      *"invalid"*|*"unrecognized"*|*"Illegal"*|*"unknown option"*|*"bad option"*) PMDF=0 ;;
+    esac
+  fi
   # 探测目标：默认网关（ip route）；非 IPv4 字面量则不探测
   GW="$(ip route 2>/dev/null | awk '$1=="default"{for(i=1;i<=NF;i++) if($i=="via"){print $(i+1);exit}}')"
   case "$GW" in
@@ -507,7 +558,13 @@ if has ping; then
     rnode "/sys/class/net/${iface}/mtu"; CURMTU="$_rnode_f"
     case "$CURMTU" in ''|*[!0-9]*) CURMTU="未知" ;; esac
     info "${iface} 当前 MTU" "$CURMTU（IPv4 常规值 1500）"
-    if [ -n "$GW" ] && [ "$CURMTU" != "未知" ]; then
+    if [ -n "$GW" ] && [ "$CURMTU" != "未知" ] && [ "$PMDF" -eq 0 ]; then
+      if ping -c 1 -W 1 "$GW" >/dev/null 2>&1; then
+        info "${iface} 路径 MTU" "网关 $GW 可达，但本机 ping 不支持 -M do(DF)，无法二分测路径 MTU；保持默认 1500"
+      else
+        info "${iface} 路径 MTU" "网关 $GW 不可达（可能禁 ping 或该接口未承载默认路由）；保持默认 1500"
+      fi
+    elif [ -n "$GW" ] && [ "$CURMTU" != "未知" ]; then
       # ping_ok <mtu>: payload=mtu-28，DF=1，单次探测
       # 不用 -I 指定源接口：busybox ping 对 -I 支持不一，网关探测靠系统路由选源即可
       ping_ok() {
