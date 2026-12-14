@@ -1,0 +1,68 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta29
+版本 1.0.1R1beta29　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮是"全量代码审计"的收口：修 1 个用户可见缺陷 + 2 个构建链缺陷，
+并给冒烟测试补上"镜像缺失降级"与"皮肤 XML 良构性"两条判据。
+不碰内核 / dtb / 驱动 / 分区 / bootloader，无刷砖路径。
+
+一、修复：播放信息窗口皮肤 XML 解析失败（用户可见）
+　• 文件：packages/mediacenter/kodi-theme-modv2/files/xml/DialogFullScreenInfo.xml
+　　第 254、266 行，属性值末尾各带一个裸 '<'：
+　　　value="!String.IsEmpty(VideoPlayer.VideoAspect)<"
+　　　value="!String.IsEmpty(VideoPlayer.AudioChannels)<"
+　• 影响：XML 属性值内出现 '<' 属非法字符，整个文件解析失败。Kodi 不报错，
+　　只是跳过该 window 定义、回退内置默认窗口——"播放器处理信息"OSD 的
+　　自定义字段与样式全部丢失，用户侧很难察觉。
+　• 归属：上游皮肤原样带入。已与 b-jesch/skin.estuary.modv2 的 Omega 分支
+　　逐字节比对（28784 B），除这两处外完全一致，可确认非本项目改写引入。
+　• 修复：删除两处多余 '<'。⚠ 升级注意：将来更换 PKG_VERSION / 重新拷入
+　　files/ 时，须回查这两行是否被上游覆盖回去。
+
+二、修复：构建链两个真 bug（config/multithread 多线程构建路径）
+　• scripts/genbuildplan.py:25-26 —— __repr__ 里写了 f"{name:<9}: {self.name}"，
+　　name / section 漏了 self.，一旦打印 Package 对象即 NameError。
+　　修复前实测：NameError: name 'name' is not defined
+　　修复后实测：repr → "kodi     : kodi"
+　• scripts/pkgbuilder.py —— RusagePopen._try_wait() 里比较
+　　e.errno != errno.ECHILD，但全文没有 import errno。多线程构建中
+　　os.wait4 一旦抛 OSError，本该正常处理的 ECHILD 分支会变成 NameError，
+　　把真实错误原因整个盖掉。补一行 import errno。
+　　实测对照（模拟 os.wait4 抛错）：
+　　　ECHILD：修复前 NameError → 修复后返回 (pid, 0)
+　　　EINTR ：修复前 NameError → 修复后正常上抛 OSError(errno=4)
+
+三、冒烟测试改造（scripts/smoke-test-dune）
+　1) 镜像级判据降级为 SKIP（解决"源码树恒红"）
+　　　脚本 203 个 ng 分支里约 77 条读的是 $IMG/system/... 与 target/*.tar，
+　　　在未构建的源码树上必然失败，导致冒烟结果长期固定 PASS=116 FAIL=74，
+　　　真回归与"没编译"分不开。新增 bng()：构建产物缺失时记 [SKIP] 单独计数，
+　　　产物存在时行为与 ng 完全一致（已逐条对拍，状态零变化）。
+　　　另把 3 处历史遗留的裸 echo "[SKIP]" 收编进 skip()，打印数与计数一致。
+　2) 新增第 21 节：皮肤 XML 良构性（源码级，不依赖镜像）
+　　　扫描皮肤 162 个 XML 的属性值是否夹裸尖括号，正是本轮 1 号缺陷那一类。
+　　　反向验证：把 '<' 塞回原处 → 该判据立刻 FAIL=1；改回 → FAIL=0。
+　3) 修掉一个"藏回归"的写法
+　　　原 [ -x "$IMG_TL" ] && grep ... && ok || echo "[SKIP]" —— 镜像编出来了
+　　　但守卫代码丢了，也记成 SKIP，等于把回归藏起来。改为显式分支：
+　　　未编译 → SKIP；编了但守卫缺失 → FAIL。
+
+四、复测结果
+　• 冒烟 A（纯源码树）：PASS=117 FAIL=0 SKIP=77，退出码 0
+　• 冒烟 B（伪造构建产物）：PASS=117 FAIL=74 SKIP=3，退出码 1；与改前同条件
+　　逐条对拍仅 3 处差异：新增 1 条 PASS + 2 条 SKIP 措辞，无状态回退
+　• sh 全家桶：sh -n / bash -n 通过；shellcheck(busybox/sh/bash) error 0 warning 0，
+　　note 206 条净增 0
+　• Python：py_compile 通过；pyflakes undefined name 由 2 处降为 0
+　• XML：322 个文件解析失败由 3 个降为 2 个——剩 config/addon/dummy.xml
+　　（0 字节占位，预期）与 locale/source/settings-default.xml（该 addon 本机未
+　　注册/不编译，属上游问题，不在本项目修复范围）
+
+五、本轮明确未修（附理由）
+　• net-snmp Type=notification / docker examples Befora= / locale 引号错：
+　　三个 addon 本设备 options 均未注册，不编译不进镜像，修了只有维护成本。
+　• 32 处 __addon__ 未定义、2 个 py2 语法文件、4 个 function f() 非 POSIX：
+　　分别位于 chrome/docker addon（不装）与上游脚本（busybox ash 可解析），
+　　无运行时收益，改动只会加大与上游 diff。
+　• 皮肤自愈脚本只认 /usr/share/kodi/addons，用户自装皮肤会被改回 modv2：
+　　属"能否换皮肤"的功能取舍，待确认后再动，本轮不改。

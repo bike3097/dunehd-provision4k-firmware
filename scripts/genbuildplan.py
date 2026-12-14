@@ -22,8 +22,8 @@ class LibreELEC_Package:
         self.unpacks = []
 
     def __repr__(self):
-        s = f"{name:<9}: {self.name}"
-        s = f"{s}\n{section:<9}: {self.section}"
+        s = f"{self.name:<9}: {self.name}"
+        s = f"{s}\n{self.section:<9}: {self.section}"
 
         for t in self.deps:
             s = f"{s}\n{t:<9}: {self.deps[t]}"

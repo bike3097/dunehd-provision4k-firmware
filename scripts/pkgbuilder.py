@@ -5,6 +5,7 @@
 # Copyright (C) 2019-present Team LibreELEC (https://libreelec.tv)
 
 import sys
+import errno
 import os
 import datetime, time
 import argparse
