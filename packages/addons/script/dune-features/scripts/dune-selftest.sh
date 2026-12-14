@@ -61,7 +61,7 @@ LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
 #   这批"已被 step0 硬件复位救回的历史 error"降为 INFO；wlan0 缺失/假 MAC 时不启用，
 #   仍保留 WARN/FAIL，绝不掩盖真故障。与 wifi-selfheal 前移电源复位(P0)配套，达成
 #   "开箱即用无 error 误报"。崩溃硬信号(Oops/Call Trace/panic)始终独立于降噪、必 FAIL。
-SELFTEST_VER="3.2"
+SELFTEST_VER="3.3"
 FW_VERSION=""
 for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
   if [ -r "$_vf" ]; then
@@ -564,8 +564,11 @@ CRASH_HIT="$(printf '%s\n' "$ALL_ERR" | grep -E "$CRASH_SIG" 2>/dev/null)"
 WLAN_HEALED=0
 if [ "$WLAN_OK" -eq 1 ]; then
   rnode /sys/class/net/wlan0/address
+  # [R89] 不再写死本机 MAC(10:2c:6b:*)：换 WiFi 模块/驱动重新生成 MAC 时会误判成假接口。
+  #   改为按 OUI 判：空 或 Broadcom 占位 OUI(00:90:4c) = 假；其余一律视为真固件 MAC。
   case "$_rnode_f" in
-    10:2c:6b:*|10:2C:6B:*) WLAN_HEALED=1 ;;
+    ""|00:90:4c:*|00:90:4C:*) ;;
+    *) WLAN_HEALED=1 ;;
   esac
 fi
 HEALED_NOISE='dhdpcie_bus_attach: dhdpcie_probe_attach failed|dhdpcie_init:dhdpcie_bus_attach\(\) failed|dhdpcie_pci_probe: PCIe Enumeration failed|dhdpcie_bus_register: dhdpcie initialize failed|dhd_wifi_platform_load_pcie: dhd_bus_register failed|_dhd_module_init: Failed to load the driver|Failed to load driver max retry reached|meson-mmc: Error: sdio_host is NULL|CFG80211-ERROR\).*device is not ready|error get bw_cap 6g'

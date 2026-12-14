@@ -138,6 +138,9 @@ apply_preset() {
   apply_dim /sys/module/amvpp/parameters/enhance_enable "$ace"
   # 去隔行 off 时记录偏好；实际节点由播放器侧处理，不在此强写
   [ "$deint" = "off" ] && log "  去隔行偏好=off（播放器侧生效，此处不写节点）"
+  # [R89] 高光维度此前解析了却从不使用（SC2034）。本机 amvideo 无对应节点，
+  #   与去隔行同策略：只记录偏好，不向不存在的节点写值。
+  log "  高光(highlights)=$highlights（本机无对应节点，仅记录偏好）"
   return 0
 }
 

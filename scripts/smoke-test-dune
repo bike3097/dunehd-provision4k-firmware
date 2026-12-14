@@ -22,7 +22,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # [R88 清理硬编码] 默认版本从 options 唯一来源动态读取，不再写死 beta11
 OPT="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options"
-REL="${1:-$(grep -oP '(?<=DUNE_RELEASE_TAG=")[^"]+' "$OPT" 2>/dev/null | head -1)}"
+REL="${1:-$(sed -n 's/.*DUNE_RELEASE_TAG="\([^"]*\)".*/\1/p' "$OPT" 2>/dev/null | head -1)}"
 [ -z "$REL" ] && REL="1.0.1R1beta11"
 IMG="$ROOT/build.DuneHD-Amlogic-ng.arm-21/image"
 SRC="$ROOT/projects/Amlogic-ce/packages/sysutils/dovi5-prepare"
@@ -35,18 +35,16 @@ ng(){ echo "  [FAIL] $1"; FAIL=$((FAIL+1)); }
 # 避免每次升版都要改正则（原 beta1[0-9] 遇 beta25 失配、selftest 正则遇 3.2 失配）。
 beta_num(){ echo "$1" | grep -oE '[0-9]+' | tail -1; }
 ver_ge(){  # ver_ge <当前版本串> <最小beta号>：当前 >= 最小 返回0
-  local n; n="$(beta_num "$1")"
-  [ -n "$n" ] && [ "$n" -ge "$2" ] 2>/dev/null
+  _vg_n="$(beta_num "$1")"
+  [ -n "$_vg_n" ] && [ "$_vg_n" -ge "$2" ] 2>/dev/null
 }
 selftest_ver(){  # 读镜像内 SELFTEST_VER="x.y"（脚本里是变量字面量，不能 grep "脚本版本: x.y"）
-  local v; v="$(grep -oE 'SELFTEST_VER="[0-9]+\.[0-9]+"' "$1" 2>/dev/null | head -1)"
-  echo "$v" | grep -oE '[0-9]+\.[0-9]+' | head -1
+  _sv_v="$(grep -oE 'SELFTEST_VER="[0-9]+\.[0-9]+"' "$1" 2>/dev/null | head -1)"
+  echo "$_sv_v" | grep -oE '[0-9]+\.[0-9]+' | head -1
 }
 st_ge(){  # st_ge <x.y> <最小x.y>：点分版本数值比较，当前 >= 最小 返回0
-  local cur="$1" min="$2"
-  local cmaj cmin mmaj mmin
-  cmaj="$(echo "$cur" | cut -d. -f1)"; cmin="$(echo "$cur" | cut -d. -f2)"
-  mmaj="$(echo "$min" | cut -d. -f1)"; mmin="$(echo "$min" | cut -d. -f2)"
+  cmaj="$(echo "$1" | cut -d. -f1)"; cmin="$(echo "$1" | cut -d. -f2)"
+  mmaj="$(echo "$2" | cut -d. -f1)"; mmin="$(echo "$2" | cut -d. -f2)"
   [ -z "$cmaj" ] && return 1
   { [ "$cmaj" -gt "$mmaj" ] 2>/dev/null; } || \
   { [ "$cmaj" -eq "$mmaj" ] 2>/dev/null && [ "$cmin" -ge "$mmin" ] 2>/dev/null; }
@@ -423,7 +421,7 @@ grep -q 'audiooutput.channels" value="2"' "$ROOT/projects/Amlogic-ce/devices/Aml
 echo "--- 8. 版本线 + 上游 X10.7(libbluray-68 DV EL) ---"
 OPT="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options"
 # 8a: 版本唯一来源变量（动态读取，避免每次升版失效）
-CUR_TAG="$(grep -oP '(?<=DUNE_RELEASE_TAG=")[^"]+' "$OPT" | head -1)"
+CUR_TAG="$(sed -n 's/.*DUNE_RELEASE_TAG="\([^"]*\)".*/\1/p' "$OPT" | head -1)"
 [ -n "$CUR_TAG" ] && \
   ok "DUNE_RELEASE_TAG=${CUR_TAG}(版本唯一来源)" || ng "DUNE_RELEASE_TAG 未定义"
 grep -q 'CUSTOM_VERSION="${DUNE_RELEASE_TAG}"' "$OPT" 2>/dev/null && \

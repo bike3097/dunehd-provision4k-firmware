@@ -77,6 +77,7 @@ DV_FORCE_PRIO="${SYSROOT}/sys/class/amdolby_vision/force_priority"
 MODE_BYPASS=5
 MODE_HDR10=2
 MODE_SDR10=3
+# shellcheck disable=SC2034  # 保留为 SDR8 独立常量占位：当前值与 BYPASS 相同，实机确认后才会分流
 MODE_SDR8=5   # SDR8 复用 BYPASS 值需实机确认；cpm 用 SDR8 独立常量（见文档）
 
 log() { echo "[vs10] $*"; }
@@ -240,6 +241,9 @@ while [ $# -gt 0 ]; do
 done
 
 probe_sink
+# [R89] 补诊断：dolby_vision_flags / ll_policy 此前读了却从不输出（SC2034 死变量）。
+#   ll_policy 直接决定 DV 低延迟通路，排障时必须能看到实际值，否则无从判断是否被 cmdline 覆盖。
+log "dolby_vision_flags=$(read_node "$DV_FLAGS") dolby_vision_ll_policy=$(read_node "$DV_LL_POLICY")"
 if [ "$PROBE_ONLY" -eq 1 ]; then exit 0; fi
 
 [ "$SOURCE" = "auto" ] && SOURCE=$(probe_source_auto)

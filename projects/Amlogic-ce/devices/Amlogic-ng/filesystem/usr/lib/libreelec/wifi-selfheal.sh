@@ -31,7 +31,9 @@ IFACE=wlan0
 PCI_VENDOR_DEVICE="14e4:449d"   # BCM43752A2 / AP6275P WiFi6
 
 # 首次启动延迟：覆盖 dhdpci 自动加载窗口，留足余量。
-DELAY_START=15
+# [R89] 可用环境变量覆盖，便于实机调参（systemd 里 Environment=DELAY_START=8）：
+#   实测 dhd 在 7.55s 加载、8.2s 放弃，等待窗口给 8s 就够，15s 只是保守值。
+DELAY_START="${DELAY_START:-15}"
 MAX_TRY=3
 RETRY_WAIT=5
 
@@ -107,7 +109,7 @@ if [ -d "/sys/class/net/$IFACE" ]; then
   MAC=$(cat "/sys/class/net/$IFACE/address" 2>/dev/null)
   OP=$(cat "/sys/class/net/$IFACE/operstate" 2>/dev/null)
   case "$MAC" in
-    00:90:4c:11:22:33|00:90:4C:11:22:33)
+    00:90:4c:*|00:90:4C:*)
       log "WARN: $IFACE present but FAKE placeholder MAC=$MAC (operstate=$OP); dongle NOT ready (warm-reboot residue) -> enter 5-step reset ladder"
       # 故意不 exit：落入下方五级阶梯，step0 电源硬复位才会真正执行
       ;;
@@ -196,7 +198,7 @@ wait_iface() {
       # 否则热重启后假接口一直在，每级阶梯都会误判 appeared 而提前 return 0，
       # 硬件复位链条被"假成功"截断 —— 这正是 beta21 热重启依旧失败的根因之一。
       case "$MAC" in
-        00:90:4c:11:22:33|00:90:4C:11:22:33|"")
+        00:90:4c:*|00:90:4C:*|"")
           : # 假 MAC / 读不到 MAC：继续等，直到真芯片出现或超时
           ;;
         *)

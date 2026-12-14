@@ -135,8 +135,13 @@ def _charset_get():
 
 
 def _charset_set(value):
+    """[R89] 必须看到 result 才算成功。
+
+    _rpc 在异常/空返回时给的是 {}，旧判据 "没有 error 键就是成功" 会把
+    JSON-RPC 失败报成成功：界面弹"已设为 GBK"，实际一个字没改，用户排查半天。
+    """
     data = _rpc("Settings.SetSettingValue", {"setting": CHARSET_SETTING, "value": value})
-    return "error" not in data
+    return "error" not in data and data.get("result") is not None
 
 
 def _show(title_id, text):

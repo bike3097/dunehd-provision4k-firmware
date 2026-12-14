@@ -1,0 +1,49 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta26
+版本 1.0.1R1beta26　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮不改功能、不动内核/dtb/blob/驱动，只做脚本质量硬化：修 1 个会误导用户的
+真 bug，清 4 处硬编码，补 2 处"读了不用"的死变量，统一 POSIX 兼容，并用
+shell/python 全家桶全量复检。
+
+一、修复：字幕编码切换会把 RPC 失败报成成功（dune-control）
+　• 现象：Kodi JSON-RPC 异常/超时时，界面照样弹"字幕编码：简体中文 (GBK)"，
+　　实际一个字都没改。用户以为切了，字幕还是乱码，无从判断。
+　• 根因：_rpc() 异常时返回 {}，而 _charset_set() 的判据是"没有 error 键就算成功"。
+　　空字典里当然没有 error 键 —— 于是一路判 True。
+　• 修复：改为必须拿到 result 才算成功（"error" not in data and data.get("result")
+　　is not None）。四种 RPC 结果（成功 / 业务错误 / 空返回 / 抛异常）已逐项复测。
+
+二、清理硬编码
+　• dune-selftest.sh：真 MAC 判据原写死本机 10:2c:6b:*。换 WiFi 模块或驱动重新
+　　生成 MAC 后会被误判成"假接口"，自愈降噪逻辑随之失效。改为按 OUI 判定：
+　　空 或 Broadcom 占位 OUI（00:90:4c）= 假；其余一律视为真固件 MAC。
+　• wifi-selfheal.sh：占位 MAC 原写死全地址 00:90:4c:11:22:33，改为 OUI 前缀
+　　00:90:4c:*（两处），占位地址后三字节变化也能识别。
+　• wifi-selfheal.sh：DELAY_START 原固定 15s，改为 ${DELAY_START:-15}，可用
+　　systemd Environment= 覆盖，便于实机调参不必改脚本（实测 dhd 7.55s 加载、
+　　8.2s 放弃，8s 窗口足够，15s 只是保守值）。
+　• scripts/smoke-test-dune：去掉 4 处 local（脚本声明 #!/bin/sh，POSIX 无 local）
+　　与 2 处 grep -oP（PCRE 扩展，busybox/部分环境不支持），改 sed 提取版本号。
+
+三、补死变量（读了从不使用）
+　• vs10-engine.sh：dolby_vision_flags / dolby_vision_ll_policy 两个节点早已读取，
+　　但从未输出，SC2034 长期告警。ll_policy 直接决定 DV 低延迟通路，排障时必须能
+　　看到实际值，现补一行诊断输出（不参与任何判断，不改行为）。
+　• vxp-engine.sh：highlights 维度解析了却从不使用。本机 amvideo 无对应节点，
+　　与去隔行同策略：只记录偏好，不向不存在的节点写值。
+
+四、复检与复测
+　• Shell 全家桶：sh -n / bash -n / dash 语法全通过；shellcheck（按各自 shebang
+　　方言，busybox 与 bash 分别跑）0 告警。build-dune-dual 为 bash 脚本，用 bash
+　　方言检查通过（用 busybox 方言会误报 PIPESTATUS，属方言错配非缺陷）。
+　• Python 全家桶：py_compile 全通过；pyflakes 无未定义名；flake8 致命项（E9/F63
+　　/F7/F82/F821/F811）0 项；pylint 10.00/10。black 未套用：本项目本身不是 black
+　　风格（会重排 59 行无关代码），只保证新增行符合 PEP8 与既有风格。
+　• 功能复测：MAC 判据 7 组用例全 PASS（含大/小写占位、变尾号占位、空值、本机
+　　真 MAC、换模块后 MAC）；_charset_set 4 种 RPC 结果全符合预期。
+　• 冒烟测试：改前 PASS=116 FAIL=74，改后 PASS=116 FAIL=74，持平无回归。
+　　那 74 项为"镜像未编译"类检查（读 build.*/image 产物），源码树上必然 FAIL，
+　　不是代码缺陷。
+
+版本号唯一来源仍为 options 的 DUNE_RELEASE_TAG。OTA 升级可正常覆盖本变更。
