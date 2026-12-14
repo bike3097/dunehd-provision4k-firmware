@@ -52,7 +52,35 @@ if [ -f "$LOG_FILE" ]; then
   fi
 fi
 
-log "=== wifi-selfheal start: delay ${DELAY_START}s, iface=$IFACE, method=delayed-fwdl+rescan ==="
+log "=== wifi-selfheal start: delay ${DELAY_START}s, iface=$IFACE, method=prepower+delayed-fwdl+rescan ==="
+
+# ---------- [R87/beta24 P0] 预防性干净上电（前移到 dhdpci 首次加载之前）----------
+# 根因复盘（beta23 dmesg 900-984）：
+#   dhd 模块在 7.55s 加载，但 gpio_wl_reg_on=-1 —— dhd 自以为拉了 WL_REG_ON，
+#   实际没拉到任何 GPIO（ah212 基树里该脚归 aml_wifi/GPIOX_6 独占）。
+#   所以 dhd 的 "set_power=1, delay 200ms" 并未真正掉电，热重启残留的 dongle
+#   状态没被清掉 -> ramsize 读回 0x780000(无效) -> probe_attach failed ->
+#   try cnt 1/0 -> max retry，模块 init 失败退出（allow_delay_fwdl 因此读回 NA）。
+#   失败后 dhd 只用 10ms 掉电（:985），更清不干净；直到 22.9s step0 走
+#   /dev/wifi_power 真 GPIO 掉电200ms+上电200ms+rescan 才救回。
+# 修复：把这一次"真掉电复位"前移到 dhdpci 加载之前（0.5s 时 aml_wifi 已导出
+#   /dev/wifi_power，远早于 7.55s），让 dhd 首载就看到干净 dongle，从源头
+#   避免 probe_attach 失败 + dmesg error。冷启动同样受益且更快。
+# 安全：/dev/wifi_power 是厂商幂等原语（内部 pci_remove->掉电->上电->rescan），
+#   仅在节点存在时做一次；失败/超时立即返回继续原流程，五级阶梯仍是完整兜底。
+#   不做 eval、不写系统分区、不改 IP/DHCP。可用 PREPWR=0 环境变量一键关闭回滚。
+PRE_POWER_ON=/usr/lib/libreelec/wifi-power-cycle.py
+if [ "${PREPWR:-1}" = "1" ] && [ -c /dev/wifi_power ] && \
+   [ -f "$PRE_POWER_ON" ] && command -v python3 >/dev/null 2>&1; then
+  log "step -1/5: 预防性干净上电(前移) $PRE_POWER_ON --wait 3 (真GPIO掉电200ms+上电200ms+rescan)"
+  if python3 "$PRE_POWER_ON" --wait 3 >>"$LOG_FILE" 2>&1; then
+    log "step -1 OK: dongle 已在 dhdpci 首载前完成干净上电复位"
+  else
+    log "step -1 info: 预防性上电返回非 0（不影响后续流程，五级阶梯兜底）"
+  fi
+else
+  log "step -1 skipped: PREPWR=${PREPWR:-1} /dev/wifi_power 或 $PRE_POWER_ON 不可用（沿用原流程）"
+fi
 
 sleep "$DELAY_START"
 

@@ -1,0 +1,53 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta24
+版本 1.0.1R1beta24　2026-12-14　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮是全日志系统化排查（软硬协同）后的两项治本优化：P0 把 WiFi 真 GPIO 干净上电前移到
+dhdpci 首载之前，P1 自检 v3.2 自愈联动降噪。目标是"开箱即用、自检报告无 error 误报"，
+并尽可能从源头消除热重启首载失败（dmesg 不再出现 probe_attach failed）。
+版本号唯一来源仍为 options 的 DUNE_RELEASE_TAG。OTA 升级可正常覆盖本变更。
+
+一、P0 · WiFi 预防性干净上电前移（wifi-selfheal.sh，R87）
+　• 根因复盘（beta23 dmesg 900-984）：dhd 模块 7.55s 加载，但 gpio_wl_reg_on=-1 ——
+　　　dhd 自以为拉了 WL_REG_ON，实际 ah212 基树里该脚由 aml_wifi/GPIOX_6 独占，dhd 拉不到。
+　　　故 dhd 的 "set_power=1, delay 200ms" 并未真正掉电，热重启残留的 dongle 状态清不掉，
+　　　ramsize 读回无效值 0x780000（正确 0x140000）-> probe_attach failed -> try cnt 1/0
+　　　-> max retry，模块 init 失败退出（这也是 allow_delay_fwdl 读回 NA 的真相：模块没驻留，
+　　　该参数在 IOCTL 阶段才生效，根本没机会触发）。失败后 dhd 仅用 10ms 掉电，更清不干净。
+　• 修复：在脚本 sleep 之前、aml_wifi 已导出 /dev/wifi_power（0.5s，远早于 dhd 7.55s）时，
+　　　先做一次厂商幂等原语 WIFI_POWER_UP 0x6d03（真 GPIO 掉电 200ms + 上电 200ms + rescan），
+　　　让 dhd 首载就看到干净 dongle，从源头避免首载失败与 dmesg error。冷启动同样受益且更快。
+　• 安全：仅在 /dev/wifi_power 节点存在时做一次；失败/超时立即继续原流程；原五级阶梯
+　　　（step0 电源复位 / step1 FLR / step2 host rebind / step3 模块重载 / step4 rescan）完整保留
+　　　作兜底；支持环境变量 PREPWR=0 一键关闭回滚。不 eval、不写系统分区、不改 IP/DHCP。
+
+二、P1 · 自检 v3.2 自愈联动降噪（dune-selftest.sh，R87）
+　• 现象：beta23 复测自检第15节把 WiFi 首载失败（已被 step0 硬件复位救回的历史 error）
+　　　标为"未知内核 error 16 行，需人工核查"，而第4节又说"wlan0 已注册、曾自愈成功、非当前故障"，
+　　　自相矛盾，违背"开箱即用无 error"。
+　• 修复：第15节扫描时联动 wlan0 状态——仅当 wlan0 存在且为真固件 MAC（10:2c:6b:*，
+　　　排除 00:90:4c 占位假 MAC）时，把这批"已自愈历史错误"（dhdpcie probe_attach / ramsize /
+　　　max-retry / 伴随的 sdio_host NULL、CFG80211 device not ready）归入 INFO 并单列说明；
+　　　wlan0 缺失或仍是假 MAC（真故障）时不启用本规则，原有 WARN/FAIL 照常暴露，绝不掩盖真故障。
+　　　崩溃硬信号（Call Trace / Oops / panic / oom / BUG）始终独立于降噪，命中即 FAIL。
+　• 仿真验证：真 MAC 场景第15节由 WARN 转 PASS + INFO；假 MAC / 接口缺失场景仍分别 WARN / FAIL。
+
+三、全日志排查结论（17 文件 5992 行，软硬协同）
+　• 唯一真实故障是 P0 的 WiFi 首载残留态（已被 step0 自愈兜住、用户无感），本轮从源头优化。
+　• 硬件专家逐条确认无过温/欠压/掉电/eMMC/panic/AVB 问题，无变砖风险。
+　• 换 103 驱动：同批次、vermagic 匹配、固件/CLM 逐字节一致，成功路径全流程正常，可保留；
+　　　失败点早于固件下载，与驱动版本无关，103 驱动无害但不指望它治首载失败，不建议回退。
+　• P2 kodi-waitonnetwork status=110（CoreELEC 官方服务、开机时钟未同步瞬态，NTP 后正常）不动。
+　• P3 audio rpc_not_ready（8080 默认关闭，audio-hotplug 静默降级，已知设计）不动。
+　• P4 Emby No route to host（用户 Emby 服务端当时不可达，非固件问题）不动。
+　• 国家码运行时 country 00 为假阳性（驱动实际 set country CN，Broadcom 不走 regdb 上报），
+　　　自检已正确降级 INFO。
+
+四、延续既有能力（未改动）
+　• R86 103 版 dhdpci.ko（103.20.56.42 / 4.9.269）+ R85 真假 MAC 判据 + 五级硬件复位阶梯。
+　• 默认简体中文（zh_cn + Arial Unicode MS）+ cn-defaults-heal.py 存量迁移。
+　• 禁用 Kodi 播放缓存（filecache.buffermode=3）+ strm-probe.py 起播探针。
+　• DV/VS10/FEL、AI PQ 三档、音频按 sink 能力透传、SSH、8080 默认关闭+认证、品牌/中文保留。
+
+说明：本轮仅改两个 shell 脚本（wifi-selfheal.sh 前移上电 + dune-selftest.sh v3.2 降噪）+ 版本号，
+不修改内核/dtb/dovi blob/驱动 ko/固件，不触碰任何红线。刷机包/升级包仅随资料库交付，不进 Git Release。

@@ -56,7 +56,12 @@ LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
 #   BIG FAT WARNING/systemd内核版本基线/BPF/dhd历史等，官方原厂同样存在、零功能影响）
 #   归入白名单不计可疑；只有未知 error 或 call trace/oops/panic 硬故障信号才告警。
 #   不改内核、不动 dtb、不重编驱动——纯报告层降噪。
-SELFTEST_VER="3.1"
+# [R87/v3.2] 自愈联动降噪：wlan0 当前为真固件 MAC(10:2c:6b:*) 且健康时，把 WiFi 首载
+#   (dhdpcie probe_attach/ramsize/max-retry + 伴随的 sdio_host NULL/CFG80211 not ready)
+#   这批"已被 step0 硬件复位救回的历史 error"降为 INFO；wlan0 缺失/假 MAC 时不启用，
+#   仍保留 WARN/FAIL，绝不掩盖真故障。与 wifi-selfheal 前移电源复位(P0)配套，达成
+#   "开箱即用无 error 误报"。崩溃硬信号(Oops/Call Trace/panic)始终独立于降噪、必 FAIL。
+SELFTEST_VER="3.2"
 FW_VERSION=""
 for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
   if [ -r "$_vf" ]; then
@@ -123,7 +128,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (R80：WiFi自愈假FAIL修复 / R82：内核日志噪声白名单降噪；版本运行时读os-release)"
+report "脚本版本      : ${SELFTEST_VER} (R80：WiFi自愈假FAIL修复 / R82：内核日志噪声白名单降噪 / R87：首载失败自愈联动降噪；版本运行时读os-release)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -550,7 +555,31 @@ CRASH_SIG='Call Trace:|Oops:|Kernel panic|BUG:|Out of memory|oom-kill|Segmentati
 
 ALL_ERR="$(printf '%s\n' "$DMESG" | grep -iE 'error|failed|call trace|oops|panic|BUG:' 2>/dev/null)"
 CRASH_HIT="$(printf '%s\n' "$ALL_ERR" | grep -E "$CRASH_SIG" 2>/dev/null)"
-UNKNOWN="$(printf '%s\n' "$ALL_ERR" | grep -iEv "$KNOWN_NOISE" 2>/dev/null)"
+
+# [R87/v3.2] 自愈联动降噪：WiFi 首载失败是"失败后已被 step0 硬件复位救回"的历史 error，
+#   不是当前故障。仅当 wlan0 当前健康（存在 + 真固件 MAC 10:2c:6b:*，排除 00:90:4c 占位 MAC）
+#   时，才把这批 dhd 首载失败伴随错误归入"已自愈"而不再告警；
+#   wlan0 缺失或仍是假 MAC（真故障）时不启用本规则，原有 WARN/FAIL 照常暴露，绝不掩盖真故障。
+# 判据与第4节一致：真固件 MAC 恒定 10:2c:6b:*（dmesg "use firmware generated mac_address"）。
+WLAN_HEALED=0
+if [ "$WLAN_OK" -eq 1 ]; then
+  rnode /sys/class/net/wlan0/address
+  case "$_rnode_f" in
+    10:2c:6b:*|10:2C:6B:*) WLAN_HEALED=1 ;;
+  esac
+fi
+HEALED_NOISE='dhdpcie_bus_attach: dhdpcie_probe_attach failed|dhdpcie_init:dhdpcie_bus_attach\(\) failed|dhdpcie_pci_probe: PCIe Enumeration failed|dhdpcie_bus_register: dhdpcie initialize failed|dhd_wifi_platform_load_pcie: dhd_bus_register failed|_dhd_module_init: Failed to load the driver|Failed to load driver max retry reached|meson-mmc: Error: sdio_host is NULL|CFG80211-ERROR\).*device is not ready|error get bw_cap 6g'
+
+if [ "$WLAN_HEALED" -eq 1 ]; then
+  # 已自愈：从待判 error 中剔除"历史首载失败"批次，单独计入 HEALED_N
+  HEALED_HIT="$(printf '%s\n' "$ALL_ERR" | grep -iE "$HEALED_NOISE" 2>/dev/null)"
+  HEALED_N="$(printf '%s\n' "$HEALED_HIT" | grep -c . 2>/dev/null)"
+  UNKNOWN="$(printf '%s\n' "$ALL_ERR" | grep -iEv "$KNOWN_NOISE" 2>/dev/null | grep -iEv "$HEALED_NOISE" 2>/dev/null)"
+else
+  HEALED_HIT=""
+  HEALED_N=0
+  UNKNOWN="$(printf '%s\n' "$ALL_ERR" | grep -iEv "$KNOWN_NOISE" 2>/dev/null)"
+fi
 KNOWN_N="$(printf '%s\n' "$ALL_ERR" | grep -iE "$KNOWN_NOISE" | grep -c . 2>/dev/null)"
 UNKNOWN_N="$(printf '%s\n' "$UNKNOWN" | grep -c . 2>/dev/null)"
 
@@ -559,12 +588,16 @@ if [ -n "$CRASH_HIT" ]; then
   printf '%s\n' "$CRASH_HIT" | tail -n 20 >> "$LOG" 2>/dev/null
   printf '%s\n' "$UNKNOWN" | grep -viE "$CRASH_SIG" | tail -n 20 >> "$LOG" 2>/dev/null
 elif [ -n "$UNKNOWN" ]; then
-  warn "未知内核 error" "${UNKNOWN_N:-0} 行（非已知噪声，需人工核查，见下方摘录）"
+  warn "未知内核 error" "${UNKNOWN_N:-0} 行（非已知噪声、非已自愈历史错误，需人工核查，见下方摘录）"
   printf '%s\n' "$UNKNOWN" | tail -n 20 >> "$LOG" 2>/dev/null
 else
-  pass "内核日志错误扫描" "error/failed 共 ${KNOWN_N:-0} 行，全部命中已知无害噪声白名单（官方原厂同样打印）；无崩溃信号、无未知 error"
+  pass "内核日志错误扫描" "error/failed 共 ${KNOWN_N:-0} 行命中已知噪声白名单${HEALED_N:+，另有 ${HEALED_N} 行 WiFi 首载失败已由硬件复位自愈}；无崩溃信号、无未知 error"
 fi
 info "已知无害噪声" "${KNOWN_N:-0} 行已归类忽略：CVBS时钟/ion内存/DMA池/cbus寄存器/aucpu固件/VAD/ASoC音频路由/USB hub/BIG FAT WARNING/systemd内核基线/BPF/dhd历史等"
+if [ "$WLAN_HEALED" -eq 1 ] && [ "${HEALED_N:-0}" -gt 0 ]; then
+  info "已自愈历史错误" "${HEALED_N} 行 WiFi 首载失败(dhdpcie probe/ramsize/max-retry)发生在固件下载前、已由 step0 硬件复位救回；wlan0 当前为真固件 MAC 且健康，故降为提示不告警（wlan0 真挂掉时本规则不启用，仍会 FAIL）"
+  printf '%s\n' "$HEALED_HIT" | tail -n 20 >> "$LOG" 2>/dev/null
+fi
 
 # ---------- 16. 网络 MTU 只读探测（R47，合并自 dune-mtu-tuner）----------
 # 设计：只读探测，不修改任何接口 MTU。用 ping -M do（DF 位）做路径 MTU 二分，

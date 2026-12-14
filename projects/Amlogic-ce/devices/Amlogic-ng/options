@@ -218,12 +218,20 @@
   #   R86/beta23 换用 103 版 PCIe 驱动 dhdpci.ko（103.20.56.42 / 20260506-3，4.9内核
   #   vermagic=4.9.269，与现网固件 18.35.387.23.311+CLM 同批次配套，md5 一致无需换固件）；
   #   目标从驱动层减少热重启首载 probe_attach/ARM core reset 失败。原 118.81 备份在 cache。
+  #   R87/beta24 全日志系统化排查后的两项治本优化（软硬协同）：
+  #   P0 wifi-selfheal 把 /dev/wifi_power 真 GPIO 干净上电从"失败后补救"前移到 dhdpci
+  #   首载之前（aml_wifi 0.5s 就绪 << dhd 7.55s 加载），从源头避免热重启残留态导致的
+  #   ramsize 无效/probe_attach 失败；dhd 的 gpio_wl_reg_on=-1 拉不到电源是根因。
+  #   五级阶梯与 PREPWR=0 一键关闭仍在，幂等安全。
+  #   P1 自检 v3.2 自愈联动降噪：wlan0 为真固件 MAC 且健康时，把已由硬件复位救回的
+  #   WiFi 首载历史 error 降为 INFO；wlan0 缺失/假 MAC 时不启用，崩溃硬信号始终必 FAIL。
+  #   （硬件专家确认无变砖/过热/掉电风险；P2/P3/P4 为官方瞬态/已知设计/用户环境问题，不动）
   #   稳定后把下面一行改成 "1.0.1R1"
   #   即全链路同步切换，无需再改 CUSTOM_VERSION / 镜像名 / release-notes / 冒烟脚本。
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），
   #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
-    DUNE_RELEASE_TAG="1.0.1R1beta23"
+    DUNE_RELEASE_TAG="1.0.1R1beta24"
     CUSTOM_VERSION="${DUNE_RELEASE_TAG}"
     CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"
     DUNE_BRAND="Dune HD"
