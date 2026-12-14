@@ -1,0 +1,48 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta22
+版本 1.0.1R1beta22　2026-12-14　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮修复 beta21 真机仍存在的"WiFi 热重启后失效、必须关机开机"根因（R85）。
+版本号唯一来源仍为 options 的 DUNE_RELEASE_TAG。OTA 升级可正常覆盖本修复。
+
+一、根因：自愈脚本把"接口存在"误判为"WiFi 就绪"（R85）
+　• 现象：beta21 OTA 升级后，reboot（热重启）WiFi 依旧失效，只有关机再开机（冷启动）才好。
+　• 证据（真机日志 dune-logs-20261214_214427 + wifi-probe）：
+　　　- 探针证实真机脚本 md5=010ed634，与源码/镜像三份完全一致——OTA 升级本身成功，脚本是最新的五级版。
+　　　- /dev/wifi_power 存在，五级阶梯代码齐全；但 wifi-selfheal.log 本次启动所有段落都是
+　　　　"OK: wlan0 present at first check ... allow_delay_fwdl path" 后直接退出，
+　　　　step 0/5 电源硬复位从未被执行。
+　　　- 8 段自愈记录分成两阵营：5 段真 MAC 10:2c:6b:fd:fa:0e + operstate=up + 真实 2026 时间
+　　　　（NTP 已同步）= 冷启动成功；3 段假 MAC 00:90:4c:11:22:33 + operstate=down +
+　　　　时间停在 2024-02-28 假时钟（NTP 未起来）= 热重启失败。
+　• 机理：热重启后 dongle 带上次固件残留态，dhdpcie_probe_attach 失败，但驱动仍注册一个占位
+　　　wlan0（假 MAC 00:90:4c:11:22:33，Broadcom 占位 OUI）。旧脚本第 71 行只判断
+　　　/sys/class/net/wlan0 目录存在就判 OK 并 exit 0，一次 ip link set up 唤不醒未 ready 的芯片，
+　　　于是下方五级阶梯（含 step0 /dev/wifi_power 掉电 200ms+上电 200ms+PCIe 总线 rescan）
+　　　根本没有机会执行。冷启动彻底掉电让 dongle ready，所以只有冷启动好。
+
+二、修复：真假 MAC 判据（wifi-selfheal.sh，两处）
+　• 入口分支：wlan0 存在时先校验 MAC。命中假 MAC 00:90:4c:11:22:33 -> 记 WARN 并"故意不 exit"，
+　　　落入五级阶梯做硬件复位；真芯片固件 MAC 10:2c:6b:fd:fa:0e 仍走原来的 OK 早退路径，
+　　　不影响正常冷启动。
+　• wait_iface 成功判据：从"接口目录存在"改为"接口存在且 MAC 为真实固件 MAC"。
+　　　假 MAC/空 MAC 不算自愈成功，避免热重启时假接口一直在、每级阶梯误判 appeared 而提前 return 0
+　　　（这是 beta21 热重启依旧失败的第二个根因：假成功截断了硬件复位链）。
+　• 附带记录 allow_delay_fwdl=NA（beta20 声称的治本参数在真机读不到）继续保留在日志供送检；
+　　　本修复不依赖该参数，走硬件复位兜底。
+
+三、验证（本地受控仿真 + 语法检查）
+　• sh -n 语法检查通过；case/esac 配平。
+　• 仿真场景 A（假 MAC 占位接口）：正确落入阶梯并执行 step0 电源硬复位（python3 wifi-power-cycle.py）。
+　• 仿真场景 B（真 MAC 冷启动）：走 OK 早退，仅 ip link set up，不触发电源复位。
+　• 双包 SHA256 回读 + DTB 一致性校验（见构建日志）。
+
+四、延续既有能力（未改动）
+　• 默认简体中文（zh_cn + Arial Unicode MS）+ cn-defaults-heal.py 存量迁移。
+　• 禁用 Kodi 播放缓存（filecache.buffermode=3）+ strm-probe.py 起播探针。
+　• 社区版 AP6275P/BCM43752 驱动注入层（dhdpci.ko 101.10.591.118.81）。
+　• 自检 v3.1 内核日志白名单降噪（保留 Call Trace/Oops/panic 硬故障判定）。
+　• DV/VS10/FEL、AI PQ 三档、音频按 sink 能力透传、SSH、8080 默认关闭+认证、品牌/中文保留。
+
+说明：本修复只改自检自愈 shell 脚本 + 版本号，不修改内核/dtb/ko/固件 blob，不触碰任何红线。
+刷机包/升级包仅随资料库交付，不进 Git Release。

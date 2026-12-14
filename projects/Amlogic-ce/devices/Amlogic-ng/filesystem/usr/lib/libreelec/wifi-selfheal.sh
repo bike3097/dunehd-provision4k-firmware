@@ -68,11 +68,24 @@ log "info: allow_delay_fwdl=$ADF (1=治本延迟重载生效; NA=模块未驻留
 # [R55 核心] wlan0 已存在 -> allow_delay_fwdl 路径：驱动已注册接口但 bus 可能仍 DOWN。
 # 主动 up 一次，触发 dhd_open -> dhd_bus_start 重新下载固件（此时 dongle 已 ready）。
 # 注意：WiFi 未关联 AP 时 operstate=down 属正常，不据此判失败；up 动作幂等，connman 亦会做。
+#
+# [R85 根因修复 2026-12-14 日志 214427] 真假 MAC 判据 —— 修复"热重启 WiFi 废掉"：
+#   热重启后 dongle 带残留态、dhdpcie_probe_attach 失败，但驱动仍注册一个占位 wlan0，
+#   MAC=00:90:4c:11:22:33（Broadcom 占位 OUI）、operstate=down。旧逻辑只要接口"存在"
+#   就判 OK 并 exit 0，导致下方五级阶梯（含 step0 /dev/wifi_power 硬复位）从未执行。
+#   真芯片固件生成的 MAC 恒为 10:2c:6b:fd:fa:0e（dmesg "use firmware generated mac_address"）。
+#   => 命中假 MAC 时必须落入五级阶梯做硬件复位，不得早退。
 if [ -d "/sys/class/net/$IFACE" ]; then
   MAC=$(cat "/sys/class/net/$IFACE/address" 2>/dev/null)
   OP=$(cat "/sys/class/net/$IFACE/operstate" 2>/dev/null)
-  log "OK: $IFACE present at first check (operstate=$OP, MAC=$MAC), allow_delay_fwdl path"
-  if command -v ip >/dev/null 2>&1; then
+  case "$MAC" in
+    00:90:4c:11:22:33|00:90:4C:11:22:33)
+      log "WARN: $IFACE present but FAKE placeholder MAC=$MAC (operstate=$OP); dongle NOT ready (warm-reboot residue) -> enter 5-step reset ladder"
+      # 故意不 exit：落入下方五级阶梯，step0 电源硬复位才会真正执行
+      ;;
+    *)
+      log "OK: $IFACE present at first check (operstate=$OP, MAC=$MAC), allow_delay_fwdl path"
+      if command -v ip >/dev/null 2>&1; then
     ip link set "$IFACE" up 2>/dev/null
     log "info: ip link set $IFACE up -> trigger dhd_open/dhd_bus_start delayed reload"
     # [R57 审计] 原实现直接 grep 整个 dmesg 历史缓冲，"Register interface" 在首次
@@ -97,9 +110,13 @@ if [ -d "/sys/class/net/$IFACE" ]; then
   OP_FINAL=$(cat "/sys/class/net/$IFACE/operstate" 2>/dev/null)
   log "info: final $IFACE operstate=$OP_FINAL (up 表示已就绪; down 未关联AP亦可能正常)"
   exit 0
+      ;;
+  esac
 fi
 
-log "WARN: $IFACE absent after ${DELAY_START}s (dhdpcie probe_attach failed; allow_delay_fwdl=$ADF)"
+# [R85] 能走到这里的两种情况：(a) 接口不存在；(b) 接口存在但是假 MAC 占位。
+# 都必须经过五级阶梯，step0 的 /dev/wifi_power 硬复位才会真正执行。
+log "WARN: $IFACE not ready after ${DELAY_START}s (absent or FAKE placeholder MAC; dhdpcie probe_attach failed; allow_delay_fwdl=$ADF) -> enter 5-step reset ladder"
 
 # 记录内核模块策略供送检（EPERM 根因判据），不影响 rescan 流程。
 MD=$(cat /proc/sys/kernel/modules_disabled 2>/dev/null || echo 0)
@@ -147,8 +164,18 @@ wait_iface() {
   while [ "$_n" -lt "$RETRY_WAIT" ]; do
     if [ -d "/sys/class/net/$IFACE" ]; then
       MAC=$(cat "/sys/class/net/$IFACE/address" 2>/dev/null)
-      log "OK: $IFACE appeared after $_tag (MAC=$MAC), self-heal succeeded"
-      return 0
+      # [R85] 只认真实固件 MAC，假 MAC 占位接口不算自愈成功。
+      # 否则热重启后假接口一直在，每级阶梯都会误判 appeared 而提前 return 0，
+      # 硬件复位链条被"假成功"截断 —— 这正是 beta21 热重启依旧失败的根因之一。
+      case "$MAC" in
+        00:90:4c:11:22:33|00:90:4C:11:22:33|"")
+          : # 假 MAC / 读不到 MAC：继续等，直到真芯片出现或超时
+          ;;
+        *)
+          log "OK: $IFACE appeared after $_tag (MAC=$MAC), self-heal succeeded"
+          return 0
+          ;;
+      esac
     fi
     sleep 1
     _n=$((_n + 1))
