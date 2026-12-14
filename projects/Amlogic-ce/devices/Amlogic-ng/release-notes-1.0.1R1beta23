@@ -1,0 +1,45 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta23
+版本 1.0.1R1beta23　2026-12-14　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮把 PCIe WiFi 驱动 dhdpci.ko 从 101.10.591.118.81 更换为 103.20.56.42（R86），
+目标是从驱动层减少热重启首次加载时的 probe_attach / ARM core reset 失败。
+版本号唯一来源仍为 options 的 DUNE_RELEASE_TAG。OTA 升级可正常覆盖本变更。
+
+一、变更内容：换 103 版 dhdpci.ko（R86）
+　• 新驱动：Dongle Host Driver version 103.20.56.42 (20260506-3)(ab62e2f)，
+　　　来自 CoreELEC 论坛 Kinhank G1 帖提供的 Rockchip SDK 同批驱动包（用户提供的 wlan.zip）。
+　• 文件：wlan/dhdpci.ko_103（4.9 内核版），替换
+　　　projects/Amlogic-ce/devices/Amlogic-ng/filesystem/.../ap6xxx-aml/dhdpci.ko。
+　　　md5 由 ef41641ced1596bae3ba79173e938aaa（118.81）换成 e3ef9c0da9063b9879db9a9704762040（103）。
+　• 同包另一个 dhdpci.ko_5.15_103 是 5.15 内核版，未使用（跨内核 ko 不可替换，红线）。
+
+二、安全校验（换 ko 前置条件，全部通过）
+　• vermagic 一致：新旧 ko 均为 4.9.269 SMP preempt mod_unload modversions aarch64，
+　　　与本机内核完全相同，可正常 insmod/modprobe，不会因 ABI/vermagic 不匹配而加载失败。
+　• 固件/CLM 同批次：用户包 fw_bcm43752a2_pcie_ag.bin（md5 8ae44801…）、
+　　　clm_bcm43752a2_pcie_ag.blob（md5 5f0602dd…）与现网镜像逐字节一致（固件 18.35.387.23.311），
+　　　即 103 版驱动与现网固件/CLM 本就是同一配套，无需替换固件，改动面收敛到单个 ko。
+　• 回退：原 118.81 ko 已备份至 projects/Amlogic-ce/devices/Amlogic-ng/cache/dhdpci.ko.bak-118.81-*，
+　　　如需回退直接覆盖即可。
+
+三、真机日志检查（本次 wifi-probe-20261214_221539 包，无其他阻塞问题）
+　• beta22 的 R85 修复已在真机验证生效：wifi-selfheal.log 最后一段显示热重启后再次出现假 MAC，
+　　　脚本正确识别 -> 执行 step 0/5 电源硬复位（WIFI_POWER_UP 0x6d03）-> BCM 14e4:449d 重新上总线
+　　　-> wlan0 恢复真 MAC 10:2c:6b:fd:fa:0e，自愈成功。当前探针 wlan0 = 真 MAC + up + carrier=1。
+　• 自检报告 PASS=33 / WARN=2 / FAIL=0。
+　• 其余 WARN/噪声均非致命：dhd 首载 "error getting out of ARM core reset" 由 R85 硬件复位兜底；
+　　　WL_AP_OWE_BKPORT not patched 为驱动 config 提示（紧接 dhd_bus_start 成功、固件正常加载）；
+　　　dovi-loader mount /android/vendor 失败属 CoreELEC 无 Android 分区的正常现象，dovi5.ko 随后正常加载；
+　　　kodi_crash.log 中 CTextureArray 析构崩溃为 beta21 时期 22:11:53 的 1 次偶发，
+　　　当前 beta22 的 kodi.log 运行正常、无 segfault。上述均不阻塞，未改动。
+
+四、延续既有能力（未改动）
+　• R85 真假 MAC 判据 + 五级硬件复位阶梯（step0 /dev/wifi_power）。
+　• 默认简体中文（zh_cn + Arial Unicode MS）+ cn-defaults-heal.py 存量迁移。
+　• 禁用 Kodi 播放缓存（filecache.buffermode=3）+ strm-probe.py 起播探针。
+　• 自检 v3.1 内核日志白名单降噪（保留 Call Trace/Oops/panic 硬故障判定）。
+　• DV/VS10/FEL、AI PQ 三档、音频按 sink 能力透传、SSH、8080 默认关闭+认证、品牌/中文保留。
+
+说明：本轮仅替换单个外挂 ko（同 vermagic、同固件配套）+ 版本号，不修改内核/dtb/dovi blob/固件，
+不触碰任何红线。刷机包/升级包仅随资料库交付，不进 Git Release。

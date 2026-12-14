@@ -215,12 +215,15 @@
   #   R85/beta22 修复 WiFi 热重启假 MAC 误判根因：自愈脚本把"接口存在"当成"就绪"，
   #   假占位 MAC 00:90:4c:11:22:33 被误判 OK 早退，五级硬件复位（step0 /dev/wifi_power）
   #   从未执行；现加真假 MAC 判据 + wait_iface 只认真固件 MAC，热重启真正触发硬复位。
+  #   R86/beta23 换用 103 版 PCIe 驱动 dhdpci.ko（103.20.56.42 / 20260506-3，4.9内核
+  #   vermagic=4.9.269，与现网固件 18.35.387.23.311+CLM 同批次配套，md5 一致无需换固件）；
+  #   目标从驱动层减少热重启首载 probe_attach/ARM core reset 失败。原 118.81 备份在 cache。
   #   稳定后把下面一行改成 "1.0.1R1"
   #   即全链路同步切换，无需再改 CUSTOM_VERSION / 镜像名 / release-notes / 冒烟脚本。
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），
   #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
-    DUNE_RELEASE_TAG="1.0.1R1beta22"
+    DUNE_RELEASE_TAG="1.0.1R1beta23"
     CUSTOM_VERSION="${DUNE_RELEASE_TAG}"
     CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"
     DUNE_BRAND="Dune HD"
