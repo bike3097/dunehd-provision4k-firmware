@@ -240,7 +240,7 @@
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），
   #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
-    DUNE_RELEASE_TAG="1.0.1R1beta34"
+    DUNE_RELEASE_TAG="1.0.1R1beta35"
     CUSTOM_VERSION="${DUNE_RELEASE_TAG}"
     CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"
     DUNE_BRAND="Dune HD"
@@ -277,3 +277,12 @@
     AVAHI_DAEMON="no"                # mDNS 发现
     ATVCLIENT_SUPPORT="no"
     ISCSI_SUPPORT="no"
+
+  # --- [R98] 对齐蓝光机的第二轮裁剪：游戏 / VPN / 系统级音频守护 ---
+  #   依据：蓝光机没有游戏、不做 VPN 客户端；音频链路是 ALSA 直出
+  #   （KODI_PULSEAUDIO_SUPPORT 早已 =no，系统再跑一个 pulseaudio 守护只是空转占内存）。
+  #   四项都是单行开关，改回 yes 重新编译即可恢复，不动任何源码。
+    JOYSTICK_SUPPORT="no"            # 游戏手柄栈（原先会拉入 peripheral.joystick）
+    PULSEAUDIO_SUPPORT="no"          # 系统级 pulseaudio 守护（Kodi 走 ALSA，不再拉入）
+    OPENVPN_SUPPORT="no"             # OpenVPN 客户端
+    WIREGUARD_SUPPORT="no"           # WireGuard 内核模块 + connman 插件 + wg 工具

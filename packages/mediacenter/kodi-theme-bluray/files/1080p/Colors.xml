@@ -38,7 +38,7 @@
        在明亮影片画面上仍能看清按钮边界与选中态，解决「没背景色/选不上」。 -->
   <color name="osd_box">D9161619</color>
   <color name="osd_box_focus">FFC8A85C</color>
-  <!-- 滚动条 / 滑块通用半透明白（PVR 列表、颜色选择器、滑块统一） -->
+  <!-- 滚动条 / 滑块通用半透明白（列表、颜色选择器、滑块统一） -->
   <color name="scroll_track">22FFFFFF</color>
   <color name="scroll_nib">00FFFFFF</color>
   <color name="scroll_track_dim">0CFFFFFF</color>

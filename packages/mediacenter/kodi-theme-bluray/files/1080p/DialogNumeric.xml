@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  DialogNumeric.xml —— Kodi WINDOW_DIALOG_NUMERIC（跳转时间 / 输入数字 / PVR 频道号）
+  DialogNumeric.xml —— Kodi WINDOW_DIALOG_NUMERIC（跳转时间 / 输入数字）
   【必须存在】遥控器数字键、片长跳转都会打开；缺失 → WINDOW_INVALID → 黑屏。
   【控件契约】xbmc/dialogs/GUIDialogNumeric.cpp：
     CONTROL_HEADING_LABEL=1（标题，C++ 写入）

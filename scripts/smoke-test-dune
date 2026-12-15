@@ -1170,6 +1170,88 @@ else
   ng "语言包缺 #31851:$PO_MISS"
 fi
 
+# ---------- 23. R98 — 对齐蓝光机的功能裁剪(游戏/电视/天气/可视化/VPN) ----------
+echo "--- 23. 蓝光机功能裁剪(皮肤窗口 + 构建开关) ---"
+
+# 23a. 无入口的功能窗口必须已删除：PVR(14) + 游戏 + 天气 + 可视化
+LEFT=""
+for w in DialogPVRChannelGuide DialogPVRChannelManager DialogPVRChannelsOSD DialogPVRGroupManager \
+         DialogPVRGuideControls DialogPVRGuideSearch DialogPVRInfo DialogPVRRadioRDSInfo \
+         MyPVRChannels MyPVRGuide MyPVRProviders MyPVRRecordings MyPVRSearch MyPVRTimers \
+         MyGames MyWeather MusicVisualisation; do
+  [ -f "$SKIN_VARDIR/1080p/$w.xml" ] && LEFT="$LEFT $w"
+done
+if [ -z "$LEFT" ]; then
+  ok "17 个无入口功能窗口已移除(电视14/游戏/天气/可视化)"
+else
+  ng "仍有未裁剪的功能窗口:$LEFT"
+fi
+
+# 23b. 裁剪后皮肤规模仍合理（防误删）
+NXML=$(find "$SKIN_VARDIR/1080p" -maxdepth 1 -name '*.xml' 2>/dev/null | wc -l)
+if [ "$NXML" -ge 60 ] && [ "$NXML" -le 70 ]; then
+  ok "裁剪后窗口文件数合理($NXML 个)"
+else
+  ng "裁剪后窗口文件数异常($NXML 个，期望 60-70)"
+fi
+
+# 23c. 播放 OSD 导航链自洽：删按钮后 onleft/onright 不得指向已不存在的 id
+if command -v python3 >/dev/null 2>&1 && [ -f "$SKIN_VARDIR/1080p/VideoOSD.xml" ]; then
+  if python3 - "$SKIN_VARDIR/1080p/VideoOSD.xml" <<'PYCHK'
+import re
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+ids = set(re.findall(r'<param name="id" value="(700\d\d)"', text))
+broken = []
+for m in re.finditer(r'<param name="on(?:left|right)" value="(700\d\d)"', text):
+    if m.group(1) not in ids:
+        broken.append(m.group(1))
+sys.exit(1 if broken else 0)
+PYCHK
+  then
+    ok "播放 OSD 导航链自洽(无指向已删按钮)"
+  else
+    ng "播放 OSD 导航链断裂(指向已删除的按钮 id)"
+  fi
+else
+  skip "OSD 导航链校验(缺 python3 或 VideoOSD.xml)"
+fi
+
+# 23d. 构建层裁剪开关：游戏手柄/系统音频守护/VPN 必须为 no
+BADOP=""
+for kv in JOYSTICK_SUPPORT PULSEAUDIO_SUPPORT OPENVPN_SUPPORT WIREGUARD_SUPPORT; do
+  v=$(grep -E "^\s*${kv}=\"" "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null | tail -1 | cut -d'"' -f2)
+  [ "$v" = "no" ] || BADOP="$BADOP ${kv}=${v:-未设置}"
+done
+if [ -z "$BADOP" ]; then
+  ok "构建开关已裁剪(手柄/音频守护/VPN 全 no)"
+else
+  ng "构建开关未裁剪:$BADOP"
+fi
+
+# 23e. 蓝光核心开关不得被误裁
+MISSOP=""
+for kv in KODI_BLURAY_SUPPORT KODI_OPTICAL_SUPPORT KODI_DVDCSS_SUPPORT KODI_SAMBA_SUPPORT KODI_NFS_SUPPORT KODI_ALSA_SUPPORT CEC_SUPPORT; do
+  v=$(grep -E "^\s*${kv}=\"" "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null | tail -1 | cut -d'"' -f2)
+  [ "$v" = "yes" ] || MISSOP="$MISSOP ${kv}=${v:-未设置}"
+done
+if [ -z "$MISSOP" ]; then
+  ok "蓝光核心能力保留(原盘/BD-J/光盘/SMB/NFS/ALSA/CEC)"
+else
+  ng "蓝光核心开关被误关:$MISSOP"
+fi
+
+# 23f. 插件层：mediacenter 元包只在 JOYSTICK_SUPPORT=yes 时才拉手柄栈
+# shellcheck disable=SC2016  # 下面是被 grep 的源码文本，不做变量展开
+if grep -q 'if \[ "${JOYSTICK_SUPPORT}" = "yes" \]; then' "$ROOT/packages/virtual/mediacenter/package.mk" \
+   && grep -q 'peripheral.joystick' "$ROOT/packages/virtual/mediacenter/package.mk"; then
+  ok "手柄插件仍受开关门控(默认不进镜像)"
+else
+  ng "手柄插件门控被破坏(会无条件进镜像)"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

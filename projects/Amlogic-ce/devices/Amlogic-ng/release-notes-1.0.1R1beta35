@@ -1,0 +1,72 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta35
+版本 1.0.1R1beta35　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮按蓝光机的功能集做裁剪：把本机没有对应插件、也没有任何入口的四类功能
+（电视/游戏/天气/可视化）从皮肤里删掉，并把构建层还留着的游戏手柄栈、VPN、
+系统级音频守护关掉。皮肤 2.0.0~rc110 → rc111，窗口文件 81 → 64。
+
+一、对齐基准：蓝光机有什么，本机有什么
+　表列 "蓝光机" 一栏指 Dune HD 这类碟机的能力，逐项对照本机实际条件给结论。
+　保留 = 蓝光机有且本机有硬件/驱动；移除 = 蓝光机没有，或本机缺插件本来也跑不起来。
+
+　| 能力 | 蓝光机 | 本机条件 | 本轮处置 |
+　|---|---|---|---|
+　| 蓝光原盘 / BD-J | 有 | libbluray + JRE(zulu) | 保留 |
+　| DVD / 加密光盘 | 有 | libdvdcss | 保留 |
+　| Dolby Vision / HDR10 / VS10 | 有 | amdolby_vision + VS10 引擎 | 保留 |
+　| 无损音频直通 / SACD | 有 | ALSA + audiodecoder.sacd | 保留 |
+　| 海报墙读 NAS（SMB/NFS） | 有 | smbclient + nfs | 保留 |
+　| 本地/USB 播放、图片、音乐 | 有 | 内置 | 保留 |
+　| HDMI-CEC、红外遥控 | 有 | CEC + amremote | 保留 |
+　| 光盘/硬盘录像、DTV 电视 | 部分机型有 | 无 PVR 客户端、DVB 已禁用 | 移除 |
+　| 游戏（手柄/模拟器） | 无 | 无 game.libretro | 移除 |
+　| 天气预报 | 无 | 无天气提供者插件 | 移除 |
+　| 音乐可视化 | 无 | 无 visualisation 加载项 | 移除 |
+　| 插件商店 / 在线仓库 | 无 | 有 repository.coreelec | 暂留（见第五节） |
+
+二、皮肤：删掉 17 个无入口窗口（81 → 64）
+　• PVR / 电视 14 个：MyPVRChannels、MyPVRGuide、MyPVRRecordings、MyPVRTimers、
+　　MyPVRSearch、MyPVRProviders、DialogPVRInfo、DialogPVRChannelGuide、
+　　DialogPVRChannelManager、DialogPVRChannelsOSD、DialogPVRGroupManager、
+　　DialogPVRGuideControls、DialogPVRGuideSearch、DialogPVRRadioRDSInfo。
+　• 游戏 1 个：MyGames。
+　• 天气 1 个：MyWeather。
+　• 可视化 1 个：MusicVisualisation。
+　判断依据不是"看着没用"，而是三条同时成立：主页七个入口里没有它们；
+　全皮肤再没有 ActivateWindow 指向它们；本机也没有能让它们出内容的插件。
+　删除后 include 闭包仍然自洽（304 处 content= 引用全部命中定义），说明没有牵连。
+
+三、播放 OSD：拆掉只在直播出现的三个按钮，并重接导航
+　• 删掉 70024 录制、70025 频道、70026 指南（三者可见性都是 VideoPlayer.Content(LiveTV)，
+　　没有 PVR 客户端时永远不显示，属于死按钮）。
+　• 导航链重接：原 70019 → 70020 → 70024 → 70025 → 70026 → 70000 回环，
+　　改为 70019 → 70020 → 70000，并把 70000 的左邻从 70026 改成 70020。
+　• 冒烟新增"OSD 导航链自洽"判据：所有 onleft/onright 指向的 700xx 必须真实存在，
+　　以后误删按钮会当场报错，不会留一个按了没反应的方向键。
+
+四、构建层：关掉三样蓝光机用不到的东西
+　都在 projects/Amlogic-ce/devices/Amlogic-ng/options，单行开关，改回 yes 即可恢复：
+　• JOYSTICK_SUPPORT=no —— 不再拉 peripheral.joystick（游戏手柄栈）。
+　• PULSEAUDIO_SUPPORT=no —— 系统不再装 pulseaudio 守护。Kodi 侧 KODI_PULSEAUDIO_SUPPORT
+　　早就是 no、音频走 ALSA；镜像里那个守护没有任何客户端，只是开机空转占内存。
+　　已核实全仓库只有 moonlight/snapcast/librespot/mpv 这些不在镜像闭包里的插件依赖它。
+　• OPENVPN_SUPPORT=no、WIREGUARD_SUPPORT=no —— VPN 客户端与 WireGuard 内核模块/connman 插件。
+　保留不动的：SAMBA_SERVER（把片库共享出去）、SFTP_SERVER（抓日志、维护）、
+　NANO_EDITOR、CRON、REMOTE(LIRC)、EXFAT/HFS+（U 盘）、BLUETOOTH（备用的蓝牙遥控/耳机）。
+
+五、明确不动的三处（附理由）
+　• repository.coreelec 在线插件仓库：删掉就没有"从仓库装插件"的入口，更接近碟机；
+　　但它是 projects/.../kodi/package.mk 里无条件拷进去的，改动要动上游打包逻辑，
+　　风险大于收益，留待单独一轮处理。
+　• texturecache.py：维护用 CLI 小工具，几十 KB，删了也省不了多少，暂不动。
+　• Kodi 二进制里的 PVR/RetroPlayer 代码：Kodi 21 不做编译期裁剪，
+　　没有客户端插件时电视菜单不会出现、游戏窗口打不开，留着不影响体验。
+
+六、验证
+　• 皮肤审计 8 项全 PASS：xml 66 / info 116 / var 84 / include 304 / texture 573 /
+　　po 245 / localize 283 / version 1。
+　• ant -f verify/build.xml：BUILD SUCCESSFUL。
+　• 冒烟：PASS=120 FAIL=0 SKIP=103，新增第 23 节 6 条判据
+　　（17 窗口已删 / 文件数 60-70 / OSD 导航自洽 / 构建开关全 no / 蓝光核心仍 yes / 手柄插件仍受门控）。
+　• 本轮为源码级改动，未上实机；实机仍跑 1.0.1R1beta23。
