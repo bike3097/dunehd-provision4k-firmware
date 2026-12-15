@@ -1271,6 +1271,21 @@ else
   ng "IPTV 客户端未预装(pvr.iptvsimple 缺失)"
 fi
 
+# 23l. 品牌字符串统一 dunehd（功能路径里的 skin.avdvplus.estuary 必须原样保留）
+BRAND_OK=1
+grep -q 'BUILDER_NAME="dunehd"' "$ROOT/distributions/CoreELEC/options" || BRAND_OK=0
+grep -q 'BUILDER_NAME="dunehd"' "$ROOT/distributions/LibreELEC/options" || BRAND_OK=0
+grep -q 'config_message+="(dunehd)"' "$ROOT/config/show_config" || BRAND_OK=0
+grep -q 'KBUILD_BUILD_USER="dunehd"' "$ROOT/config/functions" || BRAND_OK=0
+grep -q 'OS_STAGE="dunehd_R1"' "$ROOT/scripts/image" || BRAND_OK=0
+# 功能路径不能跟着品牌一起被改
+grep -q 'skin.avdvplus.estuary' "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/package.mk" || BRAND_OK=0
+if [ "$BRAND_OK" -eq 1 ]; then
+  ok "品牌字符串已统一为 dunehd，旧皮肤 ID 等功能路径保持原样"
+else
+  ng "品牌字符串未统一，或功能路径被误改（会漏删旧皮肤/断构建）"
+fi
+
 # 23j. 网络三件套对齐杜恩（SMB / NFS / UPnP-DLNA 都要能直连 NAS）
 NETOK=1
 for kv in KODI_SAMBA_SUPPORT KODI_NFS_SUPPORT KODI_UPNP_SUPPORT; do

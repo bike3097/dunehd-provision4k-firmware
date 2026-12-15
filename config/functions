@@ -1470,8 +1470,8 @@ kernel_make() {
   (
     setup_pkg_config_host
 
-    export KBUILD_BUILD_USER="avdvplus"
-    export KBUILD_BUILD_HOST="avdvplus"
+    export KBUILD_BUILD_USER="dunehd"
+    export KBUILD_BUILD_HOST="dunehd"
 
     LDFLAGS="" make CROSS_COMPILE=$TARGET_KERNEL_PREFIX \
       ARCH="$TARGET_KERNEL_ARCH" \

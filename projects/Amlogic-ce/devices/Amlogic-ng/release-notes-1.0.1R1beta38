@@ -1,0 +1,32 @@
+1.0.1R1beta38  品牌字符串统一：构建身份从 avdvplus 改为 dunehd
+
+一、改了什么
+把"能被用户看到、能改"的构建身份字符串统一成 dunehd，一共七处：
+1. distributions/CoreELEC/options 的 BUILDER_NAME
+2. distributions/LibreELEC/options 的 BUILDER_NAME
+3. config/show_config 里构建配置回显的括号后缀
+4. config/functions 里内核编译身份 KBUILD_BUILD_USER
+5. config/functions 里内核编译身份 KBUILD_BUILD_HOST
+6. scripts/image 的 OS_STAGE 兜底值
+7. scripts/image 的 LIBREELEC_BUILD 兜底值
+
+影响面：/etc/os-release 里的 LIBREELEC_BUILD、COREELEC_BUILD 字段，以及 uname -v 里的
+编译者信息会显示 dunehd 而不是 avdvplus。全树确认过没有任何运行时脚本读取这两个字段
+做判断，改的只是显示身份，不影响升级匹配、不影响任何功能。
+
+二、故意没改的（改了会出事）
+1. 所有 PKG_URL 里的 github.com/avdvplus/...：xbmc、linux-amlogic、media_modules-aml、
+   service.coreelec.settings 的源码仓库都在 avdvplus 名下，改成 dunehd 会直接 404，
+   整个固件编译不出来。
+2. ORIGIN_URL / BUG_REPORT_URL：同上，指向真实存在的仓库地址。
+3. skin.avdvplus.estuary 这个旧皮肤 ID：它是清理逻辑的匹配目标（kodi/package.mk、
+   kodi-config、kodi.sh、skin-selfheal、kodi-data-ram 都在按这个名字删旧皮肤、
+   做迁移判断），一改就漏删，用户机器上会残留失效皮肤导致 Kodi 起不来。
+4. skin-avdvplus-migration 脚本名与它写出的日志路径：运行时会去执行/读取这个固定路径。
+5. 皮肤 XML 与文档里的注释（如"参考 avdvplus 同固件用法"）：属于来源说明，
+   改了等于把设计依据写错，保留原样。
+6. ffmpeg 补丁头部的 From: avdvplus：上游补丁作者署名。
+
+三、校验
+皮肤审计八项全过；Ant BUILD SUCCESSFUL；冒烟新增一条判据——五个品牌点必须都是 dunehd，
+同时 skin.avdvplus.estuary 必须原样保留（防止把功能路径跟着品牌一起改掉）。
