@@ -1491,7 +1491,7 @@ PYEOF
   else
     ng "画质档位仍是四个常驻图标或入口键缺失"
   fi
-  # 27b. 向上弹层：位置在入口之上、四档一排、默认自动排第一
+  # 27b. 画质档位是「竖直三档」弹层：位于入口上方、竖直排布、三档齐聚、下键回入口
   if grep -q 'id="70102"' "$OSDX" && grep -q 'Control.HasFocus(70013)' "$OSDX" \
      && python3 - "$OSDX" <<'PYEOF'
 import re,sys
@@ -1500,13 +1500,17 @@ g=t.index('<control type="group" id="70102">'); e=t.index("\n    </control>", g)
 blk=t[g:e]
 ids=re.findall(r'<param name="id" value="(700\d\d)"', blk)
 posy=int(re.search(r'<posy>(\d+)</posy>', blk).group(1))
-acts=["Action(vs10.original)","Action(vs10.dv)","Action(vs10.hdr10)","Action(vs10.sdr)"]
-print("OK" if ids==["70030","70031","70032","70033"] and posy<768 and all(a in blk for a in acts) else "BAD")
+acts=["Action(vs10.dv)","Action(vs10.hdr10)","Action(vs10.sdr)"]
+ok=(ids==["70031","70032","70033"] and posy<768
+    and '<orientation>vertical</orientation>' in blk
+    and all(a in blk for a in acts)
+    and '<ondown>70013</ondown>' in blk)
+print("OK" if ok else "BAD")
 PYEOF
   then
-    ok "画质弹层从入口键向上浮出(652<768)，四档一排、默认自动"
+    ok "画质弹层为竖直三档(转DV/转HDR10/转SDR，入口上方，下键回入口)"
   else
-    ng "画质弹层缺失/未上移/四档不全"
+    ng "画质弹层不是竖直三档或位置/三档不全"
   fi
   # 27c. 播放信息默认 TinyPPI，未装插件时同槽位兜底 Kodi 原生页
   if python3 - "$OSDX" <<'PYEOF'

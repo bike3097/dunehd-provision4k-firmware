@@ -123,88 +123,77 @@
           <!-- 单击=回自动；按「上」=弹层手选（弹层在 70102） -->
           <param name="onclick" value="Action(vs10.original)"/>
           <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),5) | [[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + [String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]]"/>
-          <param name="onup" value="70030"/><param name="ondown" value="70002"/>
+          <param name="onup" value="70033"/><param name="ondown" value="70002"/>
           <param name="onleft" value="70013"/><param name="onright" value="70023"/>
         </include>
       </control>
     </control>
 
-    <!-- ================= 向上弹窗：画质档位四选一（一排，默认「自动」） =================
-         只在入口键或弹层内某项获得焦点时出现，焦点一离开就收起——纯 XML 的「按上弹出」，
-         不依赖任何脚本/窗口，203 的 OPTION 层也是这个交互。
-         几何：右缘 1760 与图标排同一边距，底边 760 与图标排（768）留 8px，绝不遮顶部状态条与底部输出条。 -->
+    <!-- ================= 向上弹出的竖直档位条：转 DV / 转 HDR10 / 转 SDR =================
+         rc121 改版（用户口径）：不要底部横排四格，要「光标移到画质键→旁边竖着浮出三档→上下选、确认切换」。
+         ① 只列三档转换，不再列「自动」——自动是入口键本身（单击 70013 = 回自动），
+            「默认自动、无需手动」这条语义不变；
+         ② 竖排三格，贴在入口键正上方（1512~1672，横向中心对齐 70013 的 1592），下沿 752 与图标排 768 留 16px；
+         ③ 焦点驱动显隐：光标停在 70013 或竖条内某项时出现，离开即收起（Kodi 皮肤无法保存点击态，
+            焦点驱动是纯 XML 下唯一稳定做法，遥控器手感与「点开菜单」一致）；
+         ④ 竖排从上到下：转 DV → 转 HDR10 → 转 SDR；从入口键按「上」落在最下面的转 SDR，
+            再按「上」逐级上移，按「下」回到入口键。 -->
     <control type="group" id="70102">
-      <posx>1220</posx><posy>652</posy><width>540</width><height>108</height>
-      <visible>Control.HasFocus(70013) | Control.HasFocus(70030) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
+      <posx>1506</posx><posy>486</posy><width>172</width><height>276</height>
+      <visible>Control.HasFocus(70013) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>540</width><height>108</height>
+        <posx>0</posx><posy>0</posy><width>172</width><height>276</height>
         <texture colordiffuse="E6000000">solid.png</texture>
       </control>
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>540</width><height>2</height>
+        <posx>0</posx><posy>0</posy><width>2</width><height>276</height>
         <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
       </control>
       <control type="image">
-        <posx>0</posx><posy>106</posy><width>540</width><height>2</height>
-        <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
+        <posx>170</posx><posy>0</posy><width>2</width><height>276</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
       </control>
       <control type="grouplist" id="70103">
-        <left>8</left><top>0</top><width>524</width><height>108</height>
-        <orientation>horizontal</orientation><itemgap>4</itemgap>
-        <!-- 一排四格：自动 → 转DV → 转HDR10 → 转SDR；左右到头回环，下键一律回入口键 -->
-        <onleft>70030</onleft><onright>70033</onright>
-        <include content="OSDIconButton">
-          <param name="id" value="70030"/>
-          <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="128"/><param name="h" value="108"/>
-          <param name="radiosize" value="44"/><param name="radioposx" value="42"/><param name="radioposy" value="6"/>
-          <param name="textoffsety" value="60"/>
-          <param name="texture" value="vs10_auto.png"/>
-          <param name="texture2" value="vs10_auto.png"/>
-          <param name="label" value="$LOCALIZE[31414]"/>
-          <param name="onclick" value="Action(vs10.original)"/>
-          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),5) | [[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + [String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]]"/>
-          <param name="onup" value="70030"/><param name="ondown" value="70013"/>
-        </include>
+        <left>6</left><top>6</top><width>160</width><height>264</height>
+        <orientation>vertical</orientation><itemgap>4</itemgap>
+        <!-- 竖直链：容器 onup 回环顶端、ondown 回入口键（最下一格按「下」即离开菜单） -->
+        <onup>70031</onup><ondown>70013</ondown>
         <include content="OSDIconButton">
           <param name="id" value="70031"/>
           <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="128"/><param name="h" value="108"/>
-          <param name="radiosize" value="44"/><param name="radioposx" value="42"/><param name="radioposy" value="6"/>
-          <param name="textoffsety" value="60"/>
+          <param name="w" value="160"/><param name="h" value="84"/>
+          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="48"/>
           <param name="texture" value="vs10_dv.png"/>
           <param name="texture2" value="vs10_dv.png"/>
           <param name="label" value="$LOCALIZE[31415]"/>
           <param name="onclick" value="Action(vs10.dv)"/>
           <param name="selected" value="[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + ![String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]"/>
-          <param name="onup" value="70031"/><param name="ondown" value="70013"/>
         </include>
         <include content="OSDIconButton">
           <param name="id" value="70032"/>
           <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="128"/><param name="h" value="108"/>
-          <param name="radiosize" value="44"/><param name="radioposx" value="42"/><param name="radioposy" value="6"/>
-          <param name="textoffsety" value="60"/>
+          <param name="w" value="160"/><param name="h" value="84"/>
+          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="48"/>
           <param name="texture" value="vs10_hdr10.png"/>
           <param name="texture2" value="vs10_hdr10.png"/>
           <param name="label" value="$LOCALIZE[31416]"/>
           <param name="onclick" value="Action(vs10.hdr10)"/>
           <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)"/>
-          <param name="onup" value="70032"/><param name="ondown" value="70013"/>
         </include>
         <include content="OSDIconButton">
           <param name="id" value="70033"/>
           <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="128"/><param name="h" value="108"/>
-          <param name="radiosize" value="44"/><param name="radioposx" value="42"/><param name="radioposy" value="6"/>
-          <param name="textoffsety" value="60"/>
+          <param name="w" value="160"/><param name="h" value="84"/>
+          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="48"/>
           <param name="texture" value="vs10_sdr.png"/>
           <param name="texture2" value="vs10_sdr.png"/>
           <param name="label" value="$LOCALIZE[31417]"/>
           <!-- rc30 CoreELEC：固件 ActionTranslator 注册了完整 vs10.*，转SDR 可用 -->
           <param name="onclick" value="Action(vs10.sdr)"/>
           <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)"/>
-          <param name="onup" value="70033"/><param name="ondown" value="70013"/>
         </include>
       </control>
     </control>
