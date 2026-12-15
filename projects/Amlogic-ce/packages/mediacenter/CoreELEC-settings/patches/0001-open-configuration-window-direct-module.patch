@@ -1,0 +1,113 @@
+diff --git a/src/default.py b/src/default.py
+index 2651c65..e7400d6 100644
+--- a/src/default.py
++++ b/src/default.py
+@@ -6,6 +6,7 @@
+ 
+ import xbmc
+ import socket
++import sys
+ import xbmcaddon
+ 
+ __scriptid__ = 'service.coreelec.settings'
+@@ -17,7 +18,11 @@ _ = __addon__.getLocalizedString
+ try:
+     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+     sock.connect('/var/run/service.coreelec.settings.sock')
+-    sock.send(bytes('openConfigurationWindow', 'utf-8'))
++    # [Aurora4Pro] 支持直达指定分类：RunAddon(service.coreelec.settings, connman)
++    # Kodi 把 RunAddon 的第二个参数作为 argv[1] 传给脚本；无参数时拼出空后缀，
++    # 服务端解析后与旧版 'openConfigurationWindow' 行为完全一致。
++    __start_module__ = sys.argv[1].strip() if len(sys.argv) > 1 else ''
++    sock.send(bytes('openConfigurationWindow:' + __start_module__, 'utf-8'))
+     sock.close()
+ except Exception as e:
+     xbmc.executebuiltin('Notification("CoreELEC", "%s", 5000, "%s/icon.png")' % (_(32390), __media__))
+diff --git a/src/oe.py b/src/oe.py
+index e9ed896..4d14258 100644
+--- a/src/oe.py
++++ b/src/oe.py
+@@ -749,7 +749,7 @@ def openReleaseNotes():
+         dbg_log('oe::openChangeLog', 'ERROR: (' + repr(e) + ')')
+ 
+ 
+-def openConfigurationWindow():
++def openConfigurationWindow(strStartModule=''):
+     global winOeMain, __cwd__, __oe__, dictModules, PIN
+     try:
+         match = True
+@@ -784,7 +784,7 @@ def openConfigurationWindow():
+               return
+ 
+         if match == True:
+-            winOeMain = oeWindows.mainWindow('service-CoreELEC-Settings-mainWindow.xml', __cwd__, 'Default', oeMain=__oe__)
++            winOeMain = oeWindows.mainWindow('service-CoreELEC-Settings-mainWindow.xml', __cwd__, 'Default', oeMain=__oe__, startModule=strStartModule)
+             winOeMain.doModal()
+             for strModule in dictModules:
+                 dictModules[strModule].exit()
+diff --git a/src/resources/lib/oeWindows.py b/src/resources/lib/oeWindows.py
+index 4424471..8e03e99 100644
+--- a/src/resources/lib/oeWindows.py
++++ b/src/resources/lib/oeWindows.py
+@@ -60,6 +60,8 @@ class mainWindow(xbmcgui.WindowXMLDialog):
+         self.lastListType = -1
+         if 'isChild' in kwargs:
+             self.isChild = True
++        # [Aurora4Pro] 起始分类：主界面「网络」等入口可直接落到对应页；'' = 上游行为（选第一项）
++        self.startModule = kwargs.get('startModule', '')
+         pass
+ 
+     def onInit(self):
+@@ -93,11 +95,29 @@ class mainWindow(xbmcgui.WindowXMLDialog):
+                             self.addMenuItem(module.menu[men]['name'], dictProperties)
+             self.setFocusId(self.guiMenList)
+             self.onFocus(self.guiMenList)
++            if self.startModule:
++                self.selectStartModule(self.startModule)
+             self.oe.set_busy(0)
+         except Exception as e:
+             self.oe.set_busy(0)
+             self.oe.dbg_log('oeWindows.mainWindow::onInit', 'ERROR: (' + repr(e) + ')')
+ 
++    def selectStartModule(self, strModule):
++        # [Aurora4Pro] 按模块名选中左侧分类（modul 属性），并把焦点交给右侧列表，
++        # 这样从皮肤主页点「网络」就是一次点击直达有线/无线设置页，不再多按一次右键。
++        try:
++            ctrl = self.getControl(self.guiMenList)
++            for i in range(ctrl.size()):
++                item = ctrl.getListItem(i)
++                if item.getProperty('modul') == strModule:
++                    ctrl.selectItem(i)
++                    self.lastMenu = -1
++                    self.onFocus(self.guiMenList)
++                    self.setFocusId(int(item.getProperty('listTyp')))
++                    break
++        except Exception as e:
++            self.oe.dbg_log('oeWindows.mainWindow::selectStartModule', 'ERROR: (' + repr(e) + ')')
++
+     def addMenuItem(self, strName, dictProperties):
+         try:
+             lstItem = xbmcgui.ListItem(label=self.oe._(strName))
+diff --git a/src/service.py b/src/service.py
+index 8e45519..559e154 100644
+--- a/src/service.py
++++ b/src/service.py
+@@ -63,12 +63,15 @@ class service_thread(threading.Thread):
+                 message = (conn.recv(1024)).decode('utf-8')
+                 self.oe.dbg_log('_service_::run', 'MESSAGE:' + message, self.oe.LOGINFO)
+                 conn.close()
+-                if message == 'openConfigurationWindow':
++                # [Aurora4Pro] 兼容 'openConfigurationWindow:<module>' 形式，用于
++                # 从皮肤主页「网络」一键落到网络页；无冒号时行为与上游完全一致。
++                if message == 'openConfigurationWindow' or message.startswith('openConfigurationWindow:'):
++                    strStartModule = message.split(':', 1)[1] if ':' in message else ''
+                     if not hasattr(self.oe, 'winOeMain'):
+-                        threading.Thread(target=self.oe.openConfigurationWindow).start()
++                        threading.Thread(target=self.oe.openConfigurationWindow, args=(strStartModule,)).start()
+                     else:
+                         if self.oe.winOeMain.visible != True:
+-                            threading.Thread(target=self.oe.openConfigurationWindow).start()
++                            threading.Thread(target=self.oe.openConfigurationWindow, args=(strStartModule,)).start()
+                 if message == 'exit':
+                     self.stopped = True
+             self.oe.dbg_log('_service_::run', 'exit_function', self.oe.LOGDEBUG)

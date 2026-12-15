@@ -1,0 +1,43 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta32
+版本 1.0.1R1beta32　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮解决「主页导航到网络，却不能直接落到网络设置页」的操作反直觉问题，
+并为 CoreELEC 设置插件补上与皮肤配套的定向启动协议。皮肤 2.0.0~rc107 → rc108。
+
+一、问题
+　• 主页七个槽位的「网络」入口与设置页「网络设置」原先都只发
+　　RunAddon(service.coreelec.settings)，打开的是插件首页（系统页）。
+　• 用户必须再按一次右键切到「网络」，才看到有线/无线接口、IP、WiFi 使能。
+　• 蓝光机（OPPO 203）是「点网络即进网络」，这里多一步属于反操作。
+
+二、插件侧：新增定向启动协议（源码补丁，随包编译）
+　• patches/0001-open-configuration-window-direct-module.patch
+　　– default.py：读取 RunAddon 第二参数（argv[1]），拼出
+　　  openConfigurationWindow:<module> 发往插件 socket。
+　　– service.py：兼容带冒号前缀，把模块名透传给 openConfigurationWindow()。
+　　– oe.py：openConfigurationWindow(strStartModule='') 新增形参并传给主窗口。
+　　– oeWindows.py：mainWindow 新增 startModule / selectStartModule()，
+　　  按 modul 属性选中左侧分类，并把焦点交给右侧列表（少按一次右键）。
+　• 全部带默认值：无参数调用时四层逐级退回上游行为，其他入口（系统/服务/蓝牙/更新）不受影响。
+
+三、皮肤侧：八个入口全部带 connman
+　• Home.xml 七处（七个可配置槽位）+ Settings.xml 一处（设置页网络设置）。
+　• 点击后直接落在网络页（有线/无线接口、IP、WiFi），「连接」AP 列表同窗一键可达。
+　• 插件未启用时的兜底 ActivateWindow(NetworkSetup) 原样保留。
+
+四、判据（scripts/smoke-test-dune 新增 2 条）
+　• 网络入口直达：Home+Settings 共 ≥8 处带 connman 参数，且不得残留裸 RunAddon。
+　• 补丁完整性：客户端拼接、服务端前缀兼容、oe.py 形参、窗口选中四处必须齐全。
+　• 两条均做反证（改回裸调用 → FAIL；删服务端支持 → FAIL）。
+　• 复测：源码树 PASS=100 FAIL=0 SKIP=103（beta31 为 98/0/103）；shellcheck 三方言 0 error 0 warning。
+
+五、本轮顺带核查（未发现缺陷）
+　• 语言包：皮肤自定义 id（31000-31999）引用 233 个、自带 234 条，零缺失；中英各 234 条对称。
+　• 贴图/字体/变量/颜色/include 闭包：零缺失。
+　• PVR 指南窗口 itemlayout 内的 id 1/2 属布局模板命名空间，非重复控件 id，未改。
+
+六、本轮红线（一律未动）
+　• 内核 / dtb / dovi blob / 驱动 ko / 固件 / 分区 / bootloader 未动。
+　• 8080 JSON-RPC、SSH、播放与缓存设置未动。
+　• 仅源码改动 + 静态校验与桩测，未编译镜像、未上机验证。

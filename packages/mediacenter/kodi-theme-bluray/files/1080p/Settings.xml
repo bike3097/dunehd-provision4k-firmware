@@ -79,7 +79,7 @@
         <item><label>$LOCALIZE[31510]</label><onclick>ActivateWindow(InterfaceSettings,lookandfeel.skin)</onclick></item>
         <item><label>$LOCALIZE[31211]</label><onclick>ActivateWindow(AddonBrowser)</onclick></item>
         <!-- rc74：网络设置对齐 CPM——CoreELEC 走 service.coreelec.settings 插件，原生兜底 NetworkSetup -->
-        <item><label>$LOCALIZE[31212]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick><onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick></item>
+        <item><label>$LOCALIZE[31212]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick><onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick></item>
         <item><label>$LOCALIZE[31512]</label><onclick>ActivateWindow(FileManager)</onclick></item>
         <item><label>$LOCALIZE[31513]</label><onclick>ActivateWindow(SystemInfo)</onclick></item>
         <item><label>$LOCALIZE[31046]</label><onclick>Close</onclick></item>

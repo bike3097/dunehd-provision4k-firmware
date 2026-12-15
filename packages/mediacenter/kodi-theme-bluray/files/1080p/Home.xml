@@ -253,7 +253,7 @@
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
-        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick>
         <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
       </control>
       <control type="button" id="1106">
@@ -381,7 +381,7 @@
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
-        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick>
         <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
       </control>
       <control type="button" id="1114">
@@ -509,7 +509,7 @@
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
-        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick>
         <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
       </control>
       <control type="button" id="1122">
@@ -637,7 +637,7 @@
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
-        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick>
         <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
       </control>
       <control type="button" id="1130">
@@ -765,7 +765,7 @@
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
-        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick>
         <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
       </control>
       <control type="button" id="1138">
@@ -893,7 +893,7 @@
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
-        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick>
         <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
       </control>
       <control type="button" id="1146">
@@ -1021,7 +1021,7 @@
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
-        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings)</onclick>
+        <onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick>
         <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
       </control>
       <control type="button" id="1154">

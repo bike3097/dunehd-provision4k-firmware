@@ -926,6 +926,39 @@ else
   skip "信息页三栏规格(DialogFullScreenInfo.xml 缺失)"
 fi
 
+# [R95] 网络直达：皮肤主页「网络」与设置页「网络设置」都必须带 connman 参数，
+#   落到 service.coreelec.settings 的网络页（有线/无线接口设置），而不是插件首页。
+#   依赖 0001-open-configuration-window-direct-module.patch 提供的
+#   openConfigurationWindow:<module> 协议；两侧缺一不可，故成对判定。
+SKIN_HOME="$SKIN_VARDIR/1080p/Home.xml"
+SKIN_SET="$SKIN_VARDIR/1080p/Settings.xml"
+if [ -f "$SKIN_HOME" ] && [ -f "$SKIN_SET" ]; then
+  N_NAV=$(grep -c "RunAddon(service.coreelec.settings,connman)" "$SKIN_HOME" "$SKIN_SET" 2>/dev/null | awk -F: '{s+=$2} END{print s+0}')
+  N_BARE=$(grep -c "[^,]RunAddon(service\.coreelec\.settings)[^,]" "$SKIN_HOME" "$SKIN_SET" 2>/dev/null | awk -F: '{s+=$2} END{print s+0}')
+  if [ "$N_NAV" -ge 8 ] && [ "$N_BARE" -eq 0 ]; then
+    ok "网络入口直达网络页(connman 参数 $N_NAV 处，无裸调用)"
+  else
+    ng "网络入口未直达(带参 $N_NAV 处 <8，或仍有裸 RunAddon $N_BARE 处)"
+  fi
+else
+  skip "网络入口直达(Home.xml / Settings.xml 缺失)"
+fi
+
+CE_PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/patches/0001-open-configuration-window-direct-module.patch"
+if [ -f "$CE_PATCH" ]; then
+  # 协议两侧都要在：客户端拼 'openConfigurationWindow:' + 参数，服务端接受带冒号前缀
+  if grep -q "openConfigurationWindow:' + __start_module__" "$CE_PATCH" \
+     && grep -q "startswith('openConfigurationWindow:')" "$CE_PATCH" \
+     && grep -q "def openConfigurationWindow(strStartModule=" "$CE_PATCH" \
+     && grep -q "def selectStartModule" "$CE_PATCH"; then
+    ok "设置插件网络直达补丁完整(客户端/服务端/窗口选中三处)"
+  else
+    ng "设置插件网络直达补丁不完整(缺客户端/服务端/窗口选中之一)"
+  fi
+else
+  ng "设置插件网络直达补丁缺失($(basename "$CE_PATCH"))"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi
