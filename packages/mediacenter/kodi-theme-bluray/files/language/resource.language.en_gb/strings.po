@@ -1016,3 +1016,6 @@ msgctxt "#31434"
 msgid "Video"
 msgstr "Video"
 
+msgctxt "#31853"
+msgid "System settings add-on is not enabled"
+msgstr "System settings add-on is not enabled"

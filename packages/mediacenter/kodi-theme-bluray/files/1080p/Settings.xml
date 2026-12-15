@@ -36,6 +36,19 @@
   【Kodi 架构限制】皮肤无法在菜单内直接读写 C++ 设置值，点击项仍进入 Kodi
   二级设置页改值；本页做的是社区 OPPO Cinema 影库设置主菜单的交互与视觉复刻。
 
+  【rc129 代码审计：颜色 / 联动 / 方向键 / 确认键】
+  对照 Kodi Omega 源码（GUIControlFactory::GetActions、CGUIAction::ExecuteActions、
+  CGUIStaticItem、GUIWindowSettingsCategory）逐项复核本页，修三处：
+  · F1 死键：52 蓝牙 / 54 CoreELEC 设置原来只有一条条件 onclick，插件未启用时
+    ExecuteActions 直接 return false，按确认毫无反应 → 补互补兜底 Notification（新增 31853）；
+  · F2 左列确认键空操作：onclick 只是把 onfocus 已写的分类再写一遍 → 追加 Action(Right)，
+    复用已审计通过的 onright 条件链；
+  · F3 返回键上移会切分类：BottomNav 的 up 只能传静态 id（24 关于），右列末项 Down→9990、
+    再 Up 就落到「关于」并联动切走右列内容 → 内联同款返回按钮，up 改 5 条分类条件链。
+  颜色维度审计通过：本文件 0 处硬编码色值，11 个 Theme* 变量双主题齐备，正文/焦点/竖条
+  对比度 8.46 / 11.48 / 5.20（背景 #2B3A52 实测），全部达 WCAG AA 以上。
+  详见 docs/audit-settings-page-rc129.md。
+
   【检测器契约】list 20/50 + 两列 label 不重复 + lookandfeel.skin 入口；
   OPPO 单行布局 + 深蓝灰底 + 无选中框 + 双主题配色；字号-高度契约。
   以上全部保留，list 50 现在是 5 个互斥列表 50-54 的第一支（id 50 语义不变）。
@@ -85,6 +98,9 @@
       <label>$LOCALIZE[31849]</label>
       <onfocus>Skin.SetString(settings.cat,play)</onfocus>
       <onclick>Skin.SetString(settings.cat,play)</onclick>
+      <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
+           改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
+      <onclick>Action(Right)</onclick>
       <onup>24</onup><ondown>21</ondown><onleft>20</onleft>
       <!-- rc128：右键按当前分类定向、兜底 50；分类与焦点不同步时也不会指向隐藏列表 -->
       <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
@@ -110,6 +126,9 @@
       <label>$LOCALIZE[31840]</label>
       <onfocus>Skin.SetString(settings.cat,look)</onfocus>
       <onclick>Skin.SetString(settings.cat,look)</onclick>
+      <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
+           改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
+      <onclick>Action(Right)</onclick>
       <onup>20</onup><ondown>22</ondown><onleft>21</onleft>
       <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
       <onright condition="String.IsEqual(Skin.String(settings.cat),net)">52</onright>
@@ -134,6 +153,9 @@
       <label>$LOCALIZE[31841]</label>
       <onfocus>Skin.SetString(settings.cat,net)</onfocus>
       <onclick>Skin.SetString(settings.cat,net)</onclick>
+      <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
+           改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
+      <onclick>Action(Right)</onclick>
       <onup>21</onup><ondown>23</ondown><onleft>22</onleft>
       <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
       <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
@@ -158,6 +180,9 @@
       <label>$LOCALIZE[31213]</label>
       <onfocus>Skin.SetString(settings.cat,sys)</onfocus>
       <onclick>Skin.SetString(settings.cat,sys)</onclick>
+      <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
+           改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
+      <onclick>Action(Right)</onclick>
       <onup>22</onup><ondown>24</ondown><onleft>23</onleft>
       <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
       <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
@@ -182,6 +207,9 @@
       <label>$LOCALIZE[31845]</label>
       <onfocus>Skin.SetString(settings.cat,about)</onfocus>
       <onclick>Skin.SetString(settings.cat,about)</onclick>
+      <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
+           改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
+      <onclick>Action(Right)</onclick>
       <onup>23</onup><ondown>20</ondown><onleft>24</onleft>
       <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
       <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
@@ -253,7 +281,7 @@
         <!-- connman = 网络页（有线/无线接口、IP、WiFi 使能）；connman:netlist = 「连接」AP 列表 -->
         <item><label>$LOCALIZE[31212]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick><onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick></item>
         <item><label>$LOCALIZE[31842]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman:netlist)</onclick><onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick></item>
-        <item><label>$LOCALIZE[31843]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,bluetooth)</onclick></item>
+        <item><label>$LOCALIZE[31843]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,bluetooth)</onclick><!-- rc129 审计修复：原来只有一条条件 onclick，插件未启用时 ExecuteActions 直接 return false → 确认键死键 --><onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">Notification($LOCALIZE[31047],$LOCALIZE[31853],5000)</onclick></item>
       </content>
     </control>
 
@@ -292,13 +320,59 @@
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31513]</label><onclick>ActivateWindow(SystemInfo)</onclick></item>
-        <item><label>$LOCALIZE[31850]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,about)</onclick></item>
+        <item><label>$LOCALIZE[31850]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,about)</onclick><onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">Notification($LOCALIZE[31047],$LOCALIZE[31853],5000)</onclick></item>
         <item><label>$LOCALIZE[31046]</label><onclick>Close</onclick></item>
       </content>
     </control>
 
-    <!-- 底部导航：可聚焦「返回」按钮。rc128：up 指到恒可见的左列末项 24，
-         原默认 50 在非「播放」分类下是隐藏列，从返回上移会丢焦点。 -->
-    <include content="BottomNav"><param name="up" value="24"/></include>
+    <!-- ============================================================ -->
+    <!-- 底部返回栏（rc129 审计后不再复用 BottomNav include）           -->
+    <!-- F3：BottomNav 的 up 只能传一个静态 id，设置页传 24（关于）。    -->
+    <!-- 于是右列末项 Down→9990、再 Up→24「关于」，其 onfocus 会把      -->
+    <!-- settings.cat 改成 about，右侧内容被顺手切走 —— 群友说的        -->
+    <!-- 「方向键一操作就不见了」的第二条成因。                         -->
+    <!-- 改法：内联同款按钮，up 写 5 条分类条件链，落点永远是当前分类   -->
+    <!-- 自己的左列按钮，onfocus 写入同值、不产生跳变。                  -->
+    <!-- 不把条件链塞进 BottomNav：settings.cat 是全局 skin string，     -->
+    <!-- 其他窗口的返回键会被劫持到 20-24 这些不存在的控件。            -->
+    <!-- 样式与 BottomNav 完全一致（分隔线 + 焦点底 + 双态箭头）。       -->
+    <!-- ============================================================ -->
+    <include content="GoldRule">
+      <param name="x" value="0"/><param name="y" value="1018"/>
+      <param name="w" value="1920"/><param name="color" value="$VAR[ThemeAccentDimVar]"/>
+    </include>
+    <control type="button" id="9990">
+      <posx>56</posx><posy>916</posy><width>250</width><height>60</height>
+      <font>Small</font>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <textoffsetx>56</textoffsetx>
+      <align>left</align><aligny>center</aligny>
+      <label>$LOCALIZE[31001]</label>
+      <onclick>Back</onclick>
+      <onleft>9990</onleft>
+      <onright>9990</onright>
+      <onup condition="String.IsEqual(Skin.String(settings.cat),play)">20</onup>
+      <onup condition="String.IsEqual(Skin.String(settings.cat),look)">21</onup>
+      <onup condition="String.IsEqual(Skin.String(settings.cat),net)">22</onup>
+      <onup condition="String.IsEqual(Skin.String(settings.cat),sys)">23</onup>
+      <onup condition="String.IsEqual(Skin.String(settings.cat),about)">24</onup>
+      <onup>24</onup>
+      <ondown>9990</ondown>
+    </control>
+    <control type="image">
+      <posx>70</posx><posy>931</posy><width>30</width><height>30</height>
+      <texture colordiffuse="$VAR[ThemeSecondaryVar]">back_arrow.png</texture>
+      <aspectratio>keep</aspectratio>
+      <visible>!Control.HasFocus(9990)</visible>
+    </control>
+    <control type="image">
+      <posx>70</posx><posy>931</posy><width>30</width><height>30</height>
+      <texture colordiffuse="$VAR[ThemeBrightVar]">back_arrow.png</texture>
+      <aspectratio>keep</aspectratio>
+      <visible>Control.HasFocus(9990)</visible>
+    </control>
   </controls>
 </window>

@@ -1061,6 +1061,74 @@ else
   skip "设置页焦点可见性(Includes.xml / Settings.xml 缺失)"
 fi
 
+# [R130] 设置页确认键 / 返回键审计（rc129）：颜色-联动-方向键之外，最容易出错的是「按了没反应」。
+#   25h 左列 5 个分类按钮的 onclick 必须能进右列（Action(Right)），否则 atoi 确认=空操作；
+#   25i 静态条目里带 condition 的 onclick 必须条件互补，单条件 = 插件未启用时死键；
+#   25j 返回键 9990 的 up 必须是按分类的条件链，且设置页不再复用 BottomNav（静态 up 会切分类）。
+if [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
+  ACKCHK=$(python3 - "$SKIN_SET" <<'PYA' 2>/dev/null
+import re, sys
+s = re.sub(r"<!--.*?-->", "", open(sys.argv[1], encoding="utf-8").read(), flags=re.S)
+
+# 25h 左列确认键
+right = 0
+for bid in ("20", "21", "22", "23", "24"):
+    m = re.search(r'<control type="button" id="%s">(.*?)</control>' % bid, s, re.S)
+    if m and re.search(r'<onclick>\s*Action\(Right\)', m.group(1)):
+        right += 1
+
+# 25i 死键：每个 item 里带 condition 的 onclick，条件必须互补或有无条件兜底
+dead = []
+for it in re.findall(r"<item>(.*?)</item>", s, re.S):
+    oks = re.findall(r"<onclick([^>]*)>", it)
+    conds = [re.search(r'condition="([^"]*)"', a).group(1) for a in oks if 'condition="' in a]
+    if not conds:
+        continue
+    if len(conds) < len(oks):   # 有无条件 onclick 兜底
+        continue
+    ok = False
+    for c in conds:
+        if c.startswith("!") and c[1:] in conds:
+            ok = True
+        elif ("!" + c) in conds:
+            ok = True
+    if not ok:
+        dead.append("|".join(conds))
+
+# 25j 返回键
+m = re.search(r'<control type="button" id="9990">(.*?)</control>', s, re.S)
+ups = re.findall(r"<onup([^>]*)>", m.group(1)) if m else []
+upcond = len([u for u in ups if 'settings.cat' in u])
+bottomnav = 1 if re.search(r'<include content="BottomNav"', s) else 0
+print("%d|%s|%d|%d|%d" % (right, ",".join(dead) or "-", upcond, bottomnav, len(ups)))
+PYA
+)
+  A_RIGHT=${ACKCHK%%|*};  REST=${ACKCHK#*|}
+  A_DEAD=${REST%%|*};     REST=${REST#*|}
+  A_UPC=${REST%%|*};      REST=${REST#*|}
+  A_BN=${REST%%|*};       A_UPN=${REST#*|}
+  # 25h
+  if [ "${A_RIGHT:-0}" -ge 5 ]; then
+    ok "25h 左列确认键可进右列(Action(Right) $A_RIGHT/5)"
+  else
+    ng "25h 左列确认键是空操作(仅 $A_RIGHT/5 个按钮带 Action(Right))，按 OK 不会进右列"
+  fi
+  # 25i
+  if [ "$A_DEAD" = "-" ]; then
+    ok "25i 静态条目确认键无死键(带条件的 onclick 均条件互补)"
+  else
+    ng "25i 存在单条件 onclick 死键($A_DEAD)，插件未启用时按确认无任何反应"
+  fi
+  # 25j
+  if [ "${A_UPC:-0}" -ge 5 ] && [ "${A_BN:-1}" = "0" ]; then
+    ok "25j 返回键上移按分类定向($A_UPC 条条件 + 兜底)，未复用 BottomNav"
+  else
+    ng "25j 返回键上移会切分类(条件 $A_UPC/5，BottomNav 残留 $A_BN)"
+  fi
+else
+  skip "设置页确认键/返回键审计(Settings.xml 缺失)"
+fi
+
 # [R96] 设置项入口去重：同一个二级页不允许挂两个入口（203 一个功能一个位置）。
 #   取每个 item 的「第一个 onclick」作为该入口的目标，重复即报。
 if [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then

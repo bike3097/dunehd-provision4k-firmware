@@ -1019,3 +1019,6 @@ msgctxt "#31434"
 msgid "Video"
 msgstr "画质"
 
+msgctxt "#31853"
+msgid "System settings add-on is not enabled"
+msgstr "系统设置插件未启用"

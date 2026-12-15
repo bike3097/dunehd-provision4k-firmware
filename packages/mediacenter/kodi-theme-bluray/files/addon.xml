@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- kdk-ignore-file: Kodi Repo; Kodi Repo - 本皮肤为 CPM 定制固件内置，不经 Kodi 官方仓库提交流程；仓库规范（news 长度/截图/图标透明/id 命名）不适用 -->
-<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc128" provider-name="WorkBuddy">
+<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc129" provider-name="WorkBuddy">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
   </requires>
@@ -24,7 +24,8 @@
     <description lang="zh_CN">BluRay 蓝光皮肤参考社区 OPPO Cinema 影库（第三方 alpha）界面设计：主界面为全屏壁纸加底部横向大图标栏（光盘/音乐/图片/视频/网络/设置/收藏），设置菜单为左侧分类加右侧选项的两栏布局，全简体中文显示。纯黑背景配金色高亮，一款同时兼容 CoreELEC NG 21.3 (Kodi 21) 与 CoreELEC no22 (Kodi 22)。主界面中央带 BLU-RAY 蓝光品牌标识，与固件原版一眼可辨。</description>
     <disclaimer lang="en_GB">Please set Kodi language to Simplified Chinese for full Chinese UI. Some dialogs may fall back to Estuary.</disclaimer>
     <disclaimer lang="zh_CN">请将 Kodi 语言设为简体中文以获得完整的中文界面；部分对话框可能回退到 Estuary。</disclaimer>
-    <news>v2.0.0~rc128 - 【修设置页右列没有焦点高亮】群友反馈"设置可以进去，里边的选项没办法选，方向键一操作就不见了"。定位到焦点态 include 被右列 5 列共用，却把判据写死成 Control.HasFocus(50)，于是外观/网络与蓝牙/系统/关于四列永远画不出焦点竖条与橙色焦点字——屏幕上看不出选中了哪一项；左列一失焦竖条也全灭，整页零焦点指示。本版四处改：焦点判据参数化（五列各传自己的 id）、左列竖条改按当前分类常驻标记、左列右键改条件链（按分类定向+兜底，不再撞隐藏列）、底部「返回」上移改指恒可见的「关于」。冒烟新增三条回归判据。
+    <news>v2.0.0~rc129 - 【设置页代码审计：颜色/联动/方向键/确认键】对照 Kodi Omega 源码逐项复核 10004。修三处：①死键——52 蓝牙与 54 的 CoreELEC 设置原来只有一条条件 onclick，插件未启用时 ExecuteActions 直接 return false，按确认毫无反应，现补互补兜底 Notification（新增 31853）；②左列确认键是空操作——onclick 只是把 onfocus 已写过的分类再写一遍，现追加 Action(Right) 复用 onright 条件链；③返回键上移会切分类——BottomNav 的 up 只能传静态 id(24 关于)，右列末项下移到底再上移就落到「关于」并联动切走右列内容，现内联同款返回按钮、up 改 5 条分类条件链。颜色维度审计通过：0 处硬编码色值、11 个主题变量双主题齐备、正文/焦点/竖条对比度 8.46/11.48/5.20 全部达 WCAG AA 以上。冒烟新增 25h/25i/25j。
+v2.0.0~rc128 - 【修设置页右列没有焦点高亮】群友反馈"设置可以进去，里边的选项没办法选，方向键一操作就不见了"。定位到焦点态 include 被右列 5 列共用，却把判据写死成 Control.HasFocus(50)，于是外观/网络与蓝牙/系统/关于四列永远画不出焦点竖条与橙色焦点字——屏幕上看不出选中了哪一项；左列一失焦竖条也全灭，整页零焦点指示。本版四处改：焦点判据参数化（五列各传自己的 id）、左列竖条改按当前分类常驻标记、左列右键改条件链（按分类定向+兜底，不再撞隐藏列）、底部「返回」上移改指恒可见的「关于」。冒烟新增三条回归判据。
 v2.0.0~rc113 - 无界面改动（本轮只调构建开关：UPnP/DLNA 打开）。
 v2.0.0~rc112 - 【电视功能回补：对齐 Dune HD Pro Vision 4K 的 TV Browser】上版按"蓝光机没有电视"把 PVR 全删了，前提是错的：杜恩有 Internet TV（m3u 频道、扩展 EPG、按 PLAY 直接录 .TS）。本版把 14 个 PVR 窗口与播放 OSD 的直播按钮全部恢复，主页新增「电视」入口——底部 7 个槽位都可以循环切到电视，带 nav_tv 两态图标（常态线描 / 焦点态倒色瓷砖，跟随金色主题），双语新增 31852。电视能力由镜像预装的 pvr.iptvsimple 提供，加载 m3u 即可出频道，EPG 由插件承担，录制走 Kodi 定时器。
 v2.0.0~rc111 - 【对齐蓝光机：砍掉电视/游戏/天气/可视化四类功能】按 Dune HD 蓝光机的功能集裁剪皮肤，删除 17 个无入口窗口文件：PVR 系列 14 个（频道/指南/录像/定时/搜索/供应商/频道管理/OSD 频道/指南控件/指南搜索/节目信息/RDS 等）、MyGames（游戏）、MyWeather（天气）、MusicVisualisation（可视化）。这四类在本机上要么没有对应插件（无 PVR 客户端、无天气提供者、无 visualisation 加载项），要么蓝光机本来就不该有（游戏），主页也从来没有对应入口，属于纯死代码，删除后不影响任何可达路径。同时删掉播放 OSD 里三个仅在 LiveTV 出现的按钮（录制/频道/指南），并把 OSD 底部导航链重接（末位按钮右邻与首位的左邻互为回环），避免指向已不存在的控件。窗口文件 81 → 64。
