@@ -1170,6 +1170,45 @@ else
   ng "语言包缺 #31851:$PO_MISS"
 fi
 
+# ---------- 24. R102 — OPPO UDP-203 一致性（焦点块 / 配色 / 默认七项）----------
+echo "--- 24. OPPO UDP-203 一致性 ---"
+
+# 24a. 九枚 OPPO 焦点贴图必须在位
+MISSTEX=""
+for k in favorites movies music network pictures settings tv tvshows video; do
+  [ -f "$SKIN_VARDIR/media/nav_${k}_f_oppo.png" ] || MISSTEX="$MISSTEX $k"
+done
+if [ -z "$MISSTEX" ]; then
+  ok "9 枚 OPPO 蓝底白图标焦点贴图齐备"
+else
+  ng "OPPO 焦点贴图缺失:$MISSTEX"
+fi
+
+# 24b. 主页焦点贴图必须走主题变量，不能再硬编码中性底图
+if ! grep -q 'nav_[a-z]*_f_neutral\.png' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null \
+   && [ "$(grep -c 'NavFocusTex[A-Za-z]*Var' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null)" -ge 7 ]; then
+  ok "主页焦点贴图已全部走主题变量（不再硬编码）"
+else
+  ng "主页仍有硬编码焦点贴图，OPPO 主题会显示橙金深图标"
+fi
+
+# 24c. OPPO 主题焦点块不得残留橙金；文字必须白色
+if awk '/variable name="NavFocusColorVar"/,/<\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FFFFFFFF' \
+   && awk '/variable name="NavFocusTextVar"/,/<\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FFFFFFFF' \
+   && ! awk '/variable name="ThemeAccentVar"/,/<\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FFE08A2E'; then
+  ok "OPPO 主题焦点块不染色、文字纯白、强调色已改蓝"
+else
+  ng "OPPO 主题配色未对齐（仍为橙金染色/深字）"
+fi
+
+# 24d. 七个槽位必须有默认值，否则首启会显示七个重复「影片」
+SLOTDEF=$(grep -c 'String.IsEmpty(Skin.String(home.slot[1-7]))' "$SKIN_VARDIR/1080p/Startup.xml" 2>/dev/null || echo 0)
+if [ "$SLOTDEF" -ge 7 ]; then
+  ok "导航槽位默认七项已初始化($SLOTDEF 条)"
+else
+  ng "导航槽位缺默认值($SLOTDEF/7)，首启会出现重复入口"
+fi
+
 # ---------- 23. R98/R99 — 对齐 Dune HD Pro Vision 4K 的功能取舍 ----------
 echo "--- 23. 蓝光机功能取舍(电视保留 + 游戏/天气/可视化裁剪) ---"
 

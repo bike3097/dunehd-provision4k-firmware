@@ -179,7 +179,7 @@
       <control type="button" id="1101">
         <visible>![String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),tv) | String.IsEqual(Skin.String(home.slot1),none)]</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
         <texturenofocus>nav_movies_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -195,7 +195,7 @@
       <control type="button" id="1102">
         <visible>String.IsEqual(Skin.String(home.slot1),tvshows)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
         <texturenofocus>nav_tvshows_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -211,7 +211,7 @@
       <control type="button" id="1103">
         <visible>String.IsEqual(Skin.String(home.slot1),music)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
         <texturenofocus>nav_music_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -226,7 +226,7 @@
       <control type="button" id="1104">
         <visible>String.IsEqual(Skin.String(home.slot1),pictures)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
         <texturenofocus>nav_pictures_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -241,7 +241,7 @@
       <control type="button" id="1105">
         <visible>String.IsEqual(Skin.String(home.slot1),network)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
         <texturenofocus>nav_network_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -259,7 +259,7 @@
       <control type="button" id="1106">
         <visible>String.IsEqual(Skin.String(home.slot1),settings)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
         <texturenofocus>nav_settings_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -274,7 +274,7 @@
       <control type="button" id="1107">
         <visible>String.IsEqual(Skin.String(home.slot1),favorites)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
         <texturenofocus>nav_favorites_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -289,7 +289,7 @@
       <control type="button" id="1108">
         <visible>String.IsEqual(Skin.String(home.slot1),video)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
         <texturenofocus>nav_video_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -305,7 +305,7 @@
       <control type="button" id="1157">
         <visible>String.IsEqual(Skin.String(home.slot1),tv)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
         <texturenofocus>nav_tv_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -322,7 +322,7 @@
       <control type="button" id="1109">
         <visible>String.IsEqual(Skin.String(home.slot2),movies)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
         <texturenofocus>nav_movies_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -338,7 +338,7 @@
       <control type="button" id="1110">
         <visible>![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),tv) | String.IsEqual(Skin.String(home.slot2),none)]</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
         <texturenofocus>nav_tvshows_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -354,7 +354,7 @@
       <control type="button" id="1111">
         <visible>String.IsEqual(Skin.String(home.slot2),music)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
         <texturenofocus>nav_music_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -369,7 +369,7 @@
       <control type="button" id="1112">
         <visible>String.IsEqual(Skin.String(home.slot2),pictures)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
         <texturenofocus>nav_pictures_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -384,7 +384,7 @@
       <control type="button" id="1113">
         <visible>String.IsEqual(Skin.String(home.slot2),network)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
         <texturenofocus>nav_network_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -402,7 +402,7 @@
       <control type="button" id="1114">
         <visible>String.IsEqual(Skin.String(home.slot2),settings)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
         <texturenofocus>nav_settings_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -417,7 +417,7 @@
       <control type="button" id="1115">
         <visible>String.IsEqual(Skin.String(home.slot2),favorites)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
         <texturenofocus>nav_favorites_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -432,7 +432,7 @@
       <control type="button" id="1116">
         <visible>String.IsEqual(Skin.String(home.slot2),video)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
         <texturenofocus>nav_video_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -448,7 +448,7 @@
       <control type="button" id="1158">
         <visible>String.IsEqual(Skin.String(home.slot2),tv)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
         <texturenofocus>nav_tv_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -465,7 +465,7 @@
       <control type="button" id="1117">
         <visible>String.IsEqual(Skin.String(home.slot3),movies)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
         <texturenofocus>nav_movies_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -481,7 +481,7 @@
       <control type="button" id="1118">
         <visible>String.IsEqual(Skin.String(home.slot3),tvshows)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
         <texturenofocus>nav_tvshows_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -497,7 +497,7 @@
       <control type="button" id="1119">
         <visible>![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),tv) | String.IsEqual(Skin.String(home.slot3),none)]</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
         <texturenofocus>nav_music_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -512,7 +512,7 @@
       <control type="button" id="1120">
         <visible>String.IsEqual(Skin.String(home.slot3),pictures)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
         <texturenofocus>nav_pictures_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -527,7 +527,7 @@
       <control type="button" id="1121">
         <visible>String.IsEqual(Skin.String(home.slot3),network)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
         <texturenofocus>nav_network_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -545,7 +545,7 @@
       <control type="button" id="1122">
         <visible>String.IsEqual(Skin.String(home.slot3),settings)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
         <texturenofocus>nav_settings_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -560,7 +560,7 @@
       <control type="button" id="1123">
         <visible>String.IsEqual(Skin.String(home.slot3),favorites)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
         <texturenofocus>nav_favorites_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -575,7 +575,7 @@
       <control type="button" id="1124">
         <visible>String.IsEqual(Skin.String(home.slot3),video)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
         <texturenofocus>nav_video_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -591,7 +591,7 @@
       <control type="button" id="1159">
         <visible>String.IsEqual(Skin.String(home.slot3),tv)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
         <texturenofocus>nav_tv_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -608,7 +608,7 @@
       <control type="button" id="1125">
         <visible>String.IsEqual(Skin.String(home.slot4),movies)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
         <texturenofocus>nav_movies_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -624,7 +624,7 @@
       <control type="button" id="1126">
         <visible>String.IsEqual(Skin.String(home.slot4),tvshows)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
         <texturenofocus>nav_tvshows_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -640,7 +640,7 @@
       <control type="button" id="1127">
         <visible>String.IsEqual(Skin.String(home.slot4),music)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
         <texturenofocus>nav_music_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -655,7 +655,7 @@
       <control type="button" id="1128">
         <visible>String.IsEqual(Skin.String(home.slot4),pictures)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
         <texturenofocus>nav_pictures_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -670,7 +670,7 @@
       <control type="button" id="1129">
         <visible>![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),tv) | String.IsEqual(Skin.String(home.slot4),none)]</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
         <texturenofocus>nav_network_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -688,7 +688,7 @@
       <control type="button" id="1130">
         <visible>String.IsEqual(Skin.String(home.slot4),settings)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
         <texturenofocus>nav_settings_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -703,7 +703,7 @@
       <control type="button" id="1131">
         <visible>String.IsEqual(Skin.String(home.slot4),favorites)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
         <texturenofocus>nav_favorites_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -718,7 +718,7 @@
       <control type="button" id="1132">
         <visible>String.IsEqual(Skin.String(home.slot4),video)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
         <texturenofocus>nav_video_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -734,7 +734,7 @@
       <control type="button" id="1160">
         <visible>String.IsEqual(Skin.String(home.slot4),tv)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
         <texturenofocus>nav_tv_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -751,7 +751,7 @@
       <control type="button" id="1133">
         <visible>String.IsEqual(Skin.String(home.slot5),movies)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
         <texturenofocus>nav_movies_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -767,7 +767,7 @@
       <control type="button" id="1134">
         <visible>String.IsEqual(Skin.String(home.slot5),tvshows)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
         <texturenofocus>nav_tvshows_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -783,7 +783,7 @@
       <control type="button" id="1135">
         <visible>String.IsEqual(Skin.String(home.slot5),music)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
         <texturenofocus>nav_music_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -798,7 +798,7 @@
       <control type="button" id="1136">
         <visible>String.IsEqual(Skin.String(home.slot5),pictures)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
         <texturenofocus>nav_pictures_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -813,7 +813,7 @@
       <control type="button" id="1137">
         <visible>String.IsEqual(Skin.String(home.slot5),network)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
         <texturenofocus>nav_network_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -831,7 +831,7 @@
       <control type="button" id="1138">
         <visible>![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),tv) | String.IsEqual(Skin.String(home.slot5),none)]</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
         <texturenofocus>nav_settings_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -846,7 +846,7 @@
       <control type="button" id="1139">
         <visible>String.IsEqual(Skin.String(home.slot5),favorites)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
         <texturenofocus>nav_favorites_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -861,7 +861,7 @@
       <control type="button" id="1140">
         <visible>String.IsEqual(Skin.String(home.slot5),video)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
         <texturenofocus>nav_video_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -877,7 +877,7 @@
       <control type="button" id="1161">
         <visible>String.IsEqual(Skin.String(home.slot5),tv)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
         <texturenofocus>nav_tv_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -894,7 +894,7 @@
       <control type="button" id="1141">
         <visible>String.IsEqual(Skin.String(home.slot6),movies)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
         <texturenofocus>nav_movies_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -910,7 +910,7 @@
       <control type="button" id="1142">
         <visible>String.IsEqual(Skin.String(home.slot6),tvshows)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
         <texturenofocus>nav_tvshows_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -926,7 +926,7 @@
       <control type="button" id="1143">
         <visible>String.IsEqual(Skin.String(home.slot6),music)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
         <texturenofocus>nav_music_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -941,7 +941,7 @@
       <control type="button" id="1144">
         <visible>String.IsEqual(Skin.String(home.slot6),pictures)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
         <texturenofocus>nav_pictures_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -956,7 +956,7 @@
       <control type="button" id="1145">
         <visible>String.IsEqual(Skin.String(home.slot6),network)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
         <texturenofocus>nav_network_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -974,7 +974,7 @@
       <control type="button" id="1146">
         <visible>String.IsEqual(Skin.String(home.slot6),settings)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
         <texturenofocus>nav_settings_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -989,7 +989,7 @@
       <control type="button" id="1147">
         <visible>![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),tv) | String.IsEqual(Skin.String(home.slot6),none)]</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
         <texturenofocus>nav_favorites_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1004,7 +1004,7 @@
       <control type="button" id="1148">
         <visible>String.IsEqual(Skin.String(home.slot6),video)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
         <texturenofocus>nav_video_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1020,7 +1020,7 @@
       <control type="button" id="1162">
         <visible>String.IsEqual(Skin.String(home.slot6),tv)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
         <texturenofocus>nav_tv_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1037,7 +1037,7 @@
       <control type="button" id="1149">
         <visible>String.IsEqual(Skin.String(home.slot7),movies)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
         <texturenofocus>nav_movies_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1053,7 +1053,7 @@
       <control type="button" id="1150">
         <visible>String.IsEqual(Skin.String(home.slot7),tvshows)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
         <texturenofocus>nav_tvshows_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1069,7 +1069,7 @@
       <control type="button" id="1151">
         <visible>String.IsEqual(Skin.String(home.slot7),music)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
         <texturenofocus>nav_music_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1084,7 +1084,7 @@
       <control type="button" id="1152">
         <visible>String.IsEqual(Skin.String(home.slot7),pictures)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_pictures_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
         <texturenofocus>nav_pictures_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1099,7 +1099,7 @@
       <control type="button" id="1153">
         <visible>String.IsEqual(Skin.String(home.slot7),network)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
         <texturenofocus>nav_network_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1117,7 +1117,7 @@
       <control type="button" id="1154">
         <visible>String.IsEqual(Skin.String(home.slot7),settings)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
         <texturenofocus>nav_settings_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1132,7 +1132,7 @@
       <control type="button" id="1155">
         <visible>String.IsEqual(Skin.String(home.slot7),favorites)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
         <texturenofocus>nav_favorites_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1147,7 +1147,7 @@
       <control type="button" id="1156">
         <visible>String.IsEqual(Skin.String(home.slot7),video)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_video_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
         <texturenofocus>nav_video_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
@@ -1163,7 +1163,7 @@
       <control type="button" id="1163">
         <visible>String.IsEqual(Skin.String(home.slot7),tv)</visible>
         <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
         <texturenofocus>nav_tv_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>

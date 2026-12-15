@@ -8,6 +8,19 @@
        初始化为 OPPO 主题，播放键薄荷绿、焦点绿、文字银白，与参考图一致。
        用户之后在「皮肤设置 → 主题」选黑金会显式写入 0，不再被覆盖。 -->
   <onload condition="String.IsEmpty(Skin.String(ui.theme))">Skin.SetString(ui.theme,1)</onload>
+  <!-- ===== rc115 底部导航默认七项 =====
+       此前没有任何初始化：Skin.String(home.slotN) 全为空串时，每个槽位的
+       「默认影片」按钮都满足可见条件，首启会出现七个重复的「影片」。
+       这里按 OPPO UDP-203 的七项顺序写入一次默认值（只在空值时写，不覆盖用户设置）：
+       影片 / 剧集 / 音乐 / 图片 / 网络 / 设置 / 收藏。
+       对应关系：OPPO「无碟」→ 影片，「视频」→ 剧集（本机是媒体库形态，非碟机托盘）。 -->
+  <onload condition="String.IsEmpty(Skin.String(home.slot1))">Skin.SetString(home.slot1,movies)</onload>
+  <onload condition="String.IsEmpty(Skin.String(home.slot2))">Skin.SetString(home.slot2,tvshows)</onload>
+  <onload condition="String.IsEmpty(Skin.String(home.slot3))">Skin.SetString(home.slot3,music)</onload>
+  <onload condition="String.IsEmpty(Skin.String(home.slot4))">Skin.SetString(home.slot4,pictures)</onload>
+  <onload condition="String.IsEmpty(Skin.String(home.slot5))">Skin.SetString(home.slot5,network)</onload>
+  <onload condition="String.IsEmpty(Skin.String(home.slot6))">Skin.SetString(home.slot6,settings)</onload>
+  <onload condition="String.IsEmpty(Skin.String(home.slot7))">Skin.SetString(home.slot7,favorites)</onload>
   <onload>ReplaceWindow($INFO[System.StartupWindow])</onload>
   <controls />
 </window>

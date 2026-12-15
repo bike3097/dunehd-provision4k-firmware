@@ -1,3 +1,14 @@
+2.0.0~rc115 (2026-12-15) OPPO UDP-203 一致性复核：焦点块改蓝底白图标 + 默认七项
+  【复核依据】以 UDP-203 实机主页截图为准（七项底栏：无碟/音乐/图片/视频/网络/设置/收藏，
+  选中项为中蓝圆角块 + 白色图标 + 白色文字）。原实现是「白色底图 × colordiffuse 橙金染色」，
+  乘法染色后图标必然是深色，与实机白图标相反，且强调色是橙金而非 OPPO 蓝。
+  【改法】① 另烘焙 9 枚 nav_<key>_f_oppo.png（块体 #2E6DA4、笔画纯白）；② 新增 9 个贴图选择变量
+  NavFocusTex<Key>Var，按 ui.theme 选图（各自持有完整文件名，不做路径拼接）；③ OPPO 主题下焦点块不染色、
+  文字纯白；④ ThemeAccent/Bright/AccentDim/Light/Glow/OSDBoxFocus 由橙金改 OPPO 蓝系。
+  【顺手修的真 bug】Startup 从未初始化 home.slot1..7，空串时每个槽位的「默认影片」按钮都可见，
+  首启会出现七个重复「影片」。现按 OPPO 七项顺序写入一次默认值（仅空值写，不覆盖用户设置）。
+  【工具链】skin_audit 的 texture 检查新增 $VAR 解析：贴图字段为 $VAR[X] 时，逐个校验该变量
+  各分支的文件是否真实存在（texture 判据 651→801）。反证：删一张 _f_oppo.png 立刻 7 项 FAIL。
 2.0.0~rc105 (2026-12-05) KDK 误报复核·真 bug 根治（KDK ERROR 17→4）
   【方法】按用户要求查 KDK 具体用法 + 多引擎搜索 + 系统化定位 + 编程专家：发现 rc104「剩余17项全是误报」结论有误。
   【关键发现】kdk 3.4.0 的 validate 默认用内置 snapshot（info_source=snapshot，kodi_path=None），定制固件(CPM)差异会造成误判；kdk-ignore 只能静音 warning、不能静音 error；作者公开征集误报（Kodi 论坛）。改用 Kodi 权威源码（CPM GUIInfoManager.cpp / GUIDialogBoxBase.cpp / GUIControlFactory.cpp）+ KDK 内置官方 strings.po + 多引擎搜索（官方 GitHub/PyPI/论坛）三重裁决。

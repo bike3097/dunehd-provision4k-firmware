@@ -546,7 +546,7 @@
        rc49 把黑金焦点改为纯白 FFFFFFFF，与暖金正文形成明确对比；
        OPPO 主题橙金 FFE08A2E 与银灰正文本就有区分，保持不变。 -->
   <variable name="ThemeFocusVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE08A2E</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFFFFFFF</value>
     <value>FFFFFFFF</value>
   </variable>
 
@@ -581,15 +581,15 @@
     <value>FF5E5D58</value>
   </variable>
   <variable name="ThemeAccentVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE08A2E</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF5C93C8</value>
     <value>FFC8A85C</value>
   </variable>
   <variable name="ThemeBrightVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE08A2E</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF7FB4E0</value>
     <value>FFF0D696</value>
   </variable>
   <variable name="ThemeAccentDimVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFB0702A</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF2E5C88</value>
     <value>FF7A6537</value>
   </variable>
   <variable name="ThemeEdgeVar">
@@ -597,11 +597,11 @@
     <value>FFC8A24A</value>
   </variable>
   <variable name="ThemeLightVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE8A85C</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFBBD6F0</value>
     <value>FFD8B573</value>
   </variable>
   <variable name="ThemeGlowVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFFFD08A</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF9CC8EE</value>
     <value>FFFFE7AE</value>
   </variable>
   <variable name="ThemePanelVar">
@@ -641,7 +641,7 @@
     <value>D9161619</value>
   </variable>
   <variable name="ThemeOSDBoxFocusVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFE08A2E</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF2E6DA4</value>
     <value>FFC8A85C</value>
   </variable>
   <variable name="ThemeEmbyPanelVar">
@@ -662,7 +662,51 @@
        rc77：texturefocus 改中性白底图 nav_<key>_f_neutral.png + colordiffuse=$VAR[NavFocusColorVar]
        染成亮主题色块（colordiffuse 走 CGUIInfoColor 支持 $VAR；文件名字段不支持，故用中性图）。
        style 0=亮金 / 1=OPPO橙 / 2=银 / 3=红。 -->
+  <!-- ===== rc115 OPPO 焦点块：蓝底白图标 =====
+       旧做法是「白色底图 + colordiffuse 染色」，染色后图标是深色的——
+       而 OPPO UDP-203 实机是「中蓝底 + 白色图标 + 白色文字」。
+       单一贴图靠乘法染色做不出白图标，因此另烘焙一套 nav_<key>_f_oppo.png
+       （块体 #2E6DA4、笔画纯白），按 ui.theme 选图；黑金主题仍走中性底图染色。
+       变量各自持有完整文件名，避免路径拼接在不同 Kodi 版本上的解析差异。 -->
+  <variable name="NavFocusTexFavoritesVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_favorites_f_oppo.png</value>
+    <value>nav_favorites_f_neutral.png</value>
+  </variable>
+  <variable name="NavFocusTexMoviesVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_movies_f_oppo.png</value>
+    <value>nav_movies_f_neutral.png</value>
+  </variable>
+  <variable name="NavFocusTexMusicVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_music_f_oppo.png</value>
+    <value>nav_music_f_neutral.png</value>
+  </variable>
+  <variable name="NavFocusTexNetworkVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_network_f_oppo.png</value>
+    <value>nav_network_f_neutral.png</value>
+  </variable>
+  <variable name="NavFocusTexPicturesVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_pictures_f_oppo.png</value>
+    <value>nav_pictures_f_neutral.png</value>
+  </variable>
+  <variable name="NavFocusTexSettingsVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_settings_f_oppo.png</value>
+    <value>nav_settings_f_neutral.png</value>
+  </variable>
+  <variable name="NavFocusTexTvVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_tv_f_oppo.png</value>
+    <value>nav_tv_f_neutral.png</value>
+  </variable>
+  <variable name="NavFocusTexTvshowsVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_tvshows_f_oppo.png</value>
+    <value>nav_tvshows_f_neutral.png</value>
+  </variable>
+  <variable name="NavFocusTexVideoVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_video_f_oppo.png</value>
+    <value>nav_video_f_neutral.png</value>
+  </variable>
   <variable name="NavFocusColorVar">
+    <!-- OPPO 主题用预烘焙蓝底图，不染色（染色会把白图标也染掉） -->
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFFFFFFF</value>
     <value condition="String.IsEqual(Skin.String(nav.style),1)">FFE08A2E</value>
     <value condition="String.IsEqual(Skin.String(nav.style),2)">oppo_silver</value>
     <value condition="String.IsEqual(Skin.String(nav.style),3)">focus_red</value>
@@ -674,6 +718,8 @@
        亮字压亮块=选中文字完全看不见。深褐近黑与中性图的黑图标同调，
        在亮金/OPPO橙/银/红四种亮块上对比均清晰。 -->
   <variable name="NavFocusTextVar">
+    <!-- OPPO 蓝块上是白字；黑金/银/红块是浅底，用深字 -->
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFFFFFFF</value>
     <value>FF141008</value>
   </variable>
 

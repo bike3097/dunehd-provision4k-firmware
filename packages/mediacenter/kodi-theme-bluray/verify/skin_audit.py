@@ -29,6 +29,10 @@ LOCALIZE_RE = re.compile(r"\$LOCALIZE\[(\d+)\]")
 TEXTURE_RE = re.compile(
     r"<(?:texture|imagepath|bordertexture|midtexture|background)[^>]*>\s*([^<$\s][^<]*)<"
 )
+# $VAR[X] 独占整个贴图字段的写法（如纹理随主题切换）
+VAR_TEXTURE_RE = re.compile(
+    r"<(?:texture|texturefocus|texturenofocus|imagepath|bordertexture|midtexture|background)[^>]*>\s*\$VAR\[(\w+)\]\s*<"
+)
 BUILTIN_PREFIX = (
     "special://",
     "resource://",
@@ -253,9 +257,22 @@ def check_include(xmls: dict[str, str]) -> Report:
     return rep
 
 
+def collect_var_values(xmls: dict[str, str]) -> dict[str, list[str]]:
+    """从 Variables.xml 抽出 {变量名: [各分支字面值]}，用于解析 $VAR 贴图引用。"""
+    values: dict[str, list[str]] = {}
+    text = xmls.get("1080p/Variables.xml", "")
+    for block in re.findall(r'<variable name="([\w]+)">(.*?)</variable>', text, re.S):
+        name, body = block
+        vals = [v.strip() for v in re.findall(r"<value[^>]*>([^<]*)</value>", body)]
+        if vals:
+            values[name] = vals
+    return values
+
+
 def check_texture(files_dir: Path, xmls: dict[str, str]) -> Report:
-    """静态贴图引用是否存在于 files/media/ 下。"""
+    """静态贴图引用是否存在于 files/media/ 下；$VAR 引用按变量各分支逐个解析。"""
     rep = Report("texture")
+    var_values = collect_var_values(xmls)
     for name, text in xmls.items():
         for ref in TEXTURE_RE.findall(text):
             ref = ref.strip()
@@ -268,6 +285,23 @@ def check_texture(files_dir: Path, xmls: dict[str, str]) -> Report:
                     rep.bad(f"{name}: 贴图 {ref} 不存在 → 空白块")
             else:
                 rep.soft(f"{name}: 贴图引用 '{ref}' 无扩展名，跳过往后校验")
+
+        # $VAR[X] 形式的贴图：变量可能存在多个分支（如 OPPO / 黑金各一套），逐个验
+        for var in VAR_TEXTURE_RE.findall(text):
+            branches = var_values.get(var)
+            if not branches:
+                rep.bad(f"{name}: 贴图引用了未定义的变量 $VAR[{var}] → 运行时为空")
+                continue
+            for val in branches:
+                if not val or "$" in val or val.lower().startswith(BUILTIN_PREFIX):
+                    continue
+                if not val.lower().endswith(TEXTURE_EXTS):
+                    rep.soft(f"{name}: $VAR[{var}] 分支 '{val}' 无扩展名，跳过")
+                    continue
+                if (files_dir / "media" / val).is_file() or (files_dir / val).is_file():
+                    rep.ok()
+                else:
+                    rep.bad(f"{name}: $VAR[{var}] 分支贴图 {val} 不存在 → 该主题下为空白")
     return rep
 
 
