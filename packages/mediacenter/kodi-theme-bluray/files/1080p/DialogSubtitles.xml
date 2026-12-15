@@ -120,7 +120,7 @@
       <posx>300</posx><posy>850</posy><width>320</width><height>48</height>
       <font>Menu</font><align>center</align><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
       <label>24120</label>
       <onup>120</onup><ondown>160</ondown><onleft>160</onleft><onright>150</onright>

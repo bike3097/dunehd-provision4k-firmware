@@ -32,7 +32,7 @@
     <disabledcolor>$VAR[ThemeMutedVar]</disabledcolor>
   </default>
   <default type="button">
-    <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+    <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
     <texturenofocus colordiffuse="transparent">solid.png</texturenofocus>
     <font>Body</font>
     <textcolor>$VAR[ThemePrimaryVar]</textcolor>
@@ -42,7 +42,7 @@
     <pulseonselect>no</pulseonselect>
   </default>
   <default type="togglebutton">
-    <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+    <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
     <texturenofocus colordiffuse="transparent">solid.png</texturenofocus>
     <alttexturefocus colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</alttexturefocus>
     <alttexturenofocus colordiffuse="transparent">solid.png</alttexturenofocus>
@@ -64,7 +64,7 @@
     <overlaytexture></overlaytexture>
   </default>
   <default type="radiobutton">
-    <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+    <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
     <texturenofocus colordiffuse="transparent">solid.png</texturenofocus>
     <font>Body</font>
     <textcolor>$VAR[ThemePrimaryVar]</textcolor>

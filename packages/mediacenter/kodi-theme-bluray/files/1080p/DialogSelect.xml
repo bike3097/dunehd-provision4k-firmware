@@ -93,7 +93,7 @@
       <posx>1210</posx><posy>762</posy><width>200</width><height>56</height>
       <font>Menu</font><align>center</align><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <label>$LOCALIZE[222]</label>
     </control>

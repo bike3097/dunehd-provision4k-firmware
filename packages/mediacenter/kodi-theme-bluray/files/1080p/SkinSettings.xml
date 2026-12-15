@@ -297,7 +297,7 @@
       <posx>1290</posx><posy>660</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31501]  ›  $VAR[navSlotName1]</label>
@@ -319,7 +319,7 @@
       <posx>1290</posx><posy>700</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31502]  ›  $VAR[navSlotName2]</label>
@@ -341,7 +341,7 @@
       <posx>1290</posx><posy>740</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31503]  ›  $VAR[navSlotName3]</label>
@@ -363,7 +363,7 @@
       <posx>1290</posx><posy>780</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31504]  ›  $VAR[navSlotName4]</label>
@@ -385,7 +385,7 @@
       <posx>1290</posx><posy>820</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31505]  ›  $VAR[navSlotName5]</label>
@@ -407,7 +407,7 @@
       <posx>1290</posx><posy>860</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31506]  ›  $VAR[navSlotName6]</label>
@@ -429,7 +429,7 @@
       <posx>1290</posx><posy>900</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31507]  ›  $VAR[navSlotName7]</label>

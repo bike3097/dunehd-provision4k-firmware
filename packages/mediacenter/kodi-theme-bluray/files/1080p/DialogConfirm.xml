@@ -68,7 +68,7 @@
           <label>107</label>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <align>center</align><aligny>center</aligny>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
           <pulseonselect>false</pulseonselect>
         </control>
@@ -77,7 +77,7 @@
           <label>106</label>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <align>center</align><aligny>center</aligny>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
           <pulseonselect>false</pulseonselect>
         </control>
@@ -86,7 +86,7 @@
           <label>106</label>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <align>center</align><aligny>center</aligny>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
           <pulseonselect>false</pulseonselect>
         </control>

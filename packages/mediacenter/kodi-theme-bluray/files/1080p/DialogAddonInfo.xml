@@ -113,7 +113,7 @@
           <width>360</width><height>64</height>
           <label>24020</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <!-- 12 使用 / 启动 -->
@@ -121,7 +121,7 @@
           <width>360</width><height>64</height>
           <label>518</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <!-- 8 更新 -->
@@ -129,7 +129,7 @@
           <width>360</width><height>64</height>
           <label>24069</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <!-- 13 自动更新 -->
@@ -137,7 +137,7 @@
           <width>360</width><height>64</height>
           <label>21340</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
           <textureradioonfocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</textureradioonfocus>
           <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</textureradioonnofocus>
@@ -147,7 +147,7 @@
           <width>360</width><height>64</height>
           <label>24069</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <!-- 6 卸载 / 安装（C++ 按状态覆盖为"卸载"或"安装"）-->
@@ -155,7 +155,7 @@
           <width>360</width><height>64</height>
           <label>24022</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <!-- 7 禁用 / 启用 -->
@@ -163,7 +163,7 @@
           <width>360</width><height>64</height>
           <label>24021</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <!-- 10 依赖 -->
@@ -171,7 +171,7 @@
           <width>360</width><height>64</height>
           <label>39024</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
       </control>
@@ -181,7 +181,7 @@
         <posx>40</posx><posy>830</posy><width>200</width><height>48</height>
         <label>$LOCALIZE[31573]</label><align>center</align><aligny>center</aligny>
         <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         <onclick>Action(close)</onclick>
       </control>

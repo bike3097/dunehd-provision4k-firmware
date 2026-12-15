@@ -50,7 +50,7 @@
         <font>Menu</font>
         <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
         <texturenofocus></texturenofocus>
         <label>$LOCALIZE[20096]</label>
       </control>
@@ -59,7 +59,7 @@
         <font>Menu</font>
         <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
         <texturenofocus></texturenofocus>
         <label>$LOCALIZE[33084]</label>
         <label2>$INFO[System.ProfileAutoLogin]</label2>

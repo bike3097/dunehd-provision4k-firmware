@@ -50,7 +50,7 @@
         <posx>40</posx><posy>92</posy><width>32</width><height>40</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
         <label>$LOCALIZE[31602]</label>
         <onclick>SetFocus(11)</onclick><onclick>Left</onclick>
       </control>
@@ -58,7 +58,7 @@
         <posx>828</posx><posy>92</posy><width>32</width><height>40</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
         <label>$LOCALIZE[31603]</label>
         <onclick>SetFocus(11)</onclick><onclick>Right</onclick>
       </control>

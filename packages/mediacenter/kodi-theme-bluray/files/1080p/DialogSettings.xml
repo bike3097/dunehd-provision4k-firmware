@@ -81,17 +81,17 @@
         <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
       </control>
       <control type="radiobutton" id="8">
         <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
         <radioposx>1240</radioposx><radioposy>20</radioposy>
         <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">solid.png</textureradioonfocus>
         <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</textureradioofffocus>
+        <textureradioofffocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</textureradioofffocus>
         <textureradiooffnofocus colordiffuse="$VAR[ThemeDividerVar]">solid.png</textureradiooffnofocus>
         <radiowidth>32</radiowidth><radioheight>32</radioheight>
       </control>
@@ -99,7 +99,7 @@
         <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
       </control>
       <control type="image" id="11">
         <posx>0</posx><posy>0</posy><width>1300</width><height>2</height>
@@ -109,13 +109,13 @@
         <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
         <font>Menu</font><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
       </control>
       <control type="sliderex" id="13">
         <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
       </control>
       <control type="label" id="14">
         <posx>0</posx><posy>0</posy><width>1300</width><height>60</height>
@@ -144,21 +144,21 @@
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
           <align>center</align><aligny>center</aligny><font>Menu</font>
           <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <control type="button" id="29">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
           <align>center</align><aligny>center</aligny><font>Menu</font>
           <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <control type="button" id="30">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
           <align>center</align><aligny>center</aligny><font>Menu</font>
           <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
       </control>

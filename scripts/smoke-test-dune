@@ -1201,6 +1201,24 @@ else
   ng "OPPO 主题配色未对齐（仍为橙金染色/深字）"
 fi
 
+# 24e. 全局焦点底块必须统一走 RowFocusBgVar（不许再散落 ThemePanelHiVar）
+  # shellcheck disable=SC2016  # 下面是被 grep 的源码文本，故意用单引号防展开
+STRAY=$(grep -l 'texturefocus colordiffuse="\$VAR\[ThemePanelHiVar\]"' "$SKIN_VARDIR"/1080p/*.xml 2>/dev/null | wc -l)
+ROWUSE=$(grep -o 'RowFocusBgVar' "$SKIN_VARDIR"/1080p/*.xml 2>/dev/null | wc -l)
+if [ "$STRAY" -eq 0 ] && [ "$ROWUSE" -ge 100 ]; then
+  ok "全局焦点底块已统一(OPPO 蓝，$ROWUSE 处引用)"
+else
+  ng "焦点底块仍有散落($STRAY 个文件未统一，引用 $ROWUSE 处)"
+fi
+
+# 24f. OPPO 主题不得残留青绿（原播放按钮/海报描边色），必须收敛到蓝族
+if awk '/variable name="ThemePosterFocusVar"/,/ <\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FF27C08A' \
+   || awk '/variable name="ThemePlayButtonVar"/,/ <\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FF27C08A'; then
+  ng "OPPO 主题仍有青绿残留(播放按钮/海报描边与蓝块不同族)"
+else
+  ok "OPPO 主题配色已收敛为蓝族（无青绿残留）"
+fi
+
 # 24d. 七个槽位必须有默认值，否则首启会显示七个重复「影片」
 SLOTDEF=$(grep -c 'String.IsEmpty(Skin.String(home.slot[1-7]))' "$SKIN_VARDIR/1080p/Startup.xml" 2>/dev/null || echo 0)
 if [ "$SLOTDEF" -ge 7 ]; then

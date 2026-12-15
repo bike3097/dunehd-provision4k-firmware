@@ -28,7 +28,7 @@
       <posx>1130</posx><posy>620</posy><width>190</width><height>44</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
       <label>106</label>
       <align>center</align><aligny>center</aligny>

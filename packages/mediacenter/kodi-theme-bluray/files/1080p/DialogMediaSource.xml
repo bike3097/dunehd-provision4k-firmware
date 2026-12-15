@@ -141,28 +141,28 @@
           <width>314</width><height>56</height>
           <label>$LOCALIZE[31559]</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <control type="button" id="13">
           <width>314</width><height>56</height>
           <label>$LOCALIZE[31557]</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <control type="button" id="14">
           <width>314</width><height>56</height>
           <label>$LOCALIZE[31555]</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <control type="button" id="20">
           <width>314</width><height>56</height>
           <label>$LOCALIZE[31560]</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
       </control>
@@ -185,14 +185,14 @@
           <width>240</width><height>60</height>
           <label>$LOCALIZE[186]</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
         <control type="button" id="19">
           <width>240</width><height>60</height>
           <label>$LOCALIZE[222]</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
         </control>
       </control>

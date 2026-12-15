@@ -553,12 +553,13 @@
   <!-- ===== rc53 OPPO 参考图：主行动按钮（播放）填充色 =====
        参考图详情页「▷ 播放」是亮青绿胶囊，黑金主题沿用暖金，双主题各用自身强调色。 -->
   <variable name="ThemePlayButtonVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF27C08A</value>
+    <!-- rc117：OPPO 主题原先用青绿胶囊，和蓝色焦点块不是一套色；收敛为同族亮蓝 -->
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF3C7FBF</value>
     <value>FFC8A85C</value>
   </variable>
   <!-- rc53 海报墙焦点描边：OPPO=青绿 / 黑金=亮金，比普通强调更亮，一眼定位焦点海报 -->
   <variable name="ThemePosterFocusVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF27C08A</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF4A86C8</value>
     <value>FFF0D696</value>
   </variable>
 
@@ -608,6 +609,14 @@
        OPPO 的设置页左右两栏选中行都是「中蓝圆角块 + 白字」。
        这里单独给设置页一个配色变量，避免把列表页的焦点底色一起改掉：
        OPPO 主题用选中块同色 #2E6DA4，黑金主题沿用原来的深色面板高亮。 -->
+  <!-- ===== rc117 全局焦点底块：所有列表/对话框焦点统一走这一个变量 =====
+       OPPO 的 UI 里，无论主页导航、设置页、文件列表还是弹窗，被选中的一行都是同一块中蓝底。
+       此前各窗口直接引用 ThemePanelHiVar（深海军蓝），和主页/设置页的蓝块不是同一个色，
+       整个界面看下来焦点颜色不统一。这里拆出独立变量，只影响焦点底，不动面板底色。 -->
+  <variable name="RowFocusBgVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF2E6DA4</value>
+    <value>FF243B57</value>
+  </variable>
   <variable name="SettingsFocusBgVar">
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF2E6DA4</value>
     <value>FF243B57</value>

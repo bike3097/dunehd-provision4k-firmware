@@ -1,3 +1,15 @@
+2.0.0~rc117 (2026-12-15) UI 美化：全局焦点块统一为 OPPO 蓝，配色收敛
+  【版式量测】对 78 个窗口做了边距/行高/页头量测：主流全屏列表已统一在左边距 56、内容起始 y=200、
+  行高 56；Settings.xml 是 150/150 的对称居中版式、AddonBrowser 120/120、MyPVRChannels 70 左侧 +
+  右侧信息栏，属各自内容决定的版式，不是错误，未强改。
+  【查出真正的不统一】① 173 处焦点底块直接引用 ThemePanelHiVar（深海军蓝 #243B57），与主页/设置页
+  已经改成的中蓝 #2E6DA4 不是同一个色，界面里出现两种「选中」色；② 播放按钮与海报描边仍是青绿
+  #27C08A，与蓝色系统同屏像两套主题。
+  【改法】新增 RowFocusBgVar（OPPO=#2E6DA4 / 黑金=原深色），把 175 处 texturefocus 与
+  textureradioofffocus 改走它，面板底色不动；ThemePlayButtonVar 改 #3C7FBF、
+  ThemePosterFocusVar 改 #4A86C8，收敛为一套蓝族。
+  【校验】审计全过；冒烟新增 24e/24f 两条防回退判据（焦点底块不许再散落 ThemePanelHiVar、
+  OPPO 主题不许残留青绿），总计 PASS=136 FAIL=0。
 2.0.0~rc116 (2026-12-15) 设置页对齐 OPPO 设置界面（两栏样式补齐）
   【先纠正一条错判】上一轮说"设置页是单列滚动列表"是错的。SettingsCategory.xml 早就是两栏：
   左分类 grouplist(3) + 右设置 grouplist(5) + 描述 textbox(6)。翻 Kodi 源码确认，

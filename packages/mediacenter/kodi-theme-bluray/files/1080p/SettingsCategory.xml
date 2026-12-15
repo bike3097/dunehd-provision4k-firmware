@@ -92,7 +92,7 @@
       <label>10037</label>
       <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>right</align><aligny>center</aligny>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
       <pulseonselect>false</pulseonselect>
       <onleft>3</onleft><onright>5</onright><onup>3</onup><ondown>20</ondown>

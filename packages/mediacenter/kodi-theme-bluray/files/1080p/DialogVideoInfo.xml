@@ -71,7 +71,7 @@
         <width>80</width><height>52</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">button_capsule.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31814]</label>
         <onclick>ActivateWindow(Home)</onclick>
@@ -81,7 +81,7 @@
         <width>80</width><height>52</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">button_capsule.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31016]</label>
         <onclick>ActivateWindow(FavouritesBrowser)</onclick>
@@ -96,7 +96,7 @@
         <width>80</width><height>52</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">button_capsule.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31815]</label>
         <onclick condition="System.HasAddon(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, 0, ?mode=launch_t9)</onclick>
@@ -107,7 +107,7 @@
         <width>80</width><height>52</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">button_capsule.png</texturefocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31015]</label>
         <onclick>ActivateWindow(Settings)</onclick>
