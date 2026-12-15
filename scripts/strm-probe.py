@@ -122,10 +122,17 @@ def probe(url, want, timeout):
             return hops, None, cur, exc
 
         ttfb = time.perf_counter() - t0
-        hops.append((i, resp.status if hasattr(resp, "status") else resp.code, ttfb, cur, None))
+        hops.append(
+            (i, resp.status if hasattr(resp, "status") else resp.code, ttfb, cur, None)
+        )
         print(
             "    hop%d  %3d  %s  %s"
-            % (i, resp.status if hasattr(resp, "status") else resp.code, fmt_t(ttfb), cur)
+            % (
+                i,
+                resp.status if hasattr(resp, "status") else resp.code,
+                fmt_t(ttfb),
+                cur,
+            )
         )
         break
 
@@ -146,7 +153,8 @@ def probe(url, want, timeout):
     total = cr.rsplit("/", 1)[-1] if "/" in cr else None
     if total and total.isdigit():
         print(
-            "    %-16s %s（由 Content-Range 反推的源总大小）" % ("源总大小:", fmt_size(int(total)))
+            "    %-16s %s（由 Content-Range 反推的源总大小）"
+            % ("源总大小:", fmt_size(int(total)))
         )
     else:
         print("    %-16s %s" % ("源总大小:", "未知（服务器未给 Content-Range）"))
@@ -186,7 +194,10 @@ def probe(url, want, timeout):
 
     if dt > 0 and got:
         mbps = got / 1024.0 / 1024.0 / dt
-        print("    建连 %.3fs，随后 %s / %.3fs -> %.2f MB/s" % (ttfb2, fmt_size(got), dt, mbps))
+        print(
+            "    建连 %.3fs，随后 %s / %.3fs -> %.2f MB/s"
+            % (ttfb2, fmt_size(got), dt, mbps)
+        )
         if want < MIN_TRUSTED_SAMPLE:
             print(
                 "    注意：样本只有 %s（< %s），TCP 慢启动还没跑完，"
@@ -259,9 +270,9 @@ def main():
         return 1
     redirects = [x for x in hops if x[1] in (301, 302, 303, 307, 308)]
     if redirects:
+        hops_time = fmt_t(sum(x[2] for x in redirects))
         print(
-            "    有 %d 次跳转，累计 %s。strm+302 的起播时间至少包含这一段。"
-            % (len(redirects), fmt_t(sum(x[2] for x in redirects)))
+            f"    有 {len(redirects)} 次跳转，累计 {hops_time}。strm+302 的起播时间至少包含这一段。"
         )
     else:
         print("    没有跳转，直连。")

@@ -1062,6 +1062,114 @@ else
   ng "设置插件网络直达补丁缺失($(basename "$CE_PATCH"))"
 fi
 
+# ---------- 22. R97 — 皮肤质量门禁(ant + python 全家桶)与审计回归 ----------
+echo "--- 22. 皮肤质量门禁(ant xmlvalidate + skin_audit.py) ---"
+
+SKIN_PKG="$ROOT/packages/mediacenter/kodi-theme-bluray"
+AUDIT="$SKIN_PKG/verify/skin_audit.py"
+WHITELIST="$SKIN_PKG/verify/infolabels.txt"
+ANT_XML="$SKIN_PKG/verify/build.xml"
+
+for f in "$AUDIT" "$WHITELIST" "$ANT_XML"; do
+  if [ -f "$f" ]; then ok "皮肤校验资产在位($(basename "$f"))"; else ng "皮肤校验资产缺失($(basename "$f"))"; fi
+done
+
+# 标签白名单必须来自真实 Kodi 源码，且规模不能缩水（防止有人把它改空来"通过"检查）
+if [ -f "$WHITELIST" ]; then
+  NW=$(grep -cE '^[a-z0-9_.]+$' "$WHITELIST" 2>/dev/null || echo 0)
+  NT=$(grep -c '^\[' "$WHITELIST" 2>/dev/null || echo 0)
+  if [ "$NW" -ge 1000 ] && [ "$NT" -ge 10 ]; then
+    ok "标签白名单规模正常($NW 条 / $NT 个命名空间)"
+  else
+    ng "标签白名单异常($NW 条 / $NT 个命名空间，疑似被裁剪)"
+  fi
+fi
+
+# python 全家桶：py_compile 必须过，pyflakes 必须 0 告警
+if command -v python3 >/dev/null 2>&1 && [ -f "$AUDIT" ]; then
+  if python3 -m py_compile "$AUDIT" 2>/dev/null; then
+    ok "审计脚本可编译(py_compile)"
+  else
+    ng "审计脚本无法编译(py_compile)"
+  fi
+  if python3 -m pyflakes "$AUDIT" >/dev/null 2>&1; then
+    ok "审计脚本无 pyflakes 告警"
+  else
+    ng "审计脚本有 pyflakes 告警"
+  fi
+else
+  skip "审计脚本静态检查(缺 python3 或脚本)"
+fi
+
+# 审计本体：8 项全过才算通过
+if command -v python3 >/dev/null 2>&1 && [ -f "$AUDIT" ]; then
+  if python3 "$AUDIT" --root "$SKIN_PKG" >/tmp/skin_audit.$$ 2>&1; then
+    NT2=$(grep -c '\[PASS\]' /tmp/skin_audit.$$ 2>/dev/null || echo 0)
+    if [ "$NT2" -ge 8 ]; then ok "皮肤语义审计 8 项全过($NT2 项)"; else ng "皮肤语义审计项数不足($NT2<8)"; fi
+  else
+    ng "皮肤语义审计存在失败项: $(grep '✗' /tmp/skin_audit.$$ 2>/dev/null | head -2 | tr '\n' ' ')"
+  fi
+  rm -f /tmp/skin_audit.$$
+else
+  skip "皮肤语义审计(缺 python3 或脚本)"
+fi
+
+# ant（Xerces 良构性）——未装 Ant 时跳过，不误判为 FAIL
+ANT_BIN=""
+for c in "$HOME/tools/apache-ant-1.10.18/bin/ant" "$(command -v ant 2>/dev/null)"; do
+  [ -n "$c" ] && [ -x "$c" ] && ANT_BIN="$c" && break
+done
+if [ -n "$ANT_BIN" ] && [ -f "$ANT_XML" ]; then
+  if "$ANT_BIN" -f "$ANT_XML" validate >/tmp/skin_ant.$$ 2>&1; then
+    ok "ant xmlvalidate 通过(Xerces 良构性)"
+  else
+    ng "ant xmlvalidate 失败: $(grep -m1 'xmlvalidate\]' /tmp/skin_ant.$$ | cut -c1-120)"
+  fi
+  rm -f /tmp/skin_ant.$$
+else
+  skip "ant xmlvalidate(未安装 Ant)"
+fi
+
+# 回归锁定 1：天气页不得再出现 Kodi 21 不存在的 Weather.LastUpdated
+if [ -f "$SKIN_VARDIR/1080p/MyWeather.xml" ]; then
+  if grep -q 'Weather.LastUpdated' "$SKIN_VARDIR/1080p/MyWeather.xml"; then
+    ng "天气页仍引用 Weather.LastUpdated(Kodi 21 无此标签→恒空白)"
+  else
+    ok "天气页无失效标签 Weather.LastUpdated"
+  fi
+  if grep -q 'Weather.Plugin' "$SKIN_VARDIR/1080p/MyWeather.xml"; then
+    ok "天气页改用 Weather.Plugin 显示数据来源"
+  else
+    ng "天气页未显示天气数据来源(Weather.Plugin)"
+  fi
+fi
+
+# 回归锁定 2：MyGames 不得再引用 ListItem.Platform（Kodi 21 无游戏平台标签），窗口 id 须为 10821
+if [ -f "$SKIN_VARDIR/1080p/MyGames.xml" ]; then
+  if grep -q 'ListItem.Platform' "$SKIN_VARDIR/1080p/MyGames.xml"; then
+    ng "游戏页仍引用 ListItem.Platform(Kodi 21 无此标签→恒空白)"
+  else
+    ok "游戏页无失效标签 ListItem.Platform"
+  fi
+  if grep -q '<window id="10821">' "$SKIN_VARDIR/1080p/MyGames.xml"; then
+    ok "游戏页窗口 id=10821 与 WindowIDs.h 一致"
+  else
+    ng "游戏页窗口 id 缺失/不符(应为 10821)"
+  fi
+fi
+
+# 回归锁定 3：新增的 31851 双语条目必须成对存在
+PO_MISS=""
+for L in zh_cn en_gb; do
+  P="$SKIN_VARDIR/language/resource.language.$L/strings.po"
+  if [ -f "$P" ] && grep -q '#31851' "$P"; then :; else PO_MISS="$PO_MISS $L"; fi
+done
+if [ -z "$PO_MISS" ]; then
+  ok "语言包 #31851 双语齐备"
+else
+  ng "语言包缺 #31851:$PO_MISS"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

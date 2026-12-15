@@ -987,3 +987,7 @@ msgstr "Playback"
 msgctxt "#31850"
 msgid "CoreELEC Settings"
 msgstr "CoreELEC Settings"
+
+msgctxt "#31851"
+msgid "Weather data:"
+msgstr "Weather data:"

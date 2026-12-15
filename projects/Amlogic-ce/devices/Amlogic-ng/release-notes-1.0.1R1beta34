@@ -1,0 +1,60 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta34
+版本 1.0.1R1beta34　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮不新增界面功能，做的是"把皮肤的质量门禁建起来，再用它把存量缺陷扫干净"。
+皮肤 2.0.0~rc109 → rc110。
+
+一、新增：皮肤质量门禁（可复现，不依赖私有工具链）
+　• packages/mediacenter/kodi-theme-bluray/verify/ 三件资产：
+　　- skin_audit.py：八项语义审计。
+　　- infolabels.txt：$INFO 标签白名单，直接由 Kodi 源码生成。
+　　- build.xml：Apache Ant 工程，驱动 Xerces 良构性校验 + 上面这套审计。
+　• 用法：在皮肤包目录下 ant -f verify/build.xml，退出码非 0 即失败，可直接进 CI。
+　• 白名单来源写死在文件头：avdvplus/xbmc 分支 aml-4.9-21.3-cpm 的 xbmc/GUIInfoManager.cpp，
+　　取 player_process / listitem_labels / system_labels / container_* / weather 等 infomap 表，
+　　共 1223 条、16 个命名空间。以后内核升级，重新生成即可，不需要人工猜标签。
+
+二、八项审计具体查什么
+　• XML 可解析：任何一个 XML 坏掉，对应窗口整体失效（这类错不能靠肉眼看）。
+　• INFO 标签：逐个比对白名单，命名空间、属性名、Player.Process(...) 的键名都要对上。
+　• $VAR 闭包：引用到的变量必须在 Variables.xml 里有定义，否则整块渲染为空。
+　• include：content= 指向的 include 必须存在，传进去的参数必须在定义处声明过。
+　• 贴图：静态贴图必须在 files/media/ 下真实存在。
+　• 语言包：zh_cn 与 en_gb 条目 id 必须一一对称，译文不能为空。
+　• $LOCALIZE：31000-31999 是皮肤保留区，缺条目就是真空；其余按内核字符串处理。
+　• 版本：addon.xml 与 package.mk 的 PKG_VERSION 必须一致。
+
+三、审计扫出来的真缺陷（已修）
+　• 天气页 Weather.LastUpdated：Kodi 21 的 weather 表只有 isfetched / conditions /
+　　temperature / location / fanartcode / plugin / conditionsicon，没有 lastupdated。
+　　旧版把这一行显示了两遍，两行都是空白；同页还把 Conditions 与 FanartCode 重复摆了两遍。
+　　现改为：地点 / 温度 / 图标 / 状况 / 风 / 湿度 / 数据来源（Weather.Plugin）。
+　• 游戏页 ListItem.Platform：Kodi 21 的 listitem 表已无 platform（随 games 模块迁出），恒空白。
+　　改为 ListItem.Year。
+　• MyGames.xml 窗口 id：注释写的是 10502，实际 WINDOW_GAMES = 10821，10502 是 WINDOW_MUSIC_NAV。
+　　注释修正，并在 <window> 上显式声明 id="10821"。
+　• MyWeather.xml 头部注释：Kodi 21 已无 GUIWindowWeather，天气窗完全由皮肤驱动，
+　　不存在"2=背景图 3=地点 4=温度 5=图标 6..12=预报项"的硬编码契约，旧注释误导后续改版。
+
+四、其他清理
+　• scripts/strm-probe.py 过 black 格式化，一处 % 拼接改 f-string，pyflakes / flake8 归零。
+　• 补丁后 CoreELEC-settings 四个文件（default.py / service.py / oe.py / oeWindows.py）
+　　静态检查数量与打补丁前完全一致：补丁没有引入新的 lint 问题，且能在干净源码上 patch -p1 重放。
+　• 冒烟脚本新增第 22 节共 13 条判据：校验资产在位、白名单规模下限、py_compile、
+　　pyflakes、语义审计 8 项、ant 校验、天气页回归锁定、游戏页回归锁定、31851 双语成对。
+　　其中白名单规模设了下限（≥1000 条），防止有人把白名单改空来"通过"检查。
+
+五、验证结果
+　• ant -f verify/build.xml：BUILD SUCCESSFUL，FAIL 0（反证：故意破坏一个 XML → BUILD FAILED）。
+　• skin_audit.py：8 项全 PASS（xml 83 / info 130 / var 85 / include 382 / texture 711 /
+　　po 245 / localize 339 / version 1）。
+　• pylint 10.00/10、pyflakes 0、flake8 0、black 无改动。
+　• 冒烟：PASS=118 FAIL=0 SKIP=103（103 条为镜像级判据，本机无构建产物故跳过）。
+
+六、未做与待上机
+　• 本轮全部为源码级改动，未上实机。实机仍跑 1.0.1R1beta23。
+　• 上游皮肤仓 workbuddy/skin.bluray 无公开访问（404），无法复用其自带 KodiDevKit 工具链，
+　　故自建等效门禁；两套工具若结论冲突，以 Kodi 源码 infomap 表为准。
+　• 天气页的 Current.Wind / Current.Humidity 属天气插件自设 property，Kodi 官方清单里没有，
+　　取不到值时为空白但不报错，未改动。

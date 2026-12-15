@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  BluRay 皮肤校验工程 —— Apache Ant 驱动。
+
+  用法（在 packages/mediacenter/kodi-theme-bluray 目录下）：
+    ant -f verify/build.xml            # 跑全部检查
+    ant -f verify/build.xml validate   # 只做 XML 合法性（Xerces）
+    ant -f verify/build.xml audit      # 只做语义审计（verify/skin_audit.py）
+
+  两层分工：
+    validate  用 ant 自带的 Xerces 做严格合法性解析（与 Kodi 的 TinyXML 不同引擎，
+              能抓出实体未转义、编码声明不符、标签未闭合这类"整个窗口失效"的问题）。
+    audit     用 skin_audit.py 做语义层校验：INFO 标签白名单、$VAR/$LOCALIZE 闭包、
+              include 定义与参数、贴图存在性、语言包对称、版本一致性。
+
+  退出码非 0 即视为失败，可直接接入 CI。
+-->
+<project name="skin.bluray-verify" default="all" basedir="..">
+
+  <description>BluRay 皮肤静态校验（XML 合法性 + 语义审计）</description>
+
+  <property name="files.dir" value="${basedir}/files"/>
+  <property name="verify.dir" value="${basedir}/verify"/>
+  <property name="python" value="python3"/>
+
+  <target name="init">
+    <echo message="校验目录: ${files.dir}"/>
+  </target>
+
+  <!-- 1. Xerces 解析：刻意不开 DTD 校验（皮肤无 DTD），只查良构性与实体/编码 -->
+  <target name="validate" depends="init">
+    <echo message="== XML 合法性（Xerces）==" />
+    <xmlvalidate lenient="true" failonerror="true">
+      <fileset dir="${files.dir}" includes="**/*.xml"/>
+    </xmlvalidate>
+    <echo message="== XML 合法性: PASS ==" />
+  </target>
+
+  <!-- 2. 语义审计：标签白名单、变量闭包、include、贴图、语言包、版本 -->
+  <target name="audit" depends="init">
+    <echo message="== 语义审计（verify/skin_audit.py）==" />
+    <exec executable="${python}" failonerror="true" dir="${basedir}">
+      <arg value="${verify.dir}/skin_audit.py"/>
+      <arg value="--root"/>
+      <arg value="${basedir}"/>
+    </exec>
+  </target>
+
+  <!-- 3. 版本一致性单独跑，方便打包前快速核对 -->
+  <target name="version" depends="init">
+    <exec executable="${python}" failonerror="true" dir="${basedir}">
+      <arg value="${verify.dir}/skin_audit.py"/>
+      <arg value="--root"/>
+      <arg value="${basedir}"/>
+      <arg value="--only"/>
+      <arg value="version"/>
+    </exec>
+  </target>
+
+  <target name="all" depends="validate,audit">
+    <echo message="== 皮肤校验全部通过 ==" />
+  </target>
+
+</project>

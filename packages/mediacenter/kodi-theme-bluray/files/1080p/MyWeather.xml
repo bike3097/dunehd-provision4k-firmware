@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   天气预报窗口 MyWeather.xml —— 窗口 id=12600（WINDOW_WEATHER）。
-  控件 id 由 CGUIWindowWeather 硬编码引用：2=背景图 3=地点 4=温度 5=图标 6..12=预报项。
+  Kodi 21 已移除 GUIWindowWeather：天气窗完全由皮肤驱动，没有硬编码控件 id 契约，
+  控件 id 只在 <defaultcontrol> 内需自洽（此处 50=grouplist，9990=底部导航），可自由增删。
+  可用标签（核对 xbmc/GUIInfoManager.cpp 的 weather[]）：IsFetched / Conditions /
+  Temperature / Location / FanartCode / Plugin / ConditionsIcon；
+  风速、湿度等扩展字段由天气插件以 weather 窗口 property 形式提供。
 -->
 <window id="12600">
   <defaultcontrol always="true">50</defaultcontrol>
@@ -59,24 +63,9 @@
       </control>
       <control type="label" id="9">
         <width>900</width><height>42</height>
-        <font>Body</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
-        <label>$INFO[Weather.FanartCode]</label>
-      </control>
-      <control type="label" id="10">
-        <width>900</width><height>42</height>
-        <font>Body</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
-        <label>$INFO[Weather.LastUpdated]</label>
-      </control>
-      <control type="label" id="11">
-        <width>900</width><height>42</height>
-        <font>Body</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
-        <!-- 天气展望=天气状况，Kodi 官方 info=Weather.Conditions -->
-        <label>$INFO[Weather.Conditions]</label>
-      </control>
-      <control type="label" id="12">
-        <width>900</width><height>42</height>
-        <font>Body</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
-        <label>$INFO[Weather.LastUpdated]</label>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+        <!-- 数据来源：天气插件名（Kodi 官方 info=Weather.Plugin） -->
+        <label>$LOCALIZE[31851]$INFO[Weather.Plugin]</label>
       </control>
     </control>
 
