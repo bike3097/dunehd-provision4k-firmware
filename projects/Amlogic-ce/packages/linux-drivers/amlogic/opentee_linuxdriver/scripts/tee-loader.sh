@@ -13,7 +13,8 @@ message() {
 }
 
 android_wrapper() {
-  local android_arch=$(od -An -t x1 -j 4 -N 1 /vendor/bin/tee-supplicant | tr -d '[:space:]')
+  local android_arch
+  android_arch=$(od -An -t x1 -j 4 -N 1 /vendor/bin/tee-supplicant | tr -d '[:space:]')
   local bit64=""
   local arg_exec=""
 
@@ -63,10 +64,11 @@ tee_wait_ready() {
 run_tee_from_coreelec() {
   message "run tee from coreelec start"
 
+  local SOC
   if [ "${COREELEC_DEVICE}" = "Amlogic-ng" ]; then
-     local SOC=$(grep -q "sc2" /proc/device-tree/compatible && echo "S905X4")
+     SOC=$(grep -q "sc2" /proc/device-tree/compatible && echo "S905X4")
   else
-     local SOC=$(awk '/SoC[ \t]*:/ {printf "%s", $3}' /proc/cpuinfo)
+     SOC=$(awk '/SoC[ \t]*:/ {printf "%s", $3}' /proc/cpuinfo)
   fi
 
   if [ -z "${SOC}" ]; then
@@ -77,8 +79,8 @@ run_tee_from_coreelec() {
   mkdir -p /var/lib
   ln -sfn /usr/lib/ta/${SOC} /var/lib/teetz
 
-  [ -f $(dirname ${VIDEO_UCODE_BIN_PATH})/${SOC}/video_ucode.bin ] && \
-    ln -sfn ${SOC}/video_ucode.bin ${VIDEO_UCODE_BIN_PATH}
+  [ -f "$(dirname "${VIDEO_UCODE_BIN_PATH}")/${SOC}/video_ucode.bin" ] && \
+    ln -sfn "${SOC}/video_ucode.bin" "${VIDEO_UCODE_BIN_PATH}"
 
   modprobe -q optee_armtz
   tee-supplicant &
@@ -110,7 +112,8 @@ run_tee_from_android() {
 
   map_android_dynparts || return 1
 
-  local active_slot=$(fw_printenv active_slot 2>/dev/null | awk -F '=' '/active_slot=/ {print $2}')
+  local active_slot
+  active_slot=$(fw_printenv active_slot 2>/dev/null | awk -F '=' '/active_slot=/ {print $2}')
   message "fw active slot: '${active_slot}'"
 
   if [ -b /dev/mapper/dynpart-system_a ]; then
@@ -150,7 +153,8 @@ cleanup_tee() {
 
   # process is killed by systemd
   if [ -r ${TEE_SUPPLICANT_PID_FILE} ]; then
-    local tee_pid=$(cat ${TEE_SUPPLICANT_PID_FILE})
+    local tee_pid
+    tee_pid=$(cat "${TEE_SUPPLICANT_PID_FILE}")
     kill -s 0 ${tee_pid} 2>/dev/null && kill -KILL ${tee_pid}
     rm -f ${TEE_SUPPLICANT_PID_FILE}
   fi
@@ -169,14 +173,14 @@ SERIAL_THIS=$(awk '/^Serial[ \t]*:/ {printf "%d", "0x" substr($3,0,2)}' /proc/cp
 SERIAL_SC2=$(printf "%d" "0x32")
 
 if [ ${SERIAL_THIS} -lt ${SERIAL_SC2} ]; then
-  echo 1 > $(realpath /sys/module/*tee/parameters/disable_flag)
+  echo 1 > "$(realpath /sys/module/*tee/parameters/disable_flag)"
   message "tee not needed (SoC is less than SC2 (0x32) architecture)"
   exit 0
 fi
 
 case "${1}" in
   start)
-    if [ "${COREELEC_DEVICE}" = "Amlogic-ne" -a -b /dev/super ]; then
+    if [ "${COREELEC_DEVICE}" = "Amlogic-ne" ] && [ -b /dev/super ]; then
       run_tee_from_android
       [ ${?} -eq 0 ] && exit 0
 

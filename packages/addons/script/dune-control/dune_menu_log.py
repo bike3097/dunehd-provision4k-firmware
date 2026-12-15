@@ -37,12 +37,14 @@ _XBMC_LEVEL: dict = {}
 
 def _xbmc_level(code):
     if not _XBMC_LEVEL:
-        _XBMC_LEVEL.update({
-            "D": getattr(xbmc, "LOGDEBUG", 0),
-            "I": getattr(xbmc, "LOGINFO", 1),
-            "W": getattr(xbmc, "LOGWARNING", 2),
-            "E": getattr(xbmc, "LOGERROR", 3),
-        })
+        _XBMC_LEVEL.update(
+            {
+                "D": getattr(xbmc, "LOGDEBUG", 0),
+                "I": getattr(xbmc, "LOGINFO", 1),
+                "W": getattr(xbmc, "LOGWARNING", 2),
+                "E": getattr(xbmc, "LOGERROR", 3),
+            }
+        )
     return _XBMC_LEVEL.get(code, 1)
 
 

@@ -131,20 +131,18 @@ def check_info(root: Path, xmls: dict[str, str]) -> Report:
         container_prefixed = bool(re.match(r"^container\(\d+\)\.", low))
         low = re.sub(r"^container\(\d+\)\.", "", low)
         parts = [
-            (a.lower(), b)
-            for a, b in re.findall(r"([A-Za-z0-9_]+)(?:\(([^)]*)\))?", low)
-            if a
+            (a.lower(), b) for a, b in re.findall(r"([A-Za-z0-9_]+)(?:\(([^)]*)\))?", low) if a
         ]
         if not parts:
             rep.bad(f"{where}: 空标签 {label!r}")
             continue
         if len(parts) == 1:
-            pool = (
+            first_pool = (
                 tables.get("container", set())
                 if container_prefixed
                 else tables.get("global", set())
             )
-            if parts[0][0] in pool or parts[0][0] in ("true", "false", "yes", "no"):
+            if parts[0][0] in first_pool or parts[0][0] in ("true", "false", "yes", "no"):
                 rep.ok()
             else:
                 rep.bad(f"{where}: 标签 {label} 未在 Kodi 注册")
@@ -159,9 +157,7 @@ def check_info(root: Path, xmls: dict[str, str]) -> Report:
                 rep.bad(f"{where}: Player.Process({key}) 键名未注册 → 恒为空")
             continue
         ns = (
-            parts[0][0]
-            if len(parts) >= 3
-            else (parts[0][0] if parts[0][0] in tables else "global")
+            parts[0][0] if len(parts) >= 3 else (parts[0][0] if parts[0][0] in tables else "global")
         )
         prop = parts[-1][0]
         pool = tables.get(ns)
@@ -357,9 +353,7 @@ def check_po(root: Path) -> Report:
 def check_localize(root: Path, xmls: dict[str, str]) -> Report:
     """$LOCALIZE[id] 是否都有条目（31000-31999 为皮肤保留区）。"""
     rep = Report("localize")
-    zh = parse_po(
-        root / "files" / "language" / "resource.language.zh_cn" / "strings.po"
-    )
+    zh = parse_po(root / "files" / "language" / "resource.language.zh_cn" / "strings.po")
     used: dict[int, str] = {}
     for name, text in xmls.items():
         for sid in LOCALIZE_RE.findall(text):
@@ -371,9 +365,7 @@ def check_localize(root: Path, xmls: dict[str, str]) -> Report:
             rep.bad(f"{where}: $LOCALIZE[{sid}] 落在皮肤保留区却无条目 → 显示为空")
         else:
             rep.ok()
-            rep.soft(
-                f"{where}: $LOCALIZE[{sid}] 不在皮肤语言包，按内核字符串处理（已人工确认）"
-            )
+            rep.soft(f"{where}: $LOCALIZE[{sid}] 不在皮肤语言包，按内核字符串处理（已人工确认）")
     return rep
 
 

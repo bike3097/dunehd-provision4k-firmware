@@ -87,7 +87,8 @@ full_pass() {
     for db in "$DBDIR"/*.db; do
       vacuum_db "$db"
     done
-    find "$ADDONDATA" -type f -name '*.db' -print0 2>/dev/null | while IFS= read -r -d '' db; do
+    # 不用 read -d''（dash 不支持；fs 下 db 文件名不含换行）
+    find "$ADDONDATA" -type f -name '*.db' 2>/dev/null | while IFS= read -r db; do
       vacuum_db "$db"
     done
   else
@@ -118,7 +119,7 @@ case "$MODE" in
   boot)
     cur=$(build_id)
     if [ -r "$STAMP" ]; then
-      read old_id old_ts < "$STAMP"
+      read -r old_id _rest < "$STAMP"   # _rest 占位：时间戳字段当前不用，但保留读取以校验整行
       [ "$old_id" = "$cur" ] && exit 0
       log "trigger: build changed $old_id -> $cur"
     else

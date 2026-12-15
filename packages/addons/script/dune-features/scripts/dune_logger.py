@@ -22,25 +22,27 @@ import traceback
 
 import xbmc
 
-_DIR_ENV = 'DUNE_LOG_DIR'
-_DEFAULT_DIR = '/storage/.kodi/userdata/addon_data/script.dune-settings'
-_LOG_NAME = 'dune-settings.log'
+_DIR_ENV = "DUNE_LOG_DIR"
+_DEFAULT_DIR = "/storage/.kodi/userdata/addon_data/script.dune-settings"
+_LOG_NAME = "dune-settings.log"
 _MAX_BYTES = 256 * 1024
 _KEEP = 3
 _LOCK = threading.RLock()
 
-_LEVELS = {'D': 'DEBUG', 'I': 'INFO ', 'W': 'WARN ', 'E': 'ERROR'}
-_XBMC_LEVEL = {}
+_LEVELS = {"D": "DEBUG", "I": "INFO ", "W": "WARN ", "E": "ERROR"}
+_XBMC_LEVEL: dict = {}
 
 
 def _xbmc_level(code):
     if not _XBMC_LEVEL:
-        _XBMC_LEVEL.update({
-            'D': getattr(xbmc, 'LOGDEBUG', 0),
-            'I': getattr(xbmc, 'LOGINFO', 1),
-            'W': getattr(xbmc, 'LOGWARNING', 2),
-            'E': getattr(xbmc, 'LOGERROR', 3),
-        })
+        _XBMC_LEVEL.update(
+            {
+                "D": getattr(xbmc, "LOGDEBUG", 0),
+                "I": getattr(xbmc, "LOGINFO", 1),
+                "W": getattr(xbmc, "LOGWARNING", 2),
+                "E": getattr(xbmc, "LOGERROR", 3),
+            }
+        )
     return _XBMC_LEVEL.get(code, 1)
 
 
@@ -68,8 +70,8 @@ def _rotate():
         if not os.path.isfile(path) or os.path.getsize(path) < _MAX_BYTES:
             return
         for i in range(_KEEP - 1, 0, -1):
-            src = f'{path}.{i}'
-            dst = f'{path}.{i + 1}'
+            src = f"{path}.{i}"
+            dst = f"{path}.{i + 1}"
             if os.path.isfile(src):
                 try:
                     os.remove(dst)
@@ -77,10 +79,10 @@ def _rotate():
                     pass
                 os.rename(src, dst)
         try:
-            os.remove(f'{path}.{_KEEP}')
+            os.remove(f"{path}.{_KEEP}")
         except Exception:  # noqa: BLE001
             pass
-        os.rename(path, f'{path}.1')
+        os.rename(path, f"{path}.1")
     except Exception:  # noqa: BLE001
         pass
 
@@ -88,59 +90,59 @@ def _rotate():
 def write(code, tag, msg):
     """写一条日志：先 Kodi 日志，再落盘。任何失败都静默。"""
     try:
-        xbmc.log(f'[dune-settings][{tag}] {msg}', _xbmc_level(code))
+        xbmc.log(f"[dune-settings][{tag}] {msg}", _xbmc_level(code))
     except Exception:  # noqa: BLE001
         pass
     try:
-        ts = time.strftime('%Y-%m-%d %H:%M:%S')
-        line = '{} [{}] [{}] {}\n'.format(ts, _LEVELS.get(code, 'INFO '), tag, msg)
+        ts = time.strftime("%Y-%m-%d %H:%M:%S")
+        line = "{} [{}] [{}] {}\n".format(ts, _LEVELS.get(code, "INFO "), tag, msg)
         with _LOCK:
             if not _ensure_dir():
                 return
             _rotate()
-            with open(log_path(), 'a', encoding='utf-8') as fh:
+            with open(log_path(), "a", encoding="utf-8") as fh:
                 fh.write(line)
     except Exception:  # noqa: BLE001
         pass
 
 
 def debug(tag, msg):
-    write('D', tag, msg)
+    write("D", tag, msg)
 
 
 def info(tag, msg):
-    write('I', tag, msg)
+    write("I", tag, msg)
 
 
 def warn(tag, msg):
-    write('W', tag, msg)
+    write("W", tag, msg)
 
 
 def error(tag, msg):
-    write('E', tag, msg)
+    write("E", tag, msg)
 
 
 def exception(tag, msg):
     """记录错误 + 完整堆栈。"""
-    write('E', tag, f'{msg} | TRACEBACK:\n{traceback.format_exc()}')
+    write("E", tag, f"{msg} | TRACEBACK:\n{traceback.format_exc()}")
 
 
 def snapshot(n=800):
     """返回最近 n 行日志文本（供诊断报告 / 查看窗口使用）。"""
     try:
-        with open(log_path(), 'r', encoding='utf-8') as fh:
+        with open(log_path(), "r", encoding="utf-8") as fh:
             lines = fh.readlines()
-        return ''.join(lines[-n:]) if lines else '(日志为空)'
+        return "".join(lines[-n:]) if lines else "(日志为空)"
     except Exception as exc:  # noqa: BLE001
-        return f'(读取日志失败: {exc})'
+        return f"(读取日志失败: {exc})"
 
 
-def banner(version, extra=''):
+def banner(version, extra=""):
     """会话启动横幅：记录关键环境，方便定位版本 / 内核问题。"""
-    info('SESSION', '=' * 60)
-    info('SESSION', 'Dune HD settings session start')
-    info('SESSION', f'plugin version : {version}')
-    info('SESSION', 'local time     : {}'.format(time.strftime('%Y-%m-%d %H:%M:%S %Z')))
+    info("SESSION", "=" * 60)
+    info("SESSION", "Dune HD settings session start")
+    info("SESSION", f"plugin version : {version}")
+    info("SESSION", "local time     : {}".format(time.strftime("%Y-%m-%d %H:%M:%S %Z")))
     if extra:
-        info('SESSION', f'extra          : {extra}')
-    info('SESSION', '=' * 60)
+        info("SESSION", f"extra          : {extra}")
+    info("SESSION", "=" * 60)

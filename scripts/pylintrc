@@ -1,0 +1,12 @@
+[MASTER]
+# Kodi 运行时模块（xbmc / xbmcgui / xbmcaddon）只在设备端的 Kodi 进程里存在，
+# 构建机上 import 不到属环境限制，不是代码缺陷。
+ignored-modules=xbmc,xbmcaddon,xbmcgui
+
+[MESSAGES CONTROL]
+# C/R 是风格项，由 black + 项目惯例负责；这里只保留 error / warning。
+# broad-exception-caught（W0718）：Kodi 插件、自愈脚本、启动脚本的顶层必须兜底，
+# 否则单个异常会把插件/服务直接打崩 —— 这些 except Exception 是刻意为之，
+# 且都有日志记录（参见各文件里的 # noqa: BLE001 注释）。
+disable=C,R,
+        broad-exception-caught

@@ -56,14 +56,19 @@ CHARSET_SETTING = "subtitles.charset"
 
 # 档位值 -> (中英 label id)。VXP 已改名 Picture Preset；off 亦可选。
 VXP_PRESETS = [
-    ("standard", 30200), ("movie", 30201), ("vivid", 30202),
-    ("game", 30203), ("off", 30204),
+    ("standard", 30200),
+    ("movie", 30201),
+    ("vivid", 30202),
+    ("game", 30203),
+    ("off", 30204),
 ]
 # AI PQ 只保留低/中/高三档强度；"关闭"由本插件的启用/禁用开关承担（默认关闭），
 # 不作为档位出现——与真机三档选择对话框一致。底层 aipq-engine.sh 仍完整保留 off
 # 供脚本/降级路径调用，UI 层不再暴露。
 AIPQ_PRESETS = [
-    ("low", 30211), ("middle", 30212), ("high", 30213),
+    ("low", 30211),
+    ("middle", 30212),
+    ("high", 30213),
 ]
 
 
@@ -87,12 +92,14 @@ def _run(key, args, timeout=20):
     try:
         p = subprocess.Popen(  # nosec B603
             ["sh", path] + list(args),
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             # [R52-fix] 显式 UTF-8 解码：旧用 universal_newlines=True 会走 locale
             # 默认编码（Kodi 环境常为 ASCII），脚本输出中文时抛
             # "'ascii' codec can't decode byte 0xe6"，导致 --apply/--probe 全失败；
             # --current 因输出英文侥幸成功。errors="replace" 兜底异常字节不中断。
-            encoding="utf-8", errors="replace",
+            encoding="utf-8",
+            errors="replace",
         )
         try:
             out, _ = p.communicate(timeout=timeout)
@@ -105,8 +112,11 @@ def _run(key, args, timeout=20):
             out, _ = p.communicate()
             ok = False
             out = (out or "") + "\n[timeout]"
-        LOG.info("SCRIPT", f"[{key}] rc={p.returncode} ok={ok} args={list(args)} "
-                           f"out={(out or '').strip()[:200]}")
+        LOG.info(
+            "SCRIPT",
+            f"[{key}] rc={p.returncode} ok={ok} args={list(args)} "
+            f"out={(out or '').strip()[:200]}",
+        )
         return ok, (out or "").strip()
     except Exception as exc:  # noqa: BLE001
         LOG.error("SCRIPT", f"[{key}] 执行异常: {exc}")
@@ -115,7 +125,10 @@ def _run(key, args, timeout=20):
 
 def _notify(msg, error=False):
     icon = xbmcgui.NOTIFICATION_ERROR if error else xbmcgui.NOTIFICATION_INFO
-    LOG.warn("NOTIFY", msg) if error else LOG.info("NOTIFY", msg)
+    if error:
+        LOG.warn("NOTIFY", msg)
+    else:
+        LOG.info("NOTIFY", msg)
     xbmcgui.Dialog().notification(L(30000), msg, icon=icon, time=4000)
 
 
@@ -156,18 +169,26 @@ def _pick_apply(key, presets, title_id):
     # [R57 审计] --current 可能返回 "standard (default, not persisted)" 等带后缀文本，
     # 取首词与档位值比较，避免精确匹配导致当前档位勾选标记失效。
     current_token = current.split()[0] if current else ""
-    LOG.info("PICK", f"[{key}] 打开档位选择, 当前={current!r} token={current_token!r}, 选项数={len(presets)}")
-    labels = ["{} [{}] {}".format(L(tid), "✓" if val == current_token else "",
-                                  L(30005) if val == current_token else "")
-              for val, tid in presets]
+    LOG.info(
+        "PICK",
+        f"[{key}] 打开档位选择, 当前={current!r} token={current_token!r}, 选项数={len(presets)}",
+    )
+    labels = [
+        "{} [{}] {}".format(
+            L(tid), "✓" if val == current_token else "", L(30005) if val == current_token else ""
+        )
+        for val, tid in presets
+    ]
     idx = xbmcgui.Dialog().select(L(title_id), labels)
     if idx < 0:
         LOG.info("PICK", f"[{key}] 用户取消（未修改）")
         return
     val = presets[idx][0]
     ok, out = _run(key, ["--preset", val, "--apply"])
-    LOG.info("APPLY", f"[{key}] 应用档位 {val} -> {'成功' if ok else '失败'} | "
-                      f"{(out or '').strip()[:200]}")
+    LOG.info(
+        "APPLY",
+        f"[{key}] 应用档位 {val} -> {'成功' if ok else '失败'} | " f"{(out or '').strip()[:200]}",
+    )
     _notify(f"{L(title_id)}: {val} — {L(30003) if ok else L(30004)}", error=not ok)
 
 
@@ -176,8 +197,9 @@ def _pick_charset():
     current = _charset_get()
     LOG.info("CHARSET", f"当前字幕编码={current!r}")
     labels = [
-        "{} [{}] {}".format(L(tid), "✓" if val == current else "",
-                            L(30005) if val == current else "")
+        "{} [{}] {}".format(
+            L(tid), "✓" if val == current else "", L(30005) if val == current else ""
+        )
         for val, tid in CHARSETS
     ]
     idx = xbmcgui.Dialog().select(L(30500), labels)
@@ -192,7 +214,13 @@ def _pick_charset():
 
 def menu_picture():
     """视频 → 画质档位 / AI PQ / 画质节点探测。"""
-    items = [L(30200), L(30220), L(30230), L(30231), L(30500)]  # 画质档位/AI PQ/VXP探测/AI PQ探测/字幕编码
+    items = [
+        L(30200),
+        L(30220),
+        L(30230),
+        L(30231),
+        L(30500),
+    ]  # 画质档位/AI PQ/VXP探测/AI PQ探测/字幕编码
     while True:
         idx = xbmcgui.Dialog().select(L(30101), items)  # 视频
         LOG.info("NAV", f"视频菜单选择 idx={idx}")

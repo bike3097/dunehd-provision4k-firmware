@@ -1121,7 +1121,7 @@ PYA
   fi
   # 25j
   if [ "${A_UPC:-0}" -ge 5 ] && [ "${A_BN:-1}" = "0" ]; then
-    ok "25j 返回键上移按分类定向($A_UPC 条条件 + 兜底)，未复用 BottomNav"
+    ok "25j 返回键上移按分类定向($A_UPC 条条件 + 兜底，共 $A_UPN 条 onup)，未复用 BottomNav"
   else
     ng "25j 返回键上移会切分类(条件 $A_UPC/5，BottomNav 残留 $A_BN)"
   fi

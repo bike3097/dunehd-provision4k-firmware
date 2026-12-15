@@ -144,9 +144,7 @@ def heal(path: str, desired: dict[str, str]) -> None:
 
     # 情形1：属性式 <setting id="X" ... value="Y" ... />
     for sid, val in desired.items():
-        pat = re.compile(
-            r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*\bvalue=")[^"]*(")'
-        )
+        pat = re.compile(r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*\bvalue=")[^"]*(")')
         if pat.search(text):
             text = pat.sub(partial(_repl, value=val), text)
             changed_ids.add(sid)
@@ -155,9 +153,7 @@ def heal(path: str, desired: dict[str, str]) -> None:
     for sid, val in desired.items():
         if sid in changed_ids:
             continue
-        pat = re.compile(
-            r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*>)[^<]*(</setting>)'
-        )
+        pat = re.compile(r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*>)[^<]*(</setting>)')
         if pat.search(text):
             text = pat.sub(partial(_repl, value=val), text)
             changed_ids.add(sid)
@@ -168,11 +164,9 @@ def heal(path: str, desired: dict[str, str]) -> None:
     # 破坏语义（Kodi 虽按 id 全局解析仍生效，但第三方工具/可读性受损）。改为分组补齐。
     missing = [sid for sid in desired if sid not in changed_ids]
     if missing:
+
         def _nodes(ids):
-            return "".join(
-                f'    <setting id="{sid}" value="{desired[sid]}" />\n'
-                for sid in ids
-            )
+            return "".join(f'    <setting id="{sid}" value="{desired[sid]}" />\n' for sid in ids)
 
         groups = (
             ("audiooutput", [s for s in missing if s.startswith("audiooutput.")]),

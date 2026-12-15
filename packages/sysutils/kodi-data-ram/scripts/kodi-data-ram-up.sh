@@ -270,7 +270,8 @@ if [ "$KDR_PIN_THUMBNAILS" = "1" ] || { [ "$KDR_PIN_THUMBNAILS" = "auto" ] && [ 
   th="$KDR_USERDATA/Thumbnails"
   if [ -d "$th" ] && ! mountpoint -q "$th"; then
     mkdir -p "$KDR_RAM_RO/Thumbnails.over" "$KDR_RAM_RO/Thumbnails.work"
-    mount -t overlay overlay -o lowerdir="$th",upperdir="$KDR_RAM_RO/Thumbnails.over",workdir="$KDR_RAM_RO/Thumbnails.work" "$th" 2>/dev/null \
+    mount -t overlay overlay \
+      -o "lowerdir=$th,upperdir=$KDR_RAM_RO/Thumbnails.over,workdir=$KDR_RAM_RO/Thumbnails.work" "$th" 2>/dev/null \
       && log "thumbnails overlay mounted" || log "thumbnails overlay failed"
   fi
 fi

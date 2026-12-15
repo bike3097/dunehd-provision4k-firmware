@@ -9,8 +9,8 @@
 
 幂等: 已存在任意 <changelog 时直接退出，不重复注入。
 """
-import sys
 
+import sys
 
 ENTRY_EN = (
     "[B]1.0.1R1 DuneHD[/B][CR][LF]"

@@ -48,7 +48,11 @@ _default_caps = (
     "/sys/devices/virtual/amhdmitx/amhdmitx0/aud_cap",
     "/sys/class/amhdmitx/amhdmitx0/aud_cap",
 )
-CAP_PATHS = os.environ.get("AUD_CAP_PATHS", "").split(":") if os.environ.get("AUD_CAP_PATHS") else list(_default_caps)
+CAP_PATHS = (
+    os.environ.get("AUD_CAP_PATHS", "").split(":")
+    if os.environ.get("AUD_CAP_PATHS")
+    else list(_default_caps)
+)
 
 # [R52-fix/beta12] JSONRPC 就绪等待窗口（秒）：真机开机 udev→JSONRPC 约 16s 差距，
 # 默认 30s 覆盖并留余量；可通过环境变量注入缩短（测试）或延长（慢机器）。
@@ -117,12 +121,14 @@ def json_value(v: str):
 
 def _rpc_call(method: str, params: dict, timeout: int = 3):
     """单次 JSON-RPC 调用，返回 (ok, info)。网络/解析任何失败都降级为静默。"""
-    payload = json.dumps({
-        "jsonrpc": "2.0",
-        "method": method,
-        "params": params,
-        "id": 1,
-    }).encode("utf-8")
+    payload = json.dumps(
+        {
+            "jsonrpc": "2.0",
+            "method": method,
+            "params": params,
+            "id": 1,
+        }
+    ).encode("utf-8")
     req = urllib.request.Request(
         RPC_URL, data=payload, headers={"Content-Type": "application/json"}
     )
@@ -164,8 +170,9 @@ def wait_rpc_ready(max_wait: float = 30.0, interval: float = 1.5) -> bool:
 
 
 def rpc_set(setting: str, value, timeout: int = 3):
-    return _rpc_call("Settings.SetSettingValue",
-                     {"setting": setting, "value": value}, timeout=timeout)
+    return _rpc_call(
+        "Settings.SetSettingValue", {"setting": setting, "value": value}, timeout=timeout
+    )
 
 
 def main() -> int:
@@ -176,7 +183,9 @@ def main() -> int:
 
     cap = read_aud_cap()
     if not cap:
-        log(f"source={args.source} aud_cap unavailable (early boot or sink not ready); no change, exit 0")
+        log(
+            f"source={args.source} aud_cap unavailable (early boot or sink not ready); no change, exit 0"
+        )
         return 0
 
     compact = " ".join(cap.split())

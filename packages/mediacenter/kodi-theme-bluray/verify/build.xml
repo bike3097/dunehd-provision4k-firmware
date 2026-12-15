@@ -7,6 +7,7 @@
     ant -f verify/build.xml validate   # 只做 XML 合法性（Xerces）
     ant -f verify/build.xml audit      # 只做语义审计（verify/skin_audit.py）
     ant -f verify/build.xml kdk        # 只做官方第三方校验（kdk，KodiDevKit 命令行版）
+    ant -f verify/build.xml lint       # 只跑仓库级全家桶（scripts/lint.sh：Python/Shell/C + kdk，不重复跑本 XML 两层）
 
   两层分工：
     validate  用 ant 自带的 Xerces 做严格合法性解析（与 Kodi 的 TinyXML 不同引擎，
@@ -66,6 +67,15 @@
     <echo message="== 官方校验（kdk / KodiDevKit CLI）==" />
     <exec executable="bash" failonerror="true" dir="${basedir}">
       <arg value="${basedir}/../../../scripts/verify-kdk"/>
+    </exec>
+  </target>
+
+  <!-- 5. 仓库级自研代码全家桶（scripts/lint.sh）：脚本侧全跳过 kdk（此处已单独跑），避免重复 -->
+  <target name="lint" depends="init">
+    <echo message="== 仓库级 lint（scripts/lint.sh）==" />
+    <exec executable="bash" failonerror="true" dir="${basedir}">
+      <env key="LINT_NO_KDK" value="1"/>
+      <arg value="${basedir}/../../../scripts/lint.sh"/>
     </exec>
   </target>
 

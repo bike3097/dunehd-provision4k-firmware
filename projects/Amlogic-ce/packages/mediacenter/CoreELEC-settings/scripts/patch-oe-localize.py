@@ -20,6 +20,7 @@
      尽量正确读到中文；实在读不到也有 getLocalizedString 兜底（Kodi 已加载中文语言包）。
   不改插件其它任何代码，不新增依赖。
 """
+
 import sys
 from pathlib import Path
 
@@ -38,7 +39,7 @@ def main() -> int:
         print("[R24] oe.py::_() already patched, skip")
         return 0
 
-    old = '''def _(code):
+    old = """def _(code):
     wizardComp = read_setting('coreelec', 'wizard_completed')
     if wizardComp == "True":
         codeNew = __addon__.getLocalizedString(code)
@@ -58,7 +59,7 @@ def main() -> int:
                         codeNew = __addon__.getLocalizedString(code)
         else:
             codeNew = __addon__.getLocalizedString(code)
-    return codeNew'''
+    return codeNew"""
 
     if old not in text:
         print("[R24] WARNING: oe.py::_() exact block not found, patch skipped", file=sys.stderr)

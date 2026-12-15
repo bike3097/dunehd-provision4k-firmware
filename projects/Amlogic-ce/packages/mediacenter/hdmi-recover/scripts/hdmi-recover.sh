@@ -22,7 +22,8 @@ read_kodi_setting() {
 load_kodi_auth() {
   local port=8080 user="" pass=""
   if [ -r "$KODI_GUI_XML" ]; then
-    local p="$(read_kodi_setting services.webserverport)"
+    local p
+    p="$(read_kodi_setting services.webserverport)"
     [ -n "$p" ] && port="$p"
     if [ "$(read_kodi_setting services.webserverauthentication)" = "true" ]; then
       user="$(read_kodi_setting services.webserverusername)"
