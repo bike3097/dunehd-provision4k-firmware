@@ -1,0 +1,24 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta50（皮肤 2.0.0~rc126）
+
+一、filteredmovies 插件与 Kodi 21.3 的兼容性核查结果：兼容，不需要改代码
+  查了四层：
+  1. 加载器声明 —— 插件要求 xbmc.python 3.0.0，Kodi 19 以上提供的都 ≥ 这个版本，21.3 满足；
+     扩展点是 xbmc.python.script + provides executable，正是 RunScript 的官方写法。
+  2. Python 版本 —— 18 个 py 文件按 3.11 语法解析全通过，没有 py2 残留（urllib2 / StringIO /
+     print 语句都没有），也没有 3.12 才允许的新语法。
+  3. Kodi API —— 把用到的 40 多类接口逐个对照 v21 文档，v21 的 Python API 变更只有新增，
+     没有删掉它用的任何一个；xbmcvfs.translatePath、setSubtitleStream、setAudioStream、
+     getAvailableSubtitleStreams、getCurrentWindowDialogId 都在册。
+  4. 导入冒烟 —— 用一套 Kodi 21 形状的桩模块把 12 个模块真 import 了一遍，12/12 通过。
+
+二、顺手补了一个字体
+  插件的列表式子窗口（1113 字幕列表 / 1115 音轨列表 / 1116 倍速）用的是 font12_title，
+  这个字体名是 cpm 那套皮肤自定义的，我们原来没有。当前主线走的是 1112 统一选择器（只用
+  font10/12/13），不受影响；但将来切过去会掉字，所以四套字体集里都补上了 font12_title
+  （与 font12 同款 24 号），并加了冒烟判据守住。
+
+三、上机看点
+  1. 装完 zip 后，插件列表里「Filtered Movies」不应被标成"不兼容"；
+  2. 点 OSD 字幕键是否弹 1112 选择器，字幕/音轨 Tab 能否切；
+  3. 插件设置里换选择器位置（左上/右下），弹窗是否跟着走；
+  4. 若被播放页挡住，下一步在点击前加 Dialog.Close(all,true)。

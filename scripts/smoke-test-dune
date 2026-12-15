@@ -1593,6 +1593,13 @@ if [ -f "$OSDX" ]; then
   else
     ng "仍在调用 populate_* 接口(本皮肤没有 80000 列表，属空跑)"
   fi
+  # 29e. 皮肤字体表里有 font12_title（filteredmovies 的列表式 OSD 窗口 1113/1115/1116 用它；
+  #      我们走的是 1112 只用 font10/12/13，此项属"将来切列表式也不掉字"的兜底）
+  if grep -q '<name>font12_title</name>' "$SKIN_VARDIR/1080p/Font.xml"; then
+    ok "字体表含 font12_title（filteredmovies 列表式窗口的兜底字体）"
+  else
+    ng "字体表缺少 font12_title"
+  fi
   # 29d. 画质三档仍用原生 Action(vs10.*)，未引入插件依赖
   if grep -q 'Action(vs10.dv)' "$OSDX" && grep -q 'Action(vs10.hdr10)' "$OSDX" \
      && grep -q 'Action(vs10.sdr)' "$OSDX" && ! grep -q 'mode=set_vs10_mode' "$OSDX"; then

@@ -5,7 +5,7 @@
 # 自带中文字体(fzltdhk.ttf)与双语语言包，零外部 addon 依赖。源码随项目本地提供(PKG_URL="")。
 # 设备级 options: SKIN_DEFAULT="bluray"  SKINS="bluray"
 PKG_NAME="kodi-theme-bluray"
-PKG_VERSION="2.0.0~rc125"
+PKG_VERSION="2.0.0~rc126"
 PKG_LICENSE="GPL-2.0-or-later"
 PKG_SITE="https://github.com/workbuddy/skin.bluray"
 PKG_URL=""

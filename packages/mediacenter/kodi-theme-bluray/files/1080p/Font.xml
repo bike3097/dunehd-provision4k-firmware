@@ -78,6 +78,11 @@
       <size>24</size>
     </font>
     <font>
+      <name>font12_title</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>24</size>
+    </font>
+    <font>
       <name>font13_title</name>
       <filename>fzltdhk.ttf</filename>
       <size>28</size>
@@ -156,6 +161,11 @@
       <size>24</size>
     </font>
     <font>
+      <name>font12_title</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>24</size>
+    </font>
+    <font>
       <name>font13_title</name>
       <filename>fzltdhk.ttf</filename>
       <size>28</size>
@@ -230,6 +240,11 @@
     </font>
     <font>
       <name>font12</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>24</size>
+    </font>
+    <font>
+      <name>font12_title</name>
       <filename>fzltdhk.ttf</filename>
       <size>24</size>
     </font>
@@ -313,6 +328,11 @@
     </font>
     <font>
       <name>font12</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>24</size>
+    </font>
+    <font>
+      <name>font12_title</name>
       <filename>fzltdhk.ttf</filename>
       <size>24</size>
     </font>
