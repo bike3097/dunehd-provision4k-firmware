@@ -85,147 +85,11 @@
     <!-- rc119：每条按钮已自带中文标签（字幕/音轨/视频设置…），原来那行焦点提示变成冗余，
          按 203 的极简版式移除，底部只留图标+标签与一条输出信息条。 -->
 
-    <!-- ================= rc120 画质引擎：单入口键 + 向上弹窗（对齐 203 的单键 + 弹层） =================
-         旧版把「自动/转DV/转HDR10/转SDR」做成四个常驻图标横排，一下占 4 个槽位、和 TinyPPI 抢位置，
-         还得按片源 hdr.type 逐个显隐，导航链因此堆了 8 个 alt 参数（rc60/rc71 那堆补丁都在修它）。
-         改成 203 的做法：主界面只有 1 个入口键，按「上」向上浮出四档单选层，一排四格。
-         ① 单击入口键 = 立刻回「自动」（默认就是自动转，日常根本不需要手动选）；
-         ② selected 判定与旧四键完全一致（amlogic.vs10.mode.raw：5 自动 / 0-1 DV / 2 HDR10 / 3 SDR）。 -->
-    <control type="group" id="70100">
-      <posx>1544</posx><posy>768</posy><width>96</width><height>104</height>
-      <!-- rc11 起常驻做焦点锚点：非硬解/非 CPM 固件时 mode.raw 为空，只是 selected 不亮，点击无害 -->
-      <include content="OSDSectionLabel"><param name="x" value="20"/><param name="y" value="14"/><param name="w" value="110"/><param name="label" value="$LOCALIZE[31197]"/><param name="visible" value="false"/></include>
-      <control type="label">
-        <posx>0</posx><posy>12</posy><width>96</width><height>30</height>
-        <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><align>left</align><aligny>center</aligny>
-        <label>$VAR[HDRRouteVar]</label>
-        <!-- rc88 起右上角去字：状态行隐藏，控件保留满足 HDRRouteVar 存在性契约 -->
-        <visible>false</visible>
-      </control>
-      <control type="grouplist" id="70101">
-        <left>0</left><top>0</top><width>96</width><height>104</height>
-        <orientation>horizontal</orientation><itemgap>0</itemgap>
-        <!-- 单键：右→TinyPPI 设置（未装插件时回环自身），左→回环自身。
-             与 group 70400 可见性同源，不指向隐藏控件，纯 CPM 固件也不会卡焦点。 -->
-        <onright condition="System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(10000).Property(TinyPPI.Service),1)">70023</onright>
-        <onright condition="!System.AddonIsEnabled(script.tinyppi) + !String.IsEqual(Window(10000).Property(TinyPPI.Service),1)">70013</onright>
-        <onleft>70013</onleft>
-        <include content="OSDIconButton">
-          <param name="id" value="70013"/>
-          <param name="box" value="true"/>
-          <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="96"/><param name="h" value="104"/>
-          <param name="textoffsety" value="56"/>
-          <param name="radiosize" value="64"/><param name="radioposx" value="16"/><param name="radioposy" value="0"/>
-          <param name="label" value="$LOCALIZE[31434]"/>
-          <param name="texture" value="vs10_auto.png"/>
-          <param name="texture2" value="vs10_auto.png"/>
-          <!-- 单击=回自动；按「上」=弹层手选（弹层在 70102） -->
-          <param name="onclick" value="Action(vs10.original)"/>
-          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),5) | [[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + [String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]]"/>
-          <param name="onup" value="70033"/><param name="ondown" value="70002"/>
-          <param name="onleft" value="70013"/><param name="onright" value="70023"/>
-        </include>
-      </control>
-    </control>
-
-    <!-- ================= 向上弹出的竖直档位条：转 DV / 转 HDR10 / 转 SDR =================
-         rc121 改版（用户口径）：不要底部横排四格，要「光标移到画质键→旁边竖着浮出三档→上下选、确认切换」。
-         ① 只列三档转换，不再列「自动」——自动是入口键本身（单击 70013 = 回自动），
-            「默认自动、无需手动」这条语义不变；
-         ② 竖排三格，贴在入口键正上方（1512~1672，横向中心对齐 70013 的 1592），下沿 752 与图标排 768 留 16px；
-         ③ 焦点驱动显隐：光标停在 70013 或竖条内某项时出现，离开即收起（Kodi 皮肤无法保存点击态，
-            焦点驱动是纯 XML 下唯一稳定做法，遥控器手感与「点开菜单」一致）；
-         ④ 竖排从上到下：转 DV → 转 HDR10 → 转 SDR；从入口键按「上」落在最下面的转 SDR，
-            再按「上」逐级上移，按「下」回到入口键。 -->
-    <control type="group" id="70102">
-      <posx>1506</posx><posy>486</posy><width>172</width><height>276</height>
-      <visible>Control.HasFocus(70013) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
-      <control type="image">
-        <posx>0</posx><posy>0</posy><width>172</width><height>276</height>
-        <texture colordiffuse="E6000000">solid.png</texture>
-      </control>
-      <control type="image">
-        <posx>0</posx><posy>0</posy><width>2</width><height>276</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      </control>
-      <control type="image">
-        <posx>170</posx><posy>0</posy><width>2</width><height>276</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      </control>
-      <control type="grouplist" id="70103">
-        <left>6</left><top>6</top><width>160</width><height>264</height>
-        <orientation>vertical</orientation><itemgap>4</itemgap>
-        <!-- 竖直链：容器 onup 回环顶端、ondown 回入口键（最下一格按「下」即离开菜单） -->
-        <onup>70031</onup><ondown>70013</ondown>
-        <include content="OSDIconButton">
-          <param name="id" value="70031"/>
-          <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="160"/><param name="h" value="84"/>
-          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
-          <param name="textoffsety" value="48"/>
-          <param name="texture" value="vs10_dv.png"/>
-          <param name="texture2" value="vs10_dv.png"/>
-          <param name="label" value="$LOCALIZE[31415]"/>
-          <param name="onclick" value="Action(vs10.dv)"/>
-          <param name="selected" value="[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + ![String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]"/>
-        </include>
-        <include content="OSDIconButton">
-          <param name="id" value="70032"/>
-          <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="160"/><param name="h" value="84"/>
-          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
-          <param name="textoffsety" value="48"/>
-          <param name="texture" value="vs10_hdr10.png"/>
-          <param name="texture2" value="vs10_hdr10.png"/>
-          <param name="label" value="$LOCALIZE[31416]"/>
-          <param name="onclick" value="Action(vs10.hdr10)"/>
-          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)"/>
-        </include>
-        <include content="OSDIconButton">
-          <param name="id" value="70033"/>
-          <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="160"/><param name="h" value="84"/>
-          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
-          <param name="textoffsety" value="48"/>
-          <param name="texture" value="vs10_sdr.png"/>
-          <param name="texture2" value="vs10_sdr.png"/>
-          <param name="label" value="$LOCALIZE[31417]"/>
-          <!-- rc30 CoreELEC：固件 ActionTranslator 注册了完整 vs10.*，转SDR 可用 -->
-          <param name="onclick" value="Action(vs10.sdr)"/>
-          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)"/>
-        </include>
-      </control>
-    </control>
-
-    <!-- ================= 工具排：TinyPPI 设置（单键），与画质入口同一排、同右边距 =================
-         播放信息已由 70021 承担（默认就是 TinyPPI 面板），这里只留 TinyPPI 自己的设置/对话框，
-         原来是「面板 + 对话框」两键，与 70021 重复，rc120 去重成 1 键，工具排从 6 键缩到 2 键。
-         可见性双保险（v1.6.2）：装了并启用 script.tinyppi 即显示，不依赖插件写属性。 -->
-    <control type="group" id="70400">
-      <posx>1664</posx><posy>768</posy><width>96</width><height>104</height>
-      <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(10000).Property(TinyPPI.Service),1)</visible>
-      <include content="OSDSectionLabel"><param name="x" value="16"/><param name="y" value="14"/><param name="w" value="188"/><param name="label" value="$LOCALIZE[31198]"/><param name="visible" value="false"/></include>
-      <include content="OSDIconButton">
-        <param name="id" value="70023"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="w" value="96"/><param name="h" value="104"/>
-        <param name="textoffsety" value="56"/>
-        <param name="radiosize" value="64"/><param name="radioposx" value="16"/><param name="radioposy" value="0"/>
-        <param name="texture" value="osd_tinyppi.png"/>
-        <param name="texture2" value="osd_tinyppi.png"/>
-        <param name="label" value="$LOCALIZE[31198]"/>
-        <param name="onclick" value="RunScript(script.tinyppi,dialog)"/>
-        <param name="onup" value="70013"/><param name="ondown" value="70002"/>
-        <param name="onleft" value="70013"/><param name="onright" value="70013"/>
-      </include>
-    </control>
-
-    <!-- ================= rc119 底部满宽信息条（对齐 203 的 HDMI 输出行） =================
-         203 画面下沿另有一条输出信息条：分辨率/帧率/HDR/色域/画幅 + 音频格式/采样/声道。
+    <!-- ================= 底部满宽信息条（对齐 203 的 HDMI 输出行） =================
+         203 画面下沿有一条输出信息条：分辨率/帧率/HDR/色域/画幅 + 音频格式/采样/声道。
          CoreELEC 等价字段全部来自内核 process 表：amlogic.displaymode（如 4K24Hz）+
          VideoResolution/HDRType/VideoAspect/VideoCodec；音频 AudioCodec/Channels/Language + 采样率。
-         原来的进度条与两端时间已并入顶部状态条，这里不再重复。 -->
+         （rc122 从被误删的区块恢复：上一版并入工具键时连带删掉了这条，冒烟 26a 立刻抓到。） -->
     <control type="image">
       <posx>0</posx><posy>1016</posy><width>1920</width><height>64</height>
       <texture colordiffuse="D9000000">solid.png</texture>
@@ -248,11 +112,13 @@
     <!-- ================= 底部唯一一排图标：左簇 6 键（160 起） ================= -->
     <!-- grouplist 会跳过不可见子项并重排：无章节时上一段/下一段自动消失，右侧键左移补位 -->
     <control type="grouplist" id="70200">
-      <left>160</left><top>880</top>
+      <left>144</left><top>880</top>
       <orientation>horizontal</orientation>
-      <itemgap>8</itemgap>
-      <onup>70013</onup><ondown>70002</ondown>
-      <onleft>70021</onleft><onright>70010</onright>
+      <!-- rc122：画质/TinyPPI 并入本排后最满要排 17 格（左 6 + 右 11），
+           间隙 8→0、左右边距 160→144，使 17x96=1632 = 1920-144x2 正好排满，永不重叠 -->
+      <itemgap>0</itemgap>
+      <onup>70000</onup><ondown>70002</ondown>
+      <onleft>70013</onleft><onright>70010</onright>
       <include content="OSDIconButton">
         <param name="id" value="70000"/>
         <param name="x" value="0"/><param name="y" value="0"/>
@@ -330,11 +196,11 @@
 
     <!-- ================= 底部唯一一排图标：右簇 8 键（贴右边距 160，整组右对齐） ================= -->
     <control type="grouplist" id="70300">
-      <right>160</right><top>880</top>
+      <right>144</right><top>880</top>
       <orientation>horizontal</orientation>
-      <itemgap>8</itemgap>
+      <itemgap>0</itemgap>
       <align>right</align>
-      <onup>70013</onup><ondown>70002</ondown>
+      <onup>70011</onup><ondown>70002</ondown>
       <onleft>70005</onleft><onright>70000</onright>
       <!-- 音轨/字幕：明大皮肤为常显键（直播也能切音轨/字幕），rc10 去掉 !LiveTV 隐藏。
            rc47 对照 forbxy CPM 升级「按上就地选流」：焦点停在本键先 onfocus 预取当前流列表，
@@ -546,7 +412,97 @@
         <param name="onup" value="70013"/>
         <param name="onleft" value="70025"/><param name="onright" value="70000"/>
       </include>
+      <!-- ===== rc122 原「上面第二排」的两个工具键并入本排末尾（用户要求：不要上面两排，全部放下面） =====
+           画质入口固定在**最右一格**：右簇右对齐，只有最右格的位置与键数无关（永远 1680~1776），
+           竖直三档弹层按它定位才不会随可见键数左右乱漂。TinyPPI 紧随其左。 -->
+      <include content="OSDIconButton">
+        <param name="id" value="70023"/>
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
+        <param name="texture" value="osd_tinyppi.png"/>
+        <param name="texture2" value="osd_tinyppi.png"/>
+        <param name="label" value="$LOCALIZE[31198]"/>
+        <param name="onclick" value="RunScript(script.tinyppi,dialog)"/>
+        <param name="visible" value="System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(10000).Property(TinyPPI.Service),1)"/>
+        <param name="onup" value="70023"/>
+        <param name="onleft" value="70026"/><param name="onright" value="70013"/>
+      </include>
+      <include content="OSDIconButton">
+        <param name="id" value="70013"/>
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
+        <param name="texture" value="vs10_auto.png"/>
+        <param name="texture2" value="vs10_auto.png"/>
+        <param name="label" value="$LOCALIZE[31434]"/>
+        <!-- 单击=回自动（默认就是自动转）；按「上」= 上方竖直三档（转DV/转HDR10/转SDR） -->
+        <param name="onclick" value="Action(vs10.original)"/>
+        <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),5) | [[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + [String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]]"/>
+        <param name="onup" value="70033"/>
+        <param name="onleft" value="70023"/><param name="onright" value="70000"/>
+      </include>
 
+    </control>
+
+    <!-- ================= 画质竖直三档弹层（贴在 70013 上方，随焦点出现/收起） =================
+         rc122：入口键下移到最底排最右格（1680~1776 固定位），弹层跟着下移贴排：
+         1604~1776 / 588~864，右缘与入口键右缘对齐，下沿与图标排（880）留 16px。
+         三档只列转换（转 DV / 转 HDR10 / 转 SDR），从上到下；自动不入列，单击入口键即回自动。 -->
+    <control type="group" id="70102">
+      <posx>1604</posx><posy>588</posy><width>172</width><height>276</height>
+      <visible>Control.HasFocus(70013) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>172</width><height>276</height>
+        <texture colordiffuse="E6000000">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>2</width><height>276</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>170</posx><posy>0</posy><width>2</width><height>276</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="grouplist" id="70103">
+        <left>6</left><top>6</top><width>160</width><height>264</height>
+        <orientation>vertical</orientation><itemgap>4</itemgap>
+        <onup>70031</onup><ondown>70013</ondown>
+        <include content="OSDIconButton">
+          <param name="id" value="70031"/>
+          <param name="x" value="0"/><param name="y" value="0"/>
+          <param name="w" value="160"/><param name="h" value="84"/>
+          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="48"/>
+          <param name="texture" value="vs10_dv.png"/>
+          <param name="texture2" value="vs10_dv.png"/>
+          <param name="label" value="$LOCALIZE[31415]"/>
+          <param name="onclick" value="Action(vs10.dv)"/>
+          <param name="selected" value="[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + ![String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]"/>
+        </include>
+        <include content="OSDIconButton">
+          <param name="id" value="70032"/>
+          <param name="x" value="0"/><param name="y" value="0"/>
+          <param name="w" value="160"/><param name="h" value="84"/>
+          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="48"/>
+          <param name="texture" value="vs10_hdr10.png"/>
+          <param name="texture2" value="vs10_hdr10.png"/>
+          <param name="label" value="$LOCALIZE[31416]"/>
+          <param name="onclick" value="Action(vs10.hdr10)"/>
+          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)"/>
+        </include>
+        <include content="OSDIconButton">
+          <param name="id" value="70033"/>
+          <param name="x" value="0"/><param name="y" value="0"/>
+          <param name="w" value="160"/><param name="h" value="84"/>
+          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
+          <param name="textoffsety" value="48"/>
+          <param name="texture" value="vs10_sdr.png"/>
+          <param name="texture2" value="vs10_sdr.png"/>
+          <param name="label" value="$LOCALIZE[31417]"/>
+          <param name="onclick" value="Action(vs10.sdr)"/>
+          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)"/>
+        </include>
+      </control>
     </control>
   </controls>
 </window>
