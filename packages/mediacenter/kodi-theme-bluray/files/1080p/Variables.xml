@@ -604,6 +604,14 @@
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF9CC8EE</value>
     <value>FFFFE7AE</value>
   </variable>
+  <!-- ===== rc116 设置页焦点块：对齐 OPPO 设置界面 =====
+       OPPO 的设置页左右两栏选中行都是「中蓝圆角块 + 白字」。
+       这里单独给设置页一个配色变量，避免把列表页的焦点底色一起改掉：
+       OPPO 主题用选中块同色 #2E6DA4，黑金主题沿用原来的深色面板高亮。 -->
+  <variable name="SettingsFocusBgVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF2E6DA4</value>
+    <value>FF243B57</value>
+  </variable>
   <variable name="ThemePanelVar">
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF1A2B40</value>
     <value>FF161619</value>

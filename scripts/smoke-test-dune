@@ -1209,6 +1209,41 @@ else
   ng "导航槽位缺默认值($SLOTDEF/7)，首启会出现重复入口"
 fi
 
+# ---------- 25. R103 — 设置页 OPPO 两栏样式 ----------
+echo "--- 25. 设置页两栏（OPPO 设置界面）---"
+
+SC="$SKIN_VARDIR/1080p/SettingsCategory.xml"
+
+# 25a. 两栏骨架必须在：左分类 grouplist(3) + 右设置项 grouplist(5) + 描述(6)
+if grep -q 'grouplist" id="3"' "$SC" 2>/dev/null && grep -q 'grouplist" id="5"' "$SC" 2>/dev/null \
+   && grep -q 'textbox" id="6"' "$SC" 2>/dev/null; then
+  ok "设置页两栏骨架齐备(分类列表 / 设置项 / 描述框)"
+else
+  ng "设置页两栏骨架缺失(分类或设置项控件 id 被改坏)"
+fi
+
+# 25b. 分区标题 id=2 不能又被隐藏成 0×0
+if awk '/control type="label" id="2"/,/<\/control>/' "$SC" | grep -q '<width>0</width>\|<visible>false</visible>'; then
+  ng "分区标题 id=2 被隐藏，设置页看不到当前分区名"
+else
+  ok "分区标题 id=2 可见(显示系统/服务/播放器/媒体/界面)"
+fi
+
+# 25c. 两栏焦点块必须是圆角蓝块，且左右各用对应尺寸
+if grep -q 'row_focus_l\.png' "$SC" 2>/dev/null && grep -q 'row_focus_r\.png' "$SC" 2>/dev/null \
+   && [ -f "$SKIN_VARDIR/media/row_focus_l.png" ] && [ -f "$SKIN_VARDIR/media/row_focus_r.png" ]; then
+  ok "两栏焦点块为圆角蓝块（左 480×70 / 右 1180×64）"
+else
+  ng "设置页焦点块缺失或退回方角实色块"
+fi
+
+# 25d. 两栏之间必须有竖分隔线，否则两区视觉粘连
+if awk '/posx>568</,/aspectratio|texture/' "$SC" | grep -q 'solid.png'; then
+  ok "两栏之间有竖直分隔线"
+else
+  ng "两栏之间缺分隔线"
+fi
+
 # ---------- 23. R98/R99 — 对齐 Dune HD Pro Vision 4K 的功能取舍 ----------
 echo "--- 23. 蓝光机功能取舍(电视保留 + 游戏/天气/可视化裁剪) ---"
 

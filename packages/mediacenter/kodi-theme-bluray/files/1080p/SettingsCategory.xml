@@ -47,15 +47,18 @@
       <texture colordiffuse="scrim">solid.png</texture>
     </control>
 
-    <!-- 隐藏 header label（id=2）：Kodi 用它向页头传递当前分类名 -->
+    <!-- header label（id=2）：Kodi 的 SetHeading(section->GetLabel()) 把当前分区名写进来
+         （系统 / 服务 / 播放器 / 媒体 / 界面 / 游戏）。原来把宽高设成 0 隐藏掉了，
+         等于用户在设置里不知道自己处在哪个分区。这里放到右栏顶部，对齐 OPPO 的分区标题。 -->
     <control type="label" id="2">
-      <posx>0</posx><posy>0</posy><width>0</width><height>0</height>
-      <font>Menu</font><visible>false</visible>
+      <posx>580</posx><posy>58</posy><width>1180</width><height>62</height>
+      <font>Header</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <aligny>center</aligny>
     </control>
 
     <!-- 页面标题 -->
     <control type="label">
-      <posx>60</posx><posy>60</posy><width>900</width><height>65</height>
+      <posx>60</posx><posy>60</posy><width>480</width><height>65</height>
       <font>Header</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
       <label>$LOCALIZE[31047]</label>
       <aligny>center</aligny>
@@ -63,6 +66,17 @@
     <control type="image">
       <posx>60</posx><posy>130</posy><width>1780</width><height>2</height>
       <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
+    </control>
+
+    <!-- 左栏底衬：让分类区与右侧设置区在视觉上分开（OPPO 设置页同款分层） -->
+    <control type="image">
+      <posx>40</posx><posy>150</posy><width>520</width><height>800</height>
+      <texture colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texture>
+    </control>
+    <!-- 两栏竖直分隔线 -->
+    <control type="image">
+      <posx>568</posx><posy>160</posy><width>2</width><height>740</height>
+      <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
     </control>
 
     <!-- 左侧分类列表（Kodi 动态填充分类按钮，模板取 id=10） -->
@@ -120,8 +134,8 @@
       <posx>0</posx><posy>0</posy><width>480</width><height>70</height>
       <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>left</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
-      <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+      <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_l.png</texturefocus>
+      <texturenofocus></texturenofocus>
       <pulseonselect>false</pulseonselect>
     </control>
 
@@ -130,8 +144,8 @@
       <description>Default Button</description>
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
-      <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+      <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
+      <texturenofocus></texturenofocus>
     </control>
 
     <!-- id=8：Default RadioButton -->
@@ -139,8 +153,8 @@
       <description>Default RadioButton</description>
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
-      <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+      <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
+      <texturenofocus></texturenofocus>
     </control>
 
     <!-- id=9：Default SpinControlex -->
@@ -148,8 +162,8 @@
       <description>Default SpinControlex</description>
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
-      <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+      <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
+      <texturenofocus></texturenofocus>
       <aligny>center</aligny><reverse>yes</reverse>
     </control>
 
@@ -158,8 +172,8 @@
       <description>Default Slider</description>
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus>
-      <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+      <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
+      <texturenofocus></texturenofocus>
       <aligny>center</aligny>
     </control>
 
@@ -168,6 +182,8 @@
       <description>Default ColorButton</description>
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
+      <texturenofocus></texturenofocus>
       <aligny>center</aligny>
     </control>
 
