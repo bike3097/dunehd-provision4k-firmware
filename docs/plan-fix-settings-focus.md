@@ -45,18 +45,18 @@
 
 ## 三、修法（逐项，做完打钩）
 
-- [ ] **F1 焦点判据参数化**：`SettingOptionItemFocusedR` 增加 `<param name="col">50</param>`，三处判据改为 `Control.HasFocus($PARAM[col])`；`Settings.xml` 5 个列表各传自己的 id（50/51/52/53/54）。→ 直接消灭根因 1。
-- [ ] **F2 当前分类常驻标记**：左列 5 条竖条 `visible` 从 `Control.HasFocus(2x)` 改为 `String.IsEqual(Skin.String(settings.cat),X)`。焦点在右列时左列仍标出"你在哪个分类"，与 203 一致。焦点态文字（`focusedcolor`）不变。→ 消灭根因 2。
-- [ ] **F3 左列 `onright` 改条件链**：每个按钮 5 条 `onright`，前 4 条按 `settings.cat` 定向到当前可见列，最后一条兜底 `50`。→ 兜住根因 3 的第一半。
-- [ ] **F4 底部返回 `onup` 指向稳定控件**：本页改用 `<include content="BottomNav"><param name="up" value="24"/></include>`，从「返回」上移落到**一直可见**的左列末项「关于」。→ 兜住根因 3 的第二半。
-- [ ] **F5 开窗焦点与分类对齐**：在保留"记住上次分类"的前提下，新增 4 条条件 `onload`，用 `Control.SetFocus(2x)` 把焦点放到记住的分类上（SetFocus 失效时不清空分类，仍由 F3 的条件链保证可操作）。→ 缓解根因 4。
-- [ ] **F6 冒烟判据**：新增 §25e/§25f/§25g——
+- [x] **F1 焦点判据参数化**：`SettingOptionItemFocusedR` 增加 `<param name="col">50</param>`，三处判据改为 `Control.HasFocus($PARAM[col])`；`Settings.xml` 5 个列表各传自己的 id（50/51/52/53/54）。→ 直接消灭根因 1。
+- [x] **F2 当前分类常驻标记**：左列 5 条竖条 `visible` 从 `Control.HasFocus(2x)` 改为 `String.IsEqual(Skin.String(settings.cat),X)`。焦点在右列时左列仍标出"你在哪个分类"，与 203 一致。焦点态文字（`focusedcolor`）不变。→ 消灭根因 2。
+- [x] **F3 左列 `onright` 改条件链**：每个按钮 5 条 `onright`，前 4 条按 `settings.cat` 定向到当前可见列，最后一条兜底 `50`。→ 兜住根因 3 的第一半。
+- [x] **F4 底部返回 `onup` 指向稳定控件**：本页改用 `<include content="BottomNav"><param name="up" value="24"/></include>`，从「返回」上移落到**一直可见**的左列末项「关于」。→ 兜住根因 3 的第二半。
+- [x] **F5 开窗焦点与分类对齐**：在保留"记住上次分类"的前提下，新增 4 条条件 `onload`，用内置 `SetFocus(2x)` 把焦点放到记住的分类上（SetFocus 失效时不清空分类，仍由 F3 的条件链保证可操作）。→ 缓解根因 4。
+- [x] **F6 冒烟判据**：新增 §25e/§25f/§25g——
   - 25e：`SettingOptionItemFocusedR` 定义体内**不得**出现字面量 `Control.HasFocus(50)`，必须用 `$PARAM[col]`；
   - 25f：`Settings.xml` 5 处调用都传了 `col`，且值与所在 list id 一致（python 解析，逐列比对）；
   - 25g：左列 5 条竖条按 `settings.cat` 判断（不再只认焦点）+ 左列每个按钮都有 ≥5 条 `onright`（含兜底）。
-- [ ] **F7 版本与发布说明**：`package.mk` / `addon.xml` → `2.0.0~rc128`；`options` 的 `DUNE_RELEASE_TAG` → `1.0.1R1beta52`；新增 `release-notes-1.0.1R1beta52`。
-- [ ] **F8 三条校验复跑**：`skin_audit.py`（8 项 PASS）／`ant build.xml`（BUILD SUCCESSFUL）／`bash scripts/smoke-test-dune`（FAIL=0，PASS 数上升）。
-- [ ] **F9 提交推送**：`git push origin HEAD:coreelec-21-cpm`。
+- [x] **F7 版本与发布说明**：`package.mk` / `addon.xml` → `2.0.0~rc128`；`options` 的 `DUNE_RELEASE_TAG` → `1.0.1R1beta52`；新增 `release-notes-1.0.1R1beta52`。
+- [x] **F8 三条校验复跑**：`skin_audit.py`（8 项 PASS）／`ant build.xml`（BUILD SUCCESSFUL）／`bash scripts/smoke-test-dune`（FAIL=0，PASS 数上升）。
+- [x] **F9 提交推送**：`git push origin HEAD:coreelec-21-cpm`。
 
 ## 四、红线（本轮不动）
 
@@ -69,3 +69,25 @@
 - 云主机无 root、无 `/dev/loop*`，**不能编译完整镜像**，本轮只能做源码/XML/冒烟级验证；
 - 真机"焦点是否看得见"必须上机确认：本轮的静态判据能保证"5 列都画焦点"，但无法替代肉眼验证；
 - 若上机后仍无高亮，下一手怀疑对象是 `FocusCaret`/`ThemeBrightVar` 变量在双主题下的取值，需要用户提供 `kodi.log` 里 `skin.bluray (version: …)` 那一行与一张焦点态屏摄。
+
+## 六、执行结果（已完成）
+
+| 项 | 落地位置 | 结果 |
+| --- | --- | --- |
+| F1 | `Includes.xml` `SettingOptionItemFocusedR` + `Settings.xml` 5 处调用 | 完成，冒烟 25e/25f PASS |
+| F2 | `Settings.xml` 左列 5 条竖条 `visible` | 完成，冒烟 25g 计数 10 处 |
+| F3 | `Settings.xml` 左列 20-24 的 `onright` | 完成，每按钮 5 条（25g PASS） |
+| F4 | `Settings.xml` 底部 `BottomNav` 传 `up=24` | 完成 |
+| F5 | `Settings.xml` 4 条条件 `onload` → 内置 `SetFocus(2x)` | 完成 |
+| F6 | `scripts/smoke-test-dune` 新增 25e/25f/25g | 完成 |
+| F7 | `2.0.0~rc128` / `1.0.1R1beta52` / `release-notes-1.0.1R1beta52` | 完成 |
+| F8 | audit 8 项 PASS；ant BUILD SUCCESSFUL；smoke PASS=159 FAIL=0 SKIP=104 | 完成 |
+| F9 | 提交 `1f7bf4cba7`，已推 `origin/coreelec-21-cpm` | 完成 |
+
+### 补充说明
+
+- F5 最初用的是 `Control.SetFocus(21)`，核对 Kodi 内置函数表后改为 `SetFocus(id)`：
+  `Control.SetFocus(id,position)` 是给**列表**定位用的，按钮这类控件用 `SetFocus(id)` 才可靠。
+- 冒烟里 25e 的"参数判据"计数固定为 3（焦点竖条 / 焦点字 / 普通字各一处），少于 3 即判失败。
+- 审计提示里剩下的 63 条是 `include` 类的历史提示（含 `Home.xml` 的 `NavFocusStyle` 收到未声明参数
+  `key`，来自仓库里另一个 session 的焦点图改动），不是本轮改动引入，本轮未动它。
