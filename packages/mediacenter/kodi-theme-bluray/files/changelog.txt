@@ -13,6 +13,7 @@
   【图标】去掉两套笔触混排与语义冲突：新增 osd_guide.png(节目表，原 70026 复用播放列表图)、
   osd_menu.png(光盘)、osd_processinfo.png(柱状信息)；icon_video/icon_pvr_rec/icon_pvr 由 128 画布
   统一到 96；VS10/TinyPPI 六键图标 52→64 与主排同观感，整组贴到图标排正上方一行。
-  【校验】审计 8 项全过（info 129 / texture 799 / var 97）；冒烟新增第 26 节 4 条判据，
+  【去冗余】每条按钮已自带中文标签，原 y=986 的焦点提示行在 203 版式里是多余的一行，移除。
+  【校验】审计 8 项全过（info 129 / texture 800 / var 97）；冒烟新增第 26 节 4 条判据，
   总计 PASS=142 FAIL=0 SKIP=103。
 

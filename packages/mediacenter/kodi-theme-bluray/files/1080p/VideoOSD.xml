@@ -82,17 +82,8 @@
       <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
       <label>-$INFO[Player.TimeRemaining]</label>
     </control>
-    <!-- rc31 焦点帮助文字（对齐明大 OSDHelpTextVar）：焦点停在哪个底部按钮，
-         这一行就显示该按钮的中文功能说明（如「视频设置：调整画面比例/色彩」），
-         无焦点时回退到「音轨/字幕：按上键选择」。金色小字。
-         rc34：按明大做法从屏幕顶部 y276 下移到「底部按钮栏正上方」y920
-         （进度条 y908 下缘 916 与按钮栏 y952 之间的空档），
-         视线停在按钮上时提示就在正上方，无需在屏幕上下两端来回跳。 -->
-    <control type="label">
-      <posx>160</posx><posy>988</posy><width>1600</width><height>24</height>
-      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><align>center</align><aligny>center</aligny>
-      <label>$VAR[OSDHelpTextVar]</label>
-    </control>
+    <!-- rc119：每条按钮已自带中文标签（字幕/音轨/视频设置…），原来那行焦点提示变成冗余，
+         按 203 的极简版式移除，底部只留图标+标签与一条输出信息条。 -->
 
     <!-- ================= 右上：画质引擎（VS10）横向 4 键，1120..1520 ================= -->
     <control type="group" id="70100">
