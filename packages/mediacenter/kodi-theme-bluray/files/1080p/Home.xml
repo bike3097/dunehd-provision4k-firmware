@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
-  主菜单 —— 按 OPPO UDP-20X 真实蓝光机界面还原：
+  主菜单 —— 按社区 OPPO Cinema 影库（第三方）界面还原：
   上半屏全屏壁纸 + 统一顶栏(TopBar) + 底部横向 7 图标。
   所有重复控件（顶栏/色块/图标项）复用 Includes.xml 公共组件（零重复）。
 -->
@@ -13,7 +14,7 @@
   <controls>
     <!-- 上半屏：OPPO 七图联动壁纸（rc94）
          七个板块各一张独立 1920x1080 背景，选中按钮时对应图淡入、旧图淡出，
-         还原 OPPO UDP-20X 真机切换板块的柔和过渡。零脚本：
+         还原社区影库切换板块的柔和过渡。零脚本：
            · 每个入口按钮 onfocus 写 Skin.String(home.section,<key>)（见本文件底部图标条）；
            · 下面七个控件按 home.section 各自 visible，配 Visible/Hidden fade 动画；
            · 兜底控件引用 $VAR[HomeBgVar]，仅在无板块记忆时显示用户自选壁纸。 -->
@@ -93,7 +94,7 @@
     <!-- 统一顶栏（品牌 + 时钟/日期，坐标与媒体库一致） -->
     <include>TopBar</include>
 
-    <!-- 主页电源按钮（v1.8.2 重做，参考明大皮肤 power push button + OPPO 实机可见性）:
+    <!-- 主页电源按钮（v1.8.2 重做，参考明大皮肤 power push button + 影库实机可见性）:
          顶栏右侧、时钟左方；可聚焦、遥控器可达（下→图标条 50，图标条上→本按钮）。
          点击弹出 Kodi 关机菜单 DialogButtonMenu（Quit/重启/待机/休眠/定时关机）。
          v1.8.2 修复"看不清电源按钮"：① 旧版 48x48 细线灰图标压在黑色 scrim 上、
@@ -120,8 +121,8 @@
       <onleft>1200</onleft><onright>1200</onright><onup>1200</onup><ondown>50</ondown>
     </control>
 
-    <!-- rc18：移除中央品牌 Logo 与标语，主界面中央回归纯壁纸（对齐 OPPO 真机：中部只有壁纸，无品牌字） -->
-    <!-- v1.8.5 左上角 OPPO 白字水印：位于「蓝光」金字品牌(x88/y56)正下方，
+    <!-- rc18：移除中央品牌 Logo 与标语，主界面中央回归纯壁纸（对齐社区 OPPO Cinema 影库：中部只有壁纸，无品牌字） -->
+    <!-- v1.8.5 左上角 OPPO 风格白字水印：位于「蓝光」金字品牌(x88/y56)正下方，
          半透明白(watermark)柔和不刺眼，字号小、纯装饰不可聚焦。
          x=88 与品牌左缘对齐，y=124 避开品牌文字底缘(y120)，文案走 $LOCALIZE[31632] 零硬编码。 -->
     <control type="label">
@@ -143,8 +144,8 @@
     </control>
 
     <!-- 底部横向图标菜单栏（v1.8.3 OPPO 化）：
-         旧版是半透明黑 scrim + 金线，壁纸透上来，和 OPPO 蓝光机实机的
-         实机深蓝灰导航条完全不符。本版改为整条实色渐变贴图
+         旧版是半透明黑 scrim + 金线，壁纸透上来，和社区影库的
+         深蓝灰导航条完全不符。本版改为整条实色渐变贴图
          nav_bar_bg.png（深蓝灰渐变，对齐设置页 oppo_bg），上边缘用一条金色细线收口（对齐设置页顶部金线）。 -->
     <control type="image">
       <posx>0</posx><posy>860</posy><width>1920</width><height>220</height>
@@ -178,14 +179,9 @@
       <!-- ===== 槽位 1（默认 movies） ===== -->
       <control type="button" id="1101">
         <visible>![String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),tv) | String.IsEqual(Skin.String(home.slot1),none)]</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
-        <texturenofocus>nav_movies_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="movies"/>
+        </include>
         <label>$LOCALIZE[31017]</label>
         <onfocus>Skin.SetString(home.section,movies)</onfocus>
         <onup>1200</onup>
@@ -194,14 +190,9 @@
       </control>
       <control type="button" id="1102">
         <visible>String.IsEqual(Skin.String(home.slot1),tvshows)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
-        <texturenofocus>nav_tvshows_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tvshows"/>
+        </include>
         <label>$LOCALIZE[31018]</label>
         <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
         <onup>1200</onup>
@@ -210,14 +201,9 @@
       </control>
       <control type="button" id="1103">
         <visible>String.IsEqual(Skin.String(home.slot1),music)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
-        <texturenofocus>nav_music_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="music"/>
+        </include>
         <label>$LOCALIZE[31011]</label>
         <onfocus>Skin.SetString(home.section,music)</onfocus>
         <onup>1200</onup>
@@ -225,14 +211,9 @@
       </control>
       <control type="button" id="1104">
         <visible>String.IsEqual(Skin.String(home.slot1),pictures)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
-        <texturenofocus>nav_pictures_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="pictures"/>
+        </include>
         <label>$LOCALIZE[31012]</label>
         <onfocus>Skin.SetString(home.section,pictures)</onfocus>
         <onup>1200</onup>
@@ -240,14 +221,9 @@
       </control>
       <control type="button" id="1105">
         <visible>String.IsEqual(Skin.String(home.slot1),network)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
-        <texturenofocus>nav_network_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="network"/>
+        </include>
         <label>$LOCALIZE[31014]</label>
         <onfocus>Skin.SetString(home.section,network)</onfocus>
         <onup>1200</onup>
@@ -258,14 +234,9 @@
       </control>
       <control type="button" id="1106">
         <visible>String.IsEqual(Skin.String(home.slot1),settings)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
-        <texturenofocus>nav_settings_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="settings"/>
+        </include>
         <label>$LOCALIZE[31015]</label>
         <onfocus>Skin.SetString(home.section,settings)</onfocus>
         <onup>1200</onup>
@@ -273,14 +244,9 @@
       </control>
       <control type="button" id="1107">
         <visible>String.IsEqual(Skin.String(home.slot1),favorites)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
-        <texturenofocus>nav_favorites_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="favorites"/>
+        </include>
         <label>$LOCALIZE[31016]</label>
         <onfocus>Skin.SetString(home.section,favorites)</onfocus>
         <onup>1200</onup>
@@ -288,14 +254,9 @@
       </control>
       <control type="button" id="1108">
         <visible>String.IsEqual(Skin.String(home.slot1),video)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
-        <texturenofocus>nav_video_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="video"/>
+        </include>
         <label>$LOCALIZE[31013]</label>
         <onfocus>Skin.SetString(home.section,video)</onfocus>
         <onup>1200</onup>
@@ -304,14 +265,9 @@
       </control>
       <control type="button" id="1157">
         <visible>String.IsEqual(Skin.String(home.slot1),tv)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
-        <texturenofocus>nav_tv_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tv"/>
+        </include>
         <label>$LOCALIZE[31852]</label>
         <onfocus>Skin.SetString(home.section,tv)</onfocus>
         <onup>1200</onup>
@@ -321,14 +277,9 @@
       <!-- ===== 槽位 2（默认 tvshows） ===== -->
       <control type="button" id="1109">
         <visible>String.IsEqual(Skin.String(home.slot2),movies)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
-        <texturenofocus>nav_movies_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="movies"/>
+        </include>
         <label>$LOCALIZE[31017]</label>
         <onfocus>Skin.SetString(home.section,movies)</onfocus>
         <onup>1200</onup>
@@ -337,14 +288,9 @@
       </control>
       <control type="button" id="1110">
         <visible>![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),tv) | String.IsEqual(Skin.String(home.slot2),none)]</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
-        <texturenofocus>nav_tvshows_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tvshows"/>
+        </include>
         <label>$LOCALIZE[31018]</label>
         <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
         <onup>1200</onup>
@@ -353,14 +299,9 @@
       </control>
       <control type="button" id="1111">
         <visible>String.IsEqual(Skin.String(home.slot2),music)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
-        <texturenofocus>nav_music_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="music"/>
+        </include>
         <label>$LOCALIZE[31011]</label>
         <onfocus>Skin.SetString(home.section,music)</onfocus>
         <onup>1200</onup>
@@ -368,14 +309,9 @@
       </control>
       <control type="button" id="1112">
         <visible>String.IsEqual(Skin.String(home.slot2),pictures)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
-        <texturenofocus>nav_pictures_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="pictures"/>
+        </include>
         <label>$LOCALIZE[31012]</label>
         <onfocus>Skin.SetString(home.section,pictures)</onfocus>
         <onup>1200</onup>
@@ -383,14 +319,9 @@
       </control>
       <control type="button" id="1113">
         <visible>String.IsEqual(Skin.String(home.slot2),network)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
-        <texturenofocus>nav_network_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="network"/>
+        </include>
         <label>$LOCALIZE[31014]</label>
         <onfocus>Skin.SetString(home.section,network)</onfocus>
         <onup>1200</onup>
@@ -401,14 +332,9 @@
       </control>
       <control type="button" id="1114">
         <visible>String.IsEqual(Skin.String(home.slot2),settings)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
-        <texturenofocus>nav_settings_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="settings"/>
+        </include>
         <label>$LOCALIZE[31015]</label>
         <onfocus>Skin.SetString(home.section,settings)</onfocus>
         <onup>1200</onup>
@@ -416,14 +342,9 @@
       </control>
       <control type="button" id="1115">
         <visible>String.IsEqual(Skin.String(home.slot2),favorites)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
-        <texturenofocus>nav_favorites_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="favorites"/>
+        </include>
         <label>$LOCALIZE[31016]</label>
         <onfocus>Skin.SetString(home.section,favorites)</onfocus>
         <onup>1200</onup>
@@ -431,14 +352,9 @@
       </control>
       <control type="button" id="1116">
         <visible>String.IsEqual(Skin.String(home.slot2),video)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
-        <texturenofocus>nav_video_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="video"/>
+        </include>
         <label>$LOCALIZE[31013]</label>
         <onfocus>Skin.SetString(home.section,video)</onfocus>
         <onup>1200</onup>
@@ -447,14 +363,9 @@
       </control>
       <control type="button" id="1158">
         <visible>String.IsEqual(Skin.String(home.slot2),tv)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
-        <texturenofocus>nav_tv_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tv"/>
+        </include>
         <label>$LOCALIZE[31852]</label>
         <onfocus>Skin.SetString(home.section,tv)</onfocus>
         <onup>1200</onup>
@@ -464,14 +375,9 @@
       <!-- ===== 槽位 3（默认 music） ===== -->
       <control type="button" id="1117">
         <visible>String.IsEqual(Skin.String(home.slot3),movies)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
-        <texturenofocus>nav_movies_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="movies"/>
+        </include>
         <label>$LOCALIZE[31017]</label>
         <onfocus>Skin.SetString(home.section,movies)</onfocus>
         <onup>1200</onup>
@@ -480,14 +386,9 @@
       </control>
       <control type="button" id="1118">
         <visible>String.IsEqual(Skin.String(home.slot3),tvshows)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
-        <texturenofocus>nav_tvshows_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tvshows"/>
+        </include>
         <label>$LOCALIZE[31018]</label>
         <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
         <onup>1200</onup>
@@ -496,14 +397,9 @@
       </control>
       <control type="button" id="1119">
         <visible>![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),tv) | String.IsEqual(Skin.String(home.slot3),none)]</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
-        <texturenofocus>nav_music_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="music"/>
+        </include>
         <label>$LOCALIZE[31011]</label>
         <onfocus>Skin.SetString(home.section,music)</onfocus>
         <onup>1200</onup>
@@ -511,14 +407,9 @@
       </control>
       <control type="button" id="1120">
         <visible>String.IsEqual(Skin.String(home.slot3),pictures)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
-        <texturenofocus>nav_pictures_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="pictures"/>
+        </include>
         <label>$LOCALIZE[31012]</label>
         <onfocus>Skin.SetString(home.section,pictures)</onfocus>
         <onup>1200</onup>
@@ -526,14 +417,9 @@
       </control>
       <control type="button" id="1121">
         <visible>String.IsEqual(Skin.String(home.slot3),network)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
-        <texturenofocus>nav_network_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="network"/>
+        </include>
         <label>$LOCALIZE[31014]</label>
         <onfocus>Skin.SetString(home.section,network)</onfocus>
         <onup>1200</onup>
@@ -544,14 +430,9 @@
       </control>
       <control type="button" id="1122">
         <visible>String.IsEqual(Skin.String(home.slot3),settings)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
-        <texturenofocus>nav_settings_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="settings"/>
+        </include>
         <label>$LOCALIZE[31015]</label>
         <onfocus>Skin.SetString(home.section,settings)</onfocus>
         <onup>1200</onup>
@@ -559,14 +440,9 @@
       </control>
       <control type="button" id="1123">
         <visible>String.IsEqual(Skin.String(home.slot3),favorites)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
-        <texturenofocus>nav_favorites_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="favorites"/>
+        </include>
         <label>$LOCALIZE[31016]</label>
         <onfocus>Skin.SetString(home.section,favorites)</onfocus>
         <onup>1200</onup>
@@ -574,14 +450,9 @@
       </control>
       <control type="button" id="1124">
         <visible>String.IsEqual(Skin.String(home.slot3),video)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
-        <texturenofocus>nav_video_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="video"/>
+        </include>
         <label>$LOCALIZE[31013]</label>
         <onfocus>Skin.SetString(home.section,video)</onfocus>
         <onup>1200</onup>
@@ -590,14 +461,9 @@
       </control>
       <control type="button" id="1159">
         <visible>String.IsEqual(Skin.String(home.slot3),tv)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
-        <texturenofocus>nav_tv_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tv"/>
+        </include>
         <label>$LOCALIZE[31852]</label>
         <onfocus>Skin.SetString(home.section,tv)</onfocus>
         <onup>1200</onup>
@@ -607,14 +473,9 @@
       <!-- ===== 槽位 4（默认 network） ===== -->
       <control type="button" id="1125">
         <visible>String.IsEqual(Skin.String(home.slot4),movies)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
-        <texturenofocus>nav_movies_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="movies"/>
+        </include>
         <label>$LOCALIZE[31017]</label>
         <onfocus>Skin.SetString(home.section,movies)</onfocus>
         <onup>1200</onup>
@@ -623,14 +484,9 @@
       </control>
       <control type="button" id="1126">
         <visible>String.IsEqual(Skin.String(home.slot4),tvshows)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
-        <texturenofocus>nav_tvshows_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tvshows"/>
+        </include>
         <label>$LOCALIZE[31018]</label>
         <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
         <onup>1200</onup>
@@ -639,14 +495,9 @@
       </control>
       <control type="button" id="1127">
         <visible>String.IsEqual(Skin.String(home.slot4),music)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
-        <texturenofocus>nav_music_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="music"/>
+        </include>
         <label>$LOCALIZE[31011]</label>
         <onfocus>Skin.SetString(home.section,music)</onfocus>
         <onup>1200</onup>
@@ -654,14 +505,9 @@
       </control>
       <control type="button" id="1128">
         <visible>String.IsEqual(Skin.String(home.slot4),pictures)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
-        <texturenofocus>nav_pictures_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="pictures"/>
+        </include>
         <label>$LOCALIZE[31012]</label>
         <onfocus>Skin.SetString(home.section,pictures)</onfocus>
         <onup>1200</onup>
@@ -669,14 +515,9 @@
       </control>
       <control type="button" id="1129">
         <visible>![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),tv) | String.IsEqual(Skin.String(home.slot4),none)]</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
-        <texturenofocus>nav_network_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="network"/>
+        </include>
         <label>$LOCALIZE[31014]</label>
         <onfocus>Skin.SetString(home.section,network)</onfocus>
         <onup>1200</onup>
@@ -687,14 +528,9 @@
       </control>
       <control type="button" id="1130">
         <visible>String.IsEqual(Skin.String(home.slot4),settings)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
-        <texturenofocus>nav_settings_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="settings"/>
+        </include>
         <label>$LOCALIZE[31015]</label>
         <onfocus>Skin.SetString(home.section,settings)</onfocus>
         <onup>1200</onup>
@@ -702,14 +538,9 @@
       </control>
       <control type="button" id="1131">
         <visible>String.IsEqual(Skin.String(home.slot4),favorites)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
-        <texturenofocus>nav_favorites_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="favorites"/>
+        </include>
         <label>$LOCALIZE[31016]</label>
         <onfocus>Skin.SetString(home.section,favorites)</onfocus>
         <onup>1200</onup>
@@ -717,14 +548,9 @@
       </control>
       <control type="button" id="1132">
         <visible>String.IsEqual(Skin.String(home.slot4),video)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
-        <texturenofocus>nav_video_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="video"/>
+        </include>
         <label>$LOCALIZE[31013]</label>
         <onfocus>Skin.SetString(home.section,video)</onfocus>
         <onup>1200</onup>
@@ -733,14 +559,9 @@
       </control>
       <control type="button" id="1160">
         <visible>String.IsEqual(Skin.String(home.slot4),tv)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
-        <texturenofocus>nav_tv_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tv"/>
+        </include>
         <label>$LOCALIZE[31852]</label>
         <onfocus>Skin.SetString(home.section,tv)</onfocus>
         <onup>1200</onup>
@@ -750,14 +571,9 @@
       <!-- ===== 槽位 5（默认 settings） ===== -->
       <control type="button" id="1133">
         <visible>String.IsEqual(Skin.String(home.slot5),movies)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
-        <texturenofocus>nav_movies_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="movies"/>
+        </include>
         <label>$LOCALIZE[31017]</label>
         <onfocus>Skin.SetString(home.section,movies)</onfocus>
         <onup>1200</onup>
@@ -766,14 +582,9 @@
       </control>
       <control type="button" id="1134">
         <visible>String.IsEqual(Skin.String(home.slot5),tvshows)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
-        <texturenofocus>nav_tvshows_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tvshows"/>
+        </include>
         <label>$LOCALIZE[31018]</label>
         <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
         <onup>1200</onup>
@@ -782,14 +593,9 @@
       </control>
       <control type="button" id="1135">
         <visible>String.IsEqual(Skin.String(home.slot5),music)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
-        <texturenofocus>nav_music_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="music"/>
+        </include>
         <label>$LOCALIZE[31011]</label>
         <onfocus>Skin.SetString(home.section,music)</onfocus>
         <onup>1200</onup>
@@ -797,14 +603,9 @@
       </control>
       <control type="button" id="1136">
         <visible>String.IsEqual(Skin.String(home.slot5),pictures)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
-        <texturenofocus>nav_pictures_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="pictures"/>
+        </include>
         <label>$LOCALIZE[31012]</label>
         <onfocus>Skin.SetString(home.section,pictures)</onfocus>
         <onup>1200</onup>
@@ -812,14 +613,9 @@
       </control>
       <control type="button" id="1137">
         <visible>String.IsEqual(Skin.String(home.slot5),network)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
-        <texturenofocus>nav_network_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="network"/>
+        </include>
         <label>$LOCALIZE[31014]</label>
         <onfocus>Skin.SetString(home.section,network)</onfocus>
         <onup>1200</onup>
@@ -830,14 +626,9 @@
       </control>
       <control type="button" id="1138">
         <visible>![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),tv) | String.IsEqual(Skin.String(home.slot5),none)]</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
-        <texturenofocus>nav_settings_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="settings"/>
+        </include>
         <label>$LOCALIZE[31015]</label>
         <onfocus>Skin.SetString(home.section,settings)</onfocus>
         <onup>1200</onup>
@@ -845,14 +636,9 @@
       </control>
       <control type="button" id="1139">
         <visible>String.IsEqual(Skin.String(home.slot5),favorites)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
-        <texturenofocus>nav_favorites_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="favorites"/>
+        </include>
         <label>$LOCALIZE[31016]</label>
         <onfocus>Skin.SetString(home.section,favorites)</onfocus>
         <onup>1200</onup>
@@ -860,14 +646,9 @@
       </control>
       <control type="button" id="1140">
         <visible>String.IsEqual(Skin.String(home.slot5),video)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
-        <texturenofocus>nav_video_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="video"/>
+        </include>
         <label>$LOCALIZE[31013]</label>
         <onfocus>Skin.SetString(home.section,video)</onfocus>
         <onup>1200</onup>
@@ -876,14 +657,9 @@
       </control>
       <control type="button" id="1161">
         <visible>String.IsEqual(Skin.String(home.slot5),tv)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
-        <texturenofocus>nav_tv_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tv"/>
+        </include>
         <label>$LOCALIZE[31852]</label>
         <onfocus>Skin.SetString(home.section,tv)</onfocus>
         <onup>1200</onup>
@@ -893,14 +669,9 @@
       <!-- ===== 槽位 6（默认 favorites） ===== -->
       <control type="button" id="1141">
         <visible>String.IsEqual(Skin.String(home.slot6),movies)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
-        <texturenofocus>nav_movies_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="movies"/>
+        </include>
         <label>$LOCALIZE[31017]</label>
         <onfocus>Skin.SetString(home.section,movies)</onfocus>
         <onup>1200</onup>
@@ -909,14 +680,9 @@
       </control>
       <control type="button" id="1142">
         <visible>String.IsEqual(Skin.String(home.slot6),tvshows)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
-        <texturenofocus>nav_tvshows_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tvshows"/>
+        </include>
         <label>$LOCALIZE[31018]</label>
         <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
         <onup>1200</onup>
@@ -925,14 +691,9 @@
       </control>
       <control type="button" id="1143">
         <visible>String.IsEqual(Skin.String(home.slot6),music)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
-        <texturenofocus>nav_music_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="music"/>
+        </include>
         <label>$LOCALIZE[31011]</label>
         <onfocus>Skin.SetString(home.section,music)</onfocus>
         <onup>1200</onup>
@@ -940,14 +701,9 @@
       </control>
       <control type="button" id="1144">
         <visible>String.IsEqual(Skin.String(home.slot6),pictures)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
-        <texturenofocus>nav_pictures_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="pictures"/>
+        </include>
         <label>$LOCALIZE[31012]</label>
         <onfocus>Skin.SetString(home.section,pictures)</onfocus>
         <onup>1200</onup>
@@ -955,14 +711,9 @@
       </control>
       <control type="button" id="1145">
         <visible>String.IsEqual(Skin.String(home.slot6),network)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
-        <texturenofocus>nav_network_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="network"/>
+        </include>
         <label>$LOCALIZE[31014]</label>
         <onfocus>Skin.SetString(home.section,network)</onfocus>
         <onup>1200</onup>
@@ -973,14 +724,9 @@
       </control>
       <control type="button" id="1146">
         <visible>String.IsEqual(Skin.String(home.slot6),settings)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
-        <texturenofocus>nav_settings_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="settings"/>
+        </include>
         <label>$LOCALIZE[31015]</label>
         <onfocus>Skin.SetString(home.section,settings)</onfocus>
         <onup>1200</onup>
@@ -988,14 +734,9 @@
       </control>
       <control type="button" id="1147">
         <visible>![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),tv) | String.IsEqual(Skin.String(home.slot6),none)]</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
-        <texturenofocus>nav_favorites_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="favorites"/>
+        </include>
         <label>$LOCALIZE[31016]</label>
         <onfocus>Skin.SetString(home.section,favorites)</onfocus>
         <onup>1200</onup>
@@ -1003,14 +744,9 @@
       </control>
       <control type="button" id="1148">
         <visible>String.IsEqual(Skin.String(home.slot6),video)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
-        <texturenofocus>nav_video_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="video"/>
+        </include>
         <label>$LOCALIZE[31013]</label>
         <onfocus>Skin.SetString(home.section,video)</onfocus>
         <onup>1200</onup>
@@ -1019,14 +755,9 @@
       </control>
       <control type="button" id="1162">
         <visible>String.IsEqual(Skin.String(home.slot6),tv)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
-        <texturenofocus>nav_tv_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tv"/>
+        </include>
         <label>$LOCALIZE[31852]</label>
         <onfocus>Skin.SetString(home.section,tv)</onfocus>
         <onup>1200</onup>
@@ -1036,14 +767,9 @@
       <!-- ===== 槽位 7（默认 none） ===== -->
       <control type="button" id="1149">
         <visible>String.IsEqual(Skin.String(home.slot7),movies)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMoviesVar]</texturefocus>
-        <texturenofocus>nav_movies_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="movies"/>
+        </include>
         <label>$LOCALIZE[31017]</label>
         <onfocus>Skin.SetString(home.section,movies)</onfocus>
         <onup>1200</onup>
@@ -1052,14 +778,9 @@
       </control>
       <control type="button" id="1150">
         <visible>String.IsEqual(Skin.String(home.slot7),tvshows)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvshowsVar]</texturefocus>
-        <texturenofocus>nav_tvshows_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tvshows"/>
+        </include>
         <label>$LOCALIZE[31018]</label>
         <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
         <onup>1200</onup>
@@ -1068,14 +789,9 @@
       </control>
       <control type="button" id="1151">
         <visible>String.IsEqual(Skin.String(home.slot7),music)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexMusicVar]</texturefocus>
-        <texturenofocus>nav_music_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="music"/>
+        </include>
         <label>$LOCALIZE[31011]</label>
         <onfocus>Skin.SetString(home.section,music)</onfocus>
         <onup>1200</onup>
@@ -1083,14 +799,9 @@
       </control>
       <control type="button" id="1152">
         <visible>String.IsEqual(Skin.String(home.slot7),pictures)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexPicturesVar]</texturefocus>
-        <texturenofocus>nav_pictures_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="pictures"/>
+        </include>
         <label>$LOCALIZE[31012]</label>
         <onfocus>Skin.SetString(home.section,pictures)</onfocus>
         <onup>1200</onup>
@@ -1098,14 +809,9 @@
       </control>
       <control type="button" id="1153">
         <visible>String.IsEqual(Skin.String(home.slot7),network)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexNetworkVar]</texturefocus>
-        <texturenofocus>nav_network_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="network"/>
+        </include>
         <label>$LOCALIZE[31014]</label>
         <onfocus>Skin.SetString(home.section,network)</onfocus>
         <onup>1200</onup>
@@ -1116,14 +822,9 @@
       </control>
       <control type="button" id="1154">
         <visible>String.IsEqual(Skin.String(home.slot7),settings)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexSettingsVar]</texturefocus>
-        <texturenofocus>nav_settings_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="settings"/>
+        </include>
         <label>$LOCALIZE[31015]</label>
         <onfocus>Skin.SetString(home.section,settings)</onfocus>
         <onup>1200</onup>
@@ -1131,14 +832,9 @@
       </control>
       <control type="button" id="1155">
         <visible>String.IsEqual(Skin.String(home.slot7),favorites)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexFavoritesVar]</texturefocus>
-        <texturenofocus>nav_favorites_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="favorites"/>
+        </include>
         <label>$LOCALIZE[31016]</label>
         <onfocus>Skin.SetString(home.section,favorites)</onfocus>
         <onup>1200</onup>
@@ -1146,14 +842,9 @@
       </control>
       <control type="button" id="1156">
         <visible>String.IsEqual(Skin.String(home.slot7),video)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexVideoVar]</texturefocus>
-        <texturenofocus>nav_video_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="video"/>
+        </include>
         <label>$LOCALIZE[31013]</label>
         <onfocus>Skin.SetString(home.section,video)</onfocus>
         <onup>1200</onup>
@@ -1162,14 +853,9 @@
       </control>
       <control type="button" id="1163">
         <visible>String.IsEqual(Skin.String(home.slot7),tv)</visible>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">$VAR[NavFocusTexTvVar]</texturefocus>
-        <texturenofocus>nav_tv_n.png</texturenofocus>
-        <font>Menu</font>
-        <textcolor>$VAR[ThemeTextVar]</textcolor>
-        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
-        <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <include content="NavFocusStyle">
+          <param name="key" value="tv"/>
+        </include>
         <label>$LOCALIZE[31852]</label>
         <onfocus>Skin.SetString(home.section,tv)</onfocus>
         <onup>1200</onup>

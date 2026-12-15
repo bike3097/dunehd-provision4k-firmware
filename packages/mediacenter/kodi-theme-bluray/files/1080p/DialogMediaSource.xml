@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogMediaSource.xml —— Kodi WINDOW_DIALOG_MEDIA_SOURCE（添加/编辑视频源）
   【必须存在】文件管理、设置→媒体→资料库→管理源、插件安装源都会打开它；

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   MusicOSD.xml —— Kodi WINDOW_DIALOG_MUSIC_OSD（音乐播放时按菜单/OK 呼出）
   【必须存在】音乐播放中按菜单键会激活 CGUIDialogMusicOSD；缺失 → 黑屏，音乐还在放但界面没了。

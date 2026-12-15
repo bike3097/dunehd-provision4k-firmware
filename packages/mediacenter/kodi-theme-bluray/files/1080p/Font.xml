@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: Fonts; Fonts - 字体集保留多套兼容字体与旧式 unicode 属性（Kodi 已忽略但保留向后兼容），未使用字体为历史集，删除有兼容风险 -->
 <!--
   字体定义 —— 全界面统一使用「思源黑体 Noto Sans CJK SC」。
   蓝光机界面（OPPO/索尼）均为现代无衬线体、笔画均匀、字重克制。

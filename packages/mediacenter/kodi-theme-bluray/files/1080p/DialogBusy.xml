@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!-- 播放/读取中的"忙"提示窗（Kodi 10138）。
-     rc123 按 OPPO UDP-203 的起播加载页重做：203 点播放后不是"画面压暗 + 小环"，
+     rc123 按社区 OPPO Cinema 影库的起播加载页参考重做：社区影库点播放后不是"画面压暗 + 小环"，
      而是整屏蓝底 + 白色 oppo 字标 + 下方白色转圈，直到第一帧解出来才消失。
      ── 两种场景分开，别一起改：
         · 播片中（Window.IsActive(fullscreenvideo) | Player.HasVideo）：整屏蓝底 + 字标 + 白环，

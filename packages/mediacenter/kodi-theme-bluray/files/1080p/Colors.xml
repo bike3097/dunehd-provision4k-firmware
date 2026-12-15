@@ -45,15 +45,15 @@
   <color name="disabled_white">66FFFFFF</color>
   <!-- 阴影 -->
   <color name="shadow_soft">99000000</color>
-  <!-- v1.8.5 主页左上角 OPPO 白字水印：半透明白，柔和不刺眼 -->
+  <!-- v1.8.5 主页左上角 OPPO 风格白字水印：半透明白，柔和不刺眼 -->
   <color name="watermark">B3FFFFFF</color>
   <!-- ===== v2.0.0 OPPO 设置菜单配色（深蓝灰底 + 橙金选中框 + 银灰白字）=====
-       对齐 OPPO UDP-203/205 官方 Setup Menu：选中项为橙色细边框空心框。
+       对齐社区 OPPO Cinema 影库 Setup Menu：选中项为橙色细边框空心框。
        rc91：oppo_orange 已删——焦点橙金统一走 ThemeBrightVar(OPPO 分支即 FFE08A2E)。 -->
   <color name="oppo_silver">FFD6DEE8</color>
   <color name="focus_red">FFE5484C</color>      <!-- rc17 导航红风格焦点色 -->
   <color name="oppo_silver_dim">FF9AA8BC</color>  <!-- OPPO 次要说明灰蓝 -->
-  <!-- rc106 海报墙角标（对齐 OPPO UDP-203 影库）：HDR 四态各一色 + 声道角标。
+  <!-- rc106 海报墙角标（对齐社区 OPPO Cinema 影库）：HDR 四态各一色 + 声道角标。
        四态用色相区分而非仅靠文字，扫一眼就能分：DV=金 / HDR10=铜 / HLG=青 / SDR=中灰，
        全部 CC 级半透明，避免压住海报主体；白色文字在四色上对比度均 >4.5:1。 -->
   <color name="badge_dv">CC8A6A18</color>       <!-- DV：深金（沿用 rc99 badge_hdr 原值） -->
@@ -62,5 +62,7 @@
   <color name="badge_sdr">CC33333A</color>      <!-- SDR：中灰，最低调 -->
   <color name="badge_ch">CC221E16</color>       <!-- 声道角标：暖黑，不抢 HDR 角标 -->
   <color name="oppo_panel">CC1A304E</color>       <!-- OPPO 半透明深蓝面板 -->
-  <color name="oppo_bg">FF2B3A52</color>          <!-- OPPO Setup 深蓝灰纯色底（对齐官方参考图） -->
+  <color name="oppo_bg">FF2B3A52</color>          <!-- OPPO Setup 深蓝灰纯色底（对齐社区影库参考） -->
+  <!-- rc128: badge_hdr 与 colors/defaults.xml 逐字镜像（kdk 权威色表在 colors/ 目录） -->
+  <color name="badge_hdr">CC8A6A18</color>
 </colors>

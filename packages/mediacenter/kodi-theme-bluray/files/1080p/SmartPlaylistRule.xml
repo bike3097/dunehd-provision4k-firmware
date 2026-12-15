@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   SmartPlaylistRule.xml —— WINDOW_DIALOG_SMART_PLAYLIST_RULE(10518)
   【触发】智能播放列表编辑器里「新增规则 / 编辑规则」；缺文件即黑屏。

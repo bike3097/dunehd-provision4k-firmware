@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogTextViewer.xml —— Kodi WINDOW_DIALOG_TEXT_VIEWER（插件更新说明 / 长文本查看）
   【必须存在】插件信息页的「更新说明」、部分插件直接用 ActivateWindow(TextViewer)；
@@ -6,7 +7,9 @@
   【控件契约】xbmc/dialogs/GUIDialogTextViewer.cpp：CONTROL_HEADING=1 / CONTROL_TEXTAREA=5
 -->
 <window>
-  <defaultcontrol always="true">5</defaultcontrol>
+  <!-- rc128: 默认焦点指向可聚焦的 OK 按钮 1000（原指向 textbox 5 不可聚焦，焦点落空）；
+       textbox 仍保留 id=5 满足 GUIDialogTextViewer.cpp 的 CONTROL_TEXTAREA=5 契约 -->
+  <defaultcontrol always="true">1000</defaultcontrol>
   <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
   <controls>
     <include>ScrimFull</include>

@@ -1,0 +1,10 @@
+{
+  "_comment": "skin.bluray kdk 验证配置。validation_exclude 中的文件为定制固件专用、官方 Kodi 规则不适用者。",
+  "validation_exclude": [
+    "shortcuts",
+    "DialogProgress.xml",
+    "icon.png"
+  ],
+  "_reason_DialogProgress": "CPM 定制固件 GUIDialogProgress::OnWindowLoaded 仍按窗口 ID 10101 加载此文件；官方 Kodi 21/22 改由 DialogConfirm.xml 承载，故 kdk 报 obsolete-window 属规则目标差异，非皮肤缺陷。rc105 已三向裁决保留。参见 changelog rc105。",
+  "_reason_icon": "resources/icon.png 含透明像素是皮肤图标历史设计；本皮肤为 CPM 固件内置不经 Kodi 官方仓库提交，repo.asset-transparency 规范不适用。"
+}

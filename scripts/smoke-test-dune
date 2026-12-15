@@ -1184,21 +1184,27 @@ else
   ng "OPPO 焦点贴图缺失:$MISSTEX"
 fi
 
-# 24b. 主页焦点贴图必须走主题变量，不能再硬编码中性底图
-if ! grep -q 'nav_[a-z]*_f_neutral\.png' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null \
-   && [ "$(grep -c 'NavFocusTex[A-Za-z]*Var' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null)" -ge 7 ]; then
-  ok "主页焦点贴图已全部走主题变量（不再硬编码）"
+# 24b. rc128 公用 include 化：主页焦点贴图统一走 NavFocusStyle（$PARAM[key]），
+#      文件名在 include 里以 nav_$PARAM[key]_f_neutral.png 字面拼接（Kodi texturefocus 不展开 $VAR）。
+#      判据：Home.xml 有 >=7 处 NavFocusStyle 调用且无旧 NavFocusTexXxxVar 残留；Includes.xml 有对应定义。
+NCALL=$(grep -c 'content="NavFocusStyle"' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null)
+NDEF=$(grep -c 'include name="NavFocusStyle"' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null)
+NOLD=$(grep -c 'NavFocusTex[A-Za-z]*Var' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null)
+if [ "$NCALL" -ge 7 ] && [ "$NDEF" -ge 1 ] && [ "$NOLD" -eq 0 ] \
+   && grep -q 'nav_\$PARAM\[key\]_f_neutral\.png' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null; then
+  ok "主页焦点贴图已公用 include 化（NavFocusStyle × $NCALL，无旧变量残留）"
 else
-  ng "主页仍有硬编码焦点贴图，OPPO 主题会显示橙金深图标"
+  ng "主页焦点贴图公用化不完整（调用=$NCALL 定义=$NDEF 旧变量=$NOLD）"
 fi
 
-# 24c. OPPO 主题焦点块不得残留橙金；文字必须白色
-if awk '/variable name="NavFocusColorVar"/,/<\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FFFFFFFF' \
+# 24c. OPPO 主题：焦点块染主题蓝 FF2E6DA4（中性图 colordiffuse）、文字纯白、强调色非橙金。
+#      rc115 的 FFFFFFFF 不染色已废弃（配合烘焙图），rc128 回归中性图+主题蓝染色。
+if awk '/variable name="NavFocusColorVar"/,/<\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FF2E6DA4' \
    && awk '/variable name="NavFocusTextVar"/,/<\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FFFFFFFF' \
    && ! awk '/variable name="ThemeAccentVar"/,/<\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FFE08A2E'; then
-  ok "OPPO 主题焦点块不染色、文字纯白、强调色已改蓝"
+  ok "OPPO 主题焦点块主题蓝染色、文字纯白、强调色已改蓝"
 else
-  ng "OPPO 主题配色未对齐（仍为橙金染色/深字）"
+  ng "OPPO 主题配色未对齐（焦点块非主题蓝/文字非白/强调色仍橙金）"
 fi
 
 # 24e. 全局焦点底块必须统一走 RowFocusBgVar（不许再散落 ThemePanelHiVar）

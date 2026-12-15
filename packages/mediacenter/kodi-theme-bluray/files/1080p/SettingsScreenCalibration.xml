@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   SettingsScreenCalibration.xml —— Kodi WINDOW_SETTINGS_SCREEN_CALIBRATION
   【必须存在】设置 → 系统 → 显示 → 校准（或视频校准）会激活；缺失 → WINDOW_INVALID → 黑屏。

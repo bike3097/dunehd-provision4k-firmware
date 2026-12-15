@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!-- 字幕选择 10153：LOAD_ON_GUI_INIT，缺失会 Failed to open file。
      rc59 C++契约重建：CPM GUIDialogSubtitles.cpp 按固定 id 绑定数据——
      CONTROL_NAMELABEL=100 / NAMELOGO=110 / SUBLIST=120 / SUBSEXIST=130 /

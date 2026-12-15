@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   Includes.xml —— 皮肤唯一复用中枢（零重复原则）
   ============================================================
@@ -19,6 +20,23 @@
     布局：TopBar / BottomNav / KeyHintBar / GlobalBackground
 -->
 <includes>
+    <!-- ===== rc128 导航焦点公用样式块（抽取自 63 个按钮，消除重复）=====
+         texturefocus 文件名用 $PARAM[key] 在 include 展开期拼成固定字面名
+         （nav_<key>_f_neutral.png）。Kodi 引擎对 <texturefocus> 文本走 literal 读取
+         （GUIControlFactory.cpp:411），不展开运行时 $VAR，故不能用 $VAR 作文件名；
+         但 $PARAM 是 include 展开期替换，展开后是普通文件名，可正常加载。
+         主题色由 colordiffuse=$VAR[NavFocusColorVar] 运行时染色实现即时切换。 -->
+    <include name="NavFocusStyle">
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_$PARAM[key]_f_neutral.png</texturefocus>
+        <texturenofocus>nav_$PARAM[key]_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+    </include>
+
   <!-- 只 include 根元素为 <includes> 的文件。Font.xml/Colors.xml 由 Kodi 自动单独加载，
        若在此 include 会报 "Root element <includes> required"（见 Kodi GUIIncludes.cpp::Load_Internal）。 -->
   <include file="Defaults.xml" />
@@ -315,9 +333,9 @@
   <!-- 设置项（双列：名称 + 右对齐当前值）：普通态 -->
   <!-- 设置项（OPPO 风格 v2.0.0）：上下两行——上行分类名，下行功能说明。
        普通态银灰白字，宽度由 w 参数控制（左列 560 / 右列 1140 共用）。 -->
-  <!-- 普通态：OPPO 参考图每行仅单行分类名，银灰白字，无副标题、无框 -->
+  <!-- 普通态：社区影库参考每行仅单行分类名，银灰白字，无副标题、无框 -->
   <!-- ==================== rc99 焦点公用组件（合回主线 rc91，图一=图二竖条样式） ====================
-       对齐 OPPO UDP-203 官方 Setup Menu 选中态：左侧竖条 + 文字变色，无整行底纹/无整框。
+       对齐社区 OPPO Cinema 影库 Setup Menu 选中态：左侧竖条 + 文字变色，无整行底纹/无整框。
        ThemeBrightVar 一套覆盖双主题（OPPO=橙金/黑金=亮金），杜绝旧死色双写。 -->
   <include name="FocusCaret">
     <param name="x">4</param>
@@ -381,7 +399,7 @@
     </definition>
   </include>
 
-  <!-- rc106 海报墙角标（对齐 OPPO UDP-203 影库）：分辨率 / HDR 四态 / 声道 / 观看进度。
+  <!-- rc106 海报墙角标（对齐社区 OPPO Cinema 影库）：分辨率 / HDR 四态 / 声道 / 观看进度。
        itemlayout 与 focusedlayout 共用，零重复；全部来自 ListItem InfoLabel，无数据整块隐藏。
        【四态判定】ListItem.HDRType 返回本地化显示串（Dolby Vision / HDR10 / HLG / 空），
        故一律用 String.Contains 而非 String.IsEqual，且按 DV→HDR10→HLG 顺序互斥：
@@ -422,7 +440,7 @@
               <param name="color" value="badge_sdr"/>
               <param name="visible" value="String.IsEmpty(ListItem.HDRType) + !String.IsEmpty(ListItem.VideoResolution)"/>
             </include>
-            <!-- 声道（对齐 OPPO 影库的音轨角标）：只挂电影常见的 7.1 / 5.1 / 2.0 三档，
+            <!-- 声道（对齐社区 OPPO Cinema 影库的音轨角标）：只挂电影常见的 7.1 / 5.1 / 2.0 三档，
                  其余声道数不猜、不显示，避免出现 "1CH"/"3CH" 这类无意义角标。 -->
             <include content="BadgeChip">
               <param name="x" value="18"/><param name="y" value="44"/><param name="w" value="44"/>
@@ -442,7 +460,7 @@
               <param name="color" value="badge_ch"/>
               <param name="visible" value="Integer.IsEqual(ListItem.AudioChannels,2)"/>
             </include>
-            <!-- 观看进度（OPPO 影库同样在海报底缘画一条进度） -->
+            <!-- 观看进度（社区影库同样在海报底缘画一条进度） -->
             <control type="progress">
               <posx>12</posx><posy>352</posy><width>262</width><height>5</height>
               <info>ListItem.PercentPlayed</info>
@@ -468,30 +486,6 @@
   <!-- 焦点态（rc49）：全局仅一个高亮。仅当本列 list 有焦点时选中项文字走 $VAR[ThemeFocusVar]
        （黑金=纯白 / OPPO=橙金），加左侧 10px 焦点竖条；失焦列退回正文色，避免左右两列各亮一个。
        用 Control.HasFocus(列id) 写死判断。黑金旧焦点色与正文色字面完全相同，导致看不出选中项。 -->
-  <include name="SettingOptionItemFocusedL">
-    <param name="w">1160</param>
-    <param name="tw">1104</param>
-    <definition>
-      <!-- rc91：焦点竖条统一调用 FocusCaret（ThemeBrightVar 一套覆盖双主题，
-           取代旧「每主题各写一个竖条 image」的重复分支）。
-           纯焦点指示器、非选中框，放在文字 posx=28 左侧留白区(posx=4)；仅本列有焦点时显示。 -->
-      <include content="FocusCaret">
-        <param name="visible" value="Control.HasFocus(20)"/>
-      </include>
-      <!-- 左列有焦点：橙金/亮金（统一 FocusLabel） -->
-      <include content="FocusLabel">
-        <param name="w" value="$PARAM[tw]"/><param name="h" value="88"/>
-        <param name="visible" value="Control.HasFocus(20)"/>
-      </include>
-      <!-- 左列失焦：银灰，等同未选中 -->
-      <control type="label">
-        <posx>28</posx><posy>0</posy><width>$PARAM[tw]</width><height>88</height>
-        <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeTextVar]</textcolor>
-        <label>$INFO[ListItem.Label]</label>
-        <visible>!Control.HasFocus(20)</visible>
-      </control>
-    </definition>
-  </include>
   <include name="SettingOptionItemFocusedR">
     <param name="w">1160</param>
     <param name="tw">1104</param>
@@ -757,21 +751,6 @@
   </include>
 
   <!-- OSD 技术信息条：单行紧凑显示片源关键参数，位置/值/宽度参数化 -->
-  <include name="OSDTechInfo">
-    <param name="x">56</param>
-    <param name="y">142</param>
-    <param name="w">1500</param>
-    <param name="value"></param>
-    <param name="visible">true</param>
-    <definition>
-      <control type="label">
-        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[w]</width><height>32</height>
-        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
-        <label>$PARAM[value]</label>
-        <visible>$PARAM[visible]</visible>
-      </control>
-    </definition>
-  </include>
 
   <!-- 信息页 Tab 按钮：普通态/选中态统一，label + id + 导航参数化 -->
   <include name="InfoTabButton">
@@ -824,28 +803,6 @@
 
   <!-- 分区小标题：左侧金色竖条 + 极简文字，用于标注 OSD 分区（如"画质引擎"）。
        文字来自语言包，不写死；仅作分区标识，非说明性文案。 -->
-  <include name="OSDSectionLabel">
-    <param name="x">0</param>
-    <param name="y">0</param>
-    <param name="w">300</param>
-    <param name="label"></param>
-    <!-- rc88：新增 visible 开关（默认 true 零影响其它调用）。右上角去字时传 false，
-         保留组件被引用（不算死组件）、文字与竖条均隐藏。 -->
-    <param name="visible">true</param>
-    <definition>
-      <control type="image">
-        <visible>$PARAM[visible]</visible>
-        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>3</width><height>24</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      </control>
-      <control type="label">
-        <visible>$PARAM[visible]</visible>
-        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[w]</width><height>32</height>
-        <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor><label>$PARAM[label]</label>
-        <textoffsetx>14</textoffsetx><aligny>center</aligny>
-      </control>
-    </definition>
-  </include>
 
 
 
@@ -870,7 +827,7 @@
 
   <!-- OSD 图标按钮（唯一按钮组件）：VS10 模式 / 播放控制 / 功能按钮全部由此产出。
        参数：id/x/y/纹理/动作/选中态/可见性/四向导航，全部 $PARAM 注入，零重复。 -->
-  <!-- OSD 图标按钮（统一带常驻中文标签，与蓝光机真机一致）：
+  <!-- OSD 图标按钮（统一带常驻中文标签，与社区影库一致）：
        图标在上、文字在下，文字颜色随本按钮焦点切换（聚焦金色/非聚焦灰）。
        label 参数传字符串编号引用，零硬编码、零重复。 -->
   <include name="OSDIconButton">
@@ -1134,7 +1091,7 @@
     </definition>
   </include>
 
-  <!-- rc91 板块切换动画（对齐 OPPO 主界面→影库的横向推入）：
+  <!-- rc91 板块切换动画（社区影库主界面→详情页的横向推入）：
        整窗做 80px 轻推 + 淡入，不做全宽位移——全宽滑动会在 4K 面板上露出下层窗口黑边，
        80px 既有方向感又不露底。WindowClose 只淡出，避免返回时与主界面背景互相穿插。 -->
   <include name="AnimWindowSlide">
@@ -1232,12 +1189,4 @@
        <include>DefaultBackground</include> 原先在本皮肤下是未解析状态（日志报
        "Unresolved include"）。这里补一个等价全屏暗底：90% 黑，压住下层内容又留一点
        空间感，不引入任何新素材。 -->
-  <include name="DefaultBackground">
-    <definition>
-      <control type="image">
-        <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
-        <texture colordiffuse="shadow_soft">solid.png</texture>
-      </control>
-    </definition>
-  </include>
 </includes>

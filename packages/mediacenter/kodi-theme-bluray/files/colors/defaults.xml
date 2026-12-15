@@ -49,8 +49,15 @@
   <color name="oppo_silver">FFD6DEE8</color>
   <color name="focus_red">FFE5484C</color>      <!-- rc17 导航红风格焦点色 -->
   <color name="oppo_silver_dim">FF9AA8BC</color>  <!-- OPPO 次要说明灰蓝 -->
-  <!-- rc99 海报墙角标：HDR 金色底（对齐 OPPO 影库 HDR 徽标） -->
+  <!-- rc99 海报墙角标：HDR 金色底（对齐社区 OPPO Cinema 影库 HDR 徽标） -->
   <color name="badge_hdr">CC8A6A18</color>
+  <!-- rc128 海报墙 HDR 四态角标 + 声道角标：与 1080p/Colors.xml 逐字镜像。
+       kdk 只从 colors/defaults.xml 取权威色表，缺这些名字会把 colordiffuse 判为 invalid-color。 -->
+  <color name="badge_dv">CC8A6A18</color>       <!-- DV：深金 -->
+  <color name="badge_hdr10">CC6E5418</color>    <!-- HDR10：铜金 -->
+  <color name="badge_hlg">CC1E5A5E</color>      <!-- HLG：青 -->
+  <color name="badge_sdr">CC33333A</color>      <!-- SDR：中灰 -->
+  <color name="badge_ch">CC221E16</color>       <!-- 声道角标：暖黑 -->
   <color name="oppo_panel">CC1A304E</color>       <!-- OPPO 半透明深蓝面板 -->
-  <color name="oppo_bg">FF2B3A52</color>          <!-- OPPO Setup 深蓝灰纯色底（对齐官方参考图） -->
+  <color name="oppo_bg">FF2B3A52</color>          <!-- OPPO Setup 深蓝灰纯色底（对齐社区影库参考） -->
 </colors>

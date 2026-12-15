@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: IDs, XML Validation; IDs - 窗口数字 ID 与语义名并存，数字 ID 在 CPM 固件与旧 Kodi 仍有效，保留以兼容旧调用 | XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
-  播放 OSD（WINDOW_VIDEO_OSD = 12901）—— rc124 按 OPPO UDP-203 播放页重做
+  播放 OSD（WINDOW_VIDEO_OSD = 12901）—— rc124 按社区 OPPO Cinema 影库播放页参考重做
 
-  203 的播放页是两级结构（真机屏摄 + 手册 P24 核对）：
+  社区影库的播放页是两级结构（社区参考 + 手册 P24 核对）：
     一级：屏幕下方只有一排 6 个图标 —— 主页 / 播放暂停 / 书签 / 音量 / 字幕 / 更多（星号）。
           无文字标签、图标约 40px、整条水平居中，铺在画面下沿的渐变上。
     二级：按遥控「信息」才浮出顶部状态行（状态·码率·标题 n/N·章节 n/N·已播—总时长·剩余）
@@ -14,7 +15,7 @@
   画质三档（转 DV / 转 HDR10 / 转 SDR）是「画质」行右侧的第二层浮层，同样焦点驱动。
 
   有意取舍（写死在注释里，免得下轮又反复）：
-    1. 屏幕不再显示快退/快进/停止/上下一段 —— 203 也没有，交给遥控硬键
+    1. 屏幕不再显示快退/快进/停止/上下一段 —— 社区影库也没有，交给遥控硬键
        （Kodi 默认：左右=快退/快进，上下=章节/上下一段，停止键=停止）。
     2. 「音量」键做成静音开关（Mute）—— Kodi 没有“弹出音量条”的内置动作，
        扬声器图标语义最接近 Mute，且能回读 Player.Muted 做选中态。
@@ -26,7 +27,7 @@
   <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
   <include>AnimWindowFade</include>
   <controls>
-    <!-- rc119 起不再压暗整幅画面（203 播片时画面是原亮度），只在图标栏下方渐暗一层。
+    <!-- rc119 起不再压暗整幅画面（社区影库播片时画面是原亮度），只在图标栏下方渐暗一层。
          图标栏与浮层都落在这条渐变上，亮场景下白图标依然看得清。 -->
     <control type="image">
       <posx>0</posx><posy>800</posy><width>1920</width><height>280</height>

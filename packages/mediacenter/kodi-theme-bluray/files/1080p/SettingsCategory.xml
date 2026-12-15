@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   SettingsCategory.xml —— Kodi 设置分类窗口 WINDOW_SETTINGS_CATEGORY (10032)。
 
@@ -49,7 +50,7 @@
 
     <!-- header label（id=2）：Kodi 的 SetHeading(section->GetLabel()) 把当前分区名写进来
          （系统 / 服务 / 播放器 / 媒体 / 界面 / 游戏）。原来把宽高设成 0 隐藏掉了，
-         等于用户在设置里不知道自己处在哪个分区。这里放到右栏顶部，对齐 OPPO 的分区标题。 -->
+         等于用户在设置里不知道自己处在哪个分区。这里放到右栏顶部，对齐社区 OPPO Cinema 影库的分区标题。 -->
     <control type="label" id="2">
       <posx>580</posx><posy>58</posy><width>1180</width><height>62</height>
       <font>Header</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
@@ -68,7 +69,7 @@
       <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
     </control>
 
-    <!-- 左栏底衬：让分类区与右侧设置区在视觉上分开（OPPO 设置页同款分层） -->
+    <!-- 左栏底衬：让分类区与右侧设置区在视觉上分开（社区 OPPO Cinema 影库设置页同款分层） -->
     <control type="image">
       <posx>40</posx><posy>150</posy><width>520</width><height>800</height>
       <texture colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texture>

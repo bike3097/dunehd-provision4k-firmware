@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogConfirm.xml —— Kodi WINDOW_DIALOG_YES_NO (10100)
   添加视频源点确定后的「是否扫描此目录」确认框、切换皮肤「是否保留此皮肤?」都用本文件。

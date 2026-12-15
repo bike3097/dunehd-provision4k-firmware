@@ -13,14 +13,6 @@
        状态行会误报 SDR、VS10 的「转DV」按钮也会被判定为不可用。
        两键 OR 后：片源侧有值以片源为准（SDR 片源时 source 键为空，自动落到 hdr 键），
        任一键缺失都不会让判据整体失效。 -->
-  <variable name="SourceShortVar">
-    <value condition="String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)">DV</value>
-    <value condition="String.Contains(Player.Process(video.source.hdr.type),HDR10) | String.Contains(Player.Process(video.hdr.type),HDR10)">HDR10</value>
-    <value condition="String.Contains(Player.Process(video.source.hdr.type),HLG) | String.Contains(Player.Process(video.hdr.type),HLG)">HLG</value>
-    <value condition="String.Contains(Player.Process(video.source.hdr.type),HDR) | String.Contains(Player.Process(video.hdr.type),HDR)">HDR</value>
-    <value>SDR</value>
-  </variable>
-
   <!-- 当前 VS10 模式短名（与四个按钮一一对应，供状态行使用）
        raw=5：VS10 关闭 = 自动（由固件按片源与电视能力决定输出，即直通/自动降级）
        raw=0/1 + DV 片源：原生 DV 输出，同样算「自动」
@@ -39,9 +31,6 @@
   <!-- 状态行主文本：片源 · 当前模式。例：SDR 片源 · 自动 / DV 片源 · 转 SDR。
        只陈述「片源」与「皮肤处于哪个模式」，不臆测最终输出格式 ——
        自动模式下的实际输出由固件按电视能力决定，皮肤无法读到电视 EDID。 -->
-  <variable name="HDRRouteVar">
-    <value>$VAR[SourceShortVar] $LOCALIZE[31542] · $VAR[VSModeShortVar]</value>
-  </variable>
 
   <!-- 片源 HDR 类型（用于判断可用模式 + 信息页展示）。rc107：与 SourceShortVar 同步双键兜底 -->
   <variable name="SourceHDRTypeVar">
@@ -52,7 +41,7 @@
     <value>—</value>
   </variable>
 
-  <!-- rc107：【音频编码友好名】对齐 OPPO UDP-203 的 MEDIA INFO。
+  <!-- rc107：【音频编码友好名】对齐社区 OPPO Cinema 影库的 MEDIA INFO。
        203 显示的是消费级名称（Dolby TrueHD / Dolby Digital Plus / DTS-HD MA），
        而 Kodi 的 VideoPlayer.AudioCodec 给的是内核短名（truehd / eac3 / dtshd_ma）。
        匹配用 Contains 而非 IsEqual，容忍不同分隔写法；顺序不可调整：
@@ -249,10 +238,10 @@
     <value>bg_main.jpg</value>
   </variable>
 
-  <!-- ============ rc94 主界面七图联动背景（对齐 OPPO UDP-20X 真机「七張圖」） ============
-       真机特征：底部七个入口，选中哪个板块，整屏背景就切成该板块专属的主题图，
+  <!-- ============ rc94 主界面七图联动背景（对齐社区 OPPO Cinema 影库「七张图」） ============
+       社区影库特征：底部七个入口，选中哪个板块，整屏背景就切成该板块专属的主题图，
        七张各不相同，不是复用同一张壁纸。rc91 曾用四张风景给七个板块复用，
-       rc94 按 OPPO 原机七个板块各自的高亮背景图重绘为七张独立大图（1920x1080）：
+       rc94 按社区影库七个板块各自的高亮背景图重绘为七张独立大图（1920x1080）：
          · 碟片→马尔代夫水上屋    bg_oppo_1.jpg
          · 音乐→马特洪峰雪山小镇  bg_oppo_2.jpg
          · 图片→新西兰草原小屋    bg_oppo_3.jpg
@@ -263,10 +252,10 @@
        实现方式零脚本：
          · Home.xml 每个入口按钮 onfocus 写 Skin.SetString(home.section,板块key)；
          · 本变量按 home.section 一对一映射到 bg_oppo_1~7；
-         · 「全部影片」(video) 不是 OPPO 原生入口，复用碟片图 bg_oppo_1；
+         · 「全部影片」(video) 不是社区影库原生入口，复用碟片图 bg_oppo_1；
          · 未设置（首次进主界面、焦点尚未落到按钮）时回退用户自选壁纸 BgTextureVar。
        注意：home.section 只在主界面被写，离开主界面后保留上次板块，
-       因此再次进入主界面会先显示上次板块背景，与真机记忆行为一致。 -->
+       因此再次进入主界面会先显示上次板块背景，与社区影库记忆行为一致。 -->
   <variable name="HomeBgVar">
     <value condition="String.IsEqual(Skin.String(home.section),movies)">bg_oppo_1.jpg</value>
     <value condition="String.IsEqual(Skin.String(home.section),music)">bg_oppo_2.jpg</value>
@@ -302,7 +291,7 @@
   </variable>
 
   <!-- ============ rc91 影片信息页技术规格行 ============
-       OPPO 详情页在片名/评分下方有一行硬指标（分辨率·声道·片长）。
+       社区 OPPO Cinema 影库详情页在片名/评分下方有一行硬指标（分辨率·声道·片长）。
        三项都来自 Kodi InfoLabel，缺失时逐级降级，绝不留下空的分隔符：
          ListItem.VideoResolution（如 4K/1080）、ListItem.AudioChannels（数字）、
          ListItem.Duration（已本地化的 h:mm:ss）。 -->
@@ -477,7 +466,7 @@
   </variable>
 
   <!-- rc63：删除 MediaViewSwitchLabelVar（视图切换按钮已移除，变量零引用成死代码） -->
-  <!-- rc56 OPPO 参考图：标题显示媒体类型名（影片/连续剧），不是视图名。
+  <!-- rc56 社区 OPPO Cinema 影库参考：标题显示媒体类型名（影片/连续剧），不是视图名。
        按主页入口打标的 media.root 映射：movies→影片(30017)、tvshows→连续剧(30018)、其余→影片。 -->
   <variable name="MediaRootNameVar">
     <value condition="String.IsEqual(Skin.String(media.root),tvshows)">$LOCALIZE[31018]</value>
@@ -553,7 +542,7 @@
   <!-- ===== rc53 OPPO 参考图：主行动按钮（播放）填充色 =====
        参考图详情页「▷ 播放」是亮青绿胶囊，黑金主题沿用暖金，双主题各用自身强调色。 -->
   <variable name="ThemePlayButtonVar">
-    <!-- rc118 回滚 rc117：对照 OPPO UDP-203 实机屏摄，详情页「▷ 播放」就是青绿胶囊，
+    <!-- rc118 回滚 rc117：对照社区 OPPO Cinema 影库参考，详情页「▷ 播放」就是青绿胶囊，
          与蓝族焦点块本就是两套语义色（蓝=导航/焦点块，青绿=主行动），rc117 收敛成亮蓝是误判。 -->
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF27C08A</value>
     <value>FFC8A85C</value>
@@ -607,12 +596,12 @@
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF9CC8EE</value>
     <value>FFFFE7AE</value>
   </variable>
-  <!-- ===== rc116 设置页焦点块：对齐 OPPO 设置界面 =====
-       OPPO 的设置页左右两栏选中行都是「中蓝圆角块 + 白字」。
+  <!-- ===== rc116 设置页焦点块：对齐社区 OPPO Cinema 影库设置界面 =====
+       社区影库的设置页左右两栏选中行都是「中蓝圆角块 + 白字」。
        这里单独给设置页一个配色变量，避免把列表页的焦点底色一起改掉：
        OPPO 主题用选中块同色 #2E6DA4，黑金主题沿用原来的深色面板高亮。 -->
   <!-- ===== rc117 全局焦点底块：所有列表/对话框焦点统一走这一个变量 =====
-       OPPO 的 UI 里，无论主页导航、设置页、文件列表还是弹窗，被选中的一行都是同一块中蓝底。
+       社区影库的 UI 里，无论主页导航、设置页、文件列表还是弹窗，被选中的一行都是同一块中蓝底。
        此前各窗口直接引用 ThemePanelHiVar（深海军蓝），和主页/设置页的蓝块不是同一个色，
        整个界面看下来焦点颜色不统一。这里拆出独立变量，只影响焦点底，不动面板底色。 -->
   <variable name="RowFocusBgVar">
@@ -677,55 +666,16 @@
     <value>55C8A24A</value>
   </variable>
 
-  <!-- ===== rc17 导航焦点块色：按 nav.style 切 4 风格 =====
-       rc77：texturefocus 改中性白底图 nav_<key>_f_neutral.png + colordiffuse=$VAR[NavFocusColorVar]
-       染成亮主题色块（colordiffuse 走 CGUIInfoColor 支持 $VAR；文件名字段不支持，故用中性图）。
-       style 0=亮金 / 1=OPPO橙 / 2=银 / 3=红。 -->
-  <!-- ===== rc115 OPPO 焦点块：蓝底白图标 =====
-       旧做法是「白色底图 + colordiffuse 染色」，染色后图标是深色的——
-       而 OPPO UDP-203 实机是「中蓝底 + 白色图标 + 白色文字」。
-       单一贴图靠乘法染色做不出白图标，因此另烘焙一套 nav_<key>_f_oppo.png
-       （块体 #2E6DA4、笔画纯白），按 ui.theme 选图；黑金主题仍走中性底图染色。
-       变量各自持有完整文件名，避免路径拼接在不同 Kodi 版本上的解析差异。 -->
-  <variable name="NavFocusTexFavoritesVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_favorites_f_oppo.png</value>
-    <value>nav_favorites_f_neutral.png</value>
-  </variable>
-  <variable name="NavFocusTexMoviesVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_movies_f_oppo.png</value>
-    <value>nav_movies_f_neutral.png</value>
-  </variable>
-  <variable name="NavFocusTexMusicVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_music_f_oppo.png</value>
-    <value>nav_music_f_neutral.png</value>
-  </variable>
-  <variable name="NavFocusTexNetworkVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_network_f_oppo.png</value>
-    <value>nav_network_f_neutral.png</value>
-  </variable>
-  <variable name="NavFocusTexPicturesVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_pictures_f_oppo.png</value>
-    <value>nav_pictures_f_neutral.png</value>
-  </variable>
-  <variable name="NavFocusTexSettingsVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_settings_f_oppo.png</value>
-    <value>nav_settings_f_neutral.png</value>
-  </variable>
-  <variable name="NavFocusTexTvVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_tv_f_oppo.png</value>
-    <value>nav_tv_f_neutral.png</value>
-  </variable>
-  <variable name="NavFocusTexTvshowsVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_tvshows_f_oppo.png</value>
-    <value>nav_tvshows_f_neutral.png</value>
-  </variable>
-  <variable name="NavFocusTexVideoVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">nav_video_f_oppo.png</value>
-    <value>nav_video_f_neutral.png</value>
-  </variable>
+  <!-- ===== rc128 导航焦点块色：按 nav.style / ui.theme 切风格 =====
+       texturefocus 文件名在 Includes.xml 的 NavFocusStyle 公用块里用
+       nav_<key>_f_neutral.png 固定字面名（$PARAM 展开期拼接），
+       主题色由 colordiffuse=$VAR[NavFocusColorVar] 运行时染色即时切换。
+       说明：Kodi 引擎对 <texturefocus> 文本走 literal 读取，不展开运行时 $VAR，
+       故 rc115 的「文件名 $VAR 选 oppo/neutral 图」从未生效，rc128 回归中性图染色正解。
+       style 0=亮金 / 1=OPPO橙 / 2=银 / 3=红；ui.theme=1 为社区影库（蓝块）。 -->
   <variable name="NavFocusColorVar">
-    <!-- OPPO 主题用预烘焙蓝底图，不染色（染色会把白图标也染掉） -->
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FFFFFFFF</value>
+    <!-- OPPO 主题：中性图染成社区影库主题蓝 #2E6DA4（不透明） -->
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF2E6DA4</value>
     <value condition="String.IsEqual(Skin.String(nav.style),1)">FFE08A2E</value>
     <value condition="String.IsEqual(Skin.String(nav.style),2)">oppo_silver</value>
     <value condition="String.IsEqual(Skin.String(nav.style),3)">focus_red</value>
@@ -755,24 +705,6 @@
     <value>osd_play.png</value>
   </variable>
 
-  <variable name="OSDHelpTextVar">
-    <value condition="Control.HasFocus(70000)">$LOCALIZE[31700]</value>
-    <value condition="Control.HasFocus(70001)">$LOCALIZE[31701]</value>
-    <value condition="Control.HasFocus(70002)">$LOCALIZE[31702]</value>
-    <value condition="Control.HasFocus(70003)">$LOCALIZE[31703]</value>
-    <value condition="Control.HasFocus(70004)">$LOCALIZE[31704]</value>
-    <value condition="Control.HasFocus(70005)">$LOCALIZE[31705]</value>
-    <value condition="Control.HasFocus(70010)">$LOCALIZE[31706]</value>
-    <value condition="Control.HasFocus(70011)">$LOCALIZE[31707]</value>
-    <value condition="Control.HasFocus(70012)">$LOCALIZE[31708]</value>
-    <value condition="Control.HasFocus(70017)">$LOCALIZE[31709]</value>
-    <value condition="Control.HasFocus(70018)">$LOCALIZE[31713]</value>
-    <value condition="Control.HasFocus(70019)">$LOCALIZE[31712]</value>
-    <value condition="Control.HasFocus(70020)">$LOCALIZE[31710]</value>
-    <value condition="Control.HasFocus(70027)">$LOCALIZE[31711]</value>
-    <value condition="Control.HasFocus(70021)">$LOCALIZE[31709]</value>
-    <value>$LOCALIZE[31426]</value>
-  </variable>
 
   <!-- rc54 右上角排序：把内核当前排序方法映射为可读标签。
        数据源 Skin.String(ui.sort) 由排序菜单每项 onclick 记忆；Kodi 内核在容器切换时

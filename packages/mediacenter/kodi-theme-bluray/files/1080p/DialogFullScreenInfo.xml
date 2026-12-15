@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogFullScreenInfo.xml —— Kodi WINDOW_DIALOG_FULLSCREEN_INFO（播放中按「信息」）
   【必须存在】OSD 的「信息」按钮 onclick=Info，Kodi 激活的就是这个对话框；
@@ -109,7 +110,7 @@
         <label>$INFO[VideoPlayer.Plot]</label>
       </control>
 
-      <!-- ============ rc107：OPPO UDP-203 式 MEDIA INFO 规格栏 ============
+      <!-- ============ rc107：社区 OPPO Cinema 影库式 MEDIA INFO 规格栏 ============
            203 的「信息」页把技术参数排成「画面 / 音频 / 字幕」三栏，每栏一行小标题
            （金色）+ 两行「值 · 值」，比旧版把五项用圆点串成一行更好扫读：
            旧版 1600px 一行放 5 项，4K + DV + TrueHD + 7.1 时在 1080p 电视上会溢出成

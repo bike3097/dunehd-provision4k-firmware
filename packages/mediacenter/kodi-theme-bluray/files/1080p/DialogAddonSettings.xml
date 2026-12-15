@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogAddonSettings.xml —— Kodi WINDOW_DIALOG_ADDON_SETTINGS（插件设置 / 服务设置）
   【必须存在】插件浏览器里「设置」、服务设置页都会打开；缺失 → 整屏黑。

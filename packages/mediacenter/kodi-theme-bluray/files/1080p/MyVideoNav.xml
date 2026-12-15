@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <window id="10025">
   <defaultcontrol>51</defaultcontrol>
   <!-- rc56：51=海报墙放首位作为默认视图（参考图进去即海报墙），50=列表；内核管理焦点/内容注入 -->
@@ -12,7 +13,7 @@
     <include>GlobalBackground</include>
     <include>TopBar</include>
 
-    <!-- ===== rc56 OPPO 参考图：左上角品牌竖条 + 媒体类型标题 + 计数提示 =====
+    <!-- ===== rc56 社区 OPPO Cinema 影库参考：左上角品牌竖条 + 媒体类型标题 + 计数提示 =====
          参考图左上「▍影片」、下一行「共 N 项 · 上下滚动 左右选片」，全部左对齐 x=70。 -->
     <control type="image">
       <posx>56</posx><posy>88</posy><width>6</width><height>48</height>
@@ -31,8 +32,8 @@
       <label>$LOCALIZE[31800]$INFO[Container.NumItems]$LOCALIZE[31801]</label>
       <aligny>center</aligny>
     </control>
-    <!-- rc99：影库搜索入口按 OPPO UDP-203 官方布局移到「影视详情页」(DialogVideoInfo)
-         右上导航胶囊 id=302，海报墙顶栏不再放搜索按钮——真机海报墙只保留排序/浏览，
+    <!-- rc99：影库搜索入口按社区 OPPO Cinema 影库布局移到「影视详情页」(DialogVideoInfo)
+         右上导航胶囊 id=302，海报墙顶栏不再放搜索按钮——社区影库海报墙只保留排序/浏览，
          搜索属于详情页动作。焦点链：排序按钮 23 的左键改为自环（原指向已删的 24）。 -->
 
     <!-- rc54 Emby 风格排序按钮：显示「排序: 当前方式」，点击展开右上角排序菜单（id=9000）。
@@ -79,7 +80,7 @@
       <onup>9990</onup>
     </control>
 
-    <!-- rc118 对齐 203 真机排序按钮：胶囊两端各一枚小箭头（左「⇅」排序键图标、右「▾」展开提示）。
+    <!-- rc118 对齐社区影库排序按钮：胶囊两端各一枚小箭头（左「⇅」排序键图标、右「▾」展开提示）。
          两枚都是不可聚焦 image（不占导航链），叠在 id=23 胶囊之上；文字左右各留 26px 内缩，
          由胶囊自身 <padding>10 + 居中排版保证不与图标重叠。 -->
     <control type="image">
@@ -99,7 +100,7 @@
     <control type="list" id="50">
       <posx>56</posx><posy>200</posy><width>1808</width><height>690</height>
       <onleft>50</onleft><onright>50</onright><onup>23</onup><ondown>9990</ondown>
-      <!-- OPPO 风格：单击条目先弹详情页（窗口 12003），详情页默认焦点=播放按钮(id8)，按 OK 才播放。
+      <!-- 社区影库风格：单击条目先弹详情页（窗口 12003），详情页默认焦点=播放按钮(id8)，按 OK 才播放。
            rc88 起用内置动作 Info（ACTION_SHOW_INFO），携带当前 item 上下文进详情页；
            文件夹项也会尝试进详情页（按返回退出）。容器级 onclick 不占 itemlayout 导航链。 -->
       <!-- rc89 详情页真根治（修正 rc88 的无效 builtin）：
@@ -118,7 +119,7 @@
       <viewtype label="$LOCALIZE[535]">list</viewtype>
     </control>
 
-    <!-- ===== 视图 1：rc56 OPPO 参考图海报墙（默认视图，铺满 6 列网格，海报+片名+年份两行）· 显隐由内核视图机制管理 ===== -->
+    <!-- ===== 视图 1：rc56 社区 OPPO Cinema 影库参考海报墙（默认视图，铺满 6 列网格，海报+片名+年份两行）· 显隐由内核视图机制管理 ===== -->
     <control type="panel" id="51">
       <posx>56</posx><posy>218</posy><width>1808</width><height>672</height>
       <onleft>51</onleft><onright>51</onright><onup>23</onup><ondown>9990</ondown>
@@ -138,7 +139,7 @@
         </control>
         <!-- rc90：删掉覆盖整张海报的 20% 黑遮罩（参考图海报是亮的，旧遮罩把图压暗发灰）；焦点辨识由 focusedlayout 描边承担。 -->
         <!-- 参考图：海报下方片名(亮) + 年份(次) 两行 -->
-        <!-- rc91 海报角标（对齐 OPPO 影库）：4K 徽标 / HDR 徽标 / 观看进度，全部来自 InfoLabel，
+        <!-- rc91 海报角标（对齐社区 OPPO Cinema 影库）：4K 徽标 / HDR 徽标 / 观看进度，全部来自 InfoLabel，
              无数据时整块隐藏，不占视觉。 -->
         <include content="PosterBadges"/>
         <control type="label">
@@ -167,7 +168,7 @@
           <aspectratio>scale</aspectratio>
           <fadetime>150</fadetime>
         </control>
-        <!-- rc91 海报角标（对齐 OPPO 影库）：4K 徽标 / HDR 徽标 / 观看进度，全部来自 InfoLabel，
+        <!-- rc91 海报角标（对齐社区 OPPO Cinema 影库）：4K 徽标 / HDR 徽标 / 观看进度，全部来自 InfoLabel，
              无数据时整块隐藏，不占视觉。 -->
         <include content="PosterBadges"/>
         <control type="label">

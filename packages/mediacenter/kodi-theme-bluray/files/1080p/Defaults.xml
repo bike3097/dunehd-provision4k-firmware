@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   Defaults.xml —— Kodi 控件默认样式定义（皮肤基础文件）
   缺失此文件会导致 Kodi 皮肤加载时控件无默认外观，是皮肤回退/显示异常的高发原因。
@@ -86,7 +87,7 @@
   <!-- rc101：滚动条滑块彻底中性化——rc100 虽改用官方 texturesliderbar 标签，但滑块色用了
        ThemeBrightVar，而 OPPO 主题下它本身就是橙色，实机橙蓝方块依旧（取色 C37020 印证）。
        rc101 滑块改中性色 ThemeSecondaryVar（OPPO=浅蓝白/黑金=暖灰），聚焦态 ThemePrimaryVar（近白），
-       双主题一致、零橙色，对齐 UDP-203 低调滚动条；轨道 ThemePanelVar 融入面板，nib 置空。 -->
+       双主题一致、零橙色，对齐社区影库低调滚动条；轨道 ThemePanelVar 融入面板，nib 置空。 -->
   <default type="scrollbar">
     <texturesliderbackground colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbackground>
     <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>

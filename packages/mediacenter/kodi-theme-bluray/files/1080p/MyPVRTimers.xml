@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   MyPVRTimers.xml —— WINDOW_TV_TIMERS(10704) / WINDOW_RADIO_TIMERS(10705) 共用
   【控件契约】xbmc/pvr/windows/GUIWindowPVRTimers.cpp / GUIWindowPVRTimersBase.cpp

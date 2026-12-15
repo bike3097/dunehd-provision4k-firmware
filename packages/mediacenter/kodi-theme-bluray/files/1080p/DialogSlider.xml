@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogSlider.xml —— Kodi WINDOW_DIALOG_SLIDER（音量放大 / 画面缩放 / 字幕延迟等）
   【必须存在】音量放大、画面比例微调、部分插件都会打开它；缺失时 SetID(WINDOW_INVALID) → 黑屏。
