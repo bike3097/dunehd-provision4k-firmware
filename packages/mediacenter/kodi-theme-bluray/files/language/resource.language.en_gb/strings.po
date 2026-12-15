@@ -1011,3 +1011,8 @@ msgstr "Output"
 msgctxt "#31433"
 msgid "Audio"
 msgstr "Audio"
+
+msgctxt "#31434"
+msgid "Video"
+msgstr "Video"
+

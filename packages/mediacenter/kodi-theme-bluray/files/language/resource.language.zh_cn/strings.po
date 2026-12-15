@@ -1014,3 +1014,8 @@ msgstr "输出"
 msgctxt "#31433"
 msgid "音频"
 msgstr "音频"
+
+msgctxt "#31434"
+msgid "Video"
+msgstr "画质"
+

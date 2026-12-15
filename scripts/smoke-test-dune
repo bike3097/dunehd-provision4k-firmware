@@ -1451,7 +1451,7 @@ j=t.index("\n    </control>", i)
 print(",".join(re.findall(r'<param name="id" value="(700\d\d)"', t[i:j])))
 PYEOF
 )
-  if [ "$ORDER" = "70011,70010,70027,70017,70021,70012,70018,70019,70020,70024,70025,70026" ]; then
+  if [ "$ORDER" = "70011,70010,70027,70017,70021,70028,70012,70018,70019,70020,70024,70025,70026" ]; then
     ok "右侧功能键顺序对齐 203(字幕首位 → 音轨 → 视频设置 …)"
   else
     ng "右侧功能键顺序未对齐 203($ORDER)"
@@ -1473,6 +1473,72 @@ PYEOF
   fi
 else
   ng "缺少 VideoOSD.xml"
+fi
+
+# ================= 27. rc120 画质单入口 + 向上弹层 / 播放信息 TinyPPI 优先（对齐 203 单键交互） =================
+if [ -f "$OSDX" ]; then
+  # 27a. 画质档位不再铺成四个常驻图标：70101 里只剩 70013 一个入口
+  if ! grep -q 'id="70014"' "$OSDX" && ! grep -q 'id="70015"' "$OSDX" \
+     && ! grep -q 'id="70016"' "$OSDX" \
+     && python3 - "$OSDX" <<'PYEOF'
+import re,sys
+t=open(sys.argv[1],encoding="utf-8").read()
+i=t.index('<control type="grouplist" id="70101">'); j=t.index("\n      </control>", i)
+print("OK" if [int(x) for x in re.findall(r'<param name="id" value="(700\d\d)"', t[i:j])]==[70013] else "BAD")
+PYEOF
+  then
+    ok "画质档位收成单入口(70101 只留 70013，四档不再各占一列)"
+  else
+    ng "画质档位仍是四个常驻图标或入口键缺失"
+  fi
+  # 27b. 向上弹层：位置在入口之上、四档一排、默认自动排第一
+  if grep -q 'id="70102"' "$OSDX" && grep -q 'Control.HasFocus(70013)' "$OSDX" \
+     && python3 - "$OSDX" <<'PYEOF'
+import re,sys
+t=open(sys.argv[1],encoding="utf-8").read()
+g=t.index('<control type="group" id="70102">'); e=t.index("\n    </control>", g)
+blk=t[g:e]
+ids=re.findall(r'<param name="id" value="(700\d\d)"', blk)
+posy=int(re.search(r'<posy>(\d+)</posy>', blk).group(1))
+acts=["Action(vs10.original)","Action(vs10.dv)","Action(vs10.hdr10)","Action(vs10.sdr)"]
+print("OK" if ids==["70030","70031","70032","70033"] and posy<768 and all(a in blk for a in acts) else "BAD")
+PYEOF
+  then
+    ok "画质弹层从入口键向上浮出(652<768)，四档一排、默认自动"
+  else
+    ng "画质弹层缺失/未上移/四档不全"
+  fi
+  # 27c. 播放信息默认 TinyPPI，未装插件时同槽位兜底 Kodi 原生页
+  if python3 - "$OSDX" <<'PYEOF'
+import re,sys
+t=open(sys.argv[1],encoding="utf-8").read()
+def blk(i):
+    g=t.index('<param name="id" value="%d"/>'%i); return t[g:g+2600]
+a,b=blk(70021),blk(70028)
+ok = ("RunScript(script.tinyppi)" in a and "ActivateWindow(playerprocessinfo)" in b
+      and "System.AddonIsEnabled(script.tinyppi)" in a
+      and "!System.AddonIsEnabled(script.tinyppi)" in b)
+print("OK" if ok else "BAD")
+PYEOF
+  then
+    ok "播放信息默认 TinyPPI，兜底 Kodi 播放信息页(同槽位互补可见)"
+  else
+    ng "播放信息未走 TinyPPI 优先或缺少兜底键"
+  fi
+  # 27d. 工具排去重：TinyPPI 只剩 1 键（播放信息已承担面板），70022 不再出现
+  if ! grep -q 'id="70022"' "$OSDX" \
+     && python3 - "$OSDX" <<'PYEOF'
+import re,sys
+t=open(sys.argv[1],encoding="utf-8").read()
+g=t.index('<control type="group" id="70400">'); e=t.index("\n    </control>", g)
+ids=re.findall(r'<param name="id" value="(700\d\d)"', t[g:e])
+print("OK" if ids==["70023"] else "BAD")
+PYEOF
+  then
+    ok "工具排去重(画质入口 + TinyPPI 设置各 1 键)"
+  else
+    ng "工具排仍有多余键(70022 或其它)"
+  fi
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
