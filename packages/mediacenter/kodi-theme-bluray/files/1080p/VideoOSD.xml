@@ -50,7 +50,7 @@
     </control>
     <include content="OSDTechInfo">
       <param name="x" value="184"/><param name="y" value="148"/><param name="w" value="872"/>
-      <param name="value" value="$INFO[VideoPlayer.VideoResolution]  |  $VAR[SourceHDRTypeVar]  |  $INFO[VideoPlayer.VideoCodec]  |  $INFO[Player.Process(videofps),, fps]  |  $INFO[VideoPlayer.AudioCodec]"/>
+      <param name="value" value="$INFO[VideoPlayer.VideoResolution]  |  $VAR[SourceHDRTypeVar]  |  $INFO[VideoPlayer.VideoCodec]  |  $INFO[Player.Process(videofps),, fps]  |  $VAR[AudioCodecNiceVar]"/>
     </include>
 
     <!-- ============ rc10：音轨/字幕状态条（美化 + 让「按上直接选」可发现） ============
@@ -173,7 +173,7 @@
         <param name="texture" value="vs10_auto.png"/>
         <param name="texture2" value="vs10_auto.png"/>
         <param name="onclick" value="Action(vs10.original)"/>
-        <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),5) | [[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + String.Contains(Player.Process(video.hdr.type),Dolby)]"/>
+        <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),5) | [[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + [String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]]"/>
         <param name="onup" value="70013"/><param name="ondown" value="70002"/>
         <param name="onleft" value="70013"/><param name="onright" value="70016"/>
         <!-- rc60 右键跳过隐藏键：优先判「70016+70015 都隐藏」→直达 70014；
@@ -196,8 +196,8 @@
         <param name="texture" value="vs10_dv.png"/>
         <param name="texture2" value="vs10_dv.png"/>
         <param name="onclick" value="Action(vs10.dv)"/>
-        <param name="selected" value="[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + !String.Contains(Player.Process(video.hdr.type),Dolby)"/>
-        <param name="visible" value="String.Contains(Player.Process(video.hdr.type),SDR) | String.Contains(Player.Process(video.hdr.type),HDR)"/>
+        <param name="selected" value="[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + ![String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]"/>
+        <param name="visible" value="String.Contains(Player.Process(video.source.hdr.type),SDR) | String.Contains(Player.Process(video.hdr.type),SDR) | String.Contains(Player.Process(video.source.hdr.type),HDR) | String.Contains(Player.Process(video.hdr.type),HDR)"/>
         <param name="onup" value="70016"/><param name="ondown" value="70002"/>
         <param name="onleft" value="70013"/><param name="onright" value="70015"/>
         <!-- rc60 右键跳过隐藏的 70015（HDR/DV 片源下隐藏）→直达常驻的 70014。 -->
@@ -218,7 +218,7 @@
         <param name="texture2" value="vs10_hdr10.png"/>
         <param name="onclick" value="Action(vs10.hdr10)"/>
         <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)"/>
-        <param name="visible" value="String.Contains(Player.Process(video.hdr.type),SDR) | String.Contains(Player.Process(video.hdr.type),HLG)"/>
+        <param name="visible" value="String.Contains(Player.Process(video.source.hdr.type),SDR) | String.Contains(Player.Process(video.hdr.type),SDR) | String.Contains(Player.Process(video.source.hdr.type),HLG) | String.Contains(Player.Process(video.hdr.type),HLG)"/>
         <param name="onup" value="70015"/><param name="ondown" value="70002"/>
         <param name="onleft" value="70016"/><param name="onright" value="70014"/>
         <!-- rc60 左键跳过隐藏的 70016（HLG/DV 片源下隐藏）→回常驻的 70013。 -->

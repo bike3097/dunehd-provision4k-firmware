@@ -843,6 +843,89 @@ else
   ng "皮肤 XML 属性值含裸尖括号: $(echo "$BADXML" | head -1 | sed "s|$ROOT/||" | cut -c1-90)"
 fi
 
+# [R94] 皮肤版本一致性：package.mk 的 PKG_VERSION 与 addon.xml 的 version 必须同值。
+#   两处手改是这套包的固定坑（版本号只改一处时，Kodi 显示的版本与构建系统记录的不一致，
+#   升级检测与 changelog 对不上）。源码级判据。
+SKIN_PKG="$ROOT/packages/mediacenter/kodi-theme-bluray/package.mk"
+SKIN_ADDON="$ROOT/packages/mediacenter/kodi-theme-bluray/files/addon.xml"
+if [ -f "$SKIN_PKG" ] && [ -f "$SKIN_ADDON" ]; then
+  V_PKG=$(sed -n 's/^PKG_VERSION="\(.*\)"$/\1/p' "$SKIN_PKG" | head -1)
+  V_ADD=$(sed -n 's/.*<addon [^>]*version="\([^"]*\)".*/\1/p' "$SKIN_ADDON" | head -1)
+  if [ -n "$V_PKG" ] && [ "$V_PKG" = "$V_ADD" ]; then
+    ok "皮肤版本一致性(package.mk = addon.xml = $V_PKG)"
+  else
+    ng "皮肤版本不一致: package.mk=[$V_PKG] addon.xml=[$V_ADD]"
+  fi
+else
+  skip "皮肤版本一致性(包路径缺失)"
+fi
+
+# [R94] 皮肤变量闭包：所有 $VAR[x] 引用必须有 <variable name="x"> 定义。
+#   未定义变量在 Kodi 里静默渲染为空串，条件里则恒 false —— 角标/状态行会整块消失却不报错，
+#   属于最难自查的一类回归，所以固化进冒烟。用 python3 解析，无 python3 则记 SKIP。
+SKIN_VARDIR="$ROOT/packages/mediacenter/kodi-theme-bluray/files"
+if [ -d "$SKIN_VARDIR" ] && command -v python3 >/dev/null 2>&1; then
+  VARCHK=$(python3 - "$SKIN_VARDIR" <<'PYX' 2>/dev/null
+import glob, os, re, sys
+d = sys.argv[1]
+defined, used = set(), {}
+xmls = glob.glob(os.path.join(d, "*.xml")) + glob.glob(os.path.join(d, "1080p", "*.xml"))
+for p in xmls:
+    s = open(p, encoding="utf-8", errors="ignore").read()
+    # 注释里出现的 $VAR[Theme*Var] 是说明性写法（通配描述整族变量），不是引用，先剥掉注释再扫
+    s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
+    defined |= set(re.findall(r'<variable\s+name="([^"]+)"', s))
+    for m in re.findall(r'\$VAR\[([^\]]+)\]', s):
+        used.setdefault(m, os.path.basename(p))
+miss = {k: v for k, v in used.items() if k not in defined}
+print(";".join(f"{k}@{v}" for k, v in sorted(miss.items())[:3]))
+PYX
+)
+  if [ -z "$VARCHK" ]; then
+    ok "皮肤 \$VAR 引用全部有定义"
+  else
+    ng "皮肤 \$VAR 引用未定义: $VARCHK"
+  fi
+else
+  skip "皮肤 \$VAR 闭包(缺 python3 或包路径)"
+fi
+
+# [R94] 片源 HDR 判据必须双键：video.source.hdr.type（片源侧）与 video.hdr.type 至少各出现一次。
+#   单键版在 VS10 转码后会把 DV 片源误判成 SDR，OSD 的「转DV」按钮同时失效。
+SKIN_VARS="$SKIN_VARDIR/1080p/Variables.xml"
+if [ -f "$SKIN_VARS" ]; then
+  # 只数真正的条件表达式（String.Contains(Player.Process(video.source.hdr.type),...），
+  # 不算注释里的说明文字——否则把判据删光、注释还在，检查仍会假通过。
+  N_SRC=$(grep -o "String\.Contains(Player\.Process(video\.source\.hdr\.type)," "$SKIN_VARS" | wc -l)
+  N_HDR=$(grep -o "String\.Contains(Player\.Process(video\.hdr\.type)," "$SKIN_VARS" | wc -l)
+  if [ "$N_SRC" -ge 4 ] && [ "$N_HDR" -ge 4 ]; then
+    ok "片源 HDR 判据双键(source $N_SRC 条 + hdr $N_HDR 条)"
+  else
+    ng "片源 HDR 判据退化为单键(source=$N_SRC hdr=$N_HDR，各需≥4)"
+  fi
+else
+  skip "片源 HDR 判据双键(Variables.xml 缺失)"
+fi
+
+# [R94] 信息页三栏规格：DialogFullScreenInfo 必须包含 画面/音频/字幕 三个栏目标题，
+#   且音频值必须走 AudioCodecNiceVar（裸 VideoPlayer.AudioCodec 会显示 truehd/eac3 这类内核短名）。
+SKIN_DFSI="$SKIN_VARDIR/1080p/DialogFullScreenInfo.xml"
+if [ -f "$SKIN_DFSI" ]; then
+  if grep -q 'LOCALIZE\[31106\]' "$SKIN_DFSI" && grep -q 'LOCALIZE\[31107\]' "$SKIN_DFSI" \
+     && grep -q 'LOCALIZE\[31407\]' "$SKIN_DFSI"; then
+    ok "信息页三栏规格标题(画面/音频/字幕)"
+  else
+    ng "信息页三栏规格标题缺失(31106/31107/31407)"
+  fi
+  if grep -q 'AudioCodecNiceVar' "$SKIN_DFSI" && ! grep -q 'INFO\[VideoPlayer\.AudioCodec\]' "$SKIN_DFSI"; then
+    ok "信息页音频编码走友好名(AudioCodecNiceVar)"
+  else
+    ng "信息页音频编码仍在用裸 VideoPlayer.AudioCodec"
+  fi
+else
+  skip "信息页三栏规格(DialogFullScreenInfo.xml 缺失)"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

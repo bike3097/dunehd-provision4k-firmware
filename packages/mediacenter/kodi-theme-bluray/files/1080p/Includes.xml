@@ -356,32 +356,93 @@
     </definition>
   </include>
 
-  <!-- rc99 海报墙角标（对齐 OPPO 影库）：4K 徽标 / HDR 徽标 / 观看进度。
-       itemlayout 与 focusedlayout 共用，零重复；全部来自 InfoLabel，无数据整块隐藏。 -->
+  <!-- rc106 角标原子组件：底块 + 居中文字，两者共用同一个 visible 条件，
+       避免「底块显示了字没显示」这类错位。参数：x/y/w/label/color/visible。
+       label 支持 $INFO[...] 展开（如分辨率角标直接用 ListItem.VideoResolution）。 -->
+  <include name="BadgeChip">
+    <param name="x">18</param>
+    <param name="y">12</param>
+    <param name="w">58</param>
+    <param name="label"></param>
+    <param name="color">shadow_soft</param>
+    <param name="visible">false</param>
+    <definition>
+      <control type="image">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[w]</width><height>28</height>
+        <texture colordiffuse="$PARAM[color]">solid.png</texture>
+        <visible>$PARAM[visible]</visible>
+      </control>
+      <control type="label">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[w]</width><height>28</height>
+        <font>font10</font><textcolor>white</textcolor><align>center</align><aligny>center</aligny>
+        <label>$PARAM[label]</label>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- rc106 海报墙角标（对齐 OPPO UDP-203 影库）：分辨率 / HDR 四态 / 声道 / 观看进度。
+       itemlayout 与 focusedlayout 共用，零重复；全部来自 ListItem InfoLabel，无数据整块隐藏。
+       【四态判定】ListItem.HDRType 返回本地化显示串（Dolby Vision / HDR10 / HLG / 空），
+       故一律用 String.Contains 而非 String.IsEqual，且按 DV→HDR10→HLG 顺序互斥：
+       "Dolby Vision" 不含 HDR10，"HDR10" 不含 HLG，天然不重叠；前三态都不中才落到 SDR。
+       SDR 额外要求 VideoResolution 非空，避免 EPV/占位项也挂一个 SDR 角标。
+       位置：左列竖排（分辨率在右，HDR 与声道在左），互不遮挡。 -->
   <include name="PosterBadges">
     <definition>
-            <control type="image">
-              <posx>206</posx><posy>12</posy><width>58</width><height>28</height>
-              <texture colordiffuse="shadow_soft">solid.png</texture>
-              <visible>String.IsEqual(ListItem.VideoResolution,4K)</visible>
-            </control>
-            <control type="label">
-              <posx>206</posx><posy>12</posy><width>58</width><height>28</height>
-              <font>font10</font><textcolor>white</textcolor><align>center</align><aligny>center</aligny>
-              <label>$INFO[ListItem.VideoResolution]</label>
-              <visible>String.IsEqual(ListItem.VideoResolution,4K)</visible>
-            </control>
-            <control type="image">
-              <posx>18</posx><posy>12</posy><width>48</width><height>28</height>
-              <texture colordiffuse="badge_hdr">solid.png</texture>
-              <visible>!String.IsEmpty(ListItem.HDRType)</visible>
-            </control>
-            <control type="label">
-              <posx>18</posx><posy>12</posy><width>48</width><height>28</height>
-              <font>font10</font><textcolor>white</textcolor><align>center</align><aligny>center</aligny>
-              <label>$LOCALIZE[31830]</label>
-              <visible>!String.IsEmpty(ListItem.HDRType)</visible>
-            </control>
+            <!-- 分辨率（4K 才有意义，1080p 以下不挂） -->
+            <include content="BadgeChip">
+              <param name="x" value="206"/><param name="y" value="12"/><param name="w" value="58"/>
+              <param name="label" value="$INFO[ListItem.VideoResolution]"/>
+              <param name="color" value="shadow_soft"/>
+              <param name="visible" value="String.IsEqual(ListItem.VideoResolution,4K)"/>
+            </include>
+            <!-- HDR 四态：DV / HDR10 / HLG / SDR -->
+            <include content="BadgeChip">
+              <param name="x" value="18"/><param name="y" value="12"/><param name="w" value="58"/>
+              <param name="label" value="DV"/>
+              <param name="color" value="badge_dv"/>
+              <param name="visible" value="String.Contains(ListItem.HDRType,Dolby) | String.Contains(ListItem.HDRType,dolby)"/>
+            </include>
+            <include content="BadgeChip">
+              <param name="x" value="18"/><param name="y" value="12"/><param name="w" value="58"/>
+              <param name="label" value="HDR10"/>
+              <param name="color" value="badge_hdr10"/>
+              <param name="visible" value="String.Contains(ListItem.HDRType,HDR10) | String.Contains(ListItem.HDRType,hdr10)"/>
+            </include>
+            <include content="BadgeChip">
+              <param name="x" value="18"/><param name="y" value="12"/><param name="w" value="46"/>
+              <param name="label" value="HLG"/>
+              <param name="color" value="badge_hlg"/>
+              <param name="visible" value="String.Contains(ListItem.HDRType,HLG) | String.Contains(ListItem.HDRType,hlg)"/>
+            </include>
+            <include content="BadgeChip">
+              <param name="x" value="18"/><param name="y" value="12"/><param name="w" value="46"/>
+              <param name="label" value="SDR"/>
+              <param name="color" value="badge_sdr"/>
+              <param name="visible" value="String.IsEmpty(ListItem.HDRType) + !String.IsEmpty(ListItem.VideoResolution)"/>
+            </include>
+            <!-- 声道（对齐 OPPO 影库的音轨角标）：只挂电影常见的 7.1 / 5.1 / 2.0 三档，
+                 其余声道数不猜、不显示，避免出现 "1CH"/"3CH" 这类无意义角标。 -->
+            <include content="BadgeChip">
+              <param name="x" value="18"/><param name="y" value="44"/><param name="w" value="44"/>
+              <param name="label" value="7.1"/>
+              <param name="color" value="badge_ch"/>
+              <param name="visible" value="Integer.IsEqual(ListItem.AudioChannels,8)"/>
+            </include>
+            <include content="BadgeChip">
+              <param name="x" value="18"/><param name="y" value="44"/><param name="w" value="44"/>
+              <param name="label" value="5.1"/>
+              <param name="color" value="badge_ch"/>
+              <param name="visible" value="Integer.IsEqual(ListItem.AudioChannels,6)"/>
+            </include>
+            <include content="BadgeChip">
+              <param name="x" value="18"/><param name="y" value="44"/><param name="w" value="44"/>
+              <param name="label" value="2.0"/>
+              <param name="color" value="badge_ch"/>
+              <param name="visible" value="Integer.IsEqual(ListItem.AudioChannels,2)"/>
+            </include>
+            <!-- 观看进度（OPPO 影库同样在海报底缘画一条进度） -->
             <control type="progress">
               <posx>12</posx><posy>352</posy><width>262</width><height>5</height>
               <info>ListItem.PercentPlayed</info>

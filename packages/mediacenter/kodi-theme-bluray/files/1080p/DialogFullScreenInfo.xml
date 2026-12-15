@@ -46,20 +46,76 @@
       </control>
 
       <control type="textbox">
-        <posx>160</posx><posy>126</posy><width>1600</width><height>170</height>
+        <posx>160</posx><posy>126</posy><width>1600</width><height>118</height>
         <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>left</align>
         <autoscroll time="5000" delay="6000" repeat="7000">true</autoscroll>
         <label>$INFO[VideoPlayer.Plot]</label>
       </control>
 
+      <!-- ============ rc107：OPPO UDP-203 式 MEDIA INFO 规格栏 ============
+           203 的「信息」页把技术参数排成「画面 / 音频 / 字幕」三栏，每栏一行小标题
+           （金色）+ 两行「值 · 值」，比旧版把五项用圆点串成一行更好扫读：
+           旧版 1600px 一行放 5 项，4K + DV + TrueHD + 7.1 时在 1080p 电视上会溢出成
+           省略号；分栏后每栏宽度独立，任何组合都不会挤掉后面的项。
+           所有值走 Variables.xml 的 *_Var，空值一律显示 —，栏位不会塌陷。 -->
+      <control type="image">
+        <posx>160</posx><posy>256</posy><width>1600</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+      </control>
+
+      <!-- 栏 1：画面 -->
       <control type="label">
-        <posx>160</posx><posy>312</posy><width>1600</width><height>32</height>
-        <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
-        <label>$INFO[VideoPlayer.VideoResolution]  ·  $VAR[SourceHDRTypeVar]  ·  $INFO[VideoPlayer.VideoCodec]  ·  $INFO[VideoPlayer.AudioCodec]  ·  $INFO[VideoPlayer.AudioChannels]</label>
+        <posx>160</posx><posy>266</posy><width>500</width><height>26</height>
+        <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31106]</label>
+      </control>
+      <control type="label">
+        <posx>160</posx><posy>298</posy><width>500</width><height>30</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+        <label>$VAR[VideoResolutionVar]  ·  $VAR[FpsVar]</label>
+      </control>
+      <control type="label">
+        <posx>160</posx><posy>330</posy><width>500</width><height>30</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$VAR[SourceHDRTypeVar]  ·  $VAR[BitDepthVar]  ·  $VAR[ColourSpaceVar]</label>
+      </control>
+
+      <!-- 栏 2：音频 -->
+      <control type="label">
+        <posx>720</posx><posy>266</posy><width>500</width><height>26</height>
+        <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31107]</label>
+      </control>
+      <control type="label">
+        <posx>720</posx><posy>298</posy><width>500</width><height>30</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+        <label>$VAR[AudioCodecNiceVar]  ·  $INFO[VideoPlayer.AudioChannels]</label>
+      </control>
+      <control type="label">
+        <posx>720</posx><posy>330</posy><width>500</width><height>30</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$INFO[Player.Process(audio.sample.rate),, kHz]  ·  $VAR[AudioBitrateVar]</label>
+      </control>
+
+      <!-- 栏 3：字幕 · 章节 -->
+      <control type="label">
+        <posx>1280</posx><posy>266</posy><width>480</width><height>26</height>
+        <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31407]</label>
+      </control>
+      <control type="label">
+        <posx>1280</posx><posy>298</posy><width>480</width><height>30</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+        <label>$VAR[SubLangVar]</label>
+      </control>
+      <control type="label">
+        <posx>1280</posx><posy>330</posy><width>480</width><height>30</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+        <label>$VAR[ChapterVar]</label>
       </control>
 
       <control type="label">
-        <posx>160</posx><posy>352</posy><width>1600</width><height>32</height>
+        <posx>160</posx><posy>364</posy><width>1600</width><height>32</height>
         <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
         <label>$LOCALIZE[31573]</label>
       </control>

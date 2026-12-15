@@ -88,7 +88,7 @@
       </include>
       <include content="InfoRow">
         <param name="x" value="120"/><param name="y" value="612"/><param name="valx" value="460"/><param name="valw" value="460"/>
-        <param name="label" value="$LOCALIZE[31130]"/><param name="value" value="$INFO[Player.Process(video.source.hdr.type)]"/>
+        <param name="label" value="$LOCALIZE[31130]"/><param name="value" value="$VAR[SourceHDRTypeVar]"/>
       </include>
       <include content="InfoRow">
         <param name="x" value="120"/><param name="y" value="654"/><param name="valx" value="460"/><param name="valw" value="460"/>
@@ -162,7 +162,7 @@
       </include>
       <include content="InfoRow">
         <param name="x" value="1000"/><param name="y" value="704"/><param name="valx" value="1340"/><param name="valw" value="460"/>
-        <param name="label" value="$LOCALIZE[31140]"/><param name="value" value="$INFO[VideoPlayer.AudioCodec] $INFO[VideoPlayer.AudioChannels]"/>
+        <param name="label" value="$LOCALIZE[31140]"/><param name="value" value="$VAR[AudioCodecNiceVar] $INFO[VideoPlayer.AudioChannels]"/>
       </include>
       <include content="InfoRow">
         <param name="x" value="1000"/><param name="y" value="746"/><param name="valx" value="1340"/><param name="valw" value="460"/>

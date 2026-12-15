@@ -53,8 +53,14 @@
   <color name="oppo_silver">FFD6DEE8</color>
   <color name="focus_red">FFE5484C</color>      <!-- rc17 导航红风格焦点色 -->
   <color name="oppo_silver_dim">FF9AA8BC</color>  <!-- OPPO 次要说明灰蓝 -->
-  <!-- rc99 海报墙角标：HDR 金色底（对齐 OPPO 影库 HDR 徽标） -->
-  <color name="badge_hdr">CC8A6A18</color>
+  <!-- rc106 海报墙角标（对齐 OPPO UDP-203 影库）：HDR 四态各一色 + 声道角标。
+       四态用色相区分而非仅靠文字，扫一眼就能分：DV=金 / HDR10=铜 / HLG=青 / SDR=中灰，
+       全部 CC 级半透明，避免压住海报主体；白色文字在四色上对比度均 >4.5:1。 -->
+  <color name="badge_dv">CC8A6A18</color>       <!-- DV：深金（沿用 rc99 badge_hdr 原值） -->
+  <color name="badge_hdr10">CC6E5418</color>    <!-- HDR10：铜金，比 DV 暗一档 -->
+  <color name="badge_hlg">CC1E5A5E</color>      <!-- HLG：青，广播标准专用色相 -->
+  <color name="badge_sdr">CC33333A</color>      <!-- SDR：中灰，最低调 -->
+  <color name="badge_ch">CC221E16</color>       <!-- 声道角标：暖黑，不抢 HDR 角标 -->
   <color name="oppo_panel">CC1A304E</color>       <!-- OPPO 半透明深蓝面板 -->
   <color name="oppo_bg">FF2B3A52</color>          <!-- OPPO Setup 深蓝灰纯色底（对齐官方参考图） -->
 </colors>

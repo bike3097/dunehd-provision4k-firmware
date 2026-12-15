@@ -6,12 +6,18 @@
   数据源为 CPM 固件（avdvplus xbmc 21.3 cpm 分支）提供的 Player.Process(amlogic.vs10.*) 内置标签。
 -->
 <includes>
-  <!-- 片源短名（状态行左侧）-->
+  <!-- 片源短名（状态行左侧）
+       rc107：【片源 HDR 判据双键兜底】information 页一直用 video.source.hdr.type（片源侧），
+       而 OSD/状态行只用 video.hdr.type。CPM 在 VS10 转码时 video.hdr.type 反映的是
+       「转换后」的类型（DV 片源转 SDR 后读回 SDR），于是 DV 片源一旦转码，
+       状态行会误报 SDR、VS10 的「转DV」按钮也会被判定为不可用。
+       两键 OR 后：片源侧有值以片源为准（SDR 片源时 source 键为空，自动落到 hdr 键），
+       任一键缺失都不会让判据整体失效。 -->
   <variable name="SourceShortVar">
-    <value condition="String.Contains(Player.Process(video.hdr.type),Dolby)">DV</value>
-    <value condition="String.Contains(Player.Process(video.hdr.type),HDR10)">HDR10</value>
-    <value condition="String.Contains(Player.Process(video.hdr.type),HLG)">HLG</value>
-    <value condition="String.Contains(Player.Process(video.hdr.type),HDR)">HDR</value>
+    <value condition="String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)">DV</value>
+    <value condition="String.Contains(Player.Process(video.source.hdr.type),HDR10) | String.Contains(Player.Process(video.hdr.type),HDR10)">HDR10</value>
+    <value condition="String.Contains(Player.Process(video.source.hdr.type),HLG) | String.Contains(Player.Process(video.hdr.type),HLG)">HLG</value>
+    <value condition="String.Contains(Player.Process(video.source.hdr.type),HDR) | String.Contains(Player.Process(video.hdr.type),HDR)">HDR</value>
     <value>SDR</value>
   </variable>
 
@@ -23,7 +29,7 @@
     <!-- rc79：手机等非CoreELEC环境无VS10属性，不能误显示「自动/转DV」；无属性时显示 — -->
     <value condition="String.IsEmpty(Player.Process(amlogic.vs10.mode.raw))">—</value>
     <value condition="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),5)">$LOCALIZE[31414]</value>
-    <value condition="[[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + String.Contains(Player.Process(video.hdr.type),Dolby)]">$LOCALIZE[31414]</value>
+    <value condition="[[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + [String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]]">$LOCALIZE[31414]</value>
     <value condition="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)">$LOCALIZE[31416]</value>
     <value condition="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)">$LOCALIZE[31417]</value>
     <value condition="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)">$LOCALIZE[31415]</value>
@@ -37,13 +43,50 @@
     <value>$VAR[SourceShortVar] $LOCALIZE[31542] · $VAR[VSModeShortVar]</value>
   </variable>
 
-  <!-- 片源 HDR 类型（用于判断可用模式）-->
+  <!-- 片源 HDR 类型（用于判断可用模式 + 信息页展示）。rc107：与 SourceShortVar 同步双键兜底 -->
   <variable name="SourceHDRTypeVar">
-    <value condition="String.Contains(Player.Process(video.hdr.type),Dolby)">Dolby Vision</value>
-    <value condition="String.Contains(Player.Process(video.hdr.type),HDR10)">HDR10</value>
-    <value condition="String.Contains(Player.Process(video.hdr.type),HLG)">HLG</value>
-    <value condition="String.Contains(Player.Process(video.hdr.type),SDR)">SDR</value>
-    <value>SDR</value>
+    <value condition="String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)">Dolby Vision</value>
+    <value condition="String.Contains(Player.Process(video.source.hdr.type),HDR10) | String.Contains(Player.Process(video.hdr.type),HDR10)">HDR10</value>
+    <value condition="String.Contains(Player.Process(video.source.hdr.type),HLG) | String.Contains(Player.Process(video.hdr.type),HLG)">HLG</value>
+    <value condition="String.Contains(Player.Process(video.source.hdr.type),SDR) | String.Contains(Player.Process(video.hdr.type),SDR)">SDR</value>
+    <value>—</value>
+  </variable>
+
+  <!-- rc107：【音频编码友好名】对齐 OPPO UDP-203 的 MEDIA INFO。
+       203 显示的是消费级名称（Dolby TrueHD / Dolby Digital Plus / DTS-HD MA），
+       而 Kodi 的 VideoPlayer.AudioCodec 给的是内核短名（truehd / eac3 / dtshd_ma）。
+       匹配用 Contains 而非 IsEqual，容忍不同分隔写法；顺序不可调整：
+       eac3 必须早于 ac3（"eac3" 含 "ac3"），dtshd_* 必须早于 dts（"dtshd" 含 "dts"）。
+       全部不命中时原样回显，任何编码都不会被吞掉。 -->
+  <variable name="AudioCodecNiceVar">
+    <value condition="String.Contains(VideoPlayer.AudioCodec,truehd)">Dolby TrueHD</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,eac3)">Dolby Digital Plus</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,ac3)">Dolby Digital</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,dtshd_ma)">DTS-HD MA</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,dtshd_hra)">DTS-HD HRA</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,dts)">DTS</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,flac)">FLAC</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,aac)">AAC</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,opus)">Opus</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,mp3)">MP3</value>
+    <value condition="String.Contains(VideoPlayer.AudioCodec,pcm)">PCM</value>
+    <value>$INFO[VideoPlayer.AudioCodec]</value>
+  </variable>
+
+  <!-- rc107：规格栏空值占位（203 的三栏里空格子会让版式塌陷，统一用 — 顶住）-->
+  <variable name="FpsVar">
+    <value condition="!String.IsEmpty(Player.Process(videofps))">$INFO[Player.Process(videofps),, fps]</value>
+    <value>—</value>
+  </variable>
+
+  <variable name="SubLangVar">
+    <value condition="!String.IsEmpty(VideoPlayer.SubtitlesLanguage)">$INFO[VideoPlayer.SubtitlesLanguage]</value>
+    <value>—</value>
+  </variable>
+
+  <variable name="ChapterVar">
+    <value condition="Integer.IsGreater(Player.ChapterCount,1)">$INFO[Player.Chapter] / $INFO[Player.ChapterCount]</value>
+    <value>—</value>
   </variable>
 
   <!-- rc73：视频信息页「色彩空间」修正。旧版误绑 VideoAspect（那是宽高比，不是色彩空间），

@@ -1,0 +1,54 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta31
+版本 1.0.1R1beta31　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮按 OPPO UDP-203 的操作与信息呈现方式补齐 BluRay 皮肤（2.0.0~rc105 → rc107）：
+海报墙四态角标落地、播放信息页重做为 203 式三栏规格表、音频编码改显示消费级名称，
+并修掉一处会让 DV 片源在 VS10 转码后误判成 SDR 的判据缺陷。全部为皮肤/脚本源码改动。
+
+一、修复：片源 HDR 判据（真缺陷）
+　• 现象：信息页读 video.source.hdr.type（片源侧），而 OSD 状态行与 VS10 四键判定
+　　只读 video.hdr.type。CPM 在 VS10 转码后 video.hdr.type 反映的是「转换后」类型，
+　　于是 DV 片源一按「转 SDR」，状态行立刻误报 SDR，「转DV」按钮还会被判成不可用。
+　• 处理：SourceShortVar / SourceHDRTypeVar / VSModeShortVar 与 VideoOSD 四处可见性
+　　判定统一改为 source|hdr 双键 OR；片源键为空时自动回落，任一键缺失不会让判据整体失效。
+　• 信息页「片源 HDR 类型」行由裸 $INFO 改为 $VAR，空值显示 — 而不是整行空白。
+
+二、完善：OPPO UDP-203 式 MEDIA INFO（播放中按「信息」）
+　• 旧版把分辨率/HDR/编码/音轨/声道五项用圆点串成一行，1600px 下 4K+DV+TrueHD+7.1
+　　组合会溢出成省略号。现改为「画面 / 音频 / 字幕·章节」三栏，每栏金色小标题 + 两行值：
+　　画面：分辨率 · 帧率 ／ HDR 类型 · 色深 · 色域
+　　音频：编码 · 声道 ／ 采样率 · 音频码率
+　　字幕·章节：字幕语言 ／ 第 N / 共 M 章
+　　所有值走 Variables 的 *_Var，空值统一显示 —，栏位不塌陷、不丢项。
+
+三、完善：音频编码友好名
+　• 新增 AudioCodecNiceVar：truehd→Dolby TrueHD、eac3→Dolby Digital Plus、
+　　ac3→Dolby Digital、dtshd_ma→DTS-HD MA、dtshd_hra→DTS-HD HRA、
+　　dts/flac/aac/opus/mp3/pcm 各自成词，未命中时原样回显。
+　• 匹配顺序保证 eac3 先于 ac3、dtshd 先于 dts（短名互为子串），不会误判。
+　• OSD 技术行、播放信息页、播放器进程页三处统一使用。
+
+四、完善：海报墙角标（rc106 未提交改动一并归档）
+　• 新增 BadgeChip 原子组件（底块 + 居中文字共用同一 visible），PosterBadges 重构为：
+　　分辨率（仅 4K）／ HDR 四态 DV·HDR10·HLG·SDR（四色相区分）／
+　　声道 7.1·5.1·2.0（其余声道数不猜不显示）／ 观看进度条。
+　• 本轮追加小写兜底：Dolby/dolby、HDR10/hdr10、HLG/hlg 双写匹配，
+　　防 ListItem.HDRType 返回小写技术值时角标整体不显示。
+
+五、完善：进度条章节
+　• DialogSeekBar 居中显示「第N/共M章」，仅 ChapterCount>1 时出现，对齐 203 拖动时的时间轴章节提示。
+
+六、冒烟与判据（scripts/smoke-test-dune 新增 6 条源码级判据）
+　• 皮肤版本一致性（package.mk PKG_VERSION = addon.xml version）。
+　• 皮肤 $VAR 闭包（所有引用必须有定义，扫描前先剥注释，避免注释里的通配写法假通过）。
+　• 片源 HDR 双键判据（source/hdr 条件各 ≥4 条，只数条件表达式不数注释）。
+　• 信息页三栏标题齐全（31106/31107/31407）。
+　• 信息页音频编码走友好名（禁止退回裸 VideoPlayer.AudioCodec）。
+　• 复测：源码树 PASS=98 FAIL=0 SKIP=103（beta30 为 93/0/103）；三条新判据均做过反证
+　　（故意改坏 → FAIL，改回 → PASS）；shellcheck busybox/sh/bash 三方言 error=0 warning=0。
+
+七、本轮红线（一律未动）
+　• 内核 / dtb / dovi blob / 驱动 ko / 固件 / 分区 / bootloader 未动。
+　• 8080 JSON-RPC、SSH 口径未动；用户既有播放设置、缓存开关、STRM+302 走 VFS 未动。
+　• 本轮仅源码改动与静态校验，未编译镜像、未上机验证。
