@@ -947,3 +947,43 @@ msgstr "Navigation style"
 msgctxt "#31830"
 msgid "HDR"
 msgstr "HDR"
+
+msgctxt "#31840"
+msgid "Appearance"
+msgstr "Appearance"
+
+msgctxt "#31841"
+msgid "Network & Bluetooth"
+msgstr "Network & Bluetooth"
+
+msgctxt "#31842"
+msgid "Wireless Connections"
+msgstr "Wireless Connections"
+
+msgctxt "#31843"
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgctxt "#31844"
+msgid "System Settings"
+msgstr "System Settings"
+
+msgctxt "#31845"
+msgid "About"
+msgstr "About"
+
+msgctxt "#31847"
+msgid "Services"
+msgstr "Services"
+
+msgctxt "#31848"
+msgid "Language & Region"
+msgstr "Language & Region"
+
+msgctxt "#31849"
+msgid "Playback"
+msgstr "Playback"
+
+msgctxt "#31850"
+msgid "CoreELEC Settings"
+msgstr "CoreELEC Settings"

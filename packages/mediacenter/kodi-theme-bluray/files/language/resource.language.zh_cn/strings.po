@@ -950,3 +950,43 @@ msgstr "导航风格"
 msgctxt "#31830"
 msgid "HDR"
 msgstr "HDR"
+
+msgctxt "#31840"
+msgid "Appearance"
+msgstr "外观"
+
+msgctxt "#31841"
+msgid "Network & Bluetooth"
+msgstr "网络与蓝牙"
+
+msgctxt "#31842"
+msgid "Wireless Connections"
+msgstr "无线连接"
+
+msgctxt "#31843"
+msgid "Bluetooth"
+msgstr "蓝牙"
+
+msgctxt "#31844"
+msgid "System Settings"
+msgstr "系统设置"
+
+msgctxt "#31845"
+msgid "About"
+msgstr "关于"
+
+msgctxt "#31847"
+msgid "Services"
+msgstr "服务设置"
+
+msgctxt "#31848"
+msgid "Language & Region"
+msgstr "语言与区域"
+
+msgctxt "#31849"
+msgid "Playback"
+msgstr "播放"
+
+msgctxt "#31850"
+msgid "CoreELEC Settings"
+msgstr "CoreELEC 设置"

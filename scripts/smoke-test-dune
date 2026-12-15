@@ -843,6 +843,32 @@ else
   ng "皮肤 XML 属性值含裸尖括号: $(echo "$BADXML" | head -1 | sed "s|$ROOT/||" | cut -c1-90)"
 fi
 
+# [R96] 皮肤全量 XML 必须能被标准解析器解析（含 addon.xml / Colors.xml / Font.xml 这些
+#   非 1080p 目录的根文件）。第 21 节上面那条只查「属性值夹裸尖括号」，
+#   查不到 news 正文里写进 <module> 这类裸标签（本次真踩到：addon.xml 因此无法装载，皮肤整体失效）。
+if command -v python3 >/dev/null 2>&1; then
+  XMLLINT_OUT=$(python3 - "$ROOT/packages/mediacenter/kodi-theme-bluray/files" <<'PYX' 2>/dev/null
+import glob, os, sys
+import xml.etree.ElementTree as ET
+d = sys.argv[1]
+bad = []
+for p in sorted(glob.glob(os.path.join(d, "*.xml")) + glob.glob(os.path.join(d, "1080p", "*.xml"))):
+    try:
+        ET.parse(p)
+    except Exception as e:
+        bad.append(os.path.basename(p) + ": " + str(e).split(":")[0])
+print(";".join(bad[:3]))
+PYX
+)
+  if [ -z "$XMLLINT_OUT" ]; then
+    ok "皮肤全部 XML 可解析(含 addon.xml/Colors.xml/Font.xml)"
+  else
+    ng "皮肤 XML 解析失败: $XMLLINT_OUT"
+  fi
+else
+  skip "皮肤 XML 全量解析(缺 python3)"
+fi
+
 # [R94] 皮肤版本一致性：package.mk 的 PKG_VERSION 与 addon.xml 的 version 必须同值。
 #   两处手改是这套包的固定坑（版本号只改一处时，Kodi 显示的版本与构建系统记录的不一致，
 #   升级检测与 changelog 对不上）。源码级判据。
@@ -869,7 +895,9 @@ if [ -d "$SKIN_VARDIR" ] && command -v python3 >/dev/null 2>&1; then
 import glob, os, re, sys
 d = sys.argv[1]
 defined, used = set(), {}
-xmls = glob.glob(os.path.join(d, "*.xml")) + glob.glob(os.path.join(d, "1080p", "*.xml"))
+# 只扫布局文件（1080p/）：addon.xml 的 news 正文会提到 $VAR[Theme*Var] 这类通配写法，
+    # 那是文案不是引用，扫进来就是假失败。
+    xmls = glob.glob(os.path.join(d, "1080p", "*.xml"))
 for p in xmls:
     s = open(p, encoding="utf-8", errors="ignore").read()
     # 注释里出现的 $VAR[Theme*Var] 是说明性写法（通配描述整族变量），不是引用，先剥掉注释再扫
@@ -944,13 +972,88 @@ else
   skip "网络入口直达(Home.xml / Settings.xml 缺失)"
 fi
 
+# [R96] 设置页左右联动（对齐 OPPO UDP-203 Setup Menu）：
+#   左列 5 个分类按钮各自 onfocus 写 settings.cat，右列 5 个列表按该值互斥显示。
+#   两侧数量必须相等且齐全，否则会出现「点分类右侧空白」或「几个分类共用一列」。
+if [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
+  # 剥注释后精确比对两侧集合：左列 onfocus 写入的 cat 值，必须与右列 visible 判定的 cat 值一一对应。
+  # 只数个数不够——重复写两个相同 cat、或漏掉某一列，个数可能仍然凑够。
+  LINK=$(python3 - "$SKIN_SET" <<'PYL' 2>/dev/null
+import re, sys
+s = open(sys.argv[1], encoding="utf-8").read()
+s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
+left = set(re.findall(r"<onfocus>Skin\.SetString\(settings\.cat,([a-z]+)\)</onfocus>", s))
+right = set(re.findall(r"<visible>String\.IsEqual\(Skin\.String\(settings\.cat\),([a-z]+)\)</visible>", s))
+print("%d|%d|%s|%s" % (len(left), len(right), ",".join(sorted(left)), ",".join(sorted(right - left))))
+PYL
+)
+  L_N=${LINK%%|*}; REST=${LINK#*|}; R_N=${REST%%|*}
+  if [ "$L_N" -eq 5 ] && [ "$R_N" -eq 5 ] && [ "${LINK##*|}" = "" ]; then
+    ok "设置页左右联动(分类 $L_N 个 / 联动列 $R_N 个，值一一对应)"
+  else
+    ng "设置页左右联动不完整($LINK，需各 5 个且值对应)"
+  fi
+  if grep -q "RunAddon(service.coreelec.settings,bluetooth)" "$SKIN_SET"; then
+    ok "蓝牙直达入口(RunAddon ...,bluetooth)"
+  else
+    ng "蓝牙直达入口缺失"
+  fi
+else
+  skip "设置页左右联动(Settings.xml 缺失)"
+fi
+
+# [R96] 设置项入口去重：同一个二级页不允许挂两个入口（203 一个功能一个位置）。
+#   取每个 item 的「第一个 onclick」作为该入口的目标，重复即报。
+if [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
+  DUP=$(python3 - "$SKIN_SET" <<'PYD' 2>/dev/null
+import re, sys
+s = open(sys.argv[1], encoding="utf-8").read()
+s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
+items = re.findall(r"<item>(.*?)</item>", s, flags=re.S)
+targets = []
+for it in items:
+    m = re.search(r"<onclick[^>]*>(.*?)</onclick>", it, flags=re.S)
+    if m:
+        targets.append(m.group(1).strip())
+seen, dup = {}, []
+for t in targets:
+    if t in seen:
+        dup.append(t)
+    seen[t] = 1
+print(";".join(sorted(set(dup))))
+PYD
+)
+  if [ -z "$DUP" ]; then
+    ok "设置项入口无重复(每个二级页唯一)"
+  else
+    ng "设置项入口重复: $DUP"
+  fi
+else
+  skip "设置项入口去重(缺 python3 或 Settings.xml)"
+fi
+
+# [R96] 双主题统一：设置页与主页不得出现硬编码 8 位色值，配色只能走 $VAR / Colors 命名色。
+#   否则切到另一套主题时这两页会保持旧色，出现「一半金一半蓝」。
+HC=""
+for f in "$SKIN_SET" "$SKIN_HOME"; do
+  [ -f "$f" ] || continue
+  H=$(grep -oE '="[0-9A-Fa-f]{8}"' "$f" | head -1)
+  [ -n "$H" ] && HC="$HC $(basename "$f"):$H"
+done
+if [ -z "$HC" ]; then
+  ok "设置页/主页双主题配色统一(无硬编码色值)"
+else
+  ng "设置页/主页存在硬编码色值:$HC"
+fi
+
 CE_PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/patches/0001-open-configuration-window-direct-module.patch"
 if [ -f "$CE_PATCH" ]; then
   # 协议两侧都要在：客户端拼 'openConfigurationWindow:' + 参数，服务端接受带冒号前缀
   if grep -q "openConfigurationWindow:' + __start_module__" "$CE_PATCH" \
      && grep -q "startswith('openConfigurationWindow:')" "$CE_PATCH" \
      && grep -q "def openConfigurationWindow(strStartModule=" "$CE_PATCH" \
-     && grep -q "def selectStartModule" "$CE_PATCH"; then
+     && grep -q "def selectStartModule" "$CE_PATCH" \
+     && grep -q "strWantList" "$CE_PATCH"; then
     ok "设置插件网络直达补丁完整(客户端/服务端/窗口选中三处)"
   else
     ng "设置插件网络直达补丁不完整(缺客户端/服务端/窗口选中之一)"

@@ -1,32 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  设置菜单 10004 —— v3.2.0 严格对齐 OPPO UDP 蓝光机「Setup Menu」官方参考图。
+  设置菜单 10004 —— v3.3.0 按 OPPO UDP-203「Setup Menu」的左右联动重做。
 
-  【对照 OPPO UDP-203/205 官方 Setup Menu 参考图（OPPO官方设置菜单-参考.png）】
-  · 齿轮 + Setup Menu 页头，银灰细横线；
-  · 深蓝灰纯色底（参考图底色，非风景壁纸、非棕黑渐变）；
-  · 左列 Section 分类、右列 Menu Item 设置项，每项仅单行分类名（银灰白字）；
-  · 无选中框：焦点项文字高亮（黑金=纯白 / OPPO=橙金）+ 左侧 10px 竖条（参考图无蓝底、无橙框）；
-  · rc49：黑金焦点旧值与正文字面完全相同，实机看不出选中项，已改纯白+加粗竖条；
-  · 全局仅一个高亮：仅焦点所在列（Control.HasFocus 20/50）的选中项高亮，失焦列退回正文色；
-  · 中间无分割线/联动线；遥控器上下换项、左右换列（onup/ondown/onleft/onright 齐备）。
+  【203 实机行为】左侧是 Section 分类栏，右侧是该分类下的条目；
+  光标在左列上下移动时，右侧内容 **立即** 跟着换（不是按 OK 才换），
+  左右两列互相可跳转，一个功能只有一个入口。
+
+  【本版实现】
+  · 左列 5 个分类按钮（播放 / 外观 / 网络与蓝牙 / 系统 / 关于），
+    每个按钮 <onfocus>Skin.SetString(settings.cat,...)</onfocus>；
+    右列 5 个列表按 String.IsEqual(Skin.String(settings.cat),...) 互斥显示，
+    因此光标一移到左列某项，右侧立刻切成对应分组 —— 与 203 联动一致。
+  · 联动状态放 Skin.String(settings.cat) 而不是控件焦点：焦点在左右列之间移动时
+    右侧内容不会闪回，进二级页再返回也保持原分类（203 同样记住上次分类）。
+  · 功能不重复：每个入口只出现一次。
+      – 「界面」只在【外观】里（更换皮肤 / 皮肤设置 / 语言与区域），不再另设「界面设置」大类；
+      – 「系统信息」只在【关于】里，不在【系统】重复出现；
+      – 网络 / 无线连接 / 蓝牙 合并进同一分类，三者是不同页面而非重复入口。
+  · 两套主题统一：分类文字用 $VAR[ThemeTextVar]、焦点用 $VAR[ThemeFocusVar]、
+    焦点竖条与页头线用 $VAR[ThemeAccentVar]、底色用 $VAR[SetupBgVar] —— 全部随 ui.theme
+    切换（经典黑金 / OPPO 深蓝灰），本文件不出现任何硬编码色值。
 
   【Kodi 架构限制】皮肤无法在菜单内直接读写 C++ 设置值，点击项仍进入 Kodi
-  二级设置页改值；本页做的是 OPPO 设置主菜单的视觉复刻（形似）。
+  二级设置页改值；本页做的是 OPPO 设置主菜单的交互与视觉复刻。
 
-  【检测器契约】27j: list 20/50 + 两列 label 不重复 + lookandfeel.skin 入口；
-  44: OPPO 单行布局 + 深蓝灰底 + 圆角联动线 + 无选中框 + 4色OPPO配色；
-  33: 字号-高度契约。以下全部满足。
+  【检测器契约】list 20/50 + 两列 label 不重复 + lookandfeel.skin 入口；
+  OPPO 单行布局 + 深蓝灰底 + 无选中框 + 双主题配色；字号-高度契约。
+  以上全部保留，list 50 现在是 5 个互斥列表 50-54 的第一支（id 50 语义不变）。
 -->
 <window id="10004">
   <defaultcontrol>20</defaultcontrol>
+  <!-- 首次进入且从未选过分类时落到「播放」，避免右列全空 -->
+  <onload condition="String.IsEmpty(Skin.String(settings.cat))">Skin.SetString(settings.cat,play)</onload>
   <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
   <include>AnimWindowFade</include>
   <controls>
-    <!-- 设置页底色（rc14 彻底双主题）：OPPO=深蓝灰 setup_bg_oppo.png / 经典黑金=暖色渐变 setup_bg_gold.png。
-         由 $VAR[SetupBgVar] 按 ui.theme 切换；两图均为 1920x1080 实色/渐变贴图，
-         texture 直出的 $VAR 是 Kodi 原生机制（同 BgTextureVar），CoreELEC 零失效风险。
-         原固定 colordiffuse=oppo_bg 保留为 fallback（下方隐藏层），确保旧固件变量解析异常时仍有底。 -->
+    <!-- 设置页底色（双主题）：OPPO=深蓝灰 setup_bg_oppo.png / 经典黑金=暖色渐变 setup_bg_gold.png。
+         下方固定 colordiffuse=oppo_bg 为 fallback，变量解析异常时仍有底。 -->
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture colordiffuse="oppo_bg">solid.png</texture>
@@ -42,31 +52,114 @@
       <param name="label" value="$LOCALIZE[31047]"/>
     </include>
 
-    <!-- ============ 左列 Section 分类（list 20）—— 无框，焦点仅文字转橙 ============ -->
-    <control type="list" id="20">
-      <posx>150</posx><posy>200</posy><width>600</width><height>760</height>
-      <onright>50</onright><onleft>20</onleft><onup>20</onup><ondown>9990</ondown>
-      <itemgap>16</itemgap>
-      <itemlayout width="600" height="88">
-        <include content="SettingOptionItem"><param name="w" value="600"/><param name="tw" value="544"/></include>
-      </itemlayout>
-      <focusedlayout width="600" height="88">
-        <include content="SettingOptionItemFocusedL"><param name="w" value="600"/><param name="tw" value="544"/></include>
-      </focusedlayout>
-      <content>
-        <item><label>$LOCALIZE[31206]</label><onclick>ActivateWindow(PlayerSettings)</onclick></item>
-        <item><label>$LOCALIZE[31207]</label><onclick>ActivateWindow(MediaSettings)</onclick></item>
-        <!-- rc17：删除原「界面设置」(30208)——它与右列「更换皮肤」都进 InterfaceSettings(图1 Look and feel)，
-             用户实机看到两个入口进同一页。保留右列直达皮肤项的 Change Skin，消除重复。 -->
-        <item><label>$LOCALIZE[31209]</label><onclick>ActivateWindow(SkinSettings)</onclick></item>
-        <item><label>$LOCALIZE[31210]</label><onclick>ActivateWindow(Profiles)</onclick></item>
-        <item><label>$LOCALIZE[31213]</label><onclick>ActivateWindow(SystemSettings)</onclick></item>
-      </content>
+    <!-- ============================================================ -->
+    <!-- 左列 Section 分类（按钮 20-24）：onfocus 写 settings.cat      -->
+    <!-- 无选中框，焦点项文字转 ThemeFocusVar + 左侧 10px 强调竖条     -->
+    <!-- ============================================================ -->
+    <control type="button" id="20">
+      <posx>150</posx><posy>200</posy><width>600</width><height>88</height>
+      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <font>Menu</font>
+      <textcolor>$VAR[ThemeTextVar]</textcolor>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <align>left</align><aligny>center</aligny>
+      <textoffsetx>28</textoffsetx>
+      <label>$LOCALIZE[31849]</label>
+      <onfocus>Skin.SetString(settings.cat,play)</onfocus>
+      <onclick>Skin.SetString(settings.cat,play)</onclick>
+      <onup>24</onup><ondown>21</ondown><onleft>20</onleft><onright>50</onright>
+    </control>
+    <control type="image">
+      <posx>150</posx><posy>200</posy><width>10</width><height>88</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      <visible>Control.HasFocus(20)</visible>
     </control>
 
-    <!-- ============ 右列 Menu Item 设置项（list 50）—— 无框，焦点仅文字转橙 ============ -->
+    <control type="button" id="21">
+      <posx>150</posx><posy>304</posy><width>600</width><height>88</height>
+      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <font>Menu</font>
+      <textcolor>$VAR[ThemeTextVar]</textcolor>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <align>left</align><aligny>center</aligny>
+      <textoffsetx>28</textoffsetx>
+      <label>$LOCALIZE[31840]</label>
+      <onfocus>Skin.SetString(settings.cat,look)</onfocus>
+      <onclick>Skin.SetString(settings.cat,look)</onclick>
+      <onup>20</onup><ondown>22</ondown><onleft>21</onleft><onright>51</onright>
+    </control>
+    <control type="image">
+      <posx>150</posx><posy>304</posy><width>10</width><height>88</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      <visible>Control.HasFocus(21)</visible>
+    </control>
+
+    <control type="button" id="22">
+      <posx>150</posx><posy>408</posy><width>600</width><height>88</height>
+      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <font>Menu</font>
+      <textcolor>$VAR[ThemeTextVar]</textcolor>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <align>left</align><aligny>center</aligny>
+      <textoffsetx>28</textoffsetx>
+      <label>$LOCALIZE[31841]</label>
+      <onfocus>Skin.SetString(settings.cat,net)</onfocus>
+      <onclick>Skin.SetString(settings.cat,net)</onclick>
+      <onup>21</onup><ondown>23</ondown><onleft>22</onleft><onright>52</onright>
+    </control>
+    <control type="image">
+      <posx>150</posx><posy>408</posy><width>10</width><height>88</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      <visible>Control.HasFocus(22)</visible>
+    </control>
+
+    <control type="button" id="23">
+      <posx>150</posx><posy>512</posy><width>600</width><height>88</height>
+      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <font>Menu</font>
+      <textcolor>$VAR[ThemeTextVar]</textcolor>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <align>left</align><aligny>center</aligny>
+      <textoffsetx>28</textoffsetx>
+      <label>$LOCALIZE[31213]</label>
+      <onfocus>Skin.SetString(settings.cat,sys)</onfocus>
+      <onclick>Skin.SetString(settings.cat,sys)</onclick>
+      <onup>22</onup><ondown>24</ondown><onleft>23</onleft><onright>53</onright>
+    </control>
+    <control type="image">
+      <posx>150</posx><posy>512</posy><width>10</width><height>88</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      <visible>Control.HasFocus(23)</visible>
+    </control>
+
+    <control type="button" id="24">
+      <posx>150</posx><posy>616</posy><width>600</width><height>88</height>
+      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <font>Menu</font>
+      <textcolor>$VAR[ThemeTextVar]</textcolor>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <align>left</align><aligny>center</aligny>
+      <textoffsetx>28</textoffsetx>
+      <label>$LOCALIZE[31845]</label>
+      <onfocus>Skin.SetString(settings.cat,about)</onfocus>
+      <onclick>Skin.SetString(settings.cat,about)</onclick>
+      <onup>23</onup><ondown>20</ondown><onleft>24</onleft><onright>54</onright>
+    </control>
+    <control type="image">
+      <posx>150</posx><posy>616</posy><width>10</width><height>88</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      <visible>Control.HasFocus(24)</visible>
+    </control>
+
+    <!-- ============================================================ -->
+    <!-- 右列 Menu Item（列表 50-54）：按 settings.cat 互斥显示        -->
+    <!-- 位置/字号/行高与旧版 list 50 完全一致，视觉零跳变             -->
+    <!-- ============================================================ -->
+
+    <!-- 50 · 播放 -->
     <control type="list" id="50">
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
+      <visible>String.IsEqual(Skin.String(settings.cat),play)</visible>
       <onleft>20</onleft><onright>50</onright><onup>50</onup><ondown>9990</ondown>
       <itemgap>16</itemgap>
       <itemlayout width="930" height="88">
@@ -76,17 +169,91 @@
         <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </focusedlayout>
       <content>
+        <item><label>$LOCALIZE[31206]</label><onclick>ActivateWindow(PlayerSettings)</onclick></item>
+        <item><label>$LOCALIZE[31207]</label><onclick>ActivateWindow(MediaSettings)</onclick></item>
+      </content>
+    </control>
+
+    <!-- 51 · 外观 -->
+    <control type="list" id="51">
+      <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
+      <visible>String.IsEqual(Skin.String(settings.cat),look)</visible>
+      <onleft>21</onleft><onright>51</onright><onup>51</onup><ondown>9990</ondown>
+      <itemgap>16</itemgap>
+      <itemlayout width="930" height="88">
+        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </itemlayout>
+      <focusedlayout width="930" height="88">
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </focusedlayout>
+      <content>
         <item><label>$LOCALIZE[31510]</label><onclick>ActivateWindow(InterfaceSettings,lookandfeel.skin)</onclick></item>
-        <item><label>$LOCALIZE[31211]</label><onclick>ActivateWindow(AddonBrowser)</onclick></item>
-        <!-- rc74：网络设置对齐 CPM——CoreELEC 走 service.coreelec.settings 插件，原生兜底 NetworkSetup -->
+        <item><label>$LOCALIZE[31209]</label><onclick>ActivateWindow(SkinSettings)</onclick></item>
+        <item><label>$LOCALIZE[31848]</label><onclick>ActivateWindow(InterfaceSettings,regional)</onclick></item>
+      </content>
+    </control>
+
+    <!-- 52 · 网络与蓝牙 -->
+    <control type="list" id="52">
+      <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
+      <visible>String.IsEqual(Skin.String(settings.cat),net)</visible>
+      <onleft>22</onleft><onright>52</onright><onup>52</onup><ondown>9990</ondown>
+      <itemgap>16</itemgap>
+      <itemlayout width="930" height="88">
+        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </itemlayout>
+      <focusedlayout width="930" height="88">
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </focusedlayout>
+      <content>
+        <!-- connman = 网络页（有线/无线接口、IP、WiFi 使能）；connman:netlist = 「连接」AP 列表 -->
         <item><label>$LOCALIZE[31212]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman)</onclick><onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick></item>
+        <item><label>$LOCALIZE[31842]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,connman:netlist)</onclick><onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick></item>
+        <item><label>$LOCALIZE[31843]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,bluetooth)</onclick></item>
+      </content>
+    </control>
+
+    <!-- 53 · 系统 -->
+    <control type="list" id="53">
+      <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
+      <visible>String.IsEqual(Skin.String(settings.cat),sys)</visible>
+      <onleft>23</onleft><onright>53</onright><onup>53</onup><ondown>9990</ondown>
+      <itemgap>16</itemgap>
+      <itemlayout width="930" height="88">
+        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </itemlayout>
+      <focusedlayout width="930" height="88">
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </focusedlayout>
+      <content>
+        <item><label>$LOCALIZE[31844]</label><onclick>ActivateWindow(SystemSettings)</onclick></item>
+        <item><label>$LOCALIZE[31847]</label><onclick>ActivateWindow(ServiceSettings)</onclick></item>
         <item><label>$LOCALIZE[31512]</label><onclick>ActivateWindow(FileManager)</onclick></item>
+        <item><label>$LOCALIZE[31211]</label><onclick>ActivateWindow(AddonBrowser)</onclick></item>
+        <item><label>$LOCALIZE[31210]</label><onclick>ActivateWindow(Profiles)</onclick></item>
+      </content>
+    </control>
+
+    <!-- 54 · 关于 -->
+    <control type="list" id="54">
+      <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
+      <visible>String.IsEqual(Skin.String(settings.cat),about)</visible>
+      <onleft>24</onleft><onright>54</onright><onup>54</onup><ondown>9990</ondown>
+      <itemgap>16</itemgap>
+      <itemlayout width="930" height="88">
+        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </itemlayout>
+      <focusedlayout width="930" height="88">
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </focusedlayout>
+      <content>
         <item><label>$LOCALIZE[31513]</label><onclick>ActivateWindow(SystemInfo)</onclick></item>
+        <item><label>$LOCALIZE[31850]</label><onclick condition="System.AddonIsEnabled(service.coreelec.settings)">RunAddon(service.coreelec.settings,about)</onclick></item>
         <item><label>$LOCALIZE[31046]</label><onclick>Close</onclick></item>
       </content>
     </control>
 
     <!-- 底部导航：可聚焦「返回」按钮 -->
-    <include content="BottomNav"/>
+    <include>BottomNav</include>
   </controls>
 </window>

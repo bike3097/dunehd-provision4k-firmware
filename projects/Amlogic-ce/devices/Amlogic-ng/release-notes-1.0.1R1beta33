@@ -1,0 +1,48 @@
+Dune HD Pro Vision 4K / 腾讯极光 4Pro 定制固件　1.0.1R1beta33
+版本 1.0.1R1beta33　2026-12-15　【beta 版，稳定后发布 1.0.1R1】
+基线 CoreELEC 21.3 Omega / Kodi 21.3 / 内核 4.9.269
+
+本轮把设置页按 OPPO UDP-203 的 Setup Menu 重做成左右联动，补上蓝牙直达，
+并修掉上一版自己引入的一处致命缺陷。皮肤 2.0.0~rc108 → rc109。
+
+一、修复：addon.xml 裸尖括号（致命）
+　• rc108 的 news 正文里写了 openConfigurationWindow:<module>，裸尖括号让 addon.xml 无法解析。
+　• Kodi 读不到 addon.xml 等于皮肤整体装不上/不加载，不是局部错乱。
+　• 已转义为 &lt;module&gt;；冒烟新增「皮肤全部 XML 可解析（含 addon.xml / Colors.xml / Font.xml）」判据防复发。
+
+二、设置页：203 式左右联动
+　• 左列 5 个分类（播放 / 外观 / 网络与蓝牙 / 系统 / 关于），每个按钮 onfocus 写 Skin.String(settings.cat)。
+　• 右列 5 个列表按该值互斥显示：光标在左列上下移动，右侧立刻换成对应分组，与 203 一致。
+　• 联动状态存 Skin.String 而非控件焦点：左右跳转、进出二级页都不闪回，并记住上次分类。
+　• 首次进入且从未选过分类时落到「播放」，右列不会全空。
+
+三、功能去重（203 一个功能一个位置）
+　• 界面类只保留在【外观】：更换皮肤 / 皮肤设置 / 语言与区域。
+　• 语言与区域改走 InterfaceSettings 的 regional 分区，不再与「更换皮肤」进同一页。
+　• 系统信息只在【关于】出现一次；「关于本机」这个重复入口已删。
+　• 判定固化：冒烟用 python 解析每个 item 的首个 onclick，重复即 FAIL。
+
+四、网络与蓝牙
+　• 「网络设置」→ connman（接口 / IP / WiFi 使能页）。
+　• 「无线连接」→ connman:netlist（AP 列表），靠补丁新增的 modul:listTyp 精确定位。
+　• 「蓝牙」→ bluetooth（新增，备用设备在设置里一处可达）。
+　• 插件未启用时网络两项仍有 ActivateWindow(NetworkSetup) 兜底。
+
+五、双主题统一
+　• 设置页与主页配色全部走 $VAR[ThemeTextVar/ThemeFocusVar/ThemeAccentVar/SetupBgVar]，零硬编码色值。
+　• 经典黑金 / OPPO 深蓝灰切换时两页同步换色；冒烟新增「无硬编码色值」判据。
+
+六、新增双语字符串
+　• 31840 外观 / 31841 网络与蓝牙 / 31842 无线连接 / 31843 蓝牙 / 31844 系统设置
+　• 31845 关于 / 31847 服务设置 / 31848 语言与区域 / 31849 播放 / 31850 CoreELEC 设置
+　• 中英各 244 条，id 完全对齐；皮肤自定义区间引用 243 个、零缺失。
+
+七、判据（scripts/smoke-test-dune 新增 5 条）
+　• 皮肤全部 XML 可解析；设置页左右联动（分类≥5 / 联动列≥5）；
+　• 蓝牙直达入口；设置项入口无重复；设置页与主页无硬编码色值。
+　• 复测：源码树 PASS=105 FAIL=0 SKIP=103（beta32 为 100/0/103），shellcheck 三方言 0 error 0 warning。
+
+八、本轮红线（一律未动）
+　• 内核 / dtb / dovi blob / 驱动 ko / 固件 / 分区 / bootloader 未动。
+　• 8080 JSON-RPC、SSH、播放与缓存设置未动；主页 7 个可配置槽位的逻辑未动。
+　• 仅源码改动 + 静态校验与桩测，未编译镜像、未上机验证。

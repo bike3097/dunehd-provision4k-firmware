@@ -46,7 +46,7 @@ index e9ed896..4d14258 100644
              for strModule in dictModules:
                  dictModules[strModule].exit()
 diff --git a/src/resources/lib/oeWindows.py b/src/resources/lib/oeWindows.py
-index 4424471..8e03e99 100644
+index 4424471..20b2213 100644
 --- a/src/resources/lib/oeWindows.py
 +++ b/src/resources/lib/oeWindows.py
 @@ -60,6 +60,8 @@ class mainWindow(xbmcgui.WindowXMLDialog):
@@ -58,7 +58,7 @@ index 4424471..8e03e99 100644
          pass
  
      def onInit(self):
-@@ -93,11 +95,29 @@ class mainWindow(xbmcgui.WindowXMLDialog):
+@@ -93,11 +95,39 @@ class mainWindow(xbmcgui.WindowXMLDialog):
                              self.addMenuItem(module.menu[men]['name'], dictProperties)
              self.setFocusId(self.guiMenList)
              self.onFocus(self.guiMenList)
@@ -71,17 +71,27 @@ index 4424471..8e03e99 100644
  
 +    def selectStartModule(self, strModule):
 +        # [Aurora4Pro] 按模块名选中左侧分类（modul 属性），并把焦点交给右侧列表，
-+        # 这样从皮肤主页点「网络」就是一次点击直达有线/无线设置页，不再多按一次右键。
++        # 这样从皮肤点「网络」就是一次点击直达有线/无线设置页，不再多按一次右键。
++        # 支持 'modul' 与 'modul:listTyp' 两种写法：同一模块下挂多条菜单时
++        # （connman 的「网络」list 与「连接」netlist、bluetooth 的 btlist），
++        # 用后者精确定位到二级页，避免总是落在第一条。
 +        try:
++            strWantList = ''
++            if ':' in strModule:
++                strModule, strWantList = strModule.split(':', 1)
++            strWantListId = str(self.oe.listObject.get(strWantList, '')) if strWantList else ''
 +            ctrl = self.getControl(self.guiMenList)
 +            for i in range(ctrl.size()):
 +                item = ctrl.getListItem(i)
-+                if item.getProperty('modul') == strModule:
-+                    ctrl.selectItem(i)
-+                    self.lastMenu = -1
-+                    self.onFocus(self.guiMenList)
-+                    self.setFocusId(int(item.getProperty('listTyp')))
-+                    break
++                if item.getProperty('modul') != strModule:
++                    continue
++                if strWantListId and item.getProperty('listTyp') != strWantListId:
++                    continue
++                ctrl.selectItem(i)
++                self.lastMenu = -1
++                self.onFocus(self.guiMenList)
++                self.setFocusId(int(item.getProperty('listTyp')))
++                break
 +        except Exception as e:
 +            self.oe.dbg_log('oeWindows.mainWindow::selectStartModule', 'ERROR: (' + repr(e) + ')')
 +
