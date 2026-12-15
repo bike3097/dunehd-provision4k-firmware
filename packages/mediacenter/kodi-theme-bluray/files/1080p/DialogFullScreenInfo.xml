@@ -12,6 +12,63 @@
   <defaultcontrol always="true">999</defaultcontrol>
   <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
   <controls>
+    <!-- ================= rc124：203 式顶部状态条（从 VideoOSD 整体迁来） =================
+         203 的播放页默认不上屏任何数据，按遥控「信息」才浮出这一行：
+         播放状态 → 码率 → 标题 n/N → 章节 n/N → 已播 ——进度—— 总时长 → 剩余。
+         字段口径（与手册 P24「屏幕显示信息」逐项对应）：
+           码率 Player.Process(video.live.mibit.rate)（内核 process 表实时码率）
+           标题 VideoPlayer.PlaylistPosition/Length（原盘 playlist 即“标题”）
+           章节 Player.Chapter/ChapterCount
+           剩余 -Player.TimeRemaining（203 是倒计时，所以带负号） -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>64</height>
+      <texture colordiffuse="D9000000">solid.png</texture>
+    </control>
+    <control type="image">
+      <posx>0</posx><posy>62</posy><width>1920</width><height>2</height>
+      <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
+    </control>
+    <control type="image">
+      <posx>56</posx><posy>17</posy><width>30</width><height>30</height>
+      <texture colordiffuse="$VAR[ThemePrimaryVar]">$VAR[OSDStateTexVar]</texture>
+    </control>
+    <control type="label">
+      <posx>96</posx><posy>8</posy><width>190</width><height>48</height>
+      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+      <label>$INFO[Player.Process(video.live.mibit.rate)] Mbps</label>
+      <visible>!String.IsEmpty(Player.Process(video.live.mibit.rate))</visible>
+    </control>
+    <control type="label">
+      <posx>296</posx><posy>8</posy><width>180</width><height>48</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+      <label>$LOCALIZE[31430] $INFO[VideoPlayer.PlaylistPosition]/$INFO[VideoPlayer.PlaylistLength]</label>
+      <visible>Integer.IsGreater(VideoPlayer.PlaylistLength,1)</visible>
+    </control>
+    <control type="label">
+      <posx>486</posx><posy>8</posy><width>180</width><height>48</height>
+      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+      <label>$LOCALIZE[31431] $INFO[Player.Chapter]/$INFO[Player.ChapterCount]</label>
+      <visible>Integer.IsGreater(Player.ChapterCount,1)</visible>
+    </control>
+    <control type="label">
+      <posx>676</posx><posy>8</posy><width>150</width><height>48</height>
+      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+      <label>$INFO[Player.Time]</label>
+    </control>
+    <include content="SeekProgress">
+      <param name="x" value="836"/><param name="y" value="29"/>
+      <param name="w" value="700"/><param name="info" value="Player.Progress"/>
+    </include>
+    <control type="label">
+      <posx>1546</posx><posy>8</posy><width>150</width><height>48</height>
+      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+      <label>$INFO[Player.Duration]</label>
+    </control>
+    <control type="label">
+      <posx>1706</posx><posy>8</posy><width>158</width><height>48</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
+      <label>-$INFO[Player.TimeRemaining]</label>
+    </control>
     <!-- 全屏点击层：按 OK 呼出 OSD（同时关闭本对话框） -->
     <control type="button" id="999">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
@@ -114,10 +171,18 @@
         <label>$VAR[ChapterVar]</label>
       </control>
 
+      <!-- rc124：203 的输出信息行（原来常显在 OSD 底部，本版随「信息」一起上来）：
+           左「输出」= 显示模式 / 分辨率 / HDR / 画幅 / 编码；
+           右「音频」= 编码 / 声道 / 语言 / 采样率。字段全部来自内核 process 表。 -->
       <control type="label">
-        <posx>160</posx><posy>364</posy><width>1600</width><height>32</height>
-        <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
-        <label>$LOCALIZE[31573]</label>
+        <posx>160</posx><posy>358</posy><width>1000</width><height>36</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31432]  $INFO[Player.Process(amlogic.displaymode)]  ·  $INFO[VideoPlayer.VideoResolution]  $INFO[VideoPlayer.HDRType]  $INFO[VideoPlayer.VideoAspect]  ·  $INFO[VideoPlayer.VideoCodec]</label>
+      </control>
+      <control type="label">
+        <posx>1180</posx><posy>358</posy><width>580</width><height>36</height>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
+        <label>$LOCALIZE[31433]  $VAR[AudioCodecNiceVar]  $INFO[VideoPlayer.AudioChannels]ch  $INFO[VideoPlayer.AudioLanguage]  ·  $INFO[Player.Process(audio.sample.rate)]</label>
       </control>
     </control>
   </controls>

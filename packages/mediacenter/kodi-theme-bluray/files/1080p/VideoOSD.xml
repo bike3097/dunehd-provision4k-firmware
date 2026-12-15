@@ -1,17 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  播放 OSD（WINDOW_VIDEO_OSD = 12901）
+  播放 OSD（WINDOW_VIDEO_OSD = 12901）—— rc124 按 OPPO UDP-203 播放页重做
 
-  布局参照明克斯（skin.confluence.minsk）的播放页：
-    1. 底部只有「一排」图标，不再上下叠两条窄玻璃条；
-    2. 传输键靠左、功能键靠右，两组贴同一基线（控件底边对齐），中间留白；
-    3. 进度条压在图标排正上方，时间贴进度条两端，纵向上互不侵入；
-    4. 两组都是 grouplist：不可见按钮（无章节时上一段/下一段、单集时播放列表、
-       无菜单时 DVD 菜单、未装 TinyPPI 时工具键）会被自动跳过并重排，不留空洞。
+  203 的播放页是两级结构（真机屏摄 + 手册 P24 核对）：
+    一级：屏幕下方只有一排 6 个图标 —— 主页 / 播放暂停 / 书签 / 音量 / 字幕 / 更多（星号）。
+          无文字标签、图标约 40px、整条水平居中，铺在画面下沿的渐变上。
+    二级：按遥控「信息」才浮出顶部状态行（状态·码率·标题 n/N·章节 n/N·已播—总时长·剩余）
+          与输出信息行（显示模式/分辨率/HDR/画幅/编码 + 音频编码/声道/语言/采样率）。
+          这两块已整体迁进 DialogFullScreenInfo.xml，OSD 里不再常显。
 
-  与明克斯的差异（有意保留）：图标下保留一行小字中文说明，遥控器用户不用试错；
-  画质引擎（VS10）与 TinyPPI 工具放在顶部右侧，避免明克斯那种右上角大 logo
-  压在信息板上。所有面板左右边距统一 160，不再出现 840/1080 宽的窄条。
+  其余功能（音轨 / 视频设置 / 播放信息 / 列表 / 菜单 / 设置 / 画质 / TinyPPI / 直播三键）
+  全部收进「更多」浮层：星号获得焦点时从图标栏上方升起一列文字行，焦点离开即收起。
+  画质三档（转 DV / 转 HDR10 / 转 SDR）是「画质」行右侧的第二层浮层，同样焦点驱动。
+
+  有意取舍（写死在注释里，免得下轮又反复）：
+    1. 屏幕不再显示快退/快进/停止/上下一段 —— 203 也没有，交给遥控硬键
+       （Kodi 默认：左右=快退/快进，上下=章节/上下一段，停止键=停止）。
+    2. 「音量」键做成静音开关（Mute）—— Kodi 没有“弹出音量条”的内置动作，
+       扬声器图标语义最接近 Mute，且能回读 Player.Muted 做选中态。
+    3. 「信息」不再是 OSD 按钮 —— 遥控信息键直达 DialogFullScreenInfo。
 -->
 <window id="12901">
   <defaultcontrol>70002</defaultcontrol>
@@ -19,453 +26,313 @@
   <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
   <include>AnimWindowFade</include>
   <controls>
-    <!-- rc119：203 播放时不压暗整幅画面（原 ScrimFull 是 CC000000 全屏 80% 黑），
-         改成只在底部渐变一层，保证图标排可读、画面主体保持原亮度。 -->
+    <!-- rc119 起不再压暗整幅画面（203 播片时画面是原亮度），只在图标栏下方渐暗一层。
+         图标栏与浮层都落在这条渐变上，亮场景下白图标依然看得清。 -->
     <control type="image">
       <posx>0</posx><posy>800</posy><width>1920</width><height>280</height>
       <texture>osd_bottom_fade.png</texture>
     </control>
 
-    <!-- ================= 顶部信息区：160 起，920 宽，与右侧两个工具面板同高（48..200） ================= -->
-    <!-- ================= rc119 OPPO 203 版式：顶部满宽单行状态条 =================
-         203 的 OSD 不是浮层面板，而是贴画面最上沿的一条半透明细条（手册 P24「屏幕显示信息」）。
-         字段顺序照真机：播放状态 → 码率 → 标题 n/N → 章节 n/N → 已播 ——进度—— 总时长 → 剩余。
-         码率取 Player.Process(video.live.mibit.rate)（内核 process 表已注册实时码率）；
-         标题号用 PlaylistPosition/Length（BD 原盘里 playlist 即"标题"，203 的 1/20 就是这个口径）。 -->
-    <control type="image">
-      <posx>0</posx><posy>0</posy><width>1920</width><height>64</height>
-      <texture colordiffuse="D9000000">solid.png</texture>
-    </control>
-    <control type="image">
-      <posx>0</posx><posy>62</posy><width>1920</width><height>2</height>
-      <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
-    </control>
-    <!-- 播放状态图标：播放 / 暂停 / 快进 / 快退 -->
-    <control type="image">
-      <posx>56</posx><posy>17</posy><width>30</width><height>30</height>
-      <texture colordiffuse="$VAR[ThemePrimaryVar]">$VAR[OSDStateTexVar]</texture>
-    </control>
-    <control type="label">
-      <posx>96</posx><posy>8</posy><width>190</width><height>48</height>
-      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
-      <label>$INFO[Player.Process(video.live.mibit.rate)] Mbps</label>
-      <visible>!String.IsEmpty(Player.Process(video.live.mibit.rate))</visible>
-    </control>
-    <control type="label">
-      <posx>296</posx><posy>8</posy><width>180</width><height>48</height>
-      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
-      <label>$LOCALIZE[31430] $INFO[VideoPlayer.PlaylistPosition]/$INFO[VideoPlayer.PlaylistLength]</label>
-      <visible>Integer.IsGreater(VideoPlayer.PlaylistLength,1)</visible>
-    </control>
-    <control type="label">
-      <posx>486</posx><posy>8</posy><width>180</width><height>48</height>
-      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
-      <label>$LOCALIZE[31431] $INFO[Player.Chapter]/$INFO[Player.ChapterCount]</label>
-      <visible>Integer.IsGreater(Player.ChapterCount,1)</visible>
-    </control>
-    <control type="label">
-      <posx>676</posx><posy>8</posy><width>150</width><height>48</height>
-      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
-      <label>$INFO[Player.Time]</label>
-    </control>
-    <include content="SeekProgress">
-      <param name="x" value="836"/><param name="y" value="29"/>
-      <param name="w" value="700"/><param name="info" value="Player.Progress"/>
-    </include>
-    <control type="label">
-      <posx>1546</posx><posy>8</posy><width>150</width><height>48</height>
-      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
-      <label>$INFO[Player.Duration]</label>
-    </control>
-    <control type="label">
-      <posx>1706</posx><posy>8</posy><width>158</width><height>48</height>
-      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
-      <label>-$INFO[Player.TimeRemaining]</label>
-    </control>
-    <!-- rc119：每条按钮已自带中文标签（字幕/音轨/视频设置…），原来那行焦点提示变成冗余，
-         按 203 的极简版式移除，底部只留图标+标签与一条输出信息条。 -->
-
-    <!-- ================= 底部满宽信息条（对齐 203 的 HDMI 输出行） =================
-         203 画面下沿有一条输出信息条：分辨率/帧率/HDR/色域/画幅 + 音频格式/采样/声道。
-         CoreELEC 等价字段全部来自内核 process 表：amlogic.displaymode（如 4K24Hz）+
-         VideoResolution/HDRType/VideoAspect/VideoCodec；音频 AudioCodec/Channels/Language + 采样率。
-         （rc122 从被误删的区块恢复：上一版并入工具键时连带删掉了这条，冒烟 26a 立刻抓到。） -->
-    <control type="image">
-      <posx>0</posx><posy>1016</posy><width>1920</width><height>64</height>
-      <texture colordiffuse="D9000000">solid.png</texture>
-    </control>
-    <control type="image">
-      <posx>0</posx><posy>1016</posy><width>1920</width><height>2</height>
-      <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
-    </control>
-    <control type="label">
-      <posx>56</posx><posy>1022</posy><width>1000</width><height>52</height>
-      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
-      <label>$LOCALIZE[31432]  $INFO[Player.Process(amlogic.displaymode)]  ·  $INFO[VideoPlayer.VideoResolution]  $INFO[VideoPlayer.HDRType]  $INFO[VideoPlayer.VideoAspect]  ·  $INFO[VideoPlayer.VideoCodec]</label>
-    </control>
-    <control type="label">
-      <posx>1100</posx><posy>1022</posy><width>764</width><height>52</height>
-      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>right</align><aligny>center</aligny>
-      <label>$LOCALIZE[31433]  $INFO[VideoPlayer.AudioCodec]  $INFO[VideoPlayer.AudioChannels]ch  $INFO[VideoPlayer.AudioLanguage]  ·  $INFO[Player.Process(audio.sample.rate)]</label>
-    </control>
-
-    <!-- ================= 底部唯一一排图标：左簇 6 键（160 起） ================= -->
-    <!-- grouplist 会跳过不可见子项并重排：无章节时上一段/下一段自动消失，右侧键左移补位 -->
+    <!-- ================= 一级：底部 6 图标（无文字、居中） =================
+         几何：6 × 96 槽位 + 5 × 24 间隙 = 696，居中后 left=612，右缘 1308；
+         图标 40px 居中于槽位（radioposx=28），纵向 912~952，与 203 的落位一致。 -->
     <control type="grouplist" id="70200">
-      <left>144</left><top>880</top>
+      <left>612</left><top>880</top>
       <orientation>horizontal</orientation>
-      <!-- rc122：画质/TinyPPI 并入本排后最满要排 17 格（左 6 + 右 11），
-           间隙 8→0、左右边距 160→144，使 17x96=1632 = 1920-144x2 正好排满，永不重叠 -->
-      <itemgap>0</itemgap>
-      <onup>70000</onup><ondown>70002</ondown>
-      <onleft>70013</onleft><onright>70010</onright>
+      <itemgap>24</itemgap>
+      <onleft>70042</onleft><onright>70040</onright>
+      <onup>70042</onup><ondown>70002</ondown>
+
+      <!-- 主页：203 的房子图标 = 回主界面（先关 modal OSD，否则内核拒绝激活普通窗） -->
       <include content="OSDIconButton">
-        <param name="id" value="70000"/>
+        <param name="id" value="70040"/>
         <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_previous.png"/>
-        <param name="label" value="$LOCALIZE[31400]"/>
-        <param name="onclick" value="PlayerControl(Previous)"/>
-        <param name="visible" value="Player.HasSceneMarkers | Player.ChapterCount | Integer.IsGreater(Playlist.Length(video),1)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70026"/><param name="onright" value="70001"/>
+        <param name="w" value="96"/><param name="h" value="104"/>
+        <param name="label" value=""/>
+        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
+        <param name="texture" value="osd_home.png"/>
+        <param name="texture2" value="osd_home.png"/>
+        <param name="onclick_pre" value="Dialog.Close(all,true)"/>
+        <param name="onclick" value="ActivateWindow(Home)"/>
+        <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70001"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_rewind.png"/>
-        <param name="label" value="$LOCALIZE[31401]"/>
-        <param name="onclick" value="PlayerControl(Rewind)"/>
-        <param name="visible" value="Player.SeekEnabled"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70000"/><param name="onright" value="70002"/>
-      </include>
+
+      <!-- 播放 / 暂停：全排唯一保留的运输键（203 同样只留这一个） -->
       <include content="OSDIconButton">
         <param name="id" value="70002"/>
         <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
+        <param name="w" value="96"/><param name="h" value="104"/>
+        <param name="label" value=""/>
+        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
         <param name="texture" value="osd_pause.png"/>
         <param name="texture2" value="osd_play.png"/>
-        <param name="label" value="$LOCALIZE[31402]"/>
         <param name="onclick" value="PlayerControl(Play)"/>
         <param name="selected" value="Player.Paused"/>
-        <param name="visible" value="Player.PauseEnabled"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70001"/><param name="onright" value="70003"/>
+        <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70003"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_stop.png"/>
-        <param name="label" value="$LOCALIZE[31403]"/>
-        <param name="onclick" value="PlayerControl(Stop)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70002"/><param name="onright" value="70004"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70004"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_forward.png"/>
-        <param name="label" value="$LOCALIZE[31404]"/>
-        <param name="onclick" value="PlayerControl(Forward)"/>
-        <param name="visible" value="Player.SeekEnabled"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70003"/><param name="onright" value="70005"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70005"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_next.png"/>
-        <param name="label" value="$LOCALIZE[31405]"/>
-        <param name="onclick" value="PlayerControl(Next)"/>
-        <param name="visible" value="Player.HasSceneMarkers | Player.ChapterCount | Integer.IsGreater(Playlist.Length(video),1)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70004"/><param name="onright" value="70027"/>
-      </include>
-    </control>
 
-    <!-- ================= 底部唯一一排图标：右簇 8 键（贴右边距 160，整组右对齐） ================= -->
-    <control type="grouplist" id="70300">
-      <right>144</right><top>880</top>
-      <orientation>horizontal</orientation>
-      <itemgap>0</itemgap>
-      <align>right</align>
-      <onup>70011</onup><ondown>70002</ondown>
-      <onleft>70005</onleft><onright>70000</onright>
-      <!-- 音轨/字幕：明大皮肤为常显键（直播也能切音轨/字幕），rc10 去掉 !LiveTV 隐藏。
-           rc47 对照 forbxy CPM 升级「按上就地选流」：焦点停在本键先 onfocus 预取当前流列表，
-           按「上」用 filteredmovies 插件的就地选择弹窗（比 Kodi 内置窗口更快、带中文流名）。
-           保守兜底：插件未启用时 onup 仍走 Kodi 内置窗口；onclick 一律走内置窗口（点击零白屏）。 -->
-            <!-- ===== rc81 同类分组：流选择（音轨/字幕） ===== -->
-            <!-- ===== rc82 同类分组：用户指定置顶：视频设置 ===== -->
-      <!-- ===== rc82 同类分组：流选择（音轨/字幕） ===== -->
-      <!-- ===== rc82 同类分组：列表导航（书签/播放列表） ===== -->
-      <!-- ===== rc82 同类分组：信息查看（影片信息/播放统计） ===== -->
-      <!-- ===== rc82 同类分组：视频菜单 ===== -->
-      <!-- ===== rc82 同类分组：播放设置 ===== -->
-      <!-- ===== rc82 同类分组：直播 PVR（录制/频道/指南，仅直播出现） ===== -->
-      <include content="OSDIconButton">
-        <param name="id" value="70011"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_subtitle.png"/>
-        <param name="label" value="$LOCALIZE[31407]"/>
-        <param name="onclick" value="ActivateWindow(osdsubtitlesettings)"/>
-        <!-- rc66：插件缺失兜底——装了走 filteredmovies 就地选流，未装不预取且上/下键走内置字幕窗 -->
-        <param name="onfocus_fb_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onfocus_fb" value="noop"/>
-        <param name="onup_fb_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onup_fb" value="ActivateWindow(osdsubtitlesettings)"/>
-        <param name="ondown_fb_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="ondown_fb" value="ActivateWindow(osdsubtitlesettings)"/>
-        <!-- rc67：正向条件门——插件存在才执行原始 RunScript；缺失时由上方 fb 段接管（noop/内置窗）。 -->
-        <param name="onfocus_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onup_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="ondown_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onfocus" value="RunScript(plugin.video.filteredmovies, ?mode=populate_subtitle_list)"/>
-        <param name="onup" value="RunScript(plugin.video.filteredmovies, ?mode=open_osd_subtitle_list)"/>
-        <param name="ondown" value="RunScript(plugin.video.filteredmovies, ?mode=open_osd_subtitle_list)"/>
-        <param name="visible" value="true"/>
-        <param name="onleft" value="70010"/><param name="onright" value="70012"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70010"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_audio.png"/>
-        <param name="label" value="$LOCALIZE[31424]"/>
-        <param name="onclick" value="ActivateWindow(osdaudiosettings)"/>
-        <!-- rc66：插件缺失兜底——装了走 filteredmovies 就地选流，未装不预取且上/下键走内置音轨窗 -->
-        <param name="onfocus_fb_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onfocus_fb" value="noop"/>
-        <param name="onup_fb_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onup_fb" value="ActivateWindow(osdaudiosettings)"/>
-        <param name="ondown_fb_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="ondown_fb" value="ActivateWindow(osdaudiosettings)"/>
-        <!-- rc67：正向条件门——插件存在才执行原始 RunScript；缺失时由上方 fb 段接管（noop/内置窗）。 -->
-        <param name="onfocus_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onup_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="ondown_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onfocus" value="RunScript(plugin.video.filteredmovies, ?mode=populate_audio_list)"/>
-        <param name="onup" value="RunScript(plugin.video.filteredmovies, ?mode=open_osd_audio_list)"/>
-        <param name="ondown" value="RunScript(plugin.video.filteredmovies, ?mode=open_osd_audio_list)"/>
-        <param name="visible" value="true"/>
-        <param name="onleft" value="70027"/><param name="onright" value="70011"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70027"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="icon_video.png"/>
-        <param name="texture2" value="icon_video.png"/>
-        <param name="label" value="$LOCALIZE[31423]"/>
-        <param name="onclick" value="ActivateWindow(OSDVideoSettings)"/>
-        <param name="visible" value="!VideoPlayer.Content(LiveTV)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70005"/><param name="onright" value="70010"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70017"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_info.png"/>
-        <param name="label" value="$LOCALIZE[31409]"/>
-        <!-- rc103 根治（与详情页 rc89 同源 bug）：
-             Kodi 21.3 CGUIBuiltins::GetOperations() 注册表里没有裸 "info" 命令
-             （只有 action / activatewindow / dialog.close ...）。旧写法 onclick=Info
-             是未知命令 → clickActions 执行空动作，信息窗根本不会弹出；而前置的
-             onclick_pre=Action(Close) 又先把 OSD 面板关掉，于是用户只看到面板消失。
-             改为 Action(Info)：内核 ActionTranslator 把 info 映射为 ACTION_SHOW_INFO，
-             经 CGUIWindowVideoBase::OnItemInfo → CGUIDialogVideoInfo 弹出影片信息窗，
-             携带当前播放项上下文（本地库与 Emby/plugin 同步项均可显示）。
-             与右侧 70021「播放统计」ActivateWindow(playerprocessinfo) 语义区分，不重复。 -->
-        <param name="onclick_pre" value="Action(Close)"/>
-        <param name="onclick" value="Action(Info)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70018"/><param name="onright" value="70021"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70021"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <!-- rc120 播放信息默认 TinyPPI：装了/启用 script.tinyppi 时本键直接跑 TinyPPI 面板
-             （203 的「屏幕显示信息」是单页 PPI/画面信息，TinyPPI 正是等价物），
-             未装插件时由紧随其后的 70028 占同一槽位兜底 Kodi 原生播放信息页。
-             rc87 结论保留：modal OSD 下必须先 Dialog.Close(all,true)，否则激活窗被内核拒绝。 -->
-        <param name="texture" value="osd_processinfo.png"/>
-        <param name="label" value="$LOCALIZE[31413]"/>
-        <param name="visible" value="System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(10000).Property(TinyPPI.Service),1)"/>
-        <param name="onclick_pre" value="Dialog.Close(all,true)"/>
-        <param name="onclick" value="RunScript(script.tinyppi)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70017"/><param name="onright" value="70028"/>
-      </include>
-      <!-- rc120 兜底键：与 70021 同图标同标签同槽位，条件正好互补。
-           grouplist 跳过不可见子项，所以永远只有其中一枚参与排列，位置不变、不多占一列。 -->
-      <include content="OSDIconButton">
-        <param name="id" value="70028"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_processinfo.png"/>
-        <param name="label" value="$LOCALIZE[31413]"/>
-        <param name="visible" value="!System.AddonIsEnabled(script.tinyppi) + !String.IsEqual(Window(10000).Property(TinyPPI.Service),1)"/>
-        <param name="onclick_pre" value="Dialog.Close(all,true)"/>
-        <param name="onclick" value="ActivateWindow(playerprocessinfo)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70017"/><param name="onright" value="70012"/>
-      </include>
+      <!-- 书签：203 的旗标图标 -->
       <include content="OSDIconButton">
         <param name="id" value="70012"/>
         <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
+        <param name="w" value="96"/><param name="h" value="104"/>
+        <param name="label" value=""/>
+        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
         <param name="texture" value="osd_bookmark.png"/>
-        <param name="label" value="$LOCALIZE[31408]"/>
+        <param name="texture2" value="osd_bookmark.png"/>
+        <param name="onclick_pre" value="Dialog.Close(all,true)"/>
         <param name="onclick" value="ActivateWindow(videobookmarks)"/>
         <param name="visible" value="!VideoPlayer.Content(LiveTV)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70011"/><param name="onright" value="70018"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70018"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_playlist.png"/>
-        <param name="label" value="$LOCALIZE[31410]"/>
-        <param name="onclick_pre" value="Dialog.Close(all,true)"/>
-        <param name="onclick" value="ActivateWindow(videoplaylist)"/>
-        <param name="visible" value="Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70012"/><param name="onright" value="70017"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70019"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_menu.png"/>
-        <param name="label" value="$LOCALIZE[31411]"/>
-        <param name="onclick" value="PlayerControl(ShowVideoMenu)"/>
-        <param name="visible" value="VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70021"/><param name="onright" value="70020"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70020"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_settings.png"/>
-        <param name="label" value="$LOCALIZE[31412]"/>
-        <param name="onclick_pre" value="Dialog.Close(all,true)"/>
-        <param name="onclick" value="ActivateWindow(playersettings)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70019"/><param name="onright" value="70024"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70024"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="icon_pvr_rec.png"/>
-        <param name="label" value="$LOCALIZE[31420]"/>
-        <param name="onclick" value="PVR.ToggleRecordPlayingChannel"/>
-        <param name="visible" value="VideoPlayer.Content(LiveTV)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70020"/><param name="onright" value="70025"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70025"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="texture" value="icon_pvr.png"/>
-        <param name="label" value="$LOCALIZE[31421]"/>
-        <param name="onclick" value="ActivateWindow(PVROSDChannels)"/>
-        <param name="visible" value="VideoPlayer.Content(LiveTV)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70024"/><param name="onright" value="70026"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70026"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <!-- rc119：原先与 70018「列表」共用 osd_playlist.png，两个功能一个图标；
-             本版新烘焙 osd_guide.png（节目表网格），语义不再冲突。 -->
-        <param name="texture" value="osd_guide.png"/>
-        <param name="label" value="$LOCALIZE[31422]"/>
-        <param name="onclick" value="ActivateWindow(PVRChannelGuide)"/>
-        <param name="visible" value="VideoPlayer.Content(LiveTV)"/>
-        <param name="onup" value="70013"/>
-        <param name="onleft" value="70025"/><param name="onright" value="70000"/>
-      </include>
-      <!-- ===== rc122 原「上面第二排」的两个工具键并入本排末尾（用户要求：不要上面两排，全部放下面） =====
-           画质入口固定在**最右一格**：右簇右对齐，只有最右格的位置与键数无关（永远 1680~1776），
-           竖直三档弹层按它定位才不会随可见键数左右乱漂。TinyPPI 紧随其左。 -->
-      <include content="OSDIconButton">
-        <param name="id" value="70023"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="osd_tinyppi.png"/>
-        <param name="texture2" value="osd_tinyppi.png"/>
-        <param name="label" value="$LOCALIZE[31198]"/>
-        <param name="onclick" value="RunScript(script.tinyppi,dialog)"/>
-        <param name="visible" value="System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(10000).Property(TinyPPI.Service),1)"/>
-        <param name="onup" value="70023"/>
-        <param name="onleft" value="70026"/><param name="onright" value="70013"/>
-      </include>
-      <include content="OSDIconButton">
-        <param name="id" value="70013"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
-        <param name="texture" value="vs10_auto.png"/>
-        <param name="texture2" value="vs10_auto.png"/>
-        <param name="label" value="$LOCALIZE[31434]"/>
-        <!-- 单击=回自动（默认就是自动转）；按「上」= 上方竖直三档（转DV/转HDR10/转SDR） -->
-        <param name="onclick" value="Action(vs10.original)"/>
-        <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),5) | [[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + [String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]]"/>
-        <param name="onup" value="70033"/>
-        <param name="onleft" value="70023"/><param name="onright" value="70000"/>
+        <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
+      <!-- 静音：扬声器图标，选中态为静音态图标（osd_speaker_mute） -->
+      <include content="OSDIconButton">
+        <param name="id" value="70041"/>
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="w" value="96"/><param name="h" value="104"/>
+        <param name="label" value=""/>
+        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
+        <param name="texture" value="osd_speaker.png"/>
+        <param name="texture2" value="osd_speaker_mute.png"/>
+        <param name="onclick" value="Mute"/>
+        <param name="selected" value="Player.Muted"/>
+        <param name="onup" value="70042"/><param name="ondown" value="70002"/>
+      </include>
+
+      <!-- 字幕：203 的文本页图标；焦点预取用 filteredmovies，未装插件时退回 Kodi 内置窗口 -->
+      <include content="OSDIconButton">
+        <param name="id" value="70011"/>
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="w" value="96"/><param name="h" value="104"/>
+        <param name="label" value=""/>
+        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
+        <param name="texture" value="osd_subtitle.png"/>
+        <param name="texture2" value="osd_subtitle.png"/>
+        <param name="onclick" value="ActivateWindow(osdsubtitlesettings)"/>
+        <param name="onfocus_fb_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onfocus_fb" value="noop"/>
+        <param name="onfocus_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onfocus" value="RunScript(plugin.video.filteredmovies, ?mode=populate_subtitle_list)"/>
+        <param name="onup" value="70042"/><param name="ondown" value="70002"/>
+      </include>
+
+      <!-- 更多（星号）：焦点落在本键时「更多」浮层升起；按「上」直接进浮层里的「设置」行 -->
+      <include content="OSDIconButton">
+        <param name="id" value="70042"/>
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="w" value="96"/><param name="h" value="104"/>
+        <param name="label" value=""/>
+        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
+        <param name="texture" value="osd_star.png"/>
+        <param name="texture2" value="osd_star.png"/>
+        <param name="onclick" value="noop"/>
+        <param name="onup" value="70020"/><param name="ondown" value="70002"/>
+      </include>
     </control>
 
-    <!-- ================= 画质竖直三档弹层（贴在 70013 上方，随焦点出现/收起） =================
-         rc122：入口键下移到最底排最右格（1680~1776 固定位），弹层跟着下移贴排：
-         1604~1776 / 588~864，右缘与入口键右缘对齐，下沿与图标排（880）留 16px。
-         三档只列转换（转 DV / 转 HDR10 / 转 SDR），从上到下；自动不入列，单击入口键即回自动。 -->
+    <!-- ================= 二级：更多浮层（星号上方的竖直文字菜单） =================
+         尺寸：宽 380、行高 52、最多 11 行（播放信息 70021/70028 互补只显一个，直播换三键）
+         → 8 + 11×52 + 8 = 588 高，底边贴图标栏（880）上方 16px，向上生长到 y=276。
+         显隐：焦点在星号或浮层内任一行时出现，焦点离开即收起（纯 XML 唯一稳定的“弹出”）。 -->
     <control type="group" id="70102">
-      <posx>1604</posx><posy>588</posy><width>172</width><height>276</height>
-      <visible>Control.HasFocus(70013) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
+      <posx>1070</posx><posy>276</posy><width>380</width><height>588</height>
+      <visible>Control.HasFocus(70042) | Control.HasFocus(70010) | Control.HasFocus(70027) | Control.HasFocus(70021) | Control.HasFocus(70028) | Control.HasFocus(70018) | Control.HasFocus(70019) | Control.HasFocus(70020) | Control.HasFocus(70013) | Control.HasFocus(70023) | Control.HasFocus(70024) | Control.HasFocus(70025) | Control.HasFocus(70026)</visible>
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>172</width><height>276</height>
+        <posx>0</posx><posy>0</posy><width>380</width><height>588</height>
         <texture colordiffuse="E6000000">solid.png</texture>
       </control>
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>2</width><height>276</height>
+        <posx>0</posx><posy>0</posy><width>380</width><height>2</height>
         <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
       </control>
       <control type="image">
-        <posx>170</posx><posy>0</posy><width>2</width><height>276</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        <posx>0</posx><posy>586</posy><width>380</width><height>2</height>
+        <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
       </control>
       <control type="grouplist" id="70103">
-        <left>6</left><top>6</top><width>160</width><height>264</height>
-        <orientation>vertical</orientation><itemgap>4</itemgap>
-        <onup>70031</onup><ondown>70013</ondown>
+        <left>8</left><top>8</top><width>364</width><height>572</height>
+        <orientation>vertical</orientation><itemgap>0</itemgap>
+        <onup>70010</onup><ondown>70042</ondown>
+
+        <!-- 音轨 -->
+        <control type="radiobutton" id="70010">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31424]</label>
+          <onclick>ActivateWindow(osdaudiosettings)</onclick>
+          <onfocus condition="!System.HasAddon(plugin.video.filteredmovies)">noop</onfocus>
+          <onfocus condition="System.HasAddon(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, ?mode=populate_audio_list)</onfocus>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- 视频设置（缩放/画幅，非直播） -->
+        <control type="radiobutton" id="70027">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31423]</label>
+          <onclick>ActivateWindow(OSDVideoSettings)</onclick>
+          <visible>!VideoPlayer.Content(LiveTV)</visible>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- 播放信息：默认 TinyPPI，未装插件时同一槽位兜底 Kodi 原生页 -->
+        <control type="radiobutton" id="70021">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31413]</label>
+          <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(10000).Property(TinyPPI.Service),1)</visible>
+          <onclick>Dialog.Close(all,true)</onclick>
+          <onclick>RunScript(script.tinyppi)</onclick>
+          <onleft>70042</onleft>
+        </control>
+        <control type="radiobutton" id="70028">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31413]</label>
+          <visible>!System.AddonIsEnabled(script.tinyppi) + !String.IsEqual(Window(10000).Property(TinyPPI.Service),1)</visible>
+          <onclick>Dialog.Close(all,true)</onclick>
+          <onclick>ActivateWindow(playerprocessinfo)</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- 播放列表（多集时出现） -->
+        <control type="radiobutton" id="70018">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31410]</label>
+          <visible>Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)</visible>
+          <onclick>Dialog.Close(all,true)</onclick>
+          <onclick>ActivateWindow(videoplaylist)</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- 碟片菜单（有菜单时才出现） -->
+        <control type="radiobutton" id="70019">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31411]</label>
+          <visible>VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)</visible>
+          <onclick>PlayerControl(ShowVideoMenu)</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- 播放器设置 -->
+        <control type="radiobutton" id="70020">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31412]</label>
+          <onclick>Dialog.Close(all,true)</onclick>
+          <onclick>ActivateWindow(playersettings)</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- 画质：焦点在本行时右侧浮出三档（转 DV / 转 HDR10 / 转 SDR） -->
+        <control type="radiobutton" id="70013">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31434]</label>
+          <onclick>noop</onclick>
+          <onright>70032</onright>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- TinyPPI 设置 -->
+        <control type="radiobutton" id="70023">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31198]</label>
+          <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(10000).Property(TinyPPI.Service),1)</visible>
+          <onclick>RunScript(script.tinyppi,dialog)</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- 直播三键（录制 / 频道 / 指南） -->
+        <control type="radiobutton" id="70024">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31420]</label>
+          <visible>VideoPlayer.Content(LiveTV)</visible>
+          <onclick>PVR.ToggleRecordPlayingChannel</onclick>
+          <onleft>70042</onleft>
+        </control>
+        <control type="radiobutton" id="70025">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31421]</label>
+          <visible>VideoPlayer.Content(LiveTV)</visible>
+          <onclick>ActivateWindow(PVROSDChannels)</onclick>
+          <onleft>70042</onleft>
+        </control>
+        <control type="radiobutton" id="70026">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31422]</label>
+          <visible>VideoPlayer.Content(LiveTV)</visible>
+          <onclick>ActivateWindow(PVRChannelGuide)</onclick>
+          <onleft>70042</onleft>
+        </control>
+      </control>
+    </control>
+
+    <!-- ================= 三级：画质三档（「画质」行右侧，172×268） =================
+         只列三档转换；「自动」不占位 —— 默认就是自动，行上按 OK 无动作。
+         焦点在「画质」行或三档内任一项时出现，离开即收。 -->
+    <control type="group" id="70104">
+      <posx>1462</posx><posy>372</posy><width>172</width><height>268</height>
+      <visible>Control.HasFocus(70013) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>172</width><height>268</height>
+        <texture colordiffuse="E6000000">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>2</width><height>268</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>170</posx><posy>0</posy><width>2</width><height>268</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      </control>
+      <control type="grouplist" id="70105">
+        <left>6</left><top>6</top><width>160</width><height>256</height>
+        <orientation>vertical</orientation><itemgap>2</itemgap>
+        <onup>70031</onup><ondown>70033</ondown>
         <include content="OSDIconButton">
           <param name="id" value="70031"/>
           <param name="x" value="0"/><param name="y" value="0"/>
@@ -477,6 +344,7 @@
           <param name="label" value="$LOCALIZE[31415]"/>
           <param name="onclick" value="Action(vs10.dv)"/>
           <param name="selected" value="[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + ![String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]"/>
+          <param name="onleft" value="70013"/>
         </include>
         <include content="OSDIconButton">
           <param name="id" value="70032"/>
@@ -489,6 +357,7 @@
           <param name="label" value="$LOCALIZE[31416]"/>
           <param name="onclick" value="Action(vs10.hdr10)"/>
           <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)"/>
+          <param name="onleft" value="70013"/>
         </include>
         <include content="OSDIconButton">
           <param name="id" value="70033"/>
@@ -501,6 +370,7 @@
           <param name="label" value="$LOCALIZE[31417]"/>
           <param name="onclick" value="Action(vs10.sdr)"/>
           <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)"/>
+          <param name="onleft" value="70013"/>
         </include>
       </control>
     </control>

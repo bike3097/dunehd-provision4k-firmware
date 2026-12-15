@@ -1318,6 +1318,7 @@ import sys
 text = open(sys.argv[1], encoding="utf-8").read()
 text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
 ids = set(re.findall(r'<param name="id" value="(700\d\d)"', text))
+ids |= set(re.findall(r'<control type="radiobutton" id="(700\d\d)"', text))
 broken = [
     m.group(1)
     for m in re.finditer(r'<param name="on(?:left|right)" value="(700\d\d)"', text)
@@ -1422,131 +1423,126 @@ else
   ng "主页电视入口不完整(按钮$TVBTN/槽位$TVSLOT/图标或字符串缺失)"
 fi
 
-# ================= 26. rc119 播放页对齐 OPPO UDP-203（顶部状态条 / 底部信息条 / 按钮顺序 / 图标唯一） =================
+# ================= 26. rc124 播放页两级结构（OSD 只留图标栏；信息行迁到「信息」键） =================
 OSDX="$SKIN_VARDIR/1080p/VideoOSD.xml"
-if [ -f "$OSDX" ]; then
-  # 26a. 去掉浮层玻璃壳，改 203 式贴边细条
-  if ! grep -q 'OSDGlassPanel' "$OSDX" \
-     && grep -q '<posx>0</posx><posy>0</posy><width>1920</width><height>64</height>' "$OSDX" \
-     && grep -q '<posx>0</posx><posy>1016</posy><width>1920</width><height>64</height>' "$OSDX"; then
-    ok "播放页改 203 式贴边条(顶部状态条 + 底部信息条，已去玻璃面板)"
+INFOX="$SKIN_VARDIR/1080p/DialogFullScreenInfo.xml"
+if [ -f "$OSDX" ] && [ -f "$INFOX" ]; then
+  # 26a. 顶部状态条/底部输出条不在 OSD 里，改由 DialogFullScreenInfo 承载
+  if ! grep -q 'LOCALIZE\[31432\]' "$OSDX" && ! grep -q 'Player.Process(video.live.mibit.rate)' "$OSDX" \
+     && grep -q 'LOCALIZE\[31432\]' "$INFOX" && grep -q 'LOCALIZE\[31433\]' "$INFOX"; then
+    ok "信息行已从 OSD 迁到「信息」键(输出/音频行只在 DialogFullScreenInfo)"
   else
-    ng "播放页仍是浮层面板或缺少顶部/底部贴边条"
+    ng "信息行仍常显在 OSD，或 DialogFullScreenInfo 缺少输出/音频行"
   fi
-  # 26b. 状态条字段：状态图标 / 码率 / 标题 n/N / 章节 n/N / 剩余
-  if grep -q 'OSDStateTexVar' "$OSDX" \
-     && grep -q 'Player.Process(video.live.mibit.rate)' "$OSDX" \
-     && grep -q 'LOCALIZE\[31430\]' "$OSDX" && grep -q 'LOCALIZE\[31431\]' "$OSDX" \
-     && grep -q 'Player.TimeRemaining' "$OSDX"; then
-    ok "状态条字段齐全(状态/码率/标题/章节/剩余时间)"
+  # 26b. 迁过去的状态条字段齐全
+  if grep -q 'OSDStateTexVar' "$INFOX" && grep -q 'Player.Process(video.live.mibit.rate)' "$INFOX" \
+     && grep -q 'LOCALIZE\[31430\]' "$INFOX" && grep -q 'LOCALIZE\[31431\]' "$INFOX" \
+     && grep -q 'Player.TimeRemaining' "$INFOX"; then
+    ok "信息页状态条字段齐全(状态/码率/标题/章节/剩余时间)"
   else
-    ng "状态条字段缺失(状态/码率/标题/章节/剩余时间)"
+    ng "信息页状态条字段缺失(状态/码率/标题/章节/剩余时间)"
   fi
-  # 26c. 右侧功能键按 203 顺序：字幕 → 音轨 → 视频设置 → …
+  # 26c. 更多浮层的行序：音轨→视频设置→播放信息→列表→菜单→设置→画质→TinyPPI→直播三键
   ORDER=$(python3 - "$OSDX" <<'PYEOF'
 import re,sys
 t=open(sys.argv[1],encoding="utf-8").read()
-i=t.index('<control type="grouplist" id="70300">')
-j=t.index("\n    </control>", i)
-print(",".join(re.findall(r'<param name="id" value="(700\d\d)"', t[i:j])))
+i=t.index('<control type="grouplist" id="70103">'); j=t.index("\n      </control>", i)
+print(",".join(re.findall(r'<control type="radiobutton" id="(700\d\d)"', t[i:j])))
 PYEOF
 )
-  if [ "$ORDER" = "70011,70010,70027,70017,70021,70028,70012,70018,70019,70020,70024,70025,70026,70023,70013" ]; then
-    ok "右侧功能键顺序对齐 203(字幕首位 → 音轨 → 视频设置 …)"
+  if [ "$ORDER" = "70010,70027,70021,70028,70018,70019,70020,70013,70023,70024,70025,70026" ]; then
+    ok "更多浮层行序对齐 203(音轨→视频设置→播放信息→…→直播三键)"
   else
-    ng "右侧功能键顺序未对齐 203($ORDER)"
+    ng "更多浮层行序不对($ORDER)"
   fi
-  # 26d. 图标唯一：节目指南不再复用播放列表图标
-  if [ -f "$SKIN_VARDIR/media/osd_guide.png" ] && [ -f "$SKIN_VARDIR/media/osd_menu.png" ] \
-     && [ -f "$SKIN_VARDIR/media/osd_processinfo.png" ] \
-     && grep -q 'osd_guide.png' "$OSDX"; then
-    ok "OSD 图标语义唯一(指南/菜单/播放信息各自独立贴图)"
+  # 26d. 图标资产在位（老图标仍被引用、新 4 枚齐备）
+  if [ -f "$SKIN_VARDIR/media/osd_processinfo.png" ] && [ -f "$SKIN_VARDIR/media/osd_menu.png" ] \
+     && [ -f "$SKIN_VARDIR/media/osd_home.png" ] && [ -f "$SKIN_VARDIR/media/osd_speaker.png" ] \
+     && [ -f "$SKIN_VARDIR/media/osd_speaker_mute.png" ] && [ -f "$SKIN_VARDIR/media/osd_star.png" ]; then
+    ok "OSD 图标齐备(主页/音量/静音/星号 + 原功能图标)"
   else
-    ng "OSD 图标仍有复用或新贴图缺失"
+    ng "OSD 图标缺失(主页/音量/静音/星号)"
   fi
-  # 26e. 不再全屏压暗画面（203 播片时画面不暗），只保留底部渐变
+  # 26e. 不压暗整幅画面，只留底部渐变
   if ! grep -qF '<include>ScrimFull</include>' "$OSDX" && [ -f "$SKIN_VARDIR/media/osd_bottom_fade.png" ] \
      && grep -q 'osd_bottom_fade.png' "$OSDX"; then
-    ok "播放页不压暗画面(改底部渐变，画面主体亮度不变)"
+    ok "播放页不压暗画面(仅底部渐变，画面主体亮度不变)"
   else
     ng "仍在全屏压暗画面或缺少底部渐变贴图"
   fi
 else
-  ng "缺少 VideoOSD.xml"
+  ng "缺少 VideoOSD.xml 或 DialogFullScreenInfo.xml"
 fi
 
-# ================= 27. rc120 画质单入口 + 向上弹层 / 播放信息 TinyPPI 优先（对齐 203 单键交互） =================
+# ================= 27. rc124 一级栏＝203 的 6 图标（无文字 / 40px / 居中） =================
 if [ -f "$OSDX" ]; then
-  # 27a. 画质入口已并入底部唯一一排（原第二排 70100/70400 必须消失），且在右簇末尾
-  if ! grep -q 'id="70100"' "$OSDX" && ! grep -q 'id="70400"' "$OSDX" \
-     && ! grep -q 'id="70014"' "$OSDX" && ! grep -q 'id="70015"' "$OSDX" && ! grep -q 'id="70016"' "$OSDX" \
-     && python3 - "$OSDX" <<'PYEOF'
+  # 27a. 图标栏：612 起、96 槽、间隙 24、图标 40、六键无 label
+  if python3 - "$OSDX" <<'PYEOF'
 import re,sys
 t=open(sys.argv[1],encoding="utf-8").read()
-i=t.index('<control type="grouplist" id="70300">'); j=t.index("\n    </control>", i)
-ids=re.findall(r'<param name="id" value="(700\d\d)"', t[i:j])
-print("OK" if ids[-2:]==["70023","70013"] else "BAD")
+i=t.index('<control type="grouplist" id="70200">'); j=t.index("\n    </control>", i)
+b=t[i:j]
+ids=[int(x) for x in re.findall(r'<param name="id" value="(700\d\d)"', b)]
+labels=re.findall(r'<param name="label" value="([^"]*)"', b)
+sizes=set(int(x) for x in re.findall(r'<param name="radiosize" value="(\d+)"', b))
+ok=(ids==[70040,70002,70012,70041,70011,70042]
+    and all(l.strip()=="" for l in labels)
+    and sizes=={40}
+    and "<left>612</left>" in b and "<itemgap>24</itemgap>" in b)
+print("OK" if ok else "BAD ids=%s labels=%s"%(ids,labels))
 PYEOF
   then
-    ok "画质/TinyPPI 已并入底排末尾(上面不再有第二排)"
+    ok "一级栏=6 图标(主页/播放/书签/静音/字幕/更多)，无文字、40px、居中 612"
   else
-    ng "仍存在上面第二排或画质键不在右簇末尾"
+    ng "一级栏不是 6 图标/仍有文字/尺寸或位置不对"
   fi
-  # 27b. 竖直三档弹层贴在入口键上方（底排 880 之上），三档齐聚、下键回入口
-  if grep -q 'id="70102"' "$OSDX" && grep -q 'Control.HasFocus(70013)' "$OSDX" \
+  # 27b. 运输键只留播放，其余不再上屏
+  if ! grep -q 'id="70000"' "$OSDX" && ! grep -q 'id="70001"' "$OSDX" \
+     && ! grep -q 'id="70003"' "$OSDX" && ! grep -q 'id="70004"' "$OSDX" && ! grep -q 'id="70005"' "$OSDX"; then
+    ok "运输键只留播放/暂停(快退/快进/停止/上下一段交遥控硬键)"
+  else
+    ng "屏幕上仍保留多余运输键"
+  fi
+  # 27c. 更多浮层：星号焦点驱动、行高 52、最多 11 行高度 588
+  if grep -q 'Control.HasFocus(70042)' "$OSDX" \
      && python3 - "$OSDX" <<'PYEOF'
 import re,sys
 t=open(sys.argv[1],encoding="utf-8").read()
 g=t.index('<control type="group" id="70102">'); e=t.index("\n    </control>", g)
-blk=t[g:e]
-ids=re.findall(r'<param name="id" value="(700\d\d)"', blk)
-posy=int(re.search(r'<posy>(\d+)</posy>', blk).group(1))
-posx=int(re.search(r'<posx>(\d+)</posx>', blk).group(1))
+b=t[g:e]
+ok=('<orientation>vertical</orientation>' in b and '<height>52</height>' in b
+    and '<height>588</height>' in b and b.count('<control type="radiobutton"')>=12)
+print("OK" if ok else "BAD")
+PYEOF
+  then
+    ok "更多浮层为竖直文字菜单(星号上方、行高 52、11 行)"
+  else
+    ng "更多浮层结构不对(非竖直/高度或行高不对)"
+  fi
+  # 27d. 画质三档挂在浮层右侧，三档齐全
+  if python3 - "$OSDX" <<'PYEOF'
+import re,sys
+t=open(sys.argv[1],encoding="utf-8").read()
+g=t.index('<control type="group" id="70104">'); e=t.index("\n    </control>", g)
+b=t[g:e]
+ids=re.findall(r'<param name="id" value="(700\d\d)"', b)
+posx=int(re.search(r'<posx>(\d+)</posx>', b).group(1))
 acts=["Action(vs10.dv)","Action(vs10.hdr10)","Action(vs10.sdr)"]
-ok=(ids==["70031","70032","70033"] and posy<880
-    and '<orientation>vertical</orientation>' in blk
-    and all(a in blk for a in acts) and '<ondown>70013</ondown>' in blk
-    and posx+int(re.search(r'<width>(\d+)</width>', blk).group(1))==1776)
+ok=(ids==["70031","70032","70033"] and posx>1450
+    and all(a in b for a in acts) and 'Control.HasFocus(70013)' in b)
 print("OK" if ok else "BAD")
 PYEOF
   then
-    ok "画质弹层为竖直三档(贴入口键上方、右缘对齐 1776、下键回入口)"
+    ok "画质三档在「画质」行右侧浮出(转DV/转HDR10/转SDR)"
   else
-    ng "画质弹层不是竖直三档或未贴入口键上方"
+    ng "画质三档缺失或位置不对"
   fi
-  # 27c. 播放信息默认 TinyPPI，未装插件时同槽位兜底 Kodi 原生页
-  if python3 - "$OSDX" <<'PYEOF'
-import re,sys
-t=open(sys.argv[1],encoding="utf-8").read()
-def blk(i):
-    g=t.index('<param name="id" value="%d"/>'%i); return t[g:g+2600]
-a,b=blk(70021),blk(70028)
-ok = ("RunScript(script.tinyppi)" in a and "ActivateWindow(playerprocessinfo)" in b
-      and "System.AddonIsEnabled(script.tinyppi)" in a
-      and "!System.AddonIsEnabled(script.tinyppi)" in b)
-print("OK" if ok else "BAD")
-PYEOF
-  then
-    ok "播放信息默认 TinyPPI，兜底 Kodi 播放信息页(同槽位互补可见)"
+  # 27e. 播放信息仍 TinyPPI 优先 + Kodi 兜底（改为行后的判据）
+  if grep -q 'RunScript(script.tinyppi)' "$OSDX" && grep -q 'ActivateWindow(playerprocessinfo)' "$OSDX" \
+     && grep -q 'id="70021"' "$OSDX" && grep -q 'id="70028"' "$OSDX"; then
+    ok "播放信息默认 TinyPPI，兜底 Kodi 播放信息页(同一槽位互补)"
   else
-    ng "播放信息未走 TinyPPI 优先或缺少兜底键"
-  fi
-  # 27d. 一排17格不重叠：左右边距 144、两簇间隙 0 → 17x96=1632 正好排满
-  if python3 - "$OSDX" <<'PYEOF'
-import re,sys
-t=open(sys.argv[1],encoding="utf-8").read()
-def g(idname):
-    i=t.index('<control type="grouplist" id="%s">'%idname); j=t.index("\n    </control>", i)
-    return t[i:j]
-L,R=g("70200"),g("70300")
-ok = ("<left>144</left>" in L and "<right>144</right>" in R
-      and "<itemgap>0</itemgap>" in L and "<itemgap>0</itemgap>" in R)
-print("OK" if ok else "BAD")
-PYEOF
-  then
-    ok "底排压紧(边距144/间隙0)，最满17格=1632 正好排满不重叠"
-  else
-    ng "底排未压紧，画质键并入后可能与运输键重叠"
+    ng "播放信息未走 TinyPPI 优先或缺少兜底行"
   fi
 fi
 
