@@ -1550,6 +1550,29 @@ PYEOF
   fi
 fi
 
+# ================= 28. rc123 起播加载页对齐 203（整屏蓝底 + oppo 字标 + 白环） =================
+BUSYX="$SKIN_VARDIR/1080p/DialogBusy.xml"
+if [ -f "$BUSYX" ]; then
+  # 28a. 播片场景是 203 式蓝底 + 字标 + 白环
+  if grep -q 'FF0E2F57' "$BUSYX" && grep -q 'oppo_wordmark.png' "$BUSYX" \
+     && grep -q 'osd_spinner.png' "$BUSYX" \
+     && [ -f "$SKIN_VARDIR/media/oppo_wordmark.png" ] && [ -f "$SKIN_VARDIR/media/osd_spinner.png" ] \
+     && grep -q 'rotate' "$BUSYX"; then
+    ok "起播加载页=203 式整屏蓝底 + oppo 字标 + 白环旋转"
+  else
+    ng "起播加载页不是 203 式(缺蓝底/字标/白环/旋转)"
+  fi
+  # 28b. 非播片场景仍走旧压暗 + BD 环，且用全屏视频窗判定起播（避免开流期误判）
+  if grep -q 'colordiffuse="scrim"' "$BUSYX" && grep -q 'icon.png' "$BUSYX" \
+     && grep -q 'Window.IsActive(fullscreenvideo)' "$BUSYX"; then
+    ok "非播片仍压暗+BD 环，起播态用全屏视频窗判定"
+  else
+    ng "非播片场景被改坏或起播态判定不稳"
+  fi
+else
+  ng "缺少 DialogBusy.xml"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

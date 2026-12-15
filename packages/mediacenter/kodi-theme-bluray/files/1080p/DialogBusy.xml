@@ -1,15 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- 播放/读取中的"忙"提示窗（Kodi 10138）。
+     rc123 按 OPPO UDP-203 的起播加载页重做：203 点播放后不是"画面压暗 + 小环"，
+     而是整屏蓝底 + 白色 oppo 字标 + 下方白色转圈，直到第一帧解出来才消失。
+     ── 两种场景分开，别一起改：
+        · 播片中（Window.IsActive(fullscreenvideo) | Player.HasVideo）：整屏蓝底 + 字标 + 白环，
+          与 203 一致。为什么不用单纯 Player.HasVideo：点播放后是先切全屏视频窗、再开流，
+          期间 HasVideo 可能仍为假，只看它会出现「加载时还是旧压暗、起播后才变蓝」的错位；
+          fullscreenvideo 窗口在开流前就已激活，是可靠的「正在起播」信号。
+        · 非播片（扫库/刮削/切换皮肤等）：保持旧观感（80% 压暗 + 旋转 BD 金环），
+          这些操作不需要遮住整屏，压暗一层即可，也避免蓝底闪一下再回主页。
+     贴图：oppo_wordmark.png（白字标）、osd_spinner.png（白环带缺口）。 -->
 <window id="10138" type="dialog">
   <include>AnimWindowFade</include>
   <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
   <controls>
-    <include>ScrimFull</include>
+    <!-- ===== 播片起播：203 式整屏蓝底 ===== -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="FF0E2F57">solid.png</texture>
+      <visible>Window.IsActive(fullscreenvideo) | Player.HasVideo</visible>
+    </control>
+    <control type="image">
+      <posx>814</posx><posy>430</posy><width>291</width><height>81</height>
+      <texture>oppo_wordmark.png</texture>
+      <visible>Window.IsActive(fullscreenvideo) | Player.HasVideo</visible>
+    </control>
+    <control type="image">
+      <posx>896</posx><posy>556</posy><width>128</width><height>128</height>
+      <texture>osd_spinner.png</texture>
+      <visible>Window.IsActive(fullscreenvideo) | Player.HasVideo</visible>
+      <animation effect="rotate" start="0" end="360" center="auto" time="900" loop="true" condition="true">conditional</animation>
+    </control>
+
+    <!-- ===== 非播片：旧观感保留（压暗 + 旋转 BD 环，环随主题强调色） ===== -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="scrim">solid.png</texture>
+      <visible>!Window.IsActive(fullscreenvideo) + !Player.HasVideo</visible>
+    </control>
     <control type="image">
       <posx>910</posx><posy>500</posy><width>100</width><height>100</height>
-      <!-- rc76：icon.png 黑底金环 BD logo 原为写死金色，加主题强调色相乘着色——
-           金环/金字随主题变（黑金=暖金 / OPPO=橙金），黑底相乘不变，logo 形态保留。 -->
+      <!-- rc76：icon.png 黑底金环 BD logo 用主题强调色相乘着色，金环/金字随主题变 -->
       <texture>icon.png</texture>
       <colordiffuse>$VAR[ThemeAccentVar]</colordiffuse>
+      <visible>!Window.IsActive(fullscreenvideo) + !Player.HasVideo</visible>
       <animation effect="rotate" start="0" end="360" center="auto" time="900" loop="true" condition="true">conditional</animation>
     </control>
   </controls>
