@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DialogPVRRadioRDSInfo.xml —— WINDOW_DIALOG_PVR_RADIO_RDS_INFO(10615)
+  【触发】收音机播放时按信息键（仅当 PVR 客户端提供 RDS 数据）。
+  【控件契约】xbmc/pvr/dialogs/GUIDialogPVRRadioRDSInfo.cpp
+    21 信息类别 spincontrolex（新闻/体育/天气…，C++ 读 value 后写文本框）
+    22 正文 textbox（C++ SetInfo）
+    70 分页信息 fixedlist（C++ 先隐藏，有分页时 SET_CONTROL_VISIBLE）
+    60 下一页按钮   10 确定
+-->
+<window>
+  <defaultcontrol always="true">21</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+
+    <include content="SolidRect">
+      <param name="x" value="260"/><param name="y" value="150"/>
+      <param name="w" value="1400"/><param name="h" value="780"/><param name="color" value="$VAR[ThemePanelVar]"/>
+    </include>
+    <include content="GoldRule">
+      <param name="x" value="260"/><param name="y" value="150"/><param name="w" value="1400"/><param name="color" value="$VAR[ThemeAccentVar]"/>
+    </include>
+
+    <include content="DialogTitle">
+      <param name="x" value="310"/><param name="y" value="186"/><param name="w" value="1000"/>
+      <param name="label" value="$LOCALIZE[19033]"/>
+    </include>
+
+    <control type="spincontrolex" id="21">
+      <posx>310</posx><posy>250</posy><width>520</width><height>56</height>
+      <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <textoffsetx>14</textoffsetx><aligny>center</aligny>
+    </control>
+
+    <control type="textbox" id="22">
+      <posx>310</posx><posy>322</posy><width>720</width><height>500</height>
+      <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <autoscroll time="3000" delay="4000" repeat="5000">true</autoscroll>
+    </control>
+
+    <control type="fixedlist" id="70">
+      <posx>1050</posx><posy>322</posy><width>560</width><height>500</height>
+      <visible>false</visible>
+      <onup>21</onup><ondown>9000</ondown><onleft>22</onleft><onright>70</onright>
+      <itemgap>2</itemgap><scrolltime>200</scrolltime>
+      <itemlayout width="560" height="52">
+        <include content="SimpleListItem">
+          <param name="w" value="544"/><param name="h" value="38"/><param name="padx" value="12"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="560" height="52">
+        <include content="SimpleListItemFocused">
+          <param name="w" value="544"/><param name="boxw" value="560"/><param name="h" value="52"/><param name="padx" value="12"/>
+        </include>
+      </focusedlayout>
+    </control>
+
+    <control type="grouplist" id="9000">
+      <posx>310</posx><posy>852</posy><width>1300</width><height>60</height>
+      <orientation>horizontal</orientation><itemgap>10</itemgap>
+      <onup>22</onup><ondown>9000</ondown><onleft>9000</onleft><onright>9000</onright>
+
+      <control type="button" id="60">
+        <width>220</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[19031]</label>
+      </control>
+      <control type="button" id="10">
+        <width>170</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[186]</label>
+      </control>
+    </control>
+  </controls>
+</window>

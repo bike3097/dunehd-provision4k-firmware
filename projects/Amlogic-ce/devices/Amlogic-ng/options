@@ -183,7 +183,9 @@
     # [R32] dune-control = 精简功能入口 addon（Kodi 原生 Dialog 菜单，放「插件/程序」下），
     #   纠正 R31 把功能当只读标签贴皮肤的错误；能力诚实降级（VXP→画质档位/ESS→USB VFD）
     # [R33] audiodecoder.sacd = SACD ISO 解码插件(WavPack DSD/DST, aarch64 源码编译)
-    ADDITIONAL_PACKAGES+=" dune-features dune-control jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps audiodecoder.sacd"
+    # [R99] pvr.iptvsimple：对齐 Dune HD Pro Vision 4K 的 TV Browser（m3u 频道 + EPG），
+  #       蓝光机自带 Internet TV，这部分不能裁；插件随镜像预装，开箱即可加载频道列表。
+    ADDITIONAL_PACKAGES+=" dune-features dune-control jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps audiodecoder.sacd pvr.iptvsimple"
 
   # add OOTB support for IR remote
   # IR_REMOTE_KEYMAPS+=""
@@ -240,7 +242,7 @@
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），
   #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
-    DUNE_RELEASE_TAG="1.0.1R1beta35"
+    DUNE_RELEASE_TAG="1.0.1R1beta36"
     CUSTOM_VERSION="${DUNE_RELEASE_TAG}"
     CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"
     DUNE_BRAND="Dune HD"

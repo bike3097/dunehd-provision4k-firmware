@@ -994,3 +994,7 @@ msgstr "CoreELEC 设置"
 msgctxt "#31851"
 msgid "Weather data:"
 msgstr "天气数据："
+
+msgctxt "#31852"
+msgid "Live TV"
+msgstr "电视"

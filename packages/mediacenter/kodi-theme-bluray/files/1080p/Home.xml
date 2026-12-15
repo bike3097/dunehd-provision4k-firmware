@@ -177,7 +177,7 @@
 
       <!-- ===== 槽位 1（默认 movies） ===== -->
       <control type="button" id="1101">
-        <visible>![String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),none)]</visible>
+        <visible>![String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),tv) | String.IsEqual(Skin.String(home.slot1),none)]</visible>
         <width>260</width><height>220</height>
         <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_movies_f_neutral.png</texturefocus>
         <texturenofocus>nav_movies_n.png</texturenofocus>
@@ -302,6 +302,21 @@
         <onclick>Skin.SetString(media.root,all)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
+      <control type="button" id="1157">
+        <visible>String.IsEqual(Skin.String(home.slot1),tv)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tv_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31852]</label>
+        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(TVChannels)</onclick>
+      </control>
 
       <!-- ===== 槽位 2（默认 tvshows） ===== -->
       <control type="button" id="1109">
@@ -321,7 +336,7 @@
         <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
       </control>
       <control type="button" id="1110">
-        <visible>![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),none)]</visible>
+        <visible>![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),tv) | String.IsEqual(Skin.String(home.slot2),none)]</visible>
         <width>260</width><height>220</height>
         <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tvshows_f_neutral.png</texturefocus>
         <texturenofocus>nav_tvshows_n.png</texturenofocus>
@@ -430,6 +445,21 @@
         <onclick>Skin.SetString(media.root,all)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
+      <control type="button" id="1158">
+        <visible>String.IsEqual(Skin.String(home.slot2),tv)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tv_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31852]</label>
+        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(TVChannels)</onclick>
+      </control>
 
       <!-- ===== 槽位 3（默认 music） ===== -->
       <control type="button" id="1117">
@@ -465,7 +495,7 @@
         <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
       </control>
       <control type="button" id="1119">
-        <visible>![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),none)]</visible>
+        <visible>![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),tv) | String.IsEqual(Skin.String(home.slot3),none)]</visible>
         <width>260</width><height>220</height>
         <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_music_f_neutral.png</texturefocus>
         <texturenofocus>nav_music_n.png</texturenofocus>
@@ -558,6 +588,21 @@
         <onclick>Skin.SetString(media.root,all)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
+      <control type="button" id="1159">
+        <visible>String.IsEqual(Skin.String(home.slot3),tv)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tv_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31852]</label>
+        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(TVChannels)</onclick>
+      </control>
 
       <!-- ===== 槽位 4（默认 network） ===== -->
       <control type="button" id="1125">
@@ -623,7 +668,7 @@
         <onclick>ActivateWindow(Pictures)</onclick>
       </control>
       <control type="button" id="1129">
-        <visible>![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),none)]</visible>
+        <visible>![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),tv) | String.IsEqual(Skin.String(home.slot4),none)]</visible>
         <width>260</width><height>220</height>
         <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_network_f_neutral.png</texturefocus>
         <texturenofocus>nav_network_n.png</texturenofocus>
@@ -685,6 +730,21 @@
         <onup>1200</onup>
         <onclick>Skin.SetString(media.root,all)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+      <control type="button" id="1160">
+        <visible>String.IsEqual(Skin.String(home.slot4),tv)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tv_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31852]</label>
+        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
 
       <!-- ===== 槽位 5（默认 settings） ===== -->
@@ -769,7 +829,7 @@
         <onclick condition="!System.AddonIsEnabled(service.coreelec.settings)">ActivateWindow(NetworkSetup)</onclick>
       </control>
       <control type="button" id="1138">
-        <visible>![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),none)]</visible>
+        <visible>![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),tv) | String.IsEqual(Skin.String(home.slot5),none)]</visible>
         <width>260</width><height>220</height>
         <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_settings_f_neutral.png</texturefocus>
         <texturenofocus>nav_settings_n.png</texturenofocus>
@@ -813,6 +873,21 @@
         <onup>1200</onup>
         <onclick>Skin.SetString(media.root,all)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+      <control type="button" id="1161">
+        <visible>String.IsEqual(Skin.String(home.slot5),tv)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tv_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31852]</label>
+        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
 
       <!-- ===== 槽位 6（默认 favorites） ===== -->
@@ -912,7 +987,7 @@
         <onclick>ActivateWindow(Settings)</onclick>
       </control>
       <control type="button" id="1147">
-        <visible>![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),none)]</visible>
+        <visible>![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),tv) | String.IsEqual(Skin.String(home.slot6),none)]</visible>
         <width>260</width><height>220</height>
         <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_favorites_f_neutral.png</texturefocus>
         <texturenofocus>nav_favorites_n.png</texturenofocus>
@@ -941,6 +1016,21 @@
         <onup>1200</onup>
         <onclick>Skin.SetString(media.root,all)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+      <control type="button" id="1162">
+        <visible>String.IsEqual(Skin.String(home.slot6),tv)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tv_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31852]</label>
+        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
 
       <!-- ===== 槽位 7（默认 none） ===== -->
@@ -1069,6 +1159,21 @@
         <onup>1200</onup>
         <onclick>Skin.SetString(media.root,all)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
+      </control>
+      <control type="button" id="1163">
+        <visible>String.IsEqual(Skin.String(home.slot7),tv)</visible>
+        <width>260</width><height>220</height>
+        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_tv_f_neutral.png</texturefocus>
+        <texturenofocus>nav_tv_n.png</texturenofocus>
+        <font>Menu</font>
+        <textcolor>$VAR[ThemeTextVar]</textcolor>
+        <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
+        <align>center</align><aligny>top</aligny>
+        <textoffsety>150</textoffsety>
+        <label>$LOCALIZE[31852]</label>
+        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onup>1200</onup>
+        <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
 
     </control>

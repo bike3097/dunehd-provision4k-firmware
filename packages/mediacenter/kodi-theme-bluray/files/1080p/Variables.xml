@@ -393,6 +393,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot1),settings)">$LOCALIZE[31015]</value>
     <value condition="String.IsEqual(Skin.String(home.slot1),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot1),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot1),tv)">$LOCALIZE[31852]</value>
     <value condition="String.IsEqual(Skin.String(home.slot1),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31017]</value>
   </variable>
@@ -405,6 +406,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot2),settings)">$LOCALIZE[31015]</value>
     <value condition="String.IsEqual(Skin.String(home.slot2),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot2),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot2),tv)">$LOCALIZE[31852]</value>
     <value condition="String.IsEqual(Skin.String(home.slot2),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31018]</value>
   </variable>
@@ -417,6 +419,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot3),settings)">$LOCALIZE[31015]</value>
     <value condition="String.IsEqual(Skin.String(home.slot3),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot3),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot3),tv)">$LOCALIZE[31852]</value>
     <value condition="String.IsEqual(Skin.String(home.slot3),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31011]</value>
   </variable>
@@ -429,6 +432,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot4),settings)">$LOCALIZE[31015]</value>
     <value condition="String.IsEqual(Skin.String(home.slot4),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot4),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot4),tv)">$LOCALIZE[31852]</value>
     <value condition="String.IsEqual(Skin.String(home.slot4),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31014]</value>
   </variable>
@@ -441,6 +445,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot5),network)">$LOCALIZE[31014]</value>
     <value condition="String.IsEqual(Skin.String(home.slot5),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot5),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot5),tv)">$LOCALIZE[31852]</value>
     <value condition="String.IsEqual(Skin.String(home.slot5),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31015]</value>
   </variable>
@@ -453,6 +458,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot6),network)">$LOCALIZE[31014]</value>
     <value condition="String.IsEqual(Skin.String(home.slot6),settings)">$LOCALIZE[31015]</value>
     <value condition="String.IsEqual(Skin.String(home.slot6),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot6),tv)">$LOCALIZE[31852]</value>
     <value condition="String.IsEqual(Skin.String(home.slot6),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31016]</value>
   </variable>
@@ -466,6 +472,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot7),settings)">$LOCALIZE[31015]</value>
     <value condition="String.IsEqual(Skin.String(home.slot7),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot7),video)">$LOCALIZE[31013]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot7),tv)">$LOCALIZE[31852]</value>
     <value>$LOCALIZE[31508]</value>
   </variable>
 

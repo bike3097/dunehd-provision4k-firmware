@@ -1,0 +1,36 @@
+1.0.1R1beta36  Dune HD Pro Vision 4K 对齐：电视（IPTV）功能回补
+
+一、上一版的判断错了，这版纠正
+beta35 我按"蓝光机是碟机、没有电视"把 PVR 相关窗口全删了（17 个）。核对杜恩资料后
+这个前提不成立：Dune HD Pro Vision 4K 自带 Internet TV，支持 m3u/m3u8 频道列表、
+组播 UDP/RTP、MPEG2-TS，频道菜单可配 dune_folder，播放中拉扩展 EPG，按 PLAY 直接把
+节目录成 .TS 落到 IPTV_recordings。频道 + EPG + 录制，就是 PVR。所以删错了，这版装回来。
+
+二、电视功能回补
+1. 恢复 14 个 PVR 窗口：频道、节目指南、录像、定时器、搜索、提供者，以及 8 个 PVR 弹窗
+   （信息、频道指南、频道管理、频道 OSD、分组管理、指南控制、指南搜索、Radio RDS）。
+2. 恢复播放 OSD 的三枚直播按钮（频道列表 / 节目指南 / 录像），导航链重新接回
+   70019 → 70020 → 70024 → 70025 → 70026 → 70000，70000 的左键指回 70020。
+3. 主页新增「电视」入口：底部 7 个槽位都能循环切到电视
+   轮换顺序 电影 → 剧集 → 音乐 → 图片 → 网络 → 设置 → 收藏 → 视频 → 电视 → 无。
+   新图标 nav_tv 两态：常态透明底浅灰线描电视图形，焦点态满幅白色圆角瓷砖 + 深色图形，
+   靠 colordiffuse 染金，和既有 nav_video 等图标同一套画法。
+4. 双语新增 31852（电视 / Live TV）。
+5. 镜像预装 pvr.iptvsimple（ADDITIONAL_PACKAGES）。装好加载 m3u 即出频道，
+   EPG 由插件承担，录制走 Kodi 定时器，对应杜恩的 IPTV_recordings。
+
+三、保留的裁剪（上版做的，这版不变）
+游戏、天气、可视化三个窗口仍然删掉；手柄栈、pulseaudio、OpenVPN、WireGuard 四个构建
+开关仍然 no；蓝光核心（原盘 BD-J / 光盘 / DVDCSS / SMB / NFS / ALSA / CEC / 遥控）不动。
+
+四、校验
+皮肤审计八项全过：xml 良构、$INFO 白名单、var、include、texture、po、localize、version。
+Ant validate + audit BUILD SUCCESSFUL。冒烟 122 通过 0 失败 103 跳过（跳过项是镜像级判据，
+本机无完整构建产物）。第 23 节九条判据覆盖：三类窗口已删 / PVR 14 窗口齐备 /
+窗口数 78 合理 / OSD 导航链自洽 / 四个裁剪开关 / 七项蓝光核心开关 / 手柄门控 /
+IPTV 客户端已预装 / 电视入口三件套（按钮 + 图标 + 双语）。
+
+五、上车说明
+本机（无 root、无 loop 设备）不能出完整镜像，本轮只到源码与校验层，未出 tar。
+上机后先确认：主页底部能切到「电视」、进得去频道列表、加载 m3u 有频道、
+按 PLAY 能录像、EPG 能拉到节目单。

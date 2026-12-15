@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MyPVRChannels.xml —— WINDOW_TV_CHANNELS(10700) / WINDOW_RADIO_CHANNELS(10701) 共用
+  【必须存在】侧边栏「电视/广播 → 频道」，或主界面 Live TV 入口。
+  缺失时 CGUIWindow::LoadXML → SetID(WINDOW_INVALID) → 整屏黑（docs/63 同一条根因）。
+
+  【控件契约】xbmc/pvr/windows/GUIWindowPVRChannels.cpp + GUIWindowPVRBase.h
+    <views>50</views>            CGUIMediaWindow 子类：不声明视图 → 列表永不渲染
+    CONTROL_BTNVIEWASICONS=2     切换视图
+    CONTROL_BTNSORTBY=3          排序方式
+    CONTROL_BTNSORTASC=4         升/降序
+    CONTROL_BTNSHOWHIDDEN=6      radiobutton：显示隐藏频道（C++ 会读选中态）
+    CONTROL_LSTCHANNELGROUPS=11  频道组列表（C++ 绑定分组项并读当前项）
+    CONTROL_BTNCHANNELGROUPS=28  频道组按钮（C++ 写 label 为组名）
+    CONTROL_BTNFILTERCHANNELS=31 筛选频道
+    CONTROL_LABEL_HEADER1/2=29/30 标题文本，由 C++ 写入 → 必须存在
+  C++ 用 GUI_MSG_CLICKED 的 sender id 处理按键，因此按钮不写 onclick（写了会额外执行皮肤动作）。
+-->
+<window>
+  <defaultcontrol always="true">50</defaultcontrol>
+  <views>50</views>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <include>AnimWindowFade</include>
+  <controls>
+    <include>GlobalBackground</include>
+
+    <include content="PageHeader">
+      <param name="icon" value="icon_pvr.png"/>
+      <param name="label" value="$LOCALIZE[19019]"/>
+    </include>
+
+    <!-- 标题栏右侧：由 C++ 写入的 头部文本（TV channels / 分组名） -->
+    <control type="label" id="29">
+      <posx>1180</posx><posy>62</posy><width>560</width><height>44</height>
+      <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
+      <label></label>
+    </control>
+    <control type="label" id="30">
+      <posx>1180</posx><posy>106</posy><width>560</width><height>32</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align>
+      <label></label>
+    </control>
+
+    <!-- 频道组（CONTROL_LSTCHANNELGROUPS=11） -->
+    <control type="fixedlist" id="11">
+      <posx>70</posx><posy>180</posy><width>290</width><height>640</height>
+      <onup>11</onup><ondown>28</ondown><onleft>11</onleft><onright>50</onright>
+      <itemgap>2</itemgap>
+      <scrolltime>200</scrolltime>
+      <itemlayout width="290" height="56">
+        <include content="SimpleListItem">
+          <param name="w" value="274"/><param name="h" value="40"/><param name="padx" value="14"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="290" height="56">
+        <include content="SimpleListItemFocused">
+          <param name="w" value="274"/><param name="boxw" value="290"/><param name="h" value="56"/><param name="padx" value="14"/>
+        </include>
+      </focusedlayout>
+    </control>
+
+    <!-- 频道列表（视图控件 id 由 <views> 声明） -->
+    <control type="list" id="50">
+      <posx>380</posx><posy>180</posy><width>1470</width><height>640</height>
+      <viewtype label="$LOCALIZE[457]">list</viewtype>
+      <onup>50</onup><ondown>20</ondown><onleft>11</onleft><onright>60</onright>
+      <pagecontrol>60</pagecontrol>
+      <itemgap>2</itemgap>
+      <scrolltime>200</scrolltime>
+      <itemlayout width="1470" height="64">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>1470</width><height>64</height>
+          <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+        </control>
+        <include content="RowIcon">
+          <param name="x" value="10"/><param name="y" value="8"/><param name="w" value="48"/><param name="h" value="48"/>
+        </include>
+        <control type="label">
+          <posx>72</posx><posy>0</posy><width>100</width><height>64</height>
+          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.ChannelNumberLabel]</label>
+        </control>
+        <control type="label">
+          <posx>180</posx><posy>0</posy><width>700</width><height>64</height>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.ChannelName]</label>
+        </control>
+        <include content="RowLabel">
+          <param name="x" value="890"/><param name="y" value="0"/><param name="w" value="570"/><param name="h" value="64"/>
+          <param name="font" value="Small"/><param name="color" value="$VAR[ThemeSecondaryVar]"/><param name="align" value="right"/>
+          <param name="text" value="$INFO[ListItem.Title]"/>
+        </include>
+      </itemlayout>
+      <focusedlayout width="1470" height="64">
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>1470</width><height>64</height>
+          <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>0</posx><posy>12</posy><width>3</width><height>40</height>
+          <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <include content="RowIcon">
+          <param name="x" value="10"/><param name="y" value="8"/><param name="w" value="48"/><param name="h" value="48"/>
+        </include>
+        <control type="label">
+          <posx>72</posx><posy>0</posy><width>100</width><height>64</height>
+          <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.ChannelNumberLabel]</label>
+        </control>
+        <control type="label">
+          <posx>180</posx><posy>0</posy><width>700</width><height>64</height>
+          <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.ChannelName]</label>
+        </control>
+        <include content="RowLabel">
+          <param name="x" value="890"/><param name="y" value="0"/><param name="w" value="570"/><param name="h" value="64"/>
+          <param name="font" value="Small"/><param name="color" value="$VAR[ThemeSecondaryVar]"/><param name="align" value="right"/>
+          <param name="text" value="$INFO[ListItem.Title]"/>
+        </include>
+      </focusedlayout>
+    </control>
+
+    <control type="scrollbar" id="60">
+      <posx>1858</posx><posy>180</posy><width>12</width><height>640</height>
+      <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
+      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
+      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
+      <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
+      <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
+      <showonepage>false</showonepage>
+      <orientation>vertical</orientation>
+    </control>
+
+    <!-- 底部工具条：全部走 C++ 的 GUI_MSG_CLICKED -->
+    <control type="grouplist" id="20">
+      <posx>380</posx><posy>836</posy><width>1470</width><height>64</height>
+      <orientation>horizontal</orientation>
+      <itemgap>10</itemgap>
+      <onup>50</onup><ondown>9990</ondown><onleft>20</onleft><onright>20</onright>
+
+      <control type="button" id="28">
+        <width>230</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[19042]</label>
+      </control>
+      <control type="button" id="31">
+        <width>200</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[587]</label>
+      </control>
+      <control type="radiobutton" id="6">
+        <width>250</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <radioposx>18</radioposx><radiosize>24</radiosize>
+        <label>$LOCALIZE[19051]</label>
+      </control>
+      <control type="button" id="2">
+        <width>170</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[457]</label>
+      </control>
+      <control type="button" id="3">
+        <width>170</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[31590]</label>
+      </control>
+      <control type="button" id="4">
+        <width>150</width><height>56</height>
+        <font>Small</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <label>$LOCALIZE[584]</label>
+      </control>
+    </control>
+
+    <include content="BottomNav">
+      <param name="up" value="20"/>
+    </include>
+  </controls>
+</window>

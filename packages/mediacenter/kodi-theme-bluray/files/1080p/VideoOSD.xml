@@ -358,7 +358,7 @@
         <param name="onclick" value="PlayerControl(Previous)"/>
         <param name="visible" value="Player.HasSceneMarkers | Player.ChapterCount | Integer.IsGreater(Playlist.Length(video),1)"/>
         <param name="onup" value="70013"/>
-        <param name="onleft" value="70020"/><param name="onright" value="70001"/>
+        <param name="onleft" value="70026"/><param name="onright" value="70001"/>
       </include>
       <include content="OSDIconButton">
         <param name="id" value="70001"/>
@@ -588,8 +588,44 @@
         <param name="onclick_pre" value="Dialog.Close(all,true)"/>
         <param name="onclick" value="ActivateWindow(playersettings)"/>
         <param name="onup" value="70013"/>
-        <param name="onleft" value="70019"/><param name="onright" value="70000"/>
+        <param name="onleft" value="70019"/><param name="onright" value="70024"/>
       </include>
+      <!-- ===== rc82 同类分组：直播 PVR（录制/频道/指南，仅直播出现） ===== -->
+      <include content="OSDIconButton">
+        <param name="id" value="70024"/>
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <!-- rc87 底部按钮文字垂直居中：图标+文字整体在槽内上下等距 -->
+        <param name="radioposy" value="6"/><param name="textoffsety" value="78"/>
+        <param name="texture" value="icon_pvr_rec.png"/>
+        <param name="label" value="$LOCALIZE[31420]"/>
+        <param name="onclick" value="PVR.ToggleRecordPlayingChannel"/>
+        <param name="visible" value="VideoPlayer.Content(LiveTV)"/>
+        <param name="onup" value="70013"/>
+        <param name="onleft" value="70020"/><param name="onright" value="70025"/>
+      </include>
+      <include content="OSDIconButton">
+        <param name="id" value="70025"/>
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="texture" value="icon_pvr.png"/>
+        <param name="label" value="$LOCALIZE[31421]"/>
+        <param name="onclick" value="ActivateWindow(PVROSDChannels)"/>
+        <param name="visible" value="VideoPlayer.Content(LiveTV)"/>
+        <param name="onup" value="70013"/>
+        <param name="onleft" value="70024"/><param name="onright" value="70026"/>
+      </include>
+      <include content="OSDIconButton">
+        <param name="id" value="70026"/>
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="texture" value="osd_playlist.png"/>
+        <param name="label" value="$LOCALIZE[31422]"/>
+        <param name="onclick" value="ActivateWindow(PVRChannelGuide)"/>
+        <param name="visible" value="VideoPlayer.Content(LiveTV)"/>
+        <param name="onup" value="70013"/>
+        <param name="onleft" value="70025"/><param name="onright" value="70000"/>
+      </include>
+
+
+
     </control>
   </controls>
 </window>

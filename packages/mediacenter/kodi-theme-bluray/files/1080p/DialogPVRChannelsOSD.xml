@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PVR 频道 OSD 10608：LOAD_ON_GUI_INIT，缺失会 Failed to open file -->
+<window id="10608" type="dialog">
+  <defaultcontrol always="true">11</defaultcontrol>
+  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <controls>
+    <include>ScrimFull</include>
+    <include content="SolidRect">
+      <param name="x" value="120"/><param name="y" value="120"/>
+      <param name="w" value="1680"/><param name="h" value="840"/><param name="color" value="$VAR[ThemePanelVar]"/>
+    </include>
+    <include content="DialogTitle">
+      <param name="x" value="160"/><param name="y" value="150"/><param name="w" value="1200"/>
+      <param name="label" value=""/>
+    </include>
+    <include content="SimpleList">
+      <param name="id" value="11"/>
+      <param name="x" value="160"/><param name="y" value="220"/>
+      <param name="w" value="1600"/><param name="h" value="700"/>
+      <param name="itemw" value="1600"/><param name="labelw" value="1568"/>
+    </include>
+  </controls>
+</window>

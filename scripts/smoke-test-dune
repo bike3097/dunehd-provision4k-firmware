@@ -1170,32 +1170,42 @@ else
   ng "语言包缺 #31851:$PO_MISS"
 fi
 
-# ---------- 23. R98 — 对齐蓝光机的功能裁剪(游戏/电视/天气/可视化/VPN) ----------
-echo "--- 23. 蓝光机功能裁剪(皮肤窗口 + 构建开关) ---"
+# ---------- 23. R98/R99 — 对齐 Dune HD Pro Vision 4K 的功能取舍 ----------
+echo "--- 23. 蓝光机功能取舍(电视保留 + 游戏/天气/可视化裁剪) ---"
 
-# 23a. 无入口的功能窗口必须已删除：PVR(14) + 游戏 + 天气 + 可视化
+# 23a. 杜恩没有的三类功能窗口必须已删
 LEFT=""
-for w in DialogPVRChannelGuide DialogPVRChannelManager DialogPVRChannelsOSD DialogPVRGroupManager \
-         DialogPVRGuideControls DialogPVRGuideSearch DialogPVRInfo DialogPVRRadioRDSInfo \
-         MyPVRChannels MyPVRGuide MyPVRProviders MyPVRRecordings MyPVRSearch MyPVRTimers \
-         MyGames MyWeather MusicVisualisation; do
+for w in MyGames MyWeather MusicVisualisation; do
   [ -f "$SKIN_VARDIR/1080p/$w.xml" ] && LEFT="$LEFT $w"
 done
 if [ -z "$LEFT" ]; then
-  ok "17 个无入口功能窗口已移除(电视14/游戏/天气/可视化)"
+  ok "游戏/天气/可视化 3 个窗口已移除(杜恩无此三类功能)"
 else
   ng "仍有未裁剪的功能窗口:$LEFT"
 fi
 
-# 23b. 裁剪后皮肤规模仍合理（防误删）
-NXML=$(find "$SKIN_VARDIR/1080p" -maxdepth 1 -name '*.xml' 2>/dev/null | wc -l)
-if [ "$NXML" -ge 60 ] && [ "$NXML" -le 70 ]; then
-  ok "裁剪后窗口文件数合理($NXML 个)"
+# 23b. 电视(PVR)必须保留：杜恩自带 Internet TV + EPG + 录制
+MISSPVR=0
+for w in MyPVRChannels MyPVRGuide MyPVRRecordings MyPVRTimers MyPVRSearch MyPVRProviders \
+         DialogPVRInfo DialogPVRChannelGuide DialogPVRChannelManager DialogPVRChannelsOSD \
+         DialogPVRGroupManager DialogPVRGuideControls DialogPVRGuideSearch DialogPVRRadioRDSInfo; do
+  [ -f "$SKIN_VARDIR/1080p/$w.xml" ] || MISSPVR=$((MISSPVR + 1))
+done
+if [ "$MISSPVR" -eq 0 ]; then
+  ok "电视(PVR) 14 个窗口齐备(对齐杜恩 TV Browser)"
 else
-  ng "裁剪后窗口文件数异常($NXML 个，期望 60-70)"
+  ng "电视(PVR) 窗口缺失 $MISSPVR 个"
 fi
 
-# 23c. 播放 OSD 导航链自洽：删按钮后 onleft/onright 不得指向已不存在的 id
+# 23c. 裁剪后皮肤规模仍合理（防误删）
+NXML=$(find "$SKIN_VARDIR/1080p" -maxdepth 1 -name '*.xml' 2>/dev/null | wc -l)
+if [ "$NXML" -ge 75 ] && [ "$NXML" -le 82 ]; then
+  ok "窗口文件数合理($NXML 个)"
+else
+  ng "窗口文件数异常($NXML 个，期望 75-82)"
+fi
+
+# 23d. 播放 OSD 导航链自洽：onleft/onright 不得指向不存在的按钮
 if command -v python3 >/dev/null 2>&1 && [ -f "$SKIN_VARDIR/1080p/VideoOSD.xml" ]; then
   if python3 - "$SKIN_VARDIR/1080p/VideoOSD.xml" <<'PYCHK'
 import re
@@ -1204,22 +1214,23 @@ import sys
 text = open(sys.argv[1], encoding="utf-8").read()
 text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
 ids = set(re.findall(r'<param name="id" value="(700\d\d)"', text))
-broken = []
-for m in re.finditer(r'<param name="on(?:left|right)" value="(700\d\d)"', text):
-    if m.group(1) not in ids:
-        broken.append(m.group(1))
+broken = [
+    m.group(1)
+    for m in re.finditer(r'<param name="on(?:left|right)" value="(700\d\d)"', text)
+    if m.group(1) not in ids
+]
 sys.exit(1 if broken else 0)
 PYCHK
   then
     ok "播放 OSD 导航链自洽(无指向已删按钮)"
   else
-    ng "播放 OSD 导航链断裂(指向已删除的按钮 id)"
+    ng "播放 OSD 导航链断裂(指向已不存在的按钮 id)"
   fi
 else
   skip "OSD 导航链校验(缺 python3 或 VideoOSD.xml)"
 fi
 
-# 23d. 构建层裁剪开关：游戏手柄/系统音频守护/VPN 必须为 no
+# 23e. 构建层裁剪开关：游戏手柄/系统音频守护/VPN 必须为 no
 BADOP=""
 for kv in JOYSTICK_SUPPORT PULSEAUDIO_SUPPORT OPENVPN_SUPPORT WIREGUARD_SUPPORT; do
   v=$(grep -E "^\s*${kv}=\"" "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null | tail -1 | cut -d'"' -f2)
@@ -1231,7 +1242,7 @@ else
   ng "构建开关未裁剪:$BADOP"
 fi
 
-# 23e. 蓝光核心开关不得被误裁
+# 23f. 蓝光核心开关不得被误裁
 MISSOP=""
 for kv in KODI_BLURAY_SUPPORT KODI_OPTICAL_SUPPORT KODI_DVDCSS_SUPPORT KODI_SAMBA_SUPPORT KODI_NFS_SUPPORT KODI_ALSA_SUPPORT CEC_SUPPORT; do
   v=$(grep -E "^\s*${kv}=\"" "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null | tail -1 | cut -d'"' -f2)
@@ -1243,13 +1254,32 @@ else
   ng "蓝光核心开关被误关:$MISSOP"
 fi
 
-# 23f. 插件层：mediacenter 元包只在 JOYSTICK_SUPPORT=yes 时才拉手柄栈
+# 23g. 插件层：手柄栈仍受开关门控（默认不进镜像）
 # shellcheck disable=SC2016  # 下面是被 grep 的源码文本，不做变量展开
 if grep -q 'if \[ "${JOYSTICK_SUPPORT}" = "yes" \]; then' "$ROOT/packages/virtual/mediacenter/package.mk" \
    && grep -q 'peripheral.joystick' "$ROOT/packages/virtual/mediacenter/package.mk"; then
   ok "手柄插件仍受开关门控(默认不进镜像)"
 else
   ng "手柄插件门控被破坏(会无条件进镜像)"
+fi
+
+# 23h. IPTV 客户端必须随镜像预装（对齐杜恩 Internet TV）
+if grep -q 'ADDITIONAL_PACKAGES=.*pvr.iptvsimple' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null \
+   || grep -qE '^\s*ADDITIONAL_PACKAGES\+?=.*pvr\.iptvsimple' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null; then
+  ok "IPTV 客户端已预装(pvr.iptvsimple)"
+else
+  ng "IPTV 客户端未预装(pvr.iptvsimple 缺失)"
+fi
+
+# 23i. 主页「电视」入口三件套：7 个槽位都能切到、图标在位、双语 label 在位
+TVBTN=$(grep -c 'ActivateWindow(TVChannels)' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null || echo 0)
+TVSLOT=$(grep -c 'Skin.String(home.slot[1-7]),tv)' "$SKIN_VARDIR/1080p/SkinSettings.xml" 2>/dev/null || echo 0)
+if [ "$TVBTN" -ge 7 ] && [ "$TVSLOT" -ge 7 ] \
+   && [ -f "$SKIN_VARDIR/media/nav_tv_n.png" ] && [ -f "$SKIN_VARDIR/media/nav_tv_f_neutral.png" ] \
+   && grep -q '#31852' "$SKIN_VARDIR/language/resource.language.zh_cn/strings.po"; then
+  ok "主页电视入口完整(7 槽位 + 图标 + 双语)"
+else
+  ng "主页电视入口不完整(按钮$TVBTN/槽位$TVSLOT/图标或字符串缺失)"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
