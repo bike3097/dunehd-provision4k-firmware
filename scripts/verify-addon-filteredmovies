@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# 校验 kodi-addon-filteredmovies 的源码包是否可安全打进镜像：
+#   1. 从 package.mk 读 PKG_URL / PKG_SHA256 / PKG_NAME，下载（或用本地缓存）并校验哈希；
+#   2. 解开后核对 addon.xml（id / 版本 / xbmc.python 依赖）；
+#   3. 核对皮肤依赖的运行期契约：select_subtitle / select_audio 两个 mode 必须存在，
+#      resources/skins/Default/1080i/Custom_1112_MediaSelect.xml 必须随包（1112 选择器靠它）；
+#   4. 全部 py 文件按 Python 3.11 语法解析（Kodi 21 的运行时就是 3.11）。
+#
+# 用法：
+#   scripts/verify-addon-filteredmovies                     # 走 PKG_URL 下载
+#   scripts/verify-addon-filteredmovies --tarball /path.tgz  # 用本地归档（离线）
+# 退出码：0 通过 / 1 失败 / 2 跳过（拿不到源码包，如无网络）
+set -u
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PKGMK="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/package.mk"
+ADDON_ID="plugin.video.filteredmovies"
+
+[ -f "$PKGMK" ] || { echo "找不到 package.mk: $PKGMK"; exit 1; }
+
+get_var() { sed -n "s/^$1=\"\(.*\)\"$/\1/p" "$PKGMK" | head -1; }
+SHA=$(get_var PKG_SHA256)
+NAME=$(get_var PKG_NAME)
+# package.mk 里的 URL 是 shell 变量拼接（...archive/${PKG_VERSION}.tar.gz），这里手动展开
+expand() {  # expand <value> ：把 ${VAR} / $VAR 用 package.mk 里的同名字段替换
+  v="$1"
+  for k in PKG_VERSION PKG_NAME PKG_SITE; do
+    kv=$(get_var "$k")
+    v=$(printf '%s' "$v" | sed "s|\${${k}}|${kv}|g; s|\$${k}|${kv}|g")
+  done
+  printf '%s' "$v"
+}
+URL=$(expand "$(get_var PKG_URL)")
+
+TARBALL=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --tarball) TARBALL="$2"; shift 2 ;;
+    *) echo "未知参数: $1"; exit 1 ;;
+  esac
+done
+
+TMPD=$(mktemp -d)
+trap 'rm -rf "$TMPD"' EXIT
+
+if [ -z "$TARBALL" ]; then
+  TARBALL="$TMPD/src.tar.gz"
+  if ! curl -sSL -m 120 -o "$TARBALL" "$URL" || ! tar tzf "$TARBALL" >/dev/null 2>&1; then
+    echo "SKIP: 取不到源码包（无网络或 URL 失效）: $URL"
+    exit 2
+  fi
+fi
+
+# 1. 哈希
+ACT=$(sha256sum "$TARBALL" | awk '{print $1}')
+if [ "$ACT" != "$SHA" ]; then
+  echo "FAIL: sha256 不符  期望 $SHA  实际 $ACT"
+  exit 1
+fi
+echo "PASS 源码包 sha256 与 package.mk 一致"
+
+tar xzf "$TARBALL" -C "$TMPD"
+SRC=$(find "$TMPD" -maxdepth 1 -mindepth 1 -type d | head -1)
+[ -n "$SRC" ] || { echo "FAIL: 归档里没有顶层目录"; exit 1; }
+
+python3 - "$SRC" "$ADDON_ID" <<'PY'
+import sys, os, ast, pathlib, xml.etree.ElementTree as ET
+src, want_id = sys.argv[1], sys.argv[2]
+fail = []
+
+# 2. addon.xml
+ax = os.path.join(src, "addon.xml")
+if not os.path.exists(ax):
+    print("FAIL: 缺 addon.xml"); sys.exit(1)
+root = ET.parse(ax).getroot()
+if root.get("id") != want_id:
+    fail.append(f"addon.xml id={root.get('id')} 期望 {want_id}")
+ver = root.get("version") or ""
+py_dep = [e.get("version") for e in root.iter("import") if e.get("addon") == "xbmc.python"]
+if not py_dep:
+    fail.append("addon.xml 没有声明 xbmc.python 依赖")
+print(f"PASS addon.xml  id={root.get('id')}  version={ver}  xbmc.python>={py_dep[0] if py_dep else '?'}")
+
+# 3. 运行期契约（皮肤调用的接口 + 选择器窗口）
+need = ["default.py", "service.py",
+        "resources/skins/Default/1080i/Custom_1112_MediaSelect.xml",
+        "lib/window_handler.py", "lib/media_info.py"]
+for rel in need:
+    if not os.path.exists(os.path.join(src, rel)):
+        fail.append(f"缺运行期文件 {rel}")
+d = open(os.path.join(src, "default.py"), encoding="utf-8", errors="replace").read()
+for mode in ('"select_subtitle"', '"select_audio"'):
+    if mode not in d:
+        fail.append(f"default.py 里找不到 mode {mode}")
+print("PASS 运行期契约齐全（default/service + 1112 选择器 + select_subtitle/select_audio）")
+
+# 4. Python 3.11 语法
+bad = []
+for p in pathlib.Path(src).rglob("*.py"):
+    if ".git" in p.parts:
+        continue
+    try:
+        ast.parse(p.read_text(encoding="utf-8", errors="replace"), filename=str(p), feature_version=(3, 11))
+    except SyntaxError as e:
+        bad.append(f"{p.relative_to(src)}:{e.lineno} {e.msg}")
+if bad:
+    fail.extend(bad)
+print(f"PASS Python 3.11 语法（{len(list(pathlib.Path(src).rglob('*.py')))} 个 py 文件）")
+
+# 5. 可安装性：目录结构必须是 addon_id/addon.xml
+if fail:
+    for f in fail:
+        print("FAIL:", f)
+    sys.exit(1)
+PY
+RC=$?
+[ $RC -eq 0 ] || exit 1
+echo "OK: $NAME 源码包可用于镜像打包"

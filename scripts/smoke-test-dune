@@ -1609,6 +1609,42 @@ if [ -f "$OSDX" ]; then
   fi
 fi
 
+# ================= 30. rc127 kodi-addon-filteredmovies 进镜像（预装，不靠手工装 zip） =================
+FMPKG="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/package.mk"
+KODIPKG="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/package.mk"
+if [ -f "$FMPKG" ]; then
+  # 30a. 打包脚本字段：钉 commit + sha256 + manual + 装到系统 addons 目录
+  FMVER=$(sed -n 's/^PKG_VERSION="\(.*\)"$/\1/p' "$FMPKG" | head -1)
+  FMSHA=$(sed -n 's/^PKG_SHA256="\(.*\)"$/\1/p' "$FMPKG" | head -1)
+  if echo "$FMVER" | grep -qE '^[0-9a-f]{40}$' && echo "$FMSHA" | grep -qE '^[0-9a-f]{64}$' \
+     && grep -q 'plugin.video.filteredmovies/archive/' "$FMPKG" \
+     && grep -q 'PKG_TOOLCHAIN="manual"' "$FMPKG" \
+     && grep -q '/usr/share/kodi/addons/plugin.video.filteredmovies' "$FMPKG"; then
+    ok "filteredmovies 打包脚本锁定 commit+sha256，装到系统 addons 目录"
+  else
+    ng "filteredmovies 打包脚本字段不全（commit/sha256/manual/安装路径）"
+  fi
+  # 30b. 已加入 kodi 的构建依赖（否则镜像里不会预装）
+  if sed -n 's/^PKG_DEPENDS_TARGET="\(.*\)"$/\1/p' "$KODIPKG" | head -1 | grep -qw "kodi-addon-filteredmovies"; then
+    ok "kodi 依赖链已含 kodi-addon-filteredmovies（开机即预装）"
+  else
+    ng "kodi 的 PKG_DEPENDS_TARGET 未包含 kodi-addon-filteredmovies"
+  fi
+  # 30c. 源码包体检（sha256/addon.xml/运行期契约/3.11 语法）；无本地归档又无网则跳过
+  FMTAR="${DUNE_FM_TARBALL:-/tmp/dune-fm-src.tar.gz}"
+  if [ -f "$FMTAR" ]; then
+    if bash "$ROOT/scripts/verify-addon-filteredmovies" --tarball "$FMTAR" >/tmp/fm-verify.log 2>&1; then
+      ok "源码包体检通过（sha256/addon.xml/select_* 契约/3.11 语法）"
+    else
+      ng "源码包体检失败，详见 /tmp/fm-verify.log"
+    fi
+  else
+    skip "未提供源码包归档（DUNE_FM_TARBALL），跳过源码包体检"
+  fi
+else
+  ng "缺少 kodi-addon-filteredmovies/package.mk"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

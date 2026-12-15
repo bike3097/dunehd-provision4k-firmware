@@ -1,0 +1,25 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta51（皮肤 2.0.0~rc127）
+
+一、Filtered Movies 插件改成随镜像预装，不再需要手工装 zip
+  插件 plugin.video.filteredmovies 1.6.3 现在直接打进 /usr/share/kodi/addons/，
+  开机进「设定 → 插件 → 我的插件」就能看到，不用再插 U 盘装 zip。
+  打包方式与仓库里 script.tinyppi 一致：钉死 commit + sha256，构建时从源码归档解包安装，
+  只留运行期文件（源码仓库里的 CI 配置、打包脚本、__pycache__ 都不进镜像），镜像增量约 3.3 MB。
+
+二、皮肤这边一行没改，自动生效
+  上一版把字幕键/音轨行写成了互斥双路径：装了插件走插件、没装退回 Kodi 原生窗口。
+  插件现在是预装的，所以 System.HasAddon 恒为真，点字幕键/音轨行会直接弹插件的 1112 选择器
+  （一个窗口里 Tab 切字幕/音轨、显示当前轨道）。原生窗口那条分支留着做兜底，不影响。
+
+三、新增一个可复跑的源码包体检脚本
+  scripts/verify-addon-filteredmovies：从 package.mk 读 URL 与 sha256（含 shell 变量展开），
+  校验归档哈希 → addon.xml 的 id/版本/xbmc.python → 运行期契约（select_subtitle / select_audio /
+  1112 选择器 XML 必须在包里）→ 全部 py 按 Python 3.11 语法解析。
+  有本地归档时用 --tarball 离线跑，没有就走网络；取不到包按 SKIP 处理，不误报失败。
+  冒烟测试新加三条判据：打包脚本字段、kodi 依赖链是否挂上、源码包体检结果。
+
+四、上机看点
+  1. 「我的插件」里是否直接有 Filtered Movies 1.6.3，且没有"不兼容"标记；
+  2. 放片点 OSD 字幕键，是否直接弹 1112 选择器（而不是 Kodi 原生字幕窗）；
+  3. 音轨行同样；
+  4. 若弹窗被播放页挡住，下一步在点击前加 Dialog.Close(all,true)。

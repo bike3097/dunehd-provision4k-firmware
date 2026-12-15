@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc126" provider-name="WorkBuddy">
+<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc127" provider-name="WorkBuddy">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
   </requires>

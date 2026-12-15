@@ -13,7 +13,7 @@ PKG_URL="https://ghfast.top/https://github.com/avdvplus/xbmc/archive/${PKG_VERSI
 #   超大仓库(>1GB)，archive tarball 在所有镜像均不可达(404)，SHA256 锁定原版无法用 git clone 替代。
 #   沙箱构建环境摘除该依赖链以避免拖垮全量编译；蓝光核心播放/BD-J/字幕功能不受影响。
 #   如需启用 PGS OCR：在有正常 GitHub 网络的环境恢复下方两处 onnxruntime/pgs-ocr-model 即可。
-PKG_DEPENDS_TARGET="toolchain JsonSchemaBuilder:host TexturePacker:host Python3 zlib systemd lzo pcre swig:host libass curl fontconfig fribidi tinyxml tinyxml2 libjpeg-turbo freetype libcdio taglib libxml2 libxslt rapidjson sqlite ffmpeg crossguid libfmt libfstrcmp flatbuffers:host flatbuffers libudfread spdlog obu_util libdovi hdmi-recover debug-capture dtb-autoupdate kodi-fs-maintain jre-zulu-fix inputstream.ffmpegdirect inputstream.adaptive kodi-addon-sidedata kodi-addon-tinyppi kodi-language-zh_cn"
+PKG_DEPENDS_TARGET="toolchain JsonSchemaBuilder:host TexturePacker:host Python3 zlib systemd lzo pcre swig:host libass curl fontconfig fribidi tinyxml tinyxml2 libjpeg-turbo freetype libcdio taglib libxml2 libxslt rapidjson sqlite ffmpeg crossguid libfmt libfstrcmp flatbuffers:host flatbuffers libudfread spdlog obu_util libdovi hdmi-recover debug-capture dtb-autoupdate kodi-fs-maintain jre-zulu-fix inputstream.ffmpegdirect inputstream.adaptive kodi-addon-sidedata kodi-addon-tinyppi kodi-addon-filteredmovies kodi-language-zh_cn"
 PKG_DEPENDS_UNPACK="commons-lang3 commons-text groovy"
 PKG_DEPENDS_HOST="toolchain"
 PKG_LONGDESC="A free and open source cross-platform media player."
