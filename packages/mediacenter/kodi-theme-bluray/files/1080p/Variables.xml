@@ -746,6 +746,15 @@
        遥控器焦点停在哪个按钮，播放页顶部提示条就显示该按钮的功能说明，
        解决「两个齿轮分不清 / 图标看不出做啥」。默认回退到「按上键选音轨字幕」。
        注意：Control.HasFocus 条件按 id 匹配 VideoOSD.xml 的 OSDIconButton id。 -->
+  <!-- ===== rc119 播放状态图标（顶部状态条最左）：对齐 203 的「播放/暂停/快进/快退」状态位 =====
+       顺序不能颠倒：先判快退/快进（这两个状态下 Paused 仍为 false），再判暂停，最后兜底播放。 -->
+  <variable name="OSDStateTexVar">
+    <value condition="Player.Rewinding">osd_rewind.png</value>
+    <value condition="Player.Forwarding">osd_forward.png</value>
+    <value condition="Player.Paused">osd_pause.png</value>
+    <value>osd_play.png</value>
+  </variable>
+
   <variable name="OSDHelpTextVar">
     <value condition="Control.HasFocus(70000)">$LOCALIZE[31700]</value>
     <value condition="Control.HasFocus(70001)">$LOCALIZE[31701]</value>

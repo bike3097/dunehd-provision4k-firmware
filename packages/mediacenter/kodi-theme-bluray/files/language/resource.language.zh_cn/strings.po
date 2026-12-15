@@ -998,3 +998,19 @@ msgstr "天气数据："
 msgctxt "#31852"
 msgid "Live TV"
 msgstr "电视"
+
+msgctxt "#31430"
+msgid "标题"
+msgstr "标题"
+
+msgctxt "#31431"
+msgid "章节"
+msgstr "章节"
+
+msgctxt "#31432"
+msgid "输出"
+msgstr "输出"
+
+msgctxt "#31433"
+msgid "音频"
+msgstr "音频"

@@ -995,3 +995,19 @@ msgstr "Weather data:"
 msgctxt "#31852"
 msgid "Live TV"
 msgstr "Live TV"
+
+msgctxt "#31430"
+msgid "Title"
+msgstr "Title"
+
+msgctxt "#31431"
+msgid "Chapter"
+msgstr "Chapter"
+
+msgctxt "#31432"
+msgid "Output"
+msgstr "Output"
+
+msgctxt "#31433"
+msgid "Audio"
+msgstr "Audio"

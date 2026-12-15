@@ -1422,6 +1422,59 @@ else
   ng "主页电视入口不完整(按钮$TVBTN/槽位$TVSLOT/图标或字符串缺失)"
 fi
 
+# ================= 26. rc119 播放页对齐 OPPO UDP-203（顶部状态条 / 底部信息条 / 按钮顺序 / 图标唯一） =================
+OSDX="$SKIN_VARDIR/1080p/VideoOSD.xml"
+if [ -f "$OSDX" ]; then
+  # 26a. 去掉浮层玻璃壳，改 203 式贴边细条
+  if ! grep -q 'OSDGlassPanel' "$OSDX" \
+     && grep -q '<posx>0</posx><posy>0</posy><width>1920</width><height>64</height>' "$OSDX" \
+     && grep -q '<posx>0</posx><posy>1016</posy><width>1920</width><height>64</height>' "$OSDX"; then
+    ok "播放页改 203 式贴边条(顶部状态条 + 底部信息条，已去玻璃面板)"
+  else
+    ng "播放页仍是浮层面板或缺少顶部/底部贴边条"
+  fi
+  # 26b. 状态条字段：状态图标 / 码率 / 标题 n/N / 章节 n/N / 剩余
+  if grep -q 'OSDStateTexVar' "$OSDX" \
+     && grep -q 'Player.Process(video.live.mibit.rate)' "$OSDX" \
+     && grep -q 'LOCALIZE\[31430\]' "$OSDX" && grep -q 'LOCALIZE\[31431\]' "$OSDX" \
+     && grep -q 'Player.TimeRemaining' "$OSDX"; then
+    ok "状态条字段齐全(状态/码率/标题/章节/剩余时间)"
+  else
+    ng "状态条字段缺失(状态/码率/标题/章节/剩余时间)"
+  fi
+  # 26c. 右侧功能键按 203 顺序：字幕 → 音轨 → 视频设置 → …
+  ORDER=$(python3 - "$OSDX" <<'PYEOF'
+import re,sys
+t=open(sys.argv[1],encoding="utf-8").read()
+i=t.index('<control type="grouplist" id="70300">')
+j=t.index("\n    </control>", i)
+print(",".join(re.findall(r'<param name="id" value="(700\d\d)"', t[i:j])))
+PYEOF
+)
+  if [ "$ORDER" = "70011,70010,70027,70017,70021,70012,70018,70019,70020,70024,70025,70026" ]; then
+    ok "右侧功能键顺序对齐 203(字幕首位 → 音轨 → 视频设置 …)"
+  else
+    ng "右侧功能键顺序未对齐 203($ORDER)"
+  fi
+  # 26d. 图标唯一：节目指南不再复用播放列表图标
+  if [ -f "$SKIN_VARDIR/media/osd_guide.png" ] && [ -f "$SKIN_VARDIR/media/osd_menu.png" ] \
+     && [ -f "$SKIN_VARDIR/media/osd_processinfo.png" ] \
+     && grep -q 'osd_guide.png' "$OSDX"; then
+    ok "OSD 图标语义唯一(指南/菜单/播放信息各自独立贴图)"
+  else
+    ng "OSD 图标仍有复用或新贴图缺失"
+  fi
+  # 26e. 不再全屏压暗画面（203 播片时画面不暗），只保留底部渐变
+  if ! grep -qF '<include>ScrimFull</include>' "$OSDX" && [ -f "$SKIN_VARDIR/media/osd_bottom_fade.png" ] \
+     && grep -q 'osd_bottom_fade.png' "$OSDX"; then
+    ok "播放页不压暗画面(改底部渐变，画面主体亮度不变)"
+  else
+    ng "仍在全屏压暗画面或缺少底部渐变贴图"
+  fi
+else
+  ng "缺少 VideoOSD.xml"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi
