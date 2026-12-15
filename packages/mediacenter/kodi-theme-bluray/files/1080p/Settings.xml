@@ -22,6 +22,17 @@
     焦点竖条与页头线用 $VAR[ThemeAccentVar]、底色用 $VAR[SetupBgVar] —— 全部随 ui.theme
     切换（经典黑金 / OPPO 深蓝灰），本文件不出现任何硬编码色值。
 
+  【rc128 缺陷修复：右列四列没有焦点高亮】
+  群友反馈「设置可以进去，里边的选项没办法选，方向键一操作就不见了」。定位结果：
+  焦点态 include `SettingOptionItemFocusedR` 被 50-54 五列共用，却把判据写死成
+  Control.HasFocus(50)，于是外观 / 网络与蓝牙 / 系统 / 关于这四列，焦点竖条与橙色焦点字
+  永远不画，屏幕上根本看不出选中了哪一项；左列一失焦竖条也全灭，整页零焦点指示。
+  rc128 的四处改动：
+  · 该 include 判据参数化为 Control.HasFocus($PARAM[col])，五列各传自己的 id；
+  · 左列 5 条竖条改按 Skin.String(settings.cat) 判断 —— 焦点进入右列后，当前分类仍有标记；
+  · 左列 onright 改条件链（按当前分类定向 + 兜底），分类与焦点不同步时不会指向隐藏列表；
+  · 底部「返回」上移改指恒可见的左列末项 24（原默认 50 可能是隐藏列）。
+
   【Kodi 架构限制】皮肤无法在菜单内直接读写 C++ 设置值，点击项仍进入 Kodi
   二级设置页改值；本页做的是社区 OPPO Cinema 影库设置主菜单的交互与视觉复刻。
 
@@ -33,6 +44,12 @@
   <defaultcontrol>20</defaultcontrol>
   <!-- 首次进入且从未选过分类时落到「播放」，避免右列全空 -->
   <onload condition="String.IsEmpty(Skin.String(settings.cat))">Skin.SetString(settings.cat,play)</onload>
+  <!-- rc128：记住的上次分类要与焦点对齐，否则会出现「左列高亮播放、右列显示系统」，
+       右键就会撞到隐藏列表。内置 SetFocus(id) 只对按钮这种非列表控件可靠；它不生效时也不清空分类，左列 onright 的条件链仍兜得住。 -->
+  <onload condition="String.IsEqual(Skin.String(settings.cat),look)">SetFocus(21)</onload>
+  <onload condition="String.IsEqual(Skin.String(settings.cat),net)">SetFocus(22)</onload>
+  <onload condition="String.IsEqual(Skin.String(settings.cat),sys)">SetFocus(23)</onload>
+  <onload condition="String.IsEqual(Skin.String(settings.cat),about)">SetFocus(24)</onload>
   <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
   <include>AnimWindowFade</include>
   <controls>
@@ -68,12 +85,18 @@
       <label>$LOCALIZE[31849]</label>
       <onfocus>Skin.SetString(settings.cat,play)</onfocus>
       <onclick>Skin.SetString(settings.cat,play)</onclick>
-      <onup>24</onup><ondown>21</ondown><onleft>20</onleft><onright>50</onright>
+      <onup>24</onup><ondown>21</ondown><onleft>20</onleft>
+      <!-- rc128：右键按当前分类定向、兜底 50；分类与焦点不同步时也不会指向隐藏列表 -->
+      <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),net)">52</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),sys)">53</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),about)">54</onright>
+      <onright>50</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>200</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>Control.HasFocus(20)</visible>
+      <visible>String.IsEqual(Skin.String(settings.cat),play)</visible>
     </control>
 
     <control type="button" id="21">
@@ -87,12 +110,17 @@
       <label>$LOCALIZE[31840]</label>
       <onfocus>Skin.SetString(settings.cat,look)</onfocus>
       <onclick>Skin.SetString(settings.cat,look)</onclick>
-      <onup>20</onup><ondown>22</ondown><onleft>21</onleft><onright>51</onright>
+      <onup>20</onup><ondown>22</ondown><onleft>21</onleft>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),net)">52</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),sys)">53</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),about)">54</onright>
+      <onright>51</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>304</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>Control.HasFocus(21)</visible>
+      <visible>String.IsEqual(Skin.String(settings.cat),look)</visible>
     </control>
 
     <control type="button" id="22">
@@ -106,12 +134,17 @@
       <label>$LOCALIZE[31841]</label>
       <onfocus>Skin.SetString(settings.cat,net)</onfocus>
       <onclick>Skin.SetString(settings.cat,net)</onclick>
-      <onup>21</onup><ondown>23</ondown><onleft>22</onleft><onright>52</onright>
+      <onup>21</onup><ondown>23</ondown><onleft>22</onleft>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),sys)">53</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),about)">54</onright>
+      <onright>52</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>408</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>Control.HasFocus(22)</visible>
+      <visible>String.IsEqual(Skin.String(settings.cat),net)</visible>
     </control>
 
     <control type="button" id="23">
@@ -125,12 +158,17 @@
       <label>$LOCALIZE[31213]</label>
       <onfocus>Skin.SetString(settings.cat,sys)</onfocus>
       <onclick>Skin.SetString(settings.cat,sys)</onclick>
-      <onup>22</onup><ondown>24</ondown><onleft>23</onleft><onright>53</onright>
+      <onup>22</onup><ondown>24</ondown><onleft>23</onleft>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),net)">52</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),about)">54</onright>
+      <onright>53</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>512</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>Control.HasFocus(23)</visible>
+      <visible>String.IsEqual(Skin.String(settings.cat),sys)</visible>
     </control>
 
     <control type="button" id="24">
@@ -144,12 +182,17 @@
       <label>$LOCALIZE[31845]</label>
       <onfocus>Skin.SetString(settings.cat,about)</onfocus>
       <onclick>Skin.SetString(settings.cat,about)</onclick>
-      <onup>23</onup><ondown>20</ondown><onleft>24</onleft><onright>54</onright>
+      <onup>23</onup><ondown>20</ondown><onleft>24</onleft>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),net)">52</onright>
+      <onright condition="String.IsEqual(Skin.String(settings.cat),sys)">53</onright>
+      <onright>54</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>616</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>Control.HasFocus(24)</visible>
+      <visible>String.IsEqual(Skin.String(settings.cat),about)</visible>
     </control>
 
     <!-- ============================================================ -->
@@ -167,7 +210,7 @@
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="50"/></include>
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31206]</label><onclick>ActivateWindow(PlayerSettings)</onclick></item>
@@ -185,7 +228,7 @@
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="51"/></include>
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31510]</label><onclick>ActivateWindow(InterfaceSettings,lookandfeel.skin)</onclick></item>
@@ -204,7 +247,7 @@
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="52"/></include>
       </focusedlayout>
       <content>
         <!-- connman = 网络页（有线/无线接口、IP、WiFi 使能）；connman:netlist = 「连接」AP 列表 -->
@@ -224,7 +267,7 @@
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="53"/></include>
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31844]</label><onclick>ActivateWindow(SystemSettings)</onclick></item>
@@ -245,7 +288,7 @@
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="54"/></include>
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31513]</label><onclick>ActivateWindow(SystemInfo)</onclick></item>
@@ -254,7 +297,8 @@
       </content>
     </control>
 
-    <!-- 底部导航：可聚焦「返回」按钮 -->
-    <include>BottomNav</include>
+    <!-- 底部导航：可聚焦「返回」按钮。rc128：up 指到恒可见的左列末项 24，
+         原默认 50 在非「播放」分类下是隐藏列，从返回上移会丢焦点。 -->
+    <include content="BottomNav"><param name="up" value="24"/></include>
   </controls>
 </window>

@@ -1002,6 +1002,65 @@ else
   skip "设置页左右联动(Settings.xml 缺失)"
 fi
 
+# [R116] 设置页焦点可见性（rc128 缺陷回归门禁）
+#   旧版焦点 include SettingOptionItemFocusedR 被右列 5 个列表共用，却把判据写死
+#   Control.HasFocus(50)：外观/网络与蓝牙/系统/关于四列根本画不出焦点态，
+#   真机表现是「选项没办法选，方向键一操作就不见了」。三条判据锁死：
+#   25e 判据必须参数化（不得再出现字面量 50）；25f 五列传的 col 必须等于所在 list id；
+#   25g 左列每个按钮的 onright 必须够 5 条（4 条分类定向 + 1 条兜底），否则会撞隐藏列。
+SKIN_INC="$SKIN_VARDIR/1080p/Includes.xml"
+if [ -f "$SKIN_INC" ] && [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
+  FOCUSCHK=$(python3 - "$SKIN_INC" "$SKIN_SET" <<'PYF' 2>/dev/null
+import re, sys
+inc = re.sub(r"<!--.*?-->", "", open(sys.argv[1], encoding="utf-8").read(), flags=re.S)
+setx = re.sub(r"<!--.*?-->", "", open(sys.argv[2], encoding="utf-8").read(), flags=re.S)
+m = re.search(r'<include name="SettingOptionItemFocusedR">(.*?)</include>', inc, re.S)
+body = m.group(1) if m else ""
+hard = 1 if re.search(r'Control\.HasFocus\(50\)', body) else 0
+param = len(re.findall(r'Control\.HasFocus\(\$PARAM\[col\]\)', body))
+mismatch = []
+for lid in ("50", "51", "52", "53", "54"):
+    mm = re.search(r'<control type="list" id="%s">(.*?)</control>' % lid, setx, re.S)
+    if not mm:
+        mismatch.append(lid + ":missing"); continue
+    if ('<param name="col" value="%s"/>' % lid) not in mm.group(1):
+        mismatch.append(lid)
+few = []
+for bid in ("20", "21", "22", "23", "24"):
+    mm = re.search(r'<control type="button" id="%s">(.*?)</control>' % bid, setx, re.S)
+    n = len(re.findall(r'<onright', mm.group(1))) if mm else 0
+    if n < 5:
+        few.append("%s=%d" % (bid, n))
+catvis = len(re.findall(r'<visible>String\.IsEqual\(Skin\.String\(settings\.cat\),', setx))
+print("%d|%d|%s|%s|%d" % (hard, param, ",".join(mismatch) or "-", ",".join(few) or "-", catvis))
+PYF
+)
+  F_HARD=${FOCUSCHK%%|*};    REST=${FOCUSCHK#*|}
+  F_PARAM=${REST%%|*};       REST=${REST#*|}
+  F_MIS=${REST%%|*};         REST=${REST#*|}
+  F_FEW=${REST%%|*};         F_CAT=${REST#*|}
+  # 25e
+  if [ "$F_HARD" = "0" ] && [ "${F_PARAM:-0}" -ge 3 ]; then
+    ok "25e 右列焦点态参数化(无写死 HasFocus(50)，参数判据 $F_PARAM 处)"
+  else
+    ng "25e 右列焦点态仍写死单列 id(hard=$F_HARD param=$F_PARAM)，除播放外四列无高亮"
+  fi
+  # 25f
+  if [ "$F_MIS" = "-" ]; then
+    ok "25f 五列焦点判据 id 与所在列表一一对应(50-54)"
+  else
+    ng "25f 焦点判据 id 与列表不对应($F_MIS)"
+  fi
+  # 25g
+  if [ "$F_FEW" = "-" ] && [ "${F_CAT:-0}" -ge 10 ]; then
+    ok "25g 左列右键条件链齐备(每按钮≥5 条)，当前分类常驻标记 $F_CAT 处"
+  else
+    ng "25g 左列右键条件链不全($F_FEW)，或分类常驻标记不足($F_CAT<10)"
+  fi
+else
+  skip "设置页焦点可见性(Includes.xml / Settings.xml 缺失)"
+fi
+
 # [R96] 设置项入口去重：同一个二级页不允许挂两个入口（203 一个功能一个位置）。
 #   取每个 item 的「第一个 onclick」作为该入口的目标，重复即报。
 if [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then

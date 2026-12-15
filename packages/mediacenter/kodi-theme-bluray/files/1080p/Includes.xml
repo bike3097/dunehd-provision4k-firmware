@@ -489,21 +489,32 @@
   <include name="SettingOptionItemFocusedR">
     <param name="w">1160</param>
     <param name="tw">1104</param>
+    <param name="col">50</param>
     <definition>
-      <!-- rc91：焦点竖条统一调用 FocusCaret（ThemeBrightVar 一套覆盖双主题） -->
-      <include content="FocusCaret">
-        <param name="visible" value="Control.HasFocus(50)"/>
-      </include>
-      <!-- 右列有焦点：橙金/亮金（统一 FocusLabel） -->
-      <include content="FocusLabel">
-        <param name="w" value="$PARAM[tw]"/><param name="h" value="88"/>
-        <param name="visible" value="Control.HasFocus(50)"/>
-      </include>
+      <!-- rc128 修复：焦点判据参数化。
+           原来三处写死 Control.HasFocus(50)，而本 include 被设置页 50-54 五列共用，
+           结果只有「播放」那一列能画出高亮，外观/网络与蓝牙/系统/关于四列焦点态与普通态同色，
+           屏幕上完全看不出选中的是哪一项（群友反馈「选项没办法选、方向键一操作就不见了」）。
+           现在由调用方传入所在 list 的 id（col），逐列判断。 -->
+      <!-- 焦点竖条（等价原 FocusCaret：ThemeBrightVar 一套覆盖双主题） -->
+      <control type="image">
+        <posx>4</posx><posy>10</posy><width>10</width><height>68</height>
+        <texture colordiffuse="$VAR[ThemeBrightVar]">solid.png</texture>
+        <visible>Control.HasFocus($PARAM[col])</visible>
+      </control>
+      <!-- 有焦点：橙金/亮金（等价原 FocusLabel） -->
+      <control type="label">
+        <posx>28</posx><posy>0</posy><width>$PARAM[tw]</width><height>88</height>
+        <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeFocusVar]</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>Control.HasFocus($PARAM[col])</visible>
+      </control>
+      <!-- 无焦点：正文色 -->
       <control type="label">
         <posx>28</posx><posy>0</posy><width>$PARAM[tw]</width><height>88</height>
         <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeTextVar]</textcolor>
         <label>$INFO[ListItem.Label]</label>
-        <visible>!Control.HasFocus(50)</visible>
+        <visible>!Control.HasFocus($PARAM[col])</visible>
       </control>
     </definition>
   </include>
