@@ -79,6 +79,18 @@
       <onup>9990</onup>
     </control>
 
+    <!-- rc118 对齐 203 真机排序按钮：胶囊两端各一枚小箭头（左「⇅」排序键图标、右「▾」展开提示）。
+         两枚都是不可聚焦 image（不占导航链），叠在 id=23 胶囊之上；文字左右各留 26px 内缩，
+         由胶囊自身 <padding>10 + 居中排版保证不与图标重叠。 -->
+    <control type="image">
+      <posx>1478</posx><posy>165</posy><width>18</width><height>22</height>
+      <texture colordiffuse="$VAR[ThemeSecondaryVar]">sort_icon.png</texture>
+    </control>
+    <control type="image">
+      <posx>1658</posx><posy>171</posy><width>16</width><height>10</height>
+      <texture colordiffuse="$VAR[ThemeSecondaryVar]">sort_arrow_down.png</texture>
+    </control>
+
     <!-- rc63：删除原视图切换按钮 id=21（用户要求「不要一键切换」——不要海报墙/列表一键切换入口，
          进入固定海报墙）。Kodi 遥控器视图键仍可切视图，但界面不再提供切换按钮。
          排序按钮 onright 已改为自环 23，不会指向已删除的 21。 -->

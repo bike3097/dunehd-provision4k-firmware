@@ -162,14 +162,37 @@
       <label>$INFO[ListItem.Plot]</label>
     </control>
 
-    <!-- 参考图分级标签（小方块）：用 Mpaa 分级，缺失时隐藏 -->
+    <!-- rc118 对齐 203 真机：简介下方的深色小方块是「片源格式徽标」（真机此处显示 ISO），
+         不是分级。改为技术徽标：优先显示编码（HEVC/H264…），无编码数据时退回文件扩展名
+         （iso/mkv…，即真机的 ISO 场景）；两枚 label 互斥显示，占同一格，分级徽标右移让位。 -->
     <control type="image">
-      <posx>80</posx><posy>556</posy><width>64</width><height>34</height>
+      <posx>80</posx><posy>556</posy><width>100</width><height>34</height>
+      <texture colordiffuse="$VAR[ThemePanelAccentVar]">white.png</texture>
+      <visible>!String.IsEmpty(ListItem.VideoCodec) | !String.IsEmpty(ListItem.FileExtension)</visible>
+    </control>
+    <control type="label">
+      <posx>80</posx><posy>556</posy><width>100</width><height>34</height>
+      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <visible>!String.IsEmpty(ListItem.VideoCodec)</visible>
+      <label>$INFO[ListItem.VideoCodec]</label>
+    </control>
+    <control type="label">
+      <posx>80</posx><posy>556</posy><width>100</width><height>34</height>
+      <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <align>center</align><aligny>center</aligny>
+      <visible>String.IsEmpty(ListItem.VideoCodec) + !String.IsEmpty(ListItem.FileExtension)</visible>
+      <label>$INFO[ListItem.FileExtension]</label>
+    </control>
+
+    <!-- 分级标签（小方块）：Mpaa 缺失时隐藏，位置右移一格给技术徽标让位 -->
+    <control type="image">
+      <posx>192</posx><posy>556</posy><width>64</width><height>34</height>
       <texture colordiffuse="$VAR[ThemePanelAccentVar]">white.png</texture>
       <visible>!String.IsEmpty(ListItem.Mpaa)</visible>
     </control>
     <control type="label">
-      <posx>80</posx><posy>556</posy><width>64</width><height>34</height>
+      <posx>192</posx><posy>556</posy><width>64</width><height>34</height>
       <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
       <align>center</align><aligny>center</aligny>
       <visible>!String.IsEmpty(ListItem.Mpaa)</visible>

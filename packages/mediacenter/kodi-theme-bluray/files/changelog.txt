@@ -1,3 +1,16 @@
+2.0.0~rc118 (2026-12-15) 203 实机复核：主行动色回青绿 + 排序箭头 + 片源格式徽标
+  【回滚 beta41 的颜色误判】真机是两套语义色：底栏/设置页选中块=中蓝，海报选中描边与详情页播放
+  胶囊=青绿。beta41 把青绿收进蓝族是判断错误，本版回滚 ThemePlayButtonVar/ThemePosterFocusVar
+  （OPPO 主题）到 FF27C08A；蓝族焦点块 RowFocusBgVar 保持不变，两色分工清晰。
+  【排序按钮】按真机补两端小箭头：新烘焙 media/sort_icon.png(18x22 ⇅)、sort_arrow_down.png(16x10 ▾)，
+  以不可聚焦 image 叠在 id=23 胶囊两端（1478 / 1658），不占导航链、不动右边界 1686。
+  【详情页徽标】真机简介下方小方块是「ISO」= 片源格式，不是分级。改为技术徽标：优先
+  ListItem.VideoCodec，无编码时退回 ListItem.FileExtension；Mpaa 分级徽标右移到 x=192 保留。
+  【详情页入口未改】Action(Info) 合法但为异步投递（GUIBuiltins.cpp:53），容器 onclick 又会短路
+  CGUIBaseContainer::OnClick 的默认派发（GUIBaseContainer.cpp:891-903），故"点海报进不去"的实机
+  三种表现（直接播放/无反应/闪退）需先确认再定改法，本版不动点击逻辑。
+  【校验】审计八项全过；冒烟 24f 改为"主行动色必须青绿"，新增 24g（箭头图标 + 格式徽标存在性）。
+
 2.0.0~rc117 (2026-12-15) UI 美化：全局焦点块统一为 OPPO 蓝，配色收敛
   【版式量测】对 78 个窗口做了边距/行高/页头量测：主流全屏列表已统一在左边距 56、内容起始 y=200、
   行高 56；Settings.xml 是 150/150 的对称居中版式、AddonBrowser 120/120、MyPVRChannels 70 左侧 +

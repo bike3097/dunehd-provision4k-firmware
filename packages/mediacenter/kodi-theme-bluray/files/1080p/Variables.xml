@@ -553,13 +553,15 @@
   <!-- ===== rc53 OPPO 参考图：主行动按钮（播放）填充色 =====
        参考图详情页「▷ 播放」是亮青绿胶囊，黑金主题沿用暖金，双主题各用自身强调色。 -->
   <variable name="ThemePlayButtonVar">
-    <!-- rc117：OPPO 主题原先用青绿胶囊，和蓝色焦点块不是一套色；收敛为同族亮蓝 -->
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF3C7FBF</value>
+    <!-- rc118 回滚 rc117：对照 OPPO UDP-203 实机屏摄，详情页「▷ 播放」就是青绿胶囊，
+         与蓝族焦点块本就是两套语义色（蓝=导航/焦点块，青绿=主行动），rc117 收敛成亮蓝是误判。 -->
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF27C08A</value>
     <value>FFC8A85C</value>
   </variable>
   <!-- rc53 海报墙焦点描边：OPPO=青绿 / 黑金=亮金，比普通强调更亮，一眼定位焦点海报 -->
   <variable name="ThemePosterFocusVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF4A86C8</value>
+    <!-- rc118 回滚 rc117：203 海报墙选中环实测是青绿描边，不是蓝；蓝只用于底栏/设置页焦点块 -->
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF27C08A</value>
     <value>FFF0D696</value>
   </variable>
 

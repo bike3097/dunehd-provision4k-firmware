@@ -1211,12 +1211,24 @@ else
   ng "焦点底块仍有散落($STRAY 个文件未统一，引用 $ROWUSE 处)"
 fi
 
-# 24f. OPPO 主题不得残留青绿（原播放按钮/海报描边色），必须收敛到蓝族
-if awk '/variable name="ThemePosterFocusVar"/,/ <\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FF27C08A' \
-   || awk '/variable name="ThemePlayButtonVar"/,/ <\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -q 'ui.theme),1)">FF27C08A'; then
-  ng "OPPO 主题仍有青绿残留(播放按钮/海报描边与蓝块不同族)"
+# 24f. rc118 起 OPPO 主题的「主行动色」必须是青绿，与蓝族焦点块分工（对齐 203 真机屏摄）
+  # 真机：底栏/设置页选中块=蓝，海报选中环=青绿，详情页播放胶囊=青绿。rc117 把后两者收敛成蓝是误判。
+PLAY_TEAL=$(awk '/variable name="ThemePlayButtonVar"/,/ <\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -c 'ui.theme),1)">FF27C08A')
+POSTER_TEAL=$(awk '/variable name="ThemePosterFocusVar"/,/ <\/variable>/' "$SKIN_VARDIR/1080p/Variables.xml" | grep -c 'ui.theme),1)">FF27C08A')
+if [ "$PLAY_TEAL" -ge 1 ] && [ "$POSTER_TEAL" -ge 1 ]; then
+  ok "OPPO 主行动色=青绿(播放胶囊/海报描边)，与蓝族焦点块分工正确"
 else
-  ok "OPPO 主题配色已收敛为蓝族（无青绿残留）"
+  ng "OPPO 主行动色未回青绿(播放=$PLAY_TEAL 海报=$POSTER_TEAL)"
+fi
+
+# 24g. 排序按钮两端箭头图标 + 详情页片源格式徽标（rc118 对齐真机新增元素）
+if [ -f "$SKIN_VARDIR/media/sort_icon.png" ] && [ -f "$SKIN_VARDIR/media/sort_arrow_down.png" ] \
+   && grep -q 'sort_icon.png' "$SKIN_VARDIR/1080p/MyVideoNav.xml" \
+   && grep -q 'ListItem.VideoCodec' "$SKIN_VARDIR/1080p/DialogVideoInfo.xml" \
+   && grep -q 'ListItem.FileExtension' "$SKIN_VARDIR/1080p/DialogVideoInfo.xml"; then
+  ok "排序按钮箭头图标 + 详情页片源格式徽标已就位"
+else
+  ng "rc118 新元素缺失(排序箭头图标/格式徽标)"
 fi
 
 # 24d. 七个槽位必须有默认值，否则首启会显示七个重复「影片」

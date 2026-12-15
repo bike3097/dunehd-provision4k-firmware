@@ -1,0 +1,39 @@
+1.0.1R1beta42  OPPO 203 实机屏摄复核：主行动色回青绿 + 排序箭头 + 片源格式徽标
+
+一、这一版为什么改颜色（先是承认上一版判断错了）
+beta41 把播放按钮和海报选中环统一改成了蓝色，理由是"全界面一套色"。
+拿到 203 真机屏摄后才看清：203 是两套语义色分工——
+  底栏/设置页的选中块 = 蓝（#2E6DA4 一类）
+  海报选中描边          = 青绿
+  详情页「▷ 播放」胶囊  = 青绿
+蓝管"选中"，青绿管"主行动"。beta41 把青绿收进蓝族是误判，本版回滚。
+
+二、改法
+1. ThemePlayButtonVar（OPPO 主题）FF3C7FBF → FF27C08A（青绿胶囊，同 203 详情页）。
+2. ThemePosterFocusVar（OPPO 主题）FF4A86C8 → FF27C08A（青绿描边，同 203 海报墙）。
+   底栏/列表/设置页的焦点块仍走 RowFocusBgVar 的中蓝，没有回退，分工保持清晰。
+3. 排序按钮按真机补两端小箭头：新烘焙 sort_icon.png（⇅ 18×22）、sort_arrow_down.png（▾ 16×10），
+   两枚不可聚焦 image 叠在 id=23 胶囊两端，不占导航链、不影响右边界对齐（1466..1686）。
+4. 详情页简介下方那枚深色小方块，真机显示的是「ISO」——是片源格式徽标，不是分级。
+   改为技术徽标：优先 ListItem.VideoCodec（HEVC/H264…），无编码数据时退回
+   ListItem.FileExtension（iso/mkv…，即真机的 ISO 场景）；Mpaa 分级徽标右移到 x=192 保留。
+
+三、详情页入口（点海报进不去）当前结论
+源码链路查完：Action(Info) → ActionTranslator 第 40 行映射 ACTION_SHOW_INFO 是合法的；
+但 Kodi 的 Action 内置命令是异步投递（GUIBuiltins.cpp:53 走 TMSG_GUI_ACTION），
+而容器一旦写了 <onclick>，CGUIBaseContainer::OnClick（GUIBaseContainer.cpp:891-903）就 return true
+短路默认点击派发；详情页唯一正规入口是窗口收到 GUI_MSG_CLICKED 且 param1==ACTION_SHOW_INFO
+（GUIWindowVideoBase.cpp:161 → OnItemInfo）。两者叠加＝点下去可能毫无反馈。
+本版未改这块逻辑，等实机确认"按 OK 是直接播放 / 完全无反应 / 闪一下"三种表现之一后再定改法：
+  直接播放 → 皮肤没生效（版本或皮肤缓存问题）
+  完全无反应 → 要换掉容器级 onclick，走按键层映射（MyVideoNav 窗口的 select→Info）
+临时可用入口：选中影片按「菜单/C 键」→ 上下文菜单里的「信息」，这是内核原生路径，必定可进。
+
+四、校验
+皮肤审计八项全过；冒烟 24f 判据改为"OPPO 主行动色必须回青绿"，新增 24g（排序箭头图标 +
+片源格式徽标存在性），Ant 构建全过。
+
+五、上机看什么
+1. 海报墙：焦点海报是青绿描边（不是蓝），右上排序胶囊两端各有一枚小箭头。
+2. 详情页：播放胶囊是青绿；简介下方小方块显示 HEVC / iso 这类技术徽标。
+3. 底栏与设置页选中块仍是中蓝——蓝青两色分工不能串。
