@@ -11,7 +11,7 @@
 -->
 <window>
   <defaultcontrol always="true">450</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
 
@@ -85,7 +85,7 @@
 
       <control type="panel" id="451">
         <posx>40</posx><posy>110</posy><width>880</width><height>600</height>
-        <orientation>horizontal</orientation><itemgap>10</itemgap>
+        <orientation>horizontal</orientation>
         <scrolltime tween="sine">200</scrolltime>
         <onup>9000</onup><ondown>9000</ondown>
         <itemlayout width="200" height="180">

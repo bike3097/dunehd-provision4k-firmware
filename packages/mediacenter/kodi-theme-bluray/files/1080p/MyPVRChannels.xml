@@ -20,7 +20,7 @@
 <window>
   <defaultcontrol always="true">50</defaultcontrol>
   <views>50</views>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <include>GlobalBackground</include>
@@ -46,7 +46,6 @@
     <control type="fixedlist" id="11">
       <posx>70</posx><posy>180</posy><width>290</width><height>640</height>
       <onup>11</onup><ondown>28</ondown><onleft>11</onleft><onright>50</onright>
-      <itemgap>2</itemgap>
       <scrolltime>200</scrolltime>
       <itemlayout width="290" height="56">
         <include content="SimpleListItem">
@@ -66,7 +65,6 @@
       <viewtype label="$LOCALIZE[457]">list</viewtype>
       <onup>50</onup><ondown>20</ondown><onleft>11</onleft><onright>60</onright>
       <pagecontrol>60</pagecontrol>
-      <itemgap>2</itemgap>
       <scrolltime>200</scrolltime>
       <itemlayout width="1470" height="64">
         <control type="image">
@@ -159,7 +157,7 @@
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-        <radioposx>18</radioposx><radiosize>24</radiosize>
+        <radioposx>18</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19051]</label>
       </control>
       <control type="button" id="2">

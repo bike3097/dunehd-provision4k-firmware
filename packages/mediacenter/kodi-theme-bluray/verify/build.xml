@@ -6,12 +6,16 @@
     ant -f verify/build.xml            # 跑全部检查
     ant -f verify/build.xml validate   # 只做 XML 合法性（Xerces）
     ant -f verify/build.xml audit      # 只做语义审计（verify/skin_audit.py）
+    ant -f verify/build.xml kdk        # 只做官方第三方校验（kdk，KodiDevKit 命令行版）
 
   两层分工：
     validate  用 ant 自带的 Xerces 做严格合法性解析（与 Kodi 的 TinyXML 不同引擎，
               能抓出实体未转义、编码声明不符、标签未闭合这类"整个窗口失效"的问题）。
     audit     用 skin_audit.py 做语义层校验：INFO 标签白名单、$VAR/$LOCALIZE 闭包、
               include 定义与参数、贴图存在性、语言包对称、版本一致性。
+    kdk       第三方官方口径：KodiDevKit 的命令行版跑 10 项检查（变量/包含/映射/文案/字体/
+              ID/图片/XML 结构/文件完整/Kodi 仓库提交规则）。未安装时脚本打 SKIP 并返回 0，
+              不会让构建机因为缺工具而挂掉。
 
   退出码非 0 即视为失败，可直接接入 CI。
 -->
@@ -57,7 +61,15 @@
     </exec>
   </target>
 
-  <target name="all" depends="validate,audit">
+  <!-- 4. 官方第三方校验（kdk）：包装脚本负责按 addon id 改名目录、无工具时 SKIP -->
+  <target name="kdk" depends="init">
+    <echo message="== 官方校验（kdk / KodiDevKit CLI）==" />
+    <exec executable="bash" failonerror="true" dir="${basedir}">
+      <arg value="${basedir}/../../../scripts/verify-kdk"/>
+    </exec>
+  </target>
+
+  <target name="all" depends="validate,audit,kdk">
     <echo message="== 皮肤校验全部通过 ==" />
   </target>
 

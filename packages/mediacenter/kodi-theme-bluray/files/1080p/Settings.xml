@@ -63,7 +63,7 @@
   <onload condition="String.IsEqual(Skin.String(settings.cat),net)">SetFocus(22)</onload>
   <onload condition="String.IsEqual(Skin.String(settings.cat),sys)">SetFocus(23)</onload>
   <onload condition="String.IsEqual(Skin.String(settings.cat),about)">SetFocus(24)</onload>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <!-- 设置页底色（双主题）：OPPO=深蓝灰 setup_bg_oppo.png / 经典黑金=暖色渐变 setup_bg_gold.png。
@@ -233,7 +233,6 @@
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
       <visible>String.IsEqual(Skin.String(settings.cat),play)</visible>
       <onleft>20</onleft><onright>50</onright><onup>50</onup><ondown>9990</ondown>
-      <itemgap>16</itemgap>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>
@@ -251,7 +250,6 @@
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
       <visible>String.IsEqual(Skin.String(settings.cat),look)</visible>
       <onleft>21</onleft><onright>51</onright><onup>51</onup><ondown>9990</ondown>
-      <itemgap>16</itemgap>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>
@@ -270,7 +268,6 @@
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
       <visible>String.IsEqual(Skin.String(settings.cat),net)</visible>
       <onleft>22</onleft><onright>52</onright><onup>52</onup><ondown>9990</ondown>
-      <itemgap>16</itemgap>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>
@@ -290,7 +287,6 @@
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
       <visible>String.IsEqual(Skin.String(settings.cat),sys)</visible>
       <onleft>23</onleft><onright>53</onright><onup>53</onup><ondown>9990</ondown>
-      <itemgap>16</itemgap>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>
@@ -311,7 +307,6 @@
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
       <visible>String.IsEqual(Skin.String(settings.cat),about)</visible>
       <onleft>24</onleft><onright>54</onright><onup>54</onup><ondown>9990</ondown>
-      <itemgap>16</itemgap>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
       </itemlayout>

@@ -19,7 +19,7 @@
 -->
 <window>
   <defaultcontrol always="true">9000</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
 
@@ -74,7 +74,7 @@
       <!-- 截图 -->
       <control type="panel" id="50">
         <posx>40</posx><posy>500</posy><width>956</width><height>200</height>
-        <orientation>horizontal</orientation><itemgap>12</itemgap>
+        <orientation>horizontal</orientation>
         <scrolltime tween="sine">200</scrolltime>
         <itemlayout width="300" height="190">
           <control type="image">

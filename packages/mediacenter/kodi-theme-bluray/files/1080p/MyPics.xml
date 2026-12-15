@@ -3,7 +3,7 @@
 <window id="10002">
   <defaultcontrol>50</defaultcontrol>
   <views>50</views>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <include>GlobalBackground</include>
@@ -12,7 +12,6 @@
     <control type="wraplist" id="50">
       <posx>56</posx><posy>200</posy><width>1808</width><height>690</height>
       <orientation>horizontal</orientation>
-      <itemgap>16</itemgap>
       <onup>50</onup><ondown>9990</ondown><onleft>50</onleft><onright>50</onright>
       <itemlayout width="300" height="240">
         <control type="image">

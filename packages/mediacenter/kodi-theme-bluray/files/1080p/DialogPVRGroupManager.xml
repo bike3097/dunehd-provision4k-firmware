@@ -12,7 +12,7 @@
 -->
 <window>
   <defaultcontrol always="true">13</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
 
@@ -39,7 +39,7 @@
     <control type="fixedlist" id="13">
       <posx>150</posx><posy>210</posy><width>380</width><height>520</height>
       <onup>13</onup><ondown>11</ondown><onleft>13</onleft><onright>11</onright>
-      <itemgap>2</itemgap><scrolltime>200</scrolltime>
+<scrolltime>200</scrolltime>
       <itemlayout width="380" height="56">
         <include content="SimpleListItem">
           <param name="w" value="364"/><param name="h" value="40"/><param name="padx" value="14"/>
@@ -61,7 +61,7 @@
     <control type="fixedlist" id="11">
       <posx>570</posx><posy>224</posy><width>600</width><height>506</height>
       <onup>21</onup><ondown>25</ondown><onleft>13</onleft><onright>12</onright>
-      <itemgap>2</itemgap><scrolltime>200</scrolltime>
+<scrolltime>200</scrolltime>
       <itemlayout width="600" height="52">
         <include content="SimpleListItem">
           <param name="w" value="584"/><param name="h" value="38"/><param name="padx" value="12"/>
@@ -83,7 +83,7 @@
     <control type="fixedlist" id="12">
       <posx>1200</posx><posy>224</posy><width>600</width><height>506</height>
       <onup>22</onup><ondown>25</ondown><onleft>11</onleft><onright>12</onright>
-      <itemgap>2</itemgap><scrolltime>200</scrolltime>
+<scrolltime>200</scrolltime>
       <itemlayout width="600" height="52">
         <include content="SimpleListItem">
           <param name="w" value="584"/><param name="h" value="38"/><param name="padx" value="12"/>
@@ -106,7 +106,7 @@
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-        <radioposx>14</radioposx><radiosize>24</radiosize>
+        <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19022]</label>
       </control>
       <control type="button" id="26">
@@ -135,7 +135,7 @@
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-        <radioposx>14</radioposx><radiosize>24</radiosize>
+        <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19021]</label>
       </control>
       <control type="button" id="35">

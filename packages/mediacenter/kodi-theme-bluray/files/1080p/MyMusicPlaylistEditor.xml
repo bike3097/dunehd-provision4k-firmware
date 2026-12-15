@@ -13,7 +13,7 @@
 <window>
   <defaultcontrol always="true">6</defaultcontrol>
   <views>50</views>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <include>GlobalBackground</include>
@@ -32,7 +32,7 @@
       <posx>70</posx><posy>214</posy><width>830</width><height>520</height>
       <onup>6</onup><ondown>6</ondown><onleft>50</onleft><onright>100</onright>
       <pagecontrol>60</pagecontrol>
-      <itemgap>2</itemgap><scrolltime>200</scrolltime>
+<scrolltime>200</scrolltime>
       <itemlayout width="830" height="56">
         <include content="SimpleListItem">
           <param name="w" value="814"/><param name="h" value="40"/><param name="padx" value="12"/>
@@ -63,7 +63,7 @@
       <posx>960</posx><posy>214</posy><width>890</width><height>520</height>
       <onup>6</onup><ondown>6</ondown><onleft>50</onleft><onright>100</onright>
       <pagecontrol>61</pagecontrol>
-      <itemgap>2</itemgap><scrolltime>200</scrolltime>
+<scrolltime>200</scrolltime>
       <itemlayout width="890" height="56">
         <include content="SimpleListItem">
           <param name="w" value="874"/><param name="h" value="40"/><param name="padx" value="12"/>

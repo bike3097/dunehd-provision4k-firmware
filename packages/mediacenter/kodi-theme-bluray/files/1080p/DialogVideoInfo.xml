@@ -23,7 +23,7 @@
 <window id="12003" type="dialog">
   <!-- 默认焦点给「播放」：进详情页直接按 OK 就能播，符合蓝光机直觉（rc52 契约） -->
   <defaultcontrol always="true">8</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>GlobalBackground</include>
 
@@ -312,7 +312,6 @@
     <control type="list" id="50">
       <posx>1500</posx><posy>428</posy><width>380</width><height>420</height>
       <onleft>8</onleft><onright>50</onright><onup>300</onup><ondown>50</ondown>
-      <itemgap>2</itemgap>
       <itemlayout width="380" height="66">
         <control type="image">
           <posx>6</posx><posy>5</posy><width>54</width><height>54</height>

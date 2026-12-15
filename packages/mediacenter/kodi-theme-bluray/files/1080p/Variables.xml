@@ -644,14 +644,6 @@
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">CCD6DEE8</value>
     <value>CCFFFFFF</value>
   </variable>
-  <variable name="ThemeOSDBoxVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">D91A2B40</value>
-    <value>D9161619</value>
-  </variable>
-  <variable name="ThemeOSDBoxFocusVar">
-    <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF2E6DA4</value>
-    <value>FFC8A85C</value>
-  </variable>
   <variable name="ThemeEmbyPanelVar">
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">CC101D2E</value>
     <value>CC0B0B0D</value>

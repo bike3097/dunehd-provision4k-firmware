@@ -13,7 +13,7 @@
 <window>
   <defaultcontrol always="true">50</defaultcontrol>
   <views>50</views>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <include>GlobalBackground</include>
@@ -38,7 +38,6 @@
       <posx>70</posx><posy>180</posy><width>1780</width><height>640</height>
       <onup>50</onup><ondown>20</ondown><onleft>50</onleft><onright>60</onright>
       <pagecontrol>60</pagecontrol>
-      <itemgap>2</itemgap>
       <scrolltime>200</scrolltime>
       <itemlayout width="1780" height="72">
         <control type="image">
@@ -122,7 +121,7 @@
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-        <radioposx>18</radioposx><radiosize>24</radiosize>
+        <radioposx>18</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19141]</label>
       </control>
       <control type="radiobutton" id="7">
@@ -130,7 +129,7 @@
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-        <radioposx>18</radioposx><radiosize>24</radiosize>
+        <radioposx>18</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19168]</label>
       </control>
       <control type="button" id="3">

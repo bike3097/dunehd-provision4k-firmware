@@ -14,7 +14,7 @@
 -->
 <window>
   <defaultcontrol always="true">9</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
 
@@ -49,7 +49,7 @@
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <radioposx>12</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>48</textoffsetx>
       <label>$LOCALIZE[19134]</label>
     </control>
     <control type="radiobutton" id="11">
@@ -57,7 +57,7 @@
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <radioposx>12</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>48</textoffsetx>
       <label>$LOCALIZE[19135]</label>
     </control>
 
@@ -126,7 +126,7 @@
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <radioposx>12</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>48</textoffsetx>
       <label>$LOCALIZE[19132]</label>
     </control>
 
@@ -153,7 +153,7 @@
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <radioposx>12</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>48</textoffsetx>
       <label>$LOCALIZE[19121]</label>
     </control>
     <control type="radiobutton" id="22">
@@ -161,7 +161,7 @@
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <radioposx>12</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>48</textoffsetx>
       <label>$LOCALIZE[19123]</label>
     </control>
     <control type="radiobutton" id="24">
@@ -169,7 +169,7 @@
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <radioposx>12</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>48</textoffsetx>
       <label>$LOCALIZE[19124]</label>
     </control>
     <control type="radiobutton" id="27">
@@ -177,7 +177,7 @@
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <radioposx>12</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>48</textoffsetx>
       <label>$LOCALIZE[19125]</label>
     </control>
     <control type="radiobutton" id="30">
@@ -185,7 +185,7 @@
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <radioposx>12</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>48</textoffsetx>
       <label>$LOCALIZE[19339]</label>
     </control>
     <control type="radiobutton" id="31">
@@ -193,7 +193,7 @@
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
-      <radioposx>12</radioposx><radiosize>24</radiosize><textoffsetx>48</textoffsetx>
+      <radioposx>12</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>48</textoffsetx>
       <label>$LOCALIZE[19340]</label>
     </control>
 

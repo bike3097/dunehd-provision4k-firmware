@@ -7,7 +7,7 @@
   保留 id=2 的 image 占位控件兼容内核可能的纹理写入，全屏铺满避免边缘黑边。
 -->
 <window id="12007">
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <control type="image" id="2">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>

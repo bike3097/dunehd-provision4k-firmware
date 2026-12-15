@@ -13,7 +13,7 @@
      贴图：oppo_wordmark.png（白字标）、osd_spinner.png（白环带缺口）。 -->
 <window id="10138" type="dialog">
   <include>AnimWindowFade</include>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <!-- ===== 播片起播：203 式整屏蓝底 ===== -->
     <control type="image">

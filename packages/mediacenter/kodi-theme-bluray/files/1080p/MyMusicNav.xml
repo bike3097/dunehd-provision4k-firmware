@@ -3,7 +3,7 @@
 <window id="10502">
   <defaultcontrol>50</defaultcontrol>
   <views>50</views>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <include>GlobalBackground</include>
@@ -11,7 +11,7 @@
 
     <control type="list" id="20">
       <posx>56</posx><posy>200</posy><width>320</width><height>690</height>
-      <onright>50</onright><onleft>20</onleft><onup>20</onup><ondown>9990</ondown><itemgap>4</itemgap>
+      <onright>50</onright><onleft>20</onleft><onup>20</onup><ondown>9990</ondown>
       <itemlayout width="320" height="56">
         <include content="SimpleListItem">
           <param name="w" value="288"/><param name="h" value="36"/>
@@ -35,7 +35,7 @@
 
     <control type="list" id="50">
       <posx>400</posx><posy>200</posy><width>1000</width><height>690</height>
-      <onleft>20</onleft><onright>50</onright><onup>50</onup><ondown>9990</ondown><itemgap>2</itemgap>
+      <onleft>20</onleft><onright>50</onright><onup>50</onup><ondown>9990</ondown>
       <itemlayout width="1000" height="84"><include>MediaListItem</include></itemlayout>
       <focusedlayout width="1000" height="84"><include>MediaListItemFocused</include></focusedlayout>
     </control>

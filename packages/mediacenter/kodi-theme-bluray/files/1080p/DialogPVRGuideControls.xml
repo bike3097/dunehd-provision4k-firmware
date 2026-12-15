@@ -9,7 +9,7 @@
   避免遮挡 EPG。控件全部 visible=false，不参与焦点循环。
 -->
 <window>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <control type="label" id="1">
       <visible>false</visible>

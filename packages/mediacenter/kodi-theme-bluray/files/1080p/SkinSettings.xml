@@ -19,7 +19,7 @@
 -->
 <window id="10035">
   <defaultcontrol>20</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <include>GlobalBackground</include>
@@ -38,7 +38,6 @@
       <onright condition="String.IsEqual(Skin.String(settings.group),navstyle)">54</onright>
       <onright>51</onright>
       <onleft>20</onleft><onup>20</onup><ondown>9990</ondown>
-      <itemgap>10</itemgap>
       <itemlayout width="440" height="130">
         <control type="label">
           <posx>28</posx><posy>22</posy><width>384</width><height>48</height>
@@ -103,7 +102,6 @@
       <posx>560</posx><posy>200</posy><width>700</width><height>540</height>
       <visible>[String.IsEqual(Skin.String(settings.group),theme) | String.IsEmpty(Skin.String(settings.group))]</visible>
       <onleft>20</onleft><onright>51</onright><onup>51</onup><ondown>30</ondown>
-      <itemgap>8</itemgap>
       <itemlayout width="700" height="78">
         <include content="SimpleListItem">
           <param name="w" value="660"/><param name="h" value="52"/>
@@ -152,7 +150,6 @@
       <posx>560</posx><posy>200</posy><width>700</width><height>540</height>
       <visible>String.IsEqual(Skin.String(settings.group),wallpaper)</visible>
       <onleft>20</onleft><onright>52</onright><onup>52</onup><ondown>30</ondown>
-      <itemgap>8</itemgap>
       <itemlayout width="700" height="78">
         <include content="SimpleListItem">
           <param name="w" value="660"/><param name="h" value="52"/>
@@ -188,7 +185,6 @@
       <posx>560</posx><posy>200</posy><width>700</width><height>540</height>
       <visible>String.IsEqual(Skin.String(settings.group),menubg)</visible>
       <onleft>20</onleft><onright>53</onright><onup>53</onup><ondown>30</ondown>
-      <itemgap>8</itemgap>
       <itemlayout width="700" height="78">
         <include content="SimpleListItem">
           <param name="w" value="660"/><param name="h" value="52"/>
@@ -220,7 +216,6 @@
       <posx>560</posx><posy>200</posy><width>700</width><height>540</height>
       <visible>String.IsEqual(Skin.String(settings.group),navstyle)</visible>
       <onleft>20</onleft><onright>54</onright><onup>54</onup><ondown>30</ondown>
-      <itemgap>8</itemgap>
       <itemlayout width="700" height="78">
         <include content="SimpleListItem">
           <param name="w" value="660"/><param name="h" value="52"/>

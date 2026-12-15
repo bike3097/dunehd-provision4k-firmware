@@ -9,7 +9,7 @@
 -->
 <window id="10003">
   <defaultcontrol always="true">20</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <include>GlobalBackground</include>
@@ -56,7 +56,6 @@
       <posx>70</posx><posy>186</posy><width>860</width><height>700</height>
       <onup>20</onup><ondown>9990</ondown><onleft>20</onleft><onright>21</onright>
       <pagecontrol>60</pagecontrol>
-      <itemgap>2</itemgap>
       <scrolltime>200</scrolltime>
       <itemlayout width="860" height="64">
         <include>FileManagerRow</include>
@@ -86,7 +85,6 @@
       <posx>1000</posx><posy>186</posy><width>860</width><height>700</height>
       <onup>21</onup><ondown>9990</ondown><onleft>20</onleft><onright>21</onright>
       <pagecontrol>61</pagecontrol>
-      <itemgap>2</itemgap>
       <scrolltime>200</scrolltime>
       <itemlayout width="860" height="64">
         <include>FileManagerRow</include>

@@ -156,8 +156,8 @@ ServiceSettings / FileManager / AddonBrowser / Profiles / SystemInfo)` 与 `Clos
 
 | 校验 | 结果 |
 |---|---|
-| `verify/skin_audit.py` | 8 项全 PASS（xml 80 / info 129 / var 85 / include 411（63 提示）/ texture 633 / po 252 / localize 325（93 提示）/ version 1） |
-| `ant -f verify/build.xml` | BUILD SUCCESSFUL |
+| `verify/skin_audit.py` | 8 项全 PASS（xml 80 / info 129 / var 83 / include 411（63 提示）/ texture 631 / po 252 / localize 325（93 提示）/ version 1） |
+| `ant -f verify/build.xml` | BUILD SUCCESSFUL（validate + audit + kdk 三层） |
 | `scripts/smoke-test-dune` | PASS=162 FAIL=0 SKIP=104（新增 25h/25i/25j，较上一版 +3） |
 
 镜像级判据仍 SKIP（云主机无 root、无 `/dev/loop*`，编不出整镜像）。
@@ -165,7 +165,13 @@ ServiceSettings / FileManager / AddonBrowser / Profiles / SystemInfo)` 与 `Clos
 判据有效性做过反证：把「单条件 onclick」的样例单独喂给 25i 的解析逻辑，能正确报出死键，
 说明这条判据不是恒绿的摆设。
 
-## 八、未覆盖面（如实声明）
+## 八、补充：kdk 官方校验（见 docs/kdk-validation-rc129.md）
+
+本页审计只覆盖设置页的四个交互维度。随后接入的 kdk（KodiDevKit 官方校验器）在整皮肤层面
+又抓出 5 类问题，其中 `<texturefocus condition>` 是真行为缺陷（Kodi 不读该属性，
+OSD 图标的 box 分支从未生效），已一并修掉；复测 errors 0 / warnings 0。
+
+## 九、未覆盖面（如实声明）
 
 - 本轮是**静态审计**，未上机；"四列是否都画出焦点""确认键是否真的进右列"最终以真机为准。
 - `ThemeFocusVar` 的观感优化（见 2.3）未实施，属可选。

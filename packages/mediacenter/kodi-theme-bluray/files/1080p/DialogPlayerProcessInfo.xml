@@ -10,7 +10,7 @@
   <defaultcontrol>70030</defaultcontrol>
   <onload>SetProperty(InfoTab,70030,10116)</onload>
   <onload condition="System.AddonIsEnabled(script.bluray.diag)">RunScript(script.bluray.diag,ppi)</onload>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
 

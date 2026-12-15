@@ -11,7 +11,7 @@
 -->
 <window>
   <defaultcontrol always="true">999</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <!-- ================= rc124：203 式顶部状态条（从 VideoOSD 整体迁来） =================
          203 的播放页默认不上屏任何数据，按遥控「信息」才浮出这一行：

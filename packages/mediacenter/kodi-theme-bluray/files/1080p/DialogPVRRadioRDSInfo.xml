@@ -11,7 +11,7 @@
 -->
 <window>
   <defaultcontrol always="true">21</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
 
@@ -45,7 +45,7 @@
       <posx>1050</posx><posy>322</posy><width>560</width><height>500</height>
       <visible>false</visible>
       <onup>21</onup><ondown>9000</ondown><onleft>22</onleft><onright>70</onright>
-      <itemgap>2</itemgap><scrolltime>200</scrolltime>
+<scrolltime>200</scrolltime>
       <itemlayout width="560" height="52">
         <include content="SimpleListItem">
           <param name="w" value="544"/><param name="h" value="38"/><param name="padx" value="12"/>

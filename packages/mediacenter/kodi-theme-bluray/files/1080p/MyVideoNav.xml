@@ -7,7 +7,7 @@
   <!-- rc63：进入即强制海报墙视图(51)。Kodi 会记忆上次视图模式，仅靠 <views> 顺序不够；
        onload 是内核支持的窗口根动作(GUIWindow.cpp:188)，SetViewMode(51) 保证默认海报墙。 -->
   <onload>Container.SetViewMode(51)</onload>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowSlide</include>
   <controls>
     <include>GlobalBackground</include>
@@ -113,7 +113,6 @@
            → ShowInfoAndRefresh → CGUIDialogVideoInfo，携带当前高亮 item 上下文，
            本地库与 Emby/plugin 同步项都能进详情页。 -->
       <onclick>Action(Info)</onclick>
-      <itemgap>2</itemgap>
       <itemlayout width="1796" height="84"><include>MediaListItem</include></itemlayout>
       <focusedlayout width="1796" height="84"><include>MediaListItemFocused</include></focusedlayout>
       <viewtype label="$LOCALIZE[535]">list</viewtype>
@@ -127,7 +126,6 @@
       <!-- rc89 同列表视图：海报墙单击条目用 Action(Info)（ACTION_SHOW_INFO）进详情页，
            携带当前 item 上下文；rc88 的裸 Info 不是 Kodi 注册命令，点击被吞掉，本版修正。 -->
       <onclick>Action(Info)</onclick>
-      <itemgap>10</itemgap>
       <scrolltime>200</scrolltime>
       <!-- rc56 铺满：每格 286 宽 x 428 高（6 列：6x286=1716 + 5x12=60 → 1776，容器 1780 内留边） -->
       <itemlayout width="286" height="428">

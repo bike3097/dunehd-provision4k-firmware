@@ -14,7 +14,7 @@
 -->
 <window>
   <defaultcontrol always="true">2</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <!-- 点击面板外区域关闭 -->
     <control type="button">
@@ -57,7 +57,6 @@
       <control type="panel" id="11">
         <posx>80</posx><posy>80</posy><width>1760</width><height>330</height>
         <orientation>horizontal</orientation>
-        <itemgap>20</itemgap>
         <onup>9001</onup><ondown>9001</ondown>
         <scrolltime tween="sine">200</scrolltime>
         <itemlayout width="300" height="320">

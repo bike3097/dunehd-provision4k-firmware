@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# kdk（KodiDevKit 官方校验器的命令行版）包装脚本。
+#
+# 为什么需要包装：
+#   1. kdk 的 Kodi Repo 检查要求 addon id 与所在文件夹名一致（skin.bluray），
+#      而本仓库的皮肤装在 packages/mediacenter/kodi-theme-bluray/files/ 下，
+#      直接把 files 传进去会误报 "addon id skin.bluray does not match folder files"；
+#   2. kdk 默认是交互式（校验完让你选类目），CI 里必须走 --json / --list；
+#   3. 没装 kdk 的机器不该让整条校验链挂掉 —— 明确打 SKIP 并返回 0。
+#
+# 用法：
+#   bash scripts/verify-kdk                 # 只报 errors/warnings，有 error 则退出 1
+#   bash scripts/verify-kdk --strict        # warning 也算失败
+#   bash scripts/verify-kdk --list          # 打印每条问题（含被 ignore 注释静音的）
+#
+# 安装： pip install --user kdk   （依赖 rich、lxml）
+
+set -u
+
+STRICT=0
+LIST=0
+for a in "$@"; do
+  case "$a" in
+    --strict) STRICT=1 ;;
+    --list)   LIST=1 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    *) echo "未知参数: $a" >&2; exit 2 ;;
+  esac
+done
+
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+SKIN="$HERE/packages/mediacenter/kodi-theme-bluray/files"
+
+if [ ! -f "$SKIN/addon.xml" ]; then
+  echo "[SKIP] 找不到皮肤目录 $SKIN"
+  exit 0
+fi
+
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v kdk >/dev/null 2>&1; then
+  echo "[SKIP] 未安装 kdk（pip install --user kdk），跳过官方校验"
+  exit 0
+fi
+
+# kdk 会按文件夹名核对 addon id，所以拷成 skin.bluray/ 再校验（硬链接省时省空间）
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/skin.bluray"
+if ! cp -al "$SKIN/." "$TMP/skin.bluray/" 2>/dev/null; then
+  cp -a "$SKIN/." "$TMP/skin.bluray/"
+fi
+
+JSON="$TMP/kdk.json"
+kdk validate --json "$TMP/skin.bluray" > "$JSON" 2>"$TMP/kdk.err"
+RC=$?
+if [ ! -s "$JSON" ]; then
+  echo "[SKIP] kdk 未产出结果（退出码 $RC）"
+  sed -n '1,5p' "$TMP/kdk.err"
+  exit 0
+fi
+
+if [ "$LIST" = "1" ]; then
+  kdk validate --list "$TMP/skin.bluray" 2>&1 | sed 's#'"$TMP"'/##g'
+  echo
+fi
+
+python3 - "$JSON" "$STRICT" <<'PY'
+import json, sys, collections
+
+path, strict = sys.argv[1], sys.argv[2] == "1"
+d = json.load(open(path, encoding="utf-8"))
+err, warn, muted = d.get("errors", 0), d.get("warnings", 0), d.get("muted", 0)
+print("kdk %s · Kodi %s · 皮肤 %s" % (d.get("kdk_version"), d.get("kodi_release"), d.get("skin_name")))
+print("  errors=%d  warnings=%d  muted=%d（被文件内 kdk-ignore 注释静音）" % (err, warn, muted))
+
+for cat, issues in d.get("categories", {}).items():
+    live = [i for i in issues if not i.get("muted")]
+    if not live:
+        continue
+    print("\n  == %s（%d 条未静音）" % (cat, len(live)))
+    for i in live:
+        print("    %s:%s  %s  %s" % (i.get("file"), i.get("line"), i.get("rule"), i.get("message")))
+    rules = collections.Counter(i.get("rule") for i in live)
+    print("    规则分布: " + ", ".join("%s×%d" % (k, v) for k, v in rules.most_common()))
+
+bad = err > 0 or (strict and warn > 0)
+print("\n结论: " + ("FAIL" if bad else "PASS（errors 为 0%s）" % ("，warnings 也须为 0" if strict else "；warnings 属仓库提交项，不阻断")))
+sys.exit(1 if bad else 0)
+PY

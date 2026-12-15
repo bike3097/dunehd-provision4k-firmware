@@ -3,7 +3,7 @@
 <!-- PVR 频道指南 10609：LOAD_ON_GUI_INIT，缺失会 Failed to open file -->
 <window id="10609" type="dialog">
   <defaultcontrol always="true">11</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
     <include content="SolidRect">

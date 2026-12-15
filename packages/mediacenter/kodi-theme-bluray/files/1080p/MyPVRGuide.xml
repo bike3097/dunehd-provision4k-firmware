@@ -16,7 +16,7 @@
 <window>
   <defaultcontrol always="true">10</defaultcontrol>
   <views>10</views>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <include>GlobalBackground</include>
@@ -41,7 +41,6 @@
     <control type="fixedlist" id="11">
       <posx>70</posx><posy>186</posy><width>270</width><height>620</height>
       <onup>11</onup><ondown>28</ondown><onleft>11</onleft><onright>10</onright>
-      <itemgap>2</itemgap>
       <scrolltime>200</scrolltime>
       <itemlayout width="270" height="52">
         <include content="SimpleListItem">

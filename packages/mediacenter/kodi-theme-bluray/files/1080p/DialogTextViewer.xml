@@ -10,7 +10,7 @@
   <!-- rc128: 默认焦点指向可聚焦的 OK 按钮 1000（原指向 textbox 5 不可聚焦，焦点落空）；
        textbox 仍保留 id=5 满足 GUIDialogTextViewer.cpp 的 CONTROL_TEXTAREA=5 契约 -->
   <defaultcontrol always="true">1000</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
 

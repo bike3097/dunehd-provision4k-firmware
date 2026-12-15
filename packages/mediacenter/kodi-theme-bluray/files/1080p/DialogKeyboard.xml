@@ -15,7 +15,7 @@
 <window id="10103" type="dialog">
   <defaultcontrol always="true">100</defaultcontrol>
   <depth>DepthDialog+</depth>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
 

@@ -875,9 +875,8 @@
     <param name="diag">noop</param>
     <param name="selected">false</param>
     <param name="visible">true</param>
-    <!-- box：是否画实色底块（右上角画质/工具专用，v1.7.3）。默认 false 保持底部播放条纯图标风格。
-         底块铺满按钮，不聚焦深灰、聚焦金色，解决亮画面上「没背景色/选中看不见」。 -->
-    <param name="box">false</param>
+    <!-- rc129/kdk：原 box 参数（右上角实色底块）自引入起就没有调用方，且其实现依赖
+         <texturefocus condition>，而 Kodi 不读该属性，属于只会误导后来人的死分支，已删除。 -->
     <param name="onup">noop</param>
     <param name="ondown">noop</param>
     <param name="onfocus">noop</param>
@@ -942,9 +941,12 @@
         <!-- rc46 底块并入按钮自身：box=false 底栏沿用 focus.png 焦点底（原表现不变）；
              box=true 右上角面板用 osd_box_focus/osd_box 实色块替代原两个 image。
              texture 铺满整个按钮槽位（radio 纹理仍只画 64px 图标，二者叠加互不遮挡）。 -->
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]" condition="!String.IsEqual($PARAM[box],true)">focus.png</texturefocus>
-        <texturefocus colordiffuse="$VAR[ThemeOSDBoxFocusVar]" condition="String.IsEqual($PARAM[box],true)">solid.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeOSDBoxVar]" condition="String.IsEqual($PARAM[box],true)">solid.png</texturenofocus>
+        <!-- rc129/kdk：<texturefocus> 不支持 condition 属性（CGUIControlFactory::GetTexture 只取第一个
+             同名子节点、不读 condition），原来那对「box 真/假」条件纹理里后一条永远不生效。
+             这里收敛成单条焦点纹理；box 参数与 ThemeOSDBox* 变量暂留，等真有调用方时
+             再按参数化纹理（focus_tex / focus_diffuse）的方式接入。 -->
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+        <texturenofocus></texturenofocus>
         <radiowidth>$PARAM[radiosize]</radiowidth><radioheight>$PARAM[radiosize]</radioheight>
         <radioposx>$PARAM[radioposx]</radioposx><radioposy>$PARAM[radioposy]</radioposy>
         <include>AnimFocusZoom</include>

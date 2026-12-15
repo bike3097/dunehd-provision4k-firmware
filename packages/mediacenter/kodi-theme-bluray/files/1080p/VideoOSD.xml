@@ -24,7 +24,7 @@
 <window id="12901">
   <defaultcontrol>70002</defaultcontrol>
   <onload condition="System.AddonIsEnabled(script.bluray.diag)">RunScript(script.bluray.diag,osd)</onload>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
     <!-- rc119 起不再压暗整幅画面（社区影库播片时画面是原亮度），只在图标栏下方渐暗一层。

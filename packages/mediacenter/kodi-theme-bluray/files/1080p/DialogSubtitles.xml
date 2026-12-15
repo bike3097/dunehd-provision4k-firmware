@@ -8,7 +8,7 @@
      GUI_MSG_LABEL_BIND 无目标 → 字幕列表/服务列表全空、手动搜索点不动。
      本版按 CPM 契约补齐全部 id，视觉沿用本皮肤配色（DialogBase + DialogTitle）。 -->
 <window id="10153" type="dialog">
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
     <include content="SolidRect">
@@ -41,7 +41,6 @@
     <control type="list" id="120">
       <posx>300</posx><posy>316</posy><width>900</width><height>520</height>
       <onright>150</onright><onleft>120</onleft><onup>120</onup><ondown>160</ondown>
-      <itemgap>2</itemgap>
       <itemlayout width="876" height="76">
         <control type="label">
           <posx>16</posx><posy>2</posy><width>560</width><height>38</height>
@@ -83,7 +82,6 @@
     <control type="list" id="150">
       <posx>1220</posx><posy>316</posy><width>396</width><height>440</height>
       <onleft>120</onleft><onright>150</onright><onup>150</onup><ondown>160</ondown>
-      <itemgap>2</itemgap>
       <itemlayout width="372" height="56">
         <control type="label">
           <posx>16</posx><posy>10</posy><width>340</width><height>36</height>

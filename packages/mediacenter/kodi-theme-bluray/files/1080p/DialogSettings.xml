@@ -17,7 +17,7 @@
 -->
 <window id="10123" type="dialog">
   <defaultcontrol always="true">5</defaultcontrol>
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <!-- 遮罩内联（不用 include，零依赖规避换皮回退） -->
     <control type="image">

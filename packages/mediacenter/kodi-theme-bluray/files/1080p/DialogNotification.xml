@@ -5,7 +5,7 @@
      文字由内核 CGUIDialogNotify 直接 SetLabel 注入；旧的 Notification.Title/Text
      info label 写法并非有效，实拍只出底框、文字为空。 -->
 <window id="10107" type="dialog">
-  <coordinates><left>0</left><top>0</top><width>1920</width><height>1080</height></coordinates>
+  <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include content="SolidRect">
       <param name="x" value="1320"/><param name="y" value="60"/>

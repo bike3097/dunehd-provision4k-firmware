@@ -27,7 +27,7 @@
     <effect type="fade" start="100" end="0" time="200"/>
   </animation>
   <coordinates>
-    <system>0</system>
+    
     <top>0</top>
     <left>0</left>
   </coordinates>
