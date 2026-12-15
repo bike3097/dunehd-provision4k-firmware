@@ -1271,6 +1271,27 @@ else
   ng "IPTV 客户端未预装(pvr.iptvsimple 缺失)"
 fi
 
+# 23j. 网络三件套对齐杜恩（SMB / NFS / UPnP-DLNA 都要能直连 NAS）
+NETOK=1
+for kv in KODI_SAMBA_SUPPORT KODI_NFS_SUPPORT KODI_UPNP_SUPPORT; do
+  v=$(grep -E "^\s*${kv}=\"" "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null | tail -1 | cut -d'"' -f2)
+  [ "$v" = "yes" ] || NETOK=0
+done
+# 投屏仍须关闭（杜恩无 AirPlay/AirTunes）
+AIR=$(grep -E '^\s*KODI_AIRPLAY_SUPPORT="' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null | tail -1 | cut -d'"' -f2)
+if [ "$NETOK" -eq 1 ] && [ "$AIR" = "no" ]; then
+  ok "网络三件套齐备(SMB/NFS/UPnP-DLNA)，投屏仍关闭"
+else
+  ng "网络三件套不齐或投屏未关(SMB/NFS/UPnP 需 yes，AirPlay 需 no)"
+fi
+
+# 23k. 上游 UPNP 构建分支未被改坏（只认 KODI_UPNP_SUPPORT 开关，无外部 libupnp 依赖）
+if grep -q 'KODI_UPNP="-DENABLE_UPNP=ON"' "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/package.mk" 2>/dev/null; then
+  ok "UPnP 构建分支完好(走上游开关，无额外依赖)"
+else
+  ng "UPnP 构建分支被破坏(找不到 ENABLE_UPNP=ON)"
+fi
+
 # 23i. 主页「电视」入口三件套：7 个槽位都能切到、图标在位、双语 label 在位
 TVBTN=$(grep -c 'ActivateWindow(TVChannels)' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null || echo 0)
 TVSLOT=$(grep -c 'Skin.String(home.slot[1-7]),tv)' "$SKIN_VARDIR/1080p/SkinSettings.xml" 2>/dev/null || echo 0)

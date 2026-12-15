@@ -242,7 +242,7 @@
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），
   #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
-    DUNE_RELEASE_TAG="1.0.1R1beta36"
+    DUNE_RELEASE_TAG="1.0.1R1beta37"
     CUSTOM_VERSION="${DUNE_RELEASE_TAG}"
     CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"
     DUNE_BRAND="Dune HD"
@@ -263,6 +263,11 @@
     KODI_DVDCSS_SUPPORT="yes"        # 加密光盘
     KODI_SAMBA_SUPPORT="yes"         # 海报墙读 NAS(SMB)
     KODI_NFS_SUPPORT="yes"           # 海报墙读 NAS(NFS)
+    # [R100] 对齐杜恩网络三件套：官方写明"直接浏览并播放局域网 PC/NAS 文件：
+    #   SMB、NFS、UPnP/DLNA"。上一轮把 UPnP 当投屏一起关掉属误判——
+    #   它提供的是 DLNA 服务器浏览（客户端），不只是投屏；
+    #   上游 CoreELEC 默认即 yes，无额外外部依赖，零构建风险。
+    KODI_UPNP_SUPPORT="yes"          # UPnP/DLNA 浏览 NAS + 媒体库共享
     KODI_ALSA_SUPPORT="yes"          # 音频输出
     CEC_SUPPORT="yes"                # HDMI-CEC 电视遥控器联动
     AMREMOTE_SUPPORT="yes"           # 红外遥控
@@ -270,7 +275,6 @@
   # --- 关闭：投屏 / 网络服务 / 无用音频 ---
     KODI_AIRPLAY_SUPPORT="no"
     KODI_AIRTUNES_SUPPORT="no"
-    KODI_UPNP_SUPPORT="no"           # UPnP/DLNA
     KODI_MYSQL_SUPPORT="no"          # MySQL 共享媒体库
     # [Aurora4Pro] webserver 保留：8080 JSON-RPC 是后期遥控器 app 的控制通道，不可裁剪。
     # 仅提供本机/局域网 HTTP JSON-RPC 接口，web 管理静态页面(addon)另行裁剪。
