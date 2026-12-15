@@ -1,0 +1,32 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta49（皮肤 2.0.0~rc125）
+
+一、字幕键、音轨行接上了过滤插件（filteredmovies）的正式接口
+  之前皮肤里调的是 plugin.video.filteredmovies 的「填充列表」接口
+  （?mode=populate_subtitle_list / populate_audio_list）。读源码才看清：那个接口只往
+  「id=80000 的列表控件」里塞条目，靠皮肤把列表画出来（cpm / estuary-search 那套皮肤在 OSD 里
+  就画了这个列表）。我们这套皮肤 80 个 XML 里没有 80000，所以每次聚焦只是空跑一趟、往 klog 写日志。
+
+  现在改成插件给皮肤的正式入口：
+    装了插件 → 字幕键/音轨行弹它自带的选片窗（1112），一个窗口里 Tab 切字幕/音轨，
+               显示当前选中和全部轨道，窗口位置与背景透明度在插件设置里调；
+    没装插件 → 原样退回 Kodi 原生字幕窗 / 音轨窗，行为和上一版完全一致。
+  判定用 System.HasAddon(plugin.video.filteredmovies)，两条点击条件是互斥的一对
+  （Kodi 对 onclick 是「条件为真的全部执行」，不是取第一条，所以只能互斥，不能靠先后顺序）。
+
+二、删掉两条空跑
+  原来字幕键/音轨行聚焦时会触发 populate_*，本皮肤没有 80000 列表，这两下纯属无效调用，
+  现在删了，klog 干净一截。
+
+三、画质三档没有跟着改
+  也读了插件的 set_vs10_mode：带 target_mode 直接指定时，它内部就是一条 Action(vs10.dv) 加一条提示，
+  不校验片源支持，接上只多一条提示却多一个依赖。所以画质仍走原生 Action，插件装不装都不影响。
+
+四、安装方式
+  插件本体是 plugin.video.filteredmovies 1.6.3（要求 Kodi 19+，我们 21.3 满足），
+  zip 结构为 plugin.video.filteredmovies/addon.xml，设定 → 插件 → 从 zip 安装即可。
+
+五、上机看点
+  1. 没装插件：字幕键、音轨行是否还是原来的 Kodi 窗口（应当一点变化都没有）；
+  2. 装了插件：点字幕键是否弹 1112 选择器、能不能在字幕/音轨间切 Tab、当前轨道是否高亮；
+  3. 弹窗是否压在播放页之上；如果被挡住，下一步就在点击前先关掉 OSD（代价是选完不自动回播放页）；
+  4. 选完字幕/音轨后 OSD 是否还在原位，不用重新唤出。

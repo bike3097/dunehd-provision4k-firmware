@@ -100,7 +100,11 @@
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
-      <!-- 字幕：203 的文本页图标；焦点预取用 filteredmovies，未装插件时退回 Kodi 内置窗口 -->
+      <!-- 字幕：203 的文本页图标。rc125 起两条互斥路径 —
+           装了 filteredmovies：弹它自带的 1112 选择器（字幕/音轨同窗、显示当前选中）；
+           没装：退回 Kodi 原生字幕窗，行为与 rc124 完全一致。
+           原来的 onfocus 预取已删：它调的 populate_subtitle_list 只往 id=80000 列表里塞条目，
+           本皮肤没有该控件，纯属空跑 + 写日志。 -->
       <include content="OSDIconButton">
         <param name="id" value="70011"/>
         <param name="x" value="0"/><param name="y" value="0"/>
@@ -110,10 +114,9 @@
         <param name="texture" value="osd_subtitle.png"/>
         <param name="texture2" value="osd_subtitle.png"/>
         <param name="onclick" value="ActivateWindow(osdsubtitlesettings)"/>
-        <param name="onfocus_fb_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onfocus_fb" value="noop"/>
-        <param name="onfocus_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
-        <param name="onfocus" value="RunScript(plugin.video.filteredmovies, ?mode=populate_subtitle_list)"/>
+        <param name="onclick_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onclick2" value="RunScript(plugin.video.filteredmovies, ?mode=select_subtitle)"/>
+        <param name="onclick2_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
@@ -163,9 +166,10 @@
           <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
           <texturenofocus></texturenofocus>
           <label>$LOCALIZE[31424]</label>
-          <onclick>ActivateWindow(osdaudiosettings)</onclick>
-          <onfocus condition="!System.HasAddon(plugin.video.filteredmovies)">noop</onfocus>
-          <onfocus condition="System.HasAddon(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, ?mode=populate_audio_list)</onfocus>
+          <!-- rc125：插件在 → 1112 选择器（音轨 Tab）；插件不在 → Kodi 原生音轨窗。
+               两条条件互斥，避免 Kodi「条件为真全执行」时开两个窗。 -->
+          <onclick condition="System.HasAddon(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, ?mode=select_audio)</onclick>
+          <onclick condition="!System.HasAddon(plugin.video.filteredmovies)">ActivateWindow(osdaudiosettings)</onclick>
           <onleft>70042</onleft>
         </control>
 

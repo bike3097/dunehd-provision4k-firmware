@@ -1569,6 +1569,39 @@ else
   ng "缺少 DialogBusy.xml"
 fi
 
+# ================= 29. rc125 字幕/音轨改接 filteredmovies 正式接口（互斥双路径） =================
+if [ -f "$OSDX" ]; then
+  # 29a. 字幕键：插件在走 select_subtitle，插件不在退回 Kodi 原生窗，两者互斥
+  if grep -q 'mode=select_subtitle' "$OSDX" \
+     && grep -q 'ActivateWindow(osdsubtitlesettings)' "$OSDX" \
+     && grep -q 'onclick_vis" value="!System.HasAddon(plugin.video.filteredmovies)' "$OSDX"; then
+    ok "字幕键走 select_subtitle，未装插件退回原生字幕窗(互斥条件)"
+  else
+    ng "字幕键未接 select_subtitle 或缺少互斥兜底"
+  fi
+  # 29b. 音轨行：select_audio + 原生兜底，两条 onclick 带互斥条件
+  if grep -q 'mode=select_audio' "$OSDX" \
+     && grep -q 'ActivateWindow(osdaudiosettings)' "$OSDX" \
+     && [ "$(grep -c 'onclick condition="[!]*System.HasAddon(plugin.video.filteredmovies)">.*select_audio\|onclick condition="[!]*System.HasAddon(plugin.video.filteredmovies)">ActivateWindow(osdaudiosettings)' "$OSDX")" -ge 2 ]; then
+    ok "音轨行走 select_audio，未装插件退回原生音轨窗(互斥条件)"
+  else
+    ng "音轨行未接 select_audio 或缺少互斥兜底"
+  fi
+  # 29c. 皮肤里不再有 populate_* 的空跑调用（那是 cpm 皮肤 80000 列表专用接口）
+  if ! grep -q 'mode=populate_subtitle_list\|mode=populate_audio_list' "$SKIN_VARDIR/1080p/"*.xml; then
+    ok "已清除 populate_subtitle_list/audio_list 空跑调用(本皮肤无 80000 列表)"
+  else
+    ng "仍在调用 populate_* 接口(本皮肤没有 80000 列表，属空跑)"
+  fi
+  # 29d. 画质三档仍用原生 Action(vs10.*)，未引入插件依赖
+  if grep -q 'Action(vs10.dv)' "$OSDX" && grep -q 'Action(vs10.hdr10)' "$OSDX" \
+     && grep -q 'Action(vs10.sdr)' "$OSDX" && ! grep -q 'mode=set_vs10_mode' "$OSDX"; then
+    ok "画质三档仍走原生 Action(vs10.*)，不依赖插件"
+  else
+    ng "画质三档被改成插件调用或原生动作丢失"
+  fi
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

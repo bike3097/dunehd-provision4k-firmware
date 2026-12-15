@@ -891,6 +891,12 @@
     <param name="texture2">osd_stop.png</param>
     <param name="label"></param>
     <param name="onclick">noop</param>
+    <!-- rc125 插件/原生互斥点击：onclick 在 Kodi 里是「条件为真的全部执行」，
+         不是取第一条，所以插件段与原生段必须写成一对互斥条件（onclick2_vis / onclick_vis）。
+         默认 false/true → 对所有既有按钮零影响。 -->
+    <param name="onclick_vis">true</param>
+    <param name="onclick2">noop</param>
+    <param name="onclick2_vis">false</param>
     <!-- rc83 modal 规避前置动作：默认 noop（对其余 20 个按钮零影响）。
          播放页 OSD(12901) 是 modal dialog，内核 ActivateWindow 普通窗口(10030 设置/
          10028 播放列表)时会因 active modal dialogs 拒绝开窗。官方 Estuary 做法是先
@@ -975,7 +981,8 @@
         <radioposx>$PARAM[radioposx]</radioposx><radioposy>$PARAM[radioposy]</radioposy>
         <include>AnimFocusZoom</include>
         <onclick>$PARAM[onclick_pre]</onclick>
-        <onclick>$PARAM[onclick]</onclick>
+        <onclick condition="$PARAM[onclick_vis]">$PARAM[onclick]</onclick>
+        <onclick condition="$PARAM[onclick2_vis]">$PARAM[onclick2]</onclick>
         <onclick condition="System.AddonIsEnabled(script.bluray.diag)">$PARAM[diag]</onclick>
         <selected>$PARAM[selected]</selected>
         <visible>$PARAM[visible]</visible>
