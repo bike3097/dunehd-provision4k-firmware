@@ -44,7 +44,12 @@ done
 
 ROOT="${SYSROOT:-}"
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
-LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
+# mock 模式默认不写宿主 /storage（真机仍默认 /storage）
+if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
+  LOG="/tmp/dune-selftest-${TS}.txt"
+else
+  LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
+fi
 
 # [R66/v2.9] 版本口径不再写死固件版本号：
 #   SELFTEST_VER = 本自检脚本自身版本（人工维护，随脚本升级递增）
@@ -115,12 +120,41 @@ rnode() {
 # 固定只读命令集合（无 eval，安全）
 cmd_out() {
   case "$1" in
-    uname_r)  uname -r 2>/dev/null ;;
-    lsmod)    lsmod 2>/dev/null ;;
-    dmesg)    dmesg 2>/dev/null ;;
-    blkid)    blkid 2>/dev/null ;;
-    ipaddr)   ip -4 addr 2>/dev/null || ifconfig -a 2>/dev/null ;;
-    *)        : ;;
+    uname_r)
+      if [ -n "$SYSROOT" ]; then
+        if [ -r "${ROOT}/proc/sys/kernel/osrelease" ]; then
+          head -n1 "${ROOT}/proc/sys/kernel/osrelease" 2>/dev/null | tr -d '\r\n'
+        else
+          uname -r 2>/dev/null
+        fi
+      else
+        uname -r 2>/dev/null
+      fi ;;
+    lsmod)
+      if [ -n "$SYSROOT" ]; then
+        [ -r "${ROOT}/proc/modules" ] && cat "${ROOT}/proc/modules" 2>/dev/null
+      else
+        lsmod 2>/dev/null
+      fi ;;
+    dmesg)
+      if [ -n "$SYSROOT" ]; then
+        [ -r "${ROOT}/proc/dmesg" ] && cat "${ROOT}/proc/dmesg" 2>/dev/null
+      else
+        dmesg 2>/dev/null
+      fi ;;
+    blkid)
+      if [ -n "$SYSROOT" ]; then
+        [ -r "${ROOT}/proc/blkid" ] && cat "${ROOT}/proc/blkid" 2>/dev/null
+      else
+        blkid 2>/dev/null
+      fi ;;
+    ipaddr)
+      if [ -n "$SYSROOT" ]; then
+        [ -r "${ROOT}/proc/net/ipaddr" ] && cat "${ROOT}/proc/net/ipaddr" 2>/dev/null
+      else
+        ip -4 addr 2>/dev/null || ifconfig -a 2>/dev/null
+      fi ;;
+    *) : ;;
   esac
 }
 
@@ -128,7 +162,7 @@ cmd_out() {
 gs_value() {
   _gs_key="$1"; _gs_file="$2"; _gs_v=""
   [ -f "$_gs_file" ] || { printf ''; return 0; }
-  _gs_line="$(grep -m1 "id=\"${_gs_key}\"" "$_gs_file" 2>/dev/null)"
+  _gs_line="$(grep -m1 -F "id=\"${_gs_key}\"" "$_gs_file" 2>/dev/null)"
   [ -n "$_gs_line" ] || { printf ''; return 0; }
   _gs_v="$(printf '%s\n' "$_gs_line" | sed -nE 's|.*value="([^"]*)".*|\1|p' | head -n1)"
   if [ -z "$_gs_v" ]; then
@@ -419,7 +453,7 @@ case "$WS_STATE" in
   false)  info "Kodi webserver 配置" "services.webserver=false（默认关闭，正常）｜$_WS_HINT" ;;
   *)      info "Kodi webserver 配置" "runtime 未见 webserver 项（默认关闭，正常）｜$_WS_HINT" ;;
 esac
-if has curl; then
+if [ -z "$SYSROOT" ] && has curl; then
   RPC="$(curl -sS -m 5 -H 'Content-Type: application/json' \
       -d '{"jsonrpc":"2.0","method":"JSONRPC.Ping","id":1}' \
       "http://127.0.0.1:${WS_PORT}/jsonrpc" 2>/dev/null)"
@@ -433,7 +467,7 @@ if has curl; then
         for _kl in "${ROOT}/storage/.kodi/temp/kodi.log" "${ROOT}/storage/.kodi/temp/kodi.old.log"; do
           [ -f "$_kl" ] && _klog="$_kl" && break
         done
-        if [ -n "$_klog" ] && grep -qiE 'CWebserver.*8080|WebServer.*port 8080' "$_klog" 2>/dev/null; then
+        if [ -n "$_klog" ] && grep -qiE "CWebserver.*${WS_PORT}|WebServer.*port ${WS_PORT}" "$_klog" 2>/dev/null; then
           info "8080 JSON-RPC" "配置已开启但 curl 未响应，kodi.log 有监听记录（时机/白名单）；从电脑侧 http://<设备IP>:8080/jsonrpc 复核"
         else
           warn "8080 JSON-RPC" "配置声明已开启(true)但 8080 不监听——需复核用户名/密码是否填写正确、webserver 是否真正启动"
@@ -444,7 +478,11 @@ if has curl; then
       ;;
   esac
 else
-  info "8080 JSON-RPC" "本环境无 curl，跳过在线探测（默认关闭属正常）"
+  if [ -n "$SYSROOT" ]; then
+    info "8080 JSON-RPC" "mock 模式跳过在线探测（默认关闭属正常）"
+  else
+    info "8080 JSON-RPC" "本环境无 curl，跳过在线探测（默认关闭属正常）"
+  fi
 fi
 SSHP="$(awk '$2 ~ /:0016$/ {n++} END{print n+0}' "${ROOT}/proc/net/tcp" 2>/dev/null)"
 if [ "${SSHP:-0}" -gt 0 ]; then pass "SSH 22 端口" "监听中"; else info "SSH 22 端口" "未监听（如已关闭 SSH 属正常）"; fi
@@ -651,7 +689,12 @@ fi
 section "16. 网络 MTU 只读探测 (R47 / dune-mtu-tuner)"
 if has ping; then
   # 探测目标：默认网关（ip route）；非 IPv4 字面量则不探测
-  GW="$(ip route 2>/dev/null | awk '$1=="default"{for(i=1;i<=NF;i++) if($i=="via"){print $(i+1);exit}}')"
+  # mock 模式不读取宿主路由，避免把宿主网关带进离线报告
+  if [ -z "$SYSROOT" ]; then
+    GW="$(ip route 2>/dev/null | awk '$1=="default"{for(i=1;i<=NF;i++) if($i=="via"){print $(i+1);exit}}')"
+  else
+    GW=""
+  fi
   case "$GW" in
     ''|*[!0-9.]*|*..*) GW="" ;;
   esac
@@ -830,7 +873,7 @@ if [ -r "$PPPOE_CONF" ]; then
   fi
   if has stat; then
     _p_mode="$(stat -c '%a' "$PPPOE_CONF" 2>/dev/null)"
-    case "$_p_mode" in 600|400) pass "PPPoE 配置权限" "$_p_mode（仅 root 可读写）" ;;
+    case "$_p_mode" in 600|400|0600|0400) pass "PPPoE 配置权限" "$_p_mode（仅 root 可读写）" ;;
       '') ;;
       *) warn "PPPoE 配置权限" "$_p_mode（含密码建议 chmod 600）" ;;
     esac
@@ -907,7 +950,12 @@ fi
 if first_node /sys/class/video/pq_data /sys/class/amvideo/pq_data; then
   AIPQ_CORE=$((AIPQ_CORE+1))
   if [ -r "$_fn_path" ]; then
-    rnode "$_fn_rel"; AIPQ_DET="$AIPQ_DET pq_data=${_rnode_f:-<empty>}"
+    rnode "$_fn_rel"
+    if [ -n "$_rnode_f" ]; then
+      AIPQ_DET="$AIPQ_DET pq_data=${_rnode_f}"
+    else
+      AIPQ_DET="$AIPQ_DET pq_data=<write-only>"
+    fi
   else
     AIPQ_DET="$AIPQ_DET pq_data=<write-only>"
   fi
@@ -1072,7 +1120,12 @@ for _tz in "${ROOT}"/sys/class/thermal/thermal_zone*; do
   [ -d "$_tz" ] || continue
   [ -r "$_tz/temp" ] || continue
   _tv="$(tr -d ' \r\n' < "$_tz/temp" 2>/dev/null)"
-  case "$_tv" in ''|*[!0-9-]*) continue ;; esac
+  case "$_tv" in
+    -[0-9]*) _tn="${_tv#-}" ;;
+    [0-9]*)  _tn="$_tv" ;;
+    *)       continue ;;
+  esac
+  case "$_tn" in ''|*[!0-9]*) continue ;; esac
   TEMP_CNT=$((TEMP_CNT+1))
   if [ -z "$MAXT" ] || [ "$_tv" -gt "$MAXT" ]; then
     MAXT="$_tv"
@@ -1160,15 +1213,16 @@ fi
 # 自检完成后，把排障所需日志集中到暂存目录，打成单个 tar.gz。
 # 核心四件套：dmesg / ce-debug_info / kodi.log / kodi.old.log
 # 补充：log-paths.html 关键日志 + 自检报告自身 + 命令快照。
-# 全部只读采集；唯一写入是 /storage 下的暂存目录与压缩包。
+# 全部只读采集；唯一写入是 /storage 下的暂存目录与压缩包（mock 模式落 /tmp）。
 # ============================================================
 BUNDLE_ARCHIVE=""
 if [ "$BUNDLE" -eq 1 ]; then
   report ""
   report "---- 25. 日志一键打包 ----"
 
-  _LP_STAGE="/storage/dune-logpack-${TS}"
-  _LP_OUT="/storage/dune-logs-${TS}.tar.gz"
+  if [ -n "$SYSROOT" ]; then _LP_BASE="/tmp"; else _LP_BASE="/storage"; fi
+  _LP_STAGE="${_LP_BASE}/dune-logpack-${TS}"
+  _LP_OUT="${_LP_BASE}/dune-logs-${TS}.tar.gz"
 
   # 安全闸门：暂存目录与压缩包只能落在白名单前缀，且不得覆盖脚本自身
   _lp_safe=0
@@ -1228,7 +1282,8 @@ if [ "$BUNDLE" -eq 1 ]; then
     _lp_add_file "${ROOT}/storage/.kodi/temp/log/dune-control.log"         dune-control.log             "dune-control 菜单"
     _lp_add_file "${ROOT}/storage/.kodi/temp/wifi-selfheal.log"            wifi-selfheal.log            "WiFi 自愈"
     _lp_add_file "${ROOT}/storage/.kodi/temp/wifi-selfheal.log.old"        wifi-selfheal.log.old        "WiFi 自愈(轮转)"
-    _lp_add_file "${ROOT}/storage/.kodi/temp/log/skin-selfheal.log"        skin-selfheal.log            "皮肤自愈"
+    _lp_add_file "${ROOT}/storage/.kodi/temp/skin-selfheal.log"            skin-selfheal.log            "皮肤自愈"
+    _lp_add_file "${ROOT}/storage/.kodi/temp/skin-selfheal.log.old"        skin-selfheal.log.old        "皮肤自愈(轮转)"
     _lp_add_file "${ROOT}/storage/.kodi/temp/audio-passthrough-policy.log" audio-passthrough-policy.log "音频透传策略"
     _lp_add_file "${ROOT}/storage/.config/aipq/preset"                     aipq_preset.txt              "AI PQ 持久化档位"
     # 安全：不打包 /storage/.config/pppoe/pppoe.conf 与 /run/pppoe/*（含宽带密码）

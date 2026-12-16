@@ -37,3 +37,17 @@
 - 离线 mock 实测：新增 7 节全部正常输出，AI PQ 节点 5/5、aipq/vs10 引擎探测正常，dovi5.conf 解析正确，PPPoE 密码未出现在报告中；`PASS=38 WARN=10 FAIL=1`（FAIL 为 mock 环境使用宿主 dmesg 导致，非脚本新逻辑）。
 - 真机待验证项：systemctl failed 单元、实际 IPv4/默认路由/存储占用/Kodi 进程需在真机运行确认。
 - 全量门禁：lint `FAIL=0 SKIP=1`（仅缺交叉工具链项）；ant `validate audit kdk lint` BUILD SUCCESSFUL；verify-kdk errors=0 warnings=0；skin_audit focus 189 项失败 0；AI PQ 基准 9/9=100%；冒烟 `PASS=208 FAIL=0 SKIP=104`。
+
+## v4.0 复查：Bug 与 Shell 全家桶修复（2026-12-16）
+
+- [x] 修正日志打包 `skin-selfheal.log` 路径错误（实际为 `/storage/.kodi/temp/skin-selfheal.log`，非 `log/` 子目录），并补采 `.old`。
+- [x] 修正 `--sysroot` mock 模式默认仍写宿主 `/storage` 的问题：mock 默认报告与日志包落 `/tmp`，真机行为不变。
+- [x] 修正 mock 模式 `cmd_out` 读取宿主 `dmesg/lsmod/blkid/ipaddr/uname` 造成污染与假 FAIL：mock 改读 `${SYSROOT}/proc/*`，并跳过 mock 下 `ip route` 与在线 curl 探测。
+- [x] 修正 8080 自检日志关键字写死 8080：改为使用动态 `WS_PORT`，避免自定义端口时误报。
+- [x] 修正 PPPoE 配置权限校验：兼容 BusyBox `stat` 可能输出的 `0600/0400`。
+- [x] 修正 `gs_value` XML 匹配：使用 `grep -F` 精确匹配 id，避免 `.` 通配误匹配。
+- [x] 修正温度节点数字校验：严格校验整数，避免异常内容触发 `[ -gt ]` 报错。
+- [x] 修正 AI PQ `pq_data` 只写节点在不可读时显示 `<empty>` 不准确的问题，显示 `<write-only>`。
+- [x] sh 全家桶：`sh -n` / `dash -n` / `bash -n` / `shellcheck -s busybox -S style` / `shellcheck -s dash -S warning` 全部 0 问题。
+- [x] mock 复测：`PASS=42 WARN=8 FAIL=0`（干净 mock）；注入 `Kernel panic` 时正确 `FAIL=1`；PPPoE 密码未出现在报告。
+- [x] 全量门禁：`scripts/lint.sh` FAIL=0 SKIP=1；冒烟 `PASS=208 FAIL=0 SKIP=104`。
