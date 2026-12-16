@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
-  虚拟键盘（id=10103 / CGUIDialogKeyboardGeneric）—— v1.6.7 重建。
+  虚拟键盘（id=10103 / CGUIDialogKeyboardGeneric）—— R127 重建导航与补全列键。
   Kodi 21 Omega 源码契约（GUIDialogKeyboardGeneric.cpp）：
-   · 字母键 id = (row*20)+col+100，即 100-179；skin 不必写 label，
-     UpdateButtons() 会把当前布局的字符动态写入按钮 label/description。
-   · 功能键：8=退格 32=空格 300=完成 301=取消 302=Shift 303=Caps
-     304=符号 305=左移 306=右移 307=IP 308=清空 309=布局 310=显示密码。
-   · 311=标题 312=文本输入框 313/314=输入法编码/候选（C++ 缺时自动补建）。
-   · C++ 只自动补建 313/314，其余控件必须由本 XML 提供，否则键盘出现但无按键。
-  旧版仅有 312 输入框、无任何按键 → 键盘弹不出可点内容、无法键入 WiFi 密码。
-  本版按明克斯（实机可用）的行列结构配齐全部控件，配色走命名色、复用 KeyboardKey 组件。
+   · 字母键 id=(row*20)+col+100：100-112 / 120-132 / 140-152 / 160-172（4 行，每行最多 13 列；
+     旧版漏 152/172，德/法/符号布局第 13 列字符不可显示、无法输入）。
+   · 功能键：8=退格 32=空格 300=完成 301=取消 302=Shift 303=Caps 304=符号 305=左移 306=右移
+     307=IP 308=清空 309=布局 310=显示密码；311=标题 312=输入框 313/314=输入法编码/候选。
+   · C++ 会用 setControlLabel + SET_CONTROL_HIDDEN 动态显示/隐藏每行实际字符对应的键
+     （例如英文第 3/4 行只有 11 个键，中文基表仅 10/10/9/7 个键）。因此：
+       左右：每行用 grouplist 横排，Kodi 自动跳过隐藏键；
+       上下：KeyboardKeyCell 通过 Control.IsVisible 判断目标是否可见，不可见时停在原键（不落到隐藏键卡死）。
+   · 旧版 160→141 的上下映射整体错一列（ZXCV 行按到下一列），且英文/中文布局边缘会指向隐藏键；
+     本版统一按列号 100+c/120+c/140+c/160+c 对齐并限制越界。
 -->
 <window id="10103" type="dialog">
   <defaultcontrol always="true">100</defaultcontrol>
@@ -18,8 +20,6 @@
   <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
     <include>ScrimFull</include>
-
-    <!-- 键盘面板底 -->
     <control type="image">
       <posx>140</posx><posy>225</posy><width>1640</width><height>690</height>
       <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
@@ -28,15 +28,11 @@
       <posx>140</posx><posy>225</posy><width>1640</width><height>4</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
     </control>
-
-    <!-- 311 标题：内核按控件 id 注入文字（如「输入密码」），皮肤不写死、留空 label -->
     <control type="label" id="311">
       <posx>170</posx><posy>245</posy><width>1580</width><height>44</height>
       <font>Menu</font><align>center</align><aligny>center</aligny>
       <textcolor>$VAR[ThemeBrightVar]</textcolor>
     </control>
-
-    <!-- 312 文本输入框：密码/文本由 C++ 按 m_hiddenInput 切换输入类型 -->
     <control type="image">
       <posx>170</posx><posy>300</posy><width>1580</width><height>70</height>
       <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
@@ -47,7 +43,6 @@
       <textcolor>$VAR[ThemePrimaryVar]</textcolor>
       <texturefocus></texturefocus><texturenofocus></texturenofocus>
     </control>
-    <!-- 313/314 输入法编码与候选词（CJK 输入法使用；C++ 缺时也会补建） -->
     <control type="label" id="313">
       <posx>170</posx><posy>380</posy><width>1580</width><height>32</height>
       <font>Small</font><align>center</align><aligny>center</aligny>
@@ -59,77 +54,94 @@
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
     </control>
 
-    <!-- ===== 明克斯虚拟键盘布局：规整5行，功能键在行首，字母键75px等宽 =====
-         字符由 Kodi 按 id=(row*20)+col+100 动态填入；此处只排布坐标，id 集合不变。
-         行1: 布局309 + 100-111 | 行2: Shift302 + 120-131 | 行3: Caps303 + 140-151
-         行4: 显示310+IP307+符号304 + 160-171 | 行5: 完成300+空格32+退格8+左右移305/306+取消308 -->
-    <!-- 行1: 布局 + 数字/符号行 -->
-    <include content="KeyboardKey"><param name="id" value="309"/><param name="x" value="160"/><param name="y" value="452"/><param name="w" value="300"/><param name="onup" value="309"/><param name="ondown" value="302"/><param name="onleft" value="309"/><param name="onright" value="100"/><param name="label" value="$LOCALIZE[31612]"/></include>
-    <include content="KeyboardKey"><param name="id" value="100"/><param name="x" value="460"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="100"/><param name="ondown" value="120"/><param name="onleft" value="309"/><param name="onright" value="101"/></include>
-    <include content="KeyboardKey"><param name="id" value="101"/><param name="x" value="535"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="101"/><param name="ondown" value="121"/><param name="onleft" value="100"/><param name="onright" value="102"/></include>
-    <include content="KeyboardKey"><param name="id" value="102"/><param name="x" value="610"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="102"/><param name="ondown" value="122"/><param name="onleft" value="101"/><param name="onright" value="103"/></include>
-    <include content="KeyboardKey"><param name="id" value="103"/><param name="x" value="685"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="103"/><param name="ondown" value="123"/><param name="onleft" value="102"/><param name="onright" value="104"/></include>
-    <include content="KeyboardKey"><param name="id" value="104"/><param name="x" value="760"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="104"/><param name="ondown" value="124"/><param name="onleft" value="103"/><param name="onright" value="105"/></include>
-    <include content="KeyboardKey"><param name="id" value="105"/><param name="x" value="835"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="105"/><param name="ondown" value="125"/><param name="onleft" value="104"/><param name="onright" value="106"/></include>
-    <include content="KeyboardKey"><param name="id" value="106"/><param name="x" value="910"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="106"/><param name="ondown" value="126"/><param name="onleft" value="105"/><param name="onright" value="107"/></include>
-    <include content="KeyboardKey"><param name="id" value="107"/><param name="x" value="985"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="107"/><param name="ondown" value="127"/><param name="onleft" value="106"/><param name="onright" value="108"/></include>
-    <include content="KeyboardKey"><param name="id" value="108"/><param name="x" value="1060"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="108"/><param name="ondown" value="128"/><param name="onleft" value="107"/><param name="onright" value="109"/></include>
-    <include content="KeyboardKey"><param name="id" value="109"/><param name="x" value="1135"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="109"/><param name="ondown" value="129"/><param name="onleft" value="108"/><param name="onright" value="110"/></include>
-    <include content="KeyboardKey"><param name="id" value="110"/><param name="x" value="1210"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="110"/><param name="ondown" value="130"/><param name="onleft" value="109"/><param name="onright" value="111"/></include>
-    <include content="KeyboardKey"><param name="id" value="111"/><param name="x" value="1285"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="111"/><param name="ondown" value="131"/><param name="onleft" value="110"/><param name="onright" value="112"/></include>
-    <include content="KeyboardKey"><param name="id" value="112"/><param name="x" value="1360"/><param name="y" value="452"/><param name="w" value="75"/><param name="onup" value="112"/><param name="ondown" value="132"/><param name="onleft" value="111"/><param name="onright" value="112"/></include>
-    <!-- 行2: Shift + QWERTY行 -->
-    <include content="KeyboardKey"><param name="id" value="302"/><param name="x" value="160"/><param name="y" value="527"/><param name="w" value="300"/><param name="onup" value="309"/><param name="ondown" value="303"/><param name="onleft" value="302"/><param name="onright" value="120"/><param name="label" value="$LOCALIZE[31615]"/></include>
-    <include content="KeyboardKey"><param name="id" value="120"/><param name="x" value="460"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="100"/><param name="ondown" value="140"/><param name="onleft" value="302"/><param name="onright" value="121"/></include>
-    <include content="KeyboardKey"><param name="id" value="121"/><param name="x" value="535"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="101"/><param name="ondown" value="141"/><param name="onleft" value="120"/><param name="onright" value="122"/></include>
-    <include content="KeyboardKey"><param name="id" value="122"/><param name="x" value="610"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="102"/><param name="ondown" value="142"/><param name="onleft" value="121"/><param name="onright" value="123"/></include>
-    <include content="KeyboardKey"><param name="id" value="123"/><param name="x" value="685"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="103"/><param name="ondown" value="143"/><param name="onleft" value="122"/><param name="onright" value="124"/></include>
-    <include content="KeyboardKey"><param name="id" value="124"/><param name="x" value="760"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="104"/><param name="ondown" value="144"/><param name="onleft" value="123"/><param name="onright" value="125"/></include>
-    <include content="KeyboardKey"><param name="id" value="125"/><param name="x" value="835"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="105"/><param name="ondown" value="145"/><param name="onleft" value="124"/><param name="onright" value="126"/></include>
-    <include content="KeyboardKey"><param name="id" value="126"/><param name="x" value="910"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="106"/><param name="ondown" value="146"/><param name="onleft" value="125"/><param name="onright" value="127"/></include>
-    <include content="KeyboardKey"><param name="id" value="127"/><param name="x" value="985"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="107"/><param name="ondown" value="147"/><param name="onleft" value="126"/><param name="onright" value="128"/></include>
-    <include content="KeyboardKey"><param name="id" value="128"/><param name="x" value="1060"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="108"/><param name="ondown" value="148"/><param name="onleft" value="127"/><param name="onright" value="129"/></include>
-    <include content="KeyboardKey"><param name="id" value="129"/><param name="x" value="1135"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="109"/><param name="ondown" value="149"/><param name="onleft" value="128"/><param name="onright" value="130"/></include>
-    <include content="KeyboardKey"><param name="id" value="130"/><param name="x" value="1210"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="110"/><param name="ondown" value="150"/><param name="onleft" value="129"/><param name="onright" value="131"/></include>
-    <include content="KeyboardKey"><param name="id" value="131"/><param name="x" value="1285"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="111"/><param name="ondown" value="151"/><param name="onleft" value="130"/><param name="onright" value="132"/></include>
-    <include content="KeyboardKey"><param name="id" value="132"/><param name="x" value="1360"/><param name="y" value="527"/><param name="w" value="75"/><param name="onup" value="112"/><param name="ondown" value="151"/><param name="onleft" value="131"/><param name="onright" value="132"/></include>
-    <!-- 行3: 大写锁定 + ASDF行 -->
-    <include content="KeyboardKey"><param name="id" value="303"/><param name="x" value="160"/><param name="y" value="602"/><param name="w" value="300"/><param name="onup" value="302"/><param name="ondown" value="307"/><param name="onleft" value="303"/><param name="onright" value="140"/><param name="label" value="$LOCALIZE[31616]"/></include>
-    <include content="KeyboardKey"><param name="id" value="140"/><param name="x" value="460"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="120"/><param name="ondown" value="304"/><param name="onleft" value="303"/><param name="onright" value="141"/></include>
-    <include content="KeyboardKey"><param name="id" value="141"/><param name="x" value="535"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="121"/><param name="ondown" value="160"/><param name="onleft" value="140"/><param name="onright" value="142"/></include>
-    <include content="KeyboardKey"><param name="id" value="142"/><param name="x" value="610"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="122"/><param name="ondown" value="161"/><param name="onleft" value="141"/><param name="onright" value="143"/></include>
-    <include content="KeyboardKey"><param name="id" value="143"/><param name="x" value="685"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="123"/><param name="ondown" value="162"/><param name="onleft" value="142"/><param name="onright" value="144"/></include>
-    <include content="KeyboardKey"><param name="id" value="144"/><param name="x" value="760"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="124"/><param name="ondown" value="163"/><param name="onleft" value="143"/><param name="onright" value="145"/></include>
-    <include content="KeyboardKey"><param name="id" value="145"/><param name="x" value="835"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="125"/><param name="ondown" value="164"/><param name="onleft" value="144"/><param name="onright" value="146"/></include>
-    <include content="KeyboardKey"><param name="id" value="146"/><param name="x" value="910"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="126"/><param name="ondown" value="165"/><param name="onleft" value="145"/><param name="onright" value="147"/></include>
-    <include content="KeyboardKey"><param name="id" value="147"/><param name="x" value="985"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="127"/><param name="ondown" value="166"/><param name="onleft" value="146"/><param name="onright" value="148"/></include>
-    <include content="KeyboardKey"><param name="id" value="148"/><param name="x" value="1060"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="128"/><param name="ondown" value="167"/><param name="onleft" value="147"/><param name="onright" value="149"/></include>
-    <include content="KeyboardKey"><param name="id" value="149"/><param name="x" value="1135"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="129"/><param name="ondown" value="168"/><param name="onleft" value="148"/><param name="onright" value="150"/></include>
-    <include content="KeyboardKey"><param name="id" value="150"/><param name="x" value="1210"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="130"/><param name="ondown" value="169"/><param name="onleft" value="149"/><param name="onright" value="151"/></include>
-    <include content="KeyboardKey"><param name="id" value="151"/><param name="x" value="1285"/><param name="y" value="602"/><param name="w" value="75"/><param name="onup" value="131"/><param name="ondown" value="170"/><param name="onleft" value="150"/><param name="onright" value="151"/></include>
-    <!-- 行4: 显示/IP/符号 + ZXCV行 -->
-    <include content="KeyboardKey"><param name="id" value="310"/><param name="x" value="160"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="303"/><param name="ondown" value="300"/><param name="onleft" value="310"/><param name="onright" value="307"/><param name="label" value="$LOCALIZE[31611]"/></include>
-    <include content="KeyboardKey"><param name="id" value="307"/><param name="x" value="235"/><param name="y" value="677"/><param name="w" value="150"/><param name="onup" value="303"/><param name="ondown" value="300"/><param name="onleft" value="310"/><param name="onright" value="304"/><param name="label" value="$LOCALIZE[31614]"/></include>
-    <include content="KeyboardKey"><param name="id" value="304"/><param name="x" value="385"/><param name="y" value="677"/><param name="w" value="150"/><param name="onup" value="140"/><param name="ondown" value="300"/><param name="onleft" value="307"/><param name="onright" value="160"/><param name="label" value="$LOCALIZE[31610]"/></include>
-    <include content="KeyboardKey"><param name="id" value="160"/><param name="x" value="535"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="141"/><param name="ondown" value="32"/><param name="onleft" value="304"/><param name="onright" value="161"/></include>
-    <include content="KeyboardKey"><param name="id" value="161"/><param name="x" value="610"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="142"/><param name="ondown" value="32"/><param name="onleft" value="160"/><param name="onright" value="162"/></include>
-    <include content="KeyboardKey"><param name="id" value="162"/><param name="x" value="685"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="143"/><param name="ondown" value="32"/><param name="onleft" value="161"/><param name="onright" value="163"/></include>
-    <include content="KeyboardKey"><param name="id" value="163"/><param name="x" value="760"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="144"/><param name="ondown" value="8"/><param name="onleft" value="162"/><param name="onright" value="164"/></include>
-    <include content="KeyboardKey"><param name="id" value="164"/><param name="x" value="835"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="145"/><param name="ondown" value="8"/><param name="onleft" value="163"/><param name="onright" value="165"/></include>
-    <include content="KeyboardKey"><param name="id" value="165"/><param name="x" value="910"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="146"/><param name="ondown" value="305"/><param name="onleft" value="164"/><param name="onright" value="166"/></include>
-    <include content="KeyboardKey"><param name="id" value="166"/><param name="x" value="985"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="147"/><param name="ondown" value="306"/><param name="onleft" value="165"/><param name="onright" value="167"/></include>
-    <include content="KeyboardKey"><param name="id" value="167"/><param name="x" value="1060"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="148"/><param name="ondown" value="306"/><param name="onleft" value="166"/><param name="onright" value="168"/></include>
-    <include content="KeyboardKey"><param name="id" value="168"/><param name="x" value="1135"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="149"/><param name="ondown" value="308"/><param name="onleft" value="167"/><param name="onright" value="169"/></include>
-    <include content="KeyboardKey"><param name="id" value="169"/><param name="x" value="1210"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="150"/><param name="ondown" value="308"/><param name="onleft" value="168"/><param name="onright" value="170"/></include>
-    <include content="KeyboardKey"><param name="id" value="170"/><param name="x" value="1285"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="151"/><param name="ondown" value="308"/><param name="onleft" value="169"/><param name="onright" value="171"/></include>
-    <include content="KeyboardKey"><param name="id" value="171"/><param name="x" value="1360"/><param name="y" value="677"/><param name="w" value="75"/><param name="onup" value="151"/><param name="ondown" value="301"/><param name="onleft" value="170"/><param name="onright" value="171"/></include>
-    <!-- 行5: 完成/空格/退格/左右移/取消 -->
-    <include content="KeyboardKey"><param name="id" value="300"/><param name="x" value="160"/><param name="y" value="752"/><param name="w" value="300"/><param name="onup" value="307"/><param name="ondown" value="300"/><param name="onleft" value="300"/><param name="onright" value="32"/><param name="label" value="$LOCALIZE[31619]"/></include>
-    <include content="KeyboardKey"><param name="id" value="32"/><param name="x" value="460"/><param name="y" value="752"/><param name="w" value="300"/><param name="onup" value="160"/><param name="ondown" value="32"/><param name="onleft" value="300"/><param name="onright" value="8"/><param name="label" value="$LOCALIZE[31618]"/></include>
-    <include content="KeyboardKey"><param name="id" value="8"/><param name="x" value="760"/><param name="y" value="752"/><param name="w" value="150"/><param name="onup" value="163"/><param name="ondown" value="8"/><param name="onleft" value="32"/><param name="onright" value="305"/><param name="label" value="$LOCALIZE[31617]"/></include>
-    <include content="KeyboardKey"><param name="id" value="305"/><param name="x" value="910"/><param name="y" value="752"/><param name="w" value="75"/><param name="onup" value="165"/><param name="ondown" value="305"/><param name="onleft" value="8"/><param name="onright" value="306"/><param name="label" value="$LOCALIZE[31602]"/></include>
-    <include content="KeyboardKey"><param name="id" value="306"/><param name="x" value="985"/><param name="y" value="752"/><param name="w" value="75"/><param name="onup" value="166"/><param name="ondown" value="306"/><param name="onleft" value="305"/><param name="onright" value="308"/><param name="label" value="$LOCALIZE[31603]"/></include>
-    <include content="KeyboardKey"><param name="id" value="308"/><param name="x" value="1060"/><param name="y" value="752"/><param name="w" value="300"/><param name="onup" value="168"/><param name="ondown" value="308"/><param name="onleft" value="306"/><param name="onright" value="301"/><param name="label" value="$LOCALIZE[31613]"/></include>
-    <include content="KeyboardKey"><param name="id" value="301"/><param name="x" value="1370"/><param name="y" value="752"/><param name="w" value="300"/><param name="onup" value="171"/><param name="ondown" value="301"/><param name="onleft" value="308"/><param name="onright" value="301"/><param name="label" value="$LOCALIZE[31620]"/></include>
+    <control type="grouplist">
+      <posx>160</posx><posy>452</posy><width>1520</width><height>72</height>
+      <orientation>horizontal</orientation><itemgap>0</itemgap>
+    <include content="KeyboardKeyCell"><param name="id" value="309"/><param name="w" value="300"/><param name="label" value="$LOCALIZE[31612]"/><param name="up" value="300"/><param name="down" value="302"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="100"/><param name="w" value="75"/><param name="up" value="32"/><param name="down" value="120"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="101"/><param name="w" value="75"/><param name="up" value="32"/><param name="down" value="121"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="102"/><param name="w" value="75"/><param name="up" value="32"/><param name="down" value="122"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="103"/><param name="w" value="75"/><param name="up" value="32"/><param name="down" value="123"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="104"/><param name="w" value="75"/><param name="up" value="8"/><param name="down" value="124"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="105"/><param name="w" value="75"/><param name="up" value="8"/><param name="down" value="125"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="106"/><param name="w" value="75"/><param name="up" value="305"/><param name="down" value="126"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="107"/><param name="w" value="75"/><param name="up" value="306"/><param name="down" value="127"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="108"/><param name="w" value="75"/><param name="up" value="308"/><param name="down" value="128"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="109"/><param name="w" value="75"/><param name="up" value="308"/><param name="down" value="129"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="110"/><param name="w" value="75"/><param name="up" value="308"/><param name="down" value="130"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="111"/><param name="w" value="75"/><param name="up" value="308"/><param name="down" value="131"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="112"/><param name="w" value="75"/><param name="up" value="301"/><param name="down" value="132"/></include>
+    </control>
+
+    <control type="grouplist">
+      <posx>160</posx><posy>527</posy><width>1520</width><height>72</height>
+      <orientation>horizontal</orientation><itemgap>0</itemgap>
+    <include content="KeyboardKeyCell"><param name="id" value="302"/><param name="w" value="300"/><param name="label" value="$LOCALIZE[31615]"/><param name="up" value="309"/><param name="down" value="303"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="120"/><param name="w" value="75"/><param name="up" value="100"/><param name="down" value="140"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="121"/><param name="w" value="75"/><param name="up" value="101"/><param name="down" value="141"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="122"/><param name="w" value="75"/><param name="up" value="102"/><param name="down" value="142"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="123"/><param name="w" value="75"/><param name="up" value="103"/><param name="down" value="143"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="124"/><param name="w" value="75"/><param name="up" value="104"/><param name="down" value="144"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="125"/><param name="w" value="75"/><param name="up" value="105"/><param name="down" value="145"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="126"/><param name="w" value="75"/><param name="up" value="106"/><param name="down" value="146"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="127"/><param name="w" value="75"/><param name="up" value="107"/><param name="down" value="147"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="128"/><param name="w" value="75"/><param name="up" value="108"/><param name="down" value="148"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="129"/><param name="w" value="75"/><param name="up" value="109"/><param name="down" value="149"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="130"/><param name="w" value="75"/><param name="up" value="110"/><param name="down" value="150"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="131"/><param name="w" value="75"/><param name="up" value="111"/><param name="down" value="151"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="132"/><param name="w" value="75"/><param name="up" value="112"/><param name="down" value="152"/></include>
+    </control>
+
+    <control type="grouplist">
+      <posx>160</posx><posy>602</posy><width>1520</width><height>72</height>
+      <orientation>horizontal</orientation><itemgap>0</itemgap>
+    <include content="KeyboardKeyCell"><param name="id" value="303"/><param name="w" value="300"/><param name="label" value="$LOCALIZE[31616]"/><param name="up" value="302"/><param name="down" value="310"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="140"/><param name="w" value="75"/><param name="up" value="120"/><param name="down" value="160"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="141"/><param name="w" value="75"/><param name="up" value="121"/><param name="down" value="161"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="142"/><param name="w" value="75"/><param name="up" value="122"/><param name="down" value="162"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="143"/><param name="w" value="75"/><param name="up" value="123"/><param name="down" value="163"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="144"/><param name="w" value="75"/><param name="up" value="124"/><param name="down" value="164"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="145"/><param name="w" value="75"/><param name="up" value="125"/><param name="down" value="165"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="146"/><param name="w" value="75"/><param name="up" value="126"/><param name="down" value="166"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="147"/><param name="w" value="75"/><param name="up" value="127"/><param name="down" value="167"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="148"/><param name="w" value="75"/><param name="up" value="128"/><param name="down" value="168"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="149"/><param name="w" value="75"/><param name="up" value="129"/><param name="down" value="169"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="150"/><param name="w" value="75"/><param name="up" value="130"/><param name="down" value="170"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="151"/><param name="w" value="75"/><param name="up" value="131"/><param name="down" value="171"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="152"/><param name="w" value="75"/><param name="up" value="132"/><param name="down" value="172"/></include>
+    </control>
+
+    <control type="grouplist">
+      <posx>160</posx><posy>677</posy><width>1520</width><height>72</height>
+      <orientation>horizontal</orientation><itemgap>0</itemgap>
+    <include content="KeyboardKeyCell"><param name="id" value="310"/><param name="w" value="75"/><param name="label" value="$LOCALIZE[31611]"/><param name="up" value="303"/><param name="down" value="300"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="307"/><param name="w" value="150"/><param name="label" value="$LOCALIZE[31614]"/><param name="up" value="303"/><param name="down" value="300"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="304"/><param name="w" value="150"/><param name="label" value="$LOCALIZE[31610]"/><param name="up" value="303"/><param name="down" value="300"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="160"/><param name="w" value="75"/><param name="up" value="140"/><param name="down" value="32"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="161"/><param name="w" value="75"/><param name="up" value="141"/><param name="down" value="32"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="162"/><param name="w" value="75"/><param name="up" value="142"/><param name="down" value="32"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="163"/><param name="w" value="75"/><param name="up" value="143"/><param name="down" value="8"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="164"/><param name="w" value="75"/><param name="up" value="144"/><param name="down" value="8"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="165"/><param name="w" value="75"/><param name="up" value="145"/><param name="down" value="305"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="166"/><param name="w" value="75"/><param name="up" value="146"/><param name="down" value="306"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="167"/><param name="w" value="75"/><param name="up" value="147"/><param name="down" value="306"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="168"/><param name="w" value="75"/><param name="up" value="148"/><param name="down" value="308"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="169"/><param name="w" value="75"/><param name="up" value="149"/><param name="down" value="308"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="170"/><param name="w" value="75"/><param name="up" value="150"/><param name="down" value="308"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="171"/><param name="w" value="75"/><param name="up" value="151"/><param name="down" value="301"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="172"/><param name="w" value="75"/><param name="up" value="152"/><param name="down" value="301"/></include>
+    </control>
+
+    <control type="grouplist">
+      <posx>160</posx><posy>752</posy><width>1520</width><height>72</height>
+      <orientation>horizontal</orientation><itemgap>0</itemgap>
+    <include content="KeyboardKeyCell"><param name="id" value="300"/><param name="w" value="300"/><param name="label" value="$LOCALIZE[31619]"/><param name="up" value="309"/><param name="down" value="300"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="32"/><param name="w" value="300"/><param name="label" value="$LOCALIZE[31618]"/><param name="up" value="100"/><param name="down" value="32"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="8"/><param name="w" value="150"/><param name="label" value="$LOCALIZE[31617]"/><param name="up" value="104"/><param name="down" value="8"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="305"/><param name="w" value="75"/><param name="label" value="$LOCALIZE[31602]"/><param name="up" value="106"/><param name="down" value="305"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="306"/><param name="w" value="75"/><param name="label" value="$LOCALIZE[31603]"/><param name="up" value="107"/><param name="down" value="306"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="308"/><param name="w" value="300"/><param name="label" value="$LOCALIZE[31613]"/><param name="up" value="108"/><param name="down" value="308"/></include>
+    <include content="KeyboardKeyCell"><param name="id" value="301"/><param name="w" value="300"/><param name="label" value="$LOCALIZE[31620]"/><param name="up" value="112"/><param name="down" value="301"/></include>
+    </control>
   </controls>
 </window>

@@ -40,6 +40,9 @@
     <!-- 3 简表：单行文字，绝大多数选择框走这个视图 -->
     <control type="list" id="3">
       <posx>510</posx><posy>336</posy><width>900</width><height>404</height>
+      <!-- R127：列表右侧可达底部按钮。多选时 C++ 显示 id5「确定」，单选时只显示 id7「取消」 -->
+      <onright condition="Control.IsVisible(5)">5</onright>
+      <onright condition="!Control.IsVisible(5)">7</onright>
       <scrolltime>200</scrolltime>
       <itemlayout width="900" height="56">
         <include content="SimpleListItem">
@@ -57,6 +60,8 @@
     <!-- 6 详表：Label 左、Label2 右（编码 / 声道 / 语言）。与 3 同坐标，C++ 只显示当前视图 -->
     <control type="list" id="6">
       <posx>510</posx><posy>336</posy><width>900</width><height>404</height>
+      <onright condition="Control.IsVisible(5)">5</onright>
+      <onright condition="!Control.IsVisible(5)">7</onright>
       <scrolltime>200</scrolltime>
       <itemlayout width="900" height="56">
         <control type="label">
@@ -87,14 +92,57 @@
       </focusedlayout>
     </control>
 
+    <!-- ===== R127 底部按钮区：取消 7（左）/ 确定 5（右，多选时由 C++ EnableButton(true,186) 显示并写文案）
+         / 额外按钮 8（最左，仅 EnableButton2 的插件使用）；左右键必须能进出，否则遥控器选中不了取消。 ===== -->
+    <!-- 8 额外按钮2：插件 EnableButton2 时显示，默认隐藏由 C++ 控制 -->
+    <control type="button" id="8">
+      <posx>834</posx><posy>762</posy><width>180</width><height>56</height>
+      <font>Menu</font><align>center</align><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <label></label>
+      <onleft condition="Control.IsVisible(3)">3</onleft>
+      <onleft condition="!Control.IsVisible(3)">6</onleft>
+      <onright>7</onright>
+      <onup condition="Control.IsVisible(3)">3</onup>
+      <onup condition="!Control.IsVisible(3)">6</onup>
+      <ondown>8</ondown>
+    </control>
+
     <!-- 7 取消：列表底 740，按钮 762..818，落在面板（240..840）内 -->
     <control type="button" id="7">
-      <posx>1210</posx><posy>762</posy><width>200</width><height>56</height>
+      <posx>1032</posx><posy>762</posy><width>180</width><height>56</height>
       <font>Menu</font><align>center</align><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <label>$LOCALIZE[222]</label>
+      <onleft condition="Control.IsVisible(8)">8</onleft>
+      <onleft condition="!Control.IsVisible(8) + Control.IsVisible(3)">3</onleft>
+      <onleft condition="!Control.IsVisible(8) + !Control.IsVisible(3)">6</onleft>
+      <onright condition="Control.IsVisible(5)">5</onright>
+      <onright condition="!Control.IsVisible(5)">7</onright>
+      <onup condition="Control.IsVisible(3)">3</onup>
+      <onup condition="!Control.IsVisible(3)">6</onup>
+      <ondown>7</ondown>
+    </control>
+
+    <!-- 5 确定：多选对话框（Dialog().multiselect）的确认按钮；Kodi 21 GUIDialogSelect::OnInitWindow
+         EnableButton(true, 186) 会 SET_CONTROL_LABEL/ VISIBLE 到这个 id，缺控件则多选没有确认按钮。
+         单选时 C++ 自动隐藏，仅保留右侧取消。 -->
+    <control type="button" id="5">
+      <posx>1230</posx><posy>762</posy><width>180</width><height>56</height>
+      <font>Menu</font><align>center</align><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
+      <texturenofocus></texturenofocus>
+      <label>$LOCALIZE[186]</label>
+      <onleft>7</onleft>
+      <onright>5</onright>
+      <onup condition="Control.IsVisible(3)">3</onup>
+      <onup condition="!Control.IsVisible(3)">6</onup>
+      <ondown>5</ondown>
     </control>
   </controls>
 </window>

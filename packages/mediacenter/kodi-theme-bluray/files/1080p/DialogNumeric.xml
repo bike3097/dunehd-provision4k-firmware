@@ -41,6 +41,7 @@
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
         <label>$LOCALIZE[31601]</label>
+        <onup>23</onup><ondown>13</ondown><onleft>23</onleft><onright>23</onright>
       </control>
 
       <control type="label" id="4">
@@ -60,60 +61,87 @@
            Kodi 源码 GUIDialogNumeric.cpp GUI_MSG_CLICKED 按 sender id 派发：
            id10-19→OnNumber、id20→OnPrevious、id21→OnOK(确认)、id22→OnNext。
            KeyboardKey 带 label、无 onclick、完整双态纹理，按钮由内核按 id 驱动，轻触/遥控均可。 -->
-      <!-- 1..9 键盘（11..19）+ 0（10） -->
+      <!-- R127：数字键与底部按钮补齐四向导航（旧版沿用 KeyboardKey 默认 noop，
+           遥控器方向键在数字键盘上完全无法移动）。1..9 键盘（11..19）+ 0（10） -->
       <include content="KeyboardKey">
         <param name="id" value="11"/><param name="x" value="35"/><param name="y" value="190"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="1"/>
+        <param name="onup" value="11"/><param name="ondown" value="14"/>
+        <param name="onleft" value="11"/><param name="onright" value="12"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="12"/><param name="x" value="215"/><param name="y" value="190"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="2"/>
+        <param name="onup" value="12"/><param name="ondown" value="15"/>
+        <param name="onleft" value="11"/><param name="onright" value="13"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="13"/><param name="x" value="395"/><param name="y" value="190"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="3"/>
+        <param name="onup" value="23"/><param name="ondown" value="16"/>
+        <param name="onleft" value="12"/><param name="onright" value="13"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="14"/><param name="x" value="35"/><param name="y" value="268"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="4"/>
+        <param name="onup" value="11"/><param name="ondown" value="17"/>
+        <param name="onleft" value="14"/><param name="onright" value="15"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="15"/><param name="x" value="215"/><param name="y" value="268"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="5"/>
+        <param name="onup" value="12"/><param name="ondown" value="18"/>
+        <param name="onleft" value="14"/><param name="onright" value="16"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="16"/><param name="x" value="395"/><param name="y" value="268"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="6"/>
+        <param name="onup" value="13"/><param name="ondown" value="19"/>
+        <param name="onleft" value="15"/><param name="onright" value="16"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="17"/><param name="x" value="35"/><param name="y" value="346"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="7"/>
+        <param name="onup" value="14"/><param name="ondown" value="20"/>
+        <param name="onleft" value="17"/><param name="onright" value="18"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="18"/><param name="x" value="215"/><param name="y" value="346"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="8"/>
+        <param name="onup" value="15"/><param name="ondown" value="10"/>
+        <param name="onleft" value="17"/><param name="onright" value="19"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="19"/><param name="x" value="395"/><param name="y" value="346"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="9"/>
+        <param name="onup" value="16"/><param name="ondown" value="22"/>
+        <param name="onleft" value="18"/><param name="onright" value="19"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="10"/><param name="x" value="215"/><param name="y" value="424"/>
         <param name="w" value="170"/><param name="h" value="70"/><param name="label" value="0"/>
+        <param name="onup" value="18"/><param name="ondown" value="21"/>
+        <param name="onleft" value="20"/><param name="onright" value="22"/>
       </include>
 
       <!-- 20 上一段输入 / 21 确认 / 22 下一段输入 -->
       <include content="KeyboardKey">
         <param name="id" value="20"/><param name="x" value="35"/><param name="y" value="516"/>
         <param name="w" value="120"/><param name="h" value="64"/><param name="label" value="$LOCALIZE[31602]"/>
+        <param name="onup" value="17"/><param name="ondown" value="20"/>
+        <param name="onleft" value="20"/><param name="onright" value="21"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="21"/><param name="x" value="175"/><param name="y" value="516"/>
         <param name="w" value="240"/><param name="h" value="64"/><param name="label" value="$LOCALIZE[186]"/>
+        <param name="onup" value="10"/><param name="ondown" value="21"/>
+        <param name="onleft" value="20"/><param name="onright" value="22"/>
       </include>
       <include content="KeyboardKey">
         <param name="id" value="22"/><param name="x" value="435"/><param name="y" value="516"/>
         <param name="w" value="120"/><param name="h" value="64"/><param name="label" value="$LOCALIZE[31603]"/>
+        <param name="onup" value="19"/><param name="ondown" value="22"/>
+        <param name="onleft" value="21"/><param name="onright" value="22"/>
       </include>
 
       <control type="label">

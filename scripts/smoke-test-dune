@@ -2424,6 +2424,76 @@ if [ -f "$OSDX" ]; then
   fi
 fi
 
+# ================= 29g. R127 选择对话框/虚拟键盘/数字键盘 遥控可达性 =================
+# 29g-1 DialogSelect 多选确认按钮 id5 + 取消 id7 可聚焦（Kodi 21 CGUIDialogSelect 契约）
+if python3 -B - "$SKIN_VARDIR/1080p/DialogSelect.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+ctrls = {c.get('id'): c for c in r.iter('control') if c.get('id')}
+assert '5' in ctrls and '7' in ctrls and '8' in ctrls, 'missing 5/7/8 buttons'
+for lid in ('3', '6'):
+    assert lid in ctrls, 'missing list ' + lid
+    rs = ctrls[lid].findall('onright')
+    assert any(x.text == '5' and x.get('condition') for x in rs), 'list %s cannot move right to OK' % lid
+    assert any(x.text == '7' and x.get('condition') for x in rs), 'list %s cannot move right to Cancel' % lid
+b7 = ctrls['7']
+assert any((x.text or '') in ('3', '6', '8') for x in b7.findall('onleft')), 'Cancel cannot move left back'
+assert any((x.text or '') in ('5', '7') for x in b7.findall('onright')), 'Cancel cannot move right'
+PY
+then ok "R127 DialogSelect 具备确定(5)/取消(7)/额外(8)按钮且列表↔按钮四向可达"
+else ng "R127 DialogSelect 缺少多选确定按钮或焦点导航不通"
+fi
+# 29g-2 DialogKeyboard：4 行各 13 列（含 152/172）+ grouplist 横排 + 上下按列对齐且隐藏键不卡死
+if python3 -B - "$SKIN_VARDIR/1080p/DialogKeyboard.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+groups = r.findall('.//control[@type="grouplist"]')
+assert len(groups) == 5, 'expected 5 row grouplists, got %d' % len(groups)
+ids = [int(x.get('id')) for x in r.iter('control') if (x.get('id') or '').isdigit()]
+for e in r.iter('include'):
+    if e.get('content') == 'KeyboardKeyCell':
+        prop = {q.get('name'): q.get('value') for q in e.findall('param')}
+        ids.append(int(prop['id']))
+for i in list(range(100, 113)) + list(range(120, 133)) + list(range(140, 153)) + list(range(160, 173)) + [300,301,302,303,304,305,306,307,308,309,310,8,32]:
+    assert i in ids, 'missing keyboard control %d' % i
+inc = {}
+for e in r.iter('include'):
+    if e.get('content') == 'KeyboardKeyCell':
+        d = {p.get('name'): p.get('value') for p in e.findall('param')}
+        inc[int(d['id'])] = d
+assert 152 in inc and 172 in inc, 'missing col13 152/172'
+assert inc[160]['up'] == '140' and inc[161]['up'] == '141', 'ZXCV row up not column-aligned'
+assert inc[170]['up'] == '150' and inc[170]['down'] == '308', 'row tail up/down mapping wrong'
+assert inc[152]['up'] == '132' and inc[172]['up'] == '152', 'col13 mapping wrong'
+for fid in (309,302,303,310,307,304,300,32,8,305,306,308,301):
+    assert inc[fid].get('label', '').startswith('$LOCALIZE['), 'function key %d label missing' % fid
+for e in r.iter('include'):
+    if e.get('content') == 'KeyboardKeyCell':
+        assert not (e.text or '').strip(), 'stray text in keyboard include (label param malformed)'
+PY
+then ok "R127 DialogKeyboard 5 行 grouplist、13 列键齐全、上下按列对齐且隐藏键安全"
+else ng "R127 DialogKeyboard 键位/导航仍不符合 Kodi 键盘契约"
+fi
+# 29g-3 DialogNumeric：数字/确认/上一段下一段/退格四向导航不得是 noop
+if python3 -B - "$SKIN_VARDIR/1080p/DialogNumeric.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+n = 0
+for e in r.iter('include'):
+    if e.get('content') != 'KeyboardKey':
+        continue
+    p = {x.get('name'): x.get('value') for x in e.findall('param')}
+    for k in ('onup', 'ondown', 'onleft', 'onright'):
+        assert p.get(k) not in (None, 'noop', ''), 'numeric key %s missing %s' % (p.get('id'), k)
+    n += 1
+assert n == 13, 'numeric + bottom buttons expected 13, got %d' % n
+b23 = r.find('.//control[@id="23"]')
+assert b23 is not None and b23.find('ondown').text == '13', 'backspace nav missing'
+PY
+then ok "R127 DialogNumeric 数字/确定/上一段/下一段/退格四向导航齐全"
+else ng "R127 DialogNumeric 存在 noop 或缺失导航"
+fi
+
 # dune-control 播放导航 mock：下一集/上一集/边界/非剧集/返回电影与剧集页
 python3 -B - "$ADDON/default.py" <<'PY' >/dev/null 2>&1 && \
   ok "R124 dune-control 播放导航 mock 通过(切集/边界/非剧集/返回电影与剧集)" || \

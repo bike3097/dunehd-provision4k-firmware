@@ -77,6 +77,30 @@
       </control>
     </definition>
   </include>
+  <!-- R127 虚拟键盘（DialogKeyboard）grouplist 行内单元格：左右移动交给 grouplist 自动跳过
+       C++ 隐藏的空列按键；上下显式指向相邻行列，并用 Control.IsVisible 防止落到隐藏键造成卡死。
+       无 onleft/onright，避免覆盖 grouplist 自身横向导航。 -->
+  <include name="KeyboardKeyCell">
+    <param name="id">100</param>
+    <param name="w">75</param>
+    <param name="label"></param>
+    <param name="up">100</param>
+    <param name="down">100</param>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>$PARAM[w]</width><height>72</height>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemePanelAccentVar]">solid.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texturenofocus>
+        <onup condition="Control.IsVisible($PARAM[up])">$PARAM[up]</onup>
+        <onup condition="!Control.IsVisible($PARAM[up])">$PARAM[id]</onup>
+        <ondown condition="Control.IsVisible($PARAM[down])">$PARAM[down]</ondown>
+        <ondown condition="!Control.IsVisible($PARAM[down])">$PARAM[id]</ondown>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
   <include name="SolidRect">
     <param name="x">0</param>
     <param name="y">0</param>
