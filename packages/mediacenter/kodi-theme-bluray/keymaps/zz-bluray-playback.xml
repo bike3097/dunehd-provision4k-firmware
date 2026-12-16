@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- R124：仅覆盖全屏播放的遥控返回/上下集键。
+     文件名以 zz- 开头，确保按 Kodi 的字母序加载在 system/keymaps/remote.xml 之后。
+     - back：交给 script.dune-control back，停止播放后按片源返回电影库/连续剧库，
+       而不是按窗口栈直接退回主页；OSD/信息浮层打开时由全局 Back 先关浮层。
+     - skipplus/skipminus/pageplus/pageminus：剧集走本地剧集库切上一集/下一集；
+       电影仍由脚本回退到 Kodi 原生 Next/Prev（章节/快进语义不变）。 -->
+<keymap>
+  <FullscreenVideo>
+    <remote>
+      <back>RunScript(script.dune-control,back)</back>
+      <skipplus>RunScript(script.dune-control,next)</skipplus>
+      <skipminus>RunScript(script.dune-control,prev)</skipminus>
+      <pageplus>RunScript(script.dune-control,next)</pageplus>
+      <pageminus>RunScript(script.dune-control,prev)</pageminus>
+    </remote>
+  </FullscreenVideo>
+  <VideoOSD>
+    <remote>
+      <skipplus>RunScript(script.dune-control,next)</skipplus>
+      <skipminus>RunScript(script.dune-control,prev)</skipminus>
+      <pageplus>RunScript(script.dune-control,next)</pageplus>
+      <pageminus>RunScript(script.dune-control,prev)</pageminus>
+    </remote>
+  </VideoOSD>
+</keymap>

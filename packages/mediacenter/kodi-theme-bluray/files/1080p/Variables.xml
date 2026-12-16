@@ -697,6 +697,22 @@
     <value>osd_play.png</value>
   </variable>
 
+  <!-- R124 播放页底部自适应：电影=快退/快进，连续剧=上一集/下一集。
+       同槽位单按钮：文字用变量切换，图标用 selected(剧集) 在 radio on/off 纹理间切换，
+       避免隐藏按钮在 grouplist 链里挡焦点，也避开 Kodi 不展开 radio 纹理里 $VAR 的限制。 -->
+  <variable name="OSDPrevLabelVar">
+    <value condition="VideoPlayer.Content(episodes)">$LOCALIZE[31435]</value>
+    <value>$LOCALIZE[31401]</value>
+  </variable>
+  <variable name="OSDNextLabelVar">
+    <value condition="VideoPlayer.Content(episodes)">$LOCALIZE[31436]</value>
+    <value>$LOCALIZE[31404]</value>
+  </variable>
+  <variable name="OSDPlayLabelVar">
+    <value condition="Player.Paused">$LOCALIZE[31438]</value>
+    <value>$LOCALIZE[31439]</value>
+  </variable>
+
 
   <!-- rc54 右上角排序：把内核当前排序方法映射为可读标签。
        数据源 Skin.String(ui.sort) 由排序菜单每项 onclick 记忆；Kodi 内核在容器切换时

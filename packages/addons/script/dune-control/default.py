@@ -26,7 +26,8 @@ PPPoE 备用拨号（[R78]）：配置账号/网口到 /storage/.config/pppoe/pp
 import json
 import os
 import re
-import subprocess  # nosec B404 - 固定脚本+固定参数，无外部拼接
+import subprocess
+import sys  # nosec B404 - 固定脚本+固定参数，无外部拼接
 
 import dune_menu_log as LOG
 import xbmc
@@ -613,7 +614,182 @@ def menu_advanced():
             _show(30401, f"{L(30402)}: {state}")
 
 
+# [R124] 播放页导航：剧集上一集/下一集 + 返回电影/连续剧页。
+# 背景：
+#   1) Kodi 21 从「视频信息」对话框点播放时，若 videoplayer.autoplaynextitem 未包含
+#      episodes，Kodi 只把当前单集放进 TYPE_NONE 单曲播放列表，PlayerControl(Next)
+#      实际落到「下一章节」，无法切下一集；这里用本地视频库按 (season, episode)
+#      排序后直接 Player.Open 目标 episodeid，不依赖该设置和播放列表长度。
+#   2) 全屏播放按返回键由 keymap 转到 back 命令，停止播放后按片源类型/上次入口
+#      回到电影库或剧集库，并同步 media.root 供 MyVideoNav 标题与主页高亮使用。
+PLAYBACK_COMMANDS = ("next", "prev", "back")
+PLAYBACK_NAV_ROOTS = {
+    "movies": "videodb://movies/titles/",
+    "tvshows": "videodb://tvshows/titles/",
+}
+
+
+def _safe_int(value, default=-1):
+    """把 Kodi InfoLabel/JSON 值转 int；坏值返回默认值，不让遥控键崩脚本。"""
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _playback_root_name():
+    """按正在播放的内容判电影/连续剧页；无标签时回退到皮肤记住的入口。"""
+    if xbmc.getCondVisibility("VideoPlayer.Content(episodes)"):
+        return "tvshows"
+    if xbmc.getCondVisibility("VideoPlayer.Content(movies)"):
+        return "movies"
+    if xbmc.getCondVisibility("String.IsEqual(Skin.String(media.root),tvshows)"):
+        return "tvshows"
+    return "movies"
+
+
+def _playback_back():
+    """全屏返回：停播后回电影/连续剧库；已在主页时压栈，避免 Back 退出 Kodi。"""
+    root = _playback_root_name()
+    target = PLAYBACK_NAV_ROOTS[root]
+    LOG.info("PLAYBACK", f"back start root={root} target={target}")
+    if xbmc.getCondVisibility("Player.HasVideo"):
+        data = _rpc("Player.Stop", {"playerid": 1})
+        if "error" in data:
+            LOG.warn("PLAYBACK", f"Player.Stop error={data.get('error')}")
+    # 等全屏关闭/播放器释放，再切页面；最多等 3 秒，不无限阻塞。
+    for _ in range(30):
+        if not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo) | Player.HasVideo"):
+            break
+        xbmc.sleep(100)
+    xbmc.executebuiltin(f"Skin.SetString(media.root,{root})")
+    xbmc.executebuiltin(f"Skin.SetString(home.section,{root})")
+    if xbmc.getCondVisibility("Window.IsActive(home)"):
+        xbmc.executebuiltin(f"ActivateWindow(Videos,{target},return)")
+    else:
+        # 停播如已由 Kodi 回到 Videos，ReplaceWindow 保持历史 [Home, Videos]；
+        # 如从插件窗/其他页进来，也把中间页替换成目标库，返回键再回主页。
+        xbmc.executebuiltin(f"ReplaceWindow(Videos,{target})")
+    LOG.info("PLAYBACK", f"back done root={root}")
+
+
+def _playback_playlist_step(delta):
+    """有现成多曲播放列表时退回 Kodi 原生切项（兼容插件自己建队列的场景）。"""
+    if xbmc.getCondVisibility("Integer.IsGreater(Playlist.Length(video),1)"):
+        xbmc.executebuiltin("PlayerControl(Next)" if delta > 0 else "PlayerControl(Previous)")
+        return True
+    return False
+
+
+def _playback_step(delta):
+    """切上一集/下一集；delta=-1 上一集，+1 下一集。返回是否已发起播放。
+
+    也供全屏 remote 的 skipplus/skipminus 复用：非剧集直接走 Kodi 原生 Next/Prev
+    （电影仍是下一章节/快进语义），不破坏原遥控行为。
+    """
+    is_episode = xbmc.getCondVisibility("VideoPlayer.Content(episodes)") or (
+        _safe_int(xbmc.getInfoLabel("VideoPlayer.TVShowDBID")) >= 0
+    )
+    if not is_episode:
+        xbmc.executebuiltin("PlayerControl(Next)" if delta > 0 else "PlayerControl(Previous)")
+        return True
+    tvshowid = _safe_int(xbmc.getInfoLabel("VideoPlayer.TVShowDBID"))
+    episodeid = _safe_int(xbmc.getInfoLabel("VideoPlayer.DBID"))
+    season = _safe_int(xbmc.getInfoLabel("VideoPlayer.Season"))
+    episode = _safe_int(xbmc.getInfoLabel("VideoPlayer.Episode"))
+    if tvshowid < 0 or episodeid < 0:
+        LOG.warn("PLAYBACK", f"missing ids tvshowid={tvshowid} episodeid={episodeid}")
+        if _playback_playlist_step(delta):
+            return True
+        _notify(L(30623), error=True)
+        return False
+    data = _rpc(
+        "VideoLibrary.GetEpisodes",
+        {
+            "tvshowid": tvshowid,
+            "properties": ["season", "episode", "title"],
+        },
+    )
+    result = data.get("result") if isinstance(data, dict) else None
+    episodes = (result or {}).get("episodes") if isinstance(result, dict) else None
+    if "error" in data or not isinstance(episodes, list):
+        LOG.warn("PLAYBACK", f"GetEpisodes failed tvshowid={tvshowid} resp={data}")
+        if _playback_playlist_step(delta):
+            return True
+        _notify(L(30623), error=True)
+        return False
+    episodes = sorted(
+        episodes,
+        key=lambda e: (
+            _safe_int(e.get("season"), 0),
+            _safe_int(e.get("episode"), 0),
+            _safe_int(e.get("episodeid"), 0),
+        ),
+    )
+    idx = -1
+    for i, item in enumerate(episodes):
+        if _safe_int(item.get("episodeid")) == episodeid:
+            idx = i
+            break
+    if idx < 0 and season >= 0 and episode >= 0:
+        for i, item in enumerate(episodes):
+            if (
+                _safe_int(item.get("season")) == season
+                and _safe_int(item.get("episode")) == episode
+            ):
+                idx = i
+                break
+    if idx < 0:
+        LOG.warn("PLAYBACK", f"current episode not in library episodeid={episodeid}")
+        if _playback_playlist_step(delta):
+            return True
+        _notify(L(30623), error=True)
+        return False
+    new_idx = idx + delta
+    if new_idx < 0:
+        _notify(L(30621), error=True)
+        return False
+    if new_idx >= len(episodes):
+        _notify(L(30620), error=True)
+        return False
+    target_id = _safe_int(episodes[new_idx].get("episodeid"))
+    if target_id < 0:
+        _notify(L(30623), error=True)
+        return False
+    xbmc.executebuiltin("Dialog.Close(all,true)")
+    xbmc.sleep(120)
+    res = _rpc("Player.Open", {"item": {"episodeid": target_id}})
+    if "error" in res or res.get("result") is None:
+        LOG.warn("PLAYBACK", f"Player.Open failed id={target_id} resp={res}")
+        _notify(L(30623), error=True)
+        return False
+    LOG.info(
+        "PLAYBACK",
+        f"step delta={delta} idx={idx}->{new_idx} episodeid={target_id}/{len(episodes)}",
+    )
+    return True
+
+
+def handle_playback_command(command):
+    """处理 keymap/OSD 触发的单次播放导航命令。"""
+    cmd = (command or "").strip().lower()
+    if cmd == "back":
+        _playback_back()
+        return True
+    if cmd == "next":
+        return _playback_step(1)
+    if cmd == "prev":
+        return _playback_step(-1)
+    return False
+
+
 def main():
+    # 非交互命令（OSD 上一集/下一集、全屏返回 keymap）不弹主菜单。
+    cmd = sys.argv[1].strip().lower() if len(sys.argv) > 1 else ""
+    if cmd in PLAYBACK_COMMANDS:
+        LOG.info("PLAYBACK", f"command={cmd}")
+        handle_playback_command(cmd)
+        return
     version = _addon.getAddonInfo("version")
     LOG.banner(version, extra=f"language={_addon.getLocalizedString(30000)!r}")
     # 顶层菜单：视频 / 音频 / 系统 / 高级（均使用 Kodi 原生对话框）

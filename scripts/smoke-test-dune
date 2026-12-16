@@ -2203,8 +2203,8 @@ i=t.index('<control type="grouplist" id="70103">'); j=t.index("\n      </control
 print(",".join(re.findall(r'<control type="radiobutton" id="(700\d\d)"', t[i:j])))
 PYEOF
 )
-  if [ "$ORDER" = "70010,70027,70021,70028,70018,70019,70020,70013,70023,70024,70025,70026" ]; then
-    ok "更多浮层行序对齐 203(音轨→视频设置→播放信息→…→直播三键)"
+  if [ "$ORDER" = "70010,70027,70021,70028,70018,70012,70041,70019,70020,70013,70023,70024,70025,70026" ]; then
+    ok "更多浮层行序完整(音轨→视频设置→播放信息→…→书签/静音→…→直播三键)"
   else
     ng "更多浮层行序不对($ORDER)"
   fi
@@ -2227,9 +2227,9 @@ else
   ng "缺少 VideoOSD.xml 或 DialogFullScreenInfo.xml"
 fi
 
-# ================= 27. rc124 一级栏＝203 的 6 图标（无文字 / 40px / 居中） =================
+# ================= 27. R124 一级栏＝国内播放器习惯（带文字 / 56px / 动态电影与剧集） =================
 if [ -f "$OSDX" ]; then
-  # 27a. 图标栏：612 起、96 槽、间隙 24、图标 40、六键无 label
+  # 27a. 图标栏：570 起、120 槽、间隙 12、图标 56、六键带文字（电影快退/快进，剧集上一集/下一集）
   if python3 - "$OSDX" <<'PYEOF'
 import re,sys
 t=open(sys.argv[1],encoding="utf-8").read()
@@ -2238,23 +2238,33 @@ b=t[i:j]
 ids=[int(x) for x in re.findall(r'<param name="id" value="(700\d\d)"', b)]
 labels=re.findall(r'<param name="label" value="([^"]*)"', b)
 sizes=set(int(x) for x in re.findall(r'<param name="radiosize" value="(\d+)"', b))
-ok=(ids==[70040,70002,70012,70041,70011,70042]
-    and all(l.strip()=="" for l in labels)
-    and sizes=={40}
-    and "<left>612</left>" in b and "<itemgap>24</itemgap>" in b)
+ok=(ids==[70040,70002,70044,70011,70045,70042]
+    and all(l.strip() for l in labels)
+    and sizes=={56}
+    and "<left>570</left>" in b and "<itemgap>12</itemgap>" in b)
 print("OK" if ok else "BAD ids=%s labels=%s"%(ids,labels))
 PYEOF
   then
-    ok "一级栏=6 图标(主页/播放/书签/静音/字幕/更多)，无文字、40px、居中 612"
+    ok "一级栏=6 带文字图标(上一集/播放/下一集/字幕/音轨/更多)，56px、居中 570"
   else
-    ng "一级栏不是 6 图标/仍有文字/尺寸或位置不对"
+    ng "一级栏不是 6 个带文字图标/尺寸或位置不对"
   fi
-  # 27b. 运输键只留播放，其余不再上屏
+  # 27b. 旧固定运输键不再上屏，槽位 1/3 按电影/剧集动态切换
   if ! grep -q 'id="70000"' "$OSDX" && ! grep -q 'id="70001"' "$OSDX" \
-     && ! grep -q 'id="70003"' "$OSDX" && ! grep -q 'id="70004"' "$OSDX" && ! grep -q 'id="70005"' "$OSDX"; then
-    ok "运输键只留播放/暂停(快退/快进/停止/上下一段交遥控硬键)"
+     && ! grep -q 'id="70003"' "$OSDX" && ! grep -q 'id="70004"' "$OSDX" && ! grep -q 'id="70005"' "$OSDX" \
+     && grep -q 'OSDPrevLabelVar' "$OSDX" && grep -q 'OSDNextLabelVar' "$OSDX" \
+     && grep -q 'RunScript(script.dune-control,prev)' "$OSDX" && grep -q 'RunScript(script.dune-control,next)' "$OSDX" \
+     && grep -q 'PlayerControl(Rewind)' "$OSDX" && grep -q 'PlayerControl(Forward)' "$OSDX"; then
+    ok "槽 1/3 电影=快退/快进，连续剧=上一集/下一集(dune-control)"
   else
-    ng "屏幕上仍保留多余运输键"
+    ng "播放页槽 1/3 动态切换缺失或仍留旧按钮"
+  fi
+  # 27b2. 底栏焦点链 6 键连续（不指向已删 70012/70041）
+  if ! grep -q '<onleft>70041</onleft>' "$OSDX" && ! grep -q '<onright>70012</onright>' "$OSDX" \
+     && grep -q '<onleft>70042</onleft><onright>70040</onright>' "$OSDX"; then
+    ok "底栏左右焦点环仍连续(首尾回环未指向隐藏键)"
+  else
+    ng "底栏左右焦点环仍指向已移走的旧键"
   fi
   # 27c. 更多浮层：星号焦点驱动、行高 52、最多 11 行高度 588
   if grep -q 'Control.HasFocus(70042)' "$OSDX" \
@@ -2361,6 +2371,170 @@ if [ -f "$OSDX" ]; then
     ng "画质三档被改成插件调用或原生动作丢失"
   fi
 fi
+
+# ================= 29f. R124 播放页：剧集切集 + 返回电影/连续剧页 + 底部进度条 =================
+if [ -f "$OSDX" ]; then
+  # 29f-1 底部进度条/时间在 OSD 中（播放页优化）
+  if grep -q 'Player.Progress' "$OSDX" && grep -q 'Player.Time' "$OSDX" \
+     && grep -q 'Player.Duration' "$OSDX" && grep -q 'SeekProgress' "$OSDX"; then
+    ok "播放页底栏带进度条与已播/总时长"
+  else
+    ng "播放页缺底部进度条或时间"
+  fi
+  # 29f-2 系统 keymap 覆盖全屏返回，且文件名排在 remote.xml 之后
+  KMP="$ROOT/packages/mediacenter/kodi-theme-bluray/keymaps/zz-bluray-playback.xml"
+  if [ -f "$KMP" ] && grep -q '<back>RunScript(script.dune-control,back)</back>' "$KMP" \
+     && grep -q '<skipplus>RunScript(script.dune-control,next)</skipplus>' "$KMP" \
+     && grep -q 'FullscreenVideo' "$KMP" \
+     && grep -q 'zz-bluray-playback.xml' "$ROOT/packages/mediacenter/kodi-theme-bluray/package.mk"; then
+    ok "全屏遥控返回/上下集 keymap 已接入 dune-control(z 开头覆盖默认表)"
+  else
+    ng "全屏返回 keymap 缺失或未装到 system/keymaps"
+  fi
+  # 29f-3 皮肤双语新字符串齐全
+  if grep -q 'msgctxt "#31435"' "$SKIN_VARDIR/language/resource.language.zh_cn/strings.po" \
+     && grep -q 'msgctxt "#31436"' "$SKIN_VARDIR/language/resource.language.en_gb/strings.po" \
+     && grep -q 'msgctxt "#31437"' "$SKIN_VARDIR/language/resource.language.zh_cn/strings.po" \
+     && grep -q 'msgctxt "#31439"' "$SKIN_VARDIR/language/resource.language.en_gb/strings.po"; then
+    ok "R124 上一集/下一集/更多/播放/暂停 双语字符串齐全"
+  else
+    ng "R124 播放页双语字符串缺失"
+  fi
+fi
+
+# dune-control 播放导航 mock：下一集/上一集/边界/非剧集/返回电影与剧集页
+python3 -B - "$ADDON/default.py" <<'PY' >/dev/null 2>&1 && \
+  ok "R124 dune-control 播放导航 mock 通过(切集/边界/非剧集/返回电影与剧集)" || \
+  ng "R124 dune-control 播放导航 mock 失败"
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import types
+
+script_path = sys.argv[1]
+addon_dir = os.path.dirname(script_path)
+sys.path.insert(0, addon_dir)
+os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r124_")
+
+
+class FakeAddon:
+    def getAddonInfo(self, key):
+        return "1.0.3" if key == "version" else addon_dir
+
+    def getLocalizedString(self, sid):
+        return "L%d" % sid
+
+
+class FakeDialog:
+    def notification(self, *a, **kw):
+        FakeXbmc.notified.append(a)
+
+    def select(self, *a, **kw):
+        return -1
+
+
+fake_xbmc = types.ModuleType("xbmc")
+fake_xbmc.LOGDEBUG = 0
+fake_xbmc.LOGINFO = 1
+fake_xbmc.LOGWARNING = 2
+fake_xbmc.LOGERROR = 3
+fake_xbmc.log = lambda msg, lvl=1: None
+FakeXbmc = fake_xbmc
+fake_xbmc.notified = []
+fake_xbmc.state = {
+    "cond": set(),
+    "info": {},
+    "builtins": [],
+    "opened": [],
+}
+fake_xbmc.getCondVisibility = lambda expr: expr in fake_xbmc.state["cond"]
+fake_xbmc.getInfoLabel = lambda key: fake_xbmc.state["info"].get(key, "")
+fake_xbmc.executebuiltin = lambda cmd: fake_xbmc.state["builtins"].append(cmd)
+fake_xbmc.sleep = lambda ms: None
+
+
+def fake_rpc(req):
+    m = json.loads(req)
+    method, params = m["method"], m.get("params") or {}
+    if method == "VideoLibrary.GetEpisodes":
+        return {
+            "jsonrpc": "2.0",
+            "result": {
+                "episodes": [
+                    {"episodeid": 3, "season": 1, "episode": 3},
+                    {"episodeid": 1, "season": 1, "episode": 1},
+                    {"episodeid": 2, "season": 1, "episode": 2},
+                ]
+            },
+            "id": 1,
+        }
+    if method == "Player.Open":
+        fake_xbmc.state["opened"].append(params["item"]["episodeid"])
+        return {"jsonrpc": "2.0", "result": "OK", "id": 1}
+    if method == "Player.Stop":
+        fake_xbmc.state["cond"].discard("Player.HasVideo")
+        fake_xbmc.state["cond"].discard("Window.IsActive(fullscreenvideo)")
+        return {"jsonrpc": "2.0", "result": "OK", "id": 1}
+    return {"jsonrpc": "2.0", "result": None, "id": 1}
+
+
+fake_xbmc.executeJSONRPC = lambda req: json.dumps(fake_rpc(req))
+fake_xbmcaddon = types.ModuleType("xbmcaddon")
+fake_xbmcaddon.Addon = lambda: FakeAddon()
+fake_xbmcgui = types.ModuleType("xbmcgui")
+fake_xbmcgui.NOTIFICATION_INFO = "info"
+fake_xbmcgui.NOTIFICATION_ERROR = "error"
+fake_xbmcgui.Dialog = FakeDialog
+sys.modules["xbmc"] = fake_xbmc
+sys.modules["xbmcaddon"] = fake_xbmcaddon
+sys.modules["xbmcgui"] = fake_xbmcgui
+
+spec = importlib.util.spec_from_file_location("dc_r124", script_path)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+st = fake_xbmc.state
+st.update(cond={"VideoPlayer.Content(episodes)"}, info={
+    "VideoPlayer.TVShowDBID": "10",
+    "VideoPlayer.DBID": "2",
+    "VideoPlayer.Season": "1",
+    "VideoPlayer.Episode": "2",
+}, builtins=[], opened=[])
+assert mod.handle_playback_command("next") is True
+assert st["opened"] == [3], st["opened"]
+assert "Dialog.Close(all,true)" in st["builtins"]
+st["opened"].clear()
+assert mod.handle_playback_command("prev") is True
+assert st["opened"] == [1], st["opened"]
+
+# 第 3 集按下一集：提示最后一集，不打开
+st["opened"].clear(); fake_xbmc.notified.clear()
+st["info"]["VideoPlayer.DBID"] = "3"
+assert mod.handle_playback_command("next") is False
+assert st["opened"] == [] and fake_xbmc.notified
+# 第 1 集按上一集：提示第一集
+st["info"]["VideoPlayer.DBID"] = "1"
+assert mod.handle_playback_command("prev") is False
+assert st["opened"] == []
+# 非剧集：回退原生 Next（章节/跳过语义），不报错也不弹提示
+st["cond"] = {"VideoPlayer.Content(movies)"}; st["info"] = {}; st["builtins"] = []
+assert mod.handle_playback_command("next") is True
+assert "PlayerControl(Next)" in st["builtins"], st["builtins"]
+
+# 返回：剧集 → 连续剧库；电影在主页起播 → 压栈电影库(return)
+st["cond"] = {"VideoPlayer.Content(episodes)", "Player.HasVideo"}
+st["info"] = {}; st["builtins"] = []
+mod.handle_playback_command("back")
+assert "Skin.SetString(media.root,tvshows)" in st["builtins"]
+assert "ReplaceWindow(Videos,videodb://tvshows/titles/)" in st["builtins"], st["builtins"]
+st["cond"] = {"VideoPlayer.Content(movies)", "Player.HasVideo", "Window.IsActive(home)"}
+st["builtins"] = []
+mod.handle_playback_command("back")
+assert "Skin.SetString(media.root,movies)" in st["builtins"]
+assert "ActivateWindow(Videos,videodb://movies/titles/,return)" in st["builtins"], st["builtins"]
+PY
 
 # ================= 30. rc127 kodi-addon-filteredmovies 进镜像（预装，不靠手工装 zip） =================
 FMPKG="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/package.mk"

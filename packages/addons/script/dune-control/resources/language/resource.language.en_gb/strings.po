@@ -250,3 +250,20 @@ msgstr "Invalid PPPoE configuration (empty, too long, or illegal characters)"
 msgctxt "#30610"
 msgid "PPPoE disconnected; auto-dial off"
 msgstr "PPPoE disconnected; auto-dial off"
+
+# --- playback episode navigation (R124) ---
+msgctxt "#30620"
+msgid "Already at the last episode"
+msgstr "Already at the last episode"
+
+msgctxt "#30621"
+msgid "Already at the first episode"
+msgstr "Already at the first episode"
+
+msgctxt "#30622"
+msgid "Current video is not a TV episode"
+msgstr "Current video is not a TV episode"
+
+msgctxt "#30623"
+msgid "Failed to switch episode"
+msgstr "Failed to switch episode"

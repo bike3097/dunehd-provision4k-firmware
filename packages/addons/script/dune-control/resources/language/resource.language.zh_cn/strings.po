@@ -250,3 +250,20 @@ msgstr "PPPoE 配置无效（为空、过长或包含非法字符）"
 msgctxt "#30610"
 msgid "PPPoE disconnected; auto-dial off"
 msgstr "PPPoE 已断开并关闭自动拨号"
+
+# --- 播放页剧集导航（R124） ---
+msgctxt "#30620"
+msgid "Already at the last episode"
+msgstr "已是最后一集"
+
+msgctxt "#30621"
+msgid "Already at the first episode"
+msgstr "已是第一集"
+
+msgctxt "#30622"
+msgid "Current video is not a TV episode"
+msgstr "当前不是剧集，无法切换集数"
+
+msgctxt "#30623"
+msgid "Failed to switch episode"
+msgstr "切换剧集失败"

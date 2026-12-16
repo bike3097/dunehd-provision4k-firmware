@@ -4,8 +4,10 @@
   播放 OSD（WINDOW_VIDEO_OSD = 12901）—— rc124 按社区 OPPO Cinema 影库播放页参考重做
 
   社区影库的播放页是两级结构（社区参考 + 手册 P24 核对）：
-    一级：屏幕下方只有一排 6 个图标 —— 主页 / 播放暂停 / 书签 / 音量 / 字幕 / 更多（星号）。
-          无文字标签、图标约 40px、整条水平居中，铺在画面下沿的渐变上。
+    一级（R124 国内播放器习惯）：底部进度条 + 6 个带文字图标：
+          电影 = 快退 / 播放暂停 / 快进 / 字幕 / 音轨 / 更多；
+          连续剧 = 上一集 / 播放暂停 / 下一集 / 字幕 / 音轨 / 更多。
+          同一槽位按片源类型切换文字/图标/动作，不隐藏控件，左右焦点链始终连续。
     二级：按遥控「信息」才浮出顶部状态行（状态·码率·标题 n/N·章节 n/N·已播—总时长·剩余）
           与输出信息行（显示模式/分辨率/HDR/画幅/编码 + 音频编码/声道/语言/采样率）。
           这两块已整体迁进 DialogFullScreenInfo.xml，OSD 里不再常显。
@@ -15,11 +17,10 @@
   画质三档（转 DV / 转 HDR10 / 转 SDR）是「画质」行右侧的第二层浮层，同样焦点驱动。
 
   有意取舍（写死在注释里，免得下轮又反复）：
-    1. 屏幕不再显示快退/快进/停止/上下一段 —— 社区影库也没有，交给遥控硬键
-       （Kodi 默认：左右=快退/快进，上下=章节/上下一段，停止键=停止）。
-    2. 「音量」键做成静音开关（Mute）—— Kodi 没有“弹出音量条”的内置动作，
-       扬声器图标语义最接近 Mute，且能回读 Player.Muted 做选中态。
-    3. 「信息」不再是 OSD 按钮 —— 遥控信息键直达 DialogFullScreenInfo。
+    1. 电影底栏保留快退/快进，连续剧底栏改为上一集/下一集（走 dune-control，
+       按本地剧集库直接切集，不依赖自动连播播放列表）；遥控左右键仍可快退/快进。
+    2. 书签/静音/视频设置/播放列表/画质/TinyPPI 等继续收在「更多」浮层，底栏更干净。
+    3. 全屏按遥控返回由系统 keymap 交给 dune-control back：停播后回电影库或连续剧库。
 -->
 <window id="12901">
   <defaultcontrol>70002</defaultcontrol>
@@ -34,37 +35,60 @@
       <texture>osd_bottom_fade.png</texture>
     </control>
 
-    <!-- ================= 一级：底部 6 图标（无文字、居中） =================
-         几何：6 × 96 槽位 + 5 × 24 间隙 = 696，居中后 left=612，右缘 1308；
-         图标 40px 居中于槽位（radioposx=28），纵向 912~952，与 203 的落位一致。 -->
+    <!-- ================= 一级（R124）：进度条 + 底部 6 图标（带文字） =================
+         几何：6 × 120 槽位 + 5 × 12 间隙 = 780，居中后 left=570；
+         图标 56px、文字在图标下，纵向 880~984，落在底部渐变上。 -->
+    <control type="label">
+      <posx>240</posx><posy>812</posy><width>110</width><height>32</height>
+      <font>Small</font><align>right</align><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <label>$INFO[Player.Time]</label>
+    </control>
+    <include content="SeekProgress">
+      <param name="x" value="370"/><param name="y" value="828"/>
+      <param name="w" value="1180"/>
+      <param name="info" value="Player.Progress"/>
+    </include>
+    <control type="label">
+      <posx>1570</posx><posy>812</posy><width>110</width><height>32</height>
+      <font>Small</font><align>left</align><aligny>center</aligny>
+      <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <label>$INFO[Player.Duration]</label>
+    </control>
+
     <control type="grouplist" id="70200">
-      <left>612</left><top>880</top>
+      <left>570</left><top>880</top>
       <orientation>horizontal</orientation>
-      <itemgap>24</itemgap>
+      <itemgap>12</itemgap>
       <onleft>70042</onleft><onright>70040</onright>
       <onup>70042</onup><ondown>70002</ondown>
 
-      <!-- 主页：203 的房子图标 = 回主界面（先关 modal OSD，否则内核拒绝激活普通窗） -->
+      <!-- 槽位 1：连续剧=上一集（dune-control 查库切集），电影=快退 -->
       <include content="OSDIconButton">
         <param name="id" value="70040"/>
         <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="w" value="96"/><param name="h" value="104"/>
-        <param name="label" value=""/>
-        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
-        <param name="texture" value="osd_home.png"/>
-        <param name="texture2" value="osd_home.png"/>
-        <param name="onclick_pre" value="Dialog.Close(all,true)"/>
-        <param name="onclick" value="ActivateWindow(Home)"/>
+        <param name="w" value="120"/><param name="h" value="104"/>
+        <param name="label" value="$VAR[OSDPrevLabelVar]"/>
+        <param name="radiosize" value="56"/><param name="radioposx" value="32"/><param name="radioposy" value="4"/>
+        <param name="textoffsety" value="72"/>
+        <param name="texture" value="osd_rewind.png"/>
+        <param name="texture2" value="osd_previous.png"/>
+        <param name="selected" value="VideoPlayer.Content(episodes)"/>
+        <param name="onclick" value="PlayerControl(Rewind)"/>
+        <param name="onclick_vis" value="!VideoPlayer.Content(episodes)"/>
+        <param name="onclick2" value="RunScript(script.dune-control,prev)"/>
+        <param name="onclick2_vis" value="VideoPlayer.Content(episodes)"/>
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
-      <!-- 播放 / 暂停：全排唯一保留的运输键（203 同样只留这一个） -->
+      <!-- 槽位 2：播放 / 暂停 -->
       <include content="OSDIconButton">
         <param name="id" value="70002"/>
         <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="w" value="96"/><param name="h" value="104"/>
-        <param name="label" value=""/>
-        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
+        <param name="w" value="120"/><param name="h" value="104"/>
+        <param name="label" value="$VAR[OSDPlayLabelVar]"/>
+        <param name="radiosize" value="56"/><param name="radioposx" value="32"/><param name="radioposy" value="4"/>
+        <param name="textoffsety" value="72"/>
         <param name="texture" value="osd_pause.png"/>
         <param name="texture2" value="osd_play.png"/>
         <param name="onclick" value="PlayerControl(Play)"/>
@@ -72,46 +96,32 @@
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
-      <!-- 书签：203 的旗标图标 -->
+      <!-- 槽位 3：连续剧=下一集（dune-control 查库切集），电影=快进 -->
       <include content="OSDIconButton">
-        <param name="id" value="70012"/>
+        <param name="id" value="70044"/>
         <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="w" value="96"/><param name="h" value="104"/>
-        <param name="label" value=""/>
-        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
-        <param name="texture" value="osd_bookmark.png"/>
-        <param name="texture2" value="osd_bookmark.png"/>
-        <param name="onclick_pre" value="Dialog.Close(all,true)"/>
-        <param name="onclick" value="ActivateWindow(videobookmarks)"/>
-        <param name="visible" value="!VideoPlayer.Content(LiveTV)"/>
+        <param name="w" value="120"/><param name="h" value="104"/>
+        <param name="label" value="$VAR[OSDNextLabelVar]"/>
+        <param name="radiosize" value="56"/><param name="radioposx" value="32"/><param name="radioposy" value="4"/>
+        <param name="textoffsety" value="72"/>
+        <param name="texture" value="osd_forward.png"/>
+        <param name="texture2" value="osd_next.png"/>
+        <param name="selected" value="VideoPlayer.Content(episodes)"/>
+        <param name="onclick" value="PlayerControl(Forward)"/>
+        <param name="onclick_vis" value="!VideoPlayer.Content(episodes)"/>
+        <param name="onclick2" value="RunScript(script.dune-control,next)"/>
+        <param name="onclick2_vis" value="VideoPlayer.Content(episodes)"/>
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
-      <!-- 静音：扬声器图标，选中态为静音态图标（osd_speaker_mute） -->
-      <include content="OSDIconButton">
-        <param name="id" value="70041"/>
-        <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="w" value="96"/><param name="h" value="104"/>
-        <param name="label" value=""/>
-        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
-        <param name="texture" value="osd_speaker.png"/>
-        <param name="texture2" value="osd_speaker_mute.png"/>
-        <param name="onclick" value="Mute"/>
-        <param name="selected" value="Player.Muted"/>
-        <param name="onup" value="70042"/><param name="ondown" value="70002"/>
-      </include>
-
-      <!-- 字幕：203 的文本页图标。rc125 起两条互斥路径 —
-           装了 filteredmovies：弹它自带的 1112 选择器（字幕/音轨同窗、显示当前选中）；
-           没装：退回 Kodi 原生字幕窗，行为与 rc124 完全一致。
-           原来的 onfocus 预取已删：它调的 populate_subtitle_list 只往 id=80000 列表里塞条目，
-           本皮肤没有该控件，纯属空跑 + 写日志。 -->
+      <!-- 槽位 4：字幕（filteredmovies 选择器 / Kodi 原生字幕窗互斥） -->
       <include content="OSDIconButton">
         <param name="id" value="70011"/>
         <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="w" value="96"/><param name="h" value="104"/>
-        <param name="label" value=""/>
-        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
+        <param name="w" value="120"/><param name="h" value="104"/>
+        <param name="label" value="$LOCALIZE[31407]"/>
+        <param name="radiosize" value="56"/><param name="radioposx" value="32"/><param name="radioposy" value="4"/>
+        <param name="textoffsety" value="72"/>
         <param name="texture" value="osd_subtitle.png"/>
         <param name="texture2" value="osd_subtitle.png"/>
         <param name="onclick" value="ActivateWindow(osdsubtitlesettings)"/>
@@ -121,13 +131,31 @@
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
-      <!-- 更多（星号）：焦点落在本键时「更多」浮层升起；按「上」直接进浮层里的「设置」行 -->
+      <!-- 槽位 5：音轨（与更多浮层音轨行同两条互斥路径；常用功能不再藏进二级） -->
+      <include content="OSDIconButton">
+        <param name="id" value="70045"/>
+        <param name="x" value="0"/><param name="y" value="0"/>
+        <param name="w" value="120"/><param name="h" value="104"/>
+        <param name="label" value="$LOCALIZE[31424]"/>
+        <param name="radiosize" value="56"/><param name="radioposx" value="32"/><param name="radioposy" value="4"/>
+        <param name="textoffsety" value="72"/>
+        <param name="texture" value="osd_audio.png"/>
+        <param name="texture2" value="osd_audio.png"/>
+        <param name="onclick" value="ActivateWindow(osdaudiosettings)"/>
+        <param name="onclick_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onclick2" value="RunScript(plugin.video.filteredmovies, ?mode=select_audio)"/>
+        <param name="onclick2_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onup" value="70042"/><param name="ondown" value="70002"/>
+      </include>
+
+      <!-- 槽位 6：更多（星号）：焦点落在本键时「更多」浮层升起；按「上」直接进浮层设置行 -->
       <include content="OSDIconButton">
         <param name="id" value="70042"/>
         <param name="x" value="0"/><param name="y" value="0"/>
-        <param name="w" value="96"/><param name="h" value="104"/>
-        <param name="label" value=""/>
-        <param name="radiosize" value="40"/><param name="radioposx" value="28"/><param name="radioposy" value="32"/>
+        <param name="w" value="120"/><param name="h" value="104"/>
+        <param name="label" value="$LOCALIZE[31437]"/>
+        <param name="radiosize" value="56"/><param name="radioposx" value="32"/><param name="radioposy" value="4"/>
+        <param name="textoffsety" value="72"/>
         <param name="texture" value="osd_star.png"/>
         <param name="texture2" value="osd_star.png"/>
         <param name="onclick" value="noop"/>
@@ -141,7 +169,7 @@
          显隐：焦点在星号或浮层内任一行时出现，焦点离开即收起（纯 XML 唯一稳定的“弹出”）。 -->
     <control type="group" id="70102">
       <posx>1070</posx><posy>276</posy><width>380</width><height>588</height>
-      <visible>Control.HasFocus(70042) | Control.HasFocus(70010) | Control.HasFocus(70027) | Control.HasFocus(70021) | Control.HasFocus(70028) | Control.HasFocus(70018) | Control.HasFocus(70019) | Control.HasFocus(70020) | Control.HasFocus(70013) | Control.HasFocus(70023) | Control.HasFocus(70024) | Control.HasFocus(70025) | Control.HasFocus(70026)</visible>
+      <visible>Control.HasFocus(70042) | Control.HasFocus(70010) | Control.HasFocus(70027) | Control.HasFocus(70021) | Control.HasFocus(70028) | Control.HasFocus(70018) | Control.HasFocus(70012) | Control.HasFocus(70041) | Control.HasFocus(70019) | Control.HasFocus(70020) | Control.HasFocus(70013) | Control.HasFocus(70023) | Control.HasFocus(70024) | Control.HasFocus(70025) | Control.HasFocus(70026)</visible>
       <control type="image">
         <posx>0</posx><posy>0</posy><width>380</width><height>588</height>
         <texture colordiffuse="E6000000">solid.png</texture>
@@ -224,6 +252,33 @@
           <visible>Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)</visible>
           <onclick>Dialog.Close(all,true)</onclick>
           <onclick>ActivateWindow(videoplaylist)</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- 书签（底栏让位给上一集/下一集后收进更多浮层） -->
+        <control type="radiobutton" id="70012">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31408]</label>
+          <visible>!VideoPlayer.Content(LiveTV)</visible>
+          <onclick>Dialog.Close(all,true)</onclick>
+          <onclick>ActivateWindow(videobookmarks)</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+        <!-- 静音（底栏让位给常用音轨键后保留在更多浮层） -->
+        <control type="radiobutton" id="70041">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31406]</label>
+          <visible>!VideoPlayer.Content(LiveTV)</visible>
+          <onclick>Mute</onclick>
           <onleft>70042</onleft>
         </control>
 

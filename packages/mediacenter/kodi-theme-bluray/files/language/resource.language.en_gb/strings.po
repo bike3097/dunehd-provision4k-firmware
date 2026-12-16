@@ -415,6 +415,10 @@ msgctxt "#31405"
 msgid "Next"
 msgstr "Next"
 
+msgctxt "#31406"
+msgid "Mute"
+msgstr "Mute"
+
 msgctxt "#31407"
 msgid "Subtitle"
 msgstr "Subtitle"
@@ -1019,3 +1023,23 @@ msgstr "Video"
 msgctxt "#31853"
 msgid "System settings add-on is not enabled"
 msgstr "System settings add-on is not enabled"
+
+msgctxt "#31435"
+msgid "Previous episode"
+msgstr "Previous episode"
+
+msgctxt "#31436"
+msgid "Next episode"
+msgstr "Next episode"
+
+msgctxt "#31437"
+msgid "More"
+msgstr "More"
+
+msgctxt "#31438"
+msgid "Play"
+msgstr "Play"
+
+msgctxt "#31439"
+msgid "Pause"
+msgstr "Pause"

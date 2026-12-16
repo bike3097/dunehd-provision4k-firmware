@@ -418,6 +418,10 @@ msgctxt "#31405"
 msgid "Next"
 msgstr "下一段"
 
+msgctxt "#31406"
+msgid "Mute"
+msgstr "静音"
+
 msgctxt "#31407"
 msgid "Subtitle"
 msgstr "字幕"
@@ -1022,3 +1026,23 @@ msgstr "画质"
 msgctxt "#31853"
 msgid "System settings add-on is not enabled"
 msgstr "系统设置插件未启用"
+
+msgctxt "#31435"
+msgid "Previous episode"
+msgstr "上一集"
+
+msgctxt "#31436"
+msgid "Next episode"
+msgstr "下一集"
+
+msgctxt "#31437"
+msgid "More"
+msgstr "更多"
+
+msgctxt "#31438"
+msgid "Play"
+msgstr "播放"
+
+msgctxt "#31439"
+msgid "Pause"
+msgstr "暂停"
