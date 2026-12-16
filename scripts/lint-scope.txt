@@ -17,6 +17,7 @@ py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r26
 py: projects/Amlogic-ce/packages/mediacenter/kodi-language-zh_cn/scripts/patch-zhcn.py
 py: scripts/audit-aipq-probe.py
 # --- Shell ---
+sh: scripts/asan-aarch64.sh
 sh: packages/addons/script/dune-features/scripts/aipq-engine.sh
 sh: packages/addons/script/dune-features/scripts/device-fingerprint.sh
 sh: packages/addons/script/dune-features/scripts/device-guard.sh

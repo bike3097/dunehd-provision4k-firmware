@@ -43,6 +43,13 @@
   - 现有 R77 静态/mock 读写测试全部通过；真机播放 EAC3/AC3 的转码生效与回退仍待验收。
 - **镜像层冒烟 SKIP**：104 条 SKIP 来自无完整构建产物/镜像的镜像级断言；本轮无构建环境，保持诚实 SKIP，未伪造通过。
 
+### 1.5 补充 · aarch64 专用 ASan+UBSan 交叉检测
+
+- 新增 `scripts/asan-aarch64.sh`：使用 `aarch64-linux-gnu-gcc -fsanitize=address,undefined` 交叉编译自研 C 文件（当前 `wait-time-sync.c`），通过 `qemu-aarch64 -L /usr/aarch64-linux-gnu` 在用户态执行与 host ASan 相同的 8 组参数矩阵（期望退出码 0/0/0/2/2/2/2/2）。
+- 说明：qemu 用户态下 LeakSanitizer 依赖 ptrace 不可用，脚本显式设置 `ASAN_OPTIONS=detect_leaks=0`，内存越界/UB 检测与 UBSan 仍启用；host ASan+UBSan 继续保留。
+- 已接入 `scripts/lint.sh` C 段：检测到交叉工具链时自动运行，缺失时 SKIP；`scripts/lint-scope.txt` 登记新脚本。
+- 实测：**PASS aarch64 ASan+UBSan (8 组参数)**，`bash scripts/lint.sh -v` FAIL=0 SKIP=0（含 host 与 aarch64 两套 ASan）。
+
 ## 2. 未完成项与阻塞原因
 
 | 计划项 | 状态 | 阻塞 / 下一步 |
@@ -62,7 +69,9 @@
 - 修改 `packages/addons/script/dune-features/scripts/aipq-engine.sh`：修正不完整节点分级
 - 修改 `scripts/smoke-test-dune`：新增 AI PQ 不完整分级回归断言
 - 新增 `scripts/audit-aipq-probe.py`：AI PQ 探测/应用 fixture 基准（6 场景）
-- 修改 `scripts/lint-scope.txt`：登记新基准脚本
+- 修改 `scripts/lint-scope.txt`：登记新基准脚本与 `asan-aarch64.sh`
+- 新增 `scripts/asan-aarch64.sh`：aarch64 交叉编译 ASan+UBSan + qemu 参数矩阵
+- 修改 `scripts/lint.sh`：C 段接入 aarch64 ASan（工具链缺失时 SKIP）
 - 修改 `packages/mediacenter/kodi-theme-bluray/verify/skin_audit.py`：新增 `focus` 遥控焦点静态检查
 - 新增 `docs/feature-closure-matrix-rc129.md`：Super/Android 特性闭环矩阵
 - 修改 `docs/feature-roadmap-rc129.md`：回填本轮可验证进度与真机待办
@@ -74,7 +83,8 @@
 
 | 检查项 | 第二轮结果 |
 | --- | --- |
-| `bash scripts/lint.sh` | FAIL=0 SKIP=0（Python/Shell/C/kdk 全通过） |
+| `bash scripts/lint.sh -v` | FAIL=0 SKIP=0（Python/Shell/C/kdk 全通过；含 host ASan 与 aarch64 交叉 ASan 各 8 组参数） |
+| `bash scripts/asan-aarch64.sh` | PASS（aarch64 ASan+UBSan，8 组参数 0 报错） |
 | ant `validate audit kdk lint` | BUILD SUCCESSFUL（内层 lint SKIP=1 为既有项） |
 | `scripts/verify-kdk` | errors=0 warnings=0 muted=517 |
 | `skin_audit.py --root .` | 全部通过，含 focus 189 项 0 失败 |

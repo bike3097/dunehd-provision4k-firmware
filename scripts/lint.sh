@@ -11,7 +11,7 @@
 # 依赖缺失时自动跳过该工具（打 SKIP，不算失败）：
 #   Python : py_compile / pyflakes / flake8 / pylint(scripts/pylintrc) / black / mypy
 #   Shell  : bash -n / dash -n（仅 /bin/sh 脚本）/ shellcheck（bash 或 busybox 方言，-S warning）
-#   C      : cppcheck / clang-tidy / ASan+UBSan（gcc 编译跑参数矩阵）
+#   C      : cppcheck / clang-tidy / ASan+UBSan（gcc 编译跑参数矩阵；可选 aarch64 交叉+qemu）
 #   皮肤   : scripts/verify-kdk（kdk 未安装时其自身打 SKIP 返回 0）
 
 set -u
@@ -132,6 +132,15 @@ if [ -n "$C_FILES" ]; then
         fi
         rm -f "$ASAN_BIN"
     else SKIP=$((SKIP + 1)); note "gcc 未安装，跳过 ASan"; fi
+    if have aarch64-linux-gnu-gcc && have qemu-aarch64; then
+        if bash scripts/asan-aarch64.sh >/tmp/asan-aarch64-lint.log 2>&1; then
+            note "ASan+UBSan aarch64 cross+qemu ok (8 组参数)"
+        else
+            fail "aarch64 ASan+UBSan 失败: $(cat /tmp/asan-aarch64-lint.log)"
+        fi
+    else
+        SKIP=$((SKIP + 1)); note "aarch64-linux-gnu-gcc/qemu-aarch64 未安装，跳过交叉 ASan"
+    fi
 fi
 
 # ---------- 皮肤（kdk 官方校验） ----------
