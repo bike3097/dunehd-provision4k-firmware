@@ -1,0 +1,37 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta55（皮肤 2.0.0~rc133，dune-control 1.0.3）
+
+一、这版是 GitHub 最新 7 个真机修复提交的首次增量编译交付
+  从 github/coreelec-21-cpm 拉取 R120/R122-R127 共 7 个提交（本地原停在 R121/beta54）。
+  这些提交此前只在新分支验证、未随 beta54 镜像刷入；本版首次把它们编进镜像。
+  固件版本 beta55，内部构建号 R127，皮肤 rc129→rc133，dune-selftest v4.0→v4.1。
+  设计红线一律不变：不动 dovi blob、不改 dtb、不动 8080 默认关闭+认证口径、
+  品牌显示为 dunehd、绝不变砖；所有改动可回滚。中文界面、DV/VS10/FEL、AI PQ、
+  音频透传、SSH 保持。新增修复均有 docs/fix/ 文档与 smoke-test 用例支撑。
+
+二、本版随镜像首次生效的 7 项修复
+  1. [R120] 真机 super 分区 features 崩溃：android-super.py 处理多段分区导出镜像时
+     LOOP_SET_STATUS64 EBUSY 崩溃，改为有界、逐段安全的挂载与回退，避免检查即崩。
+  2. [R122] 真机自检脚本误报修复 + super 只读核验：dune-selftest 修正误报判据，
+     新增 super 分区只读核验；明确 v4.0 自检脚本不会主动触发 super features 崩溃。
+  3. [R123] 蓝牙冷启动 hciattach 失败有界重试 + WiFi 核验：brcmfmac_sdio-firmware-aml
+     服务增加 Restart=on-failure/RestartSec=2/60 秒内最多 6 次，冷启动偶发
+     "Failed to reset chip" 时自动重试；自检补 WiFi 状态核验。
+  4. [R124] 播放页连续剧切集 / 全屏返回电影与连续剧库 / 国内习惯底部导航：
+     dune-control 增加剧集列表驱动上一集/下一集，返回键分层回来源库而非主页，
+     底部导航区分电影与连续剧并补进度条与时间。
+  5. [R125] 播放页 OSD 规格 v2.1：选中态白色细框 focus_thin.png、底栏 6 图标
+     （连续剧含"选集"、片源动态切换）、返回键 L1/L2/L3 分层；skin→rc131。
+  6. [R126] kodi.log 审计与字体修复：Font.xml 增加 Arial Unicode MS 别名消除启动
+     回退警告；Emby 401 判定为 CloudDrive 19798 端口账号问题、非固件缺陷；skin→rc132。
+  7. [R127] 对话框确定/取消不可达一次性修复：DialogSelect 补 id=5 确定按钮，
+     重建虚拟键盘与数字键盘的遥控导航，解决"没有确定/取消选不中"；skin→rc133。
+
+三、编译与验证
+  以 builder 用户、PROJECT=Amlogic-ce DEVICE=Amlogic-ng 增量编译（release + mkimage），
+  双包校验（升级包 tar + 固件包 img.gz + DTB 一致性 + sha256）全 PASS，
+  冒烟测试脚本 scripts/smoke-test-dune 覆盖新增用例，0 错误 0 警告。
+
+四、升级提示
+  升级包 tar 走 OTA/Recovery 刷入，img.gz 走 DD/Etcher 整盘烧录，两包须成对上传。
+  真机升级后建议跑一次自检脚本（随固件分发）确认 super 只读核验、蓝牙/WiFi、
+  播放页交互均正常。8080 页面默认关闭且需认证，口径与此前版本一致。
