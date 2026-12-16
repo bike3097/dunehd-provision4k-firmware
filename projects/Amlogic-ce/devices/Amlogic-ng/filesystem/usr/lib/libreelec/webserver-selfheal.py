@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # [Aurora4Pro] Kodi guisettings 启动前自愈（8080 控制通道 + 音频设备名 + R45 音频透传按 aud_cap 自动切换）
-# 背景1：老用户 /storage/.kodi/userdata/guisettings.xml 可能残留 services.webserver=false，
-#       或完全没有 services 段（旧镜像编译期未启用 webserver），导致新镜像的 8080
-#       JSON-RPC 控制通道被旧用户配置覆盖而失效。
+# 背景1：[R119/beta54 后修复] R58 以后曾无条件把 services.webserver 写回 false，
+#       导致用户在 Kodi 里打开 8080 Web 服务（已设置用户名+密码）后重启又被冷启动关闭。
+#       现口径：默认关闭；若配置为"已开启 + 认证开启 + 用户名和密码非空"的合法安全状态，
+#       则重启保留开启，不回写 false；免密/缺凭据/旧 beta13 强开状态仍收敛为关闭并开启认证。
 # 背景2：[R42] Kodi 21 ALSA 设备名新增卡描述后缀（|AML-AUGESOUND）。编译期默认已预置
 #       新格式，但老用户 /storage 残留旧格式（...DEV=0）；Kodi 启动 ValidateOutputDevices
 #       会在运行时把旧格式迁移到新格式，迁移瞬间旧 PCM fd 失效 -> snd_pcm_writei -77
@@ -29,17 +30,17 @@ def _repl(match: re.Match[str], value: str) -> str:
 
 
 # [R58/beta16][8080 口径修正] 不再强开免密通道，收敛到"默认关闭 + 不允许免密"。
-# 本脚本名为 webserver-selfheal 是历史遗留；现仅承担两件事：
-#   1) 把存量 runtime 里 beta13 强开的 webserver=true / authentication=false
-#      收敛回 webserver=false + authentication=true（默认关闭，开启需用户名密码）；
-#   2) 按 aud_cap 自动切换音频透传（下方 audio_desired，与本项无关，保持不动）。
-# 用户如需 8080：自行在 Kodi 设置→服务→Web 服务填写用户名+密码开启，本脚本
-# 只在开机收敛一次，不覆盖用户当次会话的主动开启。
+# [R119 后修复] 用户合法开启的状态跨重启保持：
+#   1) 配置为 webserver=true 且 authentication=true 且用户名、密码均非空
+#      -> 视为用户主动开启的安全配置，保留 webserver=true；端口/认证仍收敛；
+#   2) 其余情况（默认关闭、旧 beta13 强开免密、缺用户名/密码、配置缺失）
+#      -> 收敛为 webserver=false + authentication=true，保持默认关闭口径；
+#   3) 按 aud_cap 自动切换音频透传（下方 audio_desired，与本项无关，保持不动）。
 # 注：services.webskin="" 为 Kodi 21 addon 型键（default=webinterface.default），
 # 空值 FromString 失败；不写该键回落默认。
-WS_DESIRED: dict[str, str] = {
-    "services.webserver": "false",
-    "services.webserverport": "8080",
+WS_PORT = "8080"
+WS_BASE: dict[str, str] = {
+    "services.webserverport": WS_PORT,
     "services.webserverauthentication": "true",
 }
 
@@ -69,7 +70,7 @@ TARGETS: list[str] = [
     "/storage/.kodi/userdata/guisettings.xml",
     "/storage/.kodi.FAILED/userdata/guisettings.xml",
     # [R26] 与 skin-selfheal.sh 的 heal_file 保持一致：kodi-data RAM 盘
-    # 持久化侧的配置副本同样要强制开启 8080，否则老用户重启后仍会失效。
+    # 持久化侧的配置副本同步按同一口径收敛，避免冷启动恢复到旧的关闭/免密值。
     "/storage/.kodi-data.persist/config/guisettings.xml",
 ]
 
@@ -210,11 +211,53 @@ def heal(path: str, desired: dict[str, str]) -> None:
             pass  # noqa: B110 - 写回失败保留原文件，不影响其他目标
 
 
-# 合并静态 8080 项与按 aud_cap 动态生成的音频项
-DESIRED: dict[str, str] = dict(WS_DESIRED)
-DESIRED.update(audio_desired(read_aud_cap()))
+def read_setting(text: str, sid: str) -> str | None:
+    """读取 guisettings 中单个 setting 的值（兼容 value 属性式/文本式/自闭合）；不存在返回 None。"""
+    m = re.search(r'<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*?>', text)
+    if not m:
+        return None
+    tag = m.group(0)
+    vm = re.search(r'\bvalue="([^"]*)"', tag)
+    if vm:
+        return vm.group(1)
+    if tag.rstrip().endswith("/>"):
+        return ""
+    end = text.find("</setting>", m.end())
+    if end < 0:
+        return ""
+    return text[m.end() : end].strip()
 
-for target in TARGETS:
-    heal(target, DESIRED)
 
-sys.exit(0)
+def webserver_keep_enabled(text: str) -> bool:
+    """仅保留合法安全开启：webserver=true + authentication=true + 用户名/密码非空。"""
+    enabled = (read_setting(text, "services.webserver") or "").strip().lower() == "true"
+    auth = (read_setting(text, "services.webserverauthentication") or "").strip().lower() == "true"
+    user = (read_setting(text, "services.webserverusername") or "").strip()
+    pwd = (read_setting(text, "services.webserverpassword") or "").strip()
+    return enabled and auth and bool(user) and bool(pwd)
+
+
+def webserver_desired(path: str) -> dict[str, str]:
+    """按目标文件当前配置生成 webserver 目标值（保留用户合法开启，其余收敛为关闭）。"""
+    desired = dict(WS_BASE)
+    keep = False
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            keep = webserver_keep_enabled(fh.read())
+    except OSError:
+        pass
+    desired["services.webserver"] = "true" if keep else "false"
+    return desired
+
+
+def main() -> int:
+    audio = audio_desired(read_aud_cap())
+    for target in TARGETS:
+        desired = webserver_desired(target)
+        desired.update(audio)
+        heal(target, desired)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
