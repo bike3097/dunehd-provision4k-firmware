@@ -59,6 +59,7 @@
 - [x] `bash scripts/lint.sh`：FAIL=0（kdk errors=0 warnings=0）
 - [x] `skin_audit.py`：全部通过（xml/info/var/include/texture/po/localize/version/focus）
 - [x] `bash scripts/smoke-test-dune`：PASS=228 FAIL=0 SKIP=104
+- [x] 兼容远端 selftest v4.2 提交：smoke-test R125 判据由只认 `SELFTEST_VER="4.1"` 改为接受 `4.1/4.2`，修复远端合并后该判据误报
 - [x] git commit & push origin coreelec-21-cpm
 - [ ] 用户 WorkBuddy 增量编译后实机复测：
       管理媒体库 → 删除媒体库 → 确认框应完整显示居中 1000x420 面板 + 正文 + 「否/是」按钮，

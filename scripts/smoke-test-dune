@@ -2977,7 +2977,7 @@ grep -q 'Could not get rate' "$SELFTEST_R122" 2>/dev/null && \
   ok "R123 selftest 归类 WiFi rate 查询噪声" || ng "R123 selftest 未归类 rate 噪声"
 
 # R125 selftest v4.1：播放页核验 + --out 目录穿越拦截
-if grep -q 'SELFTEST_VER="4.1"' "$SELFTEST_R122" 2>/dev/null \
+if grep -qE 'SELFTEST_VER="4\.[12]"' "$SELFTEST_R122" 2>/dev/null \
    && grep -q '20c. 播放页 OSD 与剧集导航' "$SELFTEST_R122" 2>/dev/null \
    && grep -q '拒绝含 \. 或 \.\. 或重复斜杠的路径' "$SELFTEST_R122" 2>/dev/null \
    && grep -q 'def _playback_osd_back' "$SELFTEST_R122" 2>/dev/null; then
