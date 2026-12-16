@@ -642,7 +642,7 @@ section "15. 内核日志错误扫描"
 # 已知无害噪声白名单：Amlogic 4.9.269 + CoreELEC 21.x 在本机型的固定启动 probe 打印，
 # 官方原厂固件与本项目所有历史版本同样打印，对启动/播放/DV/WiFi 零功能影响。
 # 仅归类计数、不告警；崩溃硬信号与未知 error 仍单独暴露，绝不掩盖真故障。
-KNOWN_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film grain not support|failed to init DMA memory pool|aml_iomap: (read|write) cbus reg|aucpu_fw|load aucpu_fw|load start_aucpu_fw|vad_platform_probe|ASoC: Failed to add route|Failed to add I2SIn CLK|failed add snd tdm controls|Failed to add audio effects|Configuration mismatch. dr_mode forced to host|config failed, hub doesn.t have any ports|Cannot enable. Maybe the USB cable is bad|BIG FAT WARNING|is removable. suspend/resume may not work|older than systemd.s required baseline|bpf-firewall|get gate .* control failed|bus:host_access.*error|fail to init PTP|WL_AP_OWE_BKPORT not patched|ramoops|pstore:|mtdoops:|Kernel command line:|No filesystem errors found|asoc debug:'
+KNOWN_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film grain not support|failed to init DMA memory pool|aml_iomap: (read|write) cbus reg|aucpu_fw|load aucpu_fw|load start_aucpu_fw|vad_platform_probe|ASoC: Failed to add route|Failed to add I2SIn CLK|failed add snd tdm controls|Failed to add audio effects|Configuration mismatch. dr_mode forced to host|config failed, hub doesn.t have any ports|Cannot enable. Maybe the USB cable is bad|BIG FAT WARNING|is removable. suspend/resume may not work|older than systemd.s required baseline|bpf-firewall|get gate .* control failed|bus:host_access.*error|fail to init PTP|WL_AP_OWE_BKPORT not patched|vout: error: no matched vout mode, exit|ramoops|pstore:|mtdoops:|Kernel command line:|No filesystem errors found|asoc debug:'
 # 崩溃硬信号：命中即判 FAIL，不受白名单屏蔽。
 # 注意区分大小写：内核真崩溃打印为 "Call Trace:" / "Oops:" / "Kernel panic"，
 # 必须带冒号/首字母大写，避免误伤正常的 ramoops/mtdoops（持久日志设备名含小写 oops）。
@@ -795,6 +795,10 @@ if [ -r "$FEL_LOG" ] && grep -qiE 'prepared for this shim|keeping the previously
   fi
 elif [ -r "$FEL_LOG" ]; then
   info "FEL 前置·校验状态" "dovi5.log 存在但无明确校验结论（以 /storage/dovi5.log 为准）"
+elif [ -e "$FEL_BLOB" ] && [ -s "${ROOT}/storage/.dovi5/state" ] && echo "$LM" | grep -qiE 'dovi|dovi5'; then
+  # [R122] dovi5.log 可能在升级/历史 prepare 时未保留，但补丁模块、state 校验记录与已加载模块三者齐全，
+  #   说明校验已通过，不应因日志缺失误报 WARN。
+  info "FEL 前置·校验状态" "未见 /storage/dovi5.log（历史日志未保留），但 dovi5.ko、state 校验记录与已加载模块均存在，非故障"
 else
   warn "FEL 前置·校验状态" "未见 /storage/dovi5.log（dovi5-prepare 未运行或日志被清理）"
 fi
@@ -847,7 +851,9 @@ else
   warn "systemd 单元缺失" "$MISS_UNITS"
 fi
 if [ -z "$SYSROOT" ] && has systemctl; then
-  FAILED_UNITS="$(systemctl --failed --no-legend --no-pager 2>/dev/null | awk 'NF>1{print $1}' | tr '\n' ' ')"
+  # [R122] systemctl 失败行首列是状态符号 “●”，旧 awk 打印 $1 只得到 ●，看不到真实单元名。
+  #   改为提取行内首个 *.service/*.mount/... 单元名，确保告警可定位。
+  FAILED_UNITS="$(systemctl --failed --no-legend --no-pager 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i ~ /\.(service|socket|mount|target|timer|path|slice|scope|swap|automount)$/){print $i; break}}' | tr '\n' ' ' | sed 's/ *$//')"
   if [ -z "$FAILED_UNITS" ]; then
     pass "systemd failed 单元" "无失败单元"
   else
@@ -951,6 +957,35 @@ if [ -r "$DLOG2" ]; then
   info "dune-control 日志" "存在（${_dlsz:-0} 字节）"
 else
   info "dune-control 日志" "尚未产生（未使用菜单时正常）"
+fi
+
+# ---------- 20b. super 动态分区只读核验 ----------
+section "20b. super 动态分区只读核验"
+# [R122] 补上 super 分区健康检查：仅调用只读 info，不挂 loop、不导出镜像，
+#   避免自检本身触发旧版 android-super.py features 的多段挂载 EBUSY 崩溃。
+SUPER_DEV="${ROOT}/dev/super"
+SUPER_PY="${ROOT}/usr/lib/libreelec/android-super.py"
+if [ -e "$SUPER_DEV" ] && [ -f "$SUPER_PY" ]; then
+  if [ -n "$SYSROOT" ]; then
+    info "super 动态分区" "mock 模式跳过 python3 info 探测（设备节点与脚本存在）"
+  elif has python3; then
+    if has timeout; then
+      _sup_info="$(timeout 10 python3 "$SUPER_PY" info 2>&1 || true)"
+    else
+      _sup_info="$(python3 "$SUPER_PY" info 2>&1 || true)"
+    fi
+    _sup_act="$(printf '%s\n' "$_sup_info" | sed -n 's/^active  *: //p' | head -n1)"
+    _sup_parts="$(printf '%s\n' "$_sup_info" | grep -cE '^[a-z0-9_]+: [0-9]+ extents' 2>/dev/null)"
+    if [ -n "$_sup_act" ]; then
+      pass "super 动态分区" "${_sup_act}；逻辑分区 ${_sup_parts:-0} 个（只读 info）"
+    else
+      warn "super 动态分区" "android-super.py info 未返回有效活动槽信息"
+    fi
+  else
+    info "super 动态分区" "无 python3，跳过 android-super.py info 探测"
+  fi
+else
+  info "super 动态分区" "未发现 /dev/super 或 android-super.py（非该机型/旧固件可忽略）"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------
@@ -1211,7 +1246,20 @@ fi
 CRASH2="${ROOT}/storage/.kodi/temp/kodi_crash.log"
 if [ -e "$CRASH2" ]; then
   _csz="$(wc -c < "$CRASH2" 2>/dev/null | tr -d ' \r\n')"
-  warn "Kodi 崩溃日志" "存在 kodi_crash.log（${_csz:-0} 字节），请查看日志包"
+  _crash_stale=0
+  if [ -r "${ROOT}/proc/stat" ] && has stat; then
+    _btime="$(awk '/^btime /{print $2; exit}' "${ROOT}/proc/stat" 2>/dev/null)"
+    _cmtime="$(stat -c %Y "$CRASH2" 2>/dev/null || echo '')"
+    if [ -n "$_btime" ] && [ -n "$_cmtime" ] && [ "$_cmtime" -lt "$_btime" ] 2>/dev/null; then
+      _crash_stale=1
+    fi
+  fi
+  if [ "$_crash_stale" -eq 1 ]; then
+    # [R122] 只保留旧崩溃日志（早于本次启动）不应在当前启动误报 WARN。
+    info "Kodi 崩溃日志" "存在历史 kodi_crash.log（${_csz:-0} 字节，早于本次启动，非当前运行崩溃）"
+  else
+    warn "Kodi 崩溃日志" "存在 kodi_crash.log（${_csz:-0} 字节），请查看日志包"
+  fi
 else
   pass "Kodi 崩溃日志" "未见 kodi_crash.log"
 fi

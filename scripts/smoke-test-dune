@@ -2635,6 +2635,18 @@ else
 fi
 rm -rf "$SUP_TMP"
 
+# R122 selftest 真机误报修复 + super 只读核验
+SELFTEST_R122="$ROOT/packages/addons/script/dune-features/scripts/dune-selftest.sh"
+grep -q 'vout: error: no matched vout mode, exit' "$SELFTEST_R122" 2>/dev/null && \
+  ok "R122 selftest 归类 vout 启动探测噪声" || ng "R122 selftest 未归类 vout 噪声"
+grep -q 'service|socket|mount|target|timer|path|slice|scope|swap|automount' "$SELFTEST_R122" 2>/dev/null && \
+  ok "R122 selftest systemd failed 提取真实单元名" || ng "R122 selftest systemd failed 仍打印符号"
+grep -q '存在历史 kodi_crash.log' "$SELFTEST_R122" 2>/dev/null && \
+  ok "R122 selftest 旧 kodi_crash.log 降级 info" || ng "R122 selftest 仍误报历史崩溃"
+grep -q '20b. super 动态分区只读核验' "$SELFTEST_R122" 2>/dev/null && \
+  grep -q '只读 info' "$SELFTEST_R122" 2>/dev/null && \
+  ok "R122 selftest 增加 super 只读 info 核验" || ng "R122 selftest 缺 super 核验"
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi
