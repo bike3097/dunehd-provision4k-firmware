@@ -1934,7 +1934,15 @@ open(os.path.join(tree, "vendor", "build.prop"), "w", encoding="utf-8").write(
     "ro.vendor.platform.support.av1=true\n"
     "ro.vendor.platform.support.dolbyvision=true\n"
     "ro.vendor.platform.has.pppoe=true\n"
-    "ro.vendor.sdr2hdr.enable=true\n")
+    "ro.vendor.sdr2hdr.enable=true\n"
+    "ro.dunehd.eac3_convert=1\n"
+    "persist.vendor.openvfd=1\n"
+    "persist.vendor.miracast.hdcp2=true\n"
+    "ro.vendor.media.support.ffmpeg.adec=true\n")
+os.makedirs(os.path.join(tree, "vendor", "lib", "modules"), exist_ok=True)
+open(os.path.join(tree, "vendor", "lib", "modules", "hdr10_tmo_alg.ko"), "w").close()
+open(os.path.join(tree, "vendor", "lib", "libpqcontrol.so"), "wb").write(
+    b"GetAipqEnable\x00SetAipqEnable\x00")
 open(os.path.join(tree, "system", "app", "DuneHD.apk"), "w").close()
 open(os.path.join(tree, "product", "priv-app", "Netflix.apk"), "w").close()
 open(os.path.join(tree, "system", "etc", "init", "init.dune.rc"), "w").write(
@@ -1983,17 +1991,70 @@ d = json.load(open(sys.argv[1], encoding="utf-8"))
 assert d["android"]["release"] == "11" and d["android"]["sdk"] == "30"
 assert d["capabilities"]["av1"] is True
 assert d["capabilities"]["aipq"] is True
+assert d["capabilities"]["eac3_convert"] is True
+assert d["capabilities"]["vfd"] is True
+assert d["capabilities"]["miracast_hdcp2"] is True
+assert d["capabilities"]["ffmpeg_adec"] is True
+assert d["capabilities"]["hdr10_tmo"] is True
+assert d["hal"]["aipq"]["present"] is True
+assert "hdr10_tmo_alg.ko" in d["modules"]["files"]
 assert "DuneHD.apk" in d["apks"]["notable"]
 assert "/sys/module/di/parameters/bypass_all" in d["init"]["sysfs_paths"]
 assert "android.hardware.hdmi.cec" in d["permissions"]["features"]
 local = {i["feature"]: i["local"] for i in d["comparison"]}
 assert local["av1"] == "present" and local["aipq"] == "present"
+assert local["eac3_convert"] == "present"
+assert local["vfd"] == "record" and local["miracast_hdcp2"] == "n/a"
+assert local["hdr10_tmo"] == "n/a"
 assert local["pppoe"] == "missing"
 JSONCHECK
 then
-  ok "features 提取 build.prop/APK/init/权限并对照本机（JSON 校验）"
+  ok "features 提取 build.prop/APK/init/权限/模块/HAL 并对照本机（JSON 校验）"
 else
   ng "features JSON 提取校验失败"
+fi
+# 离线合并树（<root>/system/system/...）+ 多 --root 标签扫描
+FWM="$SUP_TMP/fw"
+mkdir -p "$FWM/system/system/app" "$FWM/system/system/etc/init" \
+  "$FWM/system/system/etc/permissions" "$FWM/vendor/lib/modules"
+cp "$SUP_TMP/tree/system/build.prop" "$FWM/system/system/build.prop"
+cp "$SUP_TMP/tree/system/app/DuneHD.apk" "$FWM/system/system/app/DuneHD.apk"
+cp "$SUP_TMP/tree/system/etc/init/init.dune.rc" "$FWM/system/system/etc/init/init.dune.rc"
+cp "$SUP_TMP/tree/vendor/etc/permissions/dune.xml" \
+  "$FWM/system/system/etc/permissions/dune.xml"
+printf 'hdr10_tmo_alg.ko\n' > "$FWM/vendor/lib/modules/modules.load"
+if python3 -B "$SUPER_PY" features --root "$FWM" --local-root "$SUP_TMP/mock" --json \
+     >"$SUP_TMP/merged.json" 2>/dev/null && \
+   python3 - "$SUP_TMP/merged.json" <<'JSONCHECK'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+assert "DuneHD.apk" in d["apks"]["items"], d["apks"]
+assert "/sys/module/di/parameters/bypass_all" in d["init"]["sysfs_paths"]
+assert "android.hardware.hdmi.cec" in d["permissions"]["features"]
+assert "hdr10_tmo_alg.ko" in d["modules"]["loaded"]
+assert d["capabilities"]["hdr10_tmo"] is True
+JSONCHECK
+then
+  ok "features 支持离线合并树(system/system 布局)扫描 APK/init/权限/模块"
+else
+  ng "features 离线合并树扫描失败"
+fi
+if python3 -B "$SUPER_PY" features --root "sys=$SUP_TMP/tree/system" \
+     --root "ven=$SUP_TMP/tree/vendor" --local-root "$SUP_TMP/mock" --json \
+     >"$SUP_TMP/multi.json" 2>/dev/null && \
+   python3 - "$SUP_TMP/multi.json" <<'JSONCHECK'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+assert [r["label"] for r in d["roots"]] == ["sys", "ven"], d["roots"]
+assert d["android"]["release"] == "11"
+assert d["capabilities"]["av1"] is True and d["capabilities"]["eac3_convert"] is True
+assert "DuneHD.apk" in d["apks"]["items"]
+assert "android.hardware.hdmi.cec" in d["permissions"]["features"]
+JSONCHECK
+then
+  ok "features 支持多个 --root LABEL=DIR 合并扫描"
+else
+  ng "features 多 --root 扫描失败"
 fi
 rm -rf "$SUP_TMP"
 

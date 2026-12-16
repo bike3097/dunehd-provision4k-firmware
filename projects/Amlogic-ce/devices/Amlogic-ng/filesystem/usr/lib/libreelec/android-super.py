@@ -22,6 +22,7 @@
 #   android-super.py dump vendor /storage/vendor.img
 #   android-super.py features                # 自动只读挂载并扫描 Android 特性
 #   android-super.py features --root /storage/super/system --json
+#   android-super.py features --root system=/tmp/fw/system --root vendor=/tmp/fw/vendor
 #   android-super.py features --root /tmp/android-tree --local-root /tmp/mock-sys
 # 环境变量 ANDROID_SUPER_DEVICE 指定设备节点，ANDROID_SUPER_SLOT 指定元数据槽位。
 # 槽位优先级：--slot N > ANDROID_SUPER_SLOT > /proc/cmdline androidboot.slot_suffix
@@ -80,30 +81,67 @@ APK_DIRS = (
     "priv-app",
     "system/app",
     "system/priv-app",
+    # 离线解包/合并树常见布局：<root>/system/system/...（system-as-root）
+    "system/system/app",
+    "system/system/priv-app",
     "system_ext/app",
     "system_ext/priv-app",
+    "system/system_ext/app",
+    "system/system_ext/priv-app",
     "product/app",
     "product/priv-app",
+    "system/product/app",
+    "system/product/priv-app",
     "vendor/app",
     "odm/app",
+    "odm_ext/app",
+    "oem/app",
 )
 INIT_DIRS = (
     "",
     "etc/init",
     "vendor/etc/init",
     "system/etc/init",
+    "system/system/etc/init",
     "product/etc/init",
+    "system/product/etc/init",
     "system_ext/etc/init",
+    "system/system_ext/etc/init",
     "odm/etc/init",
+    "odm_ext/etc/init",
+    "oem/etc/init",
 )
 PERM_DIRS = (
     "etc/permissions",
     "vendor/etc/permissions",
     "product/etc/permissions",
+    "system/product/etc/permissions",
     "system/etc/permissions",
+    "system/system/etc/permissions",
     "system_ext/etc/permissions",
+    "system/system_ext/etc/permissions",
     "odm/etc/permissions",
+    "odm_ext/etc/permissions",
+    "oem/etc/permissions",
 )
+MODULE_DIRS = (
+    "vendor/lib/modules",
+    "system/vendor/lib/modules",
+    "system/lib/modules",
+    "system/system/lib/modules",
+    "odm/lib/modules",
+    "odm_ext/lib/modules",
+    "oem/lib/modules",
+    "lib/modules",
+)
+# Android vendor HAL 能力不能只看 build.prop：Dune/4Pro 的 libpqcontrol.so 都导出
+# CPQControl::GetAipqEnable/SetAipqEnable，但 build.prop 未必声明 ro.vendor.platform.has.aipq。
+HAL_MARKERS = {
+    "aipq": (
+        ("vendor/lib/libpqcontrol.so", ("GetAipqEnable", "SetAipqEnable")),
+        ("system/vendor/lib/libpqcontrol.so", ("GetAipqEnable", "SetAipqEnable")),
+    ),
+}
 SYS_RE = re.compile(r"(?:/sys|/proc)/[A-Za-z0-9_./\-]+")
 SETPROP_RE = re.compile(r"\bsetprop\s+([A-Za-z0-9_.\-]+)\s+([^\s#;]+)")
 MODPROBE_RE = re.compile(r"\b(?:modprobe|insmod)\s+([A-Za-z0-9_./\-]+)")
@@ -160,6 +198,11 @@ CAP_RULES = (
     ("tuner", ("ro.vendor.platform.has.tuner",), "bool"),
     ("tv", ("ro.vendor.platform.is.tv",), "bool"),
     ("hdr10plus", ("ro.vendor.platform.support.hdr10plus",), "bool"),
+    # 以下四项来自 Dune r24 / 腾讯 4Pro 固件真实 build.prop 差异
+    ("eac3_convert", ("ro.dunehd.eac3_convert", "persist.dunehd.eac3_convert"), "bool"),
+    ("vfd", ("persist.vendor.openvfd", "ro.dunehd.vfd.show_position"), "bool"),
+    ("miracast_hdcp2", ("persist.vendor.miracast.hdcp2",), "bool"),
+    ("ffmpeg_adec", ("ro.vendor.media.support.ffmpeg.adec",), "bool"),
 )
 NOTABLE_APK_RE = re.compile(
     r"dune|dolby|aipq|aisr|vfd|netflix|youtube|kodi|widevine|dts|hdr|hdmi|cec",
@@ -525,7 +568,7 @@ def read_props(path, limit=1 << 20):
             raw = f.read(limit)
     except OSError:
         return props
-    text = raw.decode("utf-8", errors="replace")
+    text = raw.decode("utf-8", errors="replace").lstrip("\ufeff")
     for line in text.splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
@@ -643,6 +686,56 @@ def permissions_in(root):
     return {"files": sorted(files), "features": sorted(features)}
 
 
+def kernel_modules_in(root):
+    """扫描 vendor/odm 等分区内的 .ko 与 modules.load（离线树与挂载树通用）。"""
+    files = set()
+    loaded = set()
+    for sub in MODULE_DIRS:
+        base = os.path.join(root, sub)
+        if not os.path.isdir(base):
+            continue
+        try:
+            entries = sorted(os.listdir(base))
+        except OSError:
+            continue
+        for fn in entries:
+            if fn.endswith(".ko"):
+                files.add(fn)
+        for load_name in ("modules.load", "modules.load.recovery"):
+            load_path = os.path.join(base, load_name)
+            if not os.path.isfile(load_path):
+                continue
+            try:
+                with open(load_path, "rb") as f:
+                    text = f.read(64 << 10).decode("utf-8", errors="replace")
+            except OSError:
+                continue
+            for line in text.splitlines():
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    loaded.add(os.path.basename(line))
+    return {"files": sorted(files), "loaded": sorted(loaded)}
+
+
+def hal_markers_in(root):
+    """检查已知 vendor 二进制里的 HAL 能力符号，返回 {cap: [evidence, ...]}。"""
+    found = {}
+    for cap, sources in HAL_MARKERS.items():
+        for rel, markers in sources:
+            path = os.path.join(root, rel)
+            try:
+                if not os.path.isfile(path) or os.path.getsize(path) > (16 << 20):
+                    continue
+                with open(path, "rb") as f:
+                    blob = f.read()
+            except OSError:
+                continue
+            present = [m for m in markers if m.encode("ascii", "ignore") in blob]
+            if len(present) == len(markers):
+                found.setdefault(cap, []).append("%s:%s" % (rel, "+".join(markers)))
+    return found
+
+
 def extract_capabilities(props):
     caps = {}
     evidence = {}
@@ -727,6 +820,25 @@ def local_check(feature, local_root, modules_text):
             if local_exists(local_root, rel):
                 return "present", rel + " 存在"
         return "missing", "内核有 CONFIG_PPPOE，但用户态无 pppd/pppoe"
+    if feature == "eac3_convert":
+        if local_exists(local_root, "/usr/lib/coreelec/audio-hotplug.py"):
+            return "present", "audio-hotplug.py 已安装（AC3 转码走 Kodi 音频设置）"
+        return "record", "Kodi 内置 AC3 转码能力，由播放设置控制"
+    if feature == "vfd":
+        for rel in (
+            "/sys/class/tm1628_leds/write",
+            "/sys/devices/platform/fd650_dev/leds/fd650_dev/write",
+            "/sys/class/leds/led-sys/brightness",
+        ):
+            if local_exists(local_root, rel):
+                return "present", rel + " 存在（VFD/前面板节点）"
+        return "record", "外接 USB VFD 节点未出现；ess-hw-detect.sh 可探测 FD650/TM1628"
+    if feature == "miracast_hdcp2":
+        return "n/a", "CoreELEC 无 Miracast 接收栈/HDCP2 RX 服务"
+    if feature == "ffmpeg_adec":
+        return "record", "Kodi 内置 ffmpeg 音频解码，无需独立属性"
+    if feature == "hdr10_tmo":
+        return "n/a", "Android 5.4 内核模块 hdr10_tmo_alg.ko，vermagic 不兼容 CoreELEC 4.9"
     if feature == "afbc":
         return "record", "GPU/显示压缩由内核与 Mali 驱动处理，无独立开关"
     if feature == "vulkan":
@@ -760,6 +872,8 @@ def scan_features(roots, local_root="/"):
         "evidence": {},
         "apks": {"total": 0, "notable": [], "items": []},
         "init": {"files": 0, "sysfs_paths": [], "setprops": [], "modules": []},
+        "modules": {"files": [], "loaded": []},
+        "hal": {"aipq": {"present": False, "evidence": []}},
         "permissions": {"files": [], "features": []},
         "comparison": [],
     }
@@ -770,6 +884,9 @@ def scan_features(roots, local_root="/"):
     sysfs = set()
     setprops = set()
     modules = set()
+    module_files = set()
+    module_loaded = set()
+    hal_evidence = set()
     perm_features = set()
     perm_files = set()
     init_files = 0
@@ -793,6 +910,12 @@ def scan_features(roots, local_root="/"):
         sysfs.update(init["sysfs_paths"])
         setprops.update(init["setprops"])
         modules.update(init["modules"])
+        kmods = kernel_modules_in(root)
+        module_files.update(kmods["files"])
+        module_loaded.update(kmods["loaded"])
+        for cap, hint_list in hal_markers_in(root).items():
+            for hint in hint_list:
+                hal_evidence.add("%s:%s" % (cap, hint))
         perm = permissions_in(root)
         perm_files.update(perm["files"])
         perm_features.update(perm["features"])
@@ -807,10 +930,15 @@ def scan_features(roots, local_root="/"):
             report["evidence"]["android." + field] = "%s (%s)" % (props[key], origins[key])
     report["android"] = android
     caps, evidence = extract_capabilities(props)
+    mod_names = set(module_files) | set(module_loaded)
+    mod_names.update(os.path.basename(str(m)) for m in modules)
+    if any("hdr10_tmo_alg" in name for name in mod_names):
+        caps["hdr10_tmo"] = True
+        evidence["hdr10_tmo"] = "module hdr10_tmo_alg.ko"
     report["capabilities"] = caps
-    report["evidence"].update(
-        {k: v + " @ " + origins.get(v.split("=", 1)[0], "?") for k, v in evidence.items()}
-    )
+    for key, val in evidence.items():
+        origin = origins.get(val.split("=", 1)[0])
+        report["evidence"][key] = val + (" @ " + origin if origin else "")
 
     report["apks"] = {
         "total": len(apks),
@@ -823,6 +951,9 @@ def scan_features(roots, local_root="/"):
         "setprops": sorted(setprops),
         "modules": sorted(modules),
     }
+    report["modules"] = {"files": sorted(module_files), "loaded": sorted(module_loaded)}
+    aipq_hal = sorted(h for h in hal_evidence if h.startswith("aipq:"))
+    report["hal"] = {"aipq": {"present": bool(aipq_hal), "evidence": aipq_hal}}
     report["permissions"] = {
         "files": sorted(perm_files),
         "features": sorted(perm_features),
@@ -913,6 +1044,18 @@ def print_features_text(report):
             print("  setprop: %s" % p)
         for m in init["modules"][:10]:
             print("  module: %s" % m)
+    kmods = report.get("modules") or {}
+    if kmods.get("files") or kmods.get("loaded"):
+        print(
+            "KO模块 : files=%d loaded=%d"
+            % (len(kmods.get("files") or []), len(kmods.get("loaded") or []))
+        )
+        all_mods = sorted(set(kmods.get("files") or []) | set(kmods.get("loaded") or []))
+        for name in all_mods[:15]:
+            print("  ko: %s" % name)
+    hal = (report.get("hal") or {}).get("aipq") or {}
+    if hal.get("present"):
+        print("HAL    : aipq 符号已确认（%s）" % "; ".join(hal.get("evidence") or []))
     perm = report["permissions"]
     if perm["files"] or perm["features"]:
         print("权限XML: files=%d features=%d" % (len(perm["files"]), len(perm["features"])))
@@ -1016,7 +1159,7 @@ def release_roots(cleanup):
 
 
 def cmd_features(args, cli_slot=None):
-    root_opt = None
+    root_opts = []
     dest = DEFAULT_DEST
     local_root = "/"
     as_json = False
@@ -1024,10 +1167,10 @@ def cmd_features(args, cli_slot=None):
     while i < len(args):
         arg = args[i]
         if arg == "--root" and i + 1 < len(args):
-            root_opt = args[i + 1]
+            root_opts.append(args[i + 1])
             i += 2
         elif arg.startswith("--root="):
-            root_opt = arg.split("=", 1)[1]
+            root_opts.append(arg.split("=", 1)[1])
             i += 1
         elif arg == "--dest" and i + 1 < len(args):
             dest = args[i + 1]
@@ -1046,12 +1189,20 @@ def cmd_features(args, cli_slot=None):
             i += 1
         else:
             die(
-                "features 未知参数: %s（用法: features [--root DIR] [--dest DIR] [--local-root DIR] [--json]）"
-                % arg
+                "features 未知参数: %s（用法: features [--root [LABEL=]DIR]... "
+                "[--dest DIR] [--local-root DIR] [--json]）" % arg
             )
-    if root_opt:
-        label = os.path.basename(os.path.abspath(root_opt.rstrip("/"))) or "root"
-        report = scan_features([(label, root_opt)], local_root)
+    if root_opts:
+        parsed_roots = []
+        for spec in root_opts:
+            if "=" in spec:
+                label, path = spec.split("=", 1)
+                label = label or "root"
+            else:
+                path = spec
+                label = os.path.basename(os.path.abspath(path.rstrip("/"))) or "root"
+            parsed_roots.append((label, path))
+        report = scan_features(parsed_roots, local_root)
     else:
         dev = open_super()
         with open(dev, "rb") as f:
