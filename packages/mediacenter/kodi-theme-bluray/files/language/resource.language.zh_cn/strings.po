@@ -1050,3 +1050,7 @@ msgstr "暂停"
 msgctxt "#31440"
 msgid "Episodes"
 msgstr "选集"
+
+msgctxt "#31644"
+msgid "Arial Unicode MS"
+msgstr "Arial Unicode MS"

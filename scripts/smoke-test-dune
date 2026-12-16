@@ -2363,6 +2363,13 @@ if [ -f "$OSDX" ]; then
   else
     ng "字体表缺少 font12_title"
   fi
+  # 29e-1 R126：兼容旧 guisettings 的 Arial Unicode MS 字体集别名，消除启动警告
+  if grep -q '<fontset id="Arial Unicode MS"' "$SKIN_VARDIR/1080p/Font.xml" \
+     && grep -q 'idloc="31644" unicode="true"' "$SKIN_VARDIR/1080p/Font.xml"; then
+    ok "字体表含 Arial Unicode MS 兼容别名（旧配置不再触发 Fontset not found 警告）"
+  else
+    ng "字体表缺 Arial Unicode MS 兼容别名"
+  fi
   # 29d. 画质三档仍用原生 Action(vs10.*)，未引入插件依赖
   if grep -q 'Action(vs10.dv)' "$OSDX" && grep -q 'Action(vs10.hdr10)' "$OSDX" \
      && grep -q 'Action(vs10.sdr)' "$OSDX" && ! grep -q 'mode=set_vs10_mode' "$OSDX"; then

@@ -1047,3 +1047,7 @@ msgstr "Pause"
 msgctxt "#31440"
 msgid "Episodes"
 msgstr "Episodes"
+
+msgctxt "#31644"
+msgid "Arial Unicode MS"
+msgstr "Arial Unicode MS"
