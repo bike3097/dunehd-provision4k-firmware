@@ -1,7 +1,9 @@
 [Unit]
 Description=Aurora4Pro boot evidence trace (diagnostic only)
 DefaultDependencies=no
-After=local-fs.target
+# [R130] dtb-autoupdate 更新 dtb 时会 remount,rw 后再 remount,ro；先等它结束，
+# 避免启动期与 boot-trace 抢 /flash 挂载状态。脚本自身保留写前 ensure rw 兜底（R130）。
+After=local-fs.target dtb-autoupdate.service
 
 [Service]
 Type=simple

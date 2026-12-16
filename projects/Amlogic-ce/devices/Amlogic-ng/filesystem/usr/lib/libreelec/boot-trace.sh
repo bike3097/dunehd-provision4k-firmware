@@ -7,6 +7,25 @@
 
 TRACE_DIR=/flash/boot-trace
 COUNT_FILE=$TRACE_DIR/boot-count
+# [R130] /flash 初始为 ro；dtb-autoupdate/dtb-xml 或外部部署流程都可能中途
+# 把它 remount,ro。旧逻辑所有写入带 2>/dev/null，被只读挡掉后静默丢收尾记录
+# （boot-31 在 11.77s 后 /flash 变 ro，后续 alive/M3/SUMMARY 全丢）。
+# 写盘前检测并重新 remount,rw；若启动时是 ro，则退出前恢复 ro。
+FLASH_WAS_RO=0
+flash_is_ro() {
+  awk '$2 == "/flash" {print $4}' /proc/mounts 2>/dev/null | grep -q '^ro'
+}
+ensure_flash_rw() {
+  if flash_is_ro; then
+    mount -o remount,rw /flash 2>/dev/null
+  fi
+}
+restore_flash_ro() {
+  if [ "$FLASH_WAS_RO" = 1 ] && ! flash_is_ro; then
+    mount -o remount,ro /flash 2>/dev/null
+  fi
+  return 0
+}
 MAX_LINES=2000
 INTERVAL=3
 # [R45/beta7] 连续多少轮看到 kodi.bin 存活即判定"已进桌面"并收尾退出。
@@ -19,7 +38,10 @@ while ! mountpoint -q /flash 2>/dev/null && [ $i -lt 30 ]; do
   sleep 1
   i=$((i + 1))
 done
-mount -o remount,rw /flash 2>/dev/null
+if flash_is_ro; then
+  FLASH_WAS_RO=1
+fi
+ensure_flash_rw
 mkdir -p "$TRACE_DIR" 2>/dev/null
 
 # 启动次数：跨重启累加，用于量化"定时重启"的频率
@@ -41,6 +63,7 @@ stamp() {
 }
 
 # 每次启动的头信息：一次性锁定内核/DTB/启动标志等关键证据
+ensure_flash_rw
 {
   stamp "=== BOOT #$n ==="
   stamp "kernel=$(uname -r) $(uname -v)"
@@ -71,6 +94,7 @@ prev_crash=0
 stable_hits=0
 
 while :; do
+  ensure_flash_rw
   if pidof kodi.bin >/dev/null 2>&1; then
     kodi_alive=1
   else
@@ -92,6 +116,7 @@ while :; do
   # 崩溃计数增长（core dump 路径）→ 立即归档现场
   if [ "$crashes" -gt "$prev_crash" ] 2>/dev/null; then
     crash_n=$((crash_n + 1))
+    ensure_flash_rw
     {
       stamp "=== CRASH EVENT #$crash_n (crashes.dat=$crashes) ==="
       stamp "--- dmesg tail ---"
@@ -106,6 +131,7 @@ while :; do
 
   # kodi 由"活"转"死"且未走崩溃计数 → 记录退出瞬间（重启/safe-mode 路径）
   if [ "$kodi_was_alive" = 1 ] && [ "$kodi_alive" = 0 ] && [ "$crashes" -le "$prev_crash" ] 2>/dev/null; then
+    ensure_flash_rw
     stamp "!!! kodi.bin DISAPPEARED (no crash increment) - likely systemctl restart or OOM-kill" >> "$BOOTLOG" 2>/dev/null
     dmesg 2>/dev/null | tail -n 60 >> "$TRACE_DIR/exit-$n-$crash_n.log" 2>/dev/null
     sync
@@ -130,12 +156,15 @@ while :; do
   if [ "$stable_hits" -ge "$STABLE_HITS_DONE" ]; then
     UP_M3=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
     # [R51/beta11] 三里程碑汇总：M1→M2=systemd到kodi首帧, M2→M3=首帧到桌面, M1→M3=总耗时
+    # [R130] 收尾写入前再次确保 /flash 可写，避免被其他服务 remount,ro 静默丢行
+    ensure_flash_rw
     {
       stamp "MILESTONE M3 desktop_reached up=${UP_M3}s"
       stamp "=== DESKTOP REACHED: kodi stable ${stable_hits}x, stop tracing (no more /flash sync) ==="
       stamp "MILESTONE_SUMMARY M1=${UP_M1}s M2=${KODI_FIRST_UP:-NA}s M3=${UP_M3}s m1_to_m2=$(elapsed "$UP_M1" "$KODI_FIRST_UP")s m2_to_m3=$(elapsed "$KODI_FIRST_UP" "$UP_M3")s total=$(elapsed "$UP_M1" "$UP_M3")s"
     } >> "$BOOTLOG" 2>/dev/null
     sync
+    restore_flash_ro
     exit 0
   fi
 

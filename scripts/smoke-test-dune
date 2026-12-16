@@ -1273,6 +1273,14 @@ grep -q 'DESKTOP REACHED' "$BOOTTRACE" 2>/dev/null && \
   ok "R45 boot-trace 进桌面收尾退出" || bng "R45 boot-trace 未收尾退出"
 grep -q '^Restart=no' "$BT_SERVICE" 2>/dev/null && \
   ok "R45 boot-trace.service Restart=no(不再拉起写盘)" || bng "R45 boot-trace.service 仍会被拉起"
+BT_SVC_SRC="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/systemd/system/boot-trace.service"
+BT_SH_SRC="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/boot-trace.sh"
+grep -q '^After=local-fs.target dtb-autoupdate.service' "$BT_SVC_SRC" 2>/dev/null && \
+  ok "R130 boot-trace 排在 dtb-autoupdate 之后，避免 /flash 被 remount,ro 打断" || ng "R130 boot-trace 未排在 dtb-autoupdate 之后"
+grep -q 'ensure_flash_rw' "$BT_SH_SRC" 2>/dev/null && \
+  grep -q 'restore_flash_ro' "$BT_SH_SRC" 2>/dev/null && \
+  grep -q 'MILESTONE M3' "$BT_SH_SRC" 2>/dev/null && \
+  ok "R130 boot-trace 写前确保 /flash rw，收尾后恢复 ro" || ng "R130 boot-trace 缺写前 rw 兜底或 ro 恢复"
 # 音频按 aud_cap 自动切换
 grep -q '/amhdmitx0/aud_cap' "$SELFHEAL" 2>/dev/null && \
   ok "R45 selfheal 读取 aud_cap" || bng "R45 selfheal 未读 aud_cap"
