@@ -231,10 +231,14 @@
        自定义图片：用户把任意 jpg/png 放到 special://profile/bluray_custom.jpg
        （即 CoreELEC 的 /storage/.kodi/userdata/bluray_custom.jpg），选"自定义图片"即可。 -->
   <variable name="BgTextureVar">
+    <!-- R131：bg_style 未设置时跟随 ui.theme（OPPO=雪山 / 黑金=默认光晕），
+         显式选择（含 0=默认黑金）仍以用户选择为准。 -->
     <value condition="String.IsEqual(Skin.String(bg_style),1)">bg_snow.jpg</value>
     <value condition="String.IsEqual(Skin.String(bg_style),2)">bg_lake.jpg</value>
     <value condition="String.IsEqual(Skin.String(bg_style),3)">bg_city.jpg</value>
     <value condition="String.IsEqual(Skin.String(bg_style),4)">special://profile/bluray_custom.jpg</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),0)">bg_main.jpg</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">bg_snow.jpg</value>
     <value>bg_main.jpg</value>
   </variable>
 
@@ -272,6 +276,8 @@
     <value condition="String.IsEqual(Skin.String(bg_style),2)">bg_lake.jpg</value>
     <value condition="String.IsEqual(Skin.String(bg_style),3)">bg_city.jpg</value>
     <value condition="String.IsEqual(Skin.String(bg_style),4)">special://profile/bluray_custom.jpg</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),0)">bg_main.jpg</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">bg_snow.jpg</value>
     <value>bg_main.jpg</value>
   </variable>
 
@@ -327,6 +333,8 @@
     <value condition="String.IsEqual(Skin.String(bg_style),2)">$LOCALIZE[31304]</value>
     <value condition="String.IsEqual(Skin.String(bg_style),3)">$LOCALIZE[31305]</value>
     <value condition="String.IsEqual(Skin.String(bg_style),4)">$LOCALIZE[31306]</value>
+    <value condition="String.IsEqual(Skin.String(bg_style),0)">$LOCALIZE[31302]</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">$LOCALIZE[31303]</value>
     <value>$LOCALIZE[31302]</value>
   </variable>
 
@@ -335,14 +343,23 @@
        OPPO 式纯色渐变背景，与壁纸解耦，从根本上避免浅色壁纸压住文字看不清。
        menu.bg_theme: 0=黑金渐变 / 1=OPPO蓝渐变 / 2=自定义图片
        自定义图片：把 jpg 放到 special://profile/bluray_menu_bg.jpg。 -->
+  <!-- R131 主题背景同步：menu.bg_theme 是显式覆盖（0 黑金 / 1 OPPO蓝 / 2 自定义）。
+       首次启动 Startup 只写 ui.theme=1，不会写 menu.bg_theme；此前变量默认落到
+       menu_gold.png，导致插件/媒体库/系统设置分类等所有 GlobalBackground 页面仍为黑金底，
+       而设置页/文字/焦点已切 OPPO 蓝，出现「插件背景色不随主题同步」。
+       现未显式设置 menu.bg_theme 时跟随 ui.theme 兜底，同时保留用户显式选择。 -->
   <variable name="MenuBgTextureVar">
     <value condition="String.IsEqual(Skin.String(menu.bg_theme),1)">menu_blue.png</value>
     <value condition="String.IsEqual(Skin.String(menu.bg_theme),2)">special://profile/bluray_menu_bg.jpg</value>
+    <value condition="String.IsEqual(Skin.String(menu.bg_theme),0)">menu_gold.png</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">menu_blue.png</value>
     <value>menu_gold.png</value>
   </variable>
   <variable name="MenuBgLabelVar">
     <value condition="String.IsEqual(Skin.String(menu.bg_theme),1)">$LOCALIZE[31310]</value>
     <value condition="String.IsEqual(Skin.String(menu.bg_theme),2)">$LOCALIZE[31312]</value>
+    <value condition="String.IsEqual(Skin.String(menu.bg_theme),0)">$LOCALIZE[31314]</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">$LOCALIZE[31310]</value>
     <value>$LOCALIZE[31314]</value>
   </variable>
 
@@ -354,10 +371,13 @@
        故删除下列 NavFocus*Var 变量，避免死变量。nofocus 全风格共用 nav_<key>_n.png。
        贴图已烘焙「色块+图标」，四套仅换配色；未设置 nav.style 时默认 OPPO 蓝。 -->
   <variable name="NavStyleLabelVar">
-    <value condition="String.IsEqual(Skin.String(nav.style),0)">$LOCALIZE[31606]</value>
+    <!-- R131：与 NavFocusColorVar 的实际优先级保持一致——ui.theme=1 强制蓝块；
+         黑金主题下按 nav.style（0/空=黑金、1=OPPO蓝、2=银、3=红），不再把空值误显示成 OPPO 蓝。 -->
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">$LOCALIZE[31607]</value>
+    <value condition="String.IsEqual(Skin.String(nav.style),1)">$LOCALIZE[31607]</value>
     <value condition="String.IsEqual(Skin.String(nav.style),2)">$LOCALIZE[31608]</value>
     <value condition="String.IsEqual(Skin.String(nav.style),3)">$LOCALIZE[31609]</value>
-    <value>$LOCALIZE[31607]</value>
+    <value>$LOCALIZE[31606]</value>
   </variable>
 
   <!-- 底部导航槽位显示名（皮肤设置页「底部导航」区用）：

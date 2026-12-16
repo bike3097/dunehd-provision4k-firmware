@@ -8,6 +8,16 @@
        初始化为 OPPO 主题，播放键薄荷绿、焦点绿、文字银白，与参考图一致。
        用户之后在「皮肤设置 → 主题」选黑金会显式写入 0，不再被覆盖。 -->
   <onload condition="String.IsEmpty(Skin.String(ui.theme))">Skin.SetString(ui.theme,1)</onload>
+  <!-- R131 一次性主题背景同步迁移：
+       旧版「界面主题（一键切换）」在经典黑金→OPPO 时，条件链逐条求值被前一条
+       Skin.SetString(ui.theme,1) 改坏，只更新了 ui.theme，bg_style/menu.bg_theme/nav.style
+       仍停在 0，造成插件/媒体库/系统设置分类等 GlobalBackground 页面继续显示黑金底。
+       这里在升级后首次启动做一次对齐（仅修 OPPO 主题下仍为空/0 的子项，不动自定义 2/3/4）；
+       theme.sync.v1 写入后不再覆盖用户后续的独立选择。 -->
+  <onload condition="!Skin.HasSetting(theme.sync.v1) + String.IsEqual(Skin.String(ui.theme),1) + [String.IsEmpty(Skin.String(bg_style)) | String.IsEqual(Skin.String(bg_style),0)]">Skin.SetString(bg_style,1)</onload>
+  <onload condition="!Skin.HasSetting(theme.sync.v1) + String.IsEqual(Skin.String(ui.theme),1) + [String.IsEmpty(Skin.String(menu.bg_theme)) | String.IsEqual(Skin.String(menu.bg_theme),0)]">Skin.SetString(menu.bg_theme,1)</onload>
+  <onload condition="!Skin.HasSetting(theme.sync.v1) + String.IsEqual(Skin.String(ui.theme),1) + [String.IsEmpty(Skin.String(nav.style)) | String.IsEqual(Skin.String(nav.style),0)]">Skin.SetString(nav.style,1)</onload>
+  <onload condition="!Skin.HasSetting(theme.sync.v1)">Skin.SetBool(theme.sync.v1)</onload>
   <!-- ===== rc115 底部导航默认七项 =====
        此前没有任何初始化：Skin.String(home.slotN) 全为空串时，每个槽位的
        「默认影片」按钮都满足可见条件，首启会出现七个重复的「影片」。

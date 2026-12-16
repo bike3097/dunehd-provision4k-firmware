@@ -115,18 +115,26 @@
         </include>
       </focusedlayout>
       <content>
-        <!-- 一键切换整套主题：ui.theme 联动 bg_style + menu.bg_theme + nav.style（双向各一次） -->
+        <!-- 一键切换整套主题：ui.theme 联动 bg_style + menu.bg_theme + nav.style。
+             R131：Kodi 多 <onclick> 的条件是逐条实时求值的；旧版后续条件继续判断
+             ui.theme，第一条 Skin.SetString(ui.theme,1) 后自身条件立刻变假，导致
+             经典→OPPO 时只改了 ui.theme，其余三项仍停在 0（插件/媒体库背景不随主题）。
+             现先用临时键 theme.switch 锁定本次方向，再按 theme.switch 一次性写齐四项，
+             最后清成 none；执行过程中不再有条件依赖被修改的 ui.theme。 -->
         <item>
           <label>$LOCALIZE[31649]</label>
           <label2>$VAR[UIThemeLabelVar]</label2>
-          <onclick condition="String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(ui.theme,0)</onclick>
-          <onclick condition="String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(bg_style,0)</onclick>
-          <onclick condition="String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(menu.bg_theme,0)</onclick>
-          <onclick condition="String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(nav.style,0)</onclick>
-          <onclick condition="!String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(ui.theme,1)</onclick>
-          <onclick condition="!String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(bg_style,1)</onclick>
-          <onclick condition="!String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(menu.bg_theme,1)</onclick>
-          <onclick condition="!String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(nav.style,1)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(theme.switch,classic)</onclick>
+          <onclick condition="!String.IsEqual(Skin.String(ui.theme),1)">Skin.SetString(theme.switch,oppo)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(theme.switch),classic)">Skin.SetString(ui.theme,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(theme.switch),classic)">Skin.SetString(bg_style,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(theme.switch),classic)">Skin.SetString(menu.bg_theme,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(theme.switch),classic)">Skin.SetString(nav.style,0)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(theme.switch),oppo)">Skin.SetString(ui.theme,1)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(theme.switch),oppo)">Skin.SetString(bg_style,1)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(theme.switch),oppo)">Skin.SetString(menu.bg_theme,1)</onclick>
+          <onclick condition="String.IsEqual(Skin.String(theme.switch),oppo)">Skin.SetString(nav.style,1)</onclick>
+          <onclick>Skin.SetString(theme.switch,none)</onclick>
         </item>
         <item>
           <label>$LOCALIZE[31650]</label>

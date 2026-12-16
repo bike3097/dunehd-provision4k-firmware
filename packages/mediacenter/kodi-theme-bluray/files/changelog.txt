@@ -1,3 +1,20 @@
+2.0.0~rc136 (2026-12-16) 主题背景同步修复（插件/媒体库/设置分类等全局背景不随主题）
+  【问题】主题=OPPO 时设置页、文字、焦点已切成深蓝/银灰，但插件浏览器(10040)、媒体库、收藏、
+  文件管理、系统设置分类(10032)、皮肤设置等所有使用 GlobalBackground 的页面仍是黑金渐变底。
+  【根因】① SkinSettings「界面主题（一键切换）」用多条条件 onclick 依次读 ui.theme，Kodi 逐条
+  实时求值：经典→OPPO 时第一条先把 ui.theme 写成 1，后续依赖 !ui.theme=1 的三条立刻变假，
+  结果只切了 ui.theme，bg_style/menu.bg_theme/nav.style 仍停在 0；反向 OPPO→经典同样被后段
+  条件拉回 OPPO，切换无效。② Startup 首启只写 ui.theme=1，不写 menu.bg_theme，菜单背景兜底
+  落到 menu_gold.png。③ Settings.xml 底色 fallback 硬编码 oppo_bg，黑金下异常回退会闪蓝。
+  【修复】一键切换改用临时键 theme.switch 先锁定本次方向，再按 theme.switch 一次写齐四项，
+  最后清 none（条件不再依赖执行中被修改的 ui.theme）；Startup 增加 theme.sync.v1 一次性迁移，
+  修复旧残留（OPPO 主题下 bg_style/menu.bg_theme/nav.style 为空或 0 的对齐为 1，保留自定义 2/3/4）；
+  MenuBgTextureVar/MenuBgLabelVar/BgTextureVar/HomeBgVar/BgStyleLabelVar/NavStyleLabelVar 在未
+  显式设置时按 ui.theme 兜底，显式选择仍优先；Settings.xml fallback 改 ThemePanelVar。
+  【范围】集中修 GlobalBackground 与 MenuBgTextureVar 后，全部 24 个页面同步生效；其余窗口审计
+  未发现背景写死，仅保留有意的黑色遮罩/压暗与起播蓝底加载页(DialogBusy, R111 设计)。
+  【校验】kdk errors=0 warnings=0；skin_audit 8 项全过；冒烟新增 R131 主题切换/变量兜底/迁移判据。
+
 2.0.0~rc123 (2026-12-15) 起播加载页改成社区影库式（整屏蓝底 + oppo 字标 + 白环）
   【问题】点播放后出现的加载页是老的「80% 压暗 + 旋转 BD 金环」，与社区 OPPO Cinema 影库参考不一致：
   社区影库是整屏蓝底、中间白色 oppo 字标、下方一个白色圆环在转，直到第一帧解出来才消失。

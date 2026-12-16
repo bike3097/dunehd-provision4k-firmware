@@ -67,10 +67,10 @@
   <include>AnimWindowFade</include>
   <controls>
     <!-- 设置页底色（双主题）：OPPO=深蓝灰 setup_bg_oppo.png / 经典黑金=暖色渐变 setup_bg_gold.png。
-         下方固定 colordiffuse=oppo_bg 为 fallback，变量解析异常时仍有底。 -->
+         R131：fallback 从固定 oppo_bg 改为 ThemePanelVar，变量/贴图异常时也随当前主题，不再残留蓝色。 -->
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
-      <texture colordiffuse="oppo_bg">solid.png</texture>
+      <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
     </control>
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>

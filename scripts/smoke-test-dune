@@ -2542,6 +2542,143 @@ PY
 then ok "R134 DialogConfirm 窗口级 depth + 扁平绝对坐标、id9/10/11/12/20 齐全、按钮无自环"
 else ng "R134 DialogConfirm 仍存在 group 嵌套或控件契约缺失"
 fi
+# 29g-5 R131 主题背景同步：一键切换全写、旧残留迁移、变量随 ui.theme 兜底、全局背景集中走 MenuBgTextureVar
+if python3 -B - "$SKIN_VARDIR/1080p" <<'PY'
+import os, re, sys, xml.etree.ElementTree as ET
+
+d = sys.argv[1]
+
+def split_top(expr, op):
+    parts, start, depth = [], 0, 0
+    for i, c in enumerate(expr):
+        if c == '[':
+            depth += 1
+        elif c == ']':
+            depth -= 1
+        elif c == op and depth == 0:
+            parts.append(expr[start:i].strip())
+            start = i + 1
+    parts.append(expr[start:].strip())
+    return parts
+
+def eval_cond(cond, st, flags):
+    e = (cond or '').strip()
+    if e.startswith('[') and e.endswith(']'):
+        return eval_cond(e[1:-1], st, flags)
+    ors = split_top(e, '|')
+    if len(ors) > 1:
+        return any(eval_cond(x, st, flags) for x in ors)
+    ands = split_top(e, '+')
+    if len(ands) > 1:
+        return all(eval_cond(x, st, flags) for x in ands)
+    if e.startswith('!'):
+        return not eval_cond(e[1:], st, flags)
+    m = re.fullmatch(r'String\.IsEqual\(Skin\.String\(([^)]+)\),([^)]*)\)', e)
+    if m:
+        return st.get(m.group(1), '') == m.group(2)
+    m = re.fullmatch(r'String\.IsEmpty\(Skin\.String\(([^)]+)\)\)', e)
+    if m:
+        return st.get(m.group(1), '') == ''
+    m = re.fullmatch(r'Skin\.HasSetting\(([^)]+)\)', e)
+    if m:
+        return bool(flags.get(m.group(1), False))
+    raise ValueError('unsupported condition: ' + e)
+
+def run_actions(actions, st, flags):
+    for cond, cmd in actions:
+        if cond is not None and not eval_cond(cond, st, flags):
+            continue
+        m = re.fullmatch(r'Skin\.SetString\(([^,]+),(.*)\)', cmd)
+        if m:
+            st[m.group(1)] = m.group(2)
+            continue
+        m = re.fullmatch(r'Skin\.SetBool\(([^)]+)\)', cmd)
+        if m:
+            flags[m.group(1)] = True
+            continue
+        raise ValueError('unsupported action: ' + cmd)
+
+def actions_of(node, tag):
+    return [(a.get('condition'), (a.text or '').strip()) for a in node.findall(tag)]
+
+# 1) 一键切换：两种初态都必须完整切到目标主题的四项，且临时键清回 none
+ss = ET.parse(os.path.join(d, 'SkinSettings.xml')).getroot()
+oneclick = None
+for it in ss.iter('item'):
+    if it.findtext('label') == '$LOCALIZE[31649]':
+        oneclick = it
+        break
+assert oneclick is not None, 'theme toggle item missing'
+acts = actions_of(oneclick, 'onclick')
+for init, target in [('1', '0'), ('0', '1')]:
+    st = {'ui.theme': init, 'bg_style': init, 'menu.bg_theme': init, 'nav.style': init}
+    flags = {}
+    run_actions(acts, st, flags)
+    for k in ('ui.theme', 'bg_style', 'menu.bg_theme', 'nav.style'):
+        assert st.get(k) == target, 'one-click %s: %s=%r != %r' % (init, k, st.get(k), target)
+    assert st.get('theme.switch') == 'none', 'theme.switch not cleaned'
+
+# 2) Startup 一次性迁移：旧残留(ui=1 + 子项空/0)对齐为1；经典主题与自定义2/3/4不动
+su = ET.parse(os.path.join(d, 'Startup.xml')).getroot()
+sa = [(c, cmd) for c, cmd in actions_of(su, 'onload')
+      if cmd.startswith('Skin.SetString') or cmd.startswith('Skin.SetBool')]
+st = {'ui.theme': '1', 'bg_style': '', 'menu.bg_theme': '0', 'nav.style': ''}
+flags = {}
+run_actions(sa, st, flags)
+assert (st['bg_style'], st['menu.bg_theme'], st['nav.style']) == ('1', '1', '1')
+assert flags.get('theme.sync.v1') is True
+st = {'ui.theme': '0', 'bg_style': '0', 'menu.bg_theme': '0', 'nav.style': '0'}
+flags = {}
+run_actions(sa, st, flags)
+assert (st['ui.theme'], st['bg_style'], st['menu.bg_theme'], st['nav.style']) == ('0', '0', '0', '0')
+assert flags.get('theme.sync.v1') is True
+st = {'ui.theme': '1', 'bg_style': '4', 'menu.bg_theme': '2', 'nav.style': '2'}
+flags = {}
+run_actions(sa, st, flags)
+assert (st['bg_style'], st['menu.bg_theme'], st['nav.style']) == ('4', '2', '2')
+
+# 3) 主题背景/标签变量：显式设置优先，空值跟随 ui.theme
+vr = ET.parse(os.path.join(d, 'Variables.xml')).getroot()
+def eval_var(name, st):
+    var = vr.find("variable[@name='%s']" % name)
+    assert var is not None, 'missing variable ' + name
+    for val in var.findall('value'):
+        cond = val.get('condition')
+        if cond is None or eval_cond(cond, st, {}):
+            return (val.text or '').strip()
+    raise AssertionError('no value ' + name)
+
+menu_cases = [
+    ({'ui.theme': '1', 'menu.bg_theme': ''}, 'menu_blue.png'),
+    ({'ui.theme': '1', 'menu.bg_theme': '1'}, 'menu_blue.png'),
+    ({'ui.theme': '1', 'menu.bg_theme': '0'}, 'menu_gold.png'),
+    ({'ui.theme': '0', 'menu.bg_theme': ''}, 'menu_gold.png'),
+    ({'ui.theme': '0', 'menu.bg_theme': '1'}, 'menu_blue.png'),
+    ({'ui.theme': '0', 'menu.bg_theme': '2'}, 'special://profile/bluray_menu_bg.jpg'),
+]
+for st, want in menu_cases:
+    got = eval_var('MenuBgTextureVar', st)
+    assert got == want, 'MenuBgTextureVar %r -> %r != %r' % (st, got, want)
+assert eval_var('MenuBgLabelVar', {'ui.theme': '1', 'menu.bg_theme': ''}) == '$LOCALIZE[31310]'
+assert eval_var('MenuBgLabelVar', {'ui.theme': '0', 'menu.bg_theme': ''}) == '$LOCALIZE[31314]'
+assert eval_var('BgTextureVar', {'ui.theme': '1', 'bg_style': ''}) == 'bg_snow.jpg'
+assert eval_var('BgTextureVar', {'ui.theme': '0', 'bg_style': ''}) == 'bg_main.jpg'
+assert eval_var('BgTextureVar', {'ui.theme': '1', 'bg_style': '0'}) == 'bg_main.jpg'
+assert eval_var('BgStyleLabelVar', {'ui.theme': '1', 'bg_style': ''}) == '$LOCALIZE[31303]'
+assert eval_var('BgStyleLabelVar', {'ui.theme': '1', 'bg_style': '0'}) == '$LOCALIZE[31302]'
+assert eval_var('NavStyleLabelVar', {'ui.theme': '1', 'nav.style': ''}) == '$LOCALIZE[31607]'
+assert eval_var('NavStyleLabelVar', {'ui.theme': '0', 'nav.style': ''}) == '$LOCALIZE[31606]'
+assert eval_var('NavStyleLabelVar', {'ui.theme': '0', 'nav.style': '2'}) == '$LOCALIZE[31608]'
+
+inc = open(os.path.join(d, 'Includes.xml'), encoding='utf-8').read()
+assert 'fallback="menu_gold.png">$VAR[MenuBgTextureVar]' in inc, 'GlobalBackground not using MenuBgTextureVar'
+stx = open(os.path.join(d, 'Settings.xml'), encoding='utf-8').read()
+assert 'colordiffuse="oppo_bg"' not in stx, 'Settings fallback still hardcodes oppo_bg'
+assert 'colordiffuse="$VAR[ThemePanelVar]"' in stx, 'Settings fallback not theme-aware'
+PY
+then ok "R131 主题背景全页同步(一键切换四项/旧残留迁移/变量兜底/GlobalBackground集中/设置底色fallback)"
+else ng "R131 主题背景同步回归失败"
+fi
 
 # dune-control 播放导航 mock：下一集/上一集/边界/非剧集/返回电影与剧集页
 python3 -B - "$ADDON/default.py" <<'PY' >/dev/null 2>&1 && \
