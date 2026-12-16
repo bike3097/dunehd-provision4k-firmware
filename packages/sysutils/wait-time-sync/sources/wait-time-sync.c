@@ -21,6 +21,13 @@
 
 #define POLL_FREQ 10
 
+/* Bound the implicit (no-argument) wait so a host that never reaches sync
+ * (e.g. a container without CAP_SYS_TIME, where adjtimex() keeps returning
+ * TIME_ERROR) cannot loop forever. Explicit `--timeout N` is unaffected.
+ * 300 s x 10 polls/s stays well below UINT_MAX and matches systemd's
+ * default service timeout behaviour. */
+#define DEFAULT_TIMEOUT_SECS 300U
+
 void usage(const char *name)
 {
   if (!name)
@@ -32,7 +39,7 @@ void usage(const char *name)
 
 int main(int argc, char** argv)
 {
-  unsigned timeout = UINT_MAX;
+  unsigned timeout = DEFAULT_TIMEOUT_SECS * POLL_FREQ;
   int rc = 0;
 
   if (argc == 3)

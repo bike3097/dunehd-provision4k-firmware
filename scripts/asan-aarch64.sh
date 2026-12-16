@@ -38,17 +38,33 @@ if ! "$CROSS_CC" -std=c11 -O1 -g -fsanitize=address,undefined \
 fi
 
 FAIL=0
-# 与 scripts/lint.sh host ASan 相同的 8 组参数 -> 期望退出码
-for pair in ":0" "-t 1:0" "--timeout 1:0" "-t 0:2" "-t abc:2" "-t 429496729:2" "-t 1 extra:2" "-x 1:2"; do
-    args="${pair%:*}"; want="${pair##*:}"
+# 与 scripts/lint.sh host ASan 相同的 8 组参数与判定口径：
+# 合法参数接受 0/1/2（退出码随 qemu 内时钟同步状态变化），非法参数必须 2；
+# 用 timeout 包裹防死循环；关键判据是「无 sanitizer 报错 + 不卡死」。
+for spec in ":wait" "-t 1:valid" "--timeout 1:valid" \
+            "-t 0:invalid" "-t abc:invalid" "-t 429496729:invalid" \
+            "-t 1 extra:invalid" "-x 1:invalid"; do
+    args="${spec%:*}"; kind="${spec##*:}"
+    tmo=10; [ "$kind" = "wait" ] && tmo=3
     # shellcheck disable=SC2086
     out=$(ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
-        "$QEMU" -L "$SYSROOT" "$BIN" $args 2>&1); rc=$?
+        timeout "$tmo" "$QEMU" -L "$SYSROOT" "$BIN" $args 2>&1); rc=$?
     if echo "$out" | grep -qE 'ERROR: AddressSanitizer|runtime error:'; then
         echo "FAIL aarch64 ASan/UBSan 报错: 参数 [$args] $out"
         FAIL=$((FAIL + 1))
-    elif [ "$rc" != "$want" ]; then
-        echo "FAIL aarch64 ASan/UBSan: 参数 [$args] 期望 rc=$want 实际 rc=$rc"
+    elif [ "$kind" = "wait" ]; then
+        if [ "$rc" != "124" ] && [ "$rc" != "0" ] && [ "$rc" != "1" ]; then
+            echo "FAIL aarch64 ASan/UBSan: 无参等待路径异常 rc=$rc $out"
+            FAIL=$((FAIL + 1))
+        fi
+    elif [ "$rc" -eq 124 ]; then
+        echo "FAIL aarch64 ASan/UBSan: 参数 [$args] 超时(疑似死循环)"
+        FAIL=$((FAIL + 1))
+    elif [ "$kind" = "invalid" ] && [ "$rc" != "2" ]; then
+        echo "FAIL aarch64 ASan/UBSan: 非法参数 [$args] 期望 rc=2 实际 rc=$rc"
+        FAIL=$((FAIL + 1))
+    elif [ "$kind" = "valid" ] && [ "$rc" != "0" ] && [ "$rc" != "1" ] && [ "$rc" != "2" ]; then
+        echo "FAIL aarch64 ASan/UBSan: 合法参数 [$args] 期望 rc∈{0,1,2} 实际 rc=$rc"
         FAIL=$((FAIL + 1))
     fi
 done

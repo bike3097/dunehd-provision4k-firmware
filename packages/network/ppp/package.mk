@@ -21,17 +21,26 @@ PKG_TOOLCHAIN="manual"
 
 configure_target() {
   cd "${PKG_BUILD}"
+  # ppp-2.4.9's configure uses `,` as the sed delimiter for @CFLAGS@/@CC@:
+  #   sed -e "s,@CFLAGS@,$CFLAGS,g" ...
+  # CoreELEC aarch64 CFLAGS contain commas (e.g. -Wa,-mno-warn-deprecated),
+  # which truncate the substitution and produce "unknown option to s".
+  # Work around it by letting configure fill its defaults (no commas). The
+  # generated Makefiles compose CFLAGS as:
+  #   CFLAGS = $(COPTS) $(COMPILE_FLAGS) $(INCLUDE_DIRS) -DDESTDIR=...
+  # so at make time we override only COPTS with the real cross CFLAGS. This
+  # keeps COMPILE_FLAGS (-D...), INCLUDE_DIRS (-I../include, which provides
+  # PPP_EAP in net/ppp_defs.h) and the `CFLAGS +=` lines intact — overriding
+  # CFLAGS directly would drop all of them and break the build.
   ./configure \
     --prefix=/usr \
-    --sysconfdir=/etc/ppp \
-    --cc="${CC}" \
-    --cflags="${CFLAGS}"
+    --sysconfdir=/etc/ppp
 }
 
 make_target() {
   cd "${PKG_BUILD}"
-  make -C pppd pppd CC="${CC}" LDFLAGS="${LDFLAGS}"
-  make -C pppd/plugins/pppoe all CC="${CC}" LDFLAGS="${LDFLAGS}"
+  make -C pppd pppd CC="${CC}" COPTS="${CFLAGS}" LDFLAGS="${LDFLAGS}"
+  make -C pppd/plugins/pppoe all CC="${CC}" COPTS="${CFLAGS}" LDFLAGS="${LDFLAGS}"
 }
 
 makeinstall_target() {

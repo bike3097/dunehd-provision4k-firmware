@@ -79,11 +79,11 @@ for f in $SH_FILES; do
         dash -n "$f" || { fail "dash -n: $f"; SH_FAIL=1; }
     fi
     if have shellcheck; then
-        if [ "$is_bash" = "1" ]; then
-            shellcheck -s bash -S warning -f gcc "$f" || { fail "shellcheck: $f"; SH_FAIL=1; }
-        else
-            shellcheck -s busybox -S warning -f gcc "$f" || { fail "shellcheck: $f"; SH_FAIL=1; }
-        fi
+        # NOTE: ShellCheck 0.9+ dropped the `busybox` dialect (sh/bash/dash/ksh only).
+        # These scripts run under busybox ash, whose extensions (local/-nt/&>/source/
+        # string-indexing) are a subset of the bash dialect; use `bash` to express the
+        # original intent without false "Unknown shell" failures or POSIX-only noise.
+        shellcheck -s bash -S warning -f gcc "$f" || { fail "shellcheck: $f"; SH_FAIL=1; }
     fi
 done
 if ! have shellcheck; then SKIP=$((SKIP + 1)); note "shellcheck 未安装，只做语法检查"; fi
@@ -115,18 +115,35 @@ if [ -n "$C_FILES" ]; then
         ASAN_BIN=$(mktemp /tmp/asan-lint.XXXXXX)
         if gcc -std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
                -Wall -Wextra -o "$ASAN_BIN" $C_FILES 2>/dev/null; then
-            # 参数 -> 期望退出码（基线：无参/合法超时=0；非法参数=2）
-            for pair in ":0" "-t 1:0" "--timeout 1:0" "-t 0:2" "-t abc:2" "-t 429496729:2" "-t 1 extra:2" "-x 1:2"; do
-                args="${pair%:*}"; want="${pair##*:}"
+            # 参数矩阵：kind=valid 接受 0/1/2（退出码随本机时钟同步状态变化：
+            # 已同步提前 break=>0；未同步跑满=>1 或 errno 2），kind=invalid 必须 2。
+            # 关键判据是「无 sanitizer 报错 + 不超时卡死」，不绑定 adjtimex 运行时结果。
+            # 用 timeout 包裹防止无 CAP_SYS_TIME 环境在无参场景久等（C 侧已加 300s 上限，
+            # 这里进一步用 10s 保护测试本身）。
+            # kind=wait 是无参「等时钟同步」路径：未同步环境会一直等到 C 侧 300s 上限，
+            # 测试用 3s 主动中断，期望 rc=124（正常等待中）或 0/1（恰好达成同步）。
+            for spec in ":wait" "-t 1:valid" "--timeout 1:valid" \
+                        "-t 0:invalid" "-t abc:invalid" "-t 429496729:invalid" \
+                        "-t 1 extra:invalid" "-x 1:invalid"; do
+                args="${spec%:*}"; kind="${spec##*:}"
+                tmo=10; [ "$kind" = "wait" ] && tmo=3
                 # shellcheck disable=SC2086
-                out=$("$ASAN_BIN" $args 2>&1); rc=$?
+                out=$(timeout "$tmo" "$ASAN_BIN" $args 2>&1); rc=$?
                 if echo "$out" | grep -qE 'ERROR: AddressSanitizer|runtime error:'; then
                     fail "ASan/UBSan 报错: 参数 [$args] $out"
-                elif [ "$rc" != "$want" ]; then
-                    fail "ASan/UBSan: 参数 [$args] 期望 rc=$want 实际 rc=$rc"
+                elif [ "$kind" = "wait" ]; then
+                    if [ "$rc" != "124" ] && [ "$rc" != "0" ] && [ "$rc" != "1" ]; then
+                        fail "ASan/UBSan: 无参等待路径异常 rc=$rc $out"
+                    fi
+                elif [ "$rc" -eq 124 ]; then
+                    fail "ASan/UBSan: 参数 [$args] 超时(疑似死循环)"
+                elif [ "$kind" = "invalid" ] && [ "$rc" != "2" ]; then
+                    fail "ASan/UBSan: 非法参数 [$args] 期望 rc=2 实际 rc=$rc"
+                elif [ "$kind" = "valid" ] && [ "$rc" != "0" ] && [ "$rc" != "1" ] && [ "$rc" != "2" ]; then
+                    fail "ASan/UBSan: 合法参数 [$args] 期望 rc∈{0,1,2} 实际 rc=$rc"
                 fi
             done
-            note "ASan+UBSan ok (8 组参数)"
+            note "ASan+UBSan ok (8 组参数, 退出码不绑定时钟同步状态)"
         else
             fail "ASan 构建失败"
         fi

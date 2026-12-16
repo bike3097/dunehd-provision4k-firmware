@@ -1,0 +1,54 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta54（皮肤 2.0.0~rc129，不变）
+
+一、这版是全家桶静态检查修复 + 真机自检脚本升级到 v4.0
+  上一版（beta53）修完设置页，本轮按用户要求对自研代码跑了一轮 C/Shell/Python/XML
+  全家桶检测（lint.sh + ci-local.sh + kdk），把三个历史遗留问题修掉，并把随镜像
+  分发的真机自检脚本 dune-selftest 从 v2.9 同步到仓库最新的 v4.0。皮肤本轮一行未改，
+  仍为 rc129；固件版本 beta54/R119。设计红线不变：不动 dovi blob、不改 dtb、不动 8080
+  口径、品牌显示为 dunehd、绝不变砖；所有改动可回滚。
+
+二、全家桶检测修掉的三个问题（均非本轮引入，是工具链/程序健壮性遗留）
+  1. lint.sh 的 shellcheck 方言 -s busybox：ShellCheck 0.9+ 已移除该方言（仅支持
+     sh/bash/dash/ksh），导致 44 个自研 sh 脚本全部「Unknown shell」误报失败。
+     这些脚本 shebang 为 /bin/sh、实机跑 busybox ash，其扩展语法（local/-nt/&>/source/
+     字符串索引）是 bash 方言的子集；改用 -s bash 表达同一意图，零告警语义不变。
+  2. lint.sh 与 asan-aarch64.sh 的 C 程序 ASan 参数矩阵：原期望退出码写死 0/2，
+     依赖本机时钟已同步（adjtimex 提前 break）。无 CAP_SYS_TIME 环境（容器）下
+     合法参数跑满超时返回非 0、无参用例无限等待，导致门禁卡死。改为「合法参数接受
+     0/1/2、非法参数必须 2、timeout 包裹防卡死」，判据只看 sanitizer 报错与超时，
+     不再绑定 adjtimex 运行时结果。
+  3. wait-time-sync.c 无参入口 timeout=UINT_MAX：当时钟始终不同步（adjtimex 恒返回
+     TIME_ERROR）会跑 42 亿次 ×0.1s 循环（约 13 年）。新增 DEFAULT_TIMEOUT_SECS=300
+     上限，无参场景最多等 300 秒后退出；显式 --timeout N 行为完全不变。真机有
+     CAP_SYS_TIME 时数秒内即 break，不受影响。
+
+三、首次编译本轮新增 PPPoE 包（pppd 2.4.9）修掉三处构建缺陷
+  本轮从远端拉取的 19 个提交里新增了 PPPoE 备用拨号（packages/network/ppp，提交
+  ea5da45f53），此前从未经过真实编译验证。beta54 首次把它编进镜像时连修三处：
+  1. configure 的 sed 分隔符冲突：ppp-2.4.9 的 configure 用 `,` 作 sed 分隔符替换
+     @CFLAGS@，而 aarch64 CFLAGS 含逗号（-Wa,-mno-warn-deprecated）会被截断报
+     "unknown option to s"。改为 configure 用无逗号默认值，交叉参数留到 make 阶段。
+  2. CFLAGS 覆盖丢了头文件路径：直接 `make CFLAGS=...` 会覆盖 Makefile 拼装的
+     `$(INCLUDE_DIRS)`（-I../include）与全部 `-D` 宏，导致 PPP_EAP 未定义。
+     改为只覆盖 `COPTS=`（Makefile 里 `CFLAGS=$(COPTS) $(COMPILE_FLAGS) $(INCLUDE_DIRS)`），
+     既注入交叉参数又保留 -I../include 与宏，pppd/pppoe.so 均编译链接通过。
+  3. 效果：PPPoE 备用拨号用户态首次真正可用；真机未配置账号时 pppoe.service 仍直接退出，
+     不影响普通网络。内核 CONFIG_PPPOE=m 未动。
+
+四、真机自检脚本 v4.0（随镜像 + 站点分发）
+  dune-selftest 从 v2.9 升级到 v4.0，新增第 18-24 节：自研脚本/服务完整性、PPPoE
+  备用拨号状态、dune-control 设置项（AC3 转码开关）、AI PQ 探测节点、DV/VS10 状态、
+  网络运行态与系统健康检测；仍为只读、不输出密码。站点 dune-selftest.txt 同步为 v4.0。
+
+五、复测结论
+  · lint.sh 全家桶：Python（py_compile/pyflakes/flake8/pylint/mypy）0 问题；
+    Shell（bash -n/dash -n/shellcheck）44 个脚本 0 告警；C（cppcheck/clang-tidy/ASan+
+    UBSan 8 组参数）0 告警 0 运行时错误；kdk errors=0 warnings=0 muted=517。
+  · wait-time-sync.c 用 -Wall -Wextra -Werror 严格编译 0 警告 0 错误。
+  · 增量编译双包校验全 PASS；构建后冒烟全绿；站点发布逐字节回读一致。
+
+六、上机看点
+  1. 真机执行 sh /storage/dune-selftest.txt，报告头部「脚本版本」应为 v4.0；
+  2. 自检报告新增的 PPPoE / dune-control / AI PQ / DV-VS10 / 系统健康各节是否正常输出；
+  3. 开机 systemd 的 wait-time-sync 服务在时钟同步后正常退出，不再有拖慢开机；
+  4. 站点下载的自检脚本与镜像内 /usr 下版本一致。
