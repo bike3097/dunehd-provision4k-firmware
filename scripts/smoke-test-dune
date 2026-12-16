@@ -3288,7 +3288,7 @@ grep -q 'Could not get rate' "$SELFTEST_R122" 2>/dev/null && \
   ok "R123 selftest 归类 WiFi rate 查询噪声" || ng "R123 selftest 未归类 rate 噪声"
 
 # R125 selftest v4.1：播放页核验 + --out 目录穿越拦截
-if grep -qE 'SELFTEST_VER="4\.[12]"' "$SELFTEST_R122" 2>/dev/null \
+if grep -qE 'SELFTEST_VER="4\.[1-9][0-9]*"' "$SELFTEST_R122" 2>/dev/null \
    && grep -q '20c. 播放页 OSD 与剧集导航' "$SELFTEST_R122" 2>/dev/null \
    && grep -q '拒绝含 \. 或 \.\. 或重复斜杠的路径' "$SELFTEST_R122" 2>/dev/null \
    && grep -q 'def _playback_osd_back' "$SELFTEST_R122" 2>/dev/null; then
@@ -3306,6 +3306,36 @@ else
   ng "selftest --out 目录穿越未拦截(rc=$GUARD_RC file=$([ -e "$GUARD_FILE" ] && echo yes || echo no))"
   rm -f "$GUARD_FILE"
 fi
+
+# R133 selftest v4.3：近期修复/运行态主题同步/插件版本诊断 + 关键检查项
+SELFTEST_R133="$SELFTEST_R122"
+if grep -qE 'SELFTEST_VER="4\.[3-9][0-9]*"' "$SELFTEST_R133" 2>/dev/null \
+   && grep -q '20d. 近期修复上线核验' "$SELFTEST_R133" 2>/dev/null \
+   && grep -q '皮肤播放页停止键' "$SELFTEST_R133" 2>/dev/null \
+   && grep -q 'dune-control AI PQ UI' "$SELFTEST_R133" 2>/dev/null \
+   && grep -q '主题背景同步' "$SELFTEST_R133" 2>/dev/null; then
+  ok "R133 selftest v4.3 增加近期修复/主题同步/插件版本诊断"
+else
+  ng "R133 selftest v4.3 缺近期修复诊断项"
+fi
+ST_TMP="/tmp/dune-st-mock-$$"
+ST_REP="/tmp/dune-st-report-$$.txt"
+mkdir -p "$ST_TMP/storage/.kodi/userdata/addon_data/skin.bluray"
+cat > "$ST_TMP/storage/.kodi/userdata/addon_data/skin.bluray/settings.xml" <<'XML'
+<settings>
+  <setting id="ui.theme" type="string">1</setting>
+  <setting id="bg_style" type="string">0</setting>
+  <setting id="menu.bg_theme" type="string">0</setting>
+  <setting id="nav.style" type="string">0</setting>
+</settings>
+XML
+sh "$SELFTEST_R133" --sysroot "$ST_TMP" --out "$ST_REP" --no-bundle >/dev/null 2>&1 || true
+if grep -q '\[WARN\] 主题背景同步' "$ST_REP" 2>/dev/null && grep -q 'ui.theme=1' "$ST_REP" 2>/dev/null; then
+  ok "R133 selftest 能诊断运行态主题四项不一致(ui.theme=1 + 背景/导航=0)"
+else
+  ng "R133 selftest 未诊断运行态主题同步残留"
+fi
+rm -rf "$ST_TMP" "$ST_REP"
 
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"

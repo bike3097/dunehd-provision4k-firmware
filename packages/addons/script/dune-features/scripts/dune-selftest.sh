@@ -46,7 +46,7 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="4.2"
+SELFTEST_VER="4.3"
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 # mock 模式默认不写宿主 /storage（真机仍默认 /storage）
 if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
@@ -78,6 +78,9 @@ fi
 # [R128/v4.2] 报告与日志包文件名带 v<版本号>（dune-selftest-v4.2-*.txt /
 #   dune-logs-v4.2-*.tar.gz），报告标题与 MANIFEST 同步显示，便于区分新旧版本。
 #   版本真源已在文件上方参数解析前定义，此处不再重复赋值（避免漂移）。
+# [R133/v4.3] 补齐近期修复自动诊断：新增 20d 节核验皮肤 rc127/rc134/rc135/rc136
+#   关键修复、运行态主题四项是否同步、dune-control 1.0.6 AI PQ 列表与失败明细；
+#   13 节增加 boot-trace 写前 rw 兜底/收尾证据与 /flash ro 检查；日志包补采皮肤设置。
 FW_VERSION=""
 for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
   if [ -r "$_vf" ]; then
@@ -206,6 +209,11 @@ cfg_val() {
   awk -F= -v k="$2" '$1==k {v=$2} END {gsub(/[ \t\r\n]/, "", v); print v}' "$1" 2>/dev/null
 }
 
+# 仅在 XML 非注释内容里匹配，避免把注释里的示例标签当成已修复（如 DialogConfirm 根因说明）
+xml_has() {
+  awk 'BEGIN{c=0} /<!--/{c=1} !c{print} /-->/{c=0}' "$1" 2>/dev/null | grep -q "$2" 2>/dev/null
+}
+
 # ============================================================
 report "================================================================"
 report " Dune HD Pro Vision 4K - 真机一键自检报告 (dune-selftest v${SELFTEST_VER})"
@@ -213,7 +221,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (v4.2：报告与日志包文件名带 v<版本号>，便于区分；仍只读且不输出密码)"
+report "脚本版本      : ${SELFTEST_VER} (v4.3：新增近期修复/主题同步/插件版本诊断；只读且不输出密码)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -597,8 +605,8 @@ for cf in $CAPFILES; do
 done
 [ -z "$CAP" ] && info "aud_cap 节点" "读取不到（非 HDMI 输出或未就绪，音频走默认混音）"
 
-# ---------- 13. beta7：boot-trace 进桌面收尾（停止写 U 盘）----------
-section "13. boot-trace 收尾 (beta7: 进桌面停止写 U 盘)"
+# ---------- 13. beta7/R130：boot-trace 进桌面收尾（停止写 U 盘）----------
+section "13. boot-trace 收尾 (beta7/R130: 写前 rw 兜底 + 收尾恢复 ro)"
 BT_SERVICE="${ROOT}/usr/lib/systemd/system/boot-trace.service"
 if [ -e "$BT_SERVICE" ]; then
   RESTART="$(grep -i '^Restart=' "$BT_SERVICE" 2>/dev/null | head -n1)"
@@ -607,8 +615,38 @@ if [ -e "$BT_SERVICE" ]; then
     "")   warn "boot-trace 服务" "未见 Restart= 指令" ;;
     *)    warn "boot-trace 服务" "$RESTART（期望 Restart=no）" ;;
   esac
+  if grep -qE '^After=.*dtb-autoupdate' "$BT_SERVICE" 2>/dev/null; then
+    pass "boot-trace 启动顺序" "排在 dtb-autoupdate 之后，避免抢 /flash 挂载状态"
+  else
+    warn "boot-trace 启动顺序" "未排在 dtb-autoupdate 之后（R130 修复可能未部署）"
+  fi
 else
   info "boot-trace 服务" "未发现（跳过）"
+fi
+BT_SH=""
+for _bt_sh in "${ROOT}/usr/lib/libreelec/boot-trace.sh" "${ROOT}/usr/lib/coreelec/boot-trace.sh"; do
+  [ -r "$_bt_sh" ] && BT_SH="$_bt_sh" && break
+done
+if [ -n "$BT_SH" ]; then
+  if grep -q 'ensure_flash_rw' "$BT_SH" 2>/dev/null && \
+     grep -q 'restore_flash_ro' "$BT_SH" 2>/dev/null && \
+     grep -q 'MILESTONE_SUMMARY' "$BT_SH" 2>/dev/null; then
+    pass "boot-trace 脚本" "含写前 remount rw 兜底、收尾恢复 ro 与 M3/SUMMARY（R130）"
+  else
+    warn "boot-trace 脚本" "未包含写前 rw 兜底或收尾恢复 ro（建议升级最新版）"
+  fi
+else
+  info "boot-trace 脚本" "未发现 boot-trace.sh（跳过）"
+fi
+if [ -r "${ROOT}/proc/mounts" ]; then
+  _flash_opt="$(awk '$2=="/flash"{print $4; exit}' "${ROOT}/proc/mounts" 2>/dev/null)"
+  case ",$_flash_opt," in
+    *,ro,*) pass "/flash 挂载状态" "只读 ro（启动收尾后的正常状态）" ;;
+    *,rw,*) warn "/flash 挂载状态" "当前为 rw（正常收尾后应为 ro；若非手动 remount 请检查 boot-trace）" ;;
+    *)      info "/flash 挂载状态" "未发现 /flash 挂载项或选项为空（${_flash_opt:-unknown}）" ;;
+  esac
+else
+  info "/flash 挂载状态" "未发现 /proc/mounts（mock 或环境限制，跳过）"
 fi
 # [R66/v2.9] 按 mtime 取本次启动最新的 boot 日志（find 顺序不定，head -n1 可能拿到上一轮旧日志）
 BTLOG=""
@@ -617,10 +655,18 @@ for _btf in "${ROOT}"/flash/boot-trace/boot-*.log; do
   if [ -z "$BTLOG" ] || [ "$_btf" -nt "$BTLOG" ]; then BTLOG="$_btf"; fi
 done
 if [ -n "$BTLOG" ] && [ -r "$BTLOG" ]; then
-  if grep -q 'DESKTOP REACHED' "$BTLOG" 2>/dev/null; then
-    pass "boot-trace 收尾证据" "已记录 DESKTOP REACHED（进桌面后停止写盘）"
+  if grep -q 'DESKTOP REACHED' "$BTLOG" 2>/dev/null && \
+     grep -q 'MILESTONE M3' "$BTLOG" 2>/dev/null && \
+     grep -q 'MILESTONE_SUMMARY' "$BTLOG" 2>/dev/null; then
+    pass "boot-trace 收尾证据" "已记录 M3 / MILESTONE_SUMMARY / DESKTOP REACHED（进桌面后停止写盘）"
   else
-    info "boot-trace 收尾证据" "未见 DESKTOP REACHED（可能仍处启动期或旧日志）"
+    _bt_up=""
+    [ -r "${ROOT}/proc/uptime" ] && _bt_up="$(awk '{print int($1)}' "${ROOT}/proc/uptime" 2>/dev/null)"
+    if [ -n "$_bt_up" ] && [ "$_bt_up" -ge 120 ] 2>/dev/null; then
+      warn "boot-trace 收尾证据" "本次已运行 ${_bt_up}s，最新日志缺 M3/SUMMARY/DESKTOP REACHED（R130 未部署或收尾失败）"
+    else
+      info "boot-trace 收尾证据" "未见完整收尾证据（可能仍处启动期，稍后再测）"
+    fi
   fi
 else
   info "boot-trace 收尾证据" "未找到 boot-*.log（/flash 未挂载或本次未抓取）"
@@ -1033,6 +1079,117 @@ else
   info "OSD 焦点样式" "未见 focus_thin.png（皮肤为 R124 或更旧）"
 fi
 
+# ---------- 20d. 近期修复上线核验 (R127-R136 / dune-control 1.0.6) ----------
+section "20d. 近期修复上线核验 (R127-R136 / dune-control 1.0.6)"
+SKD="${ROOT}/usr/share/kodi/addons/skin.bluray"
+if [ -d "$SKD" ]; then
+  if [ -r "$SKD/addon.xml" ]; then
+    _skver="$(sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' "$SKD/addon.xml" 2>/dev/null | head -n1)"
+    info "皮肤当前版本" "skin.bluray ${_skver:-未知}（本轮目标 rc136+）"
+  fi
+  if [ -f "$SKD/1080p/DialogSelect.xml" ] \
+     && grep -q 'id="5"' "$SKD/1080p/DialogSelect.xml" 2>/dev/null \
+     && grep -q 'id="7"' "$SKD/1080p/DialogSelect.xml" 2>/dev/null; then
+    pass "皮肤选择框" "确定/取消按钮 id 5/7 齐全（R127）"
+  else
+    warn "皮肤选择框" "缺少确定/取消按钮定义（需 rc127+ 修复）"
+  fi
+  _kb_groups="$(grep -c '<control type="grouplist">' "$SKD/1080p/DialogKeyboard.xml" 2>/dev/null | head -n1)"
+  case "$_kb_groups" in ''|*[!0-9]*) _kb_groups=0 ;; esac
+  if [ -f "$SKD/1080p/DialogKeyboard.xml" ] && [ "$_kb_groups" -ge 5 ] 2>/dev/null \
+     && grep -q 'KeyboardKeyCell' "$SKD/1080p/DialogKeyboard.xml" 2>/dev/null; then
+    pass "皮肤虚拟键盘" "5 组 grouplist + KeyboardKeyCell 导航（R127）"
+  else
+    warn "皮肤虚拟键盘" "虚拟键盘导航结构不完整（需 rc127+ 修复）"
+  fi
+  if [ -f "$SKD/1080p/DialogConfirm.xml" ] \
+     && xml_has "$SKD/1080p/DialogConfirm.xml" '<depth>DepthDialog+</depth>' \
+     && ! xml_has "$SKD/1080p/DialogConfirm.xml" '<control type="group">'; then
+    pass "皮肤确认框" "depth 在窗口根、确认/取消可选中（R128/rc134）"
+  else
+    warn "皮肤确认框" "确认框层级或按钮结构异常（需 rc134+ 修复）"
+  fi
+  if [ -f "$SKD/1080p/VideoOSD.xml" ] \
+     && grep -q 'id="70046"' "$SKD/1080p/VideoOSD.xml" 2>/dev/null \
+     && grep -q 'dune-control,stop' "$SKD/1080p/VideoOSD.xml" 2>/dev/null; then
+    pass "皮肤播放页停止键" "更多浮层已含停止键 70046（电影/连续剧统一，R129/rc135）"
+  else
+    warn "皮肤播放页停止键" "更多浮层缺停止键（需 rc135+，电影/连续剧统一）"
+  fi
+  _theme_fix=""
+  grep -q 'theme.switch' "$SKD/1080p/SkinSettings.xml" 2>/dev/null || _theme_fix="$_theme_fix SkinSettings"
+  grep -q 'theme.sync.v1' "$SKD/1080p/Startup.xml" 2>/dev/null || _theme_fix="$_theme_fix Startup"
+  if [ -f "$SKD/1080p/Variables.xml" ] && \
+     awk '/name="MenuBgTextureVar"/{f=1} f{print} f&&/<\/variable>/{exit}' "$SKD/1080p/Variables.xml" 2>/dev/null | grep -q 'ui.theme'; then
+    :
+  else
+    _theme_fix="$_theme_fix Variables"
+  fi
+  if [ -f "$SKD/1080p/Settings.xml" ] \
+     && grep -q 'ThemePanelVar' "$SKD/1080p/Settings.xml" 2>/dev/null \
+     && ! grep -q 'colordiffuse="oppo_bg"' "$SKD/1080p/Settings.xml" 2>/dev/null; then
+    :
+  else
+    _theme_fix="$_theme_fix Settings"
+  fi
+  case "$_theme_fix" in
+    '') pass "皮肤主题同步补丁" "一键切换锁定方向/旧残留迁移/变量与设置底色跟随（R131/rc136）" ;;
+    *)  warn "皮肤主题同步补丁" "缺少:${_theme_fix}（需 rc136+）" ;;
+  esac
+else
+  info "皮肤近期修复" "未发现 skin.bluray 目录（跳过）"
+fi
+_SK_SET=""
+for _ssf in "${ROOT}/storage/.kodi/userdata/addon_data/skin.bluray/settings.xml" "${ROOT}/storage/.kodi/userdata/guisettings.xml"; do
+  if [ -f "$_ssf" ] && grep -qE 'id="(ui.theme|menu.bg_theme)"' "$_ssf" 2>/dev/null; then
+    _SK_SET="$_ssf"; break
+  fi
+done
+if [ -n "$_SK_SET" ]; then
+  _th="$(gs_value ui.theme "$_SK_SET")"
+  _bs="$(gs_value bg_style "$_SK_SET")"
+  _mb="$(gs_value menu.bg_theme "$_SK_SET")"
+  _ns="$(gs_value nav.style "$_SK_SET")"
+  info "主题运行值" "ui.theme=${_th:-空} bg_style=${_bs:-空} menu.bg_theme=${_mb:-空} nav.style=${_ns:-空}"
+  _theme_bad=""
+  case "$_th" in
+    1)
+      case "$_mb" in ''|0) _theme_bad="$_theme_bad menu.bg_theme=${_mb:-空}" ;; esac
+      case "$_bs" in ''|0) _theme_bad="$_theme_bad bg_style=${_bs:-空}" ;; esac
+      case "$_ns" in ''|0) _theme_bad="$_theme_bad nav.style=${_ns:-空}" ;; esac ;;
+    0)
+      [ "$_mb" = "1" ] && _theme_bad="$_theme_bad menu.bg_theme=1(蓝)"
+      [ "$_bs" = "1" ] && _theme_bad="$_theme_bad bg_style=1(蓝)"
+      [ "$_ns" = "1" ] && _theme_bad="$_theme_bad nav.style=1(蓝)" ;;
+  esac
+  if [ -n "$_theme_bad" ]; then
+    warn "主题背景同步" "主题与默认配色不一致:${_theme_bad}（rc136 升级后重启会自动迁移；若为刻意自定义可忽略）"
+  elif [ -n "$_th" ]; then
+    pass "主题背景同步" "主题四项配色一致（ui.theme=${_th}）"
+  else
+    info "主题背景同步" "设置文件未写 ui.theme（沿用默认逻辑，跳过）"
+  fi
+else
+  info "主题运行值" "未找到含 ui.theme/menu.bg_theme 的设置文件（首次启动或尚未切主题，跳过）"
+fi
+if [ -f "$CTL2" ]; then
+  if grep -q 'def _choice_label' "$CTL2" 2>/dev/null \
+     && grep -q 'if not ok and out' "$CTL2" 2>/dev/null \
+     && grep -q '_show(title_id, out)' "$CTL2" 2>/dev/null; then
+    pass "dune-control AI PQ UI" "选择列表无空[]且应用失败展示细节（1.0.6）"
+  else
+    warn "dune-control AI PQ UI" "缺少 _choice_label 或失败明细展示（需升级 dune-control 1.0.6）"
+  fi
+  if grep -q 'def _playback_stop' "$CTL2" 2>/dev/null \
+     && grep -q 'def _playback_stop_button' "$CTL2" 2>/dev/null; then
+    pass "dune-control 停止命令" "stop 停播并按片源返回电影/连续剧库（1.0.5+）"
+  else
+    warn "dune-control 停止命令" "缺 stop 命令（需升级 dune-control 1.0.5+）"
+  fi
+else
+  info "dune-control 近期修复" "未发现 default.py（跳过）"
+fi
+
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------
 section "21. AI PQ 真机节点与引擎探测"
 AIPQ_CORE=0; AIPQ_DET=""
@@ -1407,6 +1564,7 @@ if [ "$BUNDLE" -eq 1 ]; then
     _lp_add_file "${ROOT}/flash/device-guard.status"                       device-guard.status          "设备门禁状态"
     _lp_add_file "${ROOT}/flash/device-guard.model"                        device-guard.model           "机型白名单"
     _lp_add_file "${ROOT}/storage/.kodi/userdata/guisettings.xml"          guisettings.xml              "runtime Kodi 配置"
+    _lp_add_file "${ROOT}/storage/.kodi/userdata/addon_data/skin.bluray/settings.xml" skin_settings.xml "皮肤主题/背景设置"
     _lp_add_cmd  journalctl.txt journalctl
     _lp_add_cmd  fw_printenv.txt fw_printenv
     _lp_add_cmd  lsmod.txt lsmod
