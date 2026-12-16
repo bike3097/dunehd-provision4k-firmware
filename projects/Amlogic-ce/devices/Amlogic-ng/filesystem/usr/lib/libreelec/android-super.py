@@ -28,6 +28,7 @@
 # 槽位优先级：--slot N > ANDROID_SUPER_SLOT > /proc/cmdline androidboot.slot_suffix
 #             > 首个有效元数据槽位。挂载与扫描全程只读，不修改 super 内容。
 
+import errno
 import fcntl
 import hashlib
 import os
@@ -36,6 +37,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 
 SECTOR = 512
 RESERVED = 4096
@@ -485,29 +487,63 @@ def mount_ro(dev, lba_off, sizelimit, target, fstype, quiet=False):
     except OSError as e:
         _say("SKIP %s: 打开 %s 失败（%s）" % (target, loop, e.strerror))
         return None
+    attached = False
+    loop_err = None
     try:
         fcntl.ioctl(lfd, 0x4C00, fd)  # LOOP_SET_FD
-        info = struct.pack(
-            "<QQQQQIIII64s64s32s2Q",
-            0,
-            0,
-            0,
-            lba_off * SECTOR,
-            sizelimit * SECTOR,
-            0,
-            0,
-            0,
-            0,
-            b"",
-            b"",
-            b"",
-            0,
-            0,
-        )
-        fcntl.ioctl(lfd, 0x4C04, info)  # LOOP_SET_STATUS64
+        attached = True
+        try:
+            fsize = os.fstat(fd).st_size
+        except OSError:
+            fsize = 0
+        # [R120 真机修复] 多段分区导出的临时 img 大小与 sizelimit 完全一致且 offset=0 时，
+        # LOOP_SET_FD 后 loop 默认容量就是整个文件，无需再调 LOOP_SET_STATUS64。
+        # 4.9 内核 loop_set_status 变更 offset/sizelimit 会 invalidate_bdev，若此时 udev
+        # 探测过 loop 块设备留下脏页会返回 EBUSY（真机 odm_a 挂载崩溃根因）。
+        need_status = not (lba_off == 0 and fsize > 0 and sizelimit * SECTOR == fsize)
+        if need_status:
+            info = struct.pack(
+                "<QQQQQIIII64s64s32s2Q",
+                0,
+                0,
+                0,
+                lba_off * SECTOR,
+                sizelimit * SECTOR,
+                0,
+                0,
+                0,
+                0,
+                b"",
+                b"",
+                b"",
+                0,
+                0,
+            )
+            last_err = None
+            for attempt in range(6):
+                try:
+                    fcntl.ioctl(lfd, 0x4C04, info)  # LOOP_SET_STATUS64
+                    last_err = None
+                    break
+                except OSError as e:
+                    last_err = e
+                    if e.errno not in (errno.EAGAIN, errno.EBUSY) or attempt == 5:
+                        break
+                    # 脏页尚未回写时先 sync 再重试（有界退避）
+                    os.sync()
+                    time.sleep(0.1)
+            if last_err is not None:
+                raise last_err
+    except OSError as e:
+        loop_err = e
     finally:
         os.close(fd)
         os.close(lfd)
+    if loop_err is not None:
+        _say("FAIL %s: loop 配置失败（%s）" % (target, loop_err.strerror or loop_err))
+        if attached:
+            clear_loop(loop)
+        return None
 
     opts = "ro"
     if fstype == "ext4":
@@ -543,6 +579,9 @@ def dump_partition(dev, part, out_path):
                 dst.write(chunk)
                 left -= len(chunk)
                 total += len(chunk)
+        # 导出镜像落盘后再挂 loop，避免脏页/未完成写回导致内核拒绝配置
+        dst.flush()
+        os.fsync(dst.fileno())
     return total
 
 
