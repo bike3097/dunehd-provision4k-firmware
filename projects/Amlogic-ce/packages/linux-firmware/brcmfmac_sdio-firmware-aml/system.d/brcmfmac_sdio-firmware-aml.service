@@ -3,9 +3,15 @@ Description=Attach /dev/ttyS1 to BlueZ stack using bcm43xx type
 Wants=bluetooth.service
 Before=bluetooth.service
 After=dev-ttyS1.device
+# [R123] 4Pro 冷启动时 hciattach 偶发复位失败（Failed to reset chip），
+#   通过 systemd 有界重试自愈，避免 hci0 缺失导致蓝牙不可用。
+StartLimitIntervalSec=60
+StartLimitBurst=6
 
 [Service]
 Type=simple
 ExecStartPre=/usr/sbin/rfkill unblock bluetooth
 ExecStart=/usr/bin/hciattach -n -s 115200 /dev/ttyS1 bcm43xx 2000000
+Restart=on-failure
+RestartSec=2
 ExecStopPost=/usr/sbin/rfkill block bluetooth

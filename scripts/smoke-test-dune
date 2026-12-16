@@ -2647,6 +2647,18 @@ grep -q '20b. super 动态分区只读核验' "$SELFTEST_R122" 2>/dev/null && \
   grep -q '只读 info' "$SELFTEST_R122" 2>/dev/null && \
   ok "R122 selftest 增加 super 只读 info 核验" || ng "R122 selftest 缺 super 核验"
 
+# R123 蓝牙冷启动 hciattach 失败重试
+BT_UNIT="$ROOT/projects/Amlogic-ce/packages/linux-firmware/brcmfmac_sdio-firmware-aml/system.d/brcmfmac_sdio-firmware-aml.service"
+grep -q '^Restart=on-failure' "$BT_UNIT" 2>/dev/null && \
+  grep -q '^RestartSec=2' "$BT_UNIT" 2>/dev/null && \
+  grep -q '^StartLimitBurst=6' "$BT_UNIT" 2>/dev/null && \
+  ok "R123 蓝牙服务 hciattach 失败有界重试" || ng "R123 蓝牙服务缺少失败重试"
+
+grep -q 'hcitool dev' "$SELFTEST_R122" 2>/dev/null && \
+  ok "R123 selftest hci0 MAC hcitool 兜底" || ng "R123 selftest hci0 MAC 无兜底"
+grep -q 'Could not get rate' "$SELFTEST_R122" 2>/dev/null && \
+  ok "R123 selftest 归类 WiFi rate 查询噪声" || ng "R123 selftest 未归类 rate 噪声"
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

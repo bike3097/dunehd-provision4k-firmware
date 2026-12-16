@@ -370,21 +370,20 @@ section "5. 蓝牙 (Broadcom BCM4362A2 / ttyS1 hciattach)"
 # [R66/v2.9] 判定不只看 hci0 目录存在，还要看 MAC 是否读回；
 #   空 MAC 说明 hciattach/取值异常，降级 WARN 提示人工确认，不再误报全正常。
 if [ -d "${ROOT}/sys/class/bluetooth/hci0" ]; then
-  rnode /sys/class/bluetooth/hci0/address
-  case "$_rnode_f" in
-    *:*:*)
-      # rnode 读取的是 ${ROOT}/sys/...，真机上 hci0/address 有时不落在该路径；
-      # 兜底再试 hci0 下 address 的原始位置（部分内核在 /sys/class/bluetooth/hci0/device/address）
-      pass "hci0 存在" "MAC ${_rnode_f}" ;;
-    *)
-      _bt_mac2=""
-      for _p in /sys/class/bluetooth/hci0/address /sys/class/bluetooth/hci0/device/address; do
-        [ -r "${ROOT}${_p}" ] && { _bt_mac2="$(head -n1 "${ROOT}${_p}" 2>/dev/null | tr -d '\000\r\n\t')"; break; }
-      done
-      case "$_bt_mac2" in
-        *:*:*) pass "hci0 存在" "MAC ${_bt_mac2}（address 主节点空，兜底节点读回）" ;;
-        *)     warn "hci0 存在" "hci0 已注册但 MAC 读回为空（需确认 hciattach/HCD 与取值命令，非致命）" ;;
-      esac ;;
+  # [R123] 4.9 内核 hci0 没有 sysfs address 文件；先查常见 sysfs 路径，再回退 hcitool dev。
+  _bt_mac=""
+  for _p in /sys/class/bluetooth/hci0/address /sys/class/bluetooth/hci0/device/address; do
+    if [ -r "${ROOT}${_p}" ]; then
+      _bt_mac="$(head -n1 "${ROOT}${_p}" 2>/dev/null | tr -d '\000\r\n\t')"
+      [ -n "$_bt_mac" ] && break
+    fi
+  done
+  if [ -z "$_bt_mac" ] && [ -z "$SYSROOT" ] && has hcitool; then
+    _bt_mac="$(hcitool dev 2>/dev/null | awk '$1=="hci0"{print $2; exit}')"
+  fi
+  case "$_bt_mac" in
+    *:*:*) pass "hci0 存在" "MAC ${_bt_mac}" ;;
+    *)     warn "hci0 存在" "hci0 已注册但 MAC 读回为空（需确认 hciattach/HCD 与取值命令，非致命）" ;;
   esac
 else
   warn "hci0 存在" "未发现 hci0（蓝牙未开时属正常）"
@@ -642,7 +641,7 @@ section "15. 内核日志错误扫描"
 # 已知无害噪声白名单：Amlogic 4.9.269 + CoreELEC 21.x 在本机型的固定启动 probe 打印，
 # 官方原厂固件与本项目所有历史版本同样打印，对启动/播放/DV/WiFi 零功能影响。
 # 仅归类计数、不告警；崩溃硬信号与未知 error 仍单独暴露，绝不掩盖真故障。
-KNOWN_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film grain not support|failed to init DMA memory pool|aml_iomap: (read|write) cbus reg|aucpu_fw|load aucpu_fw|load start_aucpu_fw|vad_platform_probe|ASoC: Failed to add route|Failed to add I2SIn CLK|failed add snd tdm controls|Failed to add audio effects|Configuration mismatch. dr_mode forced to host|config failed, hub doesn.t have any ports|Cannot enable. Maybe the USB cable is bad|BIG FAT WARNING|is removable. suspend/resume may not work|older than systemd.s required baseline|bpf-firewall|get gate .* control failed|bus:host_access.*error|fail to init PTP|WL_AP_OWE_BKPORT not patched|vout: error: no matched vout mode, exit|ramoops|pstore:|mtdoops:|Kernel command line:|No filesystem errors found|asoc debug:'
+KNOWN_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film grain not support|failed to init DMA memory pool|aml_iomap: (read|write) cbus reg|aucpu_fw|load aucpu_fw|load start_aucpu_fw|vad_platform_probe|ASoC: Failed to add route|Failed to add I2SIn CLK|failed add snd tdm controls|Failed to add audio effects|Configuration mismatch. dr_mode forced to host|config failed, hub doesn.t have any ports|Cannot enable. Maybe the USB cable is bad|BIG FAT WARNING|is removable. suspend/resume may not work|older than systemd.s required baseline|bpf-firewall|get gate .* control failed|bus:host_access.*error|fail to init PTP|WL_AP_OWE_BKPORT not patched|vout: error: no matched vout mode, exit|Could not get rate \(-23\)|ramoops|pstore:|mtdoops:|Kernel command line:|No filesystem errors found|asoc debug:'
 # 崩溃硬信号：命中即判 FAIL，不受白名单屏蔽。
 # 注意区分大小写：内核真崩溃打印为 "Call Trace:" / "Oops:" / "Kernel panic"，
 # 必须带冒号/首字母大写，避免误伤正常的 ramoops/mtdoops（持久日志设备名含小写 oops）。
