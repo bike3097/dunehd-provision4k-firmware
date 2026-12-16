@@ -43,12 +43,16 @@ while [ $# -gt 0 ]; do
 done
 
 ROOT="${SYSROOT:-}"
+# [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
+#   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
+#   唯一真源仍在此处（下方版本说明块不再重复赋值）。
+SELFTEST_VER="4.2"
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 # mock 模式默认不写宿主 /storage（真机仍默认 /storage）
 if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
-  LOG="/tmp/dune-selftest-${TS}.txt"
+  LOG="/tmp/dune-selftest-v${SELFTEST_VER}-${TS}.txt"
 else
-  LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
+  LOG="${OUT:-/storage/dune-selftest-v${SELFTEST_VER}-${TS}.txt}"
 fi
 
 # [R66/v2.9] 版本口径不再写死固件版本号：
@@ -71,7 +75,9 @@ fi
 #   日志打包顺延为第 25 节；继续只读、不输出密码、POSIX/busybox 与 --sysroot mock 兼容。
 # [R125/v4.1] 补播放页 R124/R125 真机核验（keymap/OSD 剧集入口/dune-control 命令），
 #   并修复 --out 路径只查前缀、未拦 /storage/../etc 这类穿越的漏洞。
-SELFTEST_VER="4.1"
+# [R128/v4.2] 报告与日志包文件名带 v<版本号>（dune-selftest-v4.2-*.txt /
+#   dune-logs-v4.2-*.tar.gz），报告标题与 MANIFEST 同步显示，便于区分新旧版本。
+#   版本真源已在文件上方参数解析前定义，此处不再重复赋值（避免漂移）。
 FW_VERSION=""
 for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
   if [ -r "$_vf" ]; then
@@ -202,12 +208,12 @@ cfg_val() {
 
 # ============================================================
 report "================================================================"
-report " Dune HD Pro Vision 4K - 真机一键自检报告 (dune-selftest)"
+report " Dune HD Pro Vision 4K - 真机一键自检报告 (dune-selftest v${SELFTEST_VER})"
 report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (v4.1：新增播放页 keymap/OSD/剧集入口核验；仍只读且不输出密码)"
+report "脚本版本      : ${SELFTEST_VER} (v4.2：报告与日志包文件名带 v<版本号>，便于区分；仍只读且不输出密码)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -1327,8 +1333,8 @@ if [ "$BUNDLE" -eq 1 ]; then
   report "---- 25. 日志一键打包 ----"
 
   if [ -n "$SYSROOT" ]; then _LP_BASE="/tmp"; else _LP_BASE="/storage"; fi
-  _LP_STAGE="${_LP_BASE}/dune-logpack-${TS}"
-  _LP_OUT="${_LP_BASE}/dune-logs-${TS}.tar.gz"
+  _LP_STAGE="${_LP_BASE}/dune-logpack-v${SELFTEST_VER}-${TS}"
+  _LP_OUT="${_LP_BASE}/dune-logs-v${SELFTEST_VER}-${TS}.tar.gz"
 
   # 安全闸门：暂存目录与压缩包只能落在白名单前缀，且不得覆盖脚本自身
   _lp_safe=0
