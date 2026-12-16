@@ -61,7 +61,10 @@ LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
 #   这批"已被 step0 硬件复位救回的历史 error"降为 INFO；wlan0 缺失/假 MAC 时不启用，
 #   仍保留 WARN/FAIL，绝不掩盖真故障。与 wifi-selfheal 前移电源复位(P0)配套，达成
 #   "开箱即用无 error 误报"。崩溃硬信号(Oops/Call Trace/panic)始终独立于降噪、必 FAIL。
-SELFTEST_VER="3.4"
+# [R94/v4.0] 真机检测扩展：新增第 18-24 节（脚本/单元完整性、PPPoE 备用拨号、
+#   dune-control 增强设置、AI PQ 节点/引擎、DV/VS10/显示输出、网络运行态、系统健康），
+#   日志打包顺延为第 25 节；继续只读、不输出密码、POSIX/busybox 与 --sysroot mock 兼容。
+SELFTEST_VER="4.0"
 FW_VERSION=""
 for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
   if [ -r "$_vf" ]; then
@@ -121,6 +124,33 @@ cmd_out() {
   esac
 }
 
+# 读取 guisettings.xml 某项（兼容 <setting id="k">v</setting> 与 value="v"）
+gs_value() {
+  _gs_key="$1"; _gs_file="$2"; _gs_v=""
+  [ -f "$_gs_file" ] || { printf ''; return 0; }
+  _gs_line="$(grep -m1 "id=\"${_gs_key}\"" "$_gs_file" 2>/dev/null)"
+  [ -n "$_gs_line" ] || { printf ''; return 0; }
+  _gs_v="$(printf '%s\n' "$_gs_line" | sed -nE 's|.*value="([^"]*)".*|\1|p' | head -n1)"
+  if [ -z "$_gs_v" ]; then
+    _gs_v="$(printf '%s\n' "$_gs_line" | sed -nE 's|.*>([^<]*)<.*|\1|p' | head -n1)"
+  fi
+  printf '%s' "$_gs_v"
+}
+
+# 命中第一个存在的 sysfs/普通节点（相对 ROOT）：结果放 _fn_path（含 ROOT）与 _fn_rel（虚拟路径）
+first_node() {
+  _fn_path=""; _fn_rel="$1"
+  for _fn_c in "$@"; do
+    if [ -e "${ROOT}${_fn_c}" ]; then _fn_path="${ROOT}${_fn_c}"; _fn_rel="$_fn_c"; return 0; fi
+  done
+  return 1
+}
+
+# 读取简单 key=value 配置值（不 eval、不 source，安全处理任意字符）
+cfg_val() {
+  awk -F= -v k="$2" '$1==k {v=$2} END {gsub(/[ \t\r\n]/, "", v); print v}' "$1" 2>/dev/null
+}
+
 # ============================================================
 report "================================================================"
 report " Dune HD Pro Vision 4K - 真机一键自检报告 (dune-selftest)"
@@ -128,7 +158,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (R80：WiFi自愈假FAIL修复 / R82：内核日志噪声白名单降噪 / R87：首载失败自愈联动降噪；版本运行时读os-release)"
+report "脚本版本      : ${SELFTEST_VER} (v4.0：新增自研脚本/服务、PPPoE、dune-control设置、AI PQ节点、DV/VS10、网络运行态、系统健康检测；只读且不输出密码)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -712,6 +742,408 @@ report "         仅有基础层画面/无该细节 → FEL 未生效。此判�
 report "       FEL 结论 :: SKIP（脚本只读、不自动播片）｜ 人工播片后按上行判据回填 PASS/FAIL。"
 report "       [填写模板] FEL: PASS/FAIL/SKIP = ______ ；片源=______ ；电视/投影型号=______ 。"
 
+# ---------- 18. 自研功能脚本与 systemd 单元完整性 ----------
+section "18. 自研功能脚本与 systemd 单元完整性"
+FEATURE_SCRIPTS="vs10-engine.sh aipq-engine.sh vxp-engine.sh dv-tune.sh audio-hotplug.py pppoe-ctl.sh device-guard.sh device-fingerprint.sh dune-rollback.sh ess-hw-detect.sh"
+MISS_SCRIPTS=""; NOEXEC_SCRIPTS=""
+for _fs in $FEATURE_SCRIPTS; do
+  _fsp="${ROOT}/usr/lib/coreelec/${_fs}"
+  if [ ! -e "$_fsp" ]; then
+    MISS_SCRIPTS="$MISS_SCRIPTS ${_fs}"
+  elif [ ! -x "$_fsp" ]; then
+    NOEXEC_SCRIPTS="$NOEXEC_SCRIPTS ${_fs}"
+  fi
+done
+if [ -z "$MISS_SCRIPTS" ] && [ -z "$NOEXEC_SCRIPTS" ]; then
+  pass "自研功能脚本" "10 个核心脚本齐全且可执行（/usr/lib/coreelec）"
+else
+  [ -n "$MISS_SCRIPTS" ] && warn "自研功能脚本缺失" "$MISS_SCRIPTS"
+  [ -n "$NOEXEC_SCRIPTS" ] && warn "自研功能脚本不可执行" "$NOEXEC_SCRIPTS"
+fi
+if [ -e "${ROOT}/usr/lib/coreelec/dune-selftest.sh" ]; then
+  info "自检脚本安装" "已安装 /usr/lib/coreelec/dune-selftest.sh"
+else
+  info "自检脚本安装" "未安装在 /usr/lib/coreelec（从 /storage 副本运行也可）"
+fi
+DOVI_SCRIPTS_MISS=""
+for _ds in dovi5-prepare dovi5-apply dovi5-notify dv5-patch-dovi.py; do
+  [ -e "${ROOT}/usr/lib/coreelec/${_ds}" ] || DOVI_SCRIPTS_MISS="$DOVI_SCRIPTS_MISS ${_ds}"
+done
+if [ -z "$DOVI_SCRIPTS_MISS" ]; then
+  pass "dovi5 执行脚本" "prepare/apply/notify/patch 齐全"
+else
+  warn "dovi5 执行脚本缺失" "$DOVI_SCRIPTS_MISS"
+fi
+UNITS="audio-hotplug.service device-guard.service pppoe.service boot-trace.service kodi-aml-hdmimonitor.service skin-selfheal.service sshd-default-on.service wifi-selfheal.service dovi5-prepare.service dovi5-apply.service dovi5-apply.timer dovi5-notify.service dovi5-notify.timer"
+MISS_UNITS=""
+for _u in $UNITS; do
+  [ -e "${ROOT}/usr/lib/systemd/system/${_u}" ] || MISS_UNITS="$MISS_UNITS ${_u}"
+done
+if [ -z "$MISS_UNITS" ]; then
+  pass "systemd 单元文件" "13 个自研/自愈/DV 单元齐全"
+else
+  warn "systemd 单元缺失" "$MISS_UNITS"
+fi
+if [ -z "$SYSROOT" ] && has systemctl; then
+  FAILED_UNITS="$(systemctl --failed --no-legend --no-pager 2>/dev/null | awk 'NF>1{print $1}' | tr '\n' ' ')"
+  if [ -z "$FAILED_UNITS" ]; then
+    pass "systemd failed 单元" "无失败单元"
+  else
+    warn "systemd failed 单元" "$FAILED_UNITS"
+  fi
+fi
+
+# ---------- 19. PPPoE 备用拨号只读核验 ----------
+section "19. PPPoE 备用拨号只读核验 (R78)"
+PPPD_BIN="${ROOT}/usr/sbin/pppd"
+PPPOE_PLUGIN=""
+for _pp in "${ROOT}/usr/lib/pppd/2.4.9/pppoe.so" "${ROOT}/usr/lib/pppd/pppoe.so"; do
+  if [ -e "$_pp" ]; then PPPOE_PLUGIN="$_pp"; break; fi
+done
+PPPD_ST="missing"; [ -e "$PPPD_BIN" ] && PPPD_ST="ok"
+PLG_ST="missing"; [ -n "$PPPOE_PLUGIN" ] && PLG_ST="ok"
+PCTL_ST="missing"; [ -x "${ROOT}/usr/lib/coreelec/pppoe-ctl.sh" ] && PCTL_ST="ok"
+if [ "$PPPD_ST" = ok ] && [ "$PLG_ST" = ok ] && [ "$PCTL_ST" = ok ]; then
+  pass "PPPoE 组件" "pppd + pppoe.so + pppoe-ctl.sh 齐全"
+else
+  warn "PPPoE 组件" "pppd=${PPPD_ST}, plugin=${PLG_ST}, ctl=${PCTL_ST}"
+fi
+PPPOE_CONF="${ROOT}/storage/.config/pppoe/pppoe.conf"
+if [ -r "$PPPOE_CONF" ]; then
+  _p_en="$(cfg_val "$PPPOE_CONF" PPPOE_ENABLED)"
+  _p_if="$(cfg_val "$PPPOE_CONF" PPPOE_IFACE)"
+  _p_hu="$(awk -F= '$1=="PPPOE_USER" && length($2)>0 {print 1; exit}' "$PPPOE_CONF" 2>/dev/null)"
+  _p_hp="$(awk -F= '$1=="PPPOE_PASSWORD" && length($2)>0 {print 1; exit}' "$PPPOE_CONF" 2>/dev/null)"
+  case "$_p_en" in 1|yes|YES|true|TRUE) _p_on=1 ;; *) _p_on=0 ;; esac
+  if [ "$_p_on" -eq 1 ]; then
+    if [ -n "$_p_if" ] && [ "$_p_hu" = 1 ] && [ "$_p_hp" = 1 ]; then
+      if [ -d "${ROOT}/sys/class/net/${_p_if}" ]; then
+        pass "PPPoE 配置" "已启用（网口 ${_p_if} 存在，账号/密码已填写；密码不输出）"
+      else
+        warn "PPPoE 配置" "已启用但网口 ${_p_if:-空} 不存在"
+      fi
+    else
+      warn "PPPoE 配置" "已启用但信息不完整（网口/账号/密码有缺项；密码不输出）"
+    fi
+  else
+    info "PPPoE 配置" "配置存在但自动拨号关闭（备用功能待命，正常；配置文件含密码不输出）"
+  fi
+  if has stat; then
+    _p_mode="$(stat -c '%a' "$PPPOE_CONF" 2>/dev/null)"
+    case "$_p_mode" in 600|400) pass "PPPoE 配置权限" "$_p_mode（仅 root 可读写）" ;;
+      '') ;;
+      *) warn "PPPoE 配置权限" "$_p_mode（含密码建议 chmod 600）" ;;
+    esac
+  fi
+  if [ -f "${ROOT}/usr/lib/coreelec/pppoe-ctl.sh" ] && [ -z "${SYSROOT}" ]; then
+    _p_st="$(sh "${ROOT}/usr/lib/coreelec/pppoe-ctl.sh" --status 2>/dev/null | head -n1)"
+    [ -n "$_p_st" ] && info "PPPoE 状态脚本" "$_p_st"
+  fi
+else
+  info "PPPoE 配置" "未配置（备用拨号默认关闭，不影响普通网络；需要时再填 /storage/.config/pppoe/pppoe.conf）"
+fi
+if [ -d "${ROOT}/sys/class/net/ppp0" ]; then
+  rnode /sys/class/net/ppp0/operstate
+  info "PPP 接口 ppp0" "存在（operstate=${_rnode_f:-未知}）"
+else
+  info "PPP 接口" "当前无 ppp0（未拨号时正常）"
+fi
+
+# ---------- 20. dune-control 增强设置与插件状态 ----------
+section "20. dune-control 增强设置与插件状态 (R77/R88)"
+GS2="${ROOT}/storage/.kodi/userdata/guisettings.xml"
+CTL2="${ROOT}/usr/share/kodi/addons/script.dune-control/default.py"
+if [ -f "$GS2" ]; then
+  _ac3="$(gs_value audiooutput.ac3transcode "$GS2")"
+  case "$_ac3" in
+    true|TRUE|1)  pass "AC3 转码开关" "audiooutput.ac3transcode=true（AC3 转码开启）" ;;
+    false|FALSE|0) info "AC3 转码开关" "audiooutput.ac3transcode=false（关闭，默认状态）" ;;
+    *)            info "AC3 转码开关" "guisettings 未写入该项（Kodi 默认关闭，由 dune-control 菜单控制）" ;;
+  esac
+  _cs="$(gs_value subtitles.charset "$GS2")"
+  if [ -n "$_cs" ]; then
+    info "字幕编码设置" "subtitles.charset=$_cs"
+  else
+    info "字幕编码设置" "未写入（使用 Kodi 默认）"
+  fi
+else
+  info "AC3 转码开关" "未发现 runtime guisettings.xml（Kodi 可能尚未启动）"
+fi
+if [ -f "$CTL2" ]; then
+  if grep -q 'AUDIO_SETTING_AC3_TRANSCODE' "$CTL2" 2>/dev/null && grep -q 'CHARSET_SETTING' "$CTL2" 2>/dev/null; then
+    pass "dune-control 增强项" "AC3 转码与字幕编码接口已内置"
+  else
+    warn "dune-control 增强项" "未见 AC3 转码/字幕编码接口（请确认插件版本）"
+  fi
+else
+  info "dune-control 增强项" "未发现 default.py（跳过）"
+fi
+DA2="${ROOT}/usr/share/kodi/addons/script.dune-control/addon.xml"
+if [ -r "$DA2" ]; then
+  _dver="$(grep -m1 -E '^[[:space:]]+version="' "$DA2" 2>/dev/null | sed -n 's/.*version="\([^"]*\)".*/\1/p' | head -n1)"
+  pass "dune-control 版本" "addon.xml version=${_dver:-未知}"
+fi
+DLOG2="${ROOT}/storage/.kodi/temp/log/dune-control.log"
+if [ -r "$DLOG2" ]; then
+  _dlsz="$(wc -c < "$DLOG2" 2>/dev/null | tr -d ' \r\n')"
+  info "dune-control 日志" "存在（${_dlsz:-0} 字节）"
+else
+  info "dune-control 日志" "尚未产生（未使用菜单时正常）"
+fi
+
+# ---------- 21. AI PQ 真机节点与引擎探测 ----------
+section "21. AI PQ 真机节点与引擎探测"
+AIPQ_CORE=0; AIPQ_DET=""
+if first_node /sys/module/amvideo/parameters/aipq_set_policy /sys/module/videopq/parameters/aipq_set_policy /sys/module/amvpp/parameters/aipq_set_policy; then
+  AIPQ_CORE=$((AIPQ_CORE+1)); rnode "$_fn_rel"; AIPQ_DET="$AIPQ_DET policy=${_rnode_f:-<empty>}"
+else
+  AIPQ_DET="$AIPQ_DET policy=<absent>"
+fi
+if first_node /sys/class/video/pq_default /sys/class/amvideo/pq_default; then
+  AIPQ_CORE=$((AIPQ_CORE+1)); rnode "$_fn_rel"; AIPQ_DET="$AIPQ_DET pq_default=${_rnode_f:-<empty>}"
+else
+  AIPQ_DET="$AIPQ_DET pq_default=<absent>"
+fi
+if first_node /sys/class/video/pq_data /sys/class/amvideo/pq_data; then
+  AIPQ_CORE=$((AIPQ_CORE+1))
+  if [ -r "$_fn_path" ]; then
+    rnode "$_fn_rel"; AIPQ_DET="$AIPQ_DET pq_data=${_rnode_f:-<empty>}"
+  else
+    AIPQ_DET="$AIPQ_DET pq_data=<write-only>"
+  fi
+else
+  AIPQ_DET="$AIPQ_DET pq_data=<absent>"
+fi
+if first_node /sys/class/video/cur_ai_scenes /sys/class/amvideo/cur_ai_scenes; then
+  AIPQ_CORE=$((AIPQ_CORE+1)); rnode "$_fn_rel"; AIPQ_DET="$AIPQ_DET cur_ai_scenes=${_rnode_f:-<empty>}"
+else
+  AIPQ_DET="$AIPQ_DET cur_ai_scenes=<absent>"
+fi
+if first_node /sys/class/video/cur_aipq_sp /sys/class/amvideo/cur_aipq_sp; then
+  AIPQ_CORE=$((AIPQ_CORE+1)); rnode "$_fn_rel"; AIPQ_DET="$AIPQ_DET cur_aipq_sp=${_rnode_f:-<empty>}"
+else
+  AIPQ_DET="$AIPQ_DET cur_aipq_sp=<absent>"
+fi
+AIPQ_VECM=0
+if first_node /sys/module/am_vecm/parameters/aipq_en /sys/module/amvecm/parameters/aipq_en; then
+  AIPQ_VECM=1; rnode "$_fn_rel"; AIPQ_DET="$AIPQ_DET aipq_en=${_rnode_f:-<empty>}"
+else
+  AIPQ_DET="$AIPQ_DET aipq_en=<absent>"
+fi
+if [ "$AIPQ_CORE" -ge 5 ]; then
+  if [ "$AIPQ_VECM" -eq 1 ]; then
+    pass "AI PQ 节点" "核心 5/5 + am_vecm aipq_en 存在（${AIPQ_DET}）"
+  else
+    pass "AI PQ 节点" "核心 5/5（am_vecm aipq_en 缺失，${AIPQ_DET}）"
+  fi
+elif [ "$AIPQ_CORE" -gt 0 ]; then
+  warn "AI PQ 节点" "仅 ${AIPQ_CORE}/5（节点不完整，可能模块未加载/非 4Pro 内核；${AIPQ_DET}）"
+else
+  info "AI PQ 节点" "未发现 AI PQ sysfs 节点（模块未加载或非 4Pro 内核，跳过）"
+fi
+AIPQ_CFG2="${ROOT}/storage/.config/aipq/preset"
+if [ -r "$AIPQ_CFG2" ]; then
+  _ap="$(tr -d ' \r\n' < "$AIPQ_CFG2" 2>/dev/null | cut -c1-16)"
+  case "$_ap" in
+    off|low|middle|high) pass "AI PQ 持久化档位" "当前保存档位=${_ap}" ;;
+    *) warn "AI PQ 持久化档位" "异常值: ${_ap:-空}" ;;
+  esac
+else
+  info "AI PQ 持久化档位" "未写入 preset（未应用或沿用内核默认）"
+fi
+AIPQ_SH="${ROOT}/usr/lib/coreelec/aipq-engine.sh"
+if [ -f "$AIPQ_SH" ] && { [ -z "$SYSROOT" ] || [ -d "${ROOT}/sys" ]; }; then
+  _aipq_out="$(SYSROOT="$ROOT" sh "$AIPQ_SH" --probe 2>/dev/null)"
+  _aipq_score="$(printf '%s\n' "$_aipq_out" | grep -E '内核核心节点:' | tail -n1 | tr -d '\r')"
+  if [ -n "$_aipq_score" ]; then
+    info "aipq-engine 探测" "$_aipq_score"
+  else
+    info "aipq-engine 探测" "未返回节点计数（脚本异常或 sysfs 不可读）"
+  fi
+else
+  info "aipq-engine 探测" "脚本未安装或 sysfs 不可用（跳过）"
+fi
+
+# ---------- 22. DV / VS10 / 显示输出状态 ----------
+section "22. DV / VS10 / 显示输出状态"
+DOVI_CFG=""
+for _dc in "${ROOT}/storage/.config/dovi5.conf" "${ROOT}/etc/dovi5.conf"; do
+  if [ -r "$_dc" ]; then DOVI_CFG="$_dc"; break; fi
+done
+if [ -n "$DOVI_CFG" ]; then
+  _dv_en="$(cfg_val "$DOVI_CFG" ENABLE)"
+  _dv_st="$(cfg_val "$DOVI_CFG" STRICT)"
+  _dv_fe="$(cfg_val "$DOVI_CFG" FEL)"
+  _dv_out="$(cfg_val "$DOVI_CFG" DV_OUTPUT)"
+  _dv_by="$(cfg_val "$DOVI_CFG" HDR10_BYPASS)"
+  _dv_dk="$(cfg_val "$DOVI_CFG" DESKTOP_DV)"
+  info "dovi5.conf 配置" "ENABLE=${_dv_en:-默认} STRICT=${_dv_st:-默认} FEL=${_dv_fe:-默认} DV_OUTPUT=${_dv_out:-默认} HDR10_BYPASS=${_dv_by:-默认} DESKTOP_DV=${_dv_dk:-默认}"
+  case "$_dv_en" in
+    no|NO|0)  info "dovi5 开关" "ENABLE=no（已关闭 DV/FEL，回滚状态）" ;;
+    yes|YES|1) pass "dovi5 开关" "ENABLE=yes（DV/FEL 开启）" ;;
+    *)        info "dovi5 开关" "ENABLE 未显式设置（按 dovi5 脚本默认策略）" ;;
+  esac
+else
+  info "dovi5.conf 配置" "未发现配置文件（未部署 dovi5 或使用内核默认）"
+fi
+if [ -e "${ROOT}/storage/.dovi5/dovi5.ko" ] || [ -e "${ROOT}/usr/share/dovi5/dovi5-blob.ko" ]; then
+  pass "dovi5 模块源" "存在（/storage/.dovi5/dovi5.ko 或内置 blob）"
+else
+  info "dovi5 模块源" "未发现 dovi5 模块源（无 DV/FEL 功能时正常）"
+fi
+rnode /sys/class/display/mode
+[ -n "$_rnode_f" ] && info "当前显示模式" "$_rnode_f"
+first_node /sys/class/amhdmitx/amhdmitx0/dv_cap /sys/devices/virtual/amhdmitx/amhdmitx0/dv_cap
+if [ -n "$_fn_path" ] && [ -r "$_fn_path" ]; then
+  _dv_cap_txt="$(tr '\n' ' ' < "$_fn_path" 2>/dev/null | tr -s ' ' | cut -c1-120)"
+  case "$_dv_cap_txt" in
+    *"don't support DolbyVision"*|*"don't support Dolby Vision"*) info "电视 DV 能力" "接收端不支持 DV（${_dv_cap_txt}）" ;;
+    *) pass "电视 DV 能力" "$_dv_cap_txt" ;;
+  esac
+else
+  info "电视 DV 能力" "未发现 dv_cap 节点（可能未接 HDMI 或驱动未就绪）"
+fi
+first_node /sys/class/amhdmitx/amhdmitx0/hdr_cap /sys/devices/virtual/amhdmitx/amhdmitx0/hdr_cap
+if [ -n "$_fn_path" ] && [ -r "$_fn_path" ]; then
+  _hdr_cap_txt="$(tr '\n' ' ' < "$_fn_path" 2>/dev/null | tr -s ' ' | cut -c1-120)"
+  info "电视 HDR 能力" "$_hdr_cap_txt"
+fi
+VS10_SH="${ROOT}/usr/lib/coreelec/vs10-engine.sh"
+if [ -f "$VS10_SH" ] && { [ -z "$SYSROOT" ] || [ -d "${ROOT}/sys" ]; }; then
+  _vs10_out="$(VS10_SYSROOT="$ROOT" sh "$VS10_SH" --probe 2>/dev/null | grep -E 'SINK:|PATH:|dolby_vision_flags=' | tr '\n' '|' | cut -c1-260)"
+  if [ -n "$_vs10_out" ]; then
+    info "vs10-engine 探测" "$_vs10_out"
+  else
+    info "vs10-engine 探测" "无输出（sysfs 不可用或脚本异常）"
+  fi
+else
+  info "vs10-engine 探测" "脚本未安装或 sysfs 不可用（跳过）"
+fi
+
+# ---------- 23. 网络运行态只读核验 ----------
+section "23. 网络运行态只读核验"
+for _if in eth0 wlan0; do
+  [ -d "${ROOT}/sys/class/net/${_if}" ] || continue
+  rnode "/sys/class/net/${_if}/operstate"; _if_op="$_rnode_f"
+  _if_ip4=""
+  if [ -z "$SYSROOT" ] && has ip; then
+    _if_ip4="$(ip -4 addr show dev "$_if" 2>/dev/null | sed -n 's/.*inet \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\/.*/\1/p' | head -n1)"
+  fi
+  if [ -n "$_if_ip4" ]; then
+    pass "${_if} IPv4" "$_if_ip4（operstate=${_if_op:-未知}）"
+  elif [ -n "$SYSROOT" ]; then
+    info "${_if} IPv4" "mock 模式不读取宿主网络（operstate=${_if_op:-未知}）"
+  elif [ "$_if_op" = "up" ]; then
+    warn "${_if} IPv4" "接口 up 但未取得 IPv4 地址"
+  else
+    info "${_if} IPv4" "无 IPv4（operstate=${_if_op:-未知}，未连接/未启用属正常）"
+  fi
+done
+ROUTE_OK=0
+if [ -r "${ROOT}/proc/net/route" ]; then
+  if awk 'NR>1 && $2=="00000000" && $8=="00000000"{f=1} END{exit !f}' "${ROOT}/proc/net/route" 2>/dev/null; then
+    ROUTE_OK=1
+  fi
+fi
+if [ "$ROUTE_OK" -eq 1 ]; then
+  pass "IPv4 默认路由" "存在默认路由"
+else
+  info "IPv4 默认路由" "未见默认路由（未联网/仅本地链路，非必然故障）"
+fi
+DNSF=""
+for _df in "${ROOT}/etc/resolv.conf" "${ROOT}/run/libreelec/resolv.conf"; do
+  if [ -r "$_df" ]; then DNSF="$_df"; break; fi
+done
+if [ -n "$DNSF" ]; then
+  _dns="$(awk '$1=="nameserver"{printf "%s ",$2}' "$DNSF" 2>/dev/null | cut -c1-120)"
+  if [ -n "$_dns" ]; then
+    pass "DNS 配置" "nameserver: $_dns"
+  else
+    info "DNS 配置" "resolv.conf 存在但无 nameserver 行（可能由 ConnMan 动态下发）"
+  fi
+else
+  info "DNS 配置" "未发现 resolv.conf"
+fi
+
+# ---------- 24. 系统健康快照 ----------
+section "24. 系统健康快照 (温度/内存/存储/负载/Kodi)"
+TEMP_CNT=0; MAXT=""; TMAX_NAME=""
+for _tz in "${ROOT}"/sys/class/thermal/thermal_zone*; do
+  [ -d "$_tz" ] || continue
+  [ -r "$_tz/temp" ] || continue
+  _tv="$(tr -d ' \r\n' < "$_tz/temp" 2>/dev/null)"
+  case "$_tv" in ''|*[!0-9-]*) continue ;; esac
+  TEMP_CNT=$((TEMP_CNT+1))
+  if [ -z "$MAXT" ] || [ "$_tv" -gt "$MAXT" ]; then
+    MAXT="$_tv"
+    TMAX_NAME=""
+    [ -r "$_tz/type" ] && TMAX_NAME="$(tr -d '\r\n' < "$_tz/type" 2>/dev/null)"
+  fi
+done
+if [ "$TEMP_CNT" -gt 0 ]; then
+  if [ "$MAXT" -gt 200 ]; then _tc=$(( (MAXT + 500) / 1000 )); else _tc="$MAXT"; fi
+  if [ "$_tc" -ge 85 ]; then
+    warn "系统温度" "最高 ${_tc}°C（${TMAX_NAME:-thermal}，≥85°C 请检查散热）"
+  elif [ "$_tc" -ge 75 ]; then
+    info "系统温度" "最高 ${_tc}°C（${TMAX_NAME:-thermal}，偏高但可用）"
+  else
+    pass "系统温度" "最高 ${_tc}°C（${TMAX_NAME:-thermal}，正常）"
+  fi
+else
+  info "系统温度" "未发现 thermal_zone 温度节点（跳过）"
+fi
+if [ -r "${ROOT}/proc/meminfo" ]; then
+  _mt="$(awk '/^MemTotal:/{print $2; exit}' "${ROOT}/proc/meminfo" 2>/dev/null)"
+  _ma="$(awk '/^MemAvailable:/{print $2; exit}' "${ROOT}/proc/meminfo" 2>/dev/null)"
+  if [ -n "$_mt" ] && [ -n "$_ma" ] && [ "$_mt" -gt 0 ] 2>/dev/null; then
+    _mpct=$(( (_ma * 100) / _mt ))
+    if [ "$_mpct" -ge 10 ]; then
+      pass "内存可用率" "MemAvailable ${_ma} kB / MemTotal ${_mt} kB（可用 ${_mpct}%）"
+    else
+      warn "内存可用率" "仅 ${_mpct}%（${_ma} kB / ${_mt} kB），可用内存偏低"
+    fi
+  else
+    info "内存可用率" "meminfo 缺 MemTotal/MemAvailable（跳过）"
+  fi
+fi
+if [ -r "${ROOT}/proc/loadavg" ]; then
+  _la="$(tr -d '\r\n' < "${ROOT}/proc/loadavg" 2>/dev/null | cut -c1-80)"
+  info "系统负载" "$_la（1/5/15 分钟）"
+fi
+if [ -r "${ROOT}/proc/uptime" ]; then
+  _up="$(awk '{print int($1)}' "${ROOT}/proc/uptime" 2>/dev/null)"
+  info "运行时长" "${_up:-未知} 秒"
+fi
+if [ -z "$SYSROOT" ] && has df; then
+  for _mp in /storage /flash; do
+    [ -d "$_mp" ] || continue
+    _use="$(df -P "$_mp" 2>/dev/null | awk 'NR==2{gsub(/%/,"",$5); print $5}')"
+    case "$_use" in
+      ''|*[!0-9]*) ;;
+      *)
+        if [ "$_use" -ge 90 ]; then
+          warn "存储占用 ${_mp}" "已用 ${_use}%（≥90%，建议清理）"
+        else
+          pass "存储占用 ${_mp}" "已用 ${_use}%"
+        fi ;;
+    esac
+  done
+fi
+if [ -z "$SYSROOT" ] && has pgrep; then
+  if pgrep -f 'kodi\.bin' >/dev/null 2>&1; then
+    pass "Kodi 进程" "kodi.bin 运行中"
+  else
+    warn "Kodi 进程" "未检测到 kodi.bin 进程"
+  fi
+fi
+CRASH2="${ROOT}/storage/.kodi/temp/kodi_crash.log"
+if [ -e "$CRASH2" ]; then
+  _csz="$(wc -c < "$CRASH2" 2>/dev/null | tr -d ' \r\n')"
+  warn "Kodi 崩溃日志" "存在 kodi_crash.log（${_csz:-0} 字节），请查看日志包"
+else
+  pass "Kodi 崩溃日志" "未见 kodi_crash.log"
+fi
+
 # ============================================================
 report ""
 report "================================================================"
@@ -723,7 +1155,7 @@ else
   report " 总体结论: 存在 $N_FAIL 项 FAIL，请重点核对上方 [FAIL] 行并回传本日志。"
 fi
 # ============================================================
-# 18. 日志一键打包（v2.6 新增）
+# 25. 日志一键打包（v2.6 新增）
 # ------------------------------------------------------------
 # 自检完成后，把排障所需日志集中到暂存目录，打成单个 tar.gz。
 # 核心四件套：dmesg / ce-debug_info / kodi.log / kodi.old.log
@@ -733,7 +1165,7 @@ fi
 BUNDLE_ARCHIVE=""
 if [ "$BUNDLE" -eq 1 ]; then
   report ""
-  report "---- 18. 日志一键打包 ----"
+  report "---- 25. 日志一键打包 ----"
 
   _LP_STAGE="/storage/dune-logpack-${TS}"
   _LP_OUT="/storage/dune-logs-${TS}.tar.gz"
@@ -796,7 +1228,10 @@ if [ "$BUNDLE" -eq 1 ]; then
     _lp_add_file "${ROOT}/storage/.kodi/temp/log/dune-control.log"         dune-control.log             "dune-control 菜单"
     _lp_add_file "${ROOT}/storage/.kodi/temp/wifi-selfheal.log"            wifi-selfheal.log            "WiFi 自愈"
     _lp_add_file "${ROOT}/storage/.kodi/temp/wifi-selfheal.log.old"        wifi-selfheal.log.old        "WiFi 自愈(轮转)"
+    _lp_add_file "${ROOT}/storage/.kodi/temp/log/skin-selfheal.log"        skin-selfheal.log            "皮肤自愈"
     _lp_add_file "${ROOT}/storage/.kodi/temp/audio-passthrough-policy.log" audio-passthrough-policy.log "音频透传策略"
+    _lp_add_file "${ROOT}/storage/.config/aipq/preset"                     aipq_preset.txt              "AI PQ 持久化档位"
+    # 安全：不打包 /storage/.config/pppoe/pppoe.conf 与 /run/pppoe/*（含宽带密码）
     _lp_add_file "${ROOT}/storage/dovi5.log"                               dovi5.log                    "dovi5 主日志"
     _lp_add_file "${ROOT}/storage/dovi5.1.log"                             dovi5.1.log                  "dovi5 轮转"
     # [R66/v2.9] 移除 dovi5-apply.log：dovi5-prepare 从不产出该文件（只写 /storage/dovi5.log，
