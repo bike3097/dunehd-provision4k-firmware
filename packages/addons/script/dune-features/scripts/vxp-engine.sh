@@ -84,19 +84,25 @@ probe_nodes() {
   if [ -r "${SYSROOT}/proc/config.gz" ]; then
     log "内核: 见 /proc/config.gz（CONFIG_AMLOGIC_MEDIA_VIDEO_PROCESSOR/DEINTERLACE）"
   fi
-  echo "$found"
+  return 0
 }
 
 # 写单个节点：值映射（档位维度 -> 节点原始值），简化为直接写 0-100
+# 记录成功/失败计数，便于 --apply 在完全未生效时返回非 0（避免插件假成功）
 apply_dim() {
   node="$1"; val="$2"
   [ -e "${SYSROOT}${node}" ] || { log "  跳过 ${node}（节点不存在）"; return 0; }
   if [ -w "${SYSROOT}${node}" ]; then
-    echo "$val" > "${SYSROOT}${node}" 2>/dev/null \
-      && log "  写入 ${node} = ${val}" \
-      || log "  写入失败 ${node}（权限/内核拒绝）"
+    if printf '%s\n' "$val" > "${SYSROOT}${node}" 2>/dev/null; then
+      log "  写入 ${node} = ${val}"
+      WRITTEN=$((WRITTEN + 1))
+    else
+      log "  写入失败 ${node}（权限/内核拒绝）"
+      FAILED=$((FAILED + 1))
+    fi
   else
     log "  只读 ${node}（跳过）"
+    FAILED=$((FAILED + 1))
   fi
 }
 
@@ -131,6 +137,7 @@ apply_preset() {
   done
   unset IFS
 
+  WRITTEN=0; FAILED=0
   log "应用档位（探测到节点才写）："
   apply_dim /sys/class/amvideo/sharpness "$shadows"
   apply_dim /sys/class/amvideo/contrast "$ace"
@@ -141,6 +148,13 @@ apply_preset() {
   # [R89] 高光维度此前解析了却从不使用（SC2034）。本机 amvideo 无对应节点，
   #   与去隔行同策略：只记录偏好，不向不存在的节点写值。
   log "  高光(highlights)=$highlights（本机无对应节点，仅记录偏好）"
+  if [ "$WRITTEN" -eq 0 ]; then
+    log "应用未生效：没有可写的画质节点，档位仅保存偏好"
+    return 1
+  fi
+  if [ "$FAILED" -gt 0 ]; then
+    log "部分节点写入失败：成功 ${WRITTEN}，失败 ${FAILED}"
+  fi
   return 0
 }
 
@@ -169,4 +183,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -n "$P" ] && apply_preset "$P" "$APPLY" || list_presets
+if [ -n "$P" ]; then
+  apply_preset "$P" "$APPLY"
+else
+  list_presets
+fi

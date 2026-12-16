@@ -125,6 +125,22 @@ msgctxt "#30404"
 msgid "Not present (optional external module)"
 msgstr "Not present (optional external module)"
 
+msgctxt "#30305"
+msgid "Device already registered, no need to register again"
+msgstr "Device already registered, no need to register again"
+
+msgctxt "#30306"
+msgid "Reset device registration"
+msgstr "Reset device registration"
+
+msgctxt "#30307"
+msgid "Clear allowlist and device binding status?"
+msgstr "Clear allowlist and device binding status?"
+
+msgctxt "#30308"
+msgid "Device registration cleared"
+msgstr "Device registration cleared"
+
 # --- AI PQ level presets (default.py AIPQ_PRESETS 30211-30213) ---
 msgctxt "#30211"
 msgid "Low"

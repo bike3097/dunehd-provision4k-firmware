@@ -240,9 +240,49 @@ def menu_picture():
             _pick_charset()
 
 
+def _register_device():
+    """注册设备；已注册时不再走确认框，直接提示设备已注册。"""
+    already, _ = _run("guard", ["--enrolled"])
+    if already:
+        LOG.info("GUARD", "设备已注册，跳过重复注册")
+        _notify(L(30305))
+        return
+    if not xbmcgui.Dialog().yesno(L(30302), L(30303)):
+        LOG.info("GUARD", "用户取消注册")
+        return
+    ok, out = _run("guard", ["--enroll"])
+    LOG.info(
+        "GUARD",
+        f"注册设备 -> {'成功' if ok else '失败'} | {(out or '').strip()[:200]}",
+    )
+    if ok:
+        # 极端并发下 --enrolled 与 --enroll 之间被别的进程注册：--enroll 仍幂等返回 0，
+        # 输出里有"无需重复注册"时按已注册提示。
+        if "无需重复注册" in (out or ""):
+            _notify(L(30305))
+        else:
+            _notify(L(30304))
+    else:
+        _notify(L(30004), error=True)
+        if out:
+            _show(30302, out)
+
+
+def _reset_registration():
+    if not xbmcgui.Dialog().yesno(L(30306), L(30307)):
+        LOG.info("GUARD", "用户取消清除注册")
+        return
+    ok, out = _run("guard", ["--reset"])
+    LOG.info(
+        "GUARD",
+        f"清除设备注册 -> {'成功' if ok else '失败'} | {(out or '').strip()[:200]}",
+    )
+    _notify(L(30308) if ok else L(30004), error=not ok)
+
+
 def menu_system():
-    """系统 → 设备指纹 / 绑定状态 / 重新注册。"""
-    items = [L(30300), L(30301), L(30302)]  # 指纹/绑定状态/注册设备
+    """系统 → 设备指纹 / 绑定状态 / 注册设备 / 清除注册。"""
+    items = [L(30300), L(30301), L(30302), L(30306)]  # 指纹/绑定状态/注册/清除注册
     while True:
         idx = xbmcgui.Dialog().select(L(30102), items)  # 系统
         LOG.info("NAV", f"系统菜单选择 idx={idx}")
@@ -252,13 +292,13 @@ def menu_system():
             ok, out = _run("fp", ["--probe"])
             _show(30300, out if ok else "[fp] " + out)
         elif idx == 1:
+            _run("guard", ["--check"])  # 刷新最近一次校验状态后再展示
             ok, out = _run("guard", ["--status"])
             _show(30301, out if ok else "[guard] " + out)
         elif idx == 2:
-            confirmed = xbmcgui.Dialog().yesno(L(30302), L(30303))
-            if confirmed:
-                ok, out = _run("guard", ["--enroll"])
-                _notify(L(30304) if ok else L(30004), error=not ok)
+            _register_device()
+        elif idx == 3:
+            _reset_registration()
 
 
 def menu_advanced():

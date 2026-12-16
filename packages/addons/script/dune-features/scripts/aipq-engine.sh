@@ -106,7 +106,7 @@ probe_nodes() {
   done
   log "可用节点数: ${found}/3"
   [ "$found" -gt 0 ] && log "结论: AI PQ 引擎可用" || log "结论: 当前内核无 AI PQ 节点，档位仅保存偏好"
-  echo "$found"
+  return 0
 }
 
 # 归一化 10 维 PQ 表：只保留数字并校验恰好 10 项，否则返回空

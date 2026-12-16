@@ -10,7 +10,8 @@
 #   * 全部只读硬件 + 本地状态文件，无网络、无外部依赖。
 #
 # 用法:
-#   sh device-guard.sh --enroll          # 注册当前设备指纹到 allowlist
+#   sh device-guard.sh --enroll          # 注册当前设备指纹到 allowlist（已注册则幂等）
+#   sh device-guard.sh --enrolled        # 当前设备是否已注册（exit 0=已注册 1=未注册）
 #   sh device-guard.sh --check           # 校验当前指纹（服务调用）
 #   sh device-guard.sh --status          # 打印当前状态
 #   sh device-guard.sh --reset           # 清除 allowlist（重新注册）
@@ -52,6 +53,14 @@ get_id() {
   SYSROOT="${SYSROOT}" sh "$FP_BIN" --id 2>/dev/null | tr -d '\r\n'
 }
 
+# 当前设备指纹是否已经在 allowlist 中（指纹变化/allowlist 损坏都不算已注册）
+is_enrolled() {
+  [ -s "$ALLOWLIST" ] || return 1
+  ID=$(get_id)
+  [ -n "$ID" ] && [ "$ID" != "$INVALID_ID" ] && [ "$ID" != "unavailable" ] || return 1
+  grep -qF "\"${ID}\"" "$ALLOWLIST" 2>/dev/null
+}
+
 write_status() {
   # $1=状态 $2=描述
   mkdir -p "${SYSROOT}/flash" 2>/dev/null
@@ -61,17 +70,26 @@ write_status() {
 
 do_enroll() {
   ID=$(get_id)
-  if [ -z "$ID" ] || [ "$ID" = "$INVALID_ID" ]; then
+  if [ -z "$ID" ] || [ "$ID" = "$INVALID_ID" ] || [ "$ID" = "unavailable" ]; then
     log "错误: 无法采集有效指纹，注册中止"; return 1
   fi
+  if is_enrolled; then
+    log "设备已注册，无需重复注册: ${ID}"
+    write_status ENROLLED "$ID"
+    return 0
+  fi
   mkdir -p "$GUARD_DIR" 2>/dev/null
-  cat > "$ALLOWLIST" <<EOF
+  if ! cat > "$ALLOWLIST" <<EOF
 {
   "schema": "dunehd-device-guard-allowlist/v1",
   "enrolled_at": "$(date '+%Y-%m-%dT%H:%M:%S%z')",
   "fingerprints": ["${ID}"]
 }
 EOF
+  then
+    log "错误: 写入 allowlist 失败: $ALLOWLIST"
+    return 1
+  fi
   log "已注册设备指纹: ${ID}"
   if python3 -m json.tool "$ALLOWLIST" >/dev/null 2>&1; then
     log "allowlist JSON 合法"
@@ -144,6 +162,11 @@ do_status() {
   else
     echo "MODEL=NOT_CHECKED"
   fi
+  if is_enrolled; then
+    echo "ENROLLED=yes ID=$(get_id | cut -c1-16)"
+  else
+    echo "ENROLLED=no"
+  fi
 }
 
 do_reset() {
@@ -154,6 +177,7 @@ do_reset() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --enroll) do_enroll; exit $? ;;
+    --enrolled) is_enrolled; exit $? ;;
     --check)  do_check;  exit $? ;;
     --status) do_status; exit 0 ;;
     --reset)  do_reset;  exit 0 ;;

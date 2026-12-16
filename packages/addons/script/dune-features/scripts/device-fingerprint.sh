@@ -135,6 +135,10 @@ json_escape() {
   printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
 }
 
+is_bindable() {
+  case "$1" in ""|"$INVALID_ID"|unavailable) return 1 ;; *) return 0 ;; esac
+}
+
 emit_json() {
   ID=$(compute_id)
   SHORT=$(printf '%s' "$ID" | cut -c1-16)
@@ -151,7 +155,7 @@ emit_json() {
     "emmc_cid": "$(json_escape "$EMMC")",
     "board_model": "$(json_escape "$BOARD")"
   },
-  "bindable": $([ "$ID" != "$INVALID_ID" ] && echo true || echo false)
+  "bindable": $(is_bindable "$ID" && echo true || echo false)
 }
 EOF
 }
@@ -167,6 +171,7 @@ emit_probe() {
   ID=$(compute_id)
   log "  fingerprint= ${ID}"
   log "  short      = $(printf '%s' "$ID" | cut -c1-16)"
+  log "  bindable   = $(is_bindable "$ID" && echo yes || echo no)"
 }
 
 collect
