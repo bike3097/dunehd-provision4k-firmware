@@ -2679,6 +2679,145 @@ PY
 then ok "R131 主题背景全页同步(一键切换四项/旧残留迁移/变量兜底/GlobalBackground集中/设置底色fallback)"
 else ng "R131 主题背景同步回归失败"
 fi
+# 29g-6 R132 dune-control AI PQ 插件 Python 路径 mock：三档菜单/勾选标签无空[]/应用失败展示输出
+if python3 -B - "$ADDON/default.py" "$ADDON/addon.xml" "$ADDON/package.mk" <<'PY'
+import importlib.util
+import json
+import os
+import re
+import sys
+import tempfile
+import types
+
+script_path, addon_xml, pkg_mk = sys.argv[1:4]
+addon_dir = os.path.dirname(script_path)
+sys.path.insert(0, addon_dir)
+os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r132_")
+
+# 版本一致性：addon.xml / package.mk 同步 1.0.6
+ax = open(addon_xml, encoding="utf-8").read()
+pm = open(pkg_mk, encoding="utf-8").read()
+assert 'version="1.0.6"' in ax and 'PKG_VERSION="1.0.6"' in pm, "dune-control version mismatch"
+
+
+class FakeAddon:
+    def getAddonInfo(self, key):
+        return "1.0.6" if key == "version" else addon_dir
+
+    def getLocalizedString(self, sid):
+        return "L%d" % sid
+
+
+class FakeDialog:
+    seq = []
+    calls = []
+
+    def select(self, heading, items, *a, **kw):
+        FakeDialog.calls.append(("select", heading, list(items), kw))
+        return FakeDialog.seq.pop(0) if FakeDialog.seq else -1
+
+    def notification(self, *a, **kw):
+        FakeDialog.calls.append(("notify", a, kw))
+
+    def textviewer(self, heading, text):
+        FakeDialog.calls.append(("show", heading, text))
+
+
+fake_xbmc = types.ModuleType("xbmc")
+fake_xbmc.LOGDEBUG = 0
+fake_xbmc.LOGINFO = 1
+fake_xbmc.LOGWARNING = 2
+fake_xbmc.LOGERROR = 3
+fake_xbmc.log = lambda *a, **kw: None
+fake_xbmc.executebuiltin = lambda cmd: None
+fake_xbmc.executeJSONRPC = lambda req: json.dumps({"result": None})
+sys.modules["xbmc"] = fake_xbmc
+fa = types.ModuleType("xbmcaddon")
+fa.Addon = lambda: FakeAddon()
+sys.modules["xbmcaddon"] = fa
+fg = types.ModuleType("xbmcgui")
+fg.NOTIFICATION_INFO = "info"
+fg.NOTIFICATION_ERROR = "error"
+fg.Dialog = FakeDialog
+sys.modules["xbmcgui"] = fg
+
+spec = importlib.util.spec_from_file_location("dc_r132", script_path)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+assert [(v, i) for v, i in mod.AIPQ_PRESETS] == [
+    ("low", 30211),
+    ("middle", 30212),
+    ("high", 30213),
+], mod.AIPQ_PRESETS
+assert all(i != 30210 for _, i in mod.AIPQ_PRESETS), "AI PQ must not expose off/30210"
+
+runs = []
+
+
+def fake_run(key, args, timeout=20):
+    runs.append((key, list(args)))
+    if key == "aipq" and list(args) == ["--current"]:
+        return True, "middle (persisted)"
+    if key == "aipq" and list(args) == ["--preset", "high", "--apply"]:
+        return True, "[aipq] 应用完成：high"
+    return False, "[missing]"
+
+
+mod._run = fake_run
+# 顶层视频(0) -> AI PQ(1) -> 选 high(2) -> 退出视频(-1) -> 退出顶层(-1)
+FakeDialog.seq = [0, 1, 2, -1, -1]
+FakeDialog.calls = []
+sys.argv = [script_path]
+mod.main()
+assert runs == [
+    ("aipq", ["--current"]),
+    ("aipq", ["--preset", "high", "--apply"]),
+], runs
+selects = [c for c in FakeDialog.calls if c[0] == "select"]
+assert len(selects) == 4, selects
+heading, items = selects[2][1], selects[2][2]
+assert heading == "L30220", heading
+assert items == ["L30211", "L30212 [✓] L30005", "L30213"], items
+assert all("[]" not in x for x in items), items
+notes = [c for c in FakeDialog.calls if c[0] == "notify"]
+assert notes and notes[-1][1][1] == "L30220: L30213 — L30003", notes
+assert notes[-1][2].get("icon") == "info"
+
+# 应用失败：错误通知 + 展示脚本输出（不再只有“失败”）
+runs = []
+
+
+def fake_fail(key, args, timeout=20):
+    runs.append((key, list(args)))
+    if list(args) == ["--current"]:
+        return True, "low (persisted)"
+    return False, "[aipq] 写入 aipq_set_policy 失败（权限/只读）"
+
+
+mod._run = fake_fail
+FakeDialog.seq = [0]
+FakeDialog.calls = []
+mod._pick_apply("aipq", mod.AIPQ_PRESETS, 30220)
+assert runs == [("aipq", ["--current"]), ("aipq", ["--preset", "low", "--apply"])], runs
+notes = [c for c in FakeDialog.calls if c[0] == "notify"]
+shows = [c for c in FakeDialog.calls if c[0] == "show"]
+assert notes and notes[-1][2].get("icon") == "error", notes
+assert shows and shows[-1][1] == "L30220" and "写入 aipq_set_policy 失败" in shows[-1][2], shows
+# 当前项勾选在 low(0)，非当前项不能出现 []
+sel = [c for c in FakeDialog.calls if c[0] == "select"][0]
+assert sel[2] == ["L30211 [✓] L30005", "L30212", "L30213"], sel
+
+# 取消：不发 --apply
+runs = []
+FakeDialog.seq = [-1]
+FakeDialog.calls = []
+mod._pick_apply("aipq", mod.AIPQ_PRESETS, 30220)
+assert runs == [("aipq", ["--current"])], runs
+PY
+then ok "R132 dune-control AI PQ 插件路径 mock（三档/无空[]/失败展示输出/取消不应用/版本1.0.6）"
+else ng "R132 dune-control AI PQ 插件路径 mock 失败"
+fi
 
 # dune-control 播放导航 mock：下一集/上一集/边界/非剧集/返回电影与剧集页
 python3 -B - "$ADDON/default.py" <<'PY' >/dev/null 2>&1 && \
@@ -2699,7 +2838,7 @@ os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r124_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.5" if key == "version" else addon_dir
+        return "1.0.6" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid

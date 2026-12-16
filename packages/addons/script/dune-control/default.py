@@ -231,6 +231,13 @@ def _show(title_id, text):
     xbmcgui.Dialog().textviewer(L(title_id), text or L(30006))
 
 
+def _choice_label(label_id, is_current):
+    """R132：仅当前项显示「[✓]（当前）」，非当前项不再输出空括号 `[]`。"""
+    if is_current:
+        return f"{L(label_id)} [✓] {L(30005)}"
+    return L(label_id)
+
+
 def _pick_apply(key, presets, title_id):
     """列出档位 -> 选一个 -> --apply -> 通知结果。"""
     ok, cur = _run(key, ["--current"])
@@ -242,12 +249,7 @@ def _pick_apply(key, presets, title_id):
         "PICK",
         f"[{key}] 打开档位选择, 当前={current!r} token={current_token!r}, 选项数={len(presets)}",
     )
-    labels = [
-        "{} [{}] {}".format(
-            L(tid), "✓" if val == current_token else "", L(30005) if val == current_token else ""
-        )
-        for val, tid in presets
-    ]
+    labels = [_choice_label(tid, val == current_token) for val, tid in presets]
     idx = xbmcgui.Dialog().select(L(title_id), labels)
     if idx < 0:
         LOG.info("PICK", f"[{key}] 用户取消（未修改）")
@@ -256,21 +258,19 @@ def _pick_apply(key, presets, title_id):
     ok, out = _run(key, ["--preset", val, "--apply"])
     LOG.info(
         "APPLY",
-        f"[{key}] 应用档位 {val} -> {'成功' if ok else '失败'} | " f"{(out or '').strip()[:200]}",
+        f"[{key}] 应用档位 {val} -> {'成功' if ok else '失败'} | {(out or '').strip()[:200]}",
     )
     _notify(f"{L(title_id)}: {L(label_id)} — {L(30003) if ok else L(30004)}", error=not ok)
+    # R132：应用失败（节点缺失/只读/权限）时把脚本输出展示给用户，不再只有一句「失败」。
+    if not ok and out:
+        _show(title_id, out)
 
 
 def _pick_charset():
     """[R88] 字幕编码快捷切换：Read当前值 -> 勾选列表 -> SetSettingValue。"""
     current = _charset_get()
     LOG.info("CHARSET", f"当前字幕编码={current!r}")
-    labels = [
-        "{} [{}] {}".format(
-            L(tid), "✓" if val == current else "", L(30005) if val == current else ""
-        )
-        for val, tid in CHARSETS
-    ]
+    labels = [_choice_label(tid, val == current) for val, tid in CHARSETS]
     idx = xbmcgui.Dialog().select(L(30500), labels)
     if idx < 0:
         LOG.info("CHARSET", "用户取消（未修改）")
@@ -289,12 +289,7 @@ def _pick_ac3_transcode():
         _notify(L(30004), error=True)
         return
     options = [(True, 30511), (False, 30512)]
-    labels = [
-        "{} [{}] {}".format(
-            L(tid), "✓" if val == current else "", L(30005) if val == current else ""
-        )
-        for val, tid in options
-    ]
+    labels = [_choice_label(tid, val == current) for val, tid in options]
     idx = xbmcgui.Dialog().select(L(30510), labels)
     if idx < 0:
         LOG.info("AUDIO", "用户取消（未修改）")
