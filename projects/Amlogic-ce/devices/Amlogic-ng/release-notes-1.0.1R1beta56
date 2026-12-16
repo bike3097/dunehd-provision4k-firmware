@@ -1,0 +1,32 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta56（皮肤 2.0.0~rc135，dune-control 1.0.5，dune-selftest v4.2）
+
+一、这版是 GitHub 最新 4 个真机修复提交的首次增量编译交付
+  从 github/coreelec-21-cpm 拉取 R128/R129/R130 + 测试判据共 4 个提交
+  （本地原停在 R128/beta55，远端已前进到 R130）。本版把它们首次编进镜像。
+  固件版本 beta56，内部构建号 R130，皮肤 rc133→rc135，dune-control 1.0.3→1.0.5，
+  dune-selftest 保持 v4.2（报告与日志包文件名带版本号，便于区分新旧日志）。
+  设计红线一律不变：不动 dovi blob、不改 dtb、不动 8080 默认关闭+认证口径、
+  品牌显示为 dunehd、绝不变砖；所有改动可回滚。中文界面、DV/VS10/FEL、AI PQ、
+  音频透传、SSH 保持。新增修复均有 docs/fix/ 文档与 smoke-test 用例支撑。
+
+二、本版随镜像首次生效的 3 项修复 + 1 项测试改进
+  1. [R128] 修复对话框"确定/取消只剩蓝块、选不中否"：DialogConfirm 从控件级
+     改为窗口级 depth + 扁平绝对坐标，解决 rc133 安装后确认框不可达；skin→rc134。
+  2. [R129] 更多浮层新增停止键并统一排序：电影/连续剧浮层新增停止键(70046)，
+     按播放控制→音画→信息导航→设置→直播按类型排序，走 dune-control stop
+     （JSON-RPC，不靠内置键）并纳入浮层返回收敛；dune-control→1.0.5，skin→rc135。
+  3. [R130] boot-trace 收尾记录丢失修复：写盘前确保 /flash 可写(ensure_flash_rw)、
+     收尾后恢复只读(restore_flash_ro)，并把 boot-trace.service 排在 dtb-autoupdate
+     之后，避免 /flash 被 remount,ro 打断导致最终里程碑记录丢失。
+  4. [test] 冒烟判据兼容 selftest v4.2 报告/日志包名带版本号的新格式，避免误报。
+
+三、编译与验证
+  以 builder 用户、PROJECT=Amlogic-ce DEVICE=Amlogic-ng 增量编译（release + mkimage），
+  双包校验（升级包 tar + 固件包 img.gz + DTB 一致性 + sha256）全 PASS，
+  冒烟测试 scripts/smoke-test-dune：PASS=332 / FAIL=0 / SKIP=30（0 错误 0 警告），
+  新增 R128 确认框 / R129 停止键 / R130 boot-trace 判据均 PASS。
+
+四、升级提示
+  升级包 tar 走 OTA/Recovery 刷入，img.gz 走 DD/Etcher 整盘烧录，两包须成对上传。
+  真机升级后跑一次自检脚本，报告与日志包文件名带 v4.2（如 dune-selftest-v4.2-时间戳.txt、
+  dune-logs-v4.2-时间戳.tar.gz），一眼区分新旧版本。8080 页面默认关闭且需认证，口径不变。
