@@ -46,6 +46,10 @@ msgctxt "#30103"
 msgid "Advanced"
 msgstr "Advanced"
 
+msgctxt "#30104"
+msgid "Audio"
+msgstr "Audio"
+
 # --- video: picture preset (software approximation, NOT Realtek VXP) ---
 msgctxt "#30200"
 msgid "Picture Preset (software approximation, not original VXP)"
@@ -183,3 +187,20 @@ msgstr "Subtitle encoding: %s (reload subtitles to apply)"
 msgctxt "#30309"
 msgid "Android partition features"
 msgstr "Android partition features"
+
+# --- R77 AC3 转码独立开关（audiooutput.ac3transcode） ---
+msgctxt "#30510"
+msgid "AC3 transcoding (multichannel/EAC3/DTS to AC3)"
+msgstr "AC3 transcoding (multichannel/EAC3/DTS to AC3)"
+
+msgctxt "#30511"
+msgid "On"
+msgstr "On"
+
+msgctxt "#30512"
+msgid "Off"
+msgstr "Off"
+
+msgctxt "#30513"
+msgid "AC3 transcoding: %s"
+msgstr "AC3 transcoding: %s"

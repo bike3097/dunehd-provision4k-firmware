@@ -17,6 +17,8 @@
 
 字幕编码（[R88]）：通过 Kodi 原生 JSON-RPC Settings.Get/SetSettingValue 读写
   settings 项 subtitles.charset（DEFAULT/GBK/BIG5/BIG5-HKSCS），即时生效且持久化。
+AC3 转码（[R77]）：读写 Kodi 原生设置 audiooutput.ac3transcode（多声道/EAC3/DTS→AC3），
+  与 audio-hotplug.py 管理的 passthrough 设置互不覆盖。
 """
 
 import json
@@ -54,6 +56,8 @@ CHARSETS = [
     ("BIG5-HKSCS", 30504),
 ]
 CHARSET_SETTING = "subtitles.charset"
+# [R77] Kodi 原生 AC3 转码开关（对应 Dune ro.dunehd.eac3_convert 的本机可移植能力）。
+AUDIO_SETTING_AC3_TRANSCODE = "audiooutput.ac3transcode"
 
 # 档位值 -> (中英 label id)。VXP 已改名 Picture Preset；off 亦可选。
 VXP_PRESETS = [
@@ -188,6 +192,30 @@ def _charset_set(value):
     return "error" not in data and data.get("result") is not None
 
 
+def _setting_bool_get(setting):
+    """读取布尔设置；RPC 失败/缺 result/非布尔返回 None，供 UI 诚实报错。"""
+    data = _rpc("Settings.GetSettingValue", {"setting": setting})
+    result = data.get("result")
+    if not isinstance(result, dict) or "value" not in result:
+        return None
+    value = result.get("value")
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        token = value.strip().lower()
+        if token in ("true", "1", "yes"):
+            return True
+        if token in ("false", "0", "no"):
+            return False
+    return None
+
+
+def _setting_bool_set(setting, value):
+    """写入布尔设置；与 _charset_set 同判据：无 error 且 result 非空才算成功。"""
+    data = _rpc("Settings.SetSettingValue", {"setting": setting, "value": bool(value)})
+    return "error" not in data and data.get("result") is not None
+
+
 def _show(title_id, text):
     LOG.debug("SHOW", f"#{title_id} len={len(text or '')}")
     xbmcgui.Dialog().textviewer(L(title_id), text or L(30006))
@@ -241,6 +269,45 @@ def _pick_charset():
     ok = _charset_set(val)
     LOG.info("CHARSET", f"设置 {val} -> {'成功' if ok else '失败'}")
     _notify(L(30505) % L(CHARSETS[idx][1]) if ok else L(30004), error=not ok)
+
+
+def _pick_ac3_transcode():
+    """[R77] AC3 转码开关：读当前值 -> 开启/关闭列表 -> SetSettingValue。"""
+    current = _setting_bool_get(AUDIO_SETTING_AC3_TRANSCODE)
+    LOG.info("AUDIO", f"当前 AC3 转码={current!r}")
+    if current is None:
+        _notify(L(30004), error=True)
+        return
+    options = [(True, 30511), (False, 30512)]
+    labels = [
+        "{} [{}] {}".format(
+            L(tid), "✓" if val == current else "", L(30005) if val == current else ""
+        )
+        for val, tid in options
+    ]
+    idx = xbmcgui.Dialog().select(L(30510), labels)
+    if idx < 0:
+        LOG.info("AUDIO", "用户取消（未修改）")
+        return
+    target, state_id = options[idx]
+    if target == current:
+        LOG.info("AUDIO", f"AC3 转码保持 {target}（无需写入）")
+        return
+    ok = _setting_bool_set(AUDIO_SETTING_AC3_TRANSCODE, target)
+    LOG.info("AUDIO", f"设置 AC3 转码={target} -> {'成功' if ok else '失败'}")
+    _notify(L(30513) % L(state_id) if ok else L(30004), error=not ok)
+
+
+def menu_audio():
+    """音频 → AC3 转码独立开关（Kodi 原生设置，不改 passthrough 策略）。"""
+    items = [L(30510)]
+    while True:
+        idx = xbmcgui.Dialog().select(L(30104), items)  # 音频
+        LOG.info("NAV", f"音频菜单选择 idx={idx}")
+        if idx < 0:
+            return
+        if idx == 0:
+            _pick_ac3_transcode()
 
 
 def menu_picture():
@@ -361,15 +428,17 @@ def menu_advanced():
 def main():
     version = _addon.getAddonInfo("version")
     LOG.banner(version, extra=f"language={_addon.getLocalizedString(30000)!r}")
-    # 顶层菜单：视频 / 系统 / 高级（均使用 Kodi 原生对话框）
-    top = [L(30101), L(30102), L(30103)]
+    # 顶层菜单：视频 / 音频 / 系统 / 高级（均使用 Kodi 原生对话框）
+    top = [L(30101), L(30104), L(30102), L(30103)]
     idx = xbmcgui.Dialog().select(L(30000), top)
     LOG.info("NAV", f"顶层菜单选择 idx={idx}")
     if idx == 0:
         menu_picture()
     elif idx == 1:
-        menu_system()
+        menu_audio()
     elif idx == 2:
+        menu_system()
+    elif idx == 3:
         menu_advanced()
 
 

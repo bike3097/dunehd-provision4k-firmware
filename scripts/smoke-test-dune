@@ -402,6 +402,196 @@ used=set(int(x) for x in re.findall(r'L\((\d+)\)',py))
 defined=set(int(x) for x in re.findall(r'msgctxt "#(\d+)"',po))
 assert not (used-defined), 'undefined ids: %s'%(used-defined)
 PY
+# 6d2: R77 AC3 转码独立开关（audiooutput.ac3transcode）静态 + mock 动态检查
+grep -q 'AUDIO_SETTING_AC3_TRANSCODE = "audiooutput.ac3transcode"' "$ADDON/default.py" 2>/dev/null && \
+  grep -q 'Settings.GetSettingValue' "$ADDON/default.py" 2>/dev/null && \
+  grep -q 'Settings.SetSettingValue' "$ADDON/default.py" 2>/dev/null && \
+  ok "R77 dune-control 接入 audiooutput.ac3transcode JSON-RPC 读写" || \
+  ng "R77 dune-control 缺 AC3 转码设置接入"
+grep -q 'msgctxt "#30104"' "$AZ" && grep -q 'msgctxt "#30104"' "$AE" && \
+  grep -q 'msgctxt "#30510"' "$AZ" && grep -q 'msgctxt "#30510"' "$AE" && \
+  grep -q 'msgctxt "#30511"' "$AZ" && grep -q 'msgctxt "#30511"' "$AE" && \
+  grep -q 'msgctxt "#30512"' "$AZ" && grep -q 'msgctxt "#30512"' "$AE" && \
+  grep -q 'msgctxt "#30513"' "$AZ" && grep -q 'msgctxt "#30513"' "$AE" && \
+  ok "R77 音频菜单与 AC3 转码中英字符串已定义" || \
+  ng "R77 AC3 转码字符串缺失"
+if ! grep -q 'ac3transcode' "$ROOT/packages/addons/script/dune-features/scripts/audio-hotplug.py" 2>/dev/null; then
+  ok "R77 audio-hotplug 不覆盖 audiooutput.ac3transcode"
+else
+  ng "R77 audio-hotplug 意外写入 ac3transcode"
+fi
+python3 -B - "$ADDON/default.py" <<'PY' >/dev/null 2>&1 && \
+  ok "R77 AC3 转码开关 mock 测试通过（读取/写入/失败判据/取消/当前值不写/菜单入口）" || \
+  ng "R77 AC3 转码开关 mock 测试失败"
+import importlib.util
+import os
+import sys
+import tempfile
+import types
+
+script_path = sys.argv[1]
+addon_dir = os.path.dirname(script_path)
+
+
+class FakeAddon:
+    def getAddonInfo(self, key):
+        return "1.0.2" if key == "version" else addon_dir
+
+    def getLocalizedString(self, sid):
+        if sid == 30513:
+            return "L30513:%s"
+        return "L%d" % sid
+
+
+fake_xbmc = types.ModuleType("xbmc")
+fake_xbmc.LOGDEBUG = 0
+fake_xbmc.LOGINFO = 1
+fake_xbmc.LOGWARNING = 2
+fake_xbmc.LOGERROR = 3
+fake_xbmc.log = lambda msg, lvl=1: None
+fake_xbmc.executeJSONRPC = lambda req: "{}"
+sys.modules["xbmc"] = fake_xbmc
+
+fake_xbmcaddon = types.ModuleType("xbmcaddon")
+fake_xbmcaddon.Addon = FakeAddon
+sys.modules["xbmcaddon"] = fake_xbmcaddon
+
+
+class FakeDialog:
+    select_queue = []
+    last_title = None
+    last_items = None
+    notices = []
+
+    def select(self, title, items):
+        FakeDialog.last_title = title
+        FakeDialog.last_items = list(items)
+        return FakeDialog.select_queue.pop(0) if FakeDialog.select_queue else -1
+
+    def notification(self, title, msg, icon=None, time=0):
+        FakeDialog.notices.append((msg, icon))
+
+    def textviewer(self, title, text):
+        pass
+
+
+fake_xbmcgui = types.ModuleType("xbmcgui")
+fake_xbmcgui.NOTIFICATION_ERROR = 1
+fake_xbmcgui.NOTIFICATION_INFO = 0
+fake_xbmcgui.Dialog = FakeDialog
+sys.modules["xbmcgui"] = fake_xbmcgui
+sys.path.insert(0, addon_dir)
+
+with tempfile.TemporaryDirectory() as tmpdir:
+    os.environ["DUNE_MENU_LOG_DIR"] = tmpdir
+    spec = importlib.util.spec_from_file_location("dc_under_test", script_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    assert mod.AUDIO_SETTING_AC3_TRANSCODE == "audiooutput.ac3transcode"
+    calls = []
+    state = {"value": False, "set_ok": {"result": "OK"}}
+
+    def fake_rpc(method, params):
+        calls.append((method, dict(params)))
+        if method == "Settings.GetSettingValue":
+            if state.get("get_fail"):
+                return {}
+            if state.get("no_result"):
+                return {"result": {}}
+            return {"result": {"value": state["value"]}}
+        if method == "Settings.SetSettingValue":
+            return state["set_ok"]
+        return {}
+
+    mod._rpc = fake_rpc
+    assert mod._setting_bool_get(mod.AUDIO_SETTING_AC3_TRANSCODE) is False
+    state["value"] = "true"
+    assert mod._setting_bool_get(mod.AUDIO_SETTING_AC3_TRANSCODE) is True
+    state["value"] = "false"
+    assert mod._setting_bool_get(mod.AUDIO_SETTING_AC3_TRANSCODE) is False
+    state["value"] = "bogus"
+    assert mod._setting_bool_get(mod.AUDIO_SETTING_AC3_TRANSCODE) is None
+    state["value"] = False
+    state["no_result"] = True
+    assert mod._setting_bool_get(mod.AUDIO_SETTING_AC3_TRANSCODE) is None
+    state["no_result"] = False
+    state["get_fail"] = True
+    assert mod._setting_bool_get(mod.AUDIO_SETTING_AC3_TRANSCODE) is None
+    state["get_fail"] = False
+
+    state["set_ok"] = {"result": "OK"}
+    assert mod._setting_bool_set(mod.AUDIO_SETTING_AC3_TRANSCODE, True) is True
+    assert calls[-1] == (
+        "Settings.SetSettingValue",
+        {"setting": "audiooutput.ac3transcode", "value": True},
+    )
+    for bad in ({}, {"result": None}, {"error": {"code": -1, "message": "x"}}):
+        state["set_ok"] = bad
+        assert mod._setting_bool_set(mod.AUDIO_SETTING_AC3_TRANSCODE, False) is False
+    state["set_ok"] = {"result": "OK"}
+
+    notices = []
+    mod._notify = lambda msg, error=False: notices.append((msg, error))
+
+    # 关闭 -> 开启：写入 True，成功通知
+    state["value"] = False
+    calls.clear()
+    notices.clear()
+    FakeDialog.select_queue = [0]
+    mod._pick_ac3_transcode()
+    assert ("Settings.SetSettingValue", {"setting": "audiooutput.ac3transcode", "value": True}) in calls
+    assert notices == [("L30513:L30511", False)], notices
+    assert FakeDialog.last_title == "L30510"
+
+    # 取消：不写入
+    calls.clear()
+    notices.clear()
+    FakeDialog.select_queue = [-1]
+    mod._pick_ac3_transcode()
+    assert not [c for c in calls if c[0] == "Settings.SetSettingValue"], calls
+    assert not notices
+
+    # 选择当前值（False 选 Off）：不写入
+    state["value"] = False
+    calls.clear()
+    notices.clear()
+    FakeDialog.select_queue = [1]
+    mod._pick_ac3_transcode()
+    assert not [c for c in calls if c[0] == "Settings.SetSettingValue"], calls
+    assert not notices
+
+    # 写入失败：必须报错，不假成功
+    state["set_ok"] = {"error": {"code": -1, "message": "denied"}}
+    state["value"] = False
+    calls.clear()
+    notices.clear()
+    FakeDialog.select_queue = [0]
+    mod._pick_ac3_transcode()
+    assert notices == [("L30004", True)], notices
+    state["set_ok"] = {"result": "OK"}
+
+    # 读取失败：直接报错，不进选择框
+    state["get_fail"] = True
+    notices.clear()
+    calls_before = len(calls)
+    FakeDialog.select_queue = [0]
+    mod._pick_ac3_transcode()
+    assert notices == [("L30004", True)], notices
+    assert not [c for c in calls[calls_before:] if c[0] == "Settings.SetSettingValue"]
+    state["get_fail"] = False
+
+    # 音频菜单标题 30104；顶层菜单 index 1 路由到 menu_audio
+    FakeDialog.select_queue = [-1]
+    mod.menu_audio()
+    assert FakeDialog.last_title == "L30104"
+    called = []
+    mod.menu_audio = lambda: called.append(1)
+    FakeDialog.select_queue = [1]
+    mod.main()
+    assert called == [1]
+    assert FakeDialog.last_items == ["L30101", "L30104", "L30102", "L30103"]
+PY
 # 6e: 编译选项已注册插件
 grep -q 'dune-control' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null && \
   ok "options 已注册 dune-control 到 ADDITIONAL_PACKAGES" || ng "options 未注册 dune-control"

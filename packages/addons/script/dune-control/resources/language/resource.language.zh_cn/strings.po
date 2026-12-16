@@ -46,6 +46,10 @@ msgctxt "#30103"
 msgid "Advanced"
 msgstr "高级"
 
+msgctxt "#30104"
+msgid "Audio"
+msgstr "音频"
+
 # --- 视频：画质档位（软件近似，非原厂 VXP） ---
 msgctxt "#30200"
 msgid "Picture Preset (software approximation, not original VXP)"
@@ -183,3 +187,20 @@ msgstr "字幕编码：%s（需重新载入字幕生效）"
 msgctxt "#30309"
 msgid "Android partition features"
 msgstr "安卓分区特性"
+
+# --- R77 AC3 转码独立开关（audiooutput.ac3transcode） ---
+msgctxt "#30510"
+msgid "AC3 transcoding (multichannel/EAC3/DTS to AC3)"
+msgstr "AC3 转码（多声道/EAC3/DTS→AC3）"
+
+msgctxt "#30511"
+msgid "On"
+msgstr "开启"
+
+msgctxt "#30512"
+msgid "Off"
+msgstr "关闭"
+
+msgctxt "#30513"
+msgid "AC3 transcoding: %s"
+msgstr "AC3 转码：%s"
