@@ -56,15 +56,15 @@ CHARSET_SETTING = "subtitles.charset"
 
 # 档位值 -> (中英 label id)。VXP 已改名 Picture Preset；off 亦可选。
 VXP_PRESETS = [
-    ("standard", 30200),
+    ("standard", 30210),
     ("movie", 30201),
     ("vivid", 30202),
     ("game", 30203),
     ("off", 30204),
 ]
-# AI PQ 只保留低/中/高三档强度；"关闭"由本插件的启用/禁用开关承担（默认关闭），
-# 不作为档位出现——与真机三档选择对话框一致。底层 aipq-engine.sh 仍完整保留 off
-# 供脚本/降级路径调用，UI 层不再暴露。
+# AI PQ 只保留低/中/高三档强度，与真机三档选择对话框一致；
+# 不作为"关闭"档位出现。底层 aipq-engine.sh 仍完整保留 off（还原默认策略/PQ 表）
+# 供脚本/降级路径调用，UI 层不暴露。
 AIPQ_PRESETS = [
     ("low", 30211),
     ("middle", 30212),
@@ -183,13 +183,13 @@ def _pick_apply(key, presets, title_id):
     if idx < 0:
         LOG.info("PICK", f"[{key}] 用户取消（未修改）")
         return
-    val = presets[idx][0]
+    val, label_id = presets[idx]
     ok, out = _run(key, ["--preset", val, "--apply"])
     LOG.info(
         "APPLY",
         f"[{key}] 应用档位 {val} -> {'成功' if ok else '失败'} | " f"{(out or '').strip()[:200]}",
     )
-    _notify(f"{L(title_id)}: {val} — {L(30003) if ok else L(30004)}", error=not ok)
+    _notify(f"{L(title_id)}: {L(label_id)} — {L(30003) if ok else L(30004)}", error=not ok)
 
 
 def _pick_charset():

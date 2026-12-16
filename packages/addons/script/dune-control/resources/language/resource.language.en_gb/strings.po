@@ -63,6 +63,10 @@ msgctxt "#30203"
 msgid "Game"
 msgstr "Game"
 
+msgctxt "#30210"
+msgid "Standard"
+msgstr "Standard"
+
 msgctxt "#30204"
 msgid "Off"
 msgstr "Off"

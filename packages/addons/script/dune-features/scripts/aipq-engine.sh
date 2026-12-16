@@ -23,8 +23,10 @@
 # 诚实边界：
 #   4Pro 的 AI PQ 是"神经网络场景自动优化"，Dune 档位是"手动强度级别"，
 #   两者机制不同。本引擎把 Dune 档位语义映射到 4Pro 内核可控参数：
-#     off  -> aipq_set_policy=0（关闭 AI PQ 自动优化）
+#     off  -> aipq_set_policy=0（回到内核默认策略）+ pq_default 还原首次应用前基准
 #     low/middle/high -> aipq_set_policy=1 + pq_default 10 维强度按系数缩放
+#   注：Linux 4.9 内核中 aipq_set_policy 是 0/1 策略选择（0=默认算法,1=top3 blend），
+#   不是硬开关；本脚本按"策略+强度表"做软件近似，off 仅还原到默认策略/默认表。
 #   节点不存在 -> 明确 unsupported/no-op，不伪造效果。偏好始终持久化。
 #
 # 用法:
@@ -107,11 +109,17 @@ probe_nodes() {
   echo "$found"
 }
 
+# 归一化 10 维 PQ 表：只保留数字并校验恰好 10 项，否则返回空
+normalize_pq() {
+  _n=$(printf '%s' "$1" | tr ' ' '\n' | grep -E '^[0-9]+$' | head -n 10 | tr '\n' ' ' | sed 's/ *$//')
+  [ "$(printf '%s' "$_n" | wc -w)" -eq 10 ] || { echo ""; return 1; }
+  echo "$_n"
+}
+
 # 按系数缩放 pq_default 的 10 个值（整数，0..100）
 scale_pq() {
   vals="$1"; scale="$2"; out=""
   for v in $vals; do
-    # 用 bc 做整数乘法再除 100（bc 在 Solid 环境可能无，优先 shell 算术）
     if [ "$v" = "0" ]; then
       out="$out 0"
     else
@@ -121,7 +129,7 @@ scale_pq() {
       out="$out $sv"
     fi
   done
-  echo "$out"
+  echo "${out# }"
 }
 
 apply_preset() {
@@ -151,38 +159,60 @@ apply_preset() {
     return 0
   fi
 
-  # 1) 引擎开关
+  rc=0
+  # 1) 引擎策略开关
   if [ -e "$AIPQ_POLICY" ]; then
-    echo "$enable" > "$AIPQ_POLICY" 2>/dev/null \
-      && log "已写 aipq_set_policy=${enable}" \
-      || log "写入 aipq_set_policy 失败（权限/只读）"
+    if printf '%s\n' "$enable" > "$AIPQ_POLICY" 2>/dev/null; then
+      log "已写 aipq_set_policy=${enable}"
+    else
+      log "写入 aipq_set_policy 失败（权限/只读）"
+      rc=1
+    fi
   else
     log "跳过 aipq_set_policy（节点不存在）"
+    [ "$enable" = "1" ] && rc=1
   fi
 
-  # 2) 强度档位（off 已关引擎，不写强度表）
+  # 2) 强度档位（off 时尝试把 pq_default 还原为首次应用前基准）
   if [ "$enable" = "1" ] && [ "$scale" -gt 0 ]; then
     if [ -e "$PQ_DEFAULT" ]; then
       base=""
       if [ -r "$PQ_BASE_FILE" ]; then
-        base=$(read_node "$PQ_BASE_FILE")
+        base=$(normalize_pq "$(read_node "$PQ_BASE_FILE")" 2>/dev/null)
       fi
       if [ -z "$base" ]; then
-        base=$(read_node "$PQ_DEFAULT")
         # pq_default_show 输出 "default scene pq: 0 0 50 20 20 0 0 0 0 0"，取数字部分
-        base=$(echo "$base" | tr ' ' '\n' | grep -E '^[0-9]+$' | tr '\n' ' ' | sed 's/ $//')
-        [ -z "$base" ] && base="$KERNEL_DEFAULT_PQ"
+        base=$(normalize_pq "$(read_node "$PQ_DEFAULT")" 2>/dev/null)
+        [ -n "$base" ] || base="$KERNEL_DEFAULT_PQ"
         printf '%s\n' "$base" > "$PQ_BASE_FILE" 2>/dev/null
       fi
       scaled=$(scale_pq "$base" "$scale")
-      echo $scaled > "$PQ_DEFAULT" 2>/dev/null \
-        && log "已写 pq_default=${scaled} (基准=${base}, 系数=${scale}%)" \
-        || log "写入 pq_default 失败（权限/只读）"
+      if printf '%s\n' "$scaled" > "$PQ_DEFAULT" 2>/dev/null; then
+        log "已写 pq_default=${scaled} (基准=${base}, 系数=${scale}%)"
+      else
+        log "写入 pq_default 失败（权限/只读）"
+        rc=1
+      fi
     else
       log "跳过 pq_default（节点不存在，档位仅保存偏好）"
+      rc=1
+    fi
+  elif [ "$enable" = "0" ] && [ -e "$PQ_DEFAULT" ]; then
+    base=""
+    if [ -r "$PQ_BASE_FILE" ]; then
+      base=$(normalize_pq "$(read_node "$PQ_BASE_FILE")" 2>/dev/null)
+    fi
+    if [ -n "$base" ]; then
+      if printf '%s\n' "$base" > "$PQ_DEFAULT" 2>/dev/null; then
+        log "已还原 pq_default=${base}"
+      else
+        log "还原 pq_default 失败（权限/只读）"
+        rc=1
+      fi
     fi
   fi
-  return 0
+  [ "$rc" -eq 0 ] && log "应用完成：${p}" || log "应用未生效：${p}（节点缺失或写入失败）"
+  return "$rc"
 }
 
 current_preset() {
@@ -210,4 +240,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -n "$P" ] && apply_preset "$P" "$APPLY" || list_presets
+if [ -n "$P" ]; then
+  apply_preset "$P" "$APPLY"
+else
+  list_presets
+fi
