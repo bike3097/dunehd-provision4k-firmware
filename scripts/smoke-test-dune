@@ -2493,6 +2493,36 @@ PY
 then ok "R127 DialogNumeric 数字/确定/上一段/下一段/退格四向导航齐全"
 else ng "R127 DialogNumeric 存在 noop 或缺失导航"
 fi
+# 29g-4 DialogConfirm（R134）：窗口级 depth + 扁平绝对坐标（不得再嵌套 group），id 契约齐全、按钮不自环
+if python3 -B - "$SKIN_VARDIR/1080p/DialogConfirm.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+assert r.tag == 'window' and r.get('type') == 'dialog', 'window tag/type wrong'
+d = r.find('depth')
+assert d is not None and (d.text or '').strip() == 'DepthDialog+', 'depth must be direct child of window'
+controls = r.find('controls')
+assert controls is not None
+assert controls.find('.//control[@type="group"]') is None, 'DialogConfirm must be flat: no group container'
+assert controls.find('.//depth') is None, 'no <depth> inside controls'
+direct = list(controls.findall('control'))
+ids = {(c.get('id') or ''): c for c in direct}
+for cid in ('9', '20', '9000'):
+    assert cid in ids, 'missing direct child control id ' + cid
+assert ids['9'].get('type') == 'textbox' and ids['20'].get('type') == 'progress'
+gl = ids['9000']
+assert gl.get('type') == 'grouplist'
+for k in ('onup', 'ondown', 'onleft', 'onright'):
+    assert gl.find(k) is None, 'grouplist must not self-loop ' + k
+btns = {b.get('id'): b for b in gl.findall('control[@type="button"]')}
+assert set(btns) == {'11', '10', '12'}, 'buttons 11/10/12 missing: %s' % sorted(btns)
+assert btns['11'].findtext('label') == '$LOCALIZE[107]', 'yes label'
+assert btns['10'].findtext('label') == '$LOCALIZE[106]' and btns['12'].findtext('label') == '$LOCALIZE[106]', 'no/custom label'
+panel = [c for c in direct if c.get('type') == 'image' and c.findtext('width') == '1000' and c.findtext('height') == '420']
+assert panel and panel[0].findtext('posx') == '460' and panel[0].findtext('posy') == '330', 'panel geometry wrong'
+PY
+then ok "R134 DialogConfirm 窗口级 depth + 扁平绝对坐标、id9/10/11/12/20 齐全、按钮无自环"
+else ng "R134 DialogConfirm 仍存在 group 嵌套或控件契约缺失"
+fi
 
 # dune-control 播放导航 mock：下一集/上一集/边界/非剧集/返回电影与剧集页
 python3 -B - "$ADDON/default.py" <<'PY' >/dev/null 2>&1 && \
