@@ -82,8 +82,10 @@ median_of() {
 
 capture_baseline() {
   local vals="" v
-  local i=0
-  while [ "$i" -lt "$BASELINE_SAMPLES" ]; do
+  local i=0 attempts=0 max_attempts=$((BASELINE_SAMPLES * 10))
+  [ "$max_attempts" -ge 10 ] || max_attempts=10
+  while [ "$i" -lt "$BASELINE_SAMPLES" ] && [ "$attempts" -lt "$max_attempts" ]; do
+    attempts=$((attempts + 1))
     get_cts
     v="$CTS"
     if [ -n "$v" ] && [ "$v" -gt 0 ] 2>/dev/null; then
@@ -93,6 +95,8 @@ capture_baseline() {
     fi
     sleep 0.3
   done
+  # CTS 始终读不到时不能无限阻塞，样本不足视为采集失败（返回空）
+  [ "$i" -ge "$BASELINE_SAMPLES" ] || return 1
   median_of "$vals" "$BASELINE_SAMPLES"
 }
 

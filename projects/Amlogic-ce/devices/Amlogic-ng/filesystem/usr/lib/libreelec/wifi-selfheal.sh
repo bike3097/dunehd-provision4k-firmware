@@ -116,13 +116,14 @@ if [ -d "/sys/class/net/$IFACE" ]; then
     *)
       log "OK: $IFACE present at first check (operstate=$OP, MAC=$MAC), allow_delay_fwdl path"
       if command -v ip >/dev/null 2>&1; then
+    # 基线必须在 forced up 之前采集，否则会漏掉本次 up 产生的新日志行
+    DMARK=$(dmesg 2>/dev/null | wc -l | tr -d ' ')
+    case "$DMARK" in ''|*[!0-9]*) DMARK=0 ;; esac
     ip link set "$IFACE" up 2>/dev/null
     log "info: ip link set $IFACE up -> trigger dhd_open/dhd_bus_start delayed reload"
     # [R57 审计] 原实现直接 grep 整个 dmesg 历史缓冲，"Register interface" 在首次
     # 加载时必然已存在 -> 几乎必定假阳性命中并误报 "delayed reload succeeded"。
     # 改为记录当前行数基线，只扫描 forced up 之后的新增行，杜绝历史行误判。
-    DMARK=$(dmesg 2>/dev/null | wc -l | tr -d ' ')
-    case "$DMARK" in ''|*[!0-9]*) DMARK=0 ;; esac
     w=0
     while [ "$w" -lt "$RETRY_WAIT" ]; do
       if dmesg 2>/dev/null | tail -n "+$((DMARK + 1))" | grep -qiE 'Firmware up|wl_cfg80211_up|Register interface'; then

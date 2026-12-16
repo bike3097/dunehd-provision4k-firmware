@@ -315,7 +315,7 @@ for p in $SEARCH; do
   CUR=$(sha "$p")
   [ -n "$CUR" ] || { log "cannot read $p; trying the next location"; continue; }
 
-  if [ "$CUR" = "$ST_SRC" ] && [ "$SHIM_SHA" = "$ST_SHIM" ] && [ -f "$OUTPUT" ] &&
+  if [ -n "$ST_OUT" ] && [ "$CUR" = "$ST_SRC" ] && [ "$SHIM_SHA" = "$ST_SHIM" ] && [ -f "$OUTPUT" ] &&
      [ ! -L "$OUTPUT" ] && [ "$(sha "$OUTPUT")" = "$ST_OUT" ]; then
     if publish "$OUTPUT"; then
       log "$p unchanged and already prepared for this shim; loading ${OUTPUT}"

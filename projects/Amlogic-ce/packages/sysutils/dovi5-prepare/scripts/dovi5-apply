@@ -55,7 +55,7 @@ read_conf() {
     esac
     key=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*=.*/\1/p')
     [ -z "$key" ] && continue
-    val=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*"\{0,1\}'"'"'\{0,1\}\([^"'"'"']*\).*/\1/p' | sed 's/[[:space:]]*$//')
+    val=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*"\{0,1\}'"'"'\{0,1\}\([^"'"'"']*\).*/\1/p' | sed 's/[[:space:]]*#.*$//; s/[[:space:]]*$//')
     case "$key" in
       ENABLE)       [ -n "$val" ] && ENABLE=$val ;;
       FEL)          [ -n "$val" ] && FEL=$val ;;

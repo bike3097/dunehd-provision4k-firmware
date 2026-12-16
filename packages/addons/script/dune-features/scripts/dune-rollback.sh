@@ -114,7 +114,7 @@ while [ $# -gt 0 ]; do
     --restore)      ACTION=restore ;;
     --confirm)      CONFIRM=yes ;;
     -h|--help)      sed -n '2,22p' "$0"; exit 0 ;;
-    *) log "未知参数: $1"; shift ;;
+    *) log "未知参数: $1" ;;
   esac
   shift
 done

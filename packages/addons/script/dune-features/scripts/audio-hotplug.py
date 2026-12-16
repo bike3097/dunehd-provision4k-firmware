@@ -227,8 +227,8 @@ def main() -> int:
     for f in fails[:3]:
         log(f"  rpc_fail {f}")
 
-    # 只有至少推送成功一项才更新基线；全失败则保留旧基线，下次事件可重试
-    if ok > 0:
+    # 只有全部推送成功才更新基线；部分或全失败则保留旧基线，下次事件可重试
+    if ok > 0 and fail == 0:
         try:
             os.makedirs(os.path.dirname(LAST_CAP), exist_ok=True)
             with open(LAST_CAP, "w", encoding="utf-8") as fh:

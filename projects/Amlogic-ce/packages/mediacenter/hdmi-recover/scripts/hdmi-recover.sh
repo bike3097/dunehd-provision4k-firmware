@@ -16,7 +16,51 @@ rotate_log() {
 }
 
 read_kodi_setting() {
-  sed -nE "s|.*<setting id=\"$1\"[^>]*>([^<]*)</setting>.*|\1|p" "$KODI_GUI_XML" 2>/dev/null | head -1
+  # 兼容 Kodi guisettings 两种写法：
+  #   属性式 <setting id="X" value="Y" />
+  #   文本式 <setting id="X">Y</setting>（允许值跨行）
+  [ -r "$KODI_GUI_XML" ] || return 0
+  awk -v key="$1" '
+    !open && index($0, "<setting id=\"" key "\"") {
+      line = $0
+      if (match(line, /[[:space:]]value="[^"]*"/)) {
+        v = substr(line, RSTART, RLENGTH)
+        sub(/^[[:space:]]*value="/, "", v)
+        sub(/"$/, "", v)
+        print v
+        exit
+      }
+      if (match(line, />[^<]*<\/setting>/)) {
+        v = substr(line, RSTART + 1, RLENGTH - 11)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+        print v
+        exit
+      }
+      if (line ~ />[[:space:]]*$/ && line !~ /\/>[[:space:]]*$/) {
+        open = 1
+        buf = line
+        sub(/^[^>]*>/, "", buf)
+        if (match(buf, /<\/setting>/)) {
+          v = substr(buf, 1, RSTART - 1)
+          gsub(/[[:space:]]+/, " ", v)
+          gsub(/^ | $/, "", v)
+          print v
+          exit
+        }
+      }
+      next
+    }
+    open {
+      buf = buf " " $0
+      if (match(buf, /<\/setting>/)) {
+        v = substr(buf, 1, RSTART - 1)
+        gsub(/[[:space:]]+/, " ", v)
+        gsub(/^ | $/, "", v)
+        print v
+        exit
+      }
+    }
+  ' "$KODI_GUI_XML" 2>/dev/null
 }
 
 load_kodi_auth() {

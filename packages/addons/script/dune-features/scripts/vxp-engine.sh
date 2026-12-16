@@ -156,7 +156,9 @@ P=""
 APPLY=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --preset)   P="$2"; shift 2 ;;
+    --preset)
+      [ $# -ge 2 ] || { log "错误: --preset 缺少档位参数"; exit 2; }
+      P="$2"; shift 2 ;;
     --apply)    APPLY=1; shift ;;
     --dry-run)  APPLY=0; shift ;;
     --probe)    probe_nodes; exit 0 ;;

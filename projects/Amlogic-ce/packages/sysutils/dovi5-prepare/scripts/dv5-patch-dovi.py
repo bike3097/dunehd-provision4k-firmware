@@ -201,6 +201,12 @@ def patch_modinfo_kv(buf, base, size, key, newval, required=True):
     if len(repl) <= full_len:
         # fast path: fits in original slot
         buf[at : at + full_len] = repl + b"\x00" * (full_len - len(repl))
+        note(
+            "{}: {!r} -> {!r}".format(
+                key.decode(), old.decode(errors="replace"), newval.decode(errors="replace")
+            )
+        )
+        _changed.append(key.decode())
     else:
         # slow path: slot too small (e.g. depends= was empty on the 5.4.210 blob).
         # Compact-repack the whole section; description= has ~38 bytes of slack.
@@ -216,12 +222,6 @@ def patch_modinfo_kv(buf, base, size, key, newval, required=True):
             )
         )
         _changed.append("modinfo-repack")
-    note(
-        "{}: {!r} -> {!r}".format(
-            key.decode(), old.decode(errors="replace"), newval.decode(errors="replace")
-        )
-    )
-    _changed.append(key.decode())
     return old
 
 
@@ -592,6 +592,10 @@ def do_patch(buf, byname, vermagic, init_off, exit_off):
             if s in RENAME_MAP:
                 ref_offsets.setdefault(s, set()).add(ns)
 
+    # 先用原始 .strtab 快照做校验：多个符号可能共享同一后缀串（如
+    # unregister_dv_functions 内含 register_dv_functions），逐次改写的后一项
+    # 不能拿已被前一项改过的缓冲区来比对。
+    strtab_orig = bytes(buf[lo:hi])
     for old_name, new_name in RENAME_MAP.items():
         offsets = sorted(ref_offsets.get(old_name, set()))
         already = count_between(buf, new_name, lo, hi)
@@ -605,6 +609,11 @@ def do_patch(buf, byname, vermagic, init_off, exit_off):
             if end >= hi or buf[end] != 0:
                 fail(
                     f"{old_name.decode()!r} at 0x{idx:x} is not NUL-terminated in .strtab; refusing overwrite",
+                    RC_INVALID,
+                )
+            if strtab_orig[idx - lo : idx - lo + len(old_name)] != old_name:
+                fail(
+                    f"{old_name.decode()!r} at 0x{idx:x} not found in original .strtab; refusing overwrite",
                     RC_INVALID,
                 )
             if len(new_name) > len(old_name):

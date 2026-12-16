@@ -92,6 +92,10 @@ def _rewrite_tag(match, value, only_if_default):
         tag = re.sub(r'\s+default="true"', "", tag, count=1)
     if 'value="' in tag:
         return re.sub(r'\bvalue="[^"]*"', 'value="%s"' % value, tag, count=1)
+    if tag.rstrip().endswith("/>"):
+        # 自闭合且没有 value 属性（如 <setting id="X" default="true" />）：
+        # 直接补 value，否则正则落到文本式分支匹配失败，迁移静默失效。
+        return re.sub(r"\s*/>$", ' value="%s" />' % value, tag.rstrip(), count=1)
     return re.sub(r">[^<]*</setting>$", ">%s</setting>" % value, tag, count=1)
 
 

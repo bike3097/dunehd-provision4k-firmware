@@ -228,8 +228,12 @@ apply_mode() {
 # ---------- 参数解析 ----------
 while [ $# -gt 0 ]; do
   case "$1" in
-    --source) SOURCE="$2"; shift 2 ;;
-    --policy) POLICY="$2"; shift 2 ;;
+    --source)
+      [ $# -ge 2 ] || { log "错误: --source 缺少参数"; exit 2; }
+      SOURCE="$2"; shift 2 ;;
+    --policy)
+      [ $# -ge 2 ] || { log "错误: --policy 缺少参数"; exit 2; }
+      POLICY="$2"; shift 2 ;;
     --apply) APPLY=1; shift ;;
     --probe) PROBE_ONLY=1; shift ;;
     --dry-run) APPLY=0; shift ;;

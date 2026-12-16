@@ -158,6 +158,20 @@ def heal(path: str, desired: dict[str, str]) -> None:
             text = pat.sub(partial(_repl, value=val), text)
             changed_ids.add(sid)
 
+    # 情形2b：自闭合但缺 value 属性 <setting id="X" ... />
+    # 否则会被误判为"节点缺失"并追加一条重复 setting。
+    for sid, val in desired.items():
+        if sid in changed_ids:
+            continue
+        pat = re.compile(r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*?)\s*/>')
+
+        def _add_value(match, value=val):
+            return match.group(1).rstrip() + f' value="{value}" />'
+
+        if pat.search(text):
+            text = pat.sub(_add_value, text)
+            changed_ids.add(sid)
+
     # 情形3：整个 setting 节点缺失 -> 按前缀分组就近补齐（audiooutput / services / </settings>）
     # [R57 审计] 原实现要求 missing "全部"是 audiooutput 才写入 <audiooutput> 段；
     # 当 services.* 与 audiooutput.* 同时缺失时会把音频项一起塞进 <services> 段，

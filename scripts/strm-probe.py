@@ -135,7 +135,9 @@ def probe(url, want, timeout):
         break
 
     if resp is None:
-        return hops, None, cur, None
+        if hops:
+            return hops, None, cur, "重定向次数超过上限（MAX_HOPS=%d）" % MAX_HOPS
+        return hops, None, cur, "没有收到任何响应"
 
     h = resp.headers
     try:
@@ -257,6 +259,8 @@ def main():
         print("    跳转后的真实地址: %s" % final_url)
         print("    （链越长，每跳都要重走一次 TCP+TLS，起播会被成倍放大）")
     if err is not None:
+        if isinstance(err, str):
+            print("    错误: %s" % err)
         print("    请求没走通，先解决连通性/鉴权，再谈起播速度。")
         return 1
     if not hops:

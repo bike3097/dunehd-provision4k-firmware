@@ -45,11 +45,13 @@ first_existing() {
 
 # ---------- 各字段探测 ----------
 get_soc_serial() {
-  first_existing \
+  # 先查 secure-monitor serial 节点；/proc/cpuinfo 含大量其它行，
+  # 不能塞进 first_existing（否则会先输出 "processor : 0"）。
+  s=$(first_existing \
     /sys/bus/platform/devices/secure-monitor/serial \
-    /sys/bus/platform/devices/firmware:secure-monitor/serial \
-    /proc/cpuinfo
-  # /proc/cpuinfo 需提取 Serial 行
+    /sys/bus/platform/devices/firmware:secure-monitor/serial)
+  [ -n "$s" ] && { echo "$s"; return 0; }
+  # 退回 /proc/cpuinfo 的 Serial 行
   if [ -r "${SYSROOT}/proc/cpuinfo" ]; then
     s=$(awk '/^Serial/ {print $3; exit}' "${SYSROOT}/proc/cpuinfo" 2>/dev/null)
     [ -n "$s" ] && { echo "$s"; return 0; }
@@ -58,14 +60,14 @@ get_soc_serial() {
 }
 
 get_efuse_mac() {
-  nvmem=$(first_existing /sys/bus/nvmem/devices/efuse0/nvmem /sys/devices/platform/efuse/efuse0/nvmem)
-  [ -z "$nvmem" ] && { echo ""; return 0; }
-  # efuse nvmem 是二进制，jen 用 od 读；GXL 直接是文本
-  if [ -r "${SYSROOT}/sys/bus/nvmem/devices/efuse0/nvmem" ]; then
-    od -x -A n -j 0x34 -N 6 "${SYSROOT}/sys/bus/nvmem/devices/efuse0/nvmem" 2>/dev/null | tr -d ' \n' | cut -c1-12
-  else
-    echo ""
-  fi
+  # nvmem 是二进制，不能用 read_node 取首行；逐候选路径检查可读性后用 od 读。
+  for p in /sys/bus/nvmem/devices/efuse0/nvmem /sys/devices/platform/efuse/efuse0/nvmem; do
+    if [ -r "${SYSROOT}${p}" ]; then
+      od -x -A n -j 0x34 -N 6 "${SYSROOT}${p}" 2>/dev/null | tr -d ' \n' | cut -c1-12
+      return 0
+    fi
+  done
+  echo ""
 }
 
 get_eth_mac() {
@@ -76,7 +78,6 @@ get_bt_mac() {
   d="${SYSROOT}/sys/class/bluetooth"
   [ -d "$d" ] || { echo ""; return 0; }
   for h in "$d"/hci*; do
-    [ -d "$h/address" ] 2>/dev/null && continue
     if [ -r "$h/address" ]; then
       a=$(read_node "$h/address")
       [ -n "$a" ] && { echo "$a"; return 0; }

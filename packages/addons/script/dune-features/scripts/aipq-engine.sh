@@ -41,6 +41,8 @@
 SYSROOT="${SYSROOT:-}"
 CFG_DIR="${SYSROOT}/storage/.config/aipq"
 CFG_FILE="${CFG_DIR}/preset"
+# 首次应用前保存的原始 pq_default 基准，避免重复 --apply 对已缩放值二次缩放
+PQ_BASE_FILE="${CFG_DIR}/pq_base"
 
 # 4Pro 内核实锤节点（首选）+ 其它 Amlogic 机型 fallback
 first_existing() {
@@ -161,10 +163,17 @@ apply_preset() {
   # 2) 强度档位（off 已关引擎，不写强度表）
   if [ "$enable" = "1" ] && [ "$scale" -gt 0 ]; then
     if [ -e "$PQ_DEFAULT" ]; then
-      base=$(read_node "$PQ_DEFAULT")
-      # pq_default_show 输出 "default scene pq: 0 0 50 20 20 0 0 0 0 0"，取数字部分
-      base=$(echo "$base" | tr ' ' '\n' | grep -E '^[0-9]+$' | tr '\n' ' ' | sed 's/ $//')
-      [ -z "$base" ] && base="$KERNEL_DEFAULT_PQ"
+      base=""
+      if [ -r "$PQ_BASE_FILE" ]; then
+        base=$(read_node "$PQ_BASE_FILE")
+      fi
+      if [ -z "$base" ]; then
+        base=$(read_node "$PQ_DEFAULT")
+        # pq_default_show 输出 "default scene pq: 0 0 50 20 20 0 0 0 0 0"，取数字部分
+        base=$(echo "$base" | tr ' ' '\n' | grep -E '^[0-9]+$' | tr '\n' ' ' | sed 's/ $//')
+        [ -z "$base" ] && base="$KERNEL_DEFAULT_PQ"
+        printf '%s\n' "$base" > "$PQ_BASE_FILE" 2>/dev/null
+      fi
       scaled=$(scale_pq "$base" "$scale")
       echo $scaled > "$PQ_DEFAULT" 2>/dev/null \
         && log "已写 pq_default=${scaled} (基准=${base}, 系数=${scale}%)" \
@@ -188,7 +197,9 @@ P=""
 APPLY=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --preset)   P="$2"; shift 2 ;;
+    --preset)
+      [ $# -ge 2 ] || { log "错误: --preset 缺少档位参数"; exit 2; }
+      P="$2"; shift 2 ;;
     --apply)    APPLY=1; shift ;;
     --dry-run)  APPLY=0; shift ;;
     --probe)    probe_nodes; exit 0 ;;

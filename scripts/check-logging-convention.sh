@@ -9,8 +9,12 @@ LINUX_DIR="${HOME}/linux-amlogic"
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --xbmc)  XBMC_DIR="$2"; shift 2 ;;
-        --linux) LINUX_DIR="$2"; shift 2 ;;
+        --xbmc)
+            [ $# -ge 2 ] || { echo "--xbmc requires a directory" >&2; exit 2; }
+            XBMC_DIR="$2"; shift 2 ;;
+        --linux)
+            [ $# -ge 2 ] || { echo "--linux requires a directory" >&2; exit 2; }
+            LINUX_DIR="$2"; shift 2 ;;
         --help|-h)
             cat <<'USAGE'
 check-logging-convention.sh

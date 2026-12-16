@@ -103,7 +103,6 @@ while :; do
     } >> "$TRACE_DIR/crash-$n-$crash_n.log" 2>/dev/null
     sync
   fi
-  prev_crash=$crashes
 
   # kodi 由"活"转"死"且未走崩溃计数 → 记录退出瞬间（重启/safe-mode 路径）
   if [ "$kodi_was_alive" = 1 ] && [ "$kodi_alive" = 0 ] && [ "$crashes" -le "$prev_crash" ] 2>/dev/null; then
@@ -111,6 +110,7 @@ while :; do
     dmesg 2>/dev/null | tail -n 60 >> "$TRACE_DIR/exit-$n-$crash_n.log" 2>/dev/null
     sync
   fi
+  prev_crash=$crashes
   kodi_was_alive=$kodi_alive
 
   # 环形裁剪，避免写满 /flash（FAT 分区）

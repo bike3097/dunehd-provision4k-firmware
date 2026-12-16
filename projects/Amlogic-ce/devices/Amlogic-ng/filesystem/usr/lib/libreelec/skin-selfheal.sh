@@ -39,6 +39,11 @@ get_skin() {
 heal_file() {
   f="$1"
   [ -f "$f" ] || { log "skip: not a file: $f"; return 0; }
+  # 目标皮肤不在镜像里时绝不改写：否则会把可用配置指向一个不存在的皮肤
+  [ -d "$ADDONS_DIR/$TARGET_SKIN" ] || {
+    log "WARN: target $TARGET_SKIN absent in $ADDONS_DIR; leaving $f untouched"
+    return 0
+  }
 
   cur=$(get_skin "$f")
 
@@ -47,13 +52,13 @@ heal_file() {
   if [ -z "$cur" ]; then
     # 只在文件确实含 lookandfeel.skin 但解析不到时介入，避免误改无关文件
     grep -q 'lookandfeel.skin' "$f" || { log "skip: no skin key: $f"; return 0; }
-    # [R57 审计] 原 sed 用 ">" 通配会把文本插进自闭合标签 <setting ... />，破坏 XML。
-    # 只处理成对标签 <setting ...>...</setting>，自闭合空值交给 webserver-selfheal.py
-    # 的属性式补齐路径统一处理，避免与 guisettings 自愈互相踩踏。
+    # 只处理成对标签/属性式空值/缺 value 的自闭合标签；不破坏 XML 结构。
     cp -f "$f" "$f.skin-selfheal.bak" 2>/dev/null
+    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*value=\"\)[^\"]*\(\".*\):\1${TARGET_SKIN}\2:" "$f" 2>/dev/null
+    sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*\)\(/>\):\1 value=\"${TARGET_SKIN}\" \2:" "$f" 2>/dev/null
     sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*>\)\([^<]*\)\(</setting>.*\):\1${TARGET_SKIN}\3:" "$f" 2>/dev/null
     sync
-    log "heal(empty-text): $f -> $TARGET_SKIN"
+    log "heal(empty): $f -> $TARGET_SKIN"
     return 0
   fi
 
