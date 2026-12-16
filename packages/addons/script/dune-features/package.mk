@@ -43,4 +43,6 @@ makeinstall_target() {
 
 post_install() {
   enable_service device-guard.service
+  # [R78] PPPoE 备用拨号服务：未配置/禁用时 --run 直接退出，不影响普通网络
+  enable_service pppoe.service
 }

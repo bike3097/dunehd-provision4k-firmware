@@ -185,7 +185,9 @@
     # [R33] audiodecoder.sacd = SACD ISO 解码插件(WavPack DSD/DST, aarch64 源码编译)
     # [R99] pvr.iptvsimple：对齐 Dune HD Pro Vision 4K 的 TV Browser（m3u 频道 + EPG），
   #       蓝光机自带 Internet TV，这部分不能裁；插件随镜像预装，开箱即可加载频道列表。
-    ADDITIONAL_PACKAGES+=" dune-features dune-control jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps audiodecoder.sacd pvr.iptvsimple"
+    # [R78] ppp = 备用 PPPoE 宽带拨号用户态（pppd 2.4.9 + pppoe.so），内核已有 CONFIG_PPPOE=m；
+  #       未配置账号时 pppoe.service 直接退出，不影响普通网络。
+    ADDITIONAL_PACKAGES+=" dune-features dune-control jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps audiodecoder.sacd pvr.iptvsimple ppp"
 
   # add OOTB support for IR remote
   # IR_REMOTE_KEYMAPS+=""

@@ -592,6 +592,384 @@ with tempfile.TemporaryDirectory() as tmpdir:
     assert called == [1]
     assert FakeDialog.last_items == ["L30101", "L30104", "L30102", "L30103"]
 PY
+# 6d3: R78 PPPoE 备用宽带拨号（ppp 包 + 脚本 mock + dune-control mock）
+PPPDIR="$ROOT/packages/network/ppp"
+PPPOE_SH="$AFEAT/pppoe-ctl.sh"
+if [ -f "$PPPDIR/package.mk" ] && [ -f "$PPPDIR/patches/ppp-01-minimal-pppoe.patch" ] && \
+   [ -f "$PPPDIR/patches/ppp-02-runtime-paths.patch" ]; then
+  ok "R78 ppp 2.4.9 包与最小化/运行时路径补丁存在"
+else
+  ng "R78 ppp 包或补丁缺失"
+fi
+if grep -q 'PKG_VERSION="2.4.9"' "$PPPDIR/package.mk" 2>/dev/null && \
+   grep -q '/etc/ppp/options' "$PPPDIR/package.mk" 2>/dev/null && \
+   grep -q 'CONFIG_PPPOE=m' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/linux/linux.aarch64.conf" 2>/dev/null && \
+   grep -q 'pvr.iptvsimple ppp"' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null; then
+  ok "R78 内核 CONFIG_PPPOE=m + ppp 包注册 ADDITIONAL_PACKAGES + 安装 /etc/ppp/options"
+else
+  ng "R78 ppp 包注册/内核配置/options 检查失败"
+fi
+if [ -f "$ROOT/packages/addons/script/dune-features/system.d/pppoe.service" ] && \
+   grep -q 'ExecStart=/usr/lib/coreelec/pppoe-ctl.sh --run' \
+     "$ROOT/packages/addons/script/dune-features/system.d/pppoe.service" && \
+   grep -q 'enable_service pppoe.service' "$ROOT/packages/addons/script/dune-features/package.mk" && \
+   grep -q '"pppoe": "pppoe-ctl.sh"' "$ADDON/default.py"; then
+  ok "R78 pppoe.service + enable_service + dune-control 脚本映射存在"
+else
+  ng "R78 pppoe.service 或 dune-control 接入缺失"
+fi
+grep -q 'msgctxt "#30600"' "$AZ" && grep -q 'msgctxt "#30600"' "$AE" && \
+  grep -q 'msgctxt "#30610"' "$AZ" && grep -q 'msgctxt "#30610"' "$AE" && \
+  ok "R78 PPPoE 菜单中英字符串已定义" || ng "R78 PPPoE 字符串缺失"
+
+R78_TMP=$(mktemp -d)
+R78_ROOT="$R78_TMP/root"
+mkdir -p "$R78_ROOT/storage/.config/pppoe" "$R78_ROOT/run/libreelec" \
+  "$R78_ROOT/run/connman" "$R78_ROOT/sys/class/net/eth0" \
+  "$R78_ROOT/usr/lib/pppd/2.4.9" "$R78_TMP/bin"
+printf 'olddns\n' > "$R78_ROOT/run/connman/resolv.conf"
+ln -s ../connman/resolv.conf "$R78_ROOT/run/libreelec/resolv.conf"
+: > "$R78_ROOT/usr/lib/pppd/2.4.9/pppoe.so"
+cat > "$R78_TMP/bin/pppd" <<EOF
+#!/bin/sh
+printf '%s\n' "\$@" > "$R78_TMP/pppd.args"
+exit 0
+EOF
+cat > "$R78_TMP/bin/systemctl" <<EOF
+#!/bin/sh
+printf '%s\n' "\$*" >> "$R78_TMP/systemctl.log"
+exit 0
+EOF
+cat > "$R78_TMP/bin/ip" <<EOF
+#!/bin/sh
+printf '2: ppp0    inet 100.64.1.2/32 scope global ppp0\\n'
+EOF
+chmod 755 "$R78_TMP/bin/pppd" "$R78_TMP/bin/systemctl" "$R78_TMP/bin/ip"
+cat > "$R78_ROOT/storage/.config/pppoe/pppoe.conf" <<'EOF'
+PPPOE_ENABLED=0
+PPPOE_IFACE=eth0
+PPPOE_USER=user name
+PPPOE_PASSWORD=p a"s#s\x
+PPPOE_MTU=1492
+EOF
+chmod 600 "$R78_ROOT/storage/.config/pppoe/pppoe.conf"
+R78_CONF="$R78_ROOT/storage/.config/pppoe/pppoe.conf"
+R78_RUN="$R78_ROOT/run/pppoe"
+R78_OPTS="$R78_RUN/pppd-options.conf"
+
+# 禁用状态 --run 不启动 pppd
+rm -f "$R78_TMP/pppd.args"
+if SYSROOT="$R78_ROOT" PPPD_BIN="$R78_TMP/bin/pppd" sh "$PPPOE_SH" --run >/dev/null 2>&1 && \
+   [ ! -e "$R78_TMP/pppd.args" ]; then
+  ok "R78 PPPoE 禁用时 --run 安静退出且不启动 pppd"
+else
+  ng "R78 PPPoE 禁用时 --run 行为错误"
+fi
+
+# --connect 启用配置并调用 systemctl restart
+if SYSROOT="$R78_ROOT" SYSTEMCTL_BIN="$R78_TMP/bin/systemctl" sh "$PPPOE_SH" --connect >/dev/null 2>&1 && \
+   grep -qx 'PPPOE_ENABLED=1' "$R78_CONF" && \
+   grep -qx 'restart pppoe.service' "$R78_TMP/systemctl.log"; then
+  ok "R78 --connect 写入 ENABLED=1 并 restart pppoe.service"
+else
+  ng "R78 --connect 失败"
+fi
+
+# --run 生成 0600 运行时选项、插件路径、特殊字符转义、不把密码放 argv
+rm -f "$R78_TMP/pppd.args"
+if SYSROOT="$R78_ROOT" PPPD_BIN="$R78_TMP/bin/pppd" sh "$PPPOE_SH" --run >/dev/null 2>&1 && \
+   [ -f "$R78_OPTS" ] && [ "$(stat -c %a "$R78_OPTS")" = "600" ] && \
+   [ "$(stat -c %a "$R78_RUN")" = "700" ] && [ -d "$R78_ROOT/run/ppp" ] && \
+   grep -qx 'nodetach' "$R78_TMP/pppd.args" && \
+   grep -qF "$R78_OPTS" "$R78_TMP/pppd.args" && \
+   grep -qF 'plugin "/usr/lib/pppd/2.4.9/pppoe.so"' "$R78_OPTS" && \
+   grep -qx 'eth0' "$R78_OPTS" && \
+   grep -qx 'noauth' "$R78_OPTS" && \
+   grep -q '^mtu 1492$' "$R78_OPTS" && \
+   grep -qx 'replacedefaultroute' "$R78_OPTS" && \
+   grep -qx 'usepeerdns' "$R78_OPTS" && \
+   grep -qF 'password "p a\"s\#s\\x"' "$R78_OPTS"; then
+  ok "R78 --run 生成 0600 选项 + 特殊字符密码转义 + 插件路径正确"
+else
+  ng "R78 --run 选项生成/转义失败"
+fi
+if ! grep -qF 'p a"s#s\x' "$R78_TMP/pppd.args"; then
+  ok "R78 PPPoE 密码未出现在 pppd 命令行参数"
+else
+  ng "R78 PPPoE 密码泄漏到 pppd argv"
+fi
+if [ -f "$R78_RUN/resolv.before" ] && grep -qx 'olddns' "$R78_RUN/resolv.before" && \
+   [ "$(stat -c %a "$R78_RUN/resolv.before")" = "600" ]; then
+  ok "R78 PPPoE 启动前备份 resolv.conf（0600）"
+else
+  ng "R78 PPPoE resolv.conf 备份失败"
+fi
+
+# --status：未连接 / 已连接 IP / 不泄露密码
+R78_OUT=$(SYSROOT="$R78_ROOT" sh "$PPPOE_SH" --status 2>&1)
+if printf '%s\n' "$R78_OUT" | grep -q '未连接'; then
+  ok "R78 --status 无 ppp 接口时显示未连接"
+else
+  ng "R78 --status 无 ppp 接口状态错误"
+fi
+mkdir -p "$R78_ROOT/sys/class/net/ppp0"
+R78_OUT=$(PATH="$R78_TMP/bin:$PATH" SYSROOT="$R78_ROOT" sh "$PPPOE_SH" --status 2>&1)
+if printf '%s\n' "$R78_OUT" | grep -q 'IP=100.64.1.2' && \
+   ! printf '%s\n' "$R78_OUT" | grep -qF 'p a"s#s\x'; then
+  ok "R78 --status 显示 ppp0 IP 且不泄露密码"
+else
+  ng "R78 --status 连接/IP/密码隐藏检查失败"
+fi
+
+# ip-up 写入 DNS（保留 resolv.conf 符号链接），ip-down 恢复原内容
+if DNS1=1.1.1.1 DNS2=8.8.8.8 SYSROOT="$R78_ROOT" sh "$PPPOE_SH" --ip-up ppp0 >/dev/null 2>&1 && \
+   grep -qx 'nameserver 1.1.1.1' "$R78_ROOT/run/connman/resolv.conf" && \
+   grep -qx 'nameserver 8.8.8.8' "$R78_ROOT/run/connman/resolv.conf" && \
+   [ -L "$R78_ROOT/run/libreelec/resolv.conf" ]; then
+  ok "R78 --ip-up 更新 DNS 并保持 resolv.conf 符号链接"
+else
+  ng "R78 --ip-up DNS/符号链接失败"
+fi
+if SYSROOT="$R78_ROOT" sh "$PPPOE_SH" --ip-down ppp0 >/dev/null 2>&1 && \
+   grep -qx 'olddns' "$R78_ROOT/run/connman/resolv.conf" && \
+   [ ! -e "$R78_RUN/resolv.before" ] && \
+   [ -L "$R78_ROOT/run/libreelec/resolv.conf" ]; then
+  ok "R78 --ip-down 恢复原 DNS 并删除备份"
+else
+  ng "R78 --ip-down DNS 恢复失败"
+fi
+
+# 插件缺失时 --run 必须非零失败（不假成功）
+if SYSROOT="$R78_ROOT" PPPD_BIN="$R78_TMP/bin/pppd" PPPOE_PLUGIN="$R78_TMP/missing.so" \
+     sh "$PPPOE_SH" --run >/dev/null 2>&1; then
+  ng "R78 pppoe.so 缺失时 --run 仍返回 0"
+else
+  ok "R78 pppoe.so 缺失时 --run 非零失败"
+fi
+
+# --disconnect 关闭自动拨号并 stop 服务；之后 --run 不启动
+if SYSROOT="$R78_ROOT" SYSTEMCTL_BIN="$R78_TMP/bin/systemctl" sh "$PPPOE_SH" --disconnect >/dev/null 2>&1 && \
+   grep -qx 'PPPOE_ENABLED=0' "$R78_CONF" && \
+   grep -qx 'stop pppoe.service' "$R78_TMP/systemctl.log"; then
+  ok "R78 --disconnect 写入 ENABLED=0 并 stop pppoe.service"
+else
+  ng "R78 --disconnect 失败"
+fi
+rm -f "$R78_TMP/pppd.args"
+if SYSROOT="$R78_ROOT" PPPD_BIN="$R78_TMP/bin/pppd" sh "$PPPOE_SH" --run >/dev/null 2>&1 && \
+   [ ! -e "$R78_TMP/pppd.args" ]; then
+  ok "R78 断开后 --run 不再启动 pppd"
+else
+  ng "R78 断开后 --run 仍启动 pppd"
+fi
+
+# 空账号配置 --connect 必须拒绝
+cp "$R78_CONF" "$R78_CONF.bak"
+sed -i 's/^PPPOE_USER=.*/PPPOE_USER=/' "$R78_CONF"
+if SYSROOT="$R78_ROOT" SYSTEMCTL_BIN="$R78_TMP/bin/systemctl" sh "$PPPOE_SH" --connect >/dev/null 2>&1; then
+  ng "R78 空账号仍 --connect 成功"
+else
+  ok "R78 空账号配置 --connect 非零拒绝"
+fi
+mv "$R78_CONF.bak" "$R78_CONF"
+rm -rf "$R78_TMP"
+
+# dune-control PPPoE 配置/菜单 mock 测试
+python3 -B - "$ADDON/default.py" <<'PY' >/dev/null 2>&1 && \
+  ok "R78 dune-control PPPoE mock 测试通过（配置600/取消/非法值/连接/状态/断开/系统菜单路由）" || \
+  ng "R78 dune-control PPPoE mock 测试失败"
+import importlib.util
+import os
+import sys
+import tempfile
+import types
+
+script_path = sys.argv[1]
+addon_dir = os.path.dirname(script_path)
+
+
+class FakeAddon:
+    def getAddonInfo(self, key):
+        return "1.0.2" if key == "version" else addon_dir
+
+    def getLocalizedString(self, sid):
+        if sid == 30513:
+            return "L30513:%s"
+        return "L%d" % sid
+
+
+fake_xbmc = types.ModuleType("xbmc")
+fake_xbmc.LOGDEBUG = 0
+fake_xbmc.LOGINFO = 1
+fake_xbmc.LOGWARNING = 2
+fake_xbmc.LOGERROR = 3
+fake_xbmc.log = lambda msg, lvl=1: None
+fake_xbmc.executeJSONRPC = lambda req: "{}"
+
+
+class FakeKeyboard:
+    queue = []
+    hidden_flags = []
+
+    def __init__(self, default="", heading="", hidden=False):
+        FakeKeyboard.hidden_flags.append(bool(hidden))
+        item = FakeKeyboard.queue.pop(0) if FakeKeyboard.queue else None
+        self.confirmed = item is not None
+        self.text = default if item is None else item
+
+    def doModal(self):
+        pass
+
+    def isConfirmed(self):
+        return self.confirmed
+
+    def getText(self):
+        return self.text
+
+
+fake_xbmc.Keyboard = FakeKeyboard
+sys.modules["xbmc"] = fake_xbmc
+
+fake_xbmcaddon = types.ModuleType("xbmcaddon")
+fake_xbmcaddon.Addon = FakeAddon
+sys.modules["xbmcaddon"] = fake_xbmcaddon
+
+
+class FakeDialog:
+    select_queue = []
+    last_title = None
+    last_items = None
+    notices = []
+
+    def select(self, title, items):
+        FakeDialog.last_title = title
+        FakeDialog.last_items = list(items)
+        return FakeDialog.select_queue.pop(0) if FakeDialog.select_queue else -1
+
+    def notification(self, title, msg, icon=None, time=0):
+        FakeDialog.notices.append((msg, icon))
+
+    def textviewer(self, title, text):
+        pass
+
+
+fake_xbmcgui = types.ModuleType("xbmcgui")
+fake_xbmcgui.NOTIFICATION_ERROR = 1
+fake_xbmcgui.NOTIFICATION_INFO = 0
+fake_xbmcgui.Dialog = FakeDialog
+sys.modules["xbmcgui"] = fake_xbmcgui
+sys.path.insert(0, addon_dir)
+
+with tempfile.TemporaryDirectory() as tmpdir:
+    os.environ["DUNE_MENU_LOG_DIR"] = tmpdir
+    spec = importlib.util.spec_from_file_location("dc_pppoe_test", script_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.PPPOE_DIR = os.path.join(tmpdir, "pppoe")
+    mod.PPPOE_CONF = os.path.join(mod.PPPOE_DIR, "pppoe.conf")
+
+    cfg = {
+        "PPPOE_ENABLED": "1",
+        "PPPOE_IFACE": "eth0",
+        "PPPOE_USER": "user name",
+        "PPPOE_PASSWORD": 'p a"s#s\\x',
+        "PPPOE_MTU": "1492",
+    }
+    assert mod._pppoe_write_config(cfg) is True
+    assert oct(os.stat(mod.PPPOE_DIR).st_mode & 0o777) == "0o700"
+    assert oct(os.stat(mod.PPPOE_CONF).st_mode & 0o777) == "0o600"
+    assert mod._pppoe_read_config() == cfg
+    assert mod._pppoe_is_configured() is True
+    assert mod._pppoe_write_config(dict(cfg, PPPOE_USER="bad\nuser")) is False
+    assert mod._pppoe_is_configured({"PPPOE_USER": "u", "PPPOE_PASSWORD": "p", "PPPOE_IFACE": "bad iface"}) is False
+
+    run_calls = []
+    show_calls = []
+    notices = []
+
+    def fake_run(key, args, timeout=20):
+        run_calls.append((key, list(args), timeout))
+        return True, "ok"
+
+    mod._run = fake_run
+    mod._show = lambda title_id, text: show_calls.append((title_id, text))
+    mod._notify = lambda msg, error=False: notices.append((msg, error))
+
+    # 取消密码：不写文件、不调用脚本
+    os.unlink(mod.PPPOE_CONF)
+    FakeKeyboard.queue = ["onlyuser", None]
+    notices.clear()
+    run_calls.clear()
+    mod._configure_pppoe()
+    assert not os.path.exists(mod.PPPOE_CONF)
+    assert not run_calls
+    assert not notices
+
+    # 非法网口：报错、不写配置
+    FakeKeyboard.queue = ["onlyuser", "onlypass", "bad iface"]
+    notices.clear()
+    mod._configure_pppoe()
+    assert not os.path.exists(mod.PPPOE_CONF)
+    assert notices == [("L30609", True)], notices
+
+    # 成功配置：密码隐藏输入、文件 600、调用 --connect、通知“已启动请查状态”
+    FakeKeyboard.queue = ["user name", 'p a"s#s\\x', "eth0"]
+    FakeKeyboard.hidden_flags.clear()
+    notices.clear()
+    run_calls.clear()
+    mod._configure_pppoe()
+    assert os.path.exists(mod.PPPOE_CONF)
+    assert oct(os.stat(mod.PPPOE_CONF).st_mode & 0o777) == "0o600"
+    saved = mod._pppoe_read_config()
+    assert saved["PPPOE_ENABLED"] == "1"
+    assert saved["PPPOE_USER"] == "user name"
+    assert saved["PPPOE_PASSWORD"] == 'p a"s#s\\x'
+    assert saved["PPPOE_IFACE"] == "eth0"
+    assert FakeKeyboard.hidden_flags == [False, True, False], FakeKeyboard.hidden_flags
+    assert run_calls and run_calls[-1][0] == "pppoe" and run_calls[-1][1] == ["--connect"]
+    assert notices == [("L30608", False)], notices
+
+    # 已配置后菜单含 状态/配置/连接/断开
+    called_status = []
+    orig_status = mod._pppoe_status
+    mod._pppoe_status = lambda: called_status.append(1)
+    FakeDialog.select_queue = [0, -1]
+    mod.menu_pppoe()
+    assert called_status == [1]
+    assert len(FakeDialog.last_items) == 4, FakeDialog.last_items
+    mod._pppoe_status = orig_status
+
+    # 状态查询走脚本并展示
+    show_calls.clear()
+    run_calls.clear()
+    mod._pppoe_status()
+    assert run_calls[-1][0] == "pppoe" and run_calls[-1][1] == ["--status"]
+    assert show_calls == [(30601, "ok")], show_calls
+
+    # 断开与连接失败分支
+    notices.clear()
+    mod._pppoe_disconnect()
+    assert run_calls[-1][1] == ["--disconnect"]
+    assert notices == [("L30610", False)], notices
+    notices.clear()
+    mod._run = lambda key, args, timeout=20: (False, "dial failed")
+    mod._pppoe_connect()
+    assert notices == [("L30004", True)], notices
+    assert show_calls[-1][0] == 30601
+
+    # 未配置时菜单只有 状态/配置
+    os.unlink(mod.PPPOE_CONF)
+    FakeDialog.select_queue = [-1]
+    mod.menu_pppoe()
+    assert FakeDialog.last_items == ["L30601", "L30602"], FakeDialog.last_items
+
+    # 系统菜单 index 5 路由到 menu_pppoe
+    routed = []
+    mod.menu_pppoe = lambda: routed.append(1)
+    FakeDialog.select_queue = [5, -1]
+    mod.menu_system()
+    assert routed == [1]
+PY
 # 6e: 编译选项已注册插件
 grep -q 'dune-control' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options" 2>/dev/null && \
   ok "options 已注册 dune-control 到 ADDITIONAL_PACKAGES" || ng "options 未注册 dune-control"

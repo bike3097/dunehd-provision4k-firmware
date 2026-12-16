@@ -204,3 +204,49 @@ msgstr "Off"
 msgctxt "#30513"
 msgid "AC3 transcoding: %s"
 msgstr "AC3 transcoding: %s"
+
+
+# --- R78 PPPoE 备用宽带拨号（系统菜单入口） ---
+msgctxt "#30600"
+msgid "PPPoE broadband (backup)"
+msgstr "PPPoE broadband (backup)"
+
+msgctxt "#30601"
+msgid "PPPoE status"
+msgstr "PPPoE status"
+
+msgctxt "#30602"
+msgid "Configure PPPoE account"
+msgstr "Configure PPPoE account"
+
+msgctxt "#30603"
+msgid "Interface (default eth0)"
+msgstr "Interface (default eth0)"
+
+msgctxt "#30604"
+msgid "Username"
+msgstr "Username"
+
+msgctxt "#30605"
+msgid "Password (hidden input)"
+msgstr "Password (hidden input)"
+
+msgctxt "#30606"
+msgid "Connect / redial"
+msgstr "Connect / redial"
+
+msgctxt "#30607"
+msgid "Disconnect (keep config)"
+msgstr "Disconnect (keep config)"
+
+msgctxt "#30608"
+msgid "PPPoE dial started; check status for IP"
+msgstr "PPPoE dial started; check status for IP"
+
+msgctxt "#30609"
+msgid "Invalid PPPoE configuration (empty, too long, or illegal characters)"
+msgstr "Invalid PPPoE configuration (empty, too long, or illegal characters)"
+
+msgctxt "#30610"
+msgid "PPPoE disconnected; auto-dial off"
+msgstr "PPPoE disconnected; auto-dial off"

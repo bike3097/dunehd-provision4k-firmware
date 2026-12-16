@@ -1,0 +1,14 @@
+[Unit]
+Description=PPPoE broadband dial-up (optional backup)
+After=connman.service
+Before=network-online.target
+Wants=network-pre.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/coreelec/pppoe-ctl.sh --run
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

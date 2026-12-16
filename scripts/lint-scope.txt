@@ -23,6 +23,9 @@ sh: packages/addons/script/dune-features/scripts/dune-rollback.sh
 sh: packages/addons/script/dune-features/scripts/dune-selftest.sh
 sh: packages/addons/script/dune-features/scripts/dv-tune.sh
 sh: packages/addons/script/dune-features/scripts/ess-hw-detect.sh
+sh: packages/addons/script/dune-features/scripts/pppoe-ctl.sh
+sh: packages/addons/script/dune-features/scripts/pppoe-ip-down.sh
+sh: packages/addons/script/dune-features/scripts/pppoe-ip-up.sh
 sh: packages/addons/script/dune-features/scripts/vs10-engine.sh
 sh: packages/addons/script/dune-features/scripts/vxp-engine.sh
 sh: packages/sysutils/boot-sanity/scripts/boot-sanity.sh

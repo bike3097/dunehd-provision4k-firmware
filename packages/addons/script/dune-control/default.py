@@ -19,10 +19,13 @@
   settings 项 subtitles.charset（DEFAULT/GBK/BIG5/BIG5-HKSCS），即时生效且持久化。
 AC3 转码（[R77]）：读写 Kodi 原生设置 audiooutput.ac3transcode（多声道/EAC3/DTS→AC3），
   与 audio-hotplug.py 管理的 passthrough 设置互不覆盖。
+PPPoE 备用拨号（[R78]）：配置账号/网口到 /storage/.config/pppoe/pppoe.conf（0600），
+  通过 pppoe-ctl.sh 连接/断开/查看状态；密码仅通过隐藏键盘输入，不写入日志。
 """
 
 import json
 import os
+import re
 import subprocess  # nosec B404 - 固定脚本+固定参数，无外部拼接
 
 import dune_menu_log as LOG
@@ -44,6 +47,7 @@ SCRIPTS = {
     "fp": "device-fingerprint.sh",
     "guard": "device-guard.sh",
     "ess": "ess-hw-detect.sh",
+    "pppoe": "pppoe-ctl.sh",
 }
 
 # [R88] 字幕编码选项：值来自 Kodi 21.3 g_charsets 表（无 UTF-8 项）。
@@ -58,6 +62,11 @@ CHARSETS = [
 CHARSET_SETTING = "subtitles.charset"
 # [R77] Kodi 原生 AC3 转码开关（对应 Dune ro.dunehd.eac3_convert 的本机可移植能力）。
 AUDIO_SETTING_AC3_TRANSCODE = "audiooutput.ac3transcode"
+
+# [R78] PPPoE 备用拨号配置（与 pppoe-ctl.sh 保持同路径/同 key）。
+PPPOE_DIR = "/storage/.config/pppoe"
+PPPOE_CONF = os.path.join(PPPOE_DIR, "pppoe.conf")
+PPPOE_IFACE_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,15}$")
 
 # 档位值 -> (中英 label id)。VXP 已改名 Picture Preset；off 亦可选。
 VXP_PRESETS = [
@@ -385,9 +394,186 @@ def _android_super_features():
     _show(30309, out if out else "[super] " + L(30006))
 
 
+def _pppoe_valid_field(value, limit=255):
+    return bool(value) and len(value) <= limit and "\n" not in value and "\r" not in value
+
+
+def _pppoe_valid_iface(iface):
+    return bool(PPPOE_IFACE_RE.match(iface or ""))
+
+
+def _pppoe_read_config():
+    cfg = {}
+    try:
+        with open(PPPOE_CONF, "r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.rstrip("\r\n")
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                if key in (
+                    "PPPOE_ENABLED",
+                    "PPPOE_IFACE",
+                    "PPPOE_USER",
+                    "PPPOE_PASSWORD",
+                    "PPPOE_MTU",
+                ):
+                    cfg[key] = value
+    except OSError:
+        return {}
+    return cfg
+
+
+def _pppoe_is_configured(cfg=None):
+    if cfg is None:
+        cfg = _pppoe_read_config()
+    return (
+        _pppoe_valid_field(cfg.get("PPPOE_USER", ""))
+        and _pppoe_valid_field(cfg.get("PPPOE_PASSWORD", ""))
+        and _pppoe_valid_iface(cfg.get("PPPOE_IFACE", ""))
+    )
+
+
+def _pppoe_write_config(cfg):
+    keys = ("PPPOE_ENABLED", "PPPOE_IFACE", "PPPOE_USER", "PPPOE_PASSWORD", "PPPOE_MTU")
+    for key in keys:
+        value = str(cfg.get(key, ""))
+        if "\n" in value or "\r" in value:
+            LOG.error("PPPOE", f"拒绝写入非法换行字段: {key}")
+            return False
+    tmp = f"{PPPOE_CONF}.tmp.{os.getpid()}"
+    try:
+        os.makedirs(PPPOE_DIR, mode=0o700, exist_ok=True)
+        try:
+            os.chmod(PPPOE_DIR, 0o700)
+        except OSError:
+            pass
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            for key in keys:
+                fh.write(f"{key}={cfg.get(key, '')}\n")
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, PPPOE_CONF)
+        return True
+    except OSError as exc:
+        LOG.error("PPPOE", f"写入配置失败: {exc}")
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        return False
+
+
+def _keyboard_input(heading, default="", hidden=False):
+    """Kodi 原生键盘；返回 None 表示用户取消。"""
+    kb = xbmc.Keyboard(default, heading, hidden)
+    kb.doModal()
+    if not kb.isConfirmed():
+        return None
+    return kb.getText()
+
+
+def _configure_pppoe():
+    old = _pppoe_read_config()
+    user = _keyboard_input(L(30604), old.get("PPPOE_USER", ""))
+    if user is None:
+        LOG.info("PPPOE", "用户取消配置（账号输入）")
+        return
+    user = user.strip()
+    if not _pppoe_valid_field(user):
+        _notify(L(30609), error=True)
+        return
+    pwd = _keyboard_input(L(30605), "", True)
+    if pwd is None:
+        LOG.info("PPPOE", "用户取消配置（密码输入）")
+        return
+    if not _pppoe_valid_field(pwd):
+        _notify(L(30609), error=True)
+        return
+    iface = _keyboard_input(L(30603), old.get("PPPOE_IFACE", "eth0") or "eth0")
+    if iface is None:
+        LOG.info("PPPOE", "用户取消配置（网口输入）")
+        return
+    iface = iface.strip()
+    if not _pppoe_valid_iface(iface):
+        _notify(L(30609), error=True)
+        return
+    mtu = old.get("PPPOE_MTU", "1492")
+    if not mtu.isdigit() or not (576 <= int(mtu) <= 1492):
+        mtu = "1492"
+    cfg = {
+        "PPPOE_ENABLED": "1",
+        "PPPOE_IFACE": iface,
+        "PPPOE_USER": user,
+        "PPPOE_PASSWORD": pwd,
+        "PPPOE_MTU": mtu,
+    }
+    if not _pppoe_write_config(cfg):
+        _notify(L(30004), error=True)
+        return
+    LOG.info("PPPOE", f"保存配置 iface={iface} user={user}（密码不记录）")
+    ok, out = _run("pppoe", ["--connect"], timeout=30)
+    LOG.info("PPPOE", f"启动拨号 -> {'成功' if ok else '失败'} | {(out or '').strip()[:200]}")
+    if ok:
+        _notify(L(30608))
+    else:
+        _notify(L(30004), error=True)
+        if out:
+            _show(30600, out)
+
+
+def _pppoe_connect():
+    ok, out = _run("pppoe", ["--connect"], timeout=30)
+    LOG.info("PPPOE", f"连接/重拨 -> {'成功' if ok else '失败'} | {(out or '').strip()[:200]}")
+    if ok:
+        _notify(L(30608))
+    else:
+        _notify(L(30004), error=True)
+        if out:
+            _show(30601, out)
+
+
+def _pppoe_disconnect():
+    ok, out = _run("pppoe", ["--disconnect"], timeout=30)
+    LOG.info("PPPOE", f"断开 PPPoE -> {'成功' if ok else '失败'} | {(out or '').strip()[:200]}")
+    if ok:
+        _notify(L(30610))
+    else:
+        _notify(L(30004), error=True)
+        if out:
+            _show(30601, out)
+
+
+def _pppoe_status():
+    ok, out = _run("pppoe", ["--status"])
+    LOG.info("PPPOE", f"状态查询 -> {'成功' if ok else '失败'}")
+    _show(30601, out if out else "[pppoe] " + L(30006))
+
+
+def menu_pppoe():
+    """系统 → PPPoE 备用拨号：状态 / 配置 / 连接 / 断开。"""
+    while True:
+        cfg = _pppoe_read_config()
+        items = [L(30601), L(30602)]
+        if _pppoe_is_configured(cfg):
+            items.extend([L(30606), L(30607)])
+        idx = xbmcgui.Dialog().select(L(30600), items)
+        LOG.info("NAV", f"PPPoE 菜单选择 idx={idx}")
+        if idx < 0:
+            return
+        if idx == 0:
+            _pppoe_status()
+        elif idx == 1:
+            _configure_pppoe()
+        elif idx == 2:
+            _pppoe_connect()
+        elif idx == 3:
+            _pppoe_disconnect()
+
+
 def menu_system():
-    """系统 → 设备指纹 / 绑定状态 / 注册设备 / 清除注册 / 安卓分区特性。"""
-    items = [L(30300), L(30301), L(30302), L(30306), L(30309)]
+    """系统 → 设备指纹 / 绑定状态 / 注册设备 / 清除注册 / 安卓分区特性 / PPPoE 备用拨号。"""
+    items = [L(30300), L(30301), L(30302), L(30306), L(30309), L(30600)]
     while True:
         idx = xbmcgui.Dialog().select(L(30102), items)  # 系统
         LOG.info("NAV", f"系统菜单选择 idx={idx}")
@@ -406,6 +592,8 @@ def menu_system():
             _reset_registration()
         elif idx == 4:
             _android_super_features()
+        elif idx == 5:
+            menu_pppoe()
 
 
 def menu_advanced():
