@@ -105,7 +105,11 @@ probe_nodes() {
     fi
   done
   log "可用节点数: ${found}/3"
-  [ "$found" -gt 0 ] && log "结论: AI PQ 引擎可用" || log "结论: 当前内核无 AI PQ 节点，档位仅保存偏好"
+  if [ "$found" -gt 0 ]; then
+    log "结论: AI PQ 引擎可用"
+  else
+    log "结论: 当前内核无 AI PQ 节点，档位仅保存偏好"
+  fi
   return 0
 }
 
@@ -211,7 +215,11 @@ apply_preset() {
       fi
     fi
   fi
-  [ "$rc" -eq 0 ] && log "应用完成：${p}" || log "应用未生效：${p}（节点缺失或写入失败）"
+  if [ "$rc" -eq 0 ]; then
+    log "应用完成：${p}"
+  else
+    log "应用未生效：${p}（节点缺失或写入失败）"
+  fi
   return "$rc"
 }
 

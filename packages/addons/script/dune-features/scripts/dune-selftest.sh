@@ -511,7 +511,11 @@ else
   info "boot-trace 服务" "未发现（跳过）"
 fi
 # [R66/v2.9] 按 mtime 取本次启动最新的 boot 日志（find 顺序不定，head -n1 可能拿到上一轮旧日志）
-BTLOG="$(ls -t "${ROOT}"/flash/boot-trace/boot-*.log 2>/dev/null | head -n1)"
+BTLOG=""
+for _btf in "${ROOT}"/flash/boot-trace/boot-*.log; do
+  [ -r "$_btf" ] || continue
+  if [ -z "$BTLOG" ] || [ "$_btf" -nt "$BTLOG" ]; then BTLOG="$_btf"; fi
+done
 if [ -n "$BTLOG" ] && [ -r "$BTLOG" ]; then
   if grep -q 'DESKTOP REACHED' "$BTLOG" 2>/dev/null; then
     pass "boot-trace 收尾证据" "已记录 DESKTOP REACHED（进桌面后停止写盘）"
@@ -805,7 +809,20 @@ if [ "$BUNDLE" -eq 1 ]; then
     #   但真机本次启动写的是 boot-N.log 且 N 循环/重置时字典序≠新旧；
     #   实测抓到的 boot-9/8/7 全是 12-12 旧记录，今天启动的里程碑没进包。
     #   改为 ls -t 按修改时间排序，确保本次启动日志被采集，M2≤20s 才能验证。
-    _lp_bfiles="$(ls -t "${ROOT}"/flash/boot-trace/boot-*.log 2>/dev/null | head -n3)"
+    _lp_b1=""; _lp_b2=""; _lp_b3=""
+    for _f in "${ROOT}"/flash/boot-trace/boot-*.log; do
+      [ -r "$_f" ] || continue
+      if [ -z "$_lp_b1" ] || [ "$_f" -nt "$_lp_b1" ]; then
+        _lp_b3="$_lp_b2"; _lp_b2="$_lp_b1"; _lp_b1="$_f"
+      elif [ -z "$_lp_b2" ] || [ "$_f" -nt "$_lp_b2" ]; then
+        _lp_b3="$_lp_b2"; _lp_b2="$_f"
+      elif [ -z "$_lp_b3" ] || [ "$_f" -nt "$_lp_b3" ]; then
+        _lp_b3="$_f"
+      fi
+    done
+    _lp_bfiles="$_lp_b1
+$_lp_b2
+$_lp_b3"
     _lp_bn=0
     for _lp_bf in $_lp_bfiles; do
       _lp_bn=$((_lp_bn+1))

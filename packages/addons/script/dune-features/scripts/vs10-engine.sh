@@ -113,14 +113,18 @@ probe_sink() {
   # 仅当内容是十进制数值才做位运算，避免 src_format 等字符串节点误入导致报错
   case "$SI" in
     ''|*[!0-9]*) : ;;
-    *) [ $((SI & 7)) -eq 7 ] && CHIP_DV=1 ;;
+    *) if [ $((SI & 7)) -eq 7 ]; then CHIP_DV=1; fi ;;
   esac
 
   log "SINK: dv=$DV_SUPPORT dv_std=$DV_STD dv_ll=$DV_LL hdr_pq=$HDR_PQ hdr_hlg=$HDR_HLG chip_dv=$CHIP_DV"
   log "PATH: dv_mode=$(basename "$DV_MODE") dv_cap=$(basename "$DV_CAP") support=$(basename "$SUPPORT_INFO")"
   # [4Pro 逆向] APK 实锤节点在线状态（只读诊断，不参与决策，避免误判）
   for _n in "$SRC_FORMAT" "$DV_TMIN_LUM" "$DV_TMIN_PQ" "$DV_FORCE_PRIO"; do
-    [ -e "$_n" ] && log "NODE: $(basename "$_n") = $(read_node "$_n")" || log "NODE: $(basename "$_n") <absent>"
+    if [ -e "$_n" ]; then
+      log "NODE: $(basename "$_n") = $(read_node "$_n")"
+    else
+      log "NODE: $(basename "$_n") <absent>"
+    fi
   done
 }
 
@@ -220,9 +224,11 @@ apply_mode() {
     log "警告: $DV_MODE 不存在/不可写 → 跳过写入（节点需内核 amdolby_vision 增强，实机确认）"
     return 0
   fi
-  echo "$mode" > "$DV_MODE" 2>/dev/null \
-    && log "已写 dolby_vision_mode=$mode ($(mode_name "$mode"))" \
-    || log "写入失败（权限/内核拒绝）"
+  if echo "$mode" > "$DV_MODE" 2>/dev/null; then
+    log "已写 dolby_vision_mode=$mode ($(mode_name "$mode"))"
+  else
+    log "写入失败（权限/内核拒绝）"
+  fi
 }
 
 # ---------- 参数解析 ----------

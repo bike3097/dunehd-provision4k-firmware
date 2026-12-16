@@ -113,9 +113,11 @@ write_node() {
   _path="$1"; _val="$2"; _name="$3"
   [ "$_val" = "none" ] && return 0
   if [ -e "$_path" ]; then
-    echo "$_val" > "$_path" 2>/dev/null \
-      && log "已写 $_name=$_val" \
-      || log "写入 $_name 失败（只读/内核拒绝）"
+    if echo "$_val" > "$_path" 2>/dev/null; then
+      log "已写 $_name=$_val"
+    else
+      log "写入 $_name 失败（只读/内核拒绝）"
+    fi
   else
     log "跳过 $_name（节点不存在，档位仅保存偏好）"
   fi
@@ -127,14 +129,19 @@ apply_preset() {
   [ -z "$_info" ] && { log "未知档位: $_p"; return 1; }
   _vals=${_info%%|*}
   _label=${_info##*|}
-  set -- $_vals
-  _ll=$1; _out=$2; _range=$3; _hp=$4
+  _ll=; _out=; _range=; _hp=
+  read -r _ll _out _range _hp <<EOF
+$_vals
+EOF
   log "档位=$_p ($_label) apply=$_apply"
 
   if [ "$_apply" = "1" ]; then
     mkdir -p "$CFG_DIR" 2>/dev/null
-    echo "$_p" > "$CFG_FILE" 2>/dev/null && log "偏好已保存: $CFG_FILE" \
-      || log "偏好保存失败（只读存储）"
+    if echo "$_p" > "$CFG_FILE" 2>/dev/null; then
+      log "偏好已保存: $CFG_FILE"
+    else
+      log "偏好保存失败（只读存储）"
+    fi
     write_node "$DV_LL_POLICY"  "$_ll"    "dolby_vision_ll_policy"
     write_node "$DV_LL_OUTPUT"  "$_out"   "dv_ll_output_mode"
     write_node "$YUV_RANGE"     "$_range" "force_yuv_range"
@@ -156,7 +163,11 @@ current_preset() {
 reset_defaults() {
   _apply="$1"
   if [ "$_apply" = "1" ]; then
-    rm -f "$CFG_FILE" 2>/dev/null && log "偏好已清除" || log "清除偏好失败"
+    if rm -f "$CFG_FILE" 2>/dev/null; then
+      log "偏好已清除"
+    else
+      log "清除偏好失败"
+    fi
     # 回归内核默认：LL 关闭、输出 HDR10、range 自动(0)、hdr10_policy 0x52
     write_node "$DV_LL_POLICY"  "0"    "dolby_vision_ll_policy"
     write_node "$DV_LL_OUTPUT"  "2"    "dv_ll_output_mode"
