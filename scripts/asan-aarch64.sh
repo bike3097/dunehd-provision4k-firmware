@@ -15,15 +15,15 @@ C_FILES=$(sed -n 's/^c: //p' "$SCOPE")
 
 if ! command -v "$CROSS_CC" >/dev/null 2>&1; then
     echo "SKIP aarch64-linux-gnu-gcc 未安装"
-    exit 0
+    exit 3
 fi
 if ! command -v "$QEMU" >/dev/null 2>&1; then
     echo "SKIP qemu-aarch64 未安装"
-    exit 0
+    exit 3
 fi
 if [ -z "$C_FILES" ]; then
     echo "SKIP lint-scope 无 C 文件"
-    exit 0
+    exit 3
 fi
 
 BIN=$(mktemp /tmp/asan-aarch64.XXXXXX)

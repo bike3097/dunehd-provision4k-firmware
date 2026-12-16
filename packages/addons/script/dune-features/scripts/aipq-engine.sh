@@ -369,6 +369,8 @@ apply_preset() {
       if [ -r "$PQ_BASE_FILE" ]; then
         base=$(normalize_pq "$(read_node "$PQ_BASE_FILE")" 2>/dev/null)
       fi
+      # 无基准文件时按内核编译期默认场景表还原，避免 off 后仍停留在已缩放值
+      [ -n "$base" ] || base="$KERNEL_DEFAULT_PQ"
       if [ -n "$base" ]; then
         if printf '%s\n' "$base" > "$PQ_DEFAULT" 2>/dev/null; then
           log "已还原 pq_default=${base}"

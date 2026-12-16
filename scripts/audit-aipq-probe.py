@@ -135,6 +135,89 @@ def scenario(name, spec, probe_expect, apply_args, apply_rc, post_check):
         shutil.rmtree(root, ignore_errors=True)
 
 
+def scenario_off_restore(base_full, partial):
+    """连续 apply：验证 off 还原默认表与 pq_base 基准不丢失。"""
+    results = []
+
+    # A. full: middle -> off，应还原 pq_data 53 项与策略/位图
+    root = make_root(dict(base_full))
+    try:
+        r1, _ = run(SCRIPT, root, ["--preset", "middle", "--apply"])
+        r2, o2 = run(SCRIPT, root, ["--preset", "off", "--apply"])
+        exp = expected_table(100)
+        got = traced_pq_lines(o2)
+        ok = (
+            r1 == 0
+            and r2 == 0
+            and read(root, "policy") == "0"
+            and read(root, "aipq_en") == "0"
+            and got == exp
+            and read(root, "pq_data") == "1 " + exp[-1]
+        )
+        results.append(
+            {
+                "name": "full_middle_then_off",
+                "ok": ok,
+                "probe_ok": True,
+                "apply_rc": r2,
+                "post_ok": ok,
+                "post": "restore pq_data=%d/%d" % (len(got), len(exp)),
+                "probe_tail": [],
+            }
+        )
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+    # B. partial: middle -> off，应从 pq_base 还原 pq_default
+    root = make_root(dict(partial))
+    try:
+        r1, _ = run(SCRIPT, root, ["--preset", "middle", "--apply"])
+        r2, _ = run(SCRIPT, root, ["--preset", "off", "--apply"])
+        ok = (
+            r1 == 0
+            and r2 == 0
+            and read(root, "policy") == "0"
+            and read(root, "aipq_en") == "0"
+            and read(root, "pq_default") == "0 0 0 100 30 0 0 0 0 0"
+        )
+        results.append(
+            {
+                "name": "partial_middle_then_off",
+                "ok": ok,
+                "probe_ok": True,
+                "apply_rc": r2,
+                "post_ok": ok,
+                "post": "pq_default=%s" % read(root, "pq_default"),
+                "probe_tail": [],
+            }
+        )
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+    # C. 无 pq_base 的旧缩放值：off 应回退内核默认表
+    legacy = dict(partial)
+    legacy["pq_default"] = "0 0 0 75 23 0 0 0 0 0\n"
+    root = make_root(legacy)
+    try:
+        r2, _ = run(SCRIPT, root, ["--preset", "off", "--apply"])
+        val = read(root, "pq_default")
+        ok = r2 == 0 and val == "0 0 0 100 30 0 0 0 0 0"
+        results.append(
+            {
+                "name": "off_without_pq_base_fallback",
+                "ok": ok,
+                "probe_ok": True,
+                "apply_rc": r2,
+                "post_ok": ok,
+                "post": "pq_default=%s" % val,
+                "probe_tail": [],
+            }
+        )
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return results
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", action="store_true")
@@ -243,6 +326,7 @@ def main():
         ),
     ]
     results = [scenario(n, s, pe, a, rc, pc) for n, s, pe, a, rc, pc in cases]
+    results += scenario_off_restore(base_full, partial)
     passed = sum(1 for r in results if r["ok"])
     report = {
         "script": str(SCRIPT),
