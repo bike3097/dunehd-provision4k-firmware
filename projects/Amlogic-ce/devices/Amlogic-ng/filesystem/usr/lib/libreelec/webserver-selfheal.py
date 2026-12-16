@@ -17,6 +17,7 @@
 # 处理：强制把下列 setting 修正为镜像期望值，同时保留用户其他所有设置。
 #       兼容 Kodi 属性式 value="..." 与文本式 >value< 两种 guisettings 写法。
 
+import html
 import os
 import re
 import sys
@@ -219,13 +220,13 @@ def read_setting(text: str, sid: str) -> str | None:
     tag = m.group(0)
     vm = re.search(r'\bvalue="([^"]*)"', tag)
     if vm:
-        return vm.group(1)
+        return html.unescape(vm.group(1))
     if tag.rstrip().endswith("/>"):
         return ""
     end = text.find("</setting>", m.end())
     if end < 0:
         return ""
-    return text[m.end() : end].strip()
+    return html.unescape(text[m.end() : end].strip())
 
 
 def webserver_keep_enabled(text: str) -> bool:

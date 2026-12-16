@@ -158,6 +158,14 @@ cmd_out() {
   esac
 }
 
+# [R120 审计修复] Kodi guisettings 把 XML 特殊字符转义存储（& -> &amp; 等），
+# 密码字段用于 Basic Auth 前须解码回原字符，否则含 & 的密码认证失败。
+# &amp; 必须最后解，避免 &amp;lt; 被二次解码成 '<'。仅 5 个命名实体，busybox sed 可用。
+gs_unescape() {
+  sed -e 's/&quot;/"/g' -e "s/&apos;/'/g" \
+      -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&amp;/\&/g'
+}
+
 # 读取 guisettings.xml 某项（兼容 <setting id="k">v</setting> 与 value="v"）
 gs_value() {
   _gs_key="$1"; _gs_file="$2"; _gs_v=""
@@ -168,7 +176,7 @@ gs_value() {
   if [ -z "$_gs_v" ]; then
     _gs_v="$(printf '%s\n' "$_gs_line" | sed -nE 's|.*>([^<]*)<.*|\1|p' | head -n1)"
   fi
-  printf '%s' "$_gs_v"
+  printf '%s' "$_gs_v" | gs_unescape
 }
 
 # 命中第一个存在的 sysfs/普通节点（相对 ROOT）：结果放 _fn_path（含 ROOT）与 _fn_rel（虚拟路径）

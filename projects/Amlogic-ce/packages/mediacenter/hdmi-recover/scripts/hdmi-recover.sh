@@ -15,6 +15,14 @@ rotate_log() {
   [ -n "$size" ] && [ "$size" -gt "$LOG_MAX_BYTES" ] 2>/dev/null && mv -f "$LOG" "$LOG_ROTATED"
 }
 
+# [R120 审计修复] Kodi 把 guisettings 里的 XML 特殊字符转义存储（& -> &amp; 等），
+# Basic Auth 前须解码回原字符，否则含 & 的密码认证失败。&amp; 必须最后解，避免
+# &amp;lt; 被二次解码成 '<'。仅处理 5 个命名实体，busybox sed 可用。
+xml_unescape() {
+  sed -e 's/&quot;/"/g' -e "s/&apos;/'/g" \
+      -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&amp;/\&/g'
+}
+
 read_kodi_setting() {
   # 兼容 Kodi guisettings 两种写法：
   #   属性式 <setting id="X" value="Y" />
@@ -60,7 +68,7 @@ read_kodi_setting() {
         exit
       }
     }
-  ' "$KODI_GUI_XML" 2>/dev/null
+  ' "$KODI_GUI_XML" 2>/dev/null | xml_unescape
 }
 
 load_kodi_auth() {
