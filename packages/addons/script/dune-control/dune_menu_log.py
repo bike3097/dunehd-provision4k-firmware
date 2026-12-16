@@ -136,13 +136,3 @@ def banner(version, extra=""):
     if extra:
         info("SESSION", f"extra          : {extra}")
     info("SESSION", "=" * 58)
-
-
-def snapshot(n=800):
-    """返回最近 n 行日志文本（供诊断 / 查看窗口使用）。"""
-    try:
-        with open(log_path(), "r", encoding="utf-8") as fh:
-            lines = fh.readlines()
-        return "".join(lines[-n:]) if lines else "(日志为空)"
-    except Exception as exc:  # noqa: BLE001
-        return f"(读取日志失败: {exc})"

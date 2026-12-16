@@ -4,8 +4,6 @@
 py: packages/addons/script/dune-control/default.py
 py: packages/addons/script/dune-control/dune_menu_log.py
 py: packages/addons/script/dune-features/scripts/audio-hotplug.py
-py: packages/addons/script/dune-features/scripts/dune_diagnostics.py
-py: packages/addons/script/dune-features/scripts/dune_logger.py
 py: packages/mediacenter/kodi-theme-bluray/verify/skin_audit.py
 py: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/cn-defaults-heal.py
 py: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/webserver-selfheal.py
@@ -14,6 +12,8 @@ py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/inject-ch
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-oe-localize.py
 py: projects/Amlogic-ce/packages/sysutils/dovi5-prepare/scripts/dv5-patch-dovi.py
 py: scripts/strm-probe.py
+py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r26-fixes.py
+py: projects/Amlogic-ce/packages/mediacenter/kodi-language-zh_cn/scripts/patch-zhcn.py
 # --- Shell ---
 sh: packages/addons/script/dune-features/scripts/aipq-engine.sh
 sh: packages/addons/script/dune-features/scripts/device-fingerprint.sh
@@ -50,5 +50,14 @@ sh: scripts/check-logging-convention.sh
 sh: scripts/smoke-test-dune
 sh: scripts/verify-addon-filteredmovies
 sh: scripts/verify-kdk
+sh: packages/linux-drivers/uas/scripts/uas-boot
+sh: packages/linux-drivers/uas/scripts/uas-rebind
+sh: packages/linux-drivers/uas/sleep.d/uas-resume
+sh: packages/sysutils/zram/scripts/zram-swap
+sh: projects/Amlogic-ce/packages/sysutils/dovi5-prepare/scripts/dovi5-apply
+sh: projects/Amlogic-ce/packages/sysutils/dovi5-prepare/scripts/dovi5-notify
+sh: projects/Amlogic-ce/packages/sysutils/dovi5-prepare/scripts/dovi5-prepare
+sh: projects/Amlogic-ce/packages/sysutils/log-axis/scripts/log-axis
+sh: scripts/build-dune-dual
 # --- C ---
 c: packages/sysutils/wait-time-sync/sources/wait-time-sync.c

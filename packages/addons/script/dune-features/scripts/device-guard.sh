@@ -34,6 +34,8 @@ ALLOWLIST="${GUARD_DIR}/allowlist.json"
 STATUS="${SYSROOT}/flash/device-guard.status"
 MODEL_STATUS="${SYSROOT}/flash/device-guard.model"
 FP_BIN="${FINGERPRINT_BIN:-$(dirname "$0")/device-fingerprint.sh}"
+# 与 device-fingerprint.sh 的 INVALID_ID 保持一致
+INVALID_ID="0000000000000000000000000000000000000000000000000000000000000000"
 
 # [R51] 机型白名单关键字（大小写不敏感）。真机 dtb model = "Tencent Aurora Box 4pro (CoreELEC NG)"。
 # 也接受 Pro Vision 4K / S905X4-J 等别名，避免不同 dtb 文案误报。
@@ -59,9 +61,9 @@ write_status() {
 
 do_enroll() {
   ID=$(get_id)
-  [ -z "$ID" ] || [ "$ID" = "0000000000000000000000000000000000000000000000000000000000000000" ] && {
-    log "错误: 无法采集有效指纹，注册中止"; return 1;
-  }
+  if [ -z "$ID" ] || [ "$ID" = "$INVALID_ID" ]; then
+    log "错误: 无法采集有效指纹，注册中止"; return 1
+  fi
   mkdir -p "$GUARD_DIR" 2>/dev/null
   cat > "$ALLOWLIST" <<EOF
 {

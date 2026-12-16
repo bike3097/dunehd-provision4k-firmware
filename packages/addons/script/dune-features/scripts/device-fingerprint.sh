@@ -24,6 +24,8 @@
 # ============================================================
 
 SYSROOT="${SYSROOT:-}"
+# 无效/不可绑定指纹哨兵（device-guard.sh 里须保持同一常量）
+INVALID_ID="0000000000000000000000000000000000000000000000000000000000000000"
 
 log() { echo "[fp] $*"; }
 
@@ -117,7 +119,7 @@ compute_id() {
   inp=$(fingerprint_input)
   # 全部关键字段为空 -> 不可绑定
   case "$inp" in
-    "soc_serial=|efuse_mac=|eth_mac=|bt_mac=|emmc_cid=|board_model=") echo "0000000000000000000000000000000000000000000000000000000000000000"; return ;;
+    "soc_serial=|efuse_mac=|eth_mac=|bt_mac=|emmc_cid=|board_model=") echo "$INVALID_ID"; return ;;
   esac
   if command -v sha256sum >/dev/null 2>&1; then
     printf '%s' "$inp" | sha256sum | awk '{print $1}'
@@ -148,7 +150,7 @@ emit_json() {
     "emmc_cid": "$(json_escape "$EMMC")",
     "board_model": "$(json_escape "$BOARD")"
   },
-  "bindable": $([ "$ID" != "0000000000000000000000000000000000000000000000000000000000000000" ] && echo true || echo false)
+  "bindable": $([ "$ID" != "$INVALID_ID" ] && echo true || echo false)
 }
 EOF
 }

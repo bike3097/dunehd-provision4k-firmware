@@ -24,6 +24,7 @@
 
 所有替换都带幂等标记，重复执行不会叠加。
 """
+
 import sys
 from pathlib import Path
 
@@ -109,10 +110,14 @@ def main():
         return 2
     svc, oe, upd = sys.argv[1:4]
     rc = 0
-    rc |= patch(svc, MARK_SERVICE, [
-        (SERVICE_OLD_INIT, SERVICE_NEW_INIT, "__init__"),
-        (SERVICE_OLD_GUARD, SERVICE_NEW_GUARD, "openConfigurationWindow guard"),
-    ])
+    rc |= patch(
+        svc,
+        MARK_SERVICE,
+        [
+            (SERVICE_OLD_INIT, SERVICE_NEW_INIT, "__init__"),
+            (SERVICE_OLD_GUARD, SERVICE_NEW_GUARD, "openConfigurationWindow guard"),
+        ],
+    )
     rc |= patch(oe, MARK_OE, [(OE_OLD, OE_NEW, "openConfigurationWindow except")])
     rc |= patch(upd, MARK_UPDATES, [(UPD_OLD, UPD_NEW, "check_updates_v2")])
     return rc

@@ -2,8 +2,9 @@
 Description=[R27] Retry applying DV FEL/output-mode settings after boot
 
 [Timer]
+# 开机后 15s 一次 + 系统启动完成后 45s 再兜底一次（同键写两行 OnBootSec 只有最后一条生效）
 OnBootSec=15s
-OnBootSec=45s
+OnStartupSec=45s
 AccuracySec=1s
 Unit=dovi5-apply.service
 

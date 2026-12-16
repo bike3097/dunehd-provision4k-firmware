@@ -16,7 +16,8 @@ SYSFS=/sys/block/zram0
 ZRAM_SIZE_MB="${ZRAM_SIZE_MB:-1024}"
 ZRAM_ENABLED="${ZRAM_ENABLED:-no}"
 # Swap-in readahead as log2(pages); empty = leave kernel default (3).
-ZRAM_PAGE_CLUSTER="${ZRAM_PAGE_CLUSTER:-0}"
+# 用 - 而非 :-：未定义时默认 0；显式设空串（empty）表示保留内核默认值，不写该节点
+ZRAM_PAGE_CLUSTER="${ZRAM_PAGE_CLUSTER-0}"
 
 PAGE_CLUSTER_SAVED=/run/zram-swap.page-cluster
 

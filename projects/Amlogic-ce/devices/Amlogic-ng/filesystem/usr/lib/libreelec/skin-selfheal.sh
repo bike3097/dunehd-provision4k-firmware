@@ -11,9 +11,6 @@ TARGET_SKIN="skin.bluray"
 ADDONS_DIR="/usr/share/kodi/addons"
 # [Aurora4Pro][R93/beta30] skin.bluray 随镜像打包（kodi-theme-bluray）；若缺失则不做降级（保留原值），
 # 避免指向不存在的皮肤。modv2/dunehd 已删除。
-# 预留降级位，当前刻意留空（shellcheck: 供未来降级路径使用，暂未引用）
-# shellcheck disable=SC2034
-FALLBACK_SKIN=""
 
 # [R57 审计] 全脚本原先零日志，cp/sed 错误全部 2>/dev/null 吞掉，是否真正修复
 # 无法诊断。新增结构化日志到独立文件，失败分支也留痕；日志本身失败绝不影响自愈主流程。

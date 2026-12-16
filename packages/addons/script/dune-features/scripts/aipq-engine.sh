@@ -94,10 +94,10 @@ probe_nodes() {
   found=0
   for n in "$AIPQ_POLICY" "$PQ_DEFAULT" "$CUR_SCENES"; do
     if [ -e "$n" ]; then
-      log "  [OK]   ${n#$SYSROOT} = $(read_node "$n")"
+      log "  [OK]   ${n#"$SYSROOT"} = $(read_node "$n")"
       found=$((found+1))
     else
-      log "  [MISS] ${n#$SYSROOT}"
+      log "  [MISS] ${n#"$SYSROOT"}"
     fi
   done
   log "可用节点数: ${found}/3"

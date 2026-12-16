@@ -44,7 +44,7 @@ import urllib.request
 # 样本是 13.7 MB/s —— 差 4.5 倍，全是 TCP 慢启动吃掉的。样本太小会得出
 # "带宽不够"的错误结论，进而做出错误的调优决定（比如白开缓存）。
 MIN_TRUSTED_SAMPLE = 8 * 1024 * 1024
-DEFAULT_RANGE = 8 * 1024 * 1024
+DEFAULT_RANGE = MIN_TRUSTED_SAMPLE  # 默认采样量同“可信样本”下限，避免重复魔数
 MAX_HOPS = 6
 UA = "strm-probe/1.0 (Kodi/21 CoreELEC)"
 

@@ -121,11 +121,7 @@ msgctxt "#30404"
 msgid "Not present (optional external module)"
 msgstr "Not present (optional external module)"
 
-# --- AI PQ level presets (default.py AIPQ_PRESETS 30210-30213) ---
-msgctxt "#30210"
-msgid "Off"
-msgstr "Off"
-
+# --- AI PQ level presets (default.py AIPQ_PRESETS 30211-30213) ---
 msgctxt "#30211"
 msgid "Low"
 msgstr "Low"

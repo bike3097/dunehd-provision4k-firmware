@@ -77,8 +77,6 @@ DV_FORCE_PRIO="${SYSROOT}/sys/class/amdolby_vision/force_priority"
 MODE_BYPASS=5
 MODE_HDR10=2
 MODE_SDR10=3
-# shellcheck disable=SC2034  # 保留为 SDR8 独立常量占位：当前值与 BYPASS 相同，实机确认后才会分流
-MODE_SDR8=5   # SDR8 复用 BYPASS 值需实机确认；cpm 用 SDR8 独立常量（见文档）
 
 log() { echo "[vs10] $*"; }
 

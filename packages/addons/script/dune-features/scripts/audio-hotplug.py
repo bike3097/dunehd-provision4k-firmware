@@ -144,7 +144,7 @@ def _rpc_call(method: str, params: dict, timeout: int = 3):
         return False, str(exc)
 
 
-def wait_rpc_ready(max_wait: float = 30.0, interval: float = 1.5) -> bool:
+def wait_rpc_ready(max_wait: float, interval: float) -> bool:
     """[R52-fix/beta12] 等 Kodi 8080 JSONRPC 就绪后再推送。
 
     开机时序：udev 在 kodi.service Started 同秒触发（真机 18:20:41），

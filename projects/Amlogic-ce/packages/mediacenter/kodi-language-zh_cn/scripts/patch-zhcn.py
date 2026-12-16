@@ -7,6 +7,7 @@
 - 仅追加/补全翻译，不改动语言包原有任何条目。
 用法: patch-zhcn.py <strings.po> <zhcn-extra.json>
 """
+
 import json
 import sys
 from pathlib import Path
@@ -30,19 +31,19 @@ def scan_existing(po_text: str) -> dict:
     msgstr = None
     mode = None
     for line in po_text.splitlines():
-        if line.startswith("msgctxt \""):
+        if line.startswith('msgctxt "'):
             if ctxt is not None:
                 result[ctxt] = msgstr or ""
             ctxt = line[9:-1]
             msgstr = None
             mode = None
-        elif line.startswith("msgid \""):
+        elif line.startswith('msgid "'):
             mode = "id"
-        elif line.startswith("msgstr \""):
+        elif line.startswith('msgstr "'):
             if ctxt is not None:
                 msgstr = line[8:-1]
             mode = "str"
-        elif line.startswith("\""):
+        elif line.startswith('"'):
             if mode == "str" and ctxt is not None:
                 msgstr = (msgstr or "") + line[1:-1]
     if ctxt is not None:
@@ -50,7 +51,7 @@ def scan_existing(po_text: str) -> dict:
     return result
 
 
-def fill_empty_msgstr(po_text: str, trans: dict) -> str:
+def fill_empty_msgstr(po_text: str, trans: dict) -> tuple[str, int]:
     """对手头语言包里已存在但 msgstr 为空的 ID，就地填入译文。"""
     lines = po_text.splitlines(keepends=True)
     out = []
@@ -58,19 +59,19 @@ def fill_empty_msgstr(po_text: str, trans: dict) -> str:
     filled = 0
     while i < len(lines):
         line = lines[i]
-        if line.startswith("msgctxt \""):
+        if line.startswith('msgctxt "'):
             ctxt = line[9:-1].rstrip("\n")
             # 收集这一条目的行，直到下一个 msgctxt
             block = [line]
             i += 1
-            while i < len(lines) and not lines[i].startswith("msgctxt \""):
+            while i < len(lines) and not lines[i].startswith('msgctxt "'):
                 block.append(lines[i])
                 i += 1
-            if ctxt in trans and any(b.startswith("msgstr \"\"") for b in block):
+            if ctxt in trans and any(b.startswith('msgstr ""') for b in block):
                 zh = po_escape(trans[ctxt]["zh"])
                 newblock = []
                 for b in block:
-                    if b.startswith("msgstr \"\""):
+                    if b.startswith('msgstr ""'):
                         newblock.append('msgstr "' + zh + '"\n')
                         filled += 1
                     else:
@@ -96,8 +97,6 @@ def main():
     trans = load_translations(json_path)
     po_text = po_path.read_text(encoding="utf-8")
 
-    existing = scan_existing(po_text)
-
     # 1) 已存在但为空的，就地补
     po_text, filled = fill_empty_msgstr(po_text, trans)
 
@@ -107,7 +106,7 @@ def main():
     for ctxt, item in trans.items():
         if ctxt in existing_after and existing_after[ctxt]:
             continue
-        msgid = item["en"]      # 已是 PO 原始转义形式
+        msgid = item["en"]  # 已是 PO 原始转义形式
         zh = po_escape(item["zh"])
         to_append.append(f'\nmsgctxt "{ctxt}"\nmsgid "{msgid}"\nmsgstr "{zh}"\n')
 
@@ -118,7 +117,9 @@ def main():
         po_text += "".join(to_append)
 
     po_path.write_text(po_text, encoding="utf-8")
-    print(f"[R26-i18n] zh_cn 补充翻译：就地补全 {filled} 条，追加 {len(to_append)} 条，共 {len(trans)} 条")
+    print(
+        f"[R26-i18n] zh_cn 补充翻译：就地补全 {filled} 条，追加 {len(to_append)} 条，共 {len(trans)} 条"
+    )
 
 
 if __name__ == "__main__":

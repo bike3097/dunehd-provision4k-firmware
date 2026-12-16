@@ -374,7 +374,10 @@ section "9. 服务 (8080 JSON-RPC / SSH / mDNS)"
 _WS_HINT="如需 8080：Kodi 设置→服务→Web 服务，勾选允许并填写用户名+密码后开启"
 RT_GS="${SYSROOT:+${SYSROOT}}/storage/.kodi/userdata/guisettings.xml"
 WS_STATE="absent"
+WS_PORT="8080"
 if [ -f "$RT_GS" ]; then
+  _p=$(sed -nE 's|.*id="services.webserverport"[^>]*>([0-9]+)<.*|\1|p' "$RT_GS" 2>/dev/null | head -1)
+  case "$_p" in ''|*[!0-9]*) ;; *) WS_PORT="$_p" ;; esac
   if grep -qE 'id="services.webserver"[[:space:]]+value="true"|id="services.webserver">true<' "$RT_GS" 2>/dev/null; then
     WS_STATE="true"
   elif grep -qE 'id="services.webserver"[[:space:]]+value="false"|id="services.webserver">false<' "$RT_GS" 2>/dev/null; then
@@ -389,7 +392,7 @@ esac
 if has curl; then
   RPC="$(curl -sS -m 5 -H 'Content-Type: application/json' \
       -d '{"jsonrpc":"2.0","method":"JSONRPC.Ping","id":1}' \
-      http://127.0.0.1:8080/jsonrpc 2>/dev/null)"
+      "http://127.0.0.1:${WS_PORT}/jsonrpc" 2>/dev/null)"
   case "$RPC" in
     *'"result"'*) pass "8080 JSON-RPC" "响应正常（$RPC）" ;;
     *)

@@ -34,7 +34,11 @@ C_FILES=$(sed -n 's/^c: //p' "$SCOPE")
 # ---------- Python ----------
 echo "== Python =="
 if have python3; then
-    for f in $PY_FILES; do python3 -m py_compile "$f" 2>&1 || fail "py_compile: $f"; done
+    # 用 compile() 做语法检查而不是 py_compile：不在源码树里生成 __pycache__
+    for f in $PY_FILES; do
+        python3 -c 'import sys; compile(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1], "exec")' "$f" \
+            || fail "py_compile: $f"
+    done
     note "py_compile ok (${PY_FILES:+$(echo "$PY_FILES" | wc -w)} 个)"
     if pymod pyflakes; then
         python3 -m pyflakes $PY_FILES || fail "pyflakes 有问题"

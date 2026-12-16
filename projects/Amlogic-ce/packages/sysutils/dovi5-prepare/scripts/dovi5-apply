@@ -124,12 +124,12 @@ case "$DV_OUTPUT" in
       if [ -r "$HDR10_POLICY_NODE" ]; then
         cur=$(cat "$HDR10_POLICY_NODE" 2>/dev/null | tr -d '\n')
         case "$cur" in
-          ''|*[!0-9]*) cur=$((0x52)) ;;   # 非数字/读不到，退回驱动默认值
+          ''|*[!0-9]*) cur=$((HDR10_F_SRC_MASK)) ;;   # 非数字/读不到，退回驱动默认值
         esac
         # shell 按位运算清位：new = cur & ~0x52
         # 0x52 = 0x2(HDR_F_SRC)+0x10(HLG_F_SRC)+0x40(SDR_F_SRC)
         # 保留其它位（bit0/2/3/5，如 HDRP_BY_DV=0x4、SINK 位）
-        new=$(( cur & ~0x52 ))
+        new=$(( cur & ~HDR10_F_SRC_MASK ))
         write_node "$HDR10_POLICY_NODE" "$new" "hdr10_policy(F_SRC cleared=$new)"
         log "R30: SDR/HDR10/HLG sources bypass DV core (only DV sources converted)"
       else

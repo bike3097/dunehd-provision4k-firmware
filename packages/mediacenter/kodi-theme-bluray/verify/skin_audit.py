@@ -108,13 +108,6 @@ def load_whitelist(path: Path) -> dict[str, set[str]]:
     return tables
 
 
-def split_label(label: str) -> tuple[str, str, str]:
-    """把 Container(50).ListItem.Art(poster) 拆成 (首段, 属性链, 末段参数)。"""
-    segs = re.findall(r"([A-Za-z0-9_]+)(?:\(([^)]*)\))?", label)
-    segs = [(a, b) for a, b in segs if a]
-    return (segs[0][0].lower() if segs else "", "", label)
-
-
 def check_info(root: Path, xmls: dict[str, str]) -> Report:
     """$INFO 标签是否都在 Kodi 源码 infomap 白名单内。"""
     rep = Report("info")

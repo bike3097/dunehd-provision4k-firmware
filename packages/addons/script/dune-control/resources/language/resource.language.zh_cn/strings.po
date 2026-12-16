@@ -121,11 +121,7 @@ msgctxt "#30404"
 msgid "Not present (optional external module)"
 msgstr "未检测到（可选外接模块）"
 
-# --- AI PQ level presets (default.py AIPQ_PRESETS 30210-30213) ---
-msgctxt "#30210"
-msgid "Off"
-msgstr "关闭"
-
+# --- AI PQ level presets (default.py AIPQ_PRESETS 30211-30213) ---
 msgctxt "#30211"
 msgid "Low"
 msgstr "低"

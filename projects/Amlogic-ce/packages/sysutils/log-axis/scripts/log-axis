@@ -85,13 +85,14 @@ apply_axis() {
     direction="$1"
     axis="$2"
     case "$axis" in
-        decode)  [ "$direction" = on ] && axis_decode_on  || axis_decode_off  ;;
-        dv)      [ "$direction" = on ] && axis_dv_on      || axis_dv_off      ;;
-        display) [ "$direction" = on ] && axis_display_on || axis_display_off ;;
-        audio)   [ "$direction" = on ] && axis_audio_on   || axis_audio_off   ;;
-        sync)    [ "$direction" = on ] && axis_sync_on    || axis_sync_off    ;;
+        decode)  fn_on=axis_decode_on;   fn_off=axis_decode_off   ;;
+        dv)      fn_on=axis_dv_on;       fn_off=axis_dv_off       ;;
+        display) fn_on=axis_display_on;  fn_off=axis_display_off  ;;
+        audio)   fn_on=axis_audio_on;    fn_off=axis_audio_off    ;;
+        sync)    fn_on=axis_sync_on;     fn_off=axis_sync_off     ;;
         *) echo "log-axis: unknown axis '$axis'" >&2 ; return 1 ;;
     esac
+    if [ "$direction" = on ]; then "$fn_on"; else "$fn_off"; fi
 }
 
 cmd_on() {
