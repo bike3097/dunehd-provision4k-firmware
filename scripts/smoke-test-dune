@@ -3336,6 +3336,38 @@ else
   ng "R133 selftest 未诊断运行态主题同步残留"
 fi
 rm -rf "$ST_TMP" "$ST_REP"
+# R133 回归：最新皮肤补丁下四项留空由变量兜底，不应误报主题不一致；注释中的示例标签不得判 PASS
+ST_TMP="/tmp/dune-st-mock2-$$"
+ST_REP="/tmp/dune-st-report2-$$.txt"
+STK="$ST_TMP/usr/share/kodi/addons/skin.bluray/1080p"
+mkdir -p "$STK" "$ST_TMP/storage/.kodi/userdata/addon_data/skin.bluray"
+printf '<window><control type="button" id="5"/><control type="button" id="7"/></window>\n' > "$STK/DialogSelect.xml"
+{
+  i=1
+  while [ "$i" -le 5 ]; do printf '<control type="grouplist">\n'; i=$((i+1)); done
+  printf '<include content="KeyboardKeyCell"/>\n'
+} > "$STK/DialogKeyboard.xml"
+printf '<window><depth>DepthDialog+</depth></window>\n' > "$STK/DialogConfirm.xml"
+printf '<window><control id="70046"><onclick>RunScript(script.dune-control,stop)</onclick></control></window>\n' > "$STK/VideoOSD.xml"
+printf '<window><onclick>Skin.SetString(theme.switch,oppo)</onclick></window>\n' > "$STK/SkinSettings.xml"
+printf '<window><onload>Skin.SetBool(theme.sync.v1)</onload></window>\n' > "$STK/Startup.xml"
+printf '<window><variable name="MenuBgTextureVar"><value condition="String.IsEqual(Skin.String(ui.theme),1)">menu_blue.png</value></variable></window>\n' > "$STK/Variables.xml"
+printf '<window><control colordiffuse="$VAR[ThemePanelVar]"/></window>\n' > "$STK/Settings.xml"
+printf '<settings><setting id="ui.theme" type="string">1</setting></settings>\n' > "$ST_TMP/storage/.kodi/userdata/addon_data/skin.bluray/settings.xml"
+sh "$SELFTEST_R133" --sysroot "$ST_TMP" --out "$ST_REP" --no-bundle >/dev/null 2>&1 || true
+if grep -q '\[PASS\] 主题背景同步' "$ST_REP" 2>/dev/null && ! grep -q '\[WARN\] 主题背景同步' "$ST_REP" 2>/dev/null; then
+  ok "R133 selftest 最新补丁留空主题项由兜底跟随，不误报 WARN"
+else
+  ng "R133 selftest 最新补丁留空主题项误报 WARN"
+fi
+printf '<window><!-- <depth>DepthDialog+</depth> out of <control type="group"> --></window>\n' > "$STK/DialogConfirm.xml"
+sh "$SELFTEST_R133" --sysroot "$ST_TMP" --out "$ST_REP" --no-bundle >/dev/null 2>&1 || true
+if grep -q '\[WARN\] 皮肤确认框' "$ST_REP" 2>/dev/null; then
+  ok "R133 selftest 仅注释含 depth/group 时不误判确认框已修复"
+else
+  ng "R133 selftest 注释示例标签被误判为确认框修复"
+fi
+rm -rf "$ST_TMP" "$ST_REP"
 
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"

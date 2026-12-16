@@ -46,7 +46,7 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="4.3"
+SELFTEST_VER="4.4"
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 # mock 模式默认不写宿主 /storage（真机仍默认 /storage）
 if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
@@ -81,6 +81,8 @@ fi
 # [R133/v4.3] 补齐近期修复自动诊断：新增 20d 节核验皮肤 rc127/rc134/rc135/rc136
 #   关键修复、运行态主题四项是否同步、dune-control 1.0.6 AI PQ 列表与失败明细；
 #   13 节增加 boot-trace 写前 rw 兜底/收尾证据与 /flash ro 检查；日志包补采皮肤设置。
+# [R134/v4.4] 自检脚本 bug 修复：XML 检查剥离注释且按固定串匹配；grouplist 按出现次数
+#   计数；rc136 变量兜底下留空主题项不再误报；gs_value 兼容单行/同行多 setting 的 XML。
 FW_VERSION=""
 for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
   if [ -r "$_vf" ]; then
@@ -186,7 +188,8 @@ gs_unescape() {
 gs_value() {
   _gs_key="$1"; _gs_file="$2"; _gs_v=""
   [ -f "$_gs_file" ] || { printf ''; return 0; }
-  _gs_line="$(grep -m1 -F "id=\"${_gs_key}\"" "$_gs_file" 2>/dev/null)"
+  # 先按标签边界拆行再取目标 setting，兼容 settings.xml 被压成单行/同行多个 setting
+  _gs_line="$(xml_clean "$_gs_file" | sed 's/></>\n</g' | grep -m1 -F "id=\"${_gs_key}\"" 2>/dev/null)"
   [ -n "$_gs_line" ] || { printf ''; return 0; }
   _gs_v="$(printf '%s\n' "$_gs_line" | sed -nE 's|.*value="([^"]*)".*|\1|p' | head -n1)"
   if [ -z "$_gs_v" ]; then
@@ -209,10 +212,25 @@ cfg_val() {
   awk -F= -v k="$2" '$1==k {v=$2} END {gsub(/[ \t\r\n]/, "", v); print v}' "$1" 2>/dev/null
 }
 
-# 仅在 XML 非注释内容里匹配，避免把注释里的示例标签当成已修复（如 DialogConfirm 根因说明）
-xml_has() {
-  awk 'BEGIN{c=0} /<!--/{c=1} !c{print} /-->/{c=0}' "$1" 2>/dev/null | grep -q "$2" 2>/dev/null
+# 输出去掉 XML 注释后的内容（支持多行/行内注释），避免把注释里的示例标签当成已修复
+xml_clean() {
+  awk 'BEGIN{c=0} {
+    line=$0; out=""
+    while (length(line)>0) {
+      if (c==0) {
+        i=index(line,"<!--")
+        if (i==0) { out=out line; line="" }
+        else { out=out substr(line,1,i-1); line=substr(line,i+4); c=1 }
+      } else {
+        j=index(line,"-->")
+        if (j==0) { line="" }
+        else { line=substr(line,j+3); c=0 }
+      }
+    }
+    print out
+  }' "$1" 2>/dev/null
 }
+xml_has() { xml_clean "$1" | grep -qF "$2" 2>/dev/null; }
 
 # ============================================================
 report "================================================================"
@@ -221,7 +239,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (v4.3：新增近期修复/主题同步/插件版本诊断；只读且不输出密码)"
+report "脚本版本      : ${SELFTEST_VER} (v4.4：近期修复/主题同步/插件诊断 + XML/配置解析 bug 修复；只读且不输出密码)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -1082,22 +1100,23 @@ fi
 # ---------- 20d. 近期修复上线核验 (R127-R136 / dune-control 1.0.6) ----------
 section "20d. 近期修复上线核验 (R127-R136 / dune-control 1.0.6)"
 SKD="${ROOT}/usr/share/kodi/addons/skin.bluray"
+_THEME_PATCH_OK=0
 if [ -d "$SKD" ]; then
   if [ -r "$SKD/addon.xml" ]; then
     _skver="$(sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' "$SKD/addon.xml" 2>/dev/null | head -n1)"
     info "皮肤当前版本" "skin.bluray ${_skver:-未知}（本轮目标 rc136+）"
   fi
   if [ -f "$SKD/1080p/DialogSelect.xml" ] \
-     && grep -q 'id="5"' "$SKD/1080p/DialogSelect.xml" 2>/dev/null \
-     && grep -q 'id="7"' "$SKD/1080p/DialogSelect.xml" 2>/dev/null; then
+     && xml_has "$SKD/1080p/DialogSelect.xml" 'id="5"' \
+     && xml_has "$SKD/1080p/DialogSelect.xml" 'id="7"'; then
     pass "皮肤选择框" "确定/取消按钮 id 5/7 齐全（R127）"
   else
     warn "皮肤选择框" "缺少确定/取消按钮定义（需 rc127+ 修复）"
   fi
-  _kb_groups="$(grep -c '<control type="grouplist">' "$SKD/1080p/DialogKeyboard.xml" 2>/dev/null | head -n1)"
+  _kb_groups="$(grep -o -F '<control type="grouplist">' "$SKD/1080p/DialogKeyboard.xml" 2>/dev/null | wc -l | tr -d ' \r\n')"
   case "$_kb_groups" in ''|*[!0-9]*) _kb_groups=0 ;; esac
   if [ -f "$SKD/1080p/DialogKeyboard.xml" ] && [ "$_kb_groups" -ge 5 ] 2>/dev/null \
-     && grep -q 'KeyboardKeyCell' "$SKD/1080p/DialogKeyboard.xml" 2>/dev/null; then
+     && xml_has "$SKD/1080p/DialogKeyboard.xml" 'KeyboardKeyCell'; then
     pass "皮肤虚拟键盘" "5 组 grouplist + KeyboardKeyCell 导航（R127）"
   else
     warn "皮肤虚拟键盘" "虚拟键盘导航结构不完整（需 rc127+ 修复）"
@@ -1110,30 +1129,30 @@ if [ -d "$SKD" ]; then
     warn "皮肤确认框" "确认框层级或按钮结构异常（需 rc134+ 修复）"
   fi
   if [ -f "$SKD/1080p/VideoOSD.xml" ] \
-     && grep -q 'id="70046"' "$SKD/1080p/VideoOSD.xml" 2>/dev/null \
-     && grep -q 'dune-control,stop' "$SKD/1080p/VideoOSD.xml" 2>/dev/null; then
+     && xml_has "$SKD/1080p/VideoOSD.xml" 'id="70046"' \
+     && xml_has "$SKD/1080p/VideoOSD.xml" 'dune-control,stop'; then
     pass "皮肤播放页停止键" "更多浮层已含停止键 70046（电影/连续剧统一，R129/rc135）"
   else
     warn "皮肤播放页停止键" "更多浮层缺停止键（需 rc135+，电影/连续剧统一）"
   fi
   _theme_fix=""
-  grep -q 'theme.switch' "$SKD/1080p/SkinSettings.xml" 2>/dev/null || _theme_fix="$_theme_fix SkinSettings"
-  grep -q 'theme.sync.v1' "$SKD/1080p/Startup.xml" 2>/dev/null || _theme_fix="$_theme_fix Startup"
+  xml_has "$SKD/1080p/SkinSettings.xml" 'theme.switch' || _theme_fix="$_theme_fix SkinSettings"
+  xml_has "$SKD/1080p/Startup.xml" 'theme.sync.v1' || _theme_fix="$_theme_fix Startup"
   if [ -f "$SKD/1080p/Variables.xml" ] && \
-     awk '/name="MenuBgTextureVar"/{f=1} f{print} f&&/<\/variable>/{exit}' "$SKD/1080p/Variables.xml" 2>/dev/null | grep -q 'ui.theme'; then
+     xml_clean "$SKD/1080p/Variables.xml" | awk '/name="MenuBgTextureVar"/{f=1} f{print} f&&/<\/variable>/{exit}' | grep -qF 'ui.theme'; then
     :
   else
     _theme_fix="$_theme_fix Variables"
   fi
   if [ -f "$SKD/1080p/Settings.xml" ] \
-     && grep -q 'ThemePanelVar' "$SKD/1080p/Settings.xml" 2>/dev/null \
-     && ! grep -q 'colordiffuse="oppo_bg"' "$SKD/1080p/Settings.xml" 2>/dev/null; then
+     && xml_has "$SKD/1080p/Settings.xml" 'ThemePanelVar' \
+     && ! xml_has "$SKD/1080p/Settings.xml" 'colordiffuse="oppo_bg"'; then
     :
   else
     _theme_fix="$_theme_fix Settings"
   fi
   case "$_theme_fix" in
-    '') pass "皮肤主题同步补丁" "一键切换锁定方向/旧残留迁移/变量与设置底色跟随（R131/rc136）" ;;
+    '') _THEME_PATCH_OK=1; pass "皮肤主题同步补丁" "一键切换锁定方向/旧残留迁移/变量与设置底色跟随（R131/rc136）" ;;
     *)  warn "皮肤主题同步补丁" "缺少:${_theme_fix}（需 rc136+）" ;;
   esac
 else
@@ -1154,9 +1173,18 @@ if [ -n "$_SK_SET" ]; then
   _theme_bad=""
   case "$_th" in
     1)
-      case "$_mb" in ''|0) _theme_bad="$_theme_bad menu.bg_theme=${_mb:-空}" ;; esac
-      case "$_bs" in ''|0) _theme_bad="$_theme_bad bg_style=${_bs:-空}" ;; esac
-      case "$_ns" in ''|0) _theme_bad="$_theme_bad nav.style=${_ns:-空}" ;; esac ;;
+      case "$_mb" in
+        0) _theme_bad="$_theme_bad menu.bg_theme=0(黑金)" ;;
+        '') [ "$_THEME_PATCH_OK" -eq 1 ] || _theme_bad="$_theme_bad menu.bg_theme=空" ;;
+      esac
+      case "$_bs" in
+        0) _theme_bad="$_theme_bad bg_style=0" ;;
+        '') [ "$_THEME_PATCH_OK" -eq 1 ] || _theme_bad="$_theme_bad bg_style=空" ;;
+      esac
+      case "$_ns" in
+        0) _theme_bad="$_theme_bad nav.style=0" ;;
+        '') [ "$_THEME_PATCH_OK" -eq 1 ] || _theme_bad="$_theme_bad nav.style=空" ;;
+      esac ;;
     0)
       [ "$_mb" = "1" ] && _theme_bad="$_theme_bad menu.bg_theme=1(蓝)"
       [ "$_bs" = "1" ] && _theme_bad="$_theme_bad bg_style=1(蓝)"
@@ -1165,7 +1193,7 @@ if [ -n "$_SK_SET" ]; then
   if [ -n "$_theme_bad" ]; then
     warn "主题背景同步" "主题与默认配色不一致:${_theme_bad}（rc136 升级后重启会自动迁移；若为刻意自定义可忽略）"
   elif [ -n "$_th" ]; then
-    pass "主题背景同步" "主题四项配色一致（ui.theme=${_th}）"
+    pass "主题背景同步" "主题四项配色一致或由变量兜底跟随（ui.theme=${_th}）"
   else
     info "主题背景同步" "设置文件未写 ui.theme（沿用默认逻辑，跳过）"
   fi
