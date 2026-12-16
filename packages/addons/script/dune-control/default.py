@@ -622,9 +622,10 @@ def menu_advanced():
 #      排序后直接 Player.Open 目标 episodeid，不依赖该设置和播放列表长度。
 #   2) 全屏播放按返回键由 keymap 转到 back 命令，停止播放后按片源类型/上次入口
 #      回到电影库或剧集库，并同步 media.root 供 MyVideoNav 标题与主页高亮使用。
-PLAYBACK_COMMANDS = ("next", "prev", "back", "osdback", "episodes")
+PLAYBACK_COMMANDS = ("next", "prev", "back", "stop", "osdback", "episodes")
 # 更多浮层/画质二级浮层内的控件 ID（R125）：这些控件有焦点时按返回只收浮层，不关 OSD。
 OSD_PANEL_IDS = (
+    "70046",
     "70010",
     "70027",
     "70021",
@@ -668,11 +669,11 @@ def _playback_root_name():
     return "movies"
 
 
-def _playback_back():
-    """全屏返回：停播后回电影/连续剧库；已在主页时压栈，避免 Back 退出 Kodi。"""
+def _playback_stop(action="back"):
+    """停播并回电影/连续剧库；back（返回键）与 stop（更多浮层停止键）共用。"""
     root = _playback_root_name()
     target = PLAYBACK_NAV_ROOTS[root]
-    LOG.info("PLAYBACK", f"back start root={root} target={target}")
+    LOG.info("PLAYBACK", f"{action} start root={root} target={target}")
     if xbmc.getCondVisibility("Player.HasVideo"):
         data = _rpc("Player.Stop", {"playerid": 1})
         if "error" in data:
@@ -690,7 +691,17 @@ def _playback_back():
         # 停播如已由 Kodi 回到 Videos，ReplaceWindow 保持历史 [Home, Videos]；
         # 如从插件窗/其他页进来，也把中间页替换成目标库，返回键再回主页。
         xbmc.executebuiltin(f"ReplaceWindow(Videos,{target})")
-    LOG.info("PLAYBACK", f"back done root={root}")
+    LOG.info("PLAYBACK", f"{action} done root={root}")
+
+
+def _playback_back():
+    """全屏返回：停播后回电影/连续剧库；已在主页时压栈，避免 Back 退出 Kodi。"""
+    _playback_stop("back")
+
+
+def _playback_stop_button():
+    """更多浮层「停止」：停播后与返回键一致回电影/连续剧库（电影/连续剧统一）。"""
+    _playback_stop("stop")
 
 
 def _playback_playlist_step(delta):
@@ -876,6 +887,9 @@ def handle_playback_command(command):
     cmd = (command or "").strip().lower()
     if cmd == "back":
         _playback_back()
+        return True
+    if cmd == "stop":
+        _playback_stop_button()
         return True
     if cmd == "osdback":
         return _playback_osd_back()

@@ -2195,7 +2195,7 @@ if [ -f "$OSDX" ] && [ -f "$INFOX" ]; then
   else
     ng "信息页状态条字段缺失(状态/码率/标题/章节/剩余时间)"
   fi
-  # 26c. 更多浮层的行序：音轨→视频设置→播放信息→列表→菜单→设置→画质→TinyPPI→直播三键
+  # 26c. 更多浮层的行序（R129 按类型）：播放控制(停止/静音/列表)→音画(音轨/视频/画质)→信息导航(播放信息/书签/菜单)→设置→直播
   ORDER=$(python3 - "$OSDX" <<'PYEOF'
 import re,sys
 t=open(sys.argv[1],encoding="utf-8").read()
@@ -2203,8 +2203,8 @@ i=t.index('<control type="grouplist" id="70103">'); j=t.index("\n      </control
 print(",".join(re.findall(r'<control type="radiobutton" id="(700\d\d)"', t[i:j])))
 PYEOF
 )
-  if [ "$ORDER" = "70010,70027,70021,70028,70018,70012,70041,70019,70020,70013,70023,70024,70025,70026" ]; then
-    ok "更多浮层行序完整(音轨→视频设置→播放信息→…→书签/静音→…→直播三键)"
+  if [ "$ORDER" = "70046,70041,70018,70010,70027,70013,70021,70028,70012,70019,70020,70023,70024,70025,70026" ]; then
+    ok "更多浮层行序完整(播放控制→音画→信息导航→设置→直播)"
   else
     ng "更多浮层行序不对($ORDER)"
   fi
@@ -2422,6 +2422,17 @@ if [ -f "$OSDX" ]; then
   else
     ng "R125 OSD 规格 v2.1 对齐项缺失"
   fi
+  # 29f-5 R129：更多浮层新增停止键(电影/连续剧统一) + dune-control stop
+  if grep -q 'id="70046"' "$OSDX" && grep -q 'LOCALIZE\[31403\]' "$OSDX" \
+     && grep -q 'RunScript(script.dune-control,stop)' "$OSDX" \
+     && grep -q 'Control.HasFocus(70046)' "$OSDX" \
+     && grep -q '<onup>70046</onup>' "$OSDX" \
+     && grep -q '"70046"' "$ADDON/default.py" \
+     && grep -q '"stop"' "$ADDON/default.py"; then
+    ok "R129 更多浮层停止键(70046)电影/连续剧统一，走 dune-control stop 并纳入浮层返回收敛"
+  else
+    ng "R129 更多浮层停止键缺失或未接入 dune-control"
+  fi
 fi
 
 # ================= 29g. R127 选择对话框/虚拟键盘/数字键盘 遥控可达性 =================
@@ -2543,7 +2554,7 @@ os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r124_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.4" if key == "version" else addon_dir
+        return "1.0.5" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -2658,6 +2669,22 @@ st["builtins"] = []
 mod.handle_playback_command("back")
 assert "Skin.SetString(media.root,movies)" in st["builtins"]
 assert "ActivateWindow(Videos,videodb://movies/titles/,return)" in st["builtins"], st["builtins"]
+# R129 更多浮层停止键：电影/连续剧统一停播并回对应库
+st["cond"] = {"VideoPlayer.Content(episodes)", "Player.HasVideo"}
+st["info"] = {}; st["builtins"] = []
+assert mod.handle_playback_command("stop") is True
+assert "Player.Stop" not in " ".join(st["builtins"])  # stop 走 JSON-RPC，不靠内置键
+assert "Skin.SetString(media.root,tvshows)" in st["builtins"]
+assert "ReplaceWindow(Videos,videodb://tvshows/titles/)" in st["builtins"], st["builtins"]
+st["cond"] = {"VideoPlayer.Content(movies)", "Player.HasVideo", "Window.IsActive(home)"}
+st["builtins"] = []
+assert mod.handle_playback_command("stop") is True
+assert "Skin.SetString(media.root,movies)" in st["builtins"]
+assert "ActivateWindow(Videos,videodb://movies/titles/,return)" in st["builtins"], st["builtins"]
+# stop 在浮层内被返回收敛：焦点在 70046 时 osdback 只回主栏
+st["cond"] = {"Control.HasFocus(70046)"}; st["builtins"] = []
+assert mod.handle_playback_command("osdback") is True
+assert "SetFocus(70002)" in st["builtins"] and "Dialog.Close(all,true)" not in st["builtins"]
 
 # R125 OSD 返回分层：浮层行 → 回主栏且不关 OSD；主栏 → 关 OSD
 st["cond"] = {"Control.HasFocus(70010)"}; st["builtins"] = []

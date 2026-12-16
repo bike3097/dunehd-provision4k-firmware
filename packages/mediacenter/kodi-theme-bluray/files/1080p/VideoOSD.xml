@@ -12,8 +12,10 @@
           与输出信息行（显示模式/分辨率/HDR/画幅/编码 + 音频编码/声道/语言/采样率）。
           这两块已整体迁进 DialogFullScreenInfo.xml，OSD 里不再常显。
 
-  其余功能（音轨 / 视频设置 / 播放信息 / 列表 / 菜单 / 设置 / 画质 / TinyPPI / 直播三键）
-  全部收进「更多」浮层：星号获得焦点时从图标栏上方升起一列文字行，焦点离开即收起。
+  其余功能（停止 / 静音 / 播放列表 / 音轨 / 视频设置 / 画质 / 播放信息 / 书签 / 碟片菜单 /
+  播放器设置 / TinyPPI / 直播三键）全部收进「更多」浮层：星号获得焦点时从图标栏上方升起
+  一列文字行，焦点离开即收起。R129 按类型分组排序：播放控制→音画→信息与导航→设置→直播；
+  「停止」放第一行，电影/连续剧统一显示（走 dune-control stop 停播并回对应媒体库）。
   画质三档（转 DV / 转 HDR10 / 转 SDR）是「画质」行右侧的第二层浮层，同样焦点驱动。
 
   有意取舍（写死在注释里，免得下轮又反复）：
@@ -167,7 +169,7 @@
         <param name="texture" value="osd_star.png"/>
         <param name="texture2" value="osd_star.png"/>
         <param name="onclick" value="noop"/>
-        <param name="onup" value="70020"/><param name="ondown" value="70002"/>
+        <param name="onup" value="70046"/><param name="ondown" value="70002"/>
       </include>
     </control>
 
@@ -177,7 +179,7 @@
          显隐：焦点在星号或浮层内任一行时出现，焦点离开即收起（纯 XML 唯一稳定的“弹出”）。 -->
     <control type="group" id="70102">
       <posx>1070</posx><posy>276</posy><width>380</width><height>588</height>
-      <visible>Control.HasFocus(70042) | Control.HasFocus(70010) | Control.HasFocus(70027) | Control.HasFocus(70021) | Control.HasFocus(70028) | Control.HasFocus(70018) | Control.HasFocus(70012) | Control.HasFocus(70041) | Control.HasFocus(70019) | Control.HasFocus(70020) | Control.HasFocus(70013) | Control.HasFocus(70023) | Control.HasFocus(70024) | Control.HasFocus(70025) | Control.HasFocus(70026)</visible>
+      <visible>Control.HasFocus(70042) | Control.HasFocus(70046) | Control.HasFocus(70010) | Control.HasFocus(70027) | Control.HasFocus(70021) | Control.HasFocus(70028) | Control.HasFocus(70018) | Control.HasFocus(70012) | Control.HasFocus(70041) | Control.HasFocus(70019) | Control.HasFocus(70020) | Control.HasFocus(70013) | Control.HasFocus(70023) | Control.HasFocus(70024) | Control.HasFocus(70025) | Control.HasFocus(70026)</visible>
       <control type="image">
         <posx>0</posx><posy>0</posy><width>380</width><height>588</height>
         <texture colordiffuse="E6000000">solid.png</texture>
@@ -193,7 +195,49 @@
       <control type="grouplist" id="70103">
         <left>8</left><top>8</top><width>364</width><height>572</height>
         <orientation>vertical</orientation><itemgap>0</itemgap>
-        <onup>70010</onup><ondown>70042</ondown>
+        <onup>70046</onup><ondown>70042</ondown>
+
+        <!-- ===== 1 播放控制 ===== -->
+
+        <!-- 停止：电影/连续剧统一显示，走 dune-control 停播后回对应媒体库 -->
+        <control type="radiobutton" id="70046">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31403]</label>
+          <onclick>RunScript(script.dune-control,stop)</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+        <control type="radiobutton" id="70041">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31406]</label>
+          <visible>!VideoPlayer.Content(LiveTV)</visible>
+          <onclick>Mute</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+        <control type="radiobutton" id="70018">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31410]</label>
+          <visible>Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)</visible>
+          <onclick>Dialog.Close(all,true)</onclick>
+          <onclick>ActivateWindow(videoplaylist)</onclick>
+          <onleft>70042</onleft>
+        </control>
+
+
+        <!-- ===== 2 音画 ===== -->
 
         <!-- 音轨 -->
         <control type="radiobutton" id="70010">
@@ -210,7 +254,6 @@
           <onleft>70042</onleft>
         </control>
 
-        <!-- 视频设置（缩放/画幅，非直播） -->
         <control type="radiobutton" id="70027">
           <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
           <font>Small</font><align>center</align>
@@ -223,7 +266,22 @@
           <onleft>70042</onleft>
         </control>
 
-        <!-- 播放信息：默认 TinyPPI，未装插件时同一槽位兜底 Kodi 原生页 -->
+        <control type="radiobutton" id="70013">
+          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
+          <font>Small</font><align>center</align>
+          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+          <texturenofocus></texturenofocus>
+          <label>$LOCALIZE[31434]</label>
+          <onclick>noop</onclick>
+          <onright>70032</onright>
+          <onleft>70042</onleft>
+        </control>
+
+
+        <!-- ===== 3 信息与导航 ===== -->
+
+        <!-- 播放信息：TinyPPI 优先，未装插件时同槽位兜底 Kodi 原生页 -->
         <control type="radiobutton" id="70021">
           <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
           <font>Small</font><align>center</align>
@@ -236,6 +294,7 @@
           <onclick>RunScript(script.tinyppi)</onclick>
           <onleft>70042</onleft>
         </control>
+
         <control type="radiobutton" id="70028">
           <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
           <font>Small</font><align>center</align>
@@ -249,21 +308,6 @@
           <onleft>70042</onleft>
         </control>
 
-        <!-- 播放列表（多集时出现） -->
-        <control type="radiobutton" id="70018">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
-          <label>$LOCALIZE[31410]</label>
-          <visible>Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)</visible>
-          <onclick>Dialog.Close(all,true)</onclick>
-          <onclick>ActivateWindow(videoplaylist)</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-        <!-- 书签（底栏让位给上一集/下一集后收进更多浮层） -->
         <control type="radiobutton" id="70012">
           <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
           <font>Small</font><align>center</align>
@@ -277,20 +321,6 @@
           <onleft>70042</onleft>
         </control>
 
-        <!-- 静音（底栏让位给常用音轨键后保留在更多浮层） -->
-        <control type="radiobutton" id="70041">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
-          <label>$LOCALIZE[31406]</label>
-          <visible>!VideoPlayer.Content(LiveTV)</visible>
-          <onclick>Mute</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-        <!-- 碟片菜单（有菜单时才出现） -->
         <control type="radiobutton" id="70019">
           <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
           <font>Small</font><align>center</align>
@@ -302,6 +332,9 @@
           <onclick>PlayerControl(ShowVideoMenu)</onclick>
           <onleft>70042</onleft>
         </control>
+
+
+        <!-- ===== 4 设置 ===== -->
 
         <!-- 播放器设置 -->
         <control type="radiobutton" id="70020">
@@ -316,20 +349,6 @@
           <onleft>70042</onleft>
         </control>
 
-        <!-- 画质：焦点在本行时右侧浮出三档（转 DV / 转 HDR10 / 转 SDR） -->
-        <control type="radiobutton" id="70013">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
-          <label>$LOCALIZE[31434]</label>
-          <onclick>noop</onclick>
-          <onright>70032</onright>
-          <onleft>70042</onleft>
-        </control>
-
-        <!-- TinyPPI 设置 -->
         <control type="radiobutton" id="70023">
           <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
           <font>Small</font><align>center</align>
@@ -342,7 +361,10 @@
           <onleft>70042</onleft>
         </control>
 
-        <!-- 直播三键（录制 / 频道 / 指南） -->
+
+        <!-- ===== 5 直播 ===== -->
+
+        <!-- 直播三键：录制 / 频道 / 指南 -->
         <control type="radiobutton" id="70024">
           <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
           <font>Small</font><align>center</align>
@@ -354,6 +376,7 @@
           <onclick>PVR.ToggleRecordPlayingChannel</onclick>
           <onleft>70042</onleft>
         </control>
+
         <control type="radiobutton" id="70025">
           <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
           <font>Small</font><align>center</align>
@@ -365,6 +388,7 @@
           <onclick>ActivateWindow(PVROSDChannels)</onclick>
           <onleft>70042</onleft>
         </control>
+
         <control type="radiobutton" id="70026">
           <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
           <font>Small</font><align>center</align>
