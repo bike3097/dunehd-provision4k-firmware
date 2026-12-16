@@ -322,6 +322,49 @@ assert presets is not None and len(presets) == 3, presets
 assert [v for v, _ in presets] == ['low', 'middle', 'high'], presets
 assert 30210 not in [i for _, i in presets], presets  # 30210=关闭，不得出现在档位
 PY
+# 6f: AI PQ / VXP / VS10 探测脚本与 4.9-20 内核节点对齐（2026-12-16）
+AFEAT="$ROOT/packages/addons/script/dune-features/scripts"
+AIPQ_SH="$AFEAT/aipq-engine.sh"
+VXP_SH="$AFEAT/vxp-engine.sh"
+VS10_SH="$AFEAT/vs10-engine.sh"
+grep -q 'KERNEL_PQ_TABLE=' "$AIPQ_SH" 2>/dev/null && \
+  ok "AI PQ 内置 25x10 内核 PQ 默认表" || ng "AI PQ 缺 KERNEL_PQ_TABLE"
+grep -q 'KERNEL_DEFAULT_PQ="0 0 0 100 30 0 0 0 0 0"' "$AIPQ_SH" 2>/dev/null && \
+  ok "AI PQ 默认场景基准修正为 DEFAUT_SETTING 行" || ng "AI PQ 默认场景基准错误"
+grep -q 'PQ_DATA=$(first_existing' "$AIPQ_SH" 2>/dev/null && \
+  grep -q 'CUR_AIPQ_SP=' "$AIPQ_SH" 2>/dev/null && \
+  grep -q 'am_vecm/parameters/aipq_en' "$AIPQ_SH" 2>/dev/null && \
+  ok "AI PQ 探测含 pq_data/cur_aipq_sp/am_vecm aipq_en" || ng "AI PQ 探测节点缺失"
+grep -q '仅只读诊断节点存在，无法应用档位' "$AIPQ_SH" 2>/dev/null && \
+  ok "AI PQ 探测按可写性分级(不把只读节点报可用)" || ng "AI PQ 探测仍过宽"
+AIPQ_TMP=$(mktemp -d)
+mkdir -p "$AIPQ_TMP/sys/module/amvideo/parameters" "$AIPQ_TMP/sys/class/video" \
+  "$AIPQ_TMP/sys/module/am_vecm/parameters" "$AIPQ_TMP/storage/.config/aipq"
+printf '1\n' > "$AIPQ_TMP/sys/module/amvideo/parameters/aipq_set_policy"
+printf 'default scene pq: 0 0 0 100 30 0 0 0 0 0\n' > "$AIPQ_TMP/sys/class/video/pq_default"
+: > "$AIPQ_TMP/sys/class/video/pq_data"
+: > "$AIPQ_TMP/sys/class/video/cur_ai_scenes"
+: > "$AIPQ_TMP/sys/class/video/cur_aipq_sp"
+printf '127\n' > "$AIPQ_TMP/sys/module/am_vecm/parameters/aipq_en"
+if SYSROOT="$AIPQ_TMP" sh "$AIPQ_SH" --probe 2>&1 | grep -q '内核核心节点: 5/5'; then
+  ok "AI PQ probe mock 命中 5/5 节点"
+else
+  ng "AI PQ probe mock 未命中 5/5"
+fi
+if SYSROOT="$AIPQ_TMP" sh "$AIPQ_SH" --preset low --apply >/dev/null 2>&1 && \
+   [ "$(cat "$AIPQ_TMP/sys/module/amvideo/parameters/aipq_set_policy")" = "1" ] && \
+   [ "$(cat "$AIPQ_TMP/sys/module/am_vecm/parameters/aipq_en")" = "127" ] && \
+   grep -q '^1 24 4 15$' "$AIPQ_TMP/sys/class/video/pq_data"; then
+  ok "AI PQ low apply 写策略+am_vecm 位图+pq_data 25场景缩放"
+else
+  ng "AI PQ low apply mock 失败"
+fi
+rm -rf "$AIPQ_TMP"
+grep -q '/sys/class/video/brightness' "$VXP_SH" 2>/dev/null && \
+  grep -q 'pick_existing' "$VXP_SH" 2>/dev/null && \
+  ok "VXP 探测/写入路径对齐 /sys/class/video" || ng "VXP 仍用错误 amvideo 路径"
+grep -q '/sys/module/amdolby_vision/parameters/dolby_vision_src_format' "$VS10_SH" 2>/dev/null && \
+  ok "VS10 探测对齐 dolby_vision_src_format 内核参数" || ng "VS10 src_format 路径未对齐"
 for s in vxp-engine.sh aipq-engine.sh device-fingerprint.sh device-guard.sh ess-hw-detect.sh; do
   grep -q "$s" "$ADDON/default.py" 2>/dev/null && \
     ok "default.py 调用 $s" || ng "default.py 未调用 $s"

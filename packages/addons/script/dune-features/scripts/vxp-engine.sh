@@ -36,13 +36,26 @@ read_node() { [ -r "$1" ] && head -n1 "$1" 2>/dev/null | tr -d '\0\r\n' || echo 
 
 # ---------- 候选画质节点（Amlogic 常见 PP/PQ sysfs，探测优先）----------
 # 这些节点是否存在取决于内核/amvpp 版本；不存在即跳过，不强行创建。
+# 4.9-20 内核实锤：video.c 的 class 名为 "video"（不是 amvideo），
+# 真实节点为 /sys/class/video/{brightness,contrast,saturation,vpp_brightness,vpp_contrast}；
+# amvecm.c 的 class 名为 "amvecm"（brightness/contrast/saturation_hue）。
+# 保留旧 amvideo 候选仅用于兼容其它内核分支。
 CANDIDATE_NODES="
-/sys/class/amvideo/sharpness
+/sys/class/video/brightness
+/sys/class/video/contrast
+/sys/class/video/saturation
+/sys/class/video/vpp_brightness
+/sys/class/video/vpp_contrast
+/sys/class/amvecm/brightness
+/sys/class/amvecm/contrast
+/sys/class/amvecm/saturation_hue
+/sys/class/video/sharpness
+/sys/class/video/sharp
 /sys/class/amvideo/contrast
 /sys/class/amvideo/saturation
 /sys/class/amvideo/brightness
+/sys/module/am_vecm/parameters/aipq_en
 /sys/module/amvpp/parameters/enhance_enable
-/sys/module/amdolby_vision/parameters/dolby_vision_mode
 "
 
 # 档位定义：维度 = ACE / shadows / highlights / deinterlace / saturation
@@ -66,20 +79,46 @@ list_presets() {
   log "说明: Amlogic 无 Realtek VXP 硬件，档位为画质偏好近似，节点存在才写入。"
 }
 
+node_state() {
+  _n="$1"
+  [ -e "$_n" ] || { echo absent; return; }
+  _r=0; _w=0
+  [ -r "$_n" ] && _r=1
+  [ -w "$_n" ] && _w=1
+  if [ "$_r" = 1 ] && [ "$_w" = 1 ]; then
+    echo rw
+  elif [ "$_w" = 1 ]; then
+    echo wo
+  elif [ "$_r" = 1 ]; then
+    echo ro
+  else
+    echo "--"
+  fi
+}
+
 probe_nodes() {
-  log "探测 Amlogic 画质节点："
-  found=0
+  log "探测 Amlogic 画质节点（对照 linux-amlogic 4.9-20 源码）："
+  found=0; writable=0
   for n in $CANDIDATE_NODES; do
     p="${SYSROOT}${n}"
-    if [ -e "$p" ]; then
-      v=$(read_node "$p")
-      log "  [OK]   ${n} = ${v:-<empty>}"
-      found=$((found+1))
-    else
+    _st=$(node_state "$p")
+    if [ "$_st" = absent ]; then
       log "  [MISS] ${n}"
+      continue
     fi
+    found=$((found + 1))
+    [ -r "$p" ] && [ -w "$p" ] && writable=$((writable + 1))
+    v=$(read_node "$p")
+    log "  [OK:${_st}] ${n} = ${v:-<empty>}"
   done
-  log "可用节点数: ${found}"
+  log "可用节点数: ${found}（可读写: ${writable}）"
+  if [ "$writable" -gt 0 ]; then
+    log "结论: 检测到可写画质节点（软件近似档位可应用）"
+  elif [ "$found" -gt 0 ]; then
+    log "结论: 仅检测到只读/诊断节点，档位无法应用"
+  else
+    log "结论: 当前内核无对应画质节点，档位仅保存偏好"
+  fi
   # 内核能力（只读 /proc/config.gz 或 boot config）
   if [ -r "${SYSROOT}/proc/config.gz" ]; then
     log "内核: 见 /proc/config.gz（CONFIG_AMLOGIC_MEDIA_VIDEO_PROCESSOR/DEINTERLACE）"
@@ -87,21 +126,36 @@ probe_nodes() {
   return 0
 }
 
-# 写单个节点：值映射（档位维度 -> 节点原始值），简化为直接写 0-100
+# 写单个节点：按候选顺序取第一个存在的节点，写入档位近似值（0-100）
 # 记录成功/失败计数，便于 --apply 在完全未生效时返回非 0（避免插件假成功）
+pick_existing() {
+  for _cand in "$@"; do
+    if [ -e "${SYSROOT}${_cand}" ]; then
+      echo "${SYSROOT}${_cand}"
+      return 0
+    fi
+  done
+  echo ""
+}
+
 apply_dim() {
-  node="$1"; val="$2"
-  [ -e "${SYSROOT}${node}" ] || { log "  跳过 ${node}（节点不存在）"; return 0; }
-  if [ -w "${SYSROOT}${node}" ]; then
-    if printf '%s\n' "$val" > "${SYSROOT}${node}" 2>/dev/null; then
-      log "  写入 ${node} = ${val}"
+  label="$1"; val="$2"; shift 2
+  node=$(pick_existing "$@")
+  if [ -z "$node" ]; then
+    log "  跳过 ${label}（节点不存在）"
+    return 0
+  fi
+  rel=${node#"$SYSROOT"}
+  if [ -w "$node" ]; then
+    if printf '%s\n' "$val" > "$node" 2>/dev/null; then
+      log "  写入 ${rel} = ${val}"
       WRITTEN=$((WRITTEN + 1))
     else
-      log "  写入失败 ${node}（权限/内核拒绝）"
+      log "  写入失败 ${rel}（权限/内核拒绝）"
       FAILED=$((FAILED + 1))
     fi
   else
-    log "  只读 ${node}（跳过）"
+    log "  只读 ${rel}（跳过）"
     FAILED=$((FAILED + 1))
   fi
 }
@@ -139,10 +193,21 @@ apply_preset() {
 
   WRITTEN=0; FAILED=0
   log "应用档位（探测到节点才写）："
-  apply_dim /sys/class/amvideo/sharpness "$shadows"
-  apply_dim /sys/class/amvideo/contrast "$ace"
-  apply_dim /sys/class/amvideo/saturation "$sat"
-  apply_dim /sys/module/amvpp/parameters/enhance_enable "$ace"
+  apply_dim shadows "$shadows" \
+    /sys/class/video/brightness \
+    /sys/class/video/vpp_brightness \
+    /sys/class/amvecm/brightness \
+    /sys/class/amvideo/brightness
+  apply_dim ace "$ace" \
+    /sys/class/video/contrast \
+    /sys/class/video/vpp_contrast \
+    /sys/class/amvecm/contrast \
+    /sys/class/amvideo/contrast
+  apply_dim saturation "$sat" \
+    /sys/class/video/saturation \
+    /sys/class/amvideo/saturation
+  apply_dim enhance "$ace" \
+    /sys/module/amvpp/parameters/enhance_enable
   # 去隔行 off 时记录偏好；实际节点由播放器侧处理，不在此强写
   [ "$deint" = "off" ] && log "  去隔行偏好=off（播放器侧生效，此处不写节点）"
   # [R89] 高光维度此前解析了却从不使用（SC2034）。本机 amvideo 无对应节点，

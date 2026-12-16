@@ -17,20 +17,26 @@
 #       aipq_scs_bld_proc() / aipq_tiir_policy_proc()  神经网络场景分类 PQ 引擎
 #     drivers/amlogic/media/video_sink/video.c:
 #       __ATTR(pq_default, 0664, pq_default_show, pq_default_store)  -> /sys/class/video/pq_default
-#       __ATTR_WO(pq_data)  -> "1 <scene> <idx> <val>" 写 / "0 <scene> <idx>" 读
-#     .config: CONFIG_AMLOGIC_MEDIA_VIDEO_PROCESSOR=y
+#       __ATTR_WO(pq_data)  -> "1 <scene 0..24> <idx 0..9> <val>" 写（25场景完整PQ表）
+#       __ATTR(cur_ai_scenes, 0444) / __ATTR(cur_aipq_sp, 0444) -> 场景识别只读诊断
+#     drivers/amlogic/media/enhancement/amvecm/ai_pq/ai_pq.c:
+#       module_param(aipq_en, uint, 0664) -> /sys/module/am_vecm/parameters/aipq_en
+#       7-bit 场景增强位图（blue/green/skin/peaking/saturation/dynamic_contrast/noise）
+#     .config: CONFIG_AMLOGIC_MEDIA_VIDEO_PROCESSOR=y / ENHANCEMENT_VECM=y
 #
 # 诚实边界：
 #   4Pro 的 AI PQ 是"神经网络场景自动优化"，Dune 档位是"手动强度级别"，
 #   两者机制不同。本引擎把 Dune 档位语义映射到 4Pro 内核可控参数：
-#     off  -> aipq_set_policy=0（回到内核默认策略）+ pq_default 还原首次应用前基准
-#     low/middle/high -> aipq_set_policy=1 + pq_default 10 维强度按系数缩放
+#     off -> aipq_set_policy=0 + am_vecm aipq_en=0 + 25场景 PQ 表还原内核默认表
+#     low/middle/high -> aipq_set_policy=1 + am_vecm aipq_en=127
+#                        + pq_data 25 场景表按 50/75/100% 缩放
 #   注：Linux 4.9 内核中 aipq_set_policy 是 0/1 策略选择（0=默认算法,1=top3 blend），
-#   不是硬开关；本脚本按"策略+强度表"做软件近似，off 仅还原到默认策略/默认表。
+#   不是硬开关；pq_data 为 write-only，基准表采用 4.9-20 内核编译期 vpp_pq_data。
+#   若无 pq_data（旧内核）则回退到仅缩放 pq_default（scene24 默认场景）。
 #   节点不存在 -> 明确 unsupported/no-op，不伪造效果。偏好始终持久化。
 #
 # 用法:
-#   sh aipq-engine.sh --probe                 # 探测 4Pro AI PQ 节点与档位语义
+#   sh aipq-engine.sh --probe                 # 探测 4Pro AI PQ 节点（含可写性/准确率分级）
 #   sh aipq-engine.sh --list                  # 列出档位（含 Dune 语义映射）
 #   sh aipq-engine.sh --preset high           # 仅保存偏好（dry-run）
 #   sh aipq-engine.sh --preset high --apply   # 应用档位到 sysfs
@@ -61,11 +67,46 @@ AIPQ_POLICY=$(first_existing \
 PQ_DEFAULT=$(first_existing \
   /sys/class/video/pq_default \
   /sys/class/amvideo/pq_default)
+PQ_DATA=$(first_existing \
+  /sys/class/video/pq_data \
+  /sys/class/amvideo/pq_data)
 CUR_SCENES="${SYSROOT}/sys/class/video/cur_ai_scenes"
+CUR_AIPQ_SP="${SYSROOT}/sys/class/video/cur_aipq_sp"
+AMVECM_AIPQ_EN=$(first_existing \
+  /sys/module/am_vecm/parameters/aipq_en \
+  /sys/module/amvecm/parameters/aipq_en)
 
-# 4Pro 内核 vpp_pq_process.c 的默认场景 PQ 表（faceskin 行，10 维）
-# 作为缩放基准；仅在 pq_default 可读时以其实际值为基准，否则用此内置默认。
-KERNEL_DEFAULT_PQ="0 0 50 20 20 0 0 0 0 0"
+# 4Pro 内核 vpp_pq_process.c 默认场景（SCENE 24 DEFAUT_SETTING）10 维
+# 旧内核仅 pq_default 可用时的缩放基准。最终兜底，不再误用 faceskin 行。
+KERNEL_DEFAULT_PQ="0 0 0 100 30 0 0 0 0 0"
+
+# 4Pro 内核 vpp_pq_process.c vpp_pq_data[25][10] 编译期默认表（场景0..24）。
+# pq_data 是 write-only 节点，用户态无法读回当前表，故以编译期表为基准。
+KERNEL_PQ_TABLE="0 0 50 20 20 0 0 0 0 0
+70 0 0 0 20 0 0 0 0 0
+0 0 0 20 30 0 0 0 0 0
+0 0 0 50 0 4 0 0 0 0
+0 60 0 40 20 0 0 0 0 0
+0 0 0 0 0 6 0 0 0 0
+0 0 0 40 0 2 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 70 0 0 0 0 0
+0 0 0 100 70 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 80 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 80 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0"
 
 log() { echo "[aipq] $*"; }
 read_node() { [ -r "$1" ] && head -n1 "$1" 2>/dev/null | tr -d '\0\r\n' || echo ""; }
@@ -90,23 +131,70 @@ list_presets() {
     log "  ${p}: $(preset_info "$p")"
   done
   log "Dune 语义：off=-1 / low=1 / middle=2 / high=3（jadx 反编译实锤）"
-  log "4Pro 内核映射：aipq_set_policy(开关) + pq_default(10维强度缩放)"
+  log "4Pro 内核映射：aipq_set_policy(策略) + pq_data(25场景PQ表缩放) + aipq_en(经典AI PQ位图)"
+}
+
+node_state() {
+  _n="$1"
+  [ -e "$_n" ] || { echo absent; return; }
+  _r=0; _w=0
+  [ -r "$_n" ] && _r=1
+  [ -w "$_n" ] && _w=1
+  if [ "$_r" = 1 ] && [ "$_w" = 1 ]; then
+    echo rw
+  elif [ "$_w" = 1 ]; then
+    echo wo
+  elif [ "$_r" = 1 ]; then
+    echo ro
+  else
+    echo "--"
+  fi
 }
 
 probe_nodes() {
-  log "探测 4Pro AI PQ 节点："
-  found=0
-  for n in "$AIPQ_POLICY" "$PQ_DEFAULT" "$CUR_SCENES"; do
-    if [ -e "$n" ]; then
-      log "  [OK]   ${n#"$SYSROOT"} = $(read_node "$n")"
-      found=$((found+1))
-    else
-      log "  [MISS] ${n#"$SYSROOT"}"
+  log "探测 4Pro AI PQ 节点（对照 linux-amlogic 4.9-20 源码）："
+  _core_found=0; _core_total=0
+  _policy_w=0; _pq_w=0; _table_w=0
+  for n in "$AIPQ_POLICY" "$PQ_DEFAULT" "$PQ_DATA" "$CUR_SCENES" "$CUR_AIPQ_SP"; do
+    _core_total=$((_core_total + 1))
+    _rel=${n#"$SYSROOT"}
+    _state=$(node_state "$n")
+    if [ "$_state" = absent ]; then
+      log "  [MISS] ${_rel}"
+      continue
     fi
+    _core_found=$((_core_found + 1))
+    _val=""
+    [ -r "$n" ] && _val=$(read_node "$n")
+    if [ -n "$_val" ]; then
+      log "  [OK:${_state}] ${_rel} = ${_val}"
+    else
+      log "  [OK:${_state}] ${_rel}"
+    fi
+    case "$n" in
+      "$AIPQ_POLICY") [ -w "$n" ] && _policy_w=1 ;;
+      "$PQ_DEFAULT") [ -w "$n" ] && _pq_w=1 ;;
+      "$PQ_DATA") [ -w "$n" ] && _table_w=1 ;;
+    esac
   done
-  log "可用节点数: ${found}/3"
-  if [ "$found" -gt 0 ]; then
-    log "结论: AI PQ 引擎可用"
+  log "内核核心节点: ${_core_found}/${_core_total}"
+  _amv_state=$(node_state "$AMVECM_AIPQ_EN")
+  _amv_rel=${AMVECM_AIPQ_EN#"$SYSROOT"}
+  if [ "$_amv_state" = absent ]; then
+    log "  [MISS] ${_amv_rel}（am_vecm 经典 AI PQ 7-bit 位图）"
+  else
+    _amv_val=""
+    [ -r "$AMVECM_AIPQ_EN" ] && _amv_val=$(read_node "$AMVECM_AIPQ_EN")
+    log "  [OK:${_amv_state}] ${_amv_rel} = ${_amv_val:-<empty>}（am_vecm 经典 AI PQ 位图）"
+  fi
+  if [ "$_policy_w" = 1 ] && { [ "$_table_w" = 1 ] || [ "$_pq_w" = 1 ]; }; then
+    if [ "$_table_w" = 1 ]; then
+      log "结论: AI PQ 引擎可用（策略 + 25 场景 pq_data 表可写）"
+    else
+      log "结论: AI PQ 引擎部分可用（仅默认场景 pq_default 可写，识别场景不缩放）"
+    fi
+  elif [ "$_core_found" -gt 0 ]; then
+    log "结论: 仅只读诊断节点存在，无法应用档位"
   else
     log "结论: 当前内核无 AI PQ 节点，档位仅保存偏好"
   fi
@@ -136,6 +224,48 @@ scale_pq() {
   echo "${out# }"
 }
 
+# pq_data 25 场景缩放行：输出全部默认非零单元的目标值 "scene idx scaled_val"。
+# 全量写非零单元保证 low→high/重复 apply 幂等（不依赖当前表读回，节点 write-only）。
+pq_scale_lines() {
+  printf '%s\n' "$KERNEL_PQ_TABLE" | awk -v scale="$1" '
+    NF {
+      for (i = 1; i <= NF; i++) {
+        v = $i + 0
+        if (v == 0) continue
+        sv = int((v * scale + 50) / 100)
+        if (sv > 100) sv = 100
+        if (sv == 0) sv = 1
+        printf "%d %d %d\n", NR - 1, i - 1, sv
+      }
+    }'
+}
+
+# 还原内核默认表：输出所有默认非零单元原值
+pq_restore_lines() {
+  printf '%s\n' "$KERNEL_PQ_TABLE" | awk '
+    NF {
+      for (i = 1; i <= NF; i++) {
+        v = $i + 0
+        if (v != 0) printf "%d %d %d\n", NR - 1, i - 1, v
+      }
+    }'
+}
+
+# 逐行写 pq_data，格式 "1 <scene> <idx> <val>"；结果计数放 WROTE/FAILED
+write_pq_lines() {
+  _lines="$1"; WROTE=0; FAILED=0
+  while IFS= read -r _line; do
+    [ -n "$_line" ] || continue
+    if printf '1 %s\n' "$_line" > "$PQ_DATA" 2>/dev/null; then
+      WROTE=$((WROTE + 1))
+    else
+      FAILED=$((FAILED + 1))
+    fi
+  done <<EOF
+$_lines
+EOF
+}
+
 apply_preset() {
   p="$1"; do_apply="$2"
   info=$(preset_info "$p")
@@ -151,7 +281,7 @@ apply_preset() {
   done
   unset IFS
 
-  log "档位 ${p} (${label}): Dune语义=${dune} 强度=${scale}% 引擎=${enable}"
+  log "档位 ${p} (${label}): Dune语义=${dune} 强度=${scale}％ 引擎=${enable}"
 
   # 持久化偏好（一定做）
   mkdir -p "$CFG_DIR" 2>/dev/null
@@ -177,43 +307,76 @@ apply_preset() {
     [ "$enable" = "1" ] && rc=1
   fi
 
-  # 2) 强度档位（off 时尝试把 pq_default 还原为首次应用前基准）
-  if [ "$enable" = "1" ] && [ "$scale" -gt 0 ]; then
-    if [ -e "$PQ_DEFAULT" ]; then
+  # 1b) 经典 am_vecm AI PQ 场景增强位图（7 bit 全开=127；off=0）
+  if [ -e "$AMVECM_AIPQ_EN" ]; then
+    if [ "$enable" = "1" ]; then _amv=127; else _amv=0; fi
+    if printf '%s\n' "$_amv" > "$AMVECM_AIPQ_EN" 2>/dev/null; then
+      log "已写 aipq_en=${_amv}（am_vecm 经典 AI PQ 位图）"
+    else
+      log "写入 aipq_en 失败（权限/只读）"
+      rc=1
+    fi
+  else
+    log "跳过 am_vecm aipq_en（节点不存在）"
+  fi
+
+  # 2) 强度档位：优先 pq_data 写 25 场景完整表；旧内核回退 pq_default(scene24)
+  if [ -w "$PQ_DATA" ]; then
+    if [ "$enable" = "1" ] && [ "$scale" -gt 0 ]; then
+      _lines=$(pq_scale_lines "$scale")
+      write_pq_lines "$_lines"
+      if [ "$FAILED" -gt 0 ]; then
+        log "写入 pq_data 失败 ${FAILED} 项（成功 ${WROTE} 项）"
+        rc=1
+      else
+        log "已写 pq_data ${WROTE} 项（25场景表按 ${scale}％ 缩放）"
+      fi
+    else
+      _lines=$(pq_restore_lines)
+      write_pq_lines "$_lines"
+      if [ "$FAILED" -gt 0 ]; then
+        log "还原 pq_data 失败 ${FAILED} 项（成功 ${WROTE} 项）"
+        rc=1
+      else
+        log "已还原 pq_data ${WROTE} 项为内核默认表"
+      fi
+    fi
+  elif [ -e "$PQ_DEFAULT" ]; then
+    log "提示: pq_data 不可写，回退 pq_default（仅 scene24 默认场景）"
+    if [ "$enable" = "1" ] && [ "$scale" -gt 0 ]; then
       base=""
       if [ -r "$PQ_BASE_FILE" ]; then
         base=$(normalize_pq "$(read_node "$PQ_BASE_FILE")" 2>/dev/null)
       fi
       if [ -z "$base" ]; then
-        # pq_default_show 输出 "default scene pq: 0 0 50 20 20 0 0 0 0 0"，取数字部分
         base=$(normalize_pq "$(read_node "$PQ_DEFAULT")" 2>/dev/null)
         [ -n "$base" ] || base="$KERNEL_DEFAULT_PQ"
         printf '%s\n' "$base" > "$PQ_BASE_FILE" 2>/dev/null
       fi
       scaled=$(scale_pq "$base" "$scale")
       if printf '%s\n' "$scaled" > "$PQ_DEFAULT" 2>/dev/null; then
-        log "已写 pq_default=${scaled} (基准=${base}, 系数=${scale}%)"
+        log "已写 pq_default=${scaled} (基准=${base}, 系数=${scale}％)"
       else
         log "写入 pq_default 失败（权限/只读）"
         rc=1
       fi
     else
-      log "跳过 pq_default（节点不存在，档位仅保存偏好）"
-      rc=1
-    fi
-  elif [ "$enable" = "0" ] && [ -e "$PQ_DEFAULT" ]; then
-    base=""
-    if [ -r "$PQ_BASE_FILE" ]; then
-      base=$(normalize_pq "$(read_node "$PQ_BASE_FILE")" 2>/dev/null)
-    fi
-    if [ -n "$base" ]; then
-      if printf '%s\n' "$base" > "$PQ_DEFAULT" 2>/dev/null; then
-        log "已还原 pq_default=${base}"
-      else
-        log "还原 pq_default 失败（权限/只读）"
-        rc=1
+      base=""
+      if [ -r "$PQ_BASE_FILE" ]; then
+        base=$(normalize_pq "$(read_node "$PQ_BASE_FILE")" 2>/dev/null)
+      fi
+      if [ -n "$base" ]; then
+        if printf '%s\n' "$base" > "$PQ_DEFAULT" 2>/dev/null; then
+          log "已还原 pq_default=${base}"
+        else
+          log "还原 pq_default 失败（权限/只读）"
+          rc=1
+        fi
       fi
     fi
+  else
+    log "跳过 PQ 表写入（pq_data 与 pq_default 均不可用，档位仅保存偏好）"
+    [ "$enable" = "1" ] && rc=1
   fi
   if [ "$rc" -eq 0 ]; then
     log "应用完成：${p}"

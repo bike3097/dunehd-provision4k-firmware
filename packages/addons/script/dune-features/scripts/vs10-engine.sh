@@ -67,12 +67,19 @@ DV_LL_POLICY=$(first_existing \
 SUPPORT_INFO=$(first_existing \
   /sys/class/amdolby_vision/support_info \
   /sys/module/amdolby_vision/parameters/support_info)
-# src_format 为 APK 实锤的片源格式节点，单独保留供探测诊断（只读，不参与位运算）
-SRC_FORMAT="${SYSROOT}/sys/class/amdolby_vision/src_format"
-# 4Pro APK 还引用 tmin_lum/tmin_pq/force_priority（DV 亮度/优先级），仅探测不写
+# src_format：4Pro 内核实际是 module_param dolby_vision_src_format（amdolby_vision.c），
+# APK 引用的 /sys/class/amdolby_vision/src_format 仅作其它分支 fallback；只读诊断用。
+SRC_FORMAT=$(first_existing \
+  /sys/module/amdolby_vision/parameters/dolby_vision_src_format \
+  /sys/class/amdolby_vision/src_format \
+  /sys/module/aml_media/parameters/dolby_vision_src_format)
+# 4Pro APK 引用但 4.9-20 内核无对应 class attr 的节点（如实探测为 <absent>）
 DV_TMIN_LUM="${SYSROOT}/sys/class/amdolby_vision/amdv_tmin_lum"
 DV_TMIN_PQ="${SYSROOT}/sys/class/amdolby_vision/amdv_tmin_pq"
 DV_FORCE_PRIO="${SYSROOT}/sys/class/amdolby_vision/force_priority"
+# 4Pro 内核实锤 class attrs（amdolby_vision.c amdv_class_attrs）
+DV_CLASS_MODE="${SYSROOT}/sys/class/amdolby_vision/dv_mode"
+DV_DIS_BACKLIGHT="${SYSROOT}/sys/class/amdolby_vision/force_disable_dv_backlight"
 
 MODE_BYPASS=5
 MODE_HDR10=2
@@ -119,7 +126,8 @@ probe_sink() {
   log "SINK: dv=$DV_SUPPORT dv_std=$DV_STD dv_ll=$DV_LL hdr_pq=$HDR_PQ hdr_hlg=$HDR_HLG chip_dv=$CHIP_DV"
   log "PATH: dv_mode=$(basename "$DV_MODE") dv_cap=$(basename "$DV_CAP") support=$(basename "$SUPPORT_INFO")"
   # [4Pro 逆向] APK 实锤节点在线状态（只读诊断，不参与决策，避免误判）
-  for _n in "$SRC_FORMAT" "$DV_TMIN_LUM" "$DV_TMIN_PQ" "$DV_FORCE_PRIO"; do
+  for _n in "$SRC_FORMAT" "$DV_TMIN_LUM" "$DV_TMIN_PQ" "$DV_FORCE_PRIO" \
+            "$DV_CLASS_MODE" "$DV_DIS_BACKLIGHT"; do
     if [ -e "$_n" ]; then
       log "NODE: $(basename "$_n") = $(read_node "$_n")"
     else
