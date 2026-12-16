@@ -865,6 +865,9 @@
     <param name="onclick_vis">true</param>
     <param name="onclick2">noop</param>
     <param name="onclick2_vis">false</param>
+    <!-- R125：第三互斥动作（如剧集槽位「选集」）；默认 vis=false 对所有旧按钮零影响。 -->
+    <param name="onclick3">noop</param>
+    <param name="onclick3_vis">false</param>
     <!-- rc83 modal 规避前置动作：默认 noop（对其余 20 个按钮零影响）。
          播放页 OSD(12901) 是 modal dialog，内核 ActivateWindow 普通窗口(10030 设置/
          10028 播放列表)时会因 active modal dialogs 拒绝开窗。官方 Estuary 做法是先
@@ -945,7 +948,9 @@
              同名子节点、不读 condition），原来那对「box 真/假」条件纹理里后一条永远不生效。
              这里收敛成单条焦点纹理；box 参数与 ThemeOSDBox* 变量暂留，等真有调用方时
              再按参数化纹理（focus_tex / focus_diffuse）的方式接入。 -->
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
+        <!-- R125：对齐 OPPO 播放页规格 v2.1——选中态为 1.5px 白色细框（透明底），
+             不再用蓝色粗底块；focus_thin.png 64×64 单像素白描边，按槽位缩放约 1.6px。 -->
+        <texturefocus colordiffuse="FFFFFFFF">focus_thin.png</texturefocus>
         <texturenofocus></texturenofocus>
         <radiowidth>$PARAM[radiosize]</radiowidth><radioheight>$PARAM[radiosize]</radioheight>
         <radioposx>$PARAM[radioposx]</radioposx><radioposy>$PARAM[radioposy]</radioposy>
@@ -953,6 +958,7 @@
         <onclick>$PARAM[onclick_pre]</onclick>
         <onclick condition="$PARAM[onclick_vis]">$PARAM[onclick]</onclick>
         <onclick condition="$PARAM[onclick2_vis]">$PARAM[onclick2]</onclick>
+        <onclick condition="$PARAM[onclick3_vis]">$PARAM[onclick3]</onclick>
         <onclick condition="System.AddonIsEnabled(script.bluray.diag)">$PARAM[diag]</onclick>
         <selected>$PARAM[selected]</selected>
         <visible>$PARAM[visible]</visible>

@@ -712,6 +712,11 @@
     <value condition="Player.Paused">$LOCALIZE[31438]</value>
     <value>$LOCALIZE[31439]</value>
   </variable>
+  <!-- R125：底栏槽 5 动态文案：连续剧=选集，电影=音轨（图标由 selected 切换）。 -->
+  <variable name="OSDSelectLabelVar">
+    <value condition="VideoPlayer.Content(episodes)">$LOCALIZE[31440]</value>
+    <value>$LOCALIZE[31424]</value>
+  </variable>
 
 
   <!-- rc54 右上角排序：把内核当前排序方法映射为可读标签。

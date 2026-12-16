@@ -267,3 +267,7 @@ msgstr "Current video is not a TV episode"
 msgctxt "#30623"
 msgid "Failed to switch episode"
 msgstr "Failed to switch episode"
+
+msgctxt "#30624"
+msgid "Select episode"
+msgstr "Select episode"

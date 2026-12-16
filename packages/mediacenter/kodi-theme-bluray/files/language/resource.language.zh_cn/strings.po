@@ -1046,3 +1046,7 @@ msgstr "播放"
 msgctxt "#31439"
 msgid "Pause"
 msgstr "暂停"
+
+msgctxt "#31440"
+msgid "Episodes"
+msgstr "选集"

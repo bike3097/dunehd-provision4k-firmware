@@ -267,3 +267,7 @@ msgstr "当前不是剧集，无法切换集数"
 msgctxt "#30623"
 msgid "Failed to switch episode"
 msgstr "切换剧集失败"
+
+msgctxt "#30624"
+msgid "Select episode"
+msgstr "选择剧集"

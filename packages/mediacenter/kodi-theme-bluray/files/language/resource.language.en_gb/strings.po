@@ -1043,3 +1043,7 @@ msgstr "Play"
 msgctxt "#31439"
 msgid "Pause"
 msgstr "Pause"
+
+msgctxt "#31440"
+msgid "Episodes"
+msgstr "Episodes"

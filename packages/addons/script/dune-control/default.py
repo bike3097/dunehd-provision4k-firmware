@@ -622,7 +622,27 @@ def menu_advanced():
 #      排序后直接 Player.Open 目标 episodeid，不依赖该设置和播放列表长度。
 #   2) 全屏播放按返回键由 keymap 转到 back 命令，停止播放后按片源类型/上次入口
 #      回到电影库或剧集库，并同步 media.root 供 MyVideoNav 标题与主页高亮使用。
-PLAYBACK_COMMANDS = ("next", "prev", "back")
+PLAYBACK_COMMANDS = ("next", "prev", "back", "osdback", "episodes")
+# 更多浮层/画质二级浮层内的控件 ID（R125）：这些控件有焦点时按返回只收浮层，不关 OSD。
+OSD_PANEL_IDS = (
+    "70010",
+    "70027",
+    "70021",
+    "70028",
+    "70018",
+    "70012",
+    "70041",
+    "70019",
+    "70020",
+    "70013",
+    "70023",
+    "70024",
+    "70025",
+    "70026",
+    "70031",
+    "70032",
+    "70033",
+)
 PLAYBACK_NAV_ROOTS = {
     "movies": "videodb://movies/titles/",
     "tvshows": "videodb://tvshows/titles/",
@@ -770,12 +790,97 @@ def _playback_step(delta):
     return True
 
 
+def _playback_osd_back():
+    """OSD 打开时返回键分层（规格 v2.1）：L1 收二级浮层→留在主栏；L2 关 OSD。
+
+    keymap 仅在 VideoOSD 窗口生效；焦点落在更多/画质浮层行时把焦点移回播放暂停键，
+    浮层随焦点离开自动收起，OSD 保持；焦点已在 OSD 主栏则关闭全部模态浮层。
+    """
+    for cid in OSD_PANEL_IDS:
+        if xbmc.getCondVisibility(f"Control.HasFocus({cid})"):
+            LOG.info("PLAYBACK", f"osdback close subpanel focus={cid}")
+            xbmc.executebuiltin("SetFocus(70002)")
+            return True
+    LOG.info("PLAYBACK", "osdback close osd")
+    xbmc.executebuiltin("Dialog.Close(all,true)")
+    return True
+
+
+def _playback_episodes():
+    """剧集选集抽屉（规格 v2.1）：列出当前剧集全部集，选择后直接 Player.Open。"""
+    tvshowid = _safe_int(xbmc.getInfoLabel("VideoPlayer.TVShowDBID"))
+    episodeid = _safe_int(xbmc.getInfoLabel("VideoPlayer.DBID"))
+    season = _safe_int(xbmc.getInfoLabel("VideoPlayer.Season"))
+    episode = _safe_int(xbmc.getInfoLabel("VideoPlayer.Episode"))
+    if tvshowid < 0:
+        _notify(L(30622), error=True)
+        return False
+    data = _rpc(
+        "VideoLibrary.GetEpisodes",
+        {
+            "tvshowid": tvshowid,
+            "properties": ["season", "episode", "title"],
+        },
+    )
+    result = data.get("result") if isinstance(data, dict) else None
+    episodes = (result or {}).get("episodes") if isinstance(result, dict) else None
+    if "error" in data or not isinstance(episodes, list) or not episodes:
+        LOG.warn("PLAYBACK", f"GetEpisodes failed tvshowid={tvshowid} resp={data}")
+        _notify(L(30623), error=True)
+        return False
+    episodes = sorted(
+        episodes,
+        key=lambda e: (
+            _safe_int(e.get("season"), 0),
+            _safe_int(e.get("episode"), 0),
+            _safe_int(e.get("episodeid"), 0),
+        ),
+    )
+    labels = []
+    preselect = -1
+    for i, item in enumerate(episodes):
+        s = _safe_int(item.get("season"), 0)
+        ep = _safe_int(item.get("episode"), 0)
+        title = str(item.get("title") or "").strip()
+        labels.append(f"S{s:02d}E{ep:02d}  {title}".strip())
+        if preselect < 0 and (
+            _safe_int(item.get("episodeid")) == episodeid or (s == season and ep == episode)
+        ):
+            preselect = i
+    show_title = xbmc.getInfoLabel("VideoPlayer.TVShowTitle").strip()
+    heading = f"{show_title} · {L(30624)}" if show_title else L(30624)
+    xbmc.executebuiltin("Dialog.Close(all,true)")
+    xbmc.sleep(120)
+    try:
+        choice = xbmcgui.Dialog().select(heading, labels, preselect=preselect)
+    except TypeError:
+        choice = xbmcgui.Dialog().select(heading, labels)
+    if choice is None or choice < 0 or choice >= len(episodes):
+        LOG.info("PLAYBACK", f"episodes picker cancelled choice={choice}")
+        return False
+    target_id = _safe_int(episodes[choice].get("episodeid"))
+    if target_id < 0:
+        _notify(L(30623), error=True)
+        return False
+    res = _rpc("Player.Open", {"item": {"episodeid": target_id}})
+    if "error" in res or res.get("result") is None:
+        LOG.warn("PLAYBACK", f"Player.Open failed id={target_id} resp={res}")
+        _notify(L(30623), error=True)
+        return False
+    LOG.info("PLAYBACK", f"episodes pick {preselect}->{choice} id={target_id}")
+    return True
+
+
 def handle_playback_command(command):
     """处理 keymap/OSD 触发的单次播放导航命令。"""
     cmd = (command or "").strip().lower()
     if cmd == "back":
         _playback_back()
         return True
+    if cmd == "osdback":
+        return _playback_osd_back()
+    if cmd == "episodes":
+        return _playback_episodes()
     if cmd == "next":
         return _playback_step(1)
     if cmd == "prev":

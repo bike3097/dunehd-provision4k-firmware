@@ -2395,10 +2395,25 @@ if [ -f "$OSDX" ]; then
   if grep -q 'msgctxt "#31435"' "$SKIN_VARDIR/language/resource.language.zh_cn/strings.po" \
      && grep -q 'msgctxt "#31436"' "$SKIN_VARDIR/language/resource.language.en_gb/strings.po" \
      && grep -q 'msgctxt "#31437"' "$SKIN_VARDIR/language/resource.language.zh_cn/strings.po" \
-     && grep -q 'msgctxt "#31439"' "$SKIN_VARDIR/language/resource.language.en_gb/strings.po"; then
-    ok "R124 上一集/下一集/更多/播放/暂停 双语字符串齐全"
+     && grep -q 'msgctxt "#31439"' "$SKIN_VARDIR/language/resource.language.en_gb/strings.po" \
+     && grep -q 'msgctxt "#31440"' "$SKIN_VARDIR/language/resource.language.zh_cn/strings.po" \
+     && grep -q 'msgctxt "#31440"' "$SKIN_VARDIR/language/resource.language.en_gb/strings.po"; then
+    ok "R124/R125 上一集/下一集/更多/播放/暂停/选集 双语字符串齐全"
   else
-    ng "R124 播放页双语字符串缺失"
+    ng "R124/R125 播放页双语字符串缺失"
+  fi
+  # 29f-4 R125 规格 v2.1：OSD 返回分层 + 白色细框 + 连续剧槽 5 选集
+  if grep -q '<back>RunScript(script.dune-control,osdback)</back>' "$KMP" \
+     && grep -q 'VideoOSD' "$KMP" \
+     && grep -q 'focus_thin.png' "$SKIN_VARDIR/1080p/Includes.xml" \
+     && grep -q 'colordiffuse="FFFFFFFF">focus_thin.png' "$SKIN_VARDIR/1080p/Includes.xml" \
+     && [ -f "$SKIN_VARDIR/media/focus_thin.png" ] \
+     && grep -q 'RunScript(script.dune-control,episodes)' "$OSDX" \
+     && grep -q 'OSDSelectLabelVar' "$SKIN_VARDIR/1080p/Variables.xml" \
+     && grep -q 'onclick3' "$SKIN_VARDIR/1080p/Includes.xml"; then
+    ok "R125 OSD 返回分层(osdback)/白色细框/连续剧选集槽位齐全"
+  else
+    ng "R125 OSD 规格 v2.1 对齐项缺失"
   fi
 fi
 
@@ -2421,18 +2436,20 @@ os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r124_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.3" if key == "version" else addon_dir
+        return "1.0.4" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
 
 
 class FakeDialog:
+    pick = -1
+
     def notification(self, *a, **kw):
         FakeXbmc.notified.append(a)
 
     def select(self, *a, **kw):
-        return -1
+        return FakeDialog.pick
 
 
 fake_xbmc = types.ModuleType("xbmc")
@@ -2534,6 +2551,25 @@ st["builtins"] = []
 mod.handle_playback_command("back")
 assert "Skin.SetString(media.root,movies)" in st["builtins"]
 assert "ActivateWindow(Videos,videodb://movies/titles/,return)" in st["builtins"], st["builtins"]
+
+# R125 OSD 返回分层：浮层行 → 回主栏且不关 OSD；主栏 → 关 OSD
+st["cond"] = {"Control.HasFocus(70010)"}; st["builtins"] = []
+assert mod.handle_playback_command("osdback") is True
+assert "SetFocus(70002)" in st["builtins"] and "Dialog.Close(all,true)" not in st["builtins"]
+st["cond"] = set(); st["builtins"] = []
+assert mod.handle_playback_command("osdback") is True
+assert "Dialog.Close(all,true)" in st["builtins"]
+# R125 选集抽屉：选中第 3 集；取消不切换
+st["cond"] = {"VideoPlayer.Content(episodes)"}
+st["info"] = {"VideoPlayer.TVShowDBID": "10", "VideoPlayer.DBID": "2",
+              "VideoPlayer.Season": "1", "VideoPlayer.Episode": "2",
+              "VideoPlayer.TVShowTitle": "Show"}
+st["builtins"] = []; st["opened"] = []
+FakeDialog.pick = 2
+assert mod.handle_playback_command("episodes") is True
+assert st["opened"] == [3], st["opened"]
+st["opened"] = []; FakeDialog.pick = -1
+assert mod.handle_playback_command("episodes") is False and st["opened"] == []
 PY
 
 # ================= 30. rc127 kodi-addon-filteredmovies 进镜像（预装，不靠手工装 zip） =================
@@ -2832,6 +2868,26 @@ grep -q 'hcitool dev' "$SELFTEST_R122" 2>/dev/null && \
   ok "R123 selftest hci0 MAC hcitool 兜底" || ng "R123 selftest hci0 MAC 无兜底"
 grep -q 'Could not get rate' "$SELFTEST_R122" 2>/dev/null && \
   ok "R123 selftest 归类 WiFi rate 查询噪声" || ng "R123 selftest 未归类 rate 噪声"
+
+# R125 selftest v4.1：播放页核验 + --out 目录穿越拦截
+if grep -q 'SELFTEST_VER="4.1"' "$SELFTEST_R122" 2>/dev/null \
+   && grep -q '20c. 播放页 OSD 与剧集导航' "$SELFTEST_R122" 2>/dev/null \
+   && grep -q '拒绝含 \. 或 \.\. 或重复斜杠的路径' "$SELFTEST_R122" 2>/dev/null \
+   && grep -q 'def _playback_osd_back' "$SELFTEST_R122" 2>/dev/null; then
+  ok "R125 selftest v4.1 增加播放页 keymap/OSD/选集核验"
+else
+  ng "R125 selftest v4.1 缺播放页核验项"
+fi
+GUARD_FILE="/tmp/dune-guard-test-$$.txt"
+rm -f "$GUARD_FILE"
+GUARD_RC=0
+sh "$SELFTEST_R122" --out "/tmp/../tmp/$(basename "$GUARD_FILE")" --no-bundle --sysroot /nonexistent >/dev/null 2>&1 || GUARD_RC=$?
+if [ "$GUARD_RC" -eq 2 ] && [ ! -e "$GUARD_FILE" ]; then
+  ok "selftest --out 拒绝 ../ 目录穿越且不落盘"
+else
+  ng "selftest --out 目录穿越未拦截(rc=$GUARD_RC file=$([ -e "$GUARD_FILE" ] && echo yes || echo no))"
+  rm -f "$GUARD_FILE"
+fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"

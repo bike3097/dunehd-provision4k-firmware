@@ -20,7 +20,10 @@
     1. 电影底栏保留快退/快进，连续剧底栏改为上一集/下一集（走 dune-control，
        按本地剧集库直接切集，不依赖自动连播播放列表）；遥控左右键仍可快退/快进。
     2. 书签/静音/视频设置/播放列表/画质/TinyPPI 等继续收在「更多」浮层，底栏更干净。
-    3. 全屏按遥控返回由系统 keymap 交给 dune-control back：停播后回电影库或连续剧库。
+    3. 全屏按遥控返回由系统 keymap 交给 dune-control back：停播后回电影库或连续剧库；
+       OSD 打开时走 osdback 分层：浮层/画质子层 → 回主栏，主栏 → 关 OSD（L1/L2），
+       纯净播放再按返回才停播回库（L3），符合规格 v2.1 状态机。
+    4. R125 对齐规格 v2.1：选中焦点改 1.5px 白色细框；连续剧槽 5=选集（电影=音轨）。
 -->
 <window id="12901">
   <defaultcontrol>70002</defaultcontrol>
@@ -131,20 +134,25 @@
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
-      <!-- 槽位 5：音轨（与更多浮层音轨行同两条互斥路径；常用功能不再藏进二级） -->
+      <!-- 槽位 5（R125/规格 v2.1）：电影=音轨；连续剧=选集抽屉。
+           同一槽位按片源类型切换图标/文字/动作，不隐藏控件，左右导航链连续。
+           音轨在连续剧下仍可从「更多」浮层第 1 行进入，不丢功能。 -->
       <include content="OSDIconButton">
         <param name="id" value="70045"/>
         <param name="x" value="0"/><param name="y" value="0"/>
         <param name="w" value="120"/><param name="h" value="104"/>
-        <param name="label" value="$LOCALIZE[31424]"/>
+        <param name="label" value="$VAR[OSDSelectLabelVar]"/>
         <param name="radiosize" value="56"/><param name="radioposx" value="32"/><param name="radioposy" value="4"/>
         <param name="textoffsety" value="72"/>
         <param name="texture" value="osd_audio.png"/>
-        <param name="texture2" value="osd_audio.png"/>
+        <param name="texture2" value="osd_playlist.png"/>
+        <param name="selected" value="VideoPlayer.Content(episodes)"/>
         <param name="onclick" value="ActivateWindow(osdaudiosettings)"/>
-        <param name="onclick_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onclick_vis" value="!VideoPlayer.Content(episodes) + !System.HasAddon(plugin.video.filteredmovies)"/>
         <param name="onclick2" value="RunScript(plugin.video.filteredmovies, ?mode=select_audio)"/>
-        <param name="onclick2_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onclick2_vis" value="!VideoPlayer.Content(episodes) + System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onclick3" value="RunScript(script.dune-control,episodes)"/>
+        <param name="onclick3_vis" value="VideoPlayer.Content(episodes)"/>
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 

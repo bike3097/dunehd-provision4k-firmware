@@ -69,7 +69,9 @@ fi
 # [R94/v4.0] 真机检测扩展：新增第 18-24 节（脚本/单元完整性、PPPoE 备用拨号、
 #   dune-control 增强设置、AI PQ 节点/引擎、DV/VS10/显示输出、网络运行态、系统健康），
 #   日志打包顺延为第 25 节；继续只读、不输出密码、POSIX/busybox 与 --sysroot mock 兼容。
-SELFTEST_VER="4.0"
+# [R125/v4.1] 补播放页 R124/R125 真机核验（keymap/OSD 剧集入口/dune-control 命令），
+#   并修复 --out 路径只查前缀、未拦 /storage/../etc 这类穿越的漏洞。
+SELFTEST_VER="4.1"
 FW_VERSION=""
 for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
   if [ -r "$_vf" ]; then
@@ -87,6 +89,11 @@ fi
 case "$LOG" in
   /storage/*|/tmp/*|/flash/*) : ;;
   *) echo "拒绝写入非白名单路径: $LOG（仅允许 /storage /tmp /flash 绝对路径）" >&2; exit 2 ;;
+esac
+# [R125] 前缀白名单不足以防目录穿越：/storage/../etc/passwd 仍匹配 /storage/*，
+#   必须拒绝任何 . / .. 路径段与重复斜杠。
+case "$LOG" in
+  */../*|*/..|*/./*|*/.|*//*) echo "拒绝含 . 或 .. 或重复斜杠的路径: $LOG" >&2; exit 2 ;;
 esac
 # 绝不允许覆盖脚本自身
 [ "$LOG" = "$0" ] && { echo "拒绝覆盖脚本自身" >&2; exit 2; }
@@ -200,7 +207,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (v4.0：新增自研脚本/服务、PPPoE、dune-control设置、AI PQ节点、DV/VS10、网络运行态、系统健康检测；只读且不输出密码)"
+report "脚本版本      : ${SELFTEST_VER} (v4.1：新增播放页 keymap/OSD/剧集入口核验；仍只读且不输出密码)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -208,7 +215,7 @@ report "================================================================"
 section "1. 系统身份 / 内核 / 版本"
 rnode /proc/device-tree/model; MODEL="$_rnode_f"
 if [ -n "$MODEL" ]; then pass "设备树型号" "$MODEL"; else warn "设备树型号" "读取不到 /proc/device-tree/model"; fi
-COMPAT="$(tr '\000' ' ' < "${ROOT}/proc/device-tree/compatible" 2>/dev/null | tr -s ' ')"
+COMPAT="$(tr '\000' ' ' 2>/dev/null < "${ROOT}/proc/device-tree/compatible" | tr -s ' ')"
 case "$COMPAT" in
   *s905x4*|*sc2*) pass "SoC 兼容串" "$COMPAT" ;;
   "")             warn "SoC 兼容串" "读取不到" ;;
@@ -229,7 +236,7 @@ esac
 
 # ---------- 2. 引导卷标 / 启动链 ----------
 section "2. 引导卷标 / 启动链"
-CMDLINE="$(tr ' ' '\n' < "${ROOT}/proc/cmdline" 2>/dev/null | grep -E 'boot=LABEL|disk=LABEL' | tr '\n' ' ')"
+CMDLINE="$(tr ' ' '\n' 2>/dev/null < "${ROOT}/proc/cmdline" | grep -E 'boot=LABEL|disk=LABEL' | tr '\n' ' ')"
 BLK="$(cmd_out blkid | grep -i 'DUNEHD' | head -n1)"
 case "$CMDLINE" in
   *boot=LABEL=DUNEHD*) pass "cmdline 引导卷标" "$CMDLINE" ;;
@@ -400,7 +407,7 @@ fi
 
 # ---------- 6. 声卡 / AUCPU（aucpu -2 为已知权衡）----------
 section "6. 声卡 / AUCPU 固件"
-CARDS="$(tr '\n' ' ' < "${ROOT}/proc/asound/cards" 2>/dev/null)"
+CARDS="$(tr '\n' ' ' 2>/dev/null < "${ROOT}/proc/asound/cards")"
 if [ -n "$CARDS" ]; then pass "声卡枚举" "$CARDS"; else warn "声卡枚举" "/proc/asound/cards 为空"; fi
 AUCPU="${ROOT}/usr/lib/kernel-overlays/base/lib/firmware/aucpu_fw.bin"
 if [ -e "$AUCPU" ]; then
@@ -428,7 +435,7 @@ if echo "$LM" | grep -qi 'mali'; then pass "Mali 内核模块" "已加载"; else
 # ---------- 8. DV / VS10 / FEL ----------
 section "8. 杜比视界 / VS10 / FEL"
 if echo "$LM" | grep -qi 'dovi\|dovi5'; then pass "dovi 模块" "已加载"; else warn "dovi 模块" "lsmod 未见 dovi（播放 DV 片源时才加载，属正常）"; fi
-DVN="$(tr ' ' '\n' < "${ROOT}/proc/cmdline" 2>/dev/null | grep -iE 'dv|fel|vs10' | tr '\n' ' ')"
+DVN="$(tr ' ' '\n' 2>/dev/null < "${ROOT}/proc/cmdline" | grep -iE 'dv|fel|vs10' | tr '\n' ' ')"
 if [ -n "$DVN" ]; then info "cmdline DV 参数" "$DVN"; else info "cmdline DV 参数" "无显式 DV 参数（DV 能力由 dovi5 按需探测，属正常）"; fi
 DVBL="${ROOT}/usr/lib/coreelec/dovi5-apply"
 if [ -e "$DVBL" ]; then pass "dovi5 脚本" "已安装（DV_OUTPUT=auto / FEL 跟随，不写死 dv_mode）"; else info "dovi5 脚本" "未发现（如无 DV 需求可忽略）"; fi
@@ -985,6 +992,39 @@ if [ -e "$SUPER_DEV" ] && [ -f "$SUPER_PY" ]; then
   fi
 else
   info "super 动态分区" "未发现 /dev/super 或 android-super.py（非该机型/旧固件可忽略）"
+fi
+
+# ---------- 20c. 播放页 OSD / 返回层级 / 剧集导航（R124/R125） ----------
+section "20c. 播放页 OSD 与剧集导航（R124/R125）"
+PB_KMP="${ROOT}/usr/share/kodi/system/keymaps/zz-bluray-playback.xml"
+PB_SKIN="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/VideoOSD.xml"
+if [ -f "$PB_KMP" ] && grep -q 'RunScript(script.dune-control,back)' "$PB_KMP" \
+   && grep -q 'RunScript(script.dune-control,osdback)' "$PB_KMP" \
+   && grep -q 'RunScript(script.dune-control,next)' "$PB_KMP"; then
+  pass "播放页 keymap" "返回分层/上下集键已安装（zz-bluray-playback.xml）"
+else
+  warn "播放页 keymap" "未发现 R124/R125 keymap（旧固件或皮肤包尚未增量编译）"
+fi
+if [ -f "$PB_SKIN" ] && grep -q 'RunScript(script.dune-control,prev)' "$PB_SKIN" \
+   && grep -q 'RunScript(script.dune-control,next)' "$PB_SKIN" \
+   && grep -q 'RunScript(script.dune-control,episodes)' "$PB_SKIN"; then
+  pass "播放页 OSD" "连续剧上一集/下一集/选集入口齐全"
+else
+  warn "播放页 OSD" "OSD 缺 R124/R125 剧集入口（皮肤版本较旧）"
+fi
+if [ -f "$CTL2" ] && grep -q 'PLAYBACK_COMMANDS' "$CTL2" \
+   && grep -q 'VideoLibrary.GetEpisodes' "$CTL2" \
+   && grep -q 'def _playback_osd_back' "$CTL2" \
+   && grep -q 'def _playback_episodes' "$CTL2"; then
+  pass "dune-control 播放命令" "切集/返回/OSD 分层/选集命令已内置"
+else
+  warn "dune-control 播放命令" "dune-control 版本较旧，缺 R124/R125 播放命令"
+fi
+PB_INC="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/Includes.xml"
+if [ -f "$PB_INC" ] && grep -q 'focus_thin.png' "$PB_INC"; then
+  info "OSD 焦点样式" "白色细框 focus_thin.png（R125 规格 v2.1）"
+else
+  info "OSD 焦点样式" "未见 focus_thin.png（皮肤为 R124 或更旧）"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------
