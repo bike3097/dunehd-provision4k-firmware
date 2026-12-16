@@ -178,3 +178,8 @@ msgstr "Hong Kong (Big5-HKSCS)"
 msgctxt "#30505"
 msgid "Subtitle encoding: %s (reload subtitles to apply)"
 msgstr "Subtitle encoding: %s (reload subtitles to apply)"
+
+# --- R75 Android super partition feature scan ---
+msgctxt "#30309"
+msgid "Android partition features"
+msgstr "Android partition features"

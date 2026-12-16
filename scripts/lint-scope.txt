@@ -5,6 +5,7 @@ py: packages/addons/script/dune-control/default.py
 py: packages/addons/script/dune-control/dune_menu_log.py
 py: packages/addons/script/dune-features/scripts/audio-hotplug.py
 py: packages/mediacenter/kodi-theme-bluray/verify/skin_audit.py
+py: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py
 py: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/cn-defaults-heal.py
 py: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/webserver-selfheal.py
 py: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/wifi-power-cycle.py

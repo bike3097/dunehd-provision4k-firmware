@@ -1821,6 +1821,182 @@ else
   ng "缺少 kodi-addon-filteredmovies/package.mk"
 fi
 
+echo "--- 26. R75 Android super 特性提取 + VXP bypass_all ---"
+SUPER_PY="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py"
+[ -f "$SUPER_PY" ] && ok "android-super.py 存在" || ng "android-super.py 缺失"
+python3 -B -c "import ast;ast.parse(open('$SUPER_PY',encoding='utf-8').read())" >/dev/null 2>&1 && \
+  ok "android-super.py 语法OK" || ng "android-super.py 语法错误"
+grep -q 'bypass_all' "$ROOT/packages/addons/script/dune-features/scripts/vxp-engine.sh" && \
+  ok "VXP 已接入 Dune/4.9-20 实锤 di bypass_all 节点" || ng "VXP 未接入 bypass_all"
+# VXP mock: game(off)->bypass_all=1；standard(auto)->bypass_all=0
+VXP_TMP=$(mktemp -d)
+mkdir -p "$VXP_TMP/sys/class/video" "$VXP_TMP/sys/module/di/parameters" \
+  "$VXP_TMP/storage/.config/vxp"
+printf '50\n' > "$VXP_TMP/sys/class/video/brightness"
+printf '50\n' > "$VXP_TMP/sys/class/video/contrast"
+printf '50\n' > "$VXP_TMP/sys/class/video/saturation"
+printf '0\n' > "$VXP_TMP/sys/module/di/parameters/bypass_all"
+if SYSROOT="$VXP_TMP" sh "$ROOT/packages/addons/script/dune-features/scripts/vxp-engine.sh" \
+     --preset game --apply >/dev/null 2>&1 && \
+   [ "$(cat "$VXP_TMP/sys/module/di/parameters/bypass_all")" = "1" ]; then
+  ok "VXP game/off 写入 bypass_all=1"
+else
+  ng "VXP game/off 未写 bypass_all=1"
+fi
+if SYSROOT="$VXP_TMP" sh "$ROOT/packages/addons/script/dune-features/scripts/vxp-engine.sh" \
+     --preset standard --apply >/dev/null 2>&1 && \
+   [ "$(cat "$VXP_TMP/sys/module/di/parameters/bypass_all")" = "0" ]; then
+  ok "VXP standard/auto 恢复 bypass_all=0"
+else
+  ng "VXP standard/auto 未恢复 bypass_all=0"
+fi
+if SYSROOT="$VXP_TMP" sh "$ROOT/packages/addons/script/dune-features/scripts/vxp-engine.sh" \
+     --probe 2>&1 | grep -q '/sys/module/di/parameters/bypass_all'; then
+  ok "VXP --probe 展示 di bypass_all 节点"
+else
+  ng "VXP --probe 未展示 di bypass_all 节点"
+fi
+rm -rf "$VXP_TMP"
+
+# R75 插件入口与字符串
+DC_DEFAULT="$ADDON/default.py"
+grep -q '/usr/lib/libreelec/android-super.py' "$DC_DEFAULT" && \
+  grep -q 'features' "$DC_DEFAULT" && \
+  ok "dune-control 系统菜单接入 android-super.py features" || ng "dune-control 未接入 super 特性入口"
+grep -q 'msgctxt "#30309"' "$AZ" && grep -q 'msgctxt "#30309"' "$AE" && \
+  ok "安卓分区特性菜单中英字符串已定义" || ng "30309 字符串缺失"
+
+# 合成 LP super + Android 目录树测试（VM 无 loop 也应优雅降级，不 traceback）
+SUP_TMP=$(mktemp -d)
+python3 - "$SUP_TMP" <<'SUPERGEN'
+import hashlib, os, struct, sys
+base = sys.argv[1]
+img = os.path.join(base, "super.img")
+METADATA_MAX = 4096
+SLOTS = 2
+RESERVED = 4096
+GEOM_SIZE = 4096
+SECTOR = 512
+geom = bytearray(GEOM_SIZE)
+struct.pack_into("<II", geom, 0, 0x616C4467, 52)
+struct.pack_into("<II", geom, 40, METADATA_MAX, SLOTS)
+geom[8:40] = hashlib.sha256(bytes(geom[:52])).digest()
+extents = [(512, 0, 4096, 0), (128, 0, 4608, 0), (128, 0, 4736, 0), (64, 0, 4864, 0)]
+parts = [("system", 0, 1), ("vendor", 1, 2), ("product", 3, 1)]
+eb = bytearray()
+for nsec, ttype, tdata, tsrc in extents:
+    eb += struct.pack("<QIQI", nsec, ttype, tdata, tsrc)
+pb = bytearray()
+for name, first, count in parts:
+    nm = name.encode().ljust(36, b"\x00")
+    pb += nm + struct.pack("<IIII", 0, first, count, 0)
+bb = bytearray(64)
+struct.pack_into("<Q", bb, 0, 4096)
+tables = bytes(pb) + bytes(eb) + bytes(bb)
+poff, eoff, boff = 0, len(pb), len(pb) + len(eb)
+hdr = bytearray(256)
+struct.pack_into("<IHHI", hdr, 0, 0x414C5030, 10, 0, 256)
+struct.pack_into("<I", hdr, 44, len(tables))
+struct.pack_into("<III", hdr, 80, poff, len(parts), 52)
+struct.pack_into("<III", hdr, 92, eoff, len(extents), 24)
+struct.pack_into("<III", hdr, 104, 0, 0, 48)
+struct.pack_into("<III", hdr, 116, boff, 1, 64)
+hdr[48:80] = hashlib.sha256(tables).digest()
+hdr[12:44] = b"\x00" * 32
+hdr[12:44] = hashlib.sha256(bytes(hdr[:256])).digest()
+meta = (bytes(hdr) + tables).ljust(METADATA_MAX, b"\x00")
+with open(img, "wb") as f:
+    f.truncate(4928 * SECTOR)
+    f.seek(RESERVED)
+    f.write(bytes(geom))
+    f.seek(RESERVED + GEOM_SIZE)
+    f.write(bytes(geom))
+    for slot in range(SLOTS):
+        for backup in (False, True):
+            off = RESERVED + GEOM_SIZE * 2 + METADATA_MAX * slot
+            if backup:
+                off += METADATA_MAX * SLOTS
+            f.seek(off)
+            f.write(meta)
+    for lba in (4096, 4608, 4736, 4864):
+        f.seek(lba * SECTOR + 1080)
+        f.write(b"\x53\xef")
+tree = os.path.join(base, "tree")
+os.makedirs(os.path.join(tree, "system", "etc", "init"), exist_ok=True)
+os.makedirs(os.path.join(tree, "system", "app"), exist_ok=True)
+os.makedirs(os.path.join(tree, "vendor", "etc", "permissions"), exist_ok=True)
+os.makedirs(os.path.join(tree, "product", "priv-app"), exist_ok=True)
+open(os.path.join(tree, "system", "build.prop"), "w", encoding="utf-8").write(
+    "ro.build.version.release=11\nro.build.version.sdk=30\n"
+    "ro.boot.dynamic_partitions=true\nro.build.ab_update=true\n"
+    "ro.virtual_ab.enabled=true\nro.vendor.platform.has.aipq=true\n")
+open(os.path.join(tree, "vendor", "build.prop"), "w", encoding="utf-8").write(
+    "ro.vendor.platform.support.av1=true\n"
+    "ro.vendor.platform.support.dolbyvision=true\n"
+    "ro.vendor.platform.has.pppoe=true\n"
+    "ro.vendor.sdr2hdr.enable=true\n")
+open(os.path.join(tree, "system", "app", "DuneHD.apk"), "w").close()
+open(os.path.join(tree, "product", "priv-app", "Netflix.apk"), "w").close()
+open(os.path.join(tree, "system", "etc", "init", "init.dune.rc"), "w").write(
+    "on boot\n    write /sys/module/di/parameters/bypass_all 0\n"
+    "    setprop persist.vendor.sys.aipq.info 1\n")
+open(os.path.join(tree, "vendor", "etc", "permissions", "dune.xml"), "w").write(
+    '<permissions><feature name="android.hardware.hdmi.cec"/></permissions>\n')
+mock = os.path.join(base, "mock")
+os.makedirs(os.path.join(mock, "sys", "module", "am_vecm", "parameters"), exist_ok=True)
+os.makedirs(os.path.join(mock, "sys", "class", "cec"), exist_ok=True)
+os.makedirs(os.path.join(mock, "sys", "module", "amvdec_av1"), exist_ok=True)
+os.makedirs(os.path.join(mock, "usr", "lib", "coreelec"), exist_ok=True)
+open(os.path.join(mock, "sys", "module", "am_vecm", "parameters", "aipq_en"), "w").write("1\n")
+for s in ("vs10-engine.sh", "aipq-engine.sh"):
+    open(os.path.join(mock, "usr", "lib", "coreelec", s), "w").close()
+open(os.path.join(mock, "usr", "lib", "coreelec", "audio-hotplug.py"), "w").close()
+SUPERGEN
+if ANDROID_SUPER_DEVICE="$SUP_TMP/super.img" python3 -B "$SUPER_PY" list 2>/dev/null | grep -q '^system'; then
+  ok "合成 LP super list 识别逻辑分区"
+else
+  ng "合成 LP super list 失败"
+fi
+if ANDROID_SUPER_DEVICE="$SUP_TMP/super.img" python3 -B "$SUPER_PY" --slot 1 info 2>/dev/null | grep -q 'active  : slot1'; then
+  ok "LP 元数据 --slot 1 槽位选择生效"
+else
+  ng "LP 元数据 --slot 1 槽位选择失败"
+fi
+ANDROID_SUPER_DEVICE="$SUP_TMP/super.img" python3 -B "$SUPER_PY" dump vendor "$SUP_TMP/vendor.img" >/dev/null 2>&1
+if [ -f "$SUP_TMP/vendor.img" ] && [ "$(wc -c < "$SUP_TMP/vendor.img")" -eq 131072 ]; then
+  ok "LP 多段 vendor dump 拼接 131072 字节"
+else
+  ng "LP 多段 vendor dump 失败"
+fi
+if ANDROID_SUPER_DEVICE="$SUP_TMP/super.img" python3 -B "$SUPER_PY" features \
+     >"$SUP_TMP/auto.out" 2>&1 && ! grep -q 'Traceback' "$SUP_TMP/auto.out" && \
+   grep -q '=== Android super / 分区特性扫描 ===' "$SUP_TMP/auto.out"; then
+  ok "features 自动扫描无 traceback（无 loop 环境优雅 SKIP）"
+else
+  ng "features 自动扫描异常"
+fi
+if python3 -B "$SUPER_PY" features --root "$SUP_TMP/tree" --local-root "$SUP_TMP/mock" --json \
+     >"$SUP_TMP/features.json" 2>/dev/null && \
+   python3 - "$SUP_TMP/features.json" <<'JSONCHECK'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+assert d["android"]["release"] == "11" and d["android"]["sdk"] == "30"
+assert d["capabilities"]["av1"] is True
+assert d["capabilities"]["aipq"] is True
+assert "DuneHD.apk" in d["apks"]["notable"]
+assert "/sys/module/di/parameters/bypass_all" in d["init"]["sysfs_paths"]
+assert "android.hardware.hdmi.cec" in d["permissions"]["features"]
+local = {i["feature"]: i["local"] for i in d["comparison"]}
+assert local["av1"] == "present" and local["aipq"] == "present"
+assert local["pppoe"] == "missing"
+JSONCHECK
+then
+  ok "features 提取 build.prop/APK/init/权限并对照本机（JSON 校验）"
+else
+  ng "features JSON 提取校验失败"
+fi
+rm -rf "$SUP_TMP"
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

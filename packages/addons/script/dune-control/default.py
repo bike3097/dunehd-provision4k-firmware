@@ -34,6 +34,7 @@ L = _addon.getLocalizedString
 # 系统脚本根目录（dune-features 包安装位置）；插件内置目录作 fallback。
 SYS_DIR = "/usr/lib/coreelec"
 ADDON_DIR = _addon.getAddonInfo("path")
+ANDROID_SUPER_SCRIPT = "/usr/lib/libreelec/android-super.py"
 
 SCRIPTS = {
     "vxp": "vxp-engine.sh",
@@ -120,6 +121,36 @@ def _run(key, args, timeout=20):
         return ok, (out or "").strip()
     except Exception as exc:  # noqa: BLE001
         LOG.error("SCRIPT", f"[{key}] 执行异常: {exc}")
+        return False, str(exc)
+
+
+def _run_super(args, timeout=90):
+    """运行只读 android-super.py features（Python 脚本，固定参数，不经过 shell）。"""
+    LOG.debug("SUPER", f"exec {ANDROID_SUPER_SCRIPT} args={list(args)}")
+    if not os.path.isfile(ANDROID_SUPER_SCRIPT):
+        LOG.error("SUPER", f"缺失脚本: {ANDROID_SUPER_SCRIPT}")
+        return False, "[missing] android-super.py"
+    try:
+        p = subprocess.Popen(  # nosec B603
+            ["/usr/bin/python3", ANDROID_SUPER_SCRIPT] + list(args),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            encoding="utf-8",
+            errors="replace",
+        )
+        try:
+            out, _ = p.communicate(timeout=timeout)
+            ok = p.returncode == 0
+        except subprocess.TimeoutExpired:
+            LOG.error("SUPER", f"超时 {timeout}s，终止子进程")
+            p.kill()
+            out, _ = p.communicate()
+            ok = False
+            out = (out or "") + "\n[timeout]"
+        LOG.info("SUPER", f"rc={p.returncode} ok={ok} out={(out or '').strip()[:200]}")
+        return ok, (out or "").strip()
+    except Exception as exc:  # noqa: BLE001
+        LOG.error("SUPER", f"执行异常: {exc}")
         return False, str(exc)
 
 
@@ -280,9 +311,16 @@ def _reset_registration():
     _notify(L(30308) if ok else L(30004), error=not ok)
 
 
+def _android_super_features():
+    """系统 → 安卓分区特性：只读扫描 super 内 Android 属性/APK/init 并与本机对照。"""
+    ok, out = _run_super(["features"])
+    LOG.info("SUPER", f"features -> {'成功' if ok else '失败'}")
+    _show(30309, out if out else "[super] " + L(30006))
+
+
 def menu_system():
-    """系统 → 设备指纹 / 绑定状态 / 注册设备 / 清除注册。"""
-    items = [L(30300), L(30301), L(30302), L(30306)]  # 指纹/绑定状态/注册/清除注册
+    """系统 → 设备指纹 / 绑定状态 / 注册设备 / 清除注册 / 安卓分区特性。"""
+    items = [L(30300), L(30301), L(30302), L(30306), L(30309)]
     while True:
         idx = xbmcgui.Dialog().select(L(30102), items)  # 系统
         LOG.info("NAV", f"系统菜单选择 idx={idx}")
@@ -299,6 +337,8 @@ def menu_system():
             _register_device()
         elif idx == 3:
             _reset_registration()
+        elif idx == 4:
+            _android_super_features()
 
 
 def menu_advanced():

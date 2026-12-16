@@ -11,6 +11,8 @@
 #     - 探测优先：逐个尝试已知 Amlogic PP/PQ sysfs 节点
 #     - 档位映射原厂维度：ACE(自适应对比)/shadows/highlights/去隔行
 #     - 节点不存在 -> 明确返回 unsupported/no-op，绝不伪造效果或写无效节点
+#     - [R75] 去隔行 off 接入 Dune APK 实锤 / 4.9-20 内核真实节点
+#       /sys/module/di/parameters/bypass_all（off=1 旁路去隔行，auto=0 正常）
 #   已注册档位偏好持久化到 /storage/.config/vxp/preset（供 Kodi/播放器读取），
 #   即使当前内核无对应节点，偏好也被保留，未来内核支持即可生效。
 #
@@ -56,6 +58,7 @@ CANDIDATE_NODES="
 /sys/class/amvideo/brightness
 /sys/module/am_vecm/parameters/aipq_en
 /sys/module/amvpp/parameters/enhance_enable
+/sys/module/di/parameters/bypass_all
 "
 
 # 档位定义：维度 = ACE / shadows / highlights / deinterlace / saturation
@@ -208,8 +211,14 @@ apply_preset() {
     /sys/class/amvideo/saturation
   apply_dim enhance "$ace" \
     /sys/module/amvpp/parameters/enhance_enable
-  # 去隔行 off 时记录偏好；实际节点由播放器侧处理，不在此强写
-  [ "$deint" = "off" ] && log "  去隔行偏好=off（播放器侧生效，此处不写节点）"
+  # [R75] 去隔行：Dune APK 引用、4.9-20 deinterlace.c 实锤 bypass_all 参数
+  #   off -> 1 旁路去隔行；auto（其它全部档位）-> 0 恢复内核默认去隔行
+  if [ "$deint" = "off" ]; then
+    log "  去隔行偏好=off → 尝试写 di bypass_all=1"
+    apply_dim deinterlace 1 /sys/module/di/parameters/bypass_all
+  else
+    apply_dim deinterlace 0 /sys/module/di/parameters/bypass_all
+  fi
   # [R89] 高光维度此前解析了却从不使用（SC2034）。本机 amvideo 无对应节点，
   #   与去隔行同策略：只记录偏好，不向不存在的节点写值。
   log "  高光(highlights)=$highlights（本机无对应节点，仅记录偏好）"

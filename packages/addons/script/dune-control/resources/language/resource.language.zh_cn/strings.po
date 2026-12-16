@@ -178,3 +178,8 @@ msgstr "香港繁体 (Big5-HKSCS)"
 msgctxt "#30505"
 msgid "Subtitle encoding: %s (reload subtitles to apply)"
 msgstr "字幕编码：%s（需重新载入字幕生效）"
+
+# --- R75 Android super 分区特性扫描 ---
+msgctxt "#30309"
+msgid "Android partition features"
+msgstr "安卓分区特性"
