@@ -61,7 +61,7 @@ LOG="${OUT:-/storage/dune-selftest-${TS}.txt}"
 #   这批"已被 step0 硬件复位救回的历史 error"降为 INFO；wlan0 缺失/假 MAC 时不启用，
 #   仍保留 WARN/FAIL，绝不掩盖真故障。与 wifi-selfheal 前移电源复位(P0)配套，达成
 #   "开箱即用无 error 误报"。崩溃硬信号(Oops/Call Trace/panic)始终独立于降噪、必 FAIL。
-SELFTEST_VER="3.3"
+SELFTEST_VER="3.4"
 FW_VERSION=""
 for _vf in "${ROOT}/etc/os-release" "${ROOT}/usr/lib/os-release"; do
   if [ -r "$_vf" ]; then
@@ -75,10 +75,10 @@ if [ -z "$FW_VERSION" ] && [ -r "${ROOT}/etc/release-notes" ]; then
 fi
 
 # 安全闸门：日志只能写入白名单前缀（防止 --out 覆盖 /etc/passwd 等系统文件，
-# 维护"只读自检"承诺）；相对路径视为当前工作目录，同样禁止指向系统目录。
+# 维护"只读自检"承诺）；相对路径（可能含 .. 指向任意目录）同样拒绝。
 case "$LOG" in
   /storage/*|/tmp/*|/flash/*) : ;;
-  /*) echo "拒绝写入系统路径: $LOG（仅允许 /storage /tmp /flash 或相对路径）" >&2; exit 2 ;;
+  *) echo "拒绝写入非白名单路径: $LOG（仅允许 /storage /tmp /flash 绝对路径）" >&2; exit 2 ;;
 esac
 # 绝不允许覆盖脚本自身
 [ "$LOG" = "$0" ] && { echo "拒绝覆盖脚本自身" >&2; exit 2; }
@@ -455,8 +455,9 @@ if [ -e "$CTL" ]; then
   else
     warn "AI PQ 档位定义" "未见三档定义（请确认是否为 beta6+）"
   fi
-  if grep -q '30210' "$CTL" 2>/dev/null; then
-    warn "AI PQ 关闭档" "仍存在 30210（应为三档、无独立关闭项）"
+  # 只看 AIPQ_PRESETS 数组体内是否含 30210；VXP_PRESETS 的 standard 合法使用 30210
+  if awk '/^AIPQ_PRESETS = \[/{f=1} f && /\]/{print; exit} f' "$CTL" 2>/dev/null | grep -q '30210'; then
+    warn "AI PQ 关闭档" "AIPQ_PRESETS 仍包含 30210（应为三档、无独立关闭项）"
   else
     pass "AI PQ 关闭档" "已移除独立关闭项（关闭由插件开关承担）"
   fi
@@ -601,7 +602,11 @@ elif [ -n "$UNKNOWN" ]; then
   warn "未知内核 error" "${UNKNOWN_N:-0} 行（非已知噪声、非已自愈历史错误，需人工核查，见下方摘录）"
   printf '%s\n' "$UNKNOWN" | tail -n 20 >> "$LOG" 2>/dev/null
 else
-  pass "内核日志错误扫描" "error/failed 共 ${KNOWN_N:-0} 行命中已知噪声白名单${HEALED_N:+，另有 ${HEALED_N} 行 WiFi 首载失败已由硬件复位自愈}；无崩溃信号、无未知 error"
+  _healed_msg=""
+  if [ "${HEALED_N:-0}" -gt 0 ]; then
+    _healed_msg="，另有 ${HEALED_N} 行 WiFi 首载失败已由硬件复位自愈"
+  fi
+  pass "内核日志错误扫描" "error/failed 共 ${KNOWN_N:-0} 行命中已知噪声白名单${_healed_msg}；无崩溃信号、无未知 error"
 fi
 info "已知无害噪声" "${KNOWN_N:-0} 行已归类忽略：CVBS时钟/ion内存/DMA池/cbus寄存器/aucpu固件/VAD/ASoC音频路由/USB hub/BIG FAT WARNING/systemd内核基线/BPF/dhd历史等"
 if [ "$WLAN_HEALED" -eq 1 ] && [ "${HEALED_N:-0}" -gt 0 ]; then
