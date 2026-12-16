@@ -1,0 +1,34 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta57（皮肤 2.0.0~rc136，dune-control 1.0.6，dune-selftest v4.4）
+
+一、这版是 GitHub 最新 4 个真机修复/诊断提交的首次增量编译交付
+  从 github/coreelec-21-cpm 拉取 R131/R132/R133/R134 共 4 个提交
+  （本地原停在 R130/beta56）。本版首次把它们编进镜像。
+  固件版本 beta57，内部构建号 R134，皮肤 rc135→rc136，dune-control 1.0.5→1.0.6，
+  dune-selftest v4.2→v4.4（补齐近期修复与运行态诊断 + 修复 XML 注释误判等 bug）。
+  设计红线一律不变：不动 dovi blob、不改 dtb、不动 8080 默认关闭+认证口径、
+  品牌显示为 dunehd、绝不变砖；所有改动可回滚。中文界面、DV/VS10/FEL、AI PQ、
+  音频透传、SSH 保持。新增修复均有 docs/fix/ 文档与 smoke-test 用例支撑。
+
+二、本版随镜像首次生效的 4 项修复/诊断
+  1. [R131] 主题背景全页同步（皮肤 rc136）：修复主题配色下"插件背景色不随主题同步"，
+     Settings/SkinSettings/Variables/Startup 四处联动，一键切换主题背景并迁移旧残留；
+     补 R131 冒烟判据。经 kdk 3.4.0 官方十项校验。
+  2. [R132] AI PQ 插件 Python 全家桶修复（dune-control 1.0.6）：修复 AI PQ 档位列表
+     返回空 [] 的问题，应用失败时展示引擎输出便于定位；补 Python mock 测试；
+     py_compile/pyflakes/flake8/pylint/black 全绿。
+  3. [R133] 真机自检 v4.3 补齐诊断：把近期修复项纳入自检——最新皮肤/dune-control
+     是否编进盒子、主题与背景四项设置是否同步、boot-trace R130 收尾是否生效、
+     R127-R136 运行态健康诊断，一次脚本即可回答是否有 FAIL。
+  4. [R134] 自检 v4.4 bug 修复：修复 XML 修复判据扫到注释导致误判 PASS（新增
+     xml_clean/xml_has 剥离注释再匹配）、DialogKeyboard grouplist 按行计数漏判、
+     主题空值误报、gs_value 单行解析等问题。
+
+三、编译与验证
+  以 builder 用户、PROJECT=Amlogic-ce DEVICE=Amlogic-ng 增量编译（release + mkimage），
+  双包校验（升级包 tar + 固件包 img.gz + DTB 一致性 + sha256）全 PASS，
+  冒烟测试 scripts/smoke-test-dune 覆盖新增用例，0 错误 0 警告。
+
+四、升级提示
+  升级包 tar 走 OTA/Recovery 刷入，img.gz 走 DD/Etcher 整盘烧录，两包须成对上传。
+  真机升级后跑一次自检脚本（站点分发 v4.4，报告与日志包文件名带 v4.4），
+  重点看主题背景同步、AI PQ 档位、boot-trace 收尾诊断。8080 默认关闭且需认证，口径不变。
