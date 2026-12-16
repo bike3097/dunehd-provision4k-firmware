@@ -76,16 +76,25 @@ load_kodi_auth() {
   fi
   KODI_RPC="http://localhost:${port}/jsonrpc"
   if [ -n "$user" ] && [ -n "$pass" ]; then
-    KODI_AUTH_ARG="-u ${user}:${pass}"
+    KODI_AUTH_USER="$user"
+    KODI_AUTH_PASS="$pass"
   else
-    KODI_AUTH_ARG=""
+    KODI_AUTH_USER=""
+    KODI_AUTH_PASS=""
   fi
 }
 
 kodi_notify() {
-  curl -s --max-time 2 $KODI_AUTH_ARG -H 'Content-Type: application/json' \
-    -d "{\"jsonrpc\":\"2.0\",\"method\":\"GUI.ShowNotification\",\"params\":{\"title\":\"HDMI\",\"message\":\"$1\",\"displaytime\":$2},\"id\":1}" \
-    "$KODI_RPC" > /dev/null 2>&1
+  # 凭据变量加引号传参，兼容密码含空格/特殊字符；空密码不传 -u
+  if [ -n "${KODI_AUTH_USER:-}" ] && [ -n "${KODI_AUTH_PASS:-}" ]; then
+    curl -s --max-time 2 -u "${KODI_AUTH_USER}:${KODI_AUTH_PASS}" -H 'Content-Type: application/json' \
+      -d "{\"jsonrpc\":\"2.0\",\"method\":\"GUI.ShowNotification\",\"params\":{\"title\":\"HDMI\",\"message\":\"$1\",\"displaytime\":$2},\"id\":1}" \
+      "$KODI_RPC" > /dev/null 2>&1
+  else
+    curl -s --max-time 2 -H 'Content-Type: application/json' \
+      -d "{\"jsonrpc\":\"2.0\",\"method\":\"GUI.ShowNotification\",\"params\":{\"title\":\"HDMI\",\"message\":\"$1\",\"displaytime\":$2},\"id\":1}" \
+      "$KODI_RPC" > /dev/null 2>&1
+  fi
 }
 
 log_event() {

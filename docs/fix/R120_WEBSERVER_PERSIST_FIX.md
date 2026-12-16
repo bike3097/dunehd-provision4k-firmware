@@ -39,3 +39,20 @@
 - `projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/webserver-selfheal.py`
 - `projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/skin-selfheal.sh`
 - `docs/fix/R120_WEBSERVER_PERSIST_FIX.md`
+
+## 延伸检查与修复（2026-12-16 复查）
+
+- [x] `dune-selftest.sh` 8080 自检修复：
+  - 旧实现用 sed 只解析文本式 `>8080<`，标准属性式 `value="8080"` 被忽略；改用已有 `gs_value` 统一兼容两种写法。
+  - `webserver=true` 且已开启认证时，curl 探测带 `-u 用户名:密码`，避免启用认证后 401 被误判为“8080 未监听”。
+- [x] `audio-hotplug.py` 认证兼容：读取 runtime `guisettings.xml` 的端口与用户名/密码，JSON-RPC 请求附带 Basic Auth；用户在 Kodi 安全开启 8080 后，HDMI 热插拔音频策略推送仍可用（解析 XML 实体，密码含 `&` 等字符可正确编码）。
+- [x] `kodi-config` 移除 R11 遗留的无条件强开透传/设备名块：该块在 `skin-selfheal` 之后运行，会把 R45 按 `aud_cap` 生成的 PCM-only 关闭策略重新覆盖为全开，导致 SDR 电视/立体声扬声器可能无声或触发 -77 重配；现统一由 `webserver-selfheal.py` 按 sink 能力动态生成。
+- [x] `hdmi-recover.sh` 认证参数改为加引号直传 `-u`，修复密码含空格/特殊字符时 curl 参数被拆分的问题。
+
+### 延伸验证
+
+- [x] audio-hotplug Basic Auth 本地 mock 验证：读取属性式端口 + 用户名 `admin` + 密码 `s3cr&t`（XML 实体），8 项设置推送 `ok=8 fail=0`。
+- [x] selftest mock 验证：属性式 `webserver=true` / 端口 8080 被正确识别为 PASS。
+- [x] `sh -n` / `shellcheck -S error` 检查 `kodi-config`、`dune-selftest.sh`、`hdmi-recover.sh` 通过。
+- [x] `bash scripts/lint.sh -v`：`FAIL=0 SKIP=1`。
+- [x] `bash scripts/smoke-test-dune`：`PASS=208 FAIL=0 SKIP=104`。

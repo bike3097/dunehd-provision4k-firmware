@@ -20,9 +20,12 @@
 # 测试：SYSROOT 覆盖 /storage 根，AUD_CAP_PATHS/ RPC_URL 环境变量可注入 mock。
 
 import argparse
+import base64
 import hashlib
+import html
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -40,9 +43,56 @@ DEV_IEC958 = "ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND"
 DEV_HDMI = "ALSA:hdmi:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND"
 
 SYSROOT = os.environ.get("SYSROOT", "")
-RPC_URL = os.environ.get("RPC_URL", "http://127.0.0.1:8080/jsonrpc")
 POLICY_LOG = SYSROOT + "/storage/.kodi/temp/audio-passthrough-policy.log"
 LAST_CAP = SYSROOT + "/storage/.kodi/temp/audio-last-cap"
+GUI_SETTINGS = SYSROOT + "/storage/.kodi/userdata/guisettings.xml"
+
+
+def read_guisetting(text: str, sid: str) -> str | None:
+    """读取 guisettings 单值，兼容属性式/文本式/自闭合。"""
+    m = re.search(r'<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*?>', text)
+    if not m:
+        return None
+    tag = m.group(0)
+    vm = re.search(r'\bvalue="([^"]*)"', tag)
+    if vm:
+        return html.unescape(vm.group(1))
+    if tag.rstrip().endswith("/>"):
+        return ""
+    end = text.find("</setting>", m.end())
+    if end < 0:
+        return ""
+    return html.unescape(text[m.end() : end].strip())
+
+
+def _load_rpc_config() -> tuple[str, dict[str, str]]:
+    """[R120] 读取 guisettings 的 8080 端口与认证凭据，用户安全开启后 hotplug 也能推送。"""
+    headers = {"Content-Type": "application/json"}
+    env_url = os.environ.get("RPC_URL", "")
+    if env_url:
+        return env_url, headers
+    port = "8080"
+    user = ""
+    pwd = ""
+    try:
+        with open(GUI_SETTINGS, "r", encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        p = (read_guisetting(text, "services.webserverport") or "").strip()
+        if p.isdigit():
+            port = p
+        auth = (read_guisetting(text, "services.webserverauthentication") or "").strip().lower()
+        if auth == "true":
+            user = (read_guisetting(text, "services.webserverusername") or "").strip()
+            pwd = (read_guisetting(text, "services.webserverpassword") or "").strip()
+    except OSError:
+        pass
+    if user and pwd:
+        token = base64.b64encode(f"{user}:{pwd}".encode("utf-8")).decode("ascii")
+        headers["Authorization"] = "Basic " + token
+    return f"http://127.0.0.1:{port}/jsonrpc", headers
+
+
+RPC_URL, RPC_HEADERS = _load_rpc_config()
 
 _default_caps = (
     "/sys/devices/virtual/amhdmitx/amhdmitx0/aud_cap",
@@ -129,9 +179,7 @@ def _rpc_call(method: str, params: dict, timeout: int = 3):
             "id": 1,
         }
     ).encode("utf-8")
-    req = urllib.request.Request(
-        RPC_URL, data=payload, headers={"Content-Type": "application/json"}
-    )
+    req = urllib.request.Request(RPC_URL, data=payload, headers=RPC_HEADERS)
     try:
         # nosec B310 - RPC_URL 是本机固定常量 http://127.0.0.1:8080/jsonrpc
         # （测试时经 env 注入其它 http loopback 端口），非外部可控 scheme。

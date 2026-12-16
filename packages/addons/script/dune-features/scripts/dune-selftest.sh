@@ -439,14 +439,19 @@ _WS_HINT="如需 8080：Kodi 设置→服务→Web 服务，勾选允许并填�
 RT_GS="${SYSROOT:+${SYSROOT}}/storage/.kodi/userdata/guisettings.xml"
 WS_STATE="absent"
 WS_PORT="8080"
+_WS_AUTH=""
+_WS_USER=""
+_WS_PASS=""
 if [ -f "$RT_GS" ]; then
-  _p=$(sed -nE 's|.*id="services.webserverport"[^>]*>([0-9]+)<.*|\1|p' "$RT_GS" 2>/dev/null | head -1)
+  # [R120] 使用 gs_value 兼容属性式 value="8080" 与文本式 >8080< 两种写法；
+  # 旧 sed 只认文本式，属性式端口会被忽略，且 curl 未带认证会把已开启误判为不监听。
+  _p="$(gs_value services.webserverport "$RT_GS")"
   case "$_p" in ''|*[!0-9]*) ;; *) WS_PORT="$_p" ;; esac
-  if grep -qE 'id="services.webserver"[[:space:]]+value="true"|id="services.webserver">true<' "$RT_GS" 2>/dev/null; then
-    WS_STATE="true"
-  elif grep -qE 'id="services.webserver"[[:space:]]+value="false"|id="services.webserver">false<' "$RT_GS" 2>/dev/null; then
-    WS_STATE="false"
-  fi
+  _ws="$(gs_value services.webserver "$RT_GS")"
+  case "$_ws" in true|false) WS_STATE="$_ws" ;; esac
+  _WS_AUTH="$(gs_value services.webserverauthentication "$RT_GS")"
+  _WS_USER="$(gs_value services.webserverusername "$RT_GS")"
+  _WS_PASS="$(gs_value services.webserverpassword "$RT_GS")"
 fi
 case "$WS_STATE" in
   true)   pass "Kodi webserver 配置" "runtime guisettings services.webserver=true（已开启）" ;;
@@ -454,9 +459,15 @@ case "$WS_STATE" in
   *)      info "Kodi webserver 配置" "runtime 未见 webserver 项（默认关闭，正常）｜$_WS_HINT" ;;
 esac
 if [ -z "$SYSROOT" ] && has curl; then
-  RPC="$(curl -sS -m 5 -H 'Content-Type: application/json' \
-      -d '{"jsonrpc":"2.0","method":"JSONRPC.Ping","id":1}' \
-      "http://127.0.0.1:${WS_PORT}/jsonrpc" 2>/dev/null)"
+  if [ "$_WS_AUTH" = "true" ] && [ -n "$_WS_USER" ] && [ -n "$_WS_PASS" ]; then
+    RPC="$(curl -sS -m 5 -u "${_WS_USER}:${_WS_PASS}" -H 'Content-Type: application/json' \
+        -d '{"jsonrpc":"2.0","method":"JSONRPC.Ping","id":1}' \
+        "http://127.0.0.1:${WS_PORT}/jsonrpc" 2>/dev/null)"
+  else
+    RPC="$(curl -sS -m 5 -H 'Content-Type: application/json' \
+        -d '{"jsonrpc":"2.0","method":"JSONRPC.Ping","id":1}' \
+        "http://127.0.0.1:${WS_PORT}/jsonrpc" 2>/dev/null)"
+  fi
   case "$RPC" in
     *'"result"'*) pass "8080 JSON-RPC" "响应正常（$RPC）" ;;
     *)

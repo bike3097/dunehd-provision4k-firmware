@@ -107,8 +107,8 @@ if [ -f "$GS_FIX" ]; then
   # beta13 曾在此处强制 webserver=true + authentication=false（免密），与
   # "8080 默认关闭、开启需用户名密码"口径冲突，本版移除该强制块。
   # 现在：新刷机由编译期模板给出 webserver=false + authentication=true；
-  # 存量 runtime 若残留旧版强开的免密值，交由下方 webserver-selfheal.py 收敛。
-  # 用户如需 8080，自行在 Kodi 设置→服务→Web 服务填用户名+密码开启。
+  # 存量 runtime 若残留旧版强开的免密值，由 webserver-selfheal.py 收敛；
+  # 用户主动安全开启（认证+用户名+密码）的状态重启后保留。
 fi
 
 # [R23][修「关于」点击无反应] 保证 script-skinshortcuts-includes.xml 符号链接不断链。
@@ -162,31 +162,12 @@ if [ -f "$GS" ]; then
   fi
 fi
 
-# [Aurora4Pro R11][FIX DTS 音频透传] 存量升级：强制开启 DTS 系列源码透传并修正音频设备名。
-# 根因：老用户 /storage/.kodi/userdata/guisettings.xml 内 passthrough=全 false，
-# 镜像里的新默认值只在首次启动时拷贝，存量机器不生效 -> 正版蓝光 DTS-HD/TrueHD
-# 源码被降级为 PCM。同时旧设备名格式会触发 Kodi 自动迁移，迁移瞬间 PCM fd 失效
-# 产生 snd_pcm_writei -77 (EBADFD)。此处按 id 精确改写，幂等、不影响用户其它设置。
-GS="$KODI_ROOT/userdata/guisettings.xml"
-if [ -f "$GS" ]; then
-  _audio_ids="audiooutput.passthrough audiooutput.ac3passthrough audiooutput.eac3passthrough audiooutput.dtspassthrough audiooutput.dtshdpassthrough audiooutput.truehdpassthrough"
-  for _aid in $_audio_ids; do
-    if grep -q "id=\"$_aid\"" "$GS" 2>/dev/null; then
-      sed -i "s:\(<setting[^>]*id=\"$_aid\"[^>]*value=\"\)[^\"]*\(\".*\):\1true\2:" "$GS" 2>/dev/null
-    else
-      # 缺项则补一个默认 true 的 setting 到 audiooutput 段（无段则建段）
-      if grep -q '<audiooutput>' "$GS" 2>/dev/null; then
-        sed -i "s:\(<audiooutput>\):\1\n    <setting id=\"$_aid\" value=\"true\" />:" "$GS" 2>/dev/null
-      else
-        sed -i "s:\(</settings>\):  <audiooutput>\n    <setting id=\"$_aid\" value=\"true\" />\n  </audiooutput>\n\1:" "$GS" 2>/dev/null
-      fi
-    fi
-  done
-  # 设备名新格式（消除 -77 竞态），仅覆盖旧值
-  sed -i 's:\(id="audiooutput.audiodevice"[^>]*value="\)[^"]*\(.*\):\1ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND\2:' "$GS" 2>/dev/null
-  sed -i 's:\(id="audiooutput.passthroughdevice"[^>]*value="\)[^"]*\(.*\):\1ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND\2:' "$GS" 2>/dev/null
-fi
-
+# [Aurora4Pro R120 审计修复] 移除 R11 遗留的"无条件强开音频透传/强制设备名"块。
+# 原因：R45-5 已由 webserver-selfheal.py 按 HDMI aud_cap 动态写入音频策略（sink 仅
+# PCM 时关闭直通并切 HDMI 混音；支持压缩格式时才走 iec958/surround71）。kodi-config
+# 作为 ExecStartPre 在 skin-selfheal 之后运行，旧块会把 PCM-only 电视重新强开
+# passthrough/DTS 并写回 surround71/iec958，直接覆盖 R45 策略，导致 SDR 电视/立体声
+# 扬声器无声或触发 -77 重配。此处不再改 audiooutput.*，统一交给 selfheal 动态策略。
 # [Aurora4Pro][FIX 进桌面] 兜底：强制在 addon 数据库里 enable skin.bluray 及其依赖。
 # 根因：Kodi 只对 addon-manifest.xml(system/optional) 内的 addon 置 enabled=1；
 # 老用户 /storage 的 Addons*.db 里皮肤记录为 enabled=0 时，LoadSkin 的
