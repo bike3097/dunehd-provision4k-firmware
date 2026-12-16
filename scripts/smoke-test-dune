@@ -360,6 +360,15 @@ else
   ng "AI PQ low apply mock 失败"
 fi
 rm -rf "$AIPQ_TMP"
+AIPQ_INC=$(mktemp -d)
+mkdir -p "$AIPQ_INC/sys/module/amvideo/parameters"
+printf '0\n' > "$AIPQ_INC/sys/module/amvideo/parameters/aipq_set_policy"
+if SYSROOT="$AIPQ_INC" sh "$AIPQ_SH" --probe 2>&1 | grep -q 'AI PQ 节点不完整'; then
+  ok "AI PQ 不完整节点(仅策略可写)诚实分级为不完整"
+else
+  ng "AI PQ 不完整节点分级错误"
+fi
+rm -rf "$AIPQ_INC"
 grep -q '/sys/class/video/brightness' "$VXP_SH" 2>/dev/null && \
   grep -q 'pick_existing' "$VXP_SH" 2>/dev/null && \
   ok "VXP 探测/写入路径对齐 /sys/class/video" || ng "VXP 仍用错误 amvideo 路径"

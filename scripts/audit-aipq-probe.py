@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""AI PQ 探测/应用 fixture 基准（可复现，无真机依赖）。
+
+模拟 6 种 sysfs 节点组合，检查 aipq-engine.sh 的分级结论、--apply 退出码与写入结果。
+pq_data 是 write-only 节点，基准用 `sh -x` 追踪 25 场景全量写入（53 个非零单元）。
+真机画面效果/节点真实权限仍需上机验证。
+
+用法: python3 scripts/audit-aipq-probe.py [--json]
+退出码 0 表示所有场景符合预期。
+"""
+
+import argparse
+import json
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "packages/addons/script/dune-features/scripts/aipq-engine.sh"
+
+NODES = {
+    "policy": "sys/module/amvideo/parameters/aipq_set_policy",
+    "pq_default": "sys/class/video/pq_default",
+    "pq_data": "sys/class/video/pq_data",
+    "scenes": "sys/class/video/cur_ai_scenes",
+    "aipq_sp": "sys/class/video/cur_aipq_sp",
+    "aipq_en": "sys/module/am_vecm/parameters/aipq_en",
+}
+
+TABLE = """0 0 50 20 20 0 0 0 0 0
+70 0 0 0 20 0 0 0 0 0
+0 0 0 20 30 0 0 0 0 0
+0 0 0 50 0 4 0 0 0 0
+0 60 0 40 20 0 0 0 0 0
+0 0 0 0 0 6 0 0 0 0
+0 0 0 40 0 2 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 70 0 0 0 0 0
+0 0 0 100 70 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 80 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 80 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0
+0 0 0 100 30 0 0 0 0 0"""
+
+
+def run(script, root, args):
+    env = dict(os.environ, SYSROOT=str(root))
+    p = subprocess.run(
+        ["sh", "-x", str(script)] + args,
+        env=env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+    return p.returncode, p.stdout
+
+
+def make_root(spec):
+    root = Path(tempfile.mkdtemp(prefix="aipq-bench-"))
+    for name, value in spec.items():
+        if name not in NODES:
+            continue
+        path = root / NODES[name]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(value, encoding="utf-8")
+    for name in ("scenes", "aipq_sp"):
+        if name in spec:
+            (root / NODES[name]).chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+    if "pq_default_ro" in spec:
+        (root / NODES["pq_default"]).chmod(0o444)
+    if "policy_ro" in spec:
+        (root / NODES["policy"]).chmod(0o444)
+    return root
+
+
+def read(root, key):
+    return (root / NODES[key]).read_text(encoding="utf-8", errors="replace").strip()
+
+
+def expected_table(scale):
+    out = []
+    for scene, line in enumerate(TABLE.splitlines()):
+        for idx, tok in enumerate(line.split()):
+            v = int(tok)
+            if v == 0:
+                continue
+            sv = min(int((v * scale + 50) / 100), 100)
+            if sv == 0:
+                sv = 1
+            out.append("%d %d %d" % (scene, idx, sv))
+    return out
+
+
+def traced_pq_lines(out):
+    prefix = "+ printf 1 %s\\n "
+    return [ln[len(prefix) :].strip() for ln in out.splitlines() if ln.startswith(prefix)]
+
+
+def scenario(name, spec, probe_expect, apply_args, apply_rc, post_check):
+    root = make_root(spec)
+    try:
+        prc, pout = run(SCRIPT, root, ["--probe"])
+        ok_probe = prc == 0 and all(n in pout for n in probe_expect)
+        arc, aout = run(SCRIPT, root, apply_args)
+        ok_apply = arc == apply_rc
+        ok_post, post_msg = post_check(root, aout) if post_check else (True, "")
+        return {
+            "name": name,
+            "ok": ok_probe and ok_apply and ok_post,
+            "probe_rc": prc,
+            "probe_ok": ok_probe,
+            "apply_rc": arc,
+            "apply_ok": ok_apply,
+            "post_ok": ok_post,
+            "post": post_msg,
+            "probe_tail": pout.strip().splitlines()[-3:],
+        }
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args()
+
+    def full_post(root, out):
+        errs = []
+        if read(root, "policy") != "1":
+            errs.append("policy=%r" % read(root, "policy"))
+        if read(root, "aipq_en") != "127":
+            errs.append("aipq_en=%r" % read(root, "aipq_en"))
+        exp = expected_table(50)
+        got = traced_pq_lines(out)
+        if got != exp:
+            errs.append("pq_data writes=%d exp=%d" % (len(got), len(exp)))
+        if read(root, "pq_data") != "1 " + exp[-1]:
+            errs.append("pq_data last=%r" % read(root, "pq_data"))
+        return (not errs), "; ".join(errs) or "policy=1 aipq_en=127 pq_data=53/53"
+
+    def partial_post(root, _out):
+        errs = []
+        if read(root, "policy") != "1" or read(root, "aipq_en") != "127":
+            errs.append("policy/aipq_en")
+        if read(root, "pq_default") != "0 0 0 75 23 0 0 0 0 0":
+            errs.append("pq_default=%r" % read(root, "pq_default"))
+        base = root / "storage/.config/aipq/pq_base"
+        if not base.exists() or base.read_text().strip() != "0 0 0 100 30 0 0 0 0 0":
+            errs.append("pq_base missing")
+        return (not errs), "; ".join(errs) or "pq_default=0 0 0 75 23 0 0 0 0 0"
+
+    def no_change(*_a):
+        return True, "no write expected"
+
+    base_full = {
+        "policy": "0\n",
+        "pq_default": "0 0 0 100 30 0 0 0 0 0\n",
+        "pq_data": "",
+        "scenes": "0\n",
+        "aipq_sp": "0\n",
+        "aipq_en": "0\n",
+    }
+    partial = {
+        "policy": "0\n",
+        "pq_default": "0 0 0 100 30 0 0 0 0 0\n",
+        "scenes": "0\n",
+        "aipq_sp": "0\n",
+        "aipq_en": "0\n",
+    }
+    diag = {
+        "pq_default": "0 0 0 100 30 0 0 0 0 0\n",
+        "scenes": "0\n",
+        "aipq_sp": "0\n",
+        "pq_default_ro": True,
+    }
+    cases = [
+        (
+            "full_apply_low",
+            base_full,
+            ["内核核心节点: 5/5", "AI PQ 引擎可用（策略 + 25 场景 pq_data 表可写）"],
+            ["--preset", "low", "--apply"],
+            0,
+            full_post,
+        ),
+        (
+            "partial_default_apply_middle",
+            partial,
+            [
+                "内核核心节点: 4/5",
+                "AI PQ 引擎部分可用（仅默认场景 pq_default 可写，识别场景不缩放）",
+            ],
+            ["--preset", "middle", "--apply"],
+            0,
+            partial_post,
+        ),
+        (
+            "diag_only_apply_high",
+            diag,
+            ["仅只读诊断节点存在，无法应用档位"],
+            ["--preset", "high", "--apply"],
+            1,
+            no_change,
+        ),
+        (
+            "empty_apply_high",
+            {},
+            ["当前内核无 AI PQ 节点，档位仅保存偏好"],
+            ["--preset", "high", "--apply"],
+            1,
+            no_change,
+        ),
+        (
+            "incomplete_policy_only",
+            {"policy": "0\n"},
+            ["AI PQ 节点不完整（缺策略或 PQ 表可写节点），无法完整应用档位"],
+            ["--preset", "high", "--apply"],
+            1,
+            no_change,
+        ),
+        (
+            "no_optional_aipq_en",
+            {k: v for k, v in base_full.items() if k != "aipq_en"},
+            ["内核核心节点: 5/5", "AI PQ 引擎可用（策略 + 25 场景 pq_data 表可写）"],
+            ["--preset", "high", "--apply"],
+            0,
+            lambda r, o: (read(r, "policy") == "1", "policy=%s" % read(r, "policy")),
+        ),
+    ]
+    results = [scenario(n, s, pe, a, rc, pc) for n, s, pe, a, rc, pc in cases]
+    passed = sum(1 for r in results if r["ok"])
+    report = {
+        "script": str(SCRIPT),
+        "cases": results,
+        "summary": {
+            "total": len(results),
+            "passed": passed,
+            "accuracy": round(100.0 * passed / len(results), 1),
+            "note": "fixture 基准；真机画面效果/节点真实权限仍需上机验证",
+        },
+    }
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        for r in results:
+            print(("PASS" if r["ok"] else "FAIL"), r["name"], r["post"])
+            if not r["ok"]:
+                print(
+                    "   probe_ok=%s apply_rc=%s post_ok=%s"
+                    % (r["probe_ok"], r["apply_rc"], r["post_ok"])
+                )
+        print(
+            "accuracy: %d/%d = %.1f%% (fixture)"
+            % (passed, len(results), report["summary"]["accuracy"])
+        )
+    sys.exit(0 if passed == len(results) else 1)
+
+
+if __name__ == "__main__":
+    main()

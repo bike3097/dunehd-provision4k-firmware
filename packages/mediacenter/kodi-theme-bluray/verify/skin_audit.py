@@ -9,6 +9,7 @@
   po        zh_cn / en_gb 语言包条目是否对称、有无重复 id
   localize  $LOCALIZE[id] 是否都有对应条目
   version   addon.xml 版本是否与 package.mk 的 PKG_VERSION 一致
+  focus     遥控器焦点目标（SetFocus/上下左右导航/defaultcontrol）是否指向已定义控件
 
 用法: python3 verify/skin_audit.py --root <皮肤包目录> [--only info,var,...]
 退出码 0 表示全部通过；1 表示有失败项。
@@ -48,6 +49,11 @@ BUILTIN_PREFIX = (
     "webp",
 )
 TEXTURE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".tga", ".bmp", ".webp")
+CONTROL_ID_RE = re.compile(r'<control\b[^>]*\bid="([^"]+)"')
+PARAM_ID_RE = re.compile(r'<param\s+name="id"\s+value="([^"]+)"')
+SETFOCUS_RE = re.compile(r"SetFocus\((\d+)\)")
+NAV_RE = re.compile(r"<on(?:up|down|left|right)(?:\s[^>]*)?>\s*(\d+)\s*</on(?:up|down|left|right)>")
+DEFAULT_CONTROL_RE = re.compile(r"<defaultcontrol[^>]*>\s*(\d+)\s*</defaultcontrol>")
 
 
 class Report:
@@ -382,6 +388,31 @@ def check_version(root: Path) -> Report:
     return rep
 
 
+def check_focus(xmls: dict[str, str]) -> Report:
+    """校验遥控器焦点目标：SetFocus/方向键/defaultcontrol 必须能解析到控件 id。"""
+    rep = Report("focus")
+    global_ids: set[str] = set()
+    for text in xmls.values():
+        clean = COMMENT_RE.sub("", text)
+        global_ids.update(CONTROL_ID_RE.findall(clean))
+        global_ids.update(PARAM_ID_RE.findall(clean))
+    global_ids = {x for x in global_ids if not x.startswith("$")}
+    for name, text in xmls.items():
+        if not name.startswith("1080p/"):
+            continue
+        clean = COMMENT_RE.sub("", text)
+        local_ids = set(CONTROL_ID_RE.findall(clean)) | set(PARAM_ID_RE.findall(clean))
+        local_ids = {x for x in local_ids if not x.startswith("$")}
+        refs: set[str] = set(SETFOCUS_RE.findall(clean))
+        refs.update(NAV_RE.findall(clean))
+        refs.update(DEFAULT_CONTROL_RE.findall(clean))
+        for rid in sorted(refs):
+            rep.ok()
+            if rid not in local_ids and rid not in global_ids:
+                rep.bad(f"{name}: 焦点目标 id={rid} 未定义（遥控器操作会丢失焦点）")
+    return rep
+
+
 def check_parse(files_dir: Path) -> Report:
     """逐个 XML 做良构性解析，抓整体失效的窗口。"""
     rep = Report("xml")
@@ -417,6 +448,7 @@ def main(argv: list[str] | None = None) -> int:
         "po": lambda: check_po(root),
         "localize": lambda: check_localize(root, xmls),
         "version": lambda: check_version(root),
+        "focus": lambda: check_focus(xmls),
     }
     wanted = [k.strip() for k in args.only.split(",") if k.strip()] or list(runners)
     unknown = [k for k in wanted if k not in runners]

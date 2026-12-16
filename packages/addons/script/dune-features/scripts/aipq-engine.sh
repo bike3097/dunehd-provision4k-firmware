@@ -194,7 +194,11 @@ probe_nodes() {
       log "结论: AI PQ 引擎部分可用（仅默认场景 pq_default 可写，识别场景不缩放）"
     fi
   elif [ "$_core_found" -gt 0 ]; then
-    log "结论: 仅只读诊断节点存在，无法应用档位"
+    if [ "$_policy_w" = 0 ] && [ "$_pq_w" = 0 ] && [ "$_table_w" = 0 ]; then
+      log "结论: 仅只读诊断节点存在，无法应用档位"
+    else
+      log "结论: AI PQ 节点不完整（缺策略或 PQ 表可写节点），无法完整应用档位"
+    fi
   else
     log "结论: 当前内核无 AI PQ 节点，档位仅保存偏好"
   fi
