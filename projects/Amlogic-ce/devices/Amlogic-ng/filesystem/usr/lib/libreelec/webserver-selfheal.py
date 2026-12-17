@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # [Aurora4Pro] Kodi guisettings 启动前自愈（8080 控制通道 + 音频设备名 + R45 音频透传按 aud_cap 自动切换）
-# 背景1：[R119/beta54 后修复] R58 以后曾无条件把 services.webserver 写回 false，
-#       导致用户在 Kodi 里打开 8080 Web 服务（已设置用户名+密码）后重启又被冷启动关闭。
-#       现口径：默认关闭；若配置为"已开启 + 认证开启 + 用户名和密码非空"的合法安全状态，
-#       则重启保留开启，不回写 false；免密/缺凭据/旧 beta13 强开状态仍收敛为关闭并开启认证。
+# 背景1：[R137] 8080 Web 服务恢复为默认开启，默认凭据 kodi/kodi（Kodi 原生认证），
+#       方便 DuneRemote/浏览器开机即连。仅在旧配置为"关闭且密码为空"（旧默认/未配置）
+#       或"已开启但缺密码"（旧免密残留）时补齐为开启 + kodi/kodi。
+#       若配置已写入非空密码，则视为用户自定义：保留用户名/密码，并保留其手动关闭
+#       或开启的选择，不每次启动强制覆盖。
 # 背景2：[R42] Kodi 21 ALSA 设备名新增卡描述后缀（|AML-AUGESOUND）。编译期默认已预置
 #       新格式，但老用户 /storage 残留旧格式（...DEV=0）；Kodi 启动 ValidateOutputDevices
 #       会在运行时把旧格式迁移到新格式，迁移瞬间旧 PCM fd 失效 -> snd_pcm_writei -77
@@ -25,21 +26,31 @@ import time
 from functools import partial
 
 
+def _xml_escape(value: str) -> str:
+    """写回 guisettings 前转义 XML 特殊字符（密码可能含 & / < / " 等）。"""
+    return html.escape(value, quote=True)
+
+
 def _repl(match: re.Match[str], value: str) -> str:
     """re.sub 替换函数：把 setting 的 value/文本替换为 value，绑定循环变量避免闭包陷阱。"""
-    return match.group(1) + value + match.group(2)
+    return match.group(1) + _xml_escape(value) + match.group(2)
 
 
-# [R58/beta16][8080 口径修正] 不再强开免密通道，收敛到"默认关闭 + 不允许免密"。
-# [R119 后修复] 用户合法开启的状态跨重启保持：
-#   1) 配置为 webserver=true 且 authentication=true 且用户名、密码均非空
-#      -> 视为用户主动开启的安全配置，保留 webserver=true；端口/认证仍收敛；
-#   2) 其余情况（默认关闭、旧 beta13 强开免密、缺用户名/密码、配置缺失）
-#      -> 收敛为 webserver=false + authentication=true，保持默认关闭口径；
-#   3) 按 aud_cap 自动切换音频透传（下方 audio_desired，与本项无关，保持不动）。
+# [R137][8080 默认开启，认证不可关闭] 目标口径：
+#   1) 旧默认/未配置（webserver=false 且 password 为空，或节点缺失）
+#      -> 升为 webserver=true + port=8080 + authentication=true + kodi/kodi；
+#   2) 旧免密开启（password 为空，或 authentication=false）
+#      -> 保持开启，但强制 authentication=true 并补 kodi/kodi 密码；
+#   3) 已有非空密码 -> 视为用户自定义：
+#      - 保留用户名（空则补 kodi）与密码原文（写回时做 XML 转义）；
+#      - webserver 开关跟随用户当前值（用户手动关掉后不强行改回 true）；
+#      - 端口仍固定 8080、authentication 仍固定 true；
+#   4) 按 aud_cap 自动切换音频透传（下方 audio_desired，与本项无关，保持不动）。
 # 注：services.webskin="" 为 Kodi 21 addon 型键（default=webinterface.default），
 # 空值 FromString 失败；不写该键回落默认。
 WS_PORT = "8080"
+WS_DEFAULT_USER = "kodi"
+WS_DEFAULT_PASSWORD = "kodi"
 WS_BASE: dict[str, str] = {
     "services.webserverport": WS_PORT,
     "services.webserverauthentication": "true",
@@ -168,7 +179,7 @@ def heal(path: str, desired: dict[str, str]) -> None:
         pat = re.compile(r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*?)\s*/>')
 
         def _add_value(match, value=val):
-            return match.group(1).rstrip() + f' value="{value}" />'
+            return match.group(1).rstrip() + f' value="{_xml_escape(value)}" />'
 
         if pat.search(text):
             text = pat.sub(_add_value, text)
@@ -182,7 +193,9 @@ def heal(path: str, desired: dict[str, str]) -> None:
     if missing:
 
         def _nodes(ids):
-            return "".join(f'    <setting id="{sid}" value="{desired[sid]}" />\n' for sid in ids)
+            return "".join(
+                f'    <setting id="{sid}" value="{_xml_escape(desired[sid])}" />\n' for sid in ids
+            )
 
         groups = (
             ("audiooutput", [s for s in missing if s.startswith("audiooutput.")]),
@@ -229,25 +242,27 @@ def read_setting(text: str, sid: str) -> str | None:
     return html.unescape(text[m.end() : end].strip())
 
 
-def webserver_keep_enabled(text: str) -> bool:
-    """仅保留合法安全开启：webserver=true + authentication=true + 用户名/密码非空。"""
-    enabled = (read_setting(text, "services.webserver") or "").strip().lower() == "true"
-    auth = (read_setting(text, "services.webserverauthentication") or "").strip().lower() == "true"
-    user = (read_setting(text, "services.webserverusername") or "").strip()
-    pwd = (read_setting(text, "services.webserverpassword") or "").strip()
-    return enabled and auth and bool(user) and bool(pwd)
-
-
 def webserver_desired(path: str) -> dict[str, str]:
-    """按目标文件当前配置生成 webserver 目标值（保留用户合法开启，其余收敛为关闭）。"""
+    """按当前配置生成 webserver 目标值（默认开启 kodi/kodi，保留用户自定义凭据/关闭选择）。"""
     desired = dict(WS_BASE)
-    keep = False
+    desired["services.webserver"] = "true"
+    desired["services.webserverusername"] = WS_DEFAULT_USER
+    desired["services.webserverpassword"] = WS_DEFAULT_PASSWORD
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            keep = webserver_keep_enabled(fh.read())
+            text = fh.read()
     except OSError:
-        pass
-    desired["services.webserver"] = "true" if keep else "false"
+        return desired
+
+    enabled = (read_setting(text, "services.webserver") or "").strip().lower() == "true"
+    user = (read_setting(text, "services.webserverusername") or "").strip()
+    pwd = (read_setting(text, "services.webserverpassword") or "").strip()
+    # 只有已写入非空密码才算用户自定义配置；旧默认(false+空密码)或旧免密残留走上面的默认值。
+    # 密码统一用 strip() 判空/保存，与既有行为一致（Kodi 纯空白密码视同未配置）。
+    if pwd:
+        desired["services.webserver"] = "true" if enabled else "false"
+        desired["services.webserverusername"] = user or WS_DEFAULT_USER
+        desired["services.webserverpassword"] = pwd
     return desired
 
 

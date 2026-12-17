@@ -46,8 +46,9 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="4.5"
+SELFTEST_VER="4.6"
 # [R136/v4.5] 新增 20d 皮肤按钮样式诊断：确认框标题 id1 / 新按钮纹理 / 确认与选择框无 onclick 注入。
+# [R137/v4.6] 8080 Web 服务默认开启 kodi/kodi 诊断口径同步（配置/认证缺失提示 + 在线探测）。
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 # mock 模式默认不写宿主 /storage（真机仍默认 /storage）
 if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
@@ -240,7 +241,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (v4.4：近期修复/主题同步/插件诊断 + XML/配置解析 bug 修复；只读且不输出密码)"
+report "脚本版本      : ${SELFTEST_VER} (近期修复/主题同步/插件诊断/8080 默认开启核验 + XML 配置解析；只读且不输出密码)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -475,14 +476,13 @@ if [ -e "$DVBL" ]; then pass "dovi5 脚本" "已安装（DV_OUTPUT=auto / FEL �
 
 # ---------- 9. 服务：8080 JSON-RPC / SSH ----------
 section "9. 服务 (8080 JSON-RPC / SSH / mDNS)"
-# [R54/v2.6] 判定基线修正：
-#   Kodi Web 服务默认关闭是正常状态，且 Kodi 要求在「设置→服务→Web 服务」里
-#   填写用户名和密码才能开启——因此 webserver=false / 8080 不监听一律不再判
-#   FAIL/WARN，改为 info（注明开启方法）。仅当配置声明已开启(true)但 8080 仍
-#   不监听时，才提示复核（那是真异常）。
-#   不再用 9090 的 "JSONRPC Server: Successfully initialized" 充当 8080 证据
-#   （两者不同进程/端口）。
-_WS_HINT="如需 8080：Kodi 设置→服务→Web 服务，勾选允许并填写用户名+密码后开启"
+# [R137] 8080 默认口径：固件默认开启 + authentication=true + kodi/kodi。
+#   配置为 true 且认证/用户名/密码齐全：PASS；
+#   已开启但缺认证/凭据：WARN；
+#   已关闭：info（可能是用户手动关闭；旧配置由 webserver-selfheal.py 开机迁移）；
+#   已开启但 8080 不监听：WARN（真异常，需复核 Kodi 日志/是否被其他进程占用）。
+#   不再用 9090 的 "JSONRPC Server: Successfully initialized" 充当 8080 证据。
+_WS_HINT="固件默认：8080 已开启，用户名 kodi / 密码 kodi（可在 Kodi 设置→服务→Web 服务 修改）"
 RT_GS="${SYSROOT:+${SYSROOT}}/storage/.kodi/userdata/guisettings.xml"
 WS_STATE="absent"
 WS_PORT="8080"
@@ -501,9 +501,14 @@ if [ -f "$RT_GS" ]; then
   _WS_PASS="$(gs_value services.webserverpassword "$RT_GS")"
 fi
 case "$WS_STATE" in
-  true)   pass "Kodi webserver 配置" "runtime guisettings services.webserver=true（已开启）" ;;
-  false)  info "Kodi webserver 配置" "services.webserver=false（默认关闭，正常）｜$_WS_HINT" ;;
-  *)      info "Kodi webserver 配置" "runtime 未见 webserver 项（默认关闭，正常）｜$_WS_HINT" ;;
+  true)
+    if [ "$_WS_AUTH" = "true" ] && [ -n "$_WS_USER" ] && [ -n "$_WS_PASS" ]; then
+      pass "Kodi webserver 配置" "runtime services.webserver=true（已开启，认证=on，用户名=${_WS_USER}，密码已设置）"
+    else
+      warn "Kodi webserver 配置" "services.webserver=true 但认证/凭据不完整（auth=${_WS_AUTH:-缺失} user=$([ -n "$_WS_USER" ] && echo 已设置 || echo 缺失) pass=$([ -n "$_WS_PASS" ] && echo 已设置 || echo 缺失)）｜$_WS_HINT"
+    fi ;;
+  false)  info "Kodi webserver 配置" "services.webserver=false（已手动关闭或旧配置尚未被开机自愈迁移）｜$_WS_HINT" ;;
+  *)      info "Kodi webserver 配置" "runtime 未见 webserver 项（首次启动前默认模板应开启）｜$_WS_HINT" ;;
 esac
 if [ -z "$SYSROOT" ] && has curl; then
   if [ "$_WS_AUTH" = "true" ] && [ -n "$_WS_USER" ] && [ -n "$_WS_PASS" ]; then
@@ -531,15 +536,15 @@ if [ -z "$SYSROOT" ] && has curl; then
           warn "8080 JSON-RPC" "配置声明已开启(true)但 8080 不监听——需复核用户名/密码是否填写正确、webserver 是否真正启动"
         fi
       else
-        info "8080 JSON-RPC" "未监听（Web 服务默认关闭，正常，非故障）｜$_WS_HINT"
+        info "8080 JSON-RPC" "未监听（当前配置为关闭；固件默认应开启）｜$_WS_HINT"
       fi
       ;;
   esac
 else
   if [ -n "$SYSROOT" ]; then
-    info "8080 JSON-RPC" "mock 模式跳过在线探测（默认关闭属正常）"
+    info "8080 JSON-RPC" "mock 模式跳过在线探测（真实机默认应监听 8080）"
   else
-    info "8080 JSON-RPC" "本环境无 curl，跳过在线探测（默认关闭属正常）"
+    info "8080 JSON-RPC" "本环境无 curl，跳过在线探测（真实机默认应监听 8080）"
   fi
 fi
 SSHP="$(awk '$2 ~ /:0016$/ {n++} END{print n+0}' "${ROOT}/proc/net/tcp" 2>/dev/null)"

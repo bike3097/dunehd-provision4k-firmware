@@ -103,12 +103,10 @@ if [ -f "$GS_FIX" ]; then
     sed -i 's:\(</settings>\):  <general>\n    <settinglevel>2</settinglevel>\n  </general>\n\1:' "$GS_FIX" 2>/dev/null
   fi
 
-  # [R58/beta16][8080 口径修正] 不再强开免密 webserver。
-  # beta13 曾在此处强制 webserver=true + authentication=false（免密），与
-  # "8080 默认关闭、开启需用户名密码"口径冲突，本版移除该强制块。
-  # 现在：新刷机由编译期模板给出 webserver=false + authentication=true；
-  # 存量 runtime 若残留旧版强开的免密值，由 webserver-selfheal.py 收敛；
-  # 用户主动安全开启（认证+用户名+密码）的状态重启后保留。
+  # [R137] 8080 Web 服务默认开启 + kodi/kodi 认证由编译期 guisettings 模板提供；
+  # 存量 runtime 的旧默认(false+空密码)由 webserver-selfheal.py 在 Kodi 启动前
+  # 迁移为 true + authentication=true + kodi/kodi；用户已自定义的非空密码与
+  # 手动关闭选择会被保留。
 fi
 
 # [R23][修「关于」点击无反应] 保证 script-skinshortcuts-includes.xml 符号链接不断链。

@@ -83,8 +83,8 @@ heal_file "/storage/.kodi.FAILED/userdata/guisettings.xml"
 # kodi-data-ram 持久化侧的配置副本（RAM 盘脚本会读它决定皮肤）
 heal_file "/storage/.kodi-data.persist/config/guisettings.xml"
 
-# 开机自愈：调用 webserver-selfheal.py（默认关闭+需认证；用户已安全开启则保留，
-# 并按 aud_cap 自动切换音频透传）。本脚本仅记录调用结果供诊断。
+# 开机自愈：调用 webserver-selfheal.py（R137 起默认开启 8080 + 认证 + kodi/kodi；
+# 用户改过的凭据/关闭选择保留，并按 aud_cap 自动切换音频透传）。本脚本仅记录调用结果供诊断。
 if [ -x /usr/bin/python3 ] && [ -f /usr/lib/libreelec/webserver-selfheal.py ]; then
   if /usr/bin/python3 /usr/lib/libreelec/webserver-selfheal.py >/dev/null 2>&1; then
     log "ok: webserver-selfheal.py completed"

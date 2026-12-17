@@ -32,16 +32,16 @@
   <bluray>
     <setting id="bluray.playerregion" value="3" />
   </bluray>
-  <!-- [R58/beta16] 8080 Web 服务口径：默认关闭；如需开启须在 Kodi
-       「设置→服务→Web 服务」填写用户名+密码（Kodi 原生认证机制）。
-       固件不再预设/强开免密通道。webserver=false + authentication=true
-       即"默认关闭且不允许免密"；端口保留 8080 仅作默认值，未开启不监听。 -->
+  <!-- [R137] 8080 Web 服务默认开启，方便 DuneRemote/浏览器首次连接：
+       端口 8080 / 认证=true / 用户名 kodi / 默认密码 kodi（Kodi 原生认证）。
+       默认凭据仅用于局域网便捷接入；设备处于不可信网络时，请在
+       「设置→服务→Web 服务」修改密码或关闭服务（开机自愈会保留用户已改的凭据与开关）。 -->
   <services>
-    <setting id="services.webserver" value="false" />
+    <setting id="services.webserver" value="true" />
     <setting id="services.webserverport" value="8080" />
     <setting id="services.webserverauthentication" value="true" />
     <setting id="services.webserverusername" value="kodi" />
-    <setting id="services.webserverpassword" value="" />
+    <setting id="services.webserverpassword" value="kodi" />
     <!-- [R53/beta13] 移除 services.webskin=""：Kodi 21 该键为 addon 型，空值 FromString
          失败并在 kodi.log 报 unable to read value of setting "services.webskin"。
          不设该键则回落 settings.xml 默认 webinterface.default，/jsonrpc 不受影响。 -->
@@ -75,7 +75,7 @@
        中文内容源、字幕、皮肤、插件库几乎都要先打开它才能装。
        取舍说明：这项确实是安全边界（Kodi 官方把它标红警告），
        但它只影响"用户主动装本地 zip"，不开放任何网络入口，
-       与 R58 关掉 8080 免密 Web 服务是两件事。
+       与 R137 的 8080 默认开启但强制认证是两件事。
        若你希望保持最严口径，把下面这行删掉即可回到默认 false。 -->
   <addons>
     <setting id="addons.unknownsources" value="true" />
