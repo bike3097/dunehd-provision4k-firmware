@@ -1,0 +1,234 @@
+package com.dunehd.remote.ui.remote
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.dunehd.remote.BuildConfig
+import com.dunehd.remote.R
+import com.dunehd.remote.data.model.ConnectionStatus
+import com.dunehd.remote.ui.theme.DuneColors
+
+@Composable
+@Suppress("LongParameterList")
+fun SettingsPage(
+    state: RemoteUiState,
+    onOpenConnection: () -> Unit,
+    onOpenDevices: () -> Unit,
+    onStartDiscovery: () -> Unit,
+    onDisconnect: () -> Unit,
+    onOpenTinyPpi: () -> Unit
+) {
+    val connected = state.connectionStatus == ConnectionStatus.CONNECTED
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SettingsGroup(title = stringResource(R.string.settings_group_connection)) {
+            SettingsRow(
+                icon = Icons.Default.Home,
+                title = stringResource(R.string.settings_connect_title),
+                subtitle = if (connected) {
+                    stringResource(R.string.settings_connect_connected, state.config.displayAddress)
+                } else {
+                    stringResource(R.string.settings_connect_disconnected)
+                },
+                onClick = onOpenConnection
+            )
+            SettingsDivider()
+            SettingsRow(
+                icon = Icons.AutoMirrored.Filled.List,
+                title = stringResource(R.string.device_manager_title),
+                subtitle = stringResource(R.string.settings_devices_subtitle, state.savedDevices.size),
+                onClick = onOpenDevices
+            )
+            SettingsDivider()
+            SettingsRow(
+                icon = Icons.Default.Search,
+                title = stringResource(R.string.action_discover_devices),
+                subtitle = stringResource(R.string.settings_scan_subtitle),
+                onClick = onStartDiscovery
+            )
+            if (connected) {
+                SettingsDivider()
+                SettingsRow(
+                    icon = Icons.Default.Close,
+                    title = stringResource(R.string.settings_disconnect_title),
+                    subtitle = stringResource(R.string.settings_disconnect_subtitle, state.config.displayAddress),
+                    onClick = onDisconnect,
+                    danger = true
+                )
+            }
+        }
+
+        SettingsGroup(title = stringResource(R.string.settings_group_monitor)) {
+            SettingsRow(
+                icon = Icons.Default.Settings,
+                title = stringResource(R.string.settings_tinyppi_title),
+                subtitle = if (state.tinyPpiConfig.enabled) {
+                    stringResource(R.string.settings_tinyppi_enabled_subtitle, state.tinyPpiConfig.port)
+                } else {
+                    stringResource(R.string.settings_tinyppi_disabled_subtitle)
+                },
+                trailingText = stringResource(
+                    if (state.tinyPpiConfig.enabled) R.string.settings_tinyppi_trailing_on
+                    else R.string.settings_tinyppi_trailing_off
+                ),
+                onClick = onOpenTinyPpi
+            )
+            SettingsDivider()
+            TinyPpiUsageGuide()
+        }
+
+        SettingsGroup(title = stringResource(R.string.settings_group_about)) {
+            SettingsRow(
+                icon = Icons.Default.Info,
+                title = stringResource(R.string.settings_version_title),
+                subtitle = null,
+                trailingText = stringResource(R.string.settings_version_value, BuildConfig.VERSION_NAME),
+                onClick = null
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsGroup(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            color = DuneColors.TextSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
+        )
+        val shape = RoundedCornerShape(18.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(DuneColors.Panel.copy(alpha = 0.92f))
+                .border(0.8.dp, DuneColors.Gold.copy(alpha = 0.26f), shape)
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 62.dp)
+            .height(0.6.dp)
+            .background(DuneColors.Divider.copy(alpha = 0.65f))
+    )
+}
+
+@Composable
+@Suppress("LongParameterList")
+private fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    onClick: (() -> Unit)?,
+    danger: Boolean = false,
+    trailingText: String? = null
+) {
+    val titleColor = if (danger) DuneColors.Danger else DuneColors.TextPrimary
+    val iconColor = if (danger) DuneColors.Danger else DuneColors.GoldLight
+    val iconBg = if (danger) DuneColors.Danger.copy(alpha = 0.14f) else DuneColors.Gold.copy(alpha = 0.14f)
+    val rowModifier = if (onClick != null) {
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Row(
+        modifier = rowModifier.padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(iconBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = titleColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    color = DuneColors.TextSecondary,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                )
+            }
+        }
+        if (!trailingText.isNullOrBlank()) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = trailingText,
+                color = DuneColors.TextMuted,
+                fontSize = 12.sp
+            )
+        }
+        if (onClick != null) {
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = DuneColors.TextMuted,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}

@@ -1,0 +1,60 @@
+package com.dunehd.remote.data.remote
+
+import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.data.model.MonitorInfo
+import com.dunehd.remote.data.model.PlayerSnapshot
+import com.dunehd.remote.data.model.PlaybackTracks
+import com.dunehd.remote.data.model.PlaylistSelection
+import com.dunehd.remote.data.model.RemoteAction
+import com.dunehd.remote.data.model.ServerInfo
+import com.dunehd.remote.data.model.TinyPpiConfig
+import com.dunehd.remote.data.model.TinyPpiHello
+import com.dunehd.remote.data.model.TinyPpiSnapshot
+import com.dunehd.remote.domain.repository.RemoteRepository
+import kotlinx.coroutines.flow.Flow
+
+class KodiRemoteRepository(
+    private val client: KodiJsonRpcClient,
+    private val webSocketClient: KodiWebSocketClient = KodiWebSocketClient(),
+    private val tinyPpiClient: TinyPpiClient = TinyPpiClient()
+) : RemoteRepository {
+    override suspend fun getServerInfo(config: DeviceConfig): ServerInfo = client.getServerInfo(config)
+
+    override suspend fun sendAction(config: DeviceConfig, action: RemoteAction) =
+        client.sendAction(config, action)
+
+    override suspend fun shutdown(config: DeviceConfig) = client.shutdown(config)
+
+    override suspend fun fetchPlayerSnapshot(config: DeviceConfig): PlayerSnapshot =
+        client.fetchPlayerSnapshot(config)
+
+    override suspend fun fetchMonitorInfo(config: DeviceConfig): MonitorInfo =
+        client.fetchMonitorInfo(config)
+
+    override suspend fun fetchTinyPpiState(config: DeviceConfig, tinyConfig: TinyPpiConfig): TinyPpiSnapshot =
+        tinyPpiClient.fetchState(config, tinyConfig)
+
+    override suspend fun testTinyPpi(config: DeviceConfig, tinyConfig: TinyPpiConfig): TinyPpiHello =
+        tinyPpiClient.testConnection(config, tinyConfig)
+
+    override fun observePlayerEvents(config: DeviceConfig): Flow<Unit> =
+        webSocketClient.playerEvents(config)
+
+    override suspend fun sendText(config: DeviceConfig, text: String) =
+        client.sendText(config, text)
+
+    override suspend fun fetchPlaybackTracks(config: DeviceConfig): PlaybackTracks =
+        client.fetchPlaybackTracks(config)
+
+    override suspend fun setAudioTrack(config: DeviceConfig, playerId: Int, streamIndex: Int) =
+        client.setAudioTrack(config, playerId, streamIndex)
+
+    override suspend fun setSubtitle(config: DeviceConfig, playerId: Int, subtitleIndex: Int?) =
+        client.setSubtitle(config, playerId, subtitleIndex)
+
+    override suspend fun fetchPlaylist(config: DeviceConfig): PlaylistSelection =
+        client.fetchPlaylist(config)
+
+    override suspend fun playPlaylistItem(config: DeviceConfig, playerId: Int, index: Int) =
+        client.playPlaylistItem(config, playerId, index)
+}

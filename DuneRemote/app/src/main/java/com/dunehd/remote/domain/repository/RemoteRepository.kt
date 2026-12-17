@@ -1,0 +1,30 @@
+package com.dunehd.remote.domain.repository
+
+import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.data.model.MonitorInfo
+import com.dunehd.remote.data.model.PlayerSnapshot
+import com.dunehd.remote.data.model.PlaybackTracks
+import com.dunehd.remote.data.model.PlaylistSelection
+import com.dunehd.remote.data.model.RemoteAction
+import com.dunehd.remote.data.model.ServerInfo
+import com.dunehd.remote.data.model.TinyPpiConfig
+import com.dunehd.remote.data.model.TinyPpiHello
+import com.dunehd.remote.data.model.TinyPpiSnapshot
+import kotlinx.coroutines.flow.Flow
+
+interface RemoteRepository {
+    suspend fun getServerInfo(config: DeviceConfig): ServerInfo
+    suspend fun sendAction(config: DeviceConfig, action: RemoteAction)
+    suspend fun shutdown(config: DeviceConfig)
+    suspend fun fetchPlayerSnapshot(config: DeviceConfig): PlayerSnapshot
+    suspend fun fetchMonitorInfo(config: DeviceConfig): MonitorInfo
+    suspend fun fetchTinyPpiState(config: DeviceConfig, tinyConfig: TinyPpiConfig): TinyPpiSnapshot
+    suspend fun testTinyPpi(config: DeviceConfig, tinyConfig: TinyPpiConfig): TinyPpiHello
+    fun observePlayerEvents(config: DeviceConfig): Flow<Unit>
+    suspend fun sendText(config: DeviceConfig, text: String)
+    suspend fun fetchPlaybackTracks(config: DeviceConfig): PlaybackTracks
+    suspend fun setAudioTrack(config: DeviceConfig, playerId: Int, streamIndex: Int)
+    suspend fun setSubtitle(config: DeviceConfig, playerId: Int, subtitleIndex: Int?)
+    suspend fun fetchPlaylist(config: DeviceConfig): PlaylistSelection
+    suspend fun playPlaylistItem(config: DeviceConfig, playerId: Int, index: Int)
+}

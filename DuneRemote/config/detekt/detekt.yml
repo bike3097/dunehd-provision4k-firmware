@@ -1,0 +1,50 @@
+build:
+  maxIssues: 0
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][_A-Z0-9]*'
+  VariableNaming:
+    variablePattern: '[a-z][A-Za-z0-9]*'
+  MatchingDeclarationName:
+    active: false
+
+complexity:
+  LongMethod:
+    threshold: 120
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 8
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    threshold: 15
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    thresholdInFiles: 30
+    # RemoteViewModel 作为单一 UI 状态入口，集中设备/按键/工具/重连意图方法
+    thresholdInClasses: 50
+    thresholdInInterfaces: 15
+  LargeClass:
+    threshold: 750
+
+style:
+  MaxLineLength:
+    maxLineLength: 140
+  # 颜色值、超时毫秒、进度上限等常量在主题与协议代码中单独命名收益很低，关闭该风格规则。
+  MagicNumber:
+    active: false
+  ForbiddenComment:
+    active: false
+  WildcardImport:
+    active: true
+    excludeImports: ['java.util.*']
+  UnusedPrivateMember:
+    active: true
+  ReturnCount:
+    max: 5
+  ThrowsCount:
+    max: 8 # JSON-RPC 调用按异常类型映射中文提示

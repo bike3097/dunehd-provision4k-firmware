@@ -1,0 +1,183 @@
+package com.dunehd.remote.data.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.data.model.TinyPpiConfig
+import com.dunehd.remote.data.security.AndroidKeystoreCredentialCipher
+import com.dunehd.remote.data.security.CredentialCipher
+import com.dunehd.remote.domain.repository.SettingsStore
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * 多设备配置本地存储。
+ * 密码经 Android Keystore AES-GCM 加密后写入应用私有 SharedPreferences；
+ * 旧版单设备明文配置会在首次访问时自动迁移为加密的多设备记录。
+ */
+class DeviceSettingsStore(
+    context: Context,
+    private val cipher: CredentialCipher = AndroidKeystoreCredentialCipher()
+) : SettingsStore {
+
+    private val appContext = context.applicationContext
+    private val prefs: SharedPreferences by lazy {
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+    private val mutex = Mutex()
+
+    override suspend fun loadDevices(): List<DeviceConfig> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            migrateLegacyIfNeeded()
+            val devices = readStoredDevices().map(::decryptDevice)
+            DuneLog.d("Settings", "Loaded ${devices.size} device(s)")
+            devices
+        }
+    }
+
+    override suspend fun loadActiveDevice(): DeviceConfig? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            migrateLegacyIfNeeded()
+            val devices = readStoredDevices().map(::decryptDevice)
+            val activeId = prefs.getString(KEY_ACTIVE_DEVICE_ID, "").orEmpty()
+            devices.firstOrNull { it.id == activeId } ?: devices.firstOrNull()
+        }
+    }
+
+    override suspend fun saveDevice(config: DeviceConfig): DeviceConfig = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            migrateLegacyIfNeeded()
+            val normalized = config.copy(
+                id = config.id.ifBlank { UUID.randomUUID().toString() },
+                host = config.host.trim(),
+                name = config.name.trim(),
+                username = config.username.trim(),
+                macAddress = config.macAddress.trim()
+            )
+            val stored = readStoredDevices().toMutableList()
+            val encrypted = normalized.copy(password = encryptPassword(normalized.password))
+            val index = stored.indexOfFirst { it.id == normalized.id }
+            if (index >= 0) stored[index] = encrypted else stored.add(encrypted)
+            DuneLog.i("Settings", "Save device: ${normalized.displayName} (${normalized.displayAddress})")
+            prefs.edit {
+                putString(KEY_DEVICES, DeviceCodec.encodeAll(stored))
+                if (prefs.getString(KEY_ACTIVE_DEVICE_ID, "").isNullOrBlank()) {
+                    putString(KEY_ACTIVE_DEVICE_ID, normalized.id)
+                }
+            }
+            normalized
+        }
+    }
+
+    override suspend fun deleteDevice(id: String) {
+        DuneLog.i("Settings", "Delete device: id=$id")
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val stored = readStoredDevices().filterNot { it.id == id }
+                prefs.edit {
+                    putString(KEY_DEVICES, DeviceCodec.encodeAll(stored))
+                    if (prefs.getString(KEY_ACTIVE_DEVICE_ID, "").orEmpty() == id) {
+                        putString(KEY_ACTIVE_DEVICE_ID, stored.firstOrNull()?.id.orEmpty())
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun setActiveDevice(id: String) {
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                migrateLegacyIfNeeded()
+                DuneLog.d("Settings", "Set active device: id=$id")
+                prefs.edit { putString(KEY_ACTIVE_DEVICE_ID, id) }
+            }
+        }
+    }
+
+    override suspend fun loadTinyPpiConfig(): TinyPpiConfig = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val port = prefs.getInt(KEY_TINYPPI_PORT, TinyPpiConfig.DEFAULT_PORT)
+                .takeIf(DeviceConfig::isValidPort) ?: TinyPpiConfig.DEFAULT_PORT
+            val storedToken = prefs.getString(KEY_TINYPPI_TOKEN, "").orEmpty()
+            TinyPpiConfig(
+                enabled = prefs.getBoolean(KEY_TINYPPI_ENABLED, false),
+                port = port,
+                token = if (storedToken.isBlank()) "" else cipher.decrypt(storedToken)
+            )
+        }
+    }
+
+    override suspend fun saveTinyPpiConfig(config: TinyPpiConfig) {
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val normalized = config.copy(
+                    port = config.port.takeIf(DeviceConfig::isValidPort) ?: TinyPpiConfig.DEFAULT_PORT,
+                    token = config.token.trim()
+                )
+                DuneLog.i(
+                    "Settings",
+                    "Save TinyPPI config: enabled=${normalized.enabled}, port=${normalized.port}, token=${normalized.token.isNotBlank()}"
+                )
+                prefs.edit {
+                    putBoolean(KEY_TINYPPI_ENABLED, normalized.enabled)
+                    putInt(KEY_TINYPPI_PORT, normalized.port)
+                    putString(KEY_TINYPPI_TOKEN, encryptPassword(normalized.token))
+                }
+            }
+        }
+    }
+
+    private fun readStoredDevices(): List<DeviceConfig> =
+        DeviceCodec.decodeAll(prefs.getString(KEY_DEVICES, "").orEmpty())
+
+    private fun encryptPassword(plain: String): String =
+        if (plain.isBlank()) "" else cipher.encrypt(plain)
+
+    private fun decryptDevice(device: DeviceConfig): DeviceConfig =
+        device.copy(password = if (device.password.isBlank()) "" else cipher.decrypt(device.password))
+
+    private fun migrateLegacyIfNeeded() {
+        if (prefs.contains(KEY_DEVICES)) return
+        val host = prefs.getString(KEY_HOST, "").orEmpty().trim()
+        if (host.isBlank()) return
+        val legacy = DeviceConfig(
+            id = UUID.randomUUID().toString(),
+            host = host,
+            port = prefs.getInt(KEY_PORT, DeviceConfig.DEFAULT_PORT)
+                .takeIf(DeviceConfig::isValidPort) ?: DeviceConfig.DEFAULT_PORT,
+            username = prefs.getString(KEY_USERNAME, "").orEmpty(),
+            password = prefs.getString(KEY_PASSWORD, "").orEmpty(),
+            useHttps = prefs.getBoolean(KEY_USE_HTTPS, false)
+        )
+        val encrypted = legacy.copy(password = encryptPassword(legacy.password))
+        DuneLog.i("Settings", "Migrate legacy device config to encrypted multi-device storage")
+        prefs.edit {
+            putString(KEY_DEVICES, DeviceCodec.encode(encrypted))
+            putString(KEY_ACTIVE_DEVICE_ID, legacy.id)
+            remove(KEY_HOST)
+            remove(KEY_PORT)
+            remove(KEY_USERNAME)
+            remove(KEY_PASSWORD)
+            remove(KEY_USE_HTTPS)
+        }
+    }
+
+    private companion object {
+        const val PREFS_NAME = "dune_remote_settings"
+        const val KEY_DEVICES = "devices_v2"
+        const val KEY_ACTIVE_DEVICE_ID = "active_device_id"
+        const val KEY_HOST = "host"
+        const val KEY_PORT = "port"
+        const val KEY_USERNAME = "username"
+        const val KEY_PASSWORD = "password"
+        const val KEY_USE_HTTPS = "use_https"
+        const val KEY_TINYPPI_ENABLED = "tinyppi_enabled"
+        const val KEY_TINYPPI_PORT = "tinyppi_port"
+        const val KEY_TINYPPI_TOKEN = "tinyppi_token"
+    }
+}
