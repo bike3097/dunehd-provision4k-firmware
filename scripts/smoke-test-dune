@@ -3026,6 +3026,22 @@ else
   ng "缺少 kodi-addon-filteredmovies/package.mk"
 fi
 
+# 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
+GENERIC_KODIPKG="$ROOT/packages/mediacenter/kodi/package.mk"
+if grep -q '^PKG_VERSION="21.3-Omega"$' "$GENERIC_KODIPKG" \
+   && grep -q '^PKG_SHA256="a60afcb556e4a00cb19fc35b7e77758107c9a8096c6ce9b66af5f92396be31aa"$' "$GENERIC_KODIPKG"; then
+  ok "通用 kodi 包已升级官方 21.3-Omega（SHA256 锁定）"
+else
+  ng "通用 kodi 包版本/SHA256 未对齐官方 21.3-Omega"
+fi
+if grep -q 'aml-4.9-21.3-cpm' "$KODIPKG" \
+   && grep -q '^PKG_VERSION="e0614d7a6713369bbcfe42152223f1cdaec3dbf1"$' "$KODIPKG" \
+   && grep -q 'avdvplus/xbmc' "$KODIPKG"; then
+  ok "Amlogic-ce 项目 kodi 包固定 avdvplus 21.3-cpm 分支（Kodi 21.3.0）"
+else
+  ng "Amlogic-ce 项目 kodi 包未指向 avdvplus 21.3-cpm 分支"
+fi
+
 echo "--- 26. R75 Android super 特性提取 + VXP bypass_all ---"
 SUPER_PY="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py"
 [ -f "$SUPER_PY" ] && ok "android-super.py 存在" || ng "android-super.py 缺失"

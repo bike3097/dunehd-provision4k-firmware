@@ -4,6 +4,8 @@
 # Copyright (C) 2020-present Team CoreELEC (https://coreelec.tv)
 
 PKG_NAME="kodi"
+# avdvplus/xbmc branch aml-4.9-21.3-cpm @ e0614d7a6713369bbcfe42152223f1cdaec3dbf1
+# version.txt 实测: VERSION_MAJOR 21 / VERSION_MINOR 3 / VERSION_CODE 21.3.0
 PKG_VERSION="e0614d7a6713369bbcfe42152223f1cdaec3dbf1"
 PKG_SHA256="a4dc38e5e4b1582991dea7e8031cd4e4d5722855173b99a6d98c61a4b371d3b5"
 PKG_LICENSE="GPL"
