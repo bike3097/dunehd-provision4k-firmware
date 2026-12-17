@@ -3617,8 +3617,22 @@ for cid, typ in (('30', 'label'), ('31', 'label'), ('32', 'progress')):
 ep = eids['32']
 assert ep.find('texturebg') is not None and ep.find('midtexture') is not None, 'ExtendedProgress progress textures'
 assert ep.find('texturesliderbackground') is None and ep.find('texturesliderbar') is None, 'ExtendedProgress slider tags invalid'
+# R144：Emby 添加影视库走 DialogProgressBG -> 10151，必须是右上角通知条而非模态对话框
+assert e.find('.//include') is None, 'ExtendedProgress must not include ScrimFull/遮罩'
+assert not list(e.iter('button')), 'ExtendedProgress must not contain buttons (通知条不能像对话框)'
+egroups = e.findall('./controls/control[@type="group"]')
+assert len(egroups) == 1, 'ExtendedProgress must render one notification toast group'
+eg = egroups[0]
+gx = int(eg.findtext('posx') or 0); gy = int(eg.findtext('posy') or 0)
+gw = int(eg.findtext('width') or 0); gh = int(eg.findtext('height') or 0)
+assert gx >= 1200 and 0 <= gy <= 120, 'ExtendedProgress must be top-right toast (%d,%d)' % (gx, gy)
+assert 320 <= gw <= 800 and 80 <= gh <= 200, 'ExtendedProgress toast size invalid %dx%d' % (gw, gh)
+# 不能含全屏遮罩矩形
+for c in eg.findall('./control[@type="image"]'):
+    iw = int(c.findtext('width') or 0); ih = int(c.findtext('height') or 0)
+    assert iw < 1920 or ih < 1080, 'ExtendedProgress must not draw full-screen scrim'
 PY
-then ok "R143 DialogProgress(id1/9/10/20+texturebg/midtexture) 与 ExtendedProgressBar(30/31/32) 契约完整"
+then ok "R143/R144 DialogProgress 契约完整 + ExtendedProgressBar 30/31/32 且为右上角通知条(无遮罩/无按钮)"
 else ng "R143 进度对话框控件契约仍缺失（Emby 空弹窗回归）"
 fi
 

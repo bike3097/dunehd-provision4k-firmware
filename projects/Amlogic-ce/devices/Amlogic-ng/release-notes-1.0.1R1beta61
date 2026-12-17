@@ -1,0 +1,27 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta61（皮肤 2.0.0~rc138，dune-control 1.0.6，dune-selftest v4.7）
+
+一、修复：Emby 添加影视库改为后台同步 + 右上角通知条，不再弹对话框（R144，接 R143）
+  用户反馈安装 Emby 后添加影视库，点确定出现大块亮蓝空白面板 + 右下角小「否」按钮；
+  并明确要求“不应出对话框，应直接刮削 Emby 服务器影片，只通知消息扫描”。
+  - 复核定位：截图 800x200 @(560,440) 面板 + 190x44 @(1130,620)「否」按钮同时与旧版
+    DialogExtendedProgressBar.xml（window 10151，CGUIDialogExtendedProgressBar MODELESS）吻合。
+    Kodi 的 xbmcgui.DialogProgressBG() 和视频库扫描都使用该窗口；Emby Next Gen 的
+    create_ProgressBar() 正是 DialogProgressBG()，显示“Emby / 添加媒体库 / 查询内容变更”。
+    Emby 点击确定后已经直接后台从 Emby 服务器同步元数据，该窗口只是进度显示；
+    旧皮肤把它画成居中遮罩 + 大面板 + 按钮，且缺 C++ 契约 id30/31/32 → 空蓝块 +「否」。
+  - 修复：DialogExtendedProgressBar.xml 重做为 520x120 右上角通知条（与 DialogNotification
+    同位置），保留 id30 标题 / id31 任务 / id32 细进度条；无遮罩、无按钮、不可聚焦、不抢焦点。
+    Emby 添加影视库后直接后台同步，仅在右上角以通知条显示进度；R143 对 DialogProgress.xml
+    (10101) 的契约修复继续保留。皮肤版本 rc137 → rc138。
+
+二、保留（R143，需本次 beta61 镜像才真正生效）
+  1) 重刷后默认英文/按键音仍在：cn-defaults-heal.py 新增 .cn-defaults-r143-selfheal-v2 迁移标记，
+     不存在时强制把 /storage 各 guisettings 收敛到 zh_cn / Default 字体 / 24 小时制 /
+     按键音关(guisoundmode=0,volume=0) / 蓝光 C 区；之后每次开机只修缺失或 default="true" 的项，
+     用户手改值保留。此前 beta59/beta60 若未含 R143 或未重建皮肤/镜像，会仍看到旧行为。
+  2) DialogProgress.xml（10101）补齐 Kodi 契约 id1 标题 / id9 正文 / id10 取消 / id20 进度条。
+
+三、验证
+  源码级：smoke §32 增加“ExtendedProgressBar 必须是右上角通知条、无遮罩、无按钮”断言；
+  dune-selftest 20d 目标 rc138+；lint 通过。需重新构建镜像（beta61）后真机验证：
+  添加 Emby 影视库不再出现模态空框，右上角仅显示“Emby / 添加媒体库”通知进度；首次开机为中文且无按键音。

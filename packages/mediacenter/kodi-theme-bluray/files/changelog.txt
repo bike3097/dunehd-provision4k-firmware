@@ -1,3 +1,16 @@
+2.0.0~rc138 (2026-12-17) R144 Emby 添加影视库改为后台同步 + 右上角通知条（不再弹框）
+  【实机复核】截图中的 800x200 亮蓝面板 + 190x44「否」按钮同样与旧版
+  DialogExtendedProgressBar.xml（window 10151）逐像素吻合。Kodi 的
+  xbmcgui.DialogProgressBG() 和 CVideoInfoScanner 都走 10151（MODELESS 扩展进度窗口）；
+  Emby Next Gen 的 create_ProgressBar() 正是调用 DialogProgressBG()，用于“添加媒体库 /
+  查询内容变更 / 正在处理更新”。Emby 点击确定后实际已直接后台从 Emby 服务器同步影片元数据，
+  该窗口只是进度显示；旧皮肤把它画成居中遮罩 + 大面板 + 按钮，且缺 30/31/32，才成了空蓝块。
+  【修复】DialogExtendedProgressBar.xml 重做为右上角 520x120 通知条（与 DialogNotification
+  同位置）：保留 Kodi 契约 id30 标题 / id31 任务 / id32 细进度条；去掉全屏遮罩、按钮与
+  可聚焦控件，不抢焦点、不阻塞操作。Emby 添加影视库后直接从服务器同步，右上角以通知条显示进度。
+  R143 对 DialogProgress.xml（10101）的契约修复继续保留。
+  【校验】smoke §32 增加“右上角通知条/无遮罩/无按钮”断言；dune-selftest 目标 rc138+。
+
 2.0.0~rc137 (2026-12-17) R143 进度对话框/扩展进度条控件契约修复（Emby 添加影视库空弹窗）
   【问题】实机安装 Emby 后添加影视库，点确定弹出的窗口只有一块亮蓝色空白矩形，
   右下角只有一个很小的胶囊「否」按钮，无标题、无正文、无进度条、无确定按钮。

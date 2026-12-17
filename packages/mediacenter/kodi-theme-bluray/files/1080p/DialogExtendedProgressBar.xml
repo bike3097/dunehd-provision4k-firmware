@@ -1,44 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
-<!-- 扩展进度条 10151：LOAD_ON_GUI_INIT，缺失会 Failed to open file。
-  【R143 契约修复】Kodi 21.3 CGUIDialogExtendedProgressBar.cpp 的控件 ID 是：
-    30 = 顶部标题/状态（C++ SET_CONTROL_LABEL(30, strHeader)）
-    31 = 次级标题/当前任务名称（SET_CONTROL_LABEL(31, strTitle)）
-    32 = 进度条（CGUIProgressControl，CONTROL_SELECT_ITEM(32, percent)）
-  旧版本文件误写成 DialogProgress 的 20/10 按钮布局，id 30/31/32 全缺，扫库/刮削进度始终空白。
-  本版改为右下角状态面板，与控制台/主题配色一致，不再干扰主界面。 -->
+<!-- 扩展进度条 / 后台任务通知 10151（CGUIDialogExtendedProgressBar，MODELESS）：
+  Kodi 的 xbmcgui.DialogProgressBG() 与 CVideoInfoScanner::Process() 都走这个窗口。
+  Emby Next Gen 的“添加媒体库/查询内容变更/同步更新”调用 create_ProgressBar()
+  → xbmcgui.DialogProgressBG()，会在此窗口显示“Emby / 添加媒体库 / 百分比”。
+  【R144 改为通知条，不再是对话框】
+    旧皮肤（rc137 及以前）把它写成居中遮罩 + 800x200 面板 + “否”按钮，像模态弹窗，
+    且缺 C++ 契约 id30/id31/id32，导致 Emby 添加影视库后只看到空蓝块 + “否”。
+    R144 改为与 DialogNotification 同位置的右上角通知条：无遮罩、无按钮、不抢焦点；
+    Emby 直接在后台从服务器同步影片元数据，进度只以通知形式在右上角显示。
+  C++ 控件契约（Kodi 21.3 GUIDialogExtendedProgressBar.cpp）：
+    30 = 标题 label（SET_CONTROL_LABEL(30, strHeader)，如 “Emby”）
+    31 = 任务/正文 label（SET_CONTROL_LABEL(31, strTitle)，如 “添加媒体库”）
+    32 = 进度 progress（CONTROL_SELECT_ITEM(32, percent)）
+-->
 <window id="10151" type="dialog">
   <zorder>3</zorder>
+  <animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
   <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
+    <!-- 右上角通知条（与 DialogNotification 同位置，520x120 @(1320,60)） -->
     <control type="group">
       <depth>DepthBars</depth>
-      <posx>1190</posx><posy>870</posy><width>690</width><height>170</height>
+      <posx>1320</posx><posy>60</posy><width>520</width><height>120</height>
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>690</width><height>170</height>
-        <texture colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texture>
+        <posx>0</posx><posy>0</posy><width>520</width><height>120</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
       </control>
+      <!-- 左侧主题强调竖条，作为通知类型标记 -->
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>690</width><height>3</height>
+        <posx>0</posx><posy>0</posy><width>4</width><height>120</height>
         <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
       </control>
-      <!-- 30：header / 标题（C++ SET_CONTROL_LABEL(30, strHeader)） -->
+      <!-- 30：标题（如 Emby） -->
       <control type="label" id="30">
-        <posx>24</posx><posy>18</posy><width>642</width><height>40</height>
+        <posx>30</posx><posy>14</posy><width>464</width><height>40</height>
         <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
         <align>left</align><aligny>center</aligny>
         <label></label>
       </control>
-      <!-- 31：当前任务名称（C++ SET_CONTROL_LABEL(31, strTitle)） -->
+      <!-- 31：当前任务/正文（如 添加媒体库 / 查询内容变更） -->
       <control type="label" id="31">
-        <posx>24</posx><posy>60</posy><width>642</width><height>36</height>
-        <font>Body</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+        <posx>30</posx><posy>52</posy><width>464</width><height>34</height>
+        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <align>left</align><aligny>center</aligny>
         <label></label>
       </control>
-      <!-- 32：进度条（C++ CONTROL_SELECT_ITEM(32, percent)） -->
+      <!-- 32：细进度条 -->
       <control type="progress" id="32">
-        <posx>24</posx><posy>118</posy><width>642</width><height>14</height>
+        <posx>30</posx><posy>98</posy><width>464</width><height>8</height>
         <texturebg colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturebg>
         <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
       </control>

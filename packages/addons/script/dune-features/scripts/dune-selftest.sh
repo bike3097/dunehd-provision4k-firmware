@@ -1111,7 +1111,7 @@ _THEME_PATCH_OK=0
 if [ -d "$SKD" ]; then
   if [ -r "$SKD/addon.xml" ]; then
     _skver="$(sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' "$SKD/addon.xml" 2>/dev/null | head -n1)"
-    info "皮肤当前版本" "skin.bluray ${_skver:-未知}（本轮目标 rc137+）"
+    info "皮肤当前版本" "skin.bluray ${_skver:-未知}（本轮目标 rc138+）"
   fi
   if [ -f "$SKD/1080p/DialogProgress.xml" ] \
      && xml_has "$SKD/1080p/DialogProgress.xml" 'id="1"' \
@@ -1120,10 +1120,12 @@ if [ -d "$SKD" ]; then
      && xml_has "$SKD/1080p/DialogProgress.xml" 'id="10"' \
      && xml_has "$SKD/1080p/DialogProgress.xml" 'texturebg' \
      && xml_has "$SKD/1080p/DialogProgress.xml" 'midtexture' \
-     && xml_has "$SKD/1080p/DialogExtendedProgressBar.xml" 'id="32"'; then
-    pass "进度对话框契约" "DialogProgress id1/9/20/10 + texturebg/midtexture，ExtendedProgressBar id32 齐全（R143）"
+     && xml_has "$SKD/1080p/DialogExtendedProgressBar.xml" 'id="32"' \
+     && ! grep -q '<include>ScrimFull</include>' "$SKD/1080p/DialogExtendedProgressBar.xml" \
+     && ! grep -q '<control type="button"' "$SKD/1080p/DialogExtendedProgressBar.xml"; then
+    pass "进度通知契约" "DialogProgress id1/9/20/10 + ExtendedProgressBar 30/31/32 且无遮罩/无按钮（R143/R144 通知条）"
   else
-    warn "进度对话框契约" "DialogProgress/ExtendedProgressBar 控件 ID 不完整（需 rc137+，否则 Emby 添加影视库弹窗空白）"
+    warn "进度通知契约" "DialogProgress/ExtendedProgressBar 不完整或仍含遮罩/按钮（需 rc138+，否则 Emby 添加影视库仍像弹窗）"
   fi
   if [ -f "$GS2" ]; then
     _cn_lang="$(gs_value locale.language "$GS2")"
