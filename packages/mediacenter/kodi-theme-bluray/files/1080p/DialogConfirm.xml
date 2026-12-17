@@ -1,23 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
-  DialogConfirm.xml —— Kodi WINDOW_DIALOG_YES_NO (10100)
-  添加视频源点确定后的「是否扫描此目录」确认框、删除媒体库确认、切换皮肤「是否保留此皮肤?」都用本文件。
+  DialogConfirm.xml —— Kodi WINDOW_DIALOG_YES_NO (10100)，同时被 CGUIDialogOK / CGUIDialogProgress / CGUIDialogGamepad 复用。
 
-  【rc134 修复 / 对照 Estuary 官方 DialogConfirm.xml】
-  实机（CoreELEC NG Kodi 21.3，rc133，ui.theme=1）症状：删除媒体库后弹出确认框时，
-  只剩一大块亮蓝焦点底色和右下角露出的「否」字，面板/正文/按钮位置全部错乱。
-  根因：rc27 把 <depth>DepthDialog+</depth> 塞进 <control type="group"> 内部（control 的 depth
-  在 Kodi 里是立体 3D 深度字段，不是窗口层级），且整个确认框挂在 centertop/centerleft 的
-  group 内、子控件用老式 <posx>/<posy>，与同固件上已经正常渲染的 DialogSelect/DialogKeyboard
-  的扁平绝对坐标写法不一致，在 CoreELEC 21.3 上 group 内控件坐标/纹理被错误拉伸。
-  本版改为与 DialogSelect/DialogKeyboard 完全相同的「窗口级 depth + 扁平绝对坐标」：
-   · <depth>DepthDialog+</depth> 放 window 根；
-   · 面板/顶线/正文/进度条/按钮全部是 <controls> 的直接子控件，绝对坐标，不再嵌套 group；
-   · 按钮用直接定位的横向 grouplist（Kodi 自动跳过隐藏的 id12 并重新居中）；
-   · 去掉 grouplist 自环方向键，label 用 $LOCALIZE[107]/[106]。
+  【控件契约 / Kodi 21.3 源码核对：GUIDialogBoxBase.h + GUIDialogYesNo.cpp + GUIDialogOK.cpp + GUIDialogProgress.cpp】
+    1  标题 label：CGUIDialogBoxBase::SetHeading() → SET_CONTROL_LABEL(1, heading)（此前缺失 → 确认框无标题）
+    9  正文 textbox：CGUIDialogBoxBase::SetText()（存在 textbox 时走多行文本）
+    10 否 / 取消：CONTROL_NO_BUTTON = CONTROL_CHOICES_START + 0
+    11 是 / 确定：CONTROL_YES_BUTTON = CONTROL_CHOICES_START + 1（CGUIDialogOK 显示它并设 label=186）
+    12 自定义按钮：CONTROL_CUSTOM_BUTTON（无自定义文案时 C++ 隐藏；label 留空，禁止写死成“否”）
+    20 倒计时进度条：CONTROL_PROGRESS_BAR
+    9000 按钮横向 grouplist（C++ 靠按钮自身 id 10/11/12 派发 GUI_MSG_CLICKED，按钮上不能写 onclick）
 
-  控件 id（GUIDialogBoxBase.h）：正文 textbox=9 / 否=10 / 是=11 / 自定义=12 / 进度=20
+  【R135 按钮整改】
+  面板/控件保持窗口级扁平绝对坐标；按钮统一为圆角描边胶囊（button_action.png / button_action_focus.png），
+  按钮间距 20，避免三按钮粘成一整块实色蓝条；按钮自身只负责视觉与焦点，点击由 Kodi C++ sender id 处理。
+  默认焦点 id 由 C++ 按 defaultButtonId 决定：YesNo 默认 10（否），OK 强制 11（确定）。
 -->
 <window type="dialog">
   <depth>DepthDialog+</depth>
@@ -31,7 +29,7 @@
       <texture colordiffuse="scrim">solid.png</texture>
     </control>
 
-    <!-- 居中面板：1000x420 @ (460,330)，与 DialogSelect 的 DialogBase 同写法 -->
+    <!-- 居中面板：1000x420 @ (460,330) -->
     <control type="image">
       <posx>460</posx><posy>330</posy><width>1000</width><height>420</height>
       <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
@@ -41,15 +39,27 @@
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
     </control>
 
-    <!-- 正文：Kodi 向 id=9 写入提示文字（是否扫描此目录 / 是否删除媒体库 / 是否保留皮肤） -->
+    <!-- 1 标题：SetHeading() 写入；空标题时不占视觉干扰 -->
+    <control type="label" id="1">
+      <posx>505</posx><posy>366</posy><width>910</width><height>46</height>
+      <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <align>left</align><aligny>center</aligny>
+      <label></label>
+    </control>
+    <control type="image">
+      <posx>505</posx><posy>416</posy><width>910</width><height>1</height>
+      <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+    </control>
+
+    <!-- 9 正文：Kodi 向 id=9 写入提示文字 -->
     <control type="textbox" id="9">
-      <posx>505</posx><posy>400</posy><width>910</width><height>180</height>
+      <posx>505</posx><posy>428</posy><width>910</width><height>150</height>
       <font>Body</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
       <align>center</align><aligny>center</aligny>
       <autoscroll time="3000" delay="4000" repeat="5000">true</autoscroll>
     </control>
 
-    <!-- 倒计时进度条 id=20（SetAutoClose 使用，控件必须存在；正常确认框由 C++ 隐藏） -->
+    <!-- 20 倒计时进度条（SetAutoClose 使用；正常确认框由 C++ 隐藏） -->
     <control type="progress" id="20">
       <posx>505</posx><posy>592</posy><width>910</width><height>18</height>
       <info>System.Progressbar</info>
@@ -57,38 +67,37 @@
       <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
     </control>
 
-    <!-- 按钮组：11=是(107) / 10=否(106) / 12=自定义（C++ 默认隐藏，显示时 Kodi 自动重新居中）。
-         与 Estuary 相同的横向 grouplist，但直接挂在窗口根下、绝对坐标；不写方向键自环。 -->
+    <!-- 按钮组：11=是/确定，10=否/取消，12=自定义；视觉顺序 是 在左、否 在右，与 Kodi 默认习惯一致 -->
     <control type="grouplist" id="9000">
-      <posx>460</posx><posy>620</posy><width>1000</width><height>60</height>
+      <posx>460</posx><posy>624</posy><width>1000</width><height>56</height>
       <orientation>horizontal</orientation>
       <align>center</align>
-      <itemgap>0</itemgap>
+      <itemgap>20</itemgap>
       <control type="button" id="11">
-        <width>300</width><height>60</height>
+        <width>280</width><height>56</height>
         <label>$LOCALIZE[107]</label>
         <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <align>center</align><aligny>center</aligny>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
       </control>
       <control type="button" id="10">
-        <width>300</width><height>60</height>
+        <width>280</width><height>56</height>
         <label>$LOCALIZE[106]</label>
         <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <align>center</align><aligny>center</aligny>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
       </control>
       <control type="button" id="12">
-        <width>300</width><height>60</height>
-        <label>$LOCALIZE[106]</label>
+        <width>280</width><height>56</height>
+        <label></label>
         <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <align>center</align><aligny>center</aligny>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
       </control>
     </control>

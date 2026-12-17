@@ -1869,6 +1869,18 @@ else
   skip "皮肤语义审计(缺 python3 或脚本)"
 fi
 
+# R135 按钮样式与点击契约：确认/取消/动作按钮 id 与 onclick 冲突静态审计
+if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/scripts/skin_button_contract.py" ]; then
+  if python3 "$ROOT/scripts/skin_button_contract.py" >/tmp/skin_btn_contract.$$ 2>&1; then
+    ok "皮肤按钮样式与点击契约审计通过($(grep -o '[0-9]* checks' /tmp/skin_btn_contract.$$ | head -1))"
+  else
+    ng "皮肤按钮契约审计失败: $(grep '✗' /tmp/skin_btn_contract.$$ | head -2 | tr '\n' ' ')"
+  fi
+  rm -f /tmp/skin_btn_contract.$$
+else
+  skip "皮肤按钮契约审计(缺 python3 或脚本)"
+fi
+
 # ant（Xerces 良构性）——未装 Ant 时跳过，不误判为 FAIL
 ANT_BIN=""
 for c in "$HOME/tools/apache-ant-1.10.18/bin/ant" "$(command -v ant 2>/dev/null)"; do
@@ -2525,8 +2537,9 @@ assert controls.find('.//control[@type="group"]') is None, 'DialogConfirm must b
 assert controls.find('.//depth') is None, 'no <depth> inside controls'
 direct = list(controls.findall('control'))
 ids = {(c.get('id') or ''): c for c in direct}
-for cid in ('9', '20', '9000'):
+for cid in ('1', '9', '20', '9000'):
     assert cid in ids, 'missing direct child control id ' + cid
+assert ids['1'].get('type') == 'label', 'heading label id=1 required for SetHeading()'
 assert ids['9'].get('type') == 'textbox' and ids['20'].get('type') == 'progress'
 gl = ids['9000']
 assert gl.get('type') == 'grouplist'
@@ -2535,11 +2548,11 @@ for k in ('onup', 'ondown', 'onleft', 'onright'):
 btns = {b.get('id'): b for b in gl.findall('control[@type="button"]')}
 assert set(btns) == {'11', '10', '12'}, 'buttons 11/10/12 missing: %s' % sorted(btns)
 assert btns['11'].findtext('label') == '$LOCALIZE[107]', 'yes label'
-assert btns['10'].findtext('label') == '$LOCALIZE[106]' and btns['12'].findtext('label') == '$LOCALIZE[106]', 'no/custom label'
+assert btns['10'].findtext('label') == '$LOCALIZE[106]' and (btns['12'].findtext('label') or '') == '', 'no/custom label'
 panel = [c for c in direct if c.get('type') == 'image' and c.findtext('width') == '1000' and c.findtext('height') == '420']
 assert panel and panel[0].findtext('posx') == '460' and panel[0].findtext('posy') == '330', 'panel geometry wrong'
 PY
-then ok "R134 DialogConfirm 窗口级 depth + 扁平绝对坐标、id9/10/11/12/20 齐全、按钮无自环"
+then ok "R134/R135 DialogConfirm 窗口级 depth + 扁平绝对坐标、id1/9/10/11/12/20 齐全、按钮无自环且自定义 label 留空"
 else ng "R134 DialogConfirm 仍存在 group 嵌套或控件契约缺失"
 fi
 # 29g-5 R131 主题背景同步：一键切换全写、旧残留迁移、变量随 ui.theme 兜底、全局背景集中走 MenuBgTextureVar

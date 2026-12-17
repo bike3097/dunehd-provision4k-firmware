@@ -237,14 +237,16 @@
     </definition>
   </include>
 
-  <!-- 通用对话框动作按钮：焦点金框 + 底部金条，文字居中。
-       onclick 传空串表示由 C++ 依 sender id 处理（对话框类按钮必须这样）。 -->
+  <!-- 通用对话框动作按钮（R135 统一按钮样式）：
+       - 去掉旧默认 onclick=noop：C++ 按 control id 派发的按钮不再注入无意义动作；
+         需要自执行关闭的按钮改走 DlgCloseButton。
+       - 外观统一为圆角描边胶囊：非焦点是细描边 + 极淡填充，焦点是高亮描边 + 半透明填充，
+         替代原来整块实色蓝/黑矩形；黑金与 OPPO 两套主题随 ThemeBrightVar/ThemeAccentDimVar 自动换色。 -->
   <include name="DlgActionButton">
     <param name="id">1</param>
     <param name="x">0</param><param name="y">0</param>
     <param name="w">200</param><param name="h">56</param>
     <param name="label"></param>
-    <param name="onclick">noop</param>
     <!-- rc59：补 visible 参数。VideoOSDBookmarks 传入 Control.IsEnabled(4) 但原组件未定义，
          参数被静默丢弃 → 该按钮显隐条件失效。默认 true 不影响其余调用。 -->
     <param name="visible">true</param>
@@ -252,15 +254,33 @@
       <control type="button" id="$PARAM[id]">
         <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
         <width>$PARAM[w]</width><height>$PARAM[h]</height>
-        <!-- rc37：补 label 元素（原组件漏写，导致 15 处文字按钮全空白：书签/播放列表/视频管理等）。
-             对齐明大 DefaultDialogButton：button 必须有 <label> 才显示文字。 -->
         <label>$PARAM[label]</label>
         <font>Menu</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-        <!-- rc37：未聚焦补淡底，避免按钮全透明看不见边界 -->
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
-        <onclick>$PARAM[onclick]</onclick>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 自关闭按钮（如“返回/关闭”）：视觉与 DlgActionButton 完全一致，仅额外执行 Action(close)。 -->
+  <include name="DlgCloseButton">
+    <param name="id">1</param>
+    <param name="x">0</param><param name="y">0</param>
+    <param name="w">200</param><param name="h">56</param>
+    <param name="label"></param>
+    <param name="visible">true</param>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <label>$PARAM[label]</label>
+        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
+        <onclick>Action(close)</onclick>
         <visible>$PARAM[visible]</visible>
       </control>
     </definition>

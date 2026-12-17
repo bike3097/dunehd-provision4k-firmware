@@ -122,11 +122,10 @@
           <param name="w" value="240"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31567]"/>
           <param name="visible" value="Control.IsEnabled(4)"/>
         </include>
-        <include content="DlgActionButton">
+        <include content="DlgCloseButton">
           <param name="id" value="5"/><param name="x" value="780"/><param name="y" value="0"/>
           <param name="w" value="160"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31573]"/>
-          <param name="onclick" value="Action(close)"/>
-        </include>
+          </include>
       </control>
     </control>
   </controls>

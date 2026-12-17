@@ -49,10 +49,9 @@
         <onleft>5</onleft><onright>5</onright>
       </control>
 
-      <include content="DlgActionButton">
+      <include content="DlgCloseButton">
         <param name="id" value="1000"/><param name="x" value="540"/><param name="y" value="780"/>
         <param name="w" value="160"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[31573]"/>
-        <param name="onclick" value="Action(close)"/>
       </include>
     </control>
   </controls>

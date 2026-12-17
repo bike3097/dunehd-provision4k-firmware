@@ -114,24 +114,24 @@
           <width>360</width><height>64</height>
           <label>24020</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 12 使用 / 启动 -->
         <control type="button" id="12">
           <width>360</width><height>64</height>
           <label>518</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 8 更新 -->
         <control type="button" id="8">
           <width>360</width><height>64</height>
           <label>24069</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 13 自动更新 -->
         <control type="radiobutton" id="13">
@@ -148,32 +148,32 @@
           <width>360</width><height>64</height>
           <label>24069</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 6 卸载 / 安装（C++ 按状态覆盖为"卸载"或"安装"）-->
         <control type="button" id="6">
           <width>360</width><height>64</height>
           <label>24022</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 7 禁用 / 启用 -->
         <control type="button" id="7">
           <width>360</width><height>64</height>
           <label>24021</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 10 依赖 -->
         <control type="button" id="10">
           <width>360</width><height>64</height>
           <label>39024</label><align>center</align><aligny>center</aligny>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
       </control>
 
@@ -182,8 +182,8 @@
         <posx>40</posx><posy>830</posy><width>200</width><height>48</height>
         <label>$LOCALIZE[31573]</label><align>center</align><aligny>center</aligny>
         <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <onclick>Action(close)</onclick>
       </control>
     </control>

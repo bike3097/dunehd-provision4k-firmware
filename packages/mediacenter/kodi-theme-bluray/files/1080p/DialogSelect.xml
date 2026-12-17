@@ -40,9 +40,11 @@
     <!-- 3 简表：单行文字，绝大多数选择框走这个视图 -->
     <control type="list" id="3">
       <posx>510</posx><posy>336</posy><width>900</width><height>404</height>
-      <!-- R127：列表右侧可达底部按钮。多选时 C++ 显示 id5「确定」，单选时只显示 id7「取消」 -->
-      <onright condition="Control.IsVisible(5)">5</onright>
-      <onright condition="!Control.IsVisible(5)">7</onright>
+      <!-- R135：列表右方向键按按钮视觉顺序落到最左可见按钮（id8 额外 → id7 取消 → id5 确定），
+           不再跳过取消直接落到最右确定；再按左右可在按钮间切换。 -->
+      <onright condition="Control.IsVisible(8)">8</onright>
+      <onright condition="!Control.IsVisible(8) + Control.IsVisible(7)">7</onright>
+      <onright condition="!Control.IsVisible(8) + !Control.IsVisible(7) + Control.IsVisible(5)">5</onright>
       <scrolltime>200</scrolltime>
       <itemlayout width="900" height="56">
         <include content="SimpleListItem">
@@ -60,8 +62,9 @@
     <!-- 6 详表：Label 左、Label2 右（编码 / 声道 / 语言）。与 3 同坐标，C++ 只显示当前视图 -->
     <control type="list" id="6">
       <posx>510</posx><posy>336</posy><width>900</width><height>404</height>
-      <onright condition="Control.IsVisible(5)">5</onright>
-      <onright condition="!Control.IsVisible(5)">7</onright>
+      <onright condition="Control.IsVisible(8)">8</onright>
+      <onright condition="!Control.IsVisible(8) + Control.IsVisible(7)">7</onright>
+      <onright condition="!Control.IsVisible(8) + !Control.IsVisible(7) + Control.IsVisible(5)">5</onright>
       <scrolltime>200</scrolltime>
       <itemlayout width="900" height="56">
         <control type="label">
@@ -98,9 +101,9 @@
     <control type="button" id="8">
       <posx>834</posx><posy>762</posy><width>180</width><height>56</height>
       <font>Menu</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-      <texturenofocus></texturenofocus>
+      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+      <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label></label>
       <onleft condition="Control.IsVisible(3)">3</onleft>
       <onleft condition="!Control.IsVisible(3)">6</onleft>
@@ -114,9 +117,9 @@
     <control type="button" id="7">
       <posx>1032</posx><posy>762</posy><width>180</width><height>56</height>
       <font>Menu</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-      <texturenofocus></texturenofocus>
+      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+      <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>$LOCALIZE[222]</label>
       <onleft condition="Control.IsVisible(8)">8</onleft>
       <onleft condition="!Control.IsVisible(8) + Control.IsVisible(3)">3</onleft>
@@ -134,9 +137,9 @@
     <control type="button" id="5">
       <posx>1230</posx><posy>762</posy><width>180</width><height>56</height>
       <font>Menu</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-      <texturenofocus></texturenofocus>
+      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+      <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>$LOCALIZE[186]</label>
       <onleft>7</onleft>
       <onright>5</onright>

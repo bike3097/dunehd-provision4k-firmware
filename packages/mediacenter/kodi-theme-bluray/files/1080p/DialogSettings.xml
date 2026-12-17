@@ -144,23 +144,23 @@
         <control type="button" id="28">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
           <align>center</align><aligny>center</aligny><font>Menu</font>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <control type="button" id="29">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
           <align>center</align><aligny>center</aligny><font>Menu</font>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <control type="button" id="30">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
           <align>center</align><aligny>center</aligny><font>Menu</font>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
       </control>
     </control>

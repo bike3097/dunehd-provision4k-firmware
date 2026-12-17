@@ -137,31 +137,31 @@
         <control type="button" id="413">
           <width>320</width><height>56</height>
           <label>$LOCALIZE[186]</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <control type="button" id="414">
           <width>320</width><height>56</height>
           <label>$LOCALIZE[222]</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <control type="button" id="415">
           <width>320</width><height>56</height>
           <label>$LOCALIZE[31581]</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
           <visible>Control.IsEnabled(415)</visible>
         </control>
         <control type="button" id="416">
           <width>320</width><height>56</height>
           <label>$LOCALIZE[31582]</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
+          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
       </control>
 
