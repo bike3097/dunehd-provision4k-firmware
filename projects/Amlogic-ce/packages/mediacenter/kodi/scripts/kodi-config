@@ -103,10 +103,10 @@ if [ -f "$GS_FIX" ]; then
     sed -i 's:\(</settings>\):  <general>\n    <settinglevel>2</settinglevel>\n  </general>\n\1:' "$GS_FIX" 2>/dev/null
   fi
 
-  # [R137] 8080 Web 服务默认开启 + kodi/kodi 认证由编译期 guisettings 模板提供；
-  # 存量 runtime 的旧默认(false+空密码)由 webserver-selfheal.py 在 Kodi 启动前
-  # 迁移为 true + authentication=true + kodi/kodi；用户已自定义的非空密码与
-  # 手动关闭选择会被保留。
+  # [R137-回退] 8080 Web 服务维持"默认关闭 + 认证"：编译期 guisettings 模板
+  # 给出 webserver=false + authentication=true，不预设 kodi/kodi 弱口令。
+  # 存量 runtime 的旧强开免密值由 webserver-selfheal.py 在 Kodi 启动前收敛为关闭；
+  # 用户主动安全开启（认证+用户名+密码）的状态重启后保留。
 fi
 
 # [R23][修「关于」点击无反应] 保证 script-skinshortcuts-includes.xml 符号链接不断链。

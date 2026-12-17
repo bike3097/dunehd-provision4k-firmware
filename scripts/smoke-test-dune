@@ -3419,17 +3419,16 @@ else
 fi
 rm -rf "$ST_TMP" "$ST_REP"
 
-# R137 8080 Web 服务默认开启（kodi/kodi）+ 旧配置迁移/自定义保留
+# R137 上游曾改 8080 默认开启 kodi/kodi；本地回退为"默认关闭 + 认证"（保留 XML 转义/迁移改进）
 GS_TPL_R137="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml"
 WSHEAL_SRC_R137="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/webserver-selfheal.py"
-if grep -q 'id="services.webserver" value="true"' "$GS_TPL_R137" 2>/dev/null \
+if grep -q 'id="services.webserver" value="false"' "$GS_TPL_R137" 2>/dev/null \
    && grep -q 'id="services.webserverport" value="8080"' "$GS_TPL_R137" 2>/dev/null \
    && grep -q 'id="services.webserverauthentication" value="true"' "$GS_TPL_R137" 2>/dev/null \
-   && grep -q 'id="services.webserverusername" value="kodi"' "$GS_TPL_R137" 2>/dev/null \
-   && grep -q 'id="services.webserverpassword" value="kodi"' "$GS_TPL_R137" 2>/dev/null; then
-  ok "R137 默认 guisettings: 8080 已开启 + 认证 + kodi/kodi"
+   && grep -q 'id="services.webserverpassword" value=""' "$GS_TPL_R137" 2>/dev/null; then
+  ok "8080 默认 guisettings: 默认关闭 + 认证 + 无预设弱口令（R137 回退）"
 else
-  ng "R137 默认 guisettings 不是 8080 开启 + kodi/kodi"
+  ng "8080 默认 guisettings 不是默认关闭 + 认证"
 fi
 if python3 - "$WSHEAL_SRC_R137" <<'PYR137'
 import importlib.util
@@ -3452,7 +3451,7 @@ def desired_for(xml_text):
     finally:
         os.unlink(path)
 
-# 1) 旧默认(关闭+空密码) -> 迁移为默认开启 kodi/kodi
+# 1) 旧默认(关闭+空密码) -> 收敛为默认关闭 + 认证（不预设 kodi/kodi）
 d = desired_for(
     '<settings version="2"><services>'
     '<setting id="services.webserver" value="false" />'
@@ -3462,12 +3461,10 @@ d = desired_for(
     '<setting id="services.webserverpassword" value="" />'
     '</services></settings>'
 )
-assert d["services.webserver"] == "true", d
+assert d["services.webserver"] == "false", d
 assert d["services.webserverauthentication"] == "true", d
-assert d["services.webserverusername"] == "kodi", d
-assert d["services.webserverpassword"] == "kodi", d
 
-# 2) 旧免密开启 -> 强制认证并补默认密码
+# 2) 旧免密/强开残留(缺凭据) -> 收敛为关闭 + 认证（不保留免密开启）
 d = desired_for(
     '<settings version="2"><services>'
     '<setting id="services.webserver" value="true" />'
@@ -3476,9 +3473,8 @@ d = desired_for(
     '<setting id="services.webserverpassword" value="" />'
     '</services></settings>'
 )
-assert d["services.webserver"] == "true", d
+assert d["services.webserver"] == "false", d
 assert d["services.webserverauthentication"] == "true", d
-assert d["services.webserverpassword"] == "kodi", d
 
 # 3) 用户自定义凭据（含 &）保留，且写回 XML 正确转义、可再次解析
 xml_custom = (
@@ -3496,55 +3492,67 @@ with os.fdopen(fd, "w", encoding="utf-8") as fh:
 try:
     d = mod.webserver_desired(path)
     assert d["services.webserver"] == "true", d
-    assert d["services.webserverusername"] == "admin", d
-    assert d["services.webserverpassword"] == "s3cr&t", d
+    # R58 口径：desired 不回写用户名/密码，用户凭据原样保留在文件中
+    assert "services.webserverpassword" not in d, d
     mod.heal(path, d)
     ET.parse(path)
     with open(path, encoding="utf-8") as fh:
         written = fh.read()
     assert mod.read_setting(written, "services.webserverpassword") == "s3cr&t", written
+    assert mod.read_setting(written, "services.webserverusername") == "admin", written
 finally:
     for p in (path, path + ".webserver-selfheal.bak"):
         if os.path.exists(p):
             os.unlink(p)
 
-# 4) 用户手动关闭且已有自定义密码 -> 保留关闭与密码
-d = desired_for(
-    '<settings version="2"><services>'
-    '<setting id="services.webserver" value="false" />'
-    '<setting id="services.webserverport" value="8080" />'
-    '<setting id="services.webserverauthentication" value="true" />'
-    '<setting id="services.webserverusername" value="admin" />'
-    '<setting id="services.webserverpassword" value="secret" />'
-    '</services></settings>'
-)
-assert d["services.webserver"] == "false", d
-assert d["services.webserverusername"] == "admin", d
-assert d["services.webserverpassword"] == "secret", d
+# 4) 用户手动关闭且已有自定义密码 -> 保留关闭，heal 后密码/用户名原样不动
+fd4, path4 = tempfile.mkstemp(prefix="gs-r137-", suffix=".xml")
+with os.fdopen(fd4, "w", encoding="utf-8") as fh:
+    fh.write(
+        '<settings version="2"><services>'
+        '<setting id="services.webserver" value="false" />'
+        '<setting id="services.webserverport" value="8080" />'
+        '<setting id="services.webserverauthentication" value="true" />'
+        '<setting id="services.webserverusername" value="admin" />'
+        '<setting id="services.webserverpassword" value="secret" />'
+        '</services></settings>'
+    )
+try:
+    d = mod.webserver_desired(path4)
+    assert d["services.webserver"] == "false", d
+    mod.heal(path4, d)
+    with open(path4, encoding="utf-8") as fh:
+        written4 = fh.read()
+    assert mod.read_setting(written4, "services.webserverusername") == "admin", written4
+    assert mod.read_setting(written4, "services.webserverpassword") == "secret", written4
+finally:
+    for p in (path4, path4 + ".webserver-selfheal.bak"):
+        if os.path.exists(p):
+            os.unlink(p)
 PYR137
 then
-  ok "R137 webserver-selfheal: 旧默认迁移 kodi/kodi、免密强制认证、自定义凭据/关闭保留且 XML 转义正确"
+  ok "8080 webserver-selfheal: 默认关闭+认证、免密收敛为关闭、用户合法开启/关闭保留且 XML 转义正确（R137 回退）"
 else
-  ng "R137 webserver-selfheal 迁移/保留逻辑失败"
+  ng "8080 webserver-selfheal 默认关闭/保留逻辑失败"
 fi
 _ST_TMP_R137="/tmp/dune-st-r137-$$"
 _ST_REP_R137="/tmp/dune-st-r137-report-$$.txt"
 mkdir -p "$_ST_TMP_R137/storage/.kodi/userdata"
 cat > "$_ST_TMP_R137/storage/.kodi/userdata/guisettings.xml" <<'XML'
 <settings version="2"><services>
-  <setting id="services.webserver" value="true" />
+  <setting id="services.webserver" value="false" />
   <setting id="services.webserverport" value="8080" />
   <setting id="services.webserverauthentication" value="true" />
-  <setting id="services.webserverusername" value="kodi" />
-  <setting id="services.webserverpassword" value="kodi" />
+  <setting id="services.webserverusername" value="" />
+  <setting id="services.webserverpassword" value="" />
 </services></settings>
 XML
 sh "$SELFTEST_R133" --sysroot "$_ST_TMP_R137" --out "$_ST_REP_R137" --no-bundle >/dev/null 2>&1 || true
 if grep -q '\[PASS\] Kodi webserver 配置' "$_ST_REP_R137" 2>/dev/null \
-   && ! grep -q 'kodi:kodi' "$_ST_REP_R137" 2>/dev/null; then
-  ok "R137 selftest v4.6 识别默认 8080 配置为 PASS 且不输出密码"
+   && ! grep -qE 'kodi:kodi|密码 kodi' "$_ST_REP_R137" 2>/dev/null; then
+  ok "selftest 识别默认 8080 关闭为 PASS 且不输出密码（R137 回退）"
 else
-  ng "R137 selftest 未正确识别默认 8080 配置或无密码脱敏"
+  ng "selftest 未正确识别默认 8080 关闭或无密码脱敏"
 fi
 rm -rf "$_ST_TMP_R137" "$_ST_REP_R137"
 
