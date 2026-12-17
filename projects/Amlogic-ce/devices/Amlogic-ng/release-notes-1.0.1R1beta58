@@ -1,0 +1,27 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta58（皮肤 2.0.0~rc136，dune-control 1.0.6，dune-selftest v4.6）
+
+一、这版做了什么
+  拉取 github/coreelec-21-cpm 的 R135-R139 五个提交，本地从 R134/beta57 前进到 R139，
+  再补两个本地修复 R140/R141，做了一次 327 包全部重编的全量编译。
+  beta58 对应内部构建号 R141。
+  上游带来的改动：Kodi 通用包对齐官方 21.3-Omega；内置皮肤按钮样式统一整改
+  （24 文件 96 个动作按钮）；同步 LibreELEC 12.0 上游的 inputstream.adaptive /
+  pvr.mythtv / hyperhdr；三方库 ffmpeg 升 8.1.4、openssl 升 3.5.10、sqlite 升 3.55.0。
+  R137 曾把 8080 改成默认开启并预设 kodi/kodi，与本固件安全口径冲突，R140 已回退：
+  8080 仍默认关闭 + 强制认证，R137 里的 XML 转义和旧配置迁移改进予以保留。
+  R141 修复 R139 升级 openssl 时引入的循环依赖，恢复稳定编译结构。
+
+二、红线（这版一样没动）
+  不动 dovi blob、不改 dtb、8080 保持默认关闭 + 认证，品牌显示为 dunehd，绝不变砖。
+  中文界面、DV/VS10/FEL、AI PQ、音频透传、SSH 全部保留。所有改动可回滚，OTA 升级可正常覆盖。
+
+三、编译与验证
+  以 builder 用户、PROJECT=Amlogic-ce DEVICE=Amlogic-ng 全量重编（327/327 包 DONE，0 FAIL），
+  release 与 mkimage 均 EXIT=0。双包校验通过：升级包 tar 结构完整、固件包 img.gz 与 MBR 正常、
+  包内 DTB 与源码一致、sha256 逐项核对。冒烟测试 PASS=346 / FAIL=0 / SKIP=30，
+  8080 三项口径判据（默认关闭 / 用户合法开启 / 免密告警）全 PASS。
+
+四、升级提示
+  升级包 tar 走 OTA/Recovery 刷入，img.gz 走 DD/Etcher 整盘烧录，两包须成对上传。
+  真机升级后跑一次自检脚本（站点分发 v4.6，报告与日志包文件名带 v4.6）。
+  8080 默认关闭且需认证，如需远程控制请在 Kodi 设置→服务→Web 服务里开启并填写用户名密码。
