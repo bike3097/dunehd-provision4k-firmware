@@ -1,0 +1,25 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta59（皮肤 2.0.0~rc136，dune-control 1.0.6，dune-selftest v4.7）
+
+一、紧急修复：R142 / beta59（修复 beta58 真机 Kodi 无法启动）
+  beta58 / R139 将 SQLite 升至 3.55.0 时，autosetup 构建默认不生成 SONAME，
+  交叉链接时 Kodi 把构建机绝对路径写进 DT_NEEDED：
+  /workspace/.../sysroot/usr/lib/libsqlite3.so
+  设备上该路径不存在，导致 kodi.bin 报 shared libraries 加载失败并持续重启；
+  nfsdcld 受同一问题影响，boot-trace 因 Kodi 不存活一直未收尾（/flash 保持 rw）。
+  修复：
+  - packages/databases/sqlite/package.mk 增加 --soname=legacy，恢复 libsqlite3.so.0；
+  - dune-selftest 升至 v4.7：Kodi 缺失且服务 failed/activating/NRestarts>=3 判 FAIL；
+  - scripts/smoke-test-dune 增加 SQLite 源码参数断言与 kodi.bin DT_NEEDED 校验；
+  - 必须重编 sqlite 及所有消费包（至少 kodi、nfs-utils），推荐 clean 后全量重编。
+
+二、日志解读（beta58 其余现象均为 Kodi 启动失败的连锁反应）
+  - WiFi：103 版 dhdpci + step -1 硬复位 / 自愈正常，wlan0 真 MAC、up，已联网；
+  - Wi-Fi 首载历史 error 由前置硬复位救回；selftest 已按自愈联动降级，不是当前故障；
+  - RTL8211F 有线网卡正常识别，日志里未插网线/无载波属正常；
+  - /flash rw、boot-trace 缺 M3/SUMMARY、nfsdcld failed 随 Kodi 修复后应一并消失；
+  - 自检 v4.6 对 Kodi 进程缺失仅报 WARN，v4.7 起改为启动失败判 FAIL；
+  - WiFi 国家码运行时读回非 CN 为既有项，需人工按实际 regulatory 核对，非本次回归。
+
+三、验证
+  源码级：lint 与 smoke 通过；构建产物需由 builder 重新全量编译后生成 beta59
+  升级包与 img.gz，真机验证 Kodi 正常进桌面、nfsdcld 正常、/flash 收尾 ro。

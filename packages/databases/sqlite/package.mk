@@ -18,10 +18,14 @@ PKG_BUILD_FLAGS="+pic +pic:host -parallel"
 # SQLite 3.55+ switched to autosetup; --enable-dynamic-extensions and --with-gnu-ld
 # were removed (loadable extensions and GNU ld are enabled by default). Unknown
 # options now abort configure, so keep only options supported by the new script.
+# [R142] autosetup defaults to no SONAME. Cross-linking against the absolute
+# sysroot path then bakes that build path into DT_NEEDED (kodi.bin/nfsdcld fail
+# on device). Keep the historical SONAME libsqlite3.so.0 like upstream LibreELEC.
 PKG_CONFIGURE_OPTS_TARGET="--disable-static \
                            --enable-shared \
                            --disable-readline \
-                           --enable-threadsafe"
+                           --enable-threadsafe \
+                           --soname=legacy"
 
 pre_configure_target() {
   # sqlite fails to compile with fast-math link time optimization.

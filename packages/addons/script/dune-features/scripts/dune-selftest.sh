@@ -46,9 +46,11 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="4.6"
+SELFTEST_VER="4.7"
 # [R136/v4.5] 新增 20d 皮肤按钮样式诊断：确认框标题 id1 / 新按钮纹理 / 确认与选择框无 onclick 注入。
 # [R137/v4.6][本地回退] 8080 Web 服务维持默认关闭+认证口径，诊断逻辑保持（配置/认证缺失提示 + 在线探测）。
+# [R142/v4.7] Kodi 启动失败闭环：kodi.bin 不存在且 kodi.service 处于 failed/activating 或已自动重启
+#   >=3 次时判 FAIL，避免 beta58 的 SQLite soname 故障被误报成普通 WARN、汇总仍 FAIL=0。
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 # mock 模式默认不写宿主 /storage（真机仍默认 /storage）
 if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
@@ -1494,7 +1496,18 @@ if [ -z "$SYSROOT" ] && has pgrep; then
   if pgrep -f 'kodi\.bin' >/dev/null 2>&1; then
     pass "Kodi 进程" "kodi.bin 运行中"
   else
-    warn "Kodi 进程" "未检测到 kodi.bin 进程"
+    _kodi_state=""
+    _kodi_restarts=0
+    if has systemctl; then
+      _kodi_state="$(systemctl is-active kodi.service 2>/dev/null | head -n1 | tr -d ' \r\n')"
+      _kodi_restarts="$(systemctl show -p NRestarts --value kodi.service 2>/dev/null | head -n1 | tr -d ' \r\n')"
+      case "$_kodi_restarts" in ''|*[!0-9]*) _kodi_restarts=0 ;; esac
+    fi
+    if [ "$_kodi_state" = "failed" ] || [ "$_kodi_state" = "activating" ] || [ "$_kodi_restarts" -ge 3 ] 2>/dev/null; then
+      fail "Kodi 进程" "未检测到 kodi.bin（kodi.service=${_kodi_state:-未知}，自动重启 ${_kodi_restarts:-?} 次，疑似启动失败；请查 journalctl -u kodi）"
+    else
+      warn "Kodi 进程" "未检测到 kodi.bin 进程"
+    fi
   fi
 fi
 CRASH2="${ROOT}/storage/.kodi/temp/kodi_crash.log"

@@ -3556,6 +3556,31 @@ else
 fi
 rm -rf "$_ST_TMP_R137" "$_ST_REP_R137"
 
+echo "--- 31. R142 SQLite soname 回归防线 ---"
+SQLITE_PKG="$ROOT/packages/databases/sqlite/package.mk"
+if grep -q -- '--soname=legacy' "$SQLITE_PKG" 2>/dev/null; then
+  ok "SQLite 3.55 configure 带 --soname=legacy（维持 libsqlite3.so.0）"
+else
+  ng "SQLite configure 缺 --soname=legacy（会再次把构建机绝对路径写进 DT_NEEDED）"
+fi
+KODI_BIN="$IMG/system/usr/lib/kodi/kodi.bin"
+if [ -f "$KODI_BIN" ]; then
+  if has readelf; then
+    _KODYNA="$(readelf -d "$KODI_BIN" 2>/dev/null)"
+    if printf '%s\n' "$_KODYNA" | grep -qE 'NEEDED.*(/|libsqlite3\.so([^.0-9]|$))'; then
+      ng "kodi.bin 的 DT_NEEDED 含绝对构建路径/无版本 libsqlite3.so（R139 回归）"
+    elif printf '%s\n' "$_KODYNA" | grep -q 'libsqlite3\.so\.0'; then
+      ok "kodi.bin DT_NEEDED=libsqlite3.so.0（无构建机绝对路径）"
+    else
+      ng "kodi.bin 未声明 libsqlite3.so.0 依赖"
+    fi
+  else
+    skip "主机缺 readelf，无法核验 kodi.bin DT_NEEDED"
+  fi
+else
+  bng "镜像内 kodi.bin 缺失，无法核验 SQLite soname"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi
