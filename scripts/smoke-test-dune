@@ -3565,7 +3565,7 @@ else
 fi
 KODI_BIN="$IMG/system/usr/lib/kodi/kodi.bin"
 if [ -f "$KODI_BIN" ]; then
-  if has readelf; then
+  if command -v readelf >/dev/null 2>&1; then
     _KODYNA="$(readelf -d "$KODI_BIN" 2>/dev/null)"
     if printf '%s\n' "$_KODYNA" | grep -qE 'NEEDED.*(/|libsqlite3\.so([^.0-9]|$))'; then
       ng "kodi.bin 的 DT_NEEDED 含绝对构建路径/无版本 libsqlite3.so（R139 回归）"
