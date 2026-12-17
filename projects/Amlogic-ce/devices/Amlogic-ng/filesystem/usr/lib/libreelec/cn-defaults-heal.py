@@ -1,45 +1,37 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-# [Aurora4Pro R64/R72] 国内操作习惯默认值一次性迁移
+# [Aurora4Pro R64/R72/R143] 国内操作习惯默认值迁移 + 每次开机未改动项自愈
 #
 # 背景：编译期 /usr/share/kodi/config/guisettings.xml 的默认值只对全新 /storage 生效；
 #       老用户 /storage/.kodi/userdata/guisettings.xml 里已经写死了旧值（例如
 #       locale.country="Beijing (12h)"、audiooutput.guisoundmode=1、bluray.playerregion=1），
 #       Kodi 不会回头读系统默认，升级镜像后这些"反操作"依旧存在。
 #
-# 语义分两档，刻意不同：
+# 【R143 修复：旧标记导致重刷后英文/按键音永远不修】
+#   旧版把 R64/R72 做成"标记存在就永久 return"：只要 /storage 保留过旧标记，
+#   即使后来 Kodi 重建了 guisettings（或上次迁移实际没改到目标值），脚本也永远跳过。
+#   实机重刷后仍然默认英文 + 按键音就是命中该路径。
+#   本版改为：
+#     1) R143 迁移标记不存在时，对所有目标文件强制收敛一次（兼容所有旧标记/旧值），
+#        写完 R143 标记后永不再强制，用户之后手改的语言/按键音等会被尊重；
+#     2) 此后每次开机仍然执行 default_only 自愈：只处理缺失节点或 Kodi 自己标记
+#        default="true"（= 用户从未改过）的项，用户显式改过的非默认值一律不碰。
+#   这样 /storage 保留、Kodi 重置、guisettings 由 .kodi.FAILED 恢复等场景都能自愈。
 #
-#   R64 偏好项（无条件覆盖一次）：24 小时制、关按键音、蓝光 C 区。
-#     这三项即使老用户改过，也按国内口径收敛一次，然后落标记永不再动。
-#
-#   R72 语言项（只改"没动过"的）：界面语言 -> resource.language.zh_cn，
-#     字体 -> Default（bluray 自带 fzltdhk.ttf 覆盖简中）。
-#     语言和字体是最强的个人偏好，绝不能覆盖用户手选过的值，所以只用
-#     Kodi 自己写的 default="true" 属性做判据 —— Kodi 每次落盘都会标记
-#     "这一项还是默认值"，一旦用户改过，该属性就消失。只改带 default="true"
-#     的项，等于"只帮没设过的人设"，用户手选的英文/自定义字体一律不碰。
-#
-# 依据（实机 guisettings 取证 + 皮肤源码 + 国内社区共识，详见
-# docs/fix/R64_CN_UX_DEFAULTS.md 与 docs/fix/R72_CN_LANGUAGE_DEFAULT.md）：
-#   1) locale.use24hourclock：zh_cn 语言包把 country 默认成 "Beijing (12h)"，
-#      国内用户普遍 24 小时制；该键优先级高于 country 串。
-#   2) audiooutput.guisoundmode：CoreELEC 默认 1（每次按键都响），国内教程标配是关掉。
-#   3) bluray.playerregion：默认 1 = A 区（美洲/日韩港台），国行影碟是 C 区，改 3。
-#      放全区碟不受影响；用户若主要看海外 A 区正版碟，可在 Kodi 界面改回 1。
-#   4) locale.language：语言 addon 的 id，不是显示名。语言只翻 UI 文案。
-#   5) lookandfeel.font：bluray 皮肤自带 fonts/fzltdhk.ttf（简中全字库），字体集 id 只有
-#      Default / Arial based / Arial / Noto（无 "Arial Unicode MS"），全部 unicode=true 用
-#      fzltdhk.ttf；Default 即含完整中文，不需外挂字体。顺序仍是先字体后语言。
+# 语义：
+#   R64 偏好项：24 小时制、关按键音、蓝光 C 区。
+#   R72 语言项：界面语言 -> resource.language.zh_cn，字体 -> Default（bluray 自带 fzltdhk.ttf 覆盖简中）。
+#   依据见 docs/fix/R64_CN_UX_DEFAULTS.md、R72_CN_LANGUAGE_DEFAULT.md、R143_DEFAULTS_HEAL.md
 
 import os
 import re
 import sys
 
-# 一次性标记：存在即跳过。放 /storage/.config 而非 /storage/.kodi，避免被"重置 Kodi 配置"清掉。
-# 两个标记各自独立：R72 是后加的，不能复用 R64 的标记，否则已经升过 R64 的机器永远不会跑语言迁移；
-# 也不能共用一个标记，否则 R72 重跑会把用户后来改回的 12 小时制又翻成 24 小时制。
+# 旧标记仅作历史兼容/诊断，不再作为跳过条件（R143）。
 MARKER_R64 = "/storage/.config/.cn-defaults-r64-applied"
 MARKER_R72 = "/storage/.config/.cn-defaults-r72-language-applied"
+# 新迁移标记：不存在 -> 强制收敛一次；存在 -> 每次开机只做 default_only 自愈。
+MARKER_SELFHEAL_V2 = "/storage/.config/.cn-defaults-r143-selfheal-v2"
 
 # 与 webserver-selfheal.py 保持同一批目标文件（含 kodi-data RAM 盘持久化副本）
 TARGETS = [
@@ -48,22 +40,23 @@ TARGETS = [
     "/storage/.kodi-data.persist/config/guisettings.xml",
 ]
 
-# R64：无条件收敛一次
+# R64：国内操作习惯。0=Never 关 GUI 按键音；guisoundvolume 也归零做双保险。
 DESIRED_R64 = {
-    # 24 小时制（true/false；regional 表示跟随 country 串）
     "locale.use24hourclock": "true",
-    # GUI 按键音：0=Never 1=Always
     "audiooutput.guisoundmode": "0",
     "audiooutput.guisoundvolume": "0",
-    # 蓝光区码：1=A 2=B 3=C
     "bluray.playerregion": "3",
 }
 
-# R72：只改用户没动过的项（带 default="true"）
+# R72：中文界面与皮肤自带中文字体
 DESIRED_R72 = {
     "locale.language": "resource.language.zh_cn",
     "lookandfeel.font": "Default",
 }
+
+DESIRED_ALL = {}
+DESIRED_ALL.update(DESIRED_R64)
+DESIRED_ALL.update(DESIRED_R72)
 
 # setting id 前缀 -> guisettings 段名，用于节点缺失时就近补齐
 GROUP_OF = {
@@ -78,41 +71,46 @@ FALLBACK_GROUP = "misc"
 TAG_TMPL = r'<setting\b[^>]*\bid="%s"[^>]*(?:/>|>[^<]*</setting>)'
 
 
+def _root_path(path):
+    """测试可用 CN_DEFAULTS_ROOT 重定向 /storage，设备上为空。"""
+    root = os.environ.get("CN_DEFAULTS_ROOT", "")
+    if not root:
+        return path
+    return root.rstrip("/") + path
+
+
 def _rewrite_tag(match, value, only_if_default):
     """把匹配到的 <setting> 标签改成目标值。
 
     only_if_default=True 时，只处理带 default="true" 的标签（= 用户没动过），
-    并在改写时去掉该属性（因为改写后它就不再是默认值了，留着会让
-    下一次判断误以为还没改过）。
+    并在改写时去掉该属性（改写后它就不再是默认值，留着会让下一次判断误以为还没改过）。
     """
     tag = match.group(0)
-    if only_if_default:
-        if 'default="true"' not in tag:
-            return tag
-        tag = re.sub(r'\s+default="true"', "", tag, count=1)
+    if only_if_default and 'default="true"' not in tag:
+        return tag
     if 'value="' in tag:
-        return re.sub(r'\bvalue="[^"]*"', 'value="%s"' % value, tag, count=1)
-    if tag.rstrip().endswith("/>"):
-        # 自闭合且没有 value 属性（如 <setting id="X" default="true" />）：
-        # 直接补 value，否则正则落到文本式分支匹配失败，迁移静默失效。
-        return re.sub(r"\s*/>$", ' value="%s" />' % value, tag.rstrip(), count=1)
-    return re.sub(r">[^<]*</setting>$", ">%s</setting>" % value, tag, count=1)
+        new_tag = re.sub(r'\bvalue="[^"]*"', 'value="%s"' % value, tag, count=1)
+    elif tag.rstrip().endswith("/>"):
+        new_tag = re.sub(r"\s*/>$", ' value="%s" />' % value, tag.rstrip(), count=1)
+    else:
+        new_tag = re.sub(r">[^<]*</setting>$", ">%s</setting>" % value, tag, count=1)
+    new_tag = re.sub(r'\s+default="true"', "", new_tag, count=1)
+    return new_tag
 
 
 def heal(path, desired, only_if_default=False):
+    """返回 (ok, changed)。ok=False 表示文件结构异常或写入失败。"""
     if not os.path.isfile(path):
-        return False
+        return True, False
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
             text = fh.read()
     except OSError:
-        return False
+        return False, False
 
     orig = text
     present = set()
 
-    # 情形1+2：属性式 <setting id="X" value="Y" /> 与文本式 <setting id="X">Y</setting>
-    # 合并成一次遍历：按整标签匹配，天然覆盖两种写法，also 便于检查 default 属性。
     for sid, val in desired.items():
         pat = re.compile(TAG_TMPL % re.escape(sid))
         m = pat.search(text)
@@ -123,8 +121,8 @@ def heal(path, desired, only_if_default=False):
         if new_tag != m.group(0):
             text = text[: m.start()] + new_tag + text[m.end() :]
 
-    # 情形3：节点缺失 -> 按前缀分组补齐（组存在则插在组开头，否则新建组）
     missing = [sid for sid in desired if sid not in present]
+    # 节点缺失说明该配置项从未落盘，无论哪一档都属于"用户没设过"，补上目标值。
     if missing:
         buckets = {}
         for sid in missing:
@@ -139,10 +137,10 @@ def heal(path, desired, only_if_default=False):
                     "</settings>", f"  <{group}>\n" + chunk + f"  </{group}>\n</settings>", 1
                 )
             else:
-                return False  # 结构异常，不动，避免破坏文件
+                return False, False
 
     if text == orig:
-        return True
+        return True, False
 
     try:
         with open(path + ".cn-defaults-heal.bak", "w", encoding="utf-8") as fh:
@@ -151,39 +149,55 @@ def heal(path, desired, only_if_default=False):
             fh.write(text)
         os.sync()
     except OSError:
-        return False
-    return True
+        return False, False
+    return True, True
 
 
-def _run_phase(marker, desired, only_if_default, label):
-    if os.path.exists(marker):
-        return 0, False
-    touched = False
+def _apply_all(only_if_default):
+    ok = True
+    changed = []
     for target in TARGETS:
-        if heal(target, desired, only_if_default):
-            touched = True
-    # 一个目标文件都没写（全新机器由编译期模板负责），也落标记，避免每次开机空转
+        t_ok, t_changed = heal(_root_path(target), DESIRED_ALL, only_if_default)
+        ok = ok and t_ok
+        if t_changed:
+            changed.append(target)
+    return ok, changed
+
+
+def _write_marker(marker, text):
     try:
+        marker = _root_path(marker)
         os.makedirs(os.path.dirname(marker), exist_ok=True)
         with open(marker, "w", encoding="utf-8") as fh:
-            fh.write(
-                label
-                + ": "
-                + ",".join(f"{k}={v}" for k, v in desired.items())
-                + f" (touched={touched}, only_if_default={only_if_default})\n"
-            )
+            fh.write(text + "\n")
+        return True
     except OSError as exc:
-        # 别静默退出：调用方是 skin-selfheal.sh，只看到退出码 1 无从查起。
-        # /storage 不存在（容器/开发机）或只读时都走这里，设备上正常不会有。
         sys.stderr.write(f"cn-defaults-heal: 无法写入标记 {marker}: {exc}\n")
-        return 1, touched
-    return 0, touched
+        return False
 
 
 def main():
-    rc1, _ = _run_phase(MARKER_R64, DESIRED_R64, False, "R64 国内默认值已应用")
-    rc2, _ = _run_phase(MARKER_R72, DESIRED_R72, True, "R72 中文界面默认值已应用")
-    return rc1 or rc2
+    marker = _root_path(MARKER_SELFHEAL_V2)
+    first_run = not os.path.exists(marker)
+
+    if first_run:
+        ok, changed = _apply_all(only_if_default=False)
+        if not ok:
+            return 1
+        if not _write_marker(
+            MARKER_SELFHEAL_V2,
+            "R143 国内默认值迁移完成: "
+            + ",".join(f"{k}={v}" for k, v in sorted(DESIRED_ALL.items()))
+            + f" (changed={changed})",
+        ):
+            return 1
+        return 0
+
+    # 每次开机：只修用户从未改过的项（default="true" 或节点缺失）。
+    ok, _changed = _apply_all(only_if_default=True)
+    if not ok:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

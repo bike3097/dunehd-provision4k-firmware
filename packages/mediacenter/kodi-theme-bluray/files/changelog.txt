@@ -1,3 +1,21 @@
+2.0.0~rc137 (2026-12-17) R143 进度对话框/扩展进度条控件契约修复（Emby 添加影视库空弹窗）
+  【问题】实机安装 Emby 后添加影视库，点确定弹出的窗口只有一块亮蓝色空白矩形，
+  右下角只有一个很小的胶囊「否」按钮，无标题、无正文、无进度条、无确定按钮。
+  【定位】按截图比例反推：亮蓝块是 800x200 面板 @(560,440)，按钮是 190x44 @(1130,620)，
+  与皮肤 DialogProgress.xml（window 10101，CPM 定制固件 CGUIDialogProgress 加载）逐像素吻合；
+  Kodi 日志同样出现 "Control 11 in window 10101" 证据。不是 DialogConfirm（10100），
+  此前 R128/R134 一直围着 DialogConfirm 修，方向偏了。
+  【根因】DialogProgress.xml 只有面板和 id=10 按钮，缺 Kodi CGUIDialogBoxBase 写入目标的
+  id=1 标题（SetHeading）、id=9 正文（SetText/SetLine）；进度条 id=20 错误使用 slider 标签
+  texturesliderbackground/texturesliderbar 且无 info，progress 控件不识别，永远不绘制；
+  面板用 SolidRect include 传 $VAR 颜色也不稳。DialogExtendedProgressBar.xml 同样错写成
+  20/10 布局，缺 Kodi CGUIDialogExtendedProgressBar 的 30/31/32 控件 ID。
+  【修复】两文件按 Kodi 21.3 源码契约重写：窗口级 depth + 扁平绝对坐标，标题 id1、
+  正文 textbox id9、进度 progress id20、取消按钮 id10（默认 222 取消）齐全；
+  progress 改 texturebg/midtexture + System.Progressbar；扩展进度条改 id30/31/32 右下角面板。
+  皮肤版本 rc136 → rc137（上次 R136 未 bump 版本，增量构建可能沿用旧皮肤，本次强制重建）。
+  【校验】新增 smoke §32 DialogProgress/ExtendedProgressBar 契约断言；kdk/smoke/lint 见提交。
+
 2.0.0~rc136 (2026-12-16) 主题背景同步修复（插件/媒体库/设置分类等全局背景不随主题）
   【问题】主题=OPPO 时设置页、文字、焦点已切成深蓝/银灰，但插件浏览器(10040)、媒体库、收藏、
   文件管理、系统设置分类(10032)、皮肤设置等所有使用 GlobalBackground 的页面仍是黑金渐变底。

@@ -1,0 +1,34 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta60（皮肤 2.0.0~rc137，dune-control 1.0.6，dune-selftest v4.7）
+
+一、修复：Emby 添加影视库弹窗只剩亮蓝块 + 小「否」（R143 图片问题）
+  用户反馈安装 Emby 后添加影视库，点确定弹出大块亮蓝空白矩形，右下角只有一个很小的「否」。
+  - 定位：按截图比例反推面板 800x200 @(560,440)、按钮 190x44 @(1130,620) 与
+    DialogProgress.xml（window 10101，CPM 定制固件 CGUIDialogProgress）完全吻合；
+    kodi.old.log 的 "Control 11 in window 10101" 也指向该窗口。不是 DialogConfirm。
+  - 根因：DialogProgress.xml 缺 Kodi 契约控件 id=1 标题、id=9 正文；进度条 id=20 用了
+    slider 的 texturesliderbackground/texturesliderbar（progress 不识别）且无 info。
+    DialogExtendedProgressBar.xml 也误写成 20/10，缺 30/31/32。
+  - 修复：两文件按 Kodi 21.3 契约重写（标题/正文/进度条/取消按钮齐全，直接主题贴图），
+    皮肤版本 rc136 → rc137（上次 R136 未递增版本，增量构建可能不重建皮肤，本次强制版本更新）。
+    新增 smoke §32 控件契约断言 + dune-selftest 进度对话框诊断。
+
+二、修复：重刷后默认仍是英文/按键音仍在（R143 默认值自愈）
+  - 根因：cn-defaults-heal.py 旧版用 /storage/.config/.cn-defaults-r64/r72 标记做永久跳过，
+    刷机保留 /storage 时旧标记仍在，脚本永远不再改 guisettings；旧 R64 改写后还残留 default="true"。
+  - 修复：新增 R143 迁移标记 .cn-defaults-r143-selfheal-v2；不存在时强制收敛一次全部目标
+    guisettings（含 .kodi.FAILED、.kodi-data.persist 副本），完成后不再强制；之后每次开机只修
+    节点缺失或 default="true" 的项，用户手改的值保留。目标：zh_cn / Default / 24h / 按键音关(0) / 蓝光C区。
+
+三、日志检查结论（本轮 kodi.log / kodi.old.log，详见 docs/fix/R143_LOG_ANALYSIS_20261217.md）
+  - 无内核 panic/OOM/段错误/Kodi 致命崩溃；新会话（21:02）中文+Default 字体加载正常、启动干净。
+  - 旧会话真实问题：
+    1) Emby 本地流 5 秒超时（advancedsettings.xml curlclienttimeout=5）→ 观影卡顿；建议改 30；
+    2) 4 个 .bluray.iso 点播失败：F:/影片/... 服务器盘符路径，Emby 插件未代理 ISO，dvdnav 打不开；
+       建议 ISO 走 SMB/NFS 或原生挂载；
+    3) 暂停/恢复后 ALSA snd_pcm_writei -77（EBADFD）音频句柄失效，可能与无声/卡住有关，待复现抓 dmesg；
+    4) 21:01:30 CoreELEC-settings dbus_bluez.py NotImplementedError（Bluetooth agent）后旧日志戛然而止，
+       无正常关机日志；若再卡死请提供重启后 dmesg/journal；
+    5) 第三方皮肤 confluence.minsk 缺依赖引发大量报错，已切回 bluray；自定义脚本无 addon 告警建议封装插件。
+
+四、验证
+  源码级：lint、smoke（含 R143 新增项）通过；需 builder 重新全量/重建皮肤包（rc137）生成 beta60 后真机验证。

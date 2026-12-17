@@ -1111,7 +1111,28 @@ _THEME_PATCH_OK=0
 if [ -d "$SKD" ]; then
   if [ -r "$SKD/addon.xml" ]; then
     _skver="$(sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' "$SKD/addon.xml" 2>/dev/null | head -n1)"
-    info "皮肤当前版本" "skin.bluray ${_skver:-未知}（本轮目标 rc136+）"
+    info "皮肤当前版本" "skin.bluray ${_skver:-未知}（本轮目标 rc137+）"
+  fi
+  if [ -f "$SKD/1080p/DialogProgress.xml" ] \
+     && xml_has "$SKD/1080p/DialogProgress.xml" 'id="1"' \
+     && xml_has "$SKD/1080p/DialogProgress.xml" 'id="9"' \
+     && xml_has "$SKD/1080p/DialogProgress.xml" 'id="20"' \
+     && xml_has "$SKD/1080p/DialogProgress.xml" 'id="10"' \
+     && xml_has "$SKD/1080p/DialogProgress.xml" 'texturebg' \
+     && xml_has "$SKD/1080p/DialogProgress.xml" 'midtexture' \
+     && xml_has "$SKD/1080p/DialogExtendedProgressBar.xml" 'id="32"'; then
+    pass "进度对话框契约" "DialogProgress id1/9/20/10 + texturebg/midtexture，ExtendedProgressBar id32 齐全（R143）"
+  else
+    warn "进度对话框契约" "DialogProgress/ExtendedProgressBar 控件 ID 不完整（需 rc137+，否则 Emby 添加影视库弹窗空白）"
+  fi
+  if [ -f "$GS2" ]; then
+    _cn_lang="$(gs_value locale.language "$GS2")"
+    _cn_snd="$(gs_value audiooutput.guisoundmode "$GS2")"
+    if [ "$_cn_lang" = "resource.language.zh_cn" ] && [ "$_cn_snd" = "0" ]; then
+      pass "默认中文/按键音" "locale.language=zh_cn，audiooutput.guisoundmode=0（关按键音）"
+    else
+      warn "默认中文/按键音" "locale.language=${_cn_lang:-空}，guisoundmode=${_cn_snd:-空}（期望 zh_cn/0；R143 开机自愈，若手改过忽略）"
+    fi
   fi
   if [ -f "$SKD/1080p/DialogSelect.xml" ] \
      && xml_has "$SKD/1080p/DialogSelect.xml" 'id="5"' \

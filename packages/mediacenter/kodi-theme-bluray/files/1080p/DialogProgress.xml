@@ -1,37 +1,88 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
+<!--
+  DialogProgress.xml —— Kodi WINDOW_DIALOG_PROGRESS (10101)，CoreELEC/CPM 定制固件仍加载本文件。
+
+  【R143 契约修复：实机 Emby 添加影视库后确认框只显示亮蓝空块 + 右下角一个小按钮】
+  截图尺寸与旧布局逐像素吻合：面板 800x200 @(560,440)、按钮 190x44 @(1130,620)；
+  根因是本文件只画了面板和 id=10 按钮，Kodi CGUIDialogBoxBase / CGUIDialogProgress
+  写入的控件 ID 一个都没有：
+    1  标题 label：SetHeading() → SET_CONTROL_LABEL(1, heading)（此前缺失 → 标题空白）
+    9  正文 textbox：SetText()/SetLine() → SET_CONTROL_LABEL(9, text)（此前缺失 → 正文空白）
+    10 取消按钮：CONTROL_NO_BUTTON / CONTROL_CHOICES_START，CGUIDialogProgress 默认文案 222 取消
+    20 进度条：CONTROL_PROGRESS_BAR，CGUIDialogProgress::OnWindowLoaded 依赖
+       GUICONTROL_PROGRESS 类型；旧版写的是 slider 专用标签 texturesliderbackground /
+       texturesliderbar，progress 控件不读取，且没有 <info>，所以进度条不显示。
+  本版按 Kodi 21.3 GUIDialogBoxBase.h / GUIDialogProgress.cpp 重写，并沿用 DialogConfirm 的
+  窗口级 depth + 扁平绝对坐标 + OPPO/黑金主题变量，保证与确认框视觉一致。
+-->
 <window id="10101" type="dialog">
-  <coordinates><left>0</left><top>0</top></coordinates>
+  <depth>DepthDialog+</depth>
+  <coordinates>
+    <left>0</left><top>0</top>
+  </coordinates>
   <controls>
-    <include>ScrimFull</include>
-    <include content="SolidRect">
-      <param name="x" value="560"/><param name="y" value="440"/>
-      <param name="w" value="800"/><param name="h" value="200"/><param name="color" value="$VAR[ThemePanelVar]"/>
-    </include>
-    <include content="DialogTitle">
-      <param name="x" value="600"/><param name="y" value="470"/><param name="w" value="720"/>
-      <param name="label" value=""/>
-    </include>
-    <control type="label">
-      <posx>600</posx><posy>520</posy><width>720</width><height>32</height>
-      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label>
+    <!-- 全屏遮罩 -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="scrim">solid.png</texture>
     </control>
-    <!-- rc59 C++契约修复：进度控件必须是 id=20（GUIDialogBoxBase.h CONTROL_PROGRESS_BAR=20），
-         且不能写无效 info=Progress——CPM GUIDialogProgress::OnWindowLoaded 仅在该控件「无 info」
-         时自动设 System.Progressbar；写了无效标签反而阻止内核注入，进度条永远不动。
-         取消按钮 id=10（CONTROL_CHOICES_START），本机可取消时由内核 SET_CONTROL_VISIBLE。 -->
-    <control type="progress" id="20">
-      <posx>600</posx><posy>580</posy><width>720</width><height>12</height>
-      <texturesliderbackground colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturesliderbar>
+
+    <!-- 居中面板：1000x420 @(460,330)，与 DialogConfirm 一致 -->
+    <control type="image">
+      <posx>460</posx><posy>330</posy><width>1000</width><height>420</height>
+      <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
     </control>
-    <control type="button" id="10">
-      <posx>1130</posx><posy>620</posy><width>190</width><height>44</height>
-      <font>Small</font>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-      <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-      <label>106</label>
+    <control type="image">
+      <posx>460</posx><posy>330</posy><width>1000</width><height>3</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+    </control>
+
+    <!-- 1 标题：CGUIDialogBoxBase::SetHeading() 写入，id 不可省略 -->
+    <control type="label" id="1">
+      <posx>505</posx><posy>366</posy><width>910</width><height>46</height>
+      <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <align>left</align><aligny>center</aligny>
+      <label></label>
+    </control>
+    <control type="image">
+      <posx>505</posx><posy>416</posy><width>910</width><height>1</height>
+      <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+    </control>
+
+    <!-- 9 正文：存在 textbox 时 C++ 走 SetText() 多行路径，SetLine(0..2) 也汇总写入这里 -->
+    <control type="textbox" id="9">
+      <posx>505</posx><posy>428</posy><width>910</width><height>150</height>
+      <font>Body</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
       <align>center</align><aligny>center</aligny>
+      <autoscroll time="3000" delay="4000" repeat="5000">true</autoscroll>
+    </control>
+
+    <!-- 20 进度条：progress 控件的正确纹理标签是 texturebg + midtexture；
+         显式 System.Progressbar 同时兼容 OnWindowLoaded 自动注入路径 -->
+    <control type="progress" id="20">
+      <posx>505</posx><posy>592</posy><width>910</width><height>18</height>
+      <info>System.Progressbar</info>
+      <texturebg colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturebg>
+      <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
+    </control>
+
+    <!-- 取消按钮 id=10（CONTROL_CHOICES_START）：CGUIDialogProgress 可取消时显示并聚焦；
+         文案默认 222=取消（C++ GetDefaultLabelID 同值），XML 静态兜底避免 CPM 分支漏写时空白 -->
+    <control type="grouplist" id="9000">
+      <posx>460</posx><posy>624</posy><width>1000</width><height>56</height>
+      <orientation>horizontal</orientation>
+      <align>center</align>
+      <itemgap>20</itemgap>
+      <control type="button" id="10">
+        <width>280</width><height>56</height>
+        <label>$LOCALIZE[222]</label>
+        <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <align>center</align><aligny>center</aligny>
+        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
+        <pulseonselect>false</pulseonselect>
+      </control>
     </control>
   </controls>
 </window>

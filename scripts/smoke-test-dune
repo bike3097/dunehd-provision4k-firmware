@@ -3581,6 +3581,97 @@ else
   bng "镜像内 kodi.bin 缺失，无法核验 SQLite soname"
 fi
 
+echo "--- 32. R143 进度对话框契约 + 默认值每次开机自愈 ---"
+if python3 -B - "$SKIN_VARDIR/1080p/DialogProgress.xml" "$SKIN_VARDIR/1080p/DialogExtendedProgressBar.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+
+r = ET.parse(sys.argv[1]).getroot()
+assert r.tag == 'window' and r.get('id') == '10101' and r.get('type') == 'dialog', 'DialogProgress window id/type'
+d = r.find('depth')
+assert d is not None and (d.text or '').strip() == 'DepthDialog+', 'DialogProgress depth must be window child'
+controls = r.find('controls')
+assert controls is not None and controls.find('.//control[@type="group"]') is None, 'DialogProgress must be flat'
+direct = list(controls.findall('control'))
+ids = {(c.get('id') or ''): c for c in direct}
+for cid in ('1', '9', '20'):
+    assert cid in ids, 'DialogProgress missing direct control id=' + cid
+assert ids['1'].get('type') == 'label', 'DialogProgress id1 must be label heading'
+assert ids['9'].get('type') == 'textbox', 'DialogProgress id9 must be textbox'
+p = ids['20']
+assert p.get('type') == 'progress', 'DialogProgress id20 must be progress'
+assert p.findtext('info') == 'System.Progressbar', 'progress must expose System.Progressbar'
+assert p.find('texturebg') is not None and p.find('midtexture') is not None, 'progress needs texturebg+midtexture'
+assert p.find('texturesliderbackground') is None and p.find('texturesliderbar') is None, 'slider tags invalid for progress'
+gl = ids.get('9000')
+assert gl is not None and gl.get('type') == 'grouplist', 'DialogProgress grouplist 9000 missing'
+btn = {b.get('id'): b for b in gl.findall('control[@type="button"]')}
+assert '10' in btn, 'DialogProgress cancel button id10 missing'
+assert btn['10'].findtext('label') == '$LOCALIZE[222]', 'cancel label should be 222 (取消)'
+assert btn['10'].find('texturefocus') is not None and btn['10'].find('texturenofocus') is not None, 'button textures missing'
+
+e = ET.parse(sys.argv[2]).getroot()
+assert e.tag == 'window' and e.get('id') == '10151', 'ExtendedProgress window id'
+eids = {c.get('id'): c for c in e.iter('control') if c.get('id')}
+for cid, typ in (('30', 'label'), ('31', 'label'), ('32', 'progress')):
+    assert cid in eids and eids[cid].get('type') == typ, 'ExtendedProgress missing %s id=%s' % (typ, cid)
+ep = eids['32']
+assert ep.find('texturebg') is not None and ep.find('midtexture') is not None, 'ExtendedProgress progress textures'
+assert ep.find('texturesliderbackground') is None and ep.find('texturesliderbar') is None, 'ExtendedProgress slider tags invalid'
+PY
+then ok "R143 DialogProgress(id1/9/10/20+texturebg/midtexture) 与 ExtendedProgressBar(30/31/32) 契约完整"
+else ng "R143 进度对话框控件契约仍缺失（Emby 空弹窗回归）"
+fi
+
+HEAL_SRC="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/cn-defaults-heal.py"
+if python3 -B - "$HEAL_SRC" <<'PY'
+import os, subprocess, sys, tempfile, xml.etree.ElementTree as ET
+src = sys.argv[1]
+base = tempfile.mkdtemp(prefix='cn-heal-r143-')
+cfg = os.path.join(base, 'storage', '.config')
+ud = os.path.join(base, 'storage', '.kodi', 'userdata')
+os.makedirs(cfg); os.makedirs(ud)
+# 旧标记存在但 R143 标记不存在：模拟保留 /storage 重刷后旧标记永久跳过
+open(os.path.join(cfg, '.cn-defaults-r64-applied'), 'w').write('old')
+open(os.path.join(cfg, '.cn-defaults-r72-language-applied'), 'w').write('old')
+gs = os.path.join(ud, 'guisettings.xml')
+open(gs, 'w', encoding='utf-8').write(
+    '<settings version="2"><locale>'
+    '<setting id="locale.language" default="true">resource.language.en_gb</setting>'
+    '<setting id="locale.use24hourclock" default="true">false</setting>'
+    '</locale><lookandfeel><setting id="lookandfeel.font" default="true">Arial based</setting></lookandfeel>'
+    '<audiooutput><setting id="audiooutput.guisoundmode" default="true">1</setting>'
+    '<setting id="audiooutput.guisoundvolume" default="true">100</setting></audiooutput>'
+    '<bluray><setting id="bluray.playerregion" default="true">1</setting></bluray></settings>')
+env = dict(os.environ, CN_DEFAULTS_ROOT=base)
+subprocess.check_call([sys.executable, src], env=env)
+root = ET.parse(gs).getroot()
+vals = {s.get('id'): (s.get('value') if s.get('value') is not None else s.text) for s in root.iter('setting')}
+assert vals['locale.language'] == 'resource.language.zh_cn', vals
+assert vals['lookandfeel.font'] == 'Default', vals
+assert vals['audiooutput.guisoundmode'] == '0' and vals['audiooutput.guisoundvolume'] == '0', vals
+assert vals['locale.use24hourclock'] == 'true' and vals['bluray.playerregion'] == '3', vals
+assert os.path.exists(os.path.join(cfg, '.cn-defaults-r143-selfheal-v2')), 'R143 marker not written'
+# 用户显式改回英文/开启按键音(无 default 属性)：后续启动必须保留；
+# 而 Kodi 自己写回 default="true" 的项仍要自愈
+open(gs, 'w', encoding='utf-8').write(
+    '<settings version="2"><locale>'
+    '<setting id="locale.language" value="resource.language.en_gb" />'
+    '<setting id="locale.use24hourclock" default="true">false</setting>'
+    '</locale><lookandfeel><setting id="lookandfeel.font" value="Default" /></lookandfeel>'
+    '<audiooutput><setting id="audiooutput.guisoundmode" value="1" />'
+    '<setting id="audiooutput.guisoundvolume" value="0" /></audiooutput>'
+    '<bluray><setting id="bluray.playerregion" value="3" /></bluray></settings>')
+subprocess.check_call([sys.executable, src], env=env)
+root = ET.parse(gs).getroot()
+vals = {s.get('id'): (s.get('value') if s.get('value') is not None else s.text) for s in root.iter('setting')}
+assert vals['locale.language'] == 'resource.language.en_gb', 'user language choice overwritten'
+assert vals['audiooutput.guisoundmode'] == '1', 'user guisound choice overwritten'
+assert vals['locale.use24hourclock'] == 'true', 'default-flagged setting not self-healed'
+PY
+then ok "R143 cn-defaults-heal: 旧标记不再阻塞、重刷后强制修正中文字体/关按键音、后续仅自愈未改动项且尊重用户手改"
+else ng "R143 cn-defaults-heal 旧标记/自愈逻辑失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi
