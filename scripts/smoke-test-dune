@@ -3398,6 +3398,27 @@ else
 fi
 rm -rf "$ST_TMP" "$ST_REP"
 
+# R136 selftest v4.5：真实皮肤文件模拟检测，按钮样式/点击契约项必须 PASS
+_ST_VER_SRC="$(selftest_ver "$SELFTEST_R133")"
+if st_ge "$_ST_VER_SRC" 4.5 && grep -q '皮肤按钮样式' "$SELFTEST_R133"; then
+  ok "R136 selftest v$_ST_VER_SRC 增加皮肤按钮样式/点击契约诊断"
+else
+  ng "R136 selftest 未增加皮肤按钮样式诊断(版本=$_ST_VER_SRC)"
+fi
+ST_TMP="/tmp/dune-st-mock3-$$"
+ST_REP="/tmp/dune-st-report3-$$.txt"
+mkdir -p "$ST_TMP/usr/share/kodi/addons" "$ST_TMP/storage/.kodi/userdata/addon_data/skin.bluray"
+cp -a "$ROOT/packages/mediacenter/kodi-theme-bluray/files" "$ST_TMP/usr/share/kodi/addons/skin.bluray"
+cp -a "$ROOT/packages/addons/script/dune-control" "$ST_TMP/usr/share/kodi/addons/script.dune-control"
+printf '<settings><setting id="ui.theme" type="string">1</setting><setting id="bg_style" type="string">1</setting><setting id="menu.bg_theme" type="string">1</setting><setting id="nav.style" type="string">1</setting></settings>\n' > "$ST_TMP/storage/.kodi/userdata/addon_data/skin.bluray/settings.xml"
+sh "$SELFTEST_R133" --sysroot "$ST_TMP" --out "$ST_REP" --no-bundle >/dev/null 2>&1 || true
+if grep -q '\[PASS\] 皮肤按钮样式' "$ST_REP" 2>/dev/null; then
+  ok "R136 selftest 模拟检测: 真实皮肤下按钮样式/点击契约 PASS"
+else
+  ng "R136 selftest 模拟检测: 真实皮肤下按钮样式项未 PASS"
+fi
+rm -rf "$ST_TMP" "$ST_REP"
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

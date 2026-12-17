@@ -46,7 +46,8 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="4.4"
+SELFTEST_VER="4.5"
+# [R136/v4.5] 新增 20d 皮肤按钮样式诊断：确认框标题 id1 / 新按钮纹理 / 确认与选择框无 onclick 注入。
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 # mock 模式默认不写宿主 /storage（真机仍默认 /storage）
 if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
@@ -1128,6 +1129,25 @@ if [ -d "$SKD" ]; then
   else
     warn "皮肤确认框" "确认框层级或按钮结构异常（需 rc134+ 修复）"
   fi
+  # [R136/v4.5] 按钮样式整改 + 确定/取消点击契约（确认框标题/胶囊纹理/动作按钮不注入 onclick）
+  _btn_fix=""
+  [ -f "$SKD/1080p/DialogConfirm.xml" ] && xml_has "$SKD/1080p/DialogConfirm.xml" 'control type="label" id="1"' || _btn_fix="$_btn_fix 确认框标题id1"
+  [ -f "$SKD/1080p/DialogConfirm.xml" ] && xml_has "$SKD/1080p/DialogConfirm.xml" 'button_action_focus.png' || _btn_fix="$_btn_fix 确认框新按钮纹理"
+  [ -f "$SKD/1080p/DialogConfirm.xml" ] && ! xml_clean "$SKD/1080p/DialogConfirm.xml" | grep -q '<onclick' || _btn_fix="$_btn_fix 确认框按钮onclick冲突"
+  [ -f "$SKD/1080p/DialogSelect.xml" ] && xml_has "$SKD/1080p/DialogSelect.xml" 'button_action_focus.png' || _btn_fix="$_btn_fix 选择框新按钮纹理"
+  [ -f "$SKD/1080p/DialogSelect.xml" ] && ! xml_clean "$SKD/1080p/DialogSelect.xml" | grep -q '<onclick' || _btn_fix="$_btn_fix 选择框按钮onclick冲突"
+  [ -f "$SKD/media/button_action.png" ] && [ -f "$SKD/media/button_action_focus.png" ] || _btn_fix="$_btn_fix 按钮纹理文件"
+  if [ -f "$SKD/1080p/Includes.xml" ] \
+     && xml_has "$SKD/1080p/Includes.xml" 'name="DlgCloseButton"' \
+     && ! xml_clean "$SKD/1080p/Includes.xml" | awk '/name="DlgActionButton"/{f=1} f{print} f&&/<\/include>/{exit}' | grep -q 'onclick'; then
+    :
+  else
+    _btn_fix="$_btn_fix DlgActionButton注入onclick"
+  fi
+  case "$_btn_fix" in
+    '') pass "皮肤按钮样式" "圆角描边胶囊纹理、确认框标题齐全、动作按钮无 onclick 注入（R136/rc137）" ;;
+    *)  warn "皮肤按钮样式" "缺少:${_btn_fix}（需 rc137+ 修复）" ;;
+  esac
   if [ -f "$SKD/1080p/VideoOSD.xml" ] \
      && xml_has "$SKD/1080p/VideoOSD.xml" 'id="70046"' \
      && xml_has "$SKD/1080p/VideoOSD.xml" 'dune-control,stop'; then

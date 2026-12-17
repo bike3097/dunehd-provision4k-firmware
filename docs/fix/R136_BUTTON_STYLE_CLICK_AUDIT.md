@@ -34,3 +34,9 @@
 - 静态契约测试：`scripts/skin_button_contract.py`（75 项）已并入 `scripts/smoke-test-dune`，覆盖上述 id、按钮不写 onclick、DialogConfirm 标题/正文/进度齐全、DialogSelect 列表右方向可达取消、DlgActionButton 无默认 noop、DlgCloseButton 显式 close、两张新纹理存在。
 - 验证结果：`skin_audit.py` 8 项全过；`skin_button_contract.py` PASS 75；`smoke-test-dune` **PASS=240 FAIL=0 SKIP=104**（SKIP 为无构建镜像的镜像级判据）。
 - 说明：当前环境无 CoreELEC 完整构建树/真机，点击逻辑通过 Kodi 21.3 源码契约 + 静态审计确认，尚未做实机遥控/鼠标点击回归；刷新皮肤包或整包后建议实测确认/取消、多选确定、键盘完成/取消四类入口。
+
+## 复测记录（2026-12-17）
+
+- `bash scripts/verify-kdk --strict`：kdk 3.4.0 / Kodi omega / skin.bluray，**errors=0 warnings=0 muted=512，PASS**。
+- `bash scripts/smoke-test-dune`：**PASS=242 FAIL=0 SKIP=104**（包含 75 项按钮契约审计、R136 selftest 诊断、真实皮肤 mock 模拟检测）。
+- `dune-selftest.sh` 升级 v4.5：20d 新增“皮肤按钮样式”诊断；`--sysroot` 模拟检测（真实 skin 文件 + dune-control）20d 核心项全 PASS，总体 PASS=22 WARN=21 FAIL=0（WARN 为 mock 缺少真实硬件/驱动导致）。
