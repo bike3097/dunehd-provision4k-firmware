@@ -112,14 +112,16 @@ EMBY_SRC_DIR=/path/to/patched/kodi EMBY_RAPIDJSON_INCLUDE=/path/to/rapidjson/inc
 `ci-local.sh` 通过 `run_step emby-r146-tests bash tools/emby-r146/run_tests.sh` 接入；
 依赖缺失时脚本 exit 3，ci-local 记作 SKIP 不阻断。
 
-### 覆盖场景（真实运行 PASS=36 FAIL=0）
+### 覆盖场景（真实运行 PASS=54 FAIL=0）
 
 登录成功取 token/userId/serverName、401 文案、登录响应缺字段；分页正常 2 页取全 205 条、
-服务端忽略 StartIndex 时仅翻 2 页即退出（R147 `lastFirstId` 保护）；PlaybackInfo 本地 path /
-外部 https path 两分支；坏 JSON / 非对象 JSON / >32MB 响应 / 字段缺失不崩。
+服务端忽略 StartIndex 时仅翻 2 页即退出且重复页不落入结果（R147 `lastFirstId` + R148 丢弃保护）；
+整页对象全无 Id 时只请求 1 页即退出；PlaybackInfo 本地 path / 外部 https path 两分支；
+坏 JSON / 非对象 JSON / >32MB 响应 / 字段缺失不崩；数值边界（double 布尔、超大整数/浮点、
+数字字符串、非法字符串、INT_MAX/INT64_MAX 钳制）。
 
 断言"确实会失败"：把 401 文案期望值临时改为 `WRONG-EXPECTED-TEXT` 后重跑，得到
-`PASS=35 FAIL=1` 并打印 expected/actual，恢复后回到 36/0。
+`PASS=53 FAIL=1` 并打印 expected/actual，恢复后回到 54/0。
 
 ### 已知限制
 

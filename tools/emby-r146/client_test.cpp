@@ -11,8 +11,10 @@
 #include <curl/curl.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -167,6 +169,31 @@ int main()
     CheckEq(error, "", "repeat GetItems error empty");
     const int requests = CountItemsRequests(GetStats(base));
     Check(requests == 2, "repeat stops after 2nd page (R147 guard)", "2", std::to_string(requests));
+    Check(items.size() == 200, "repeat duplicate page is dropped before push (R148 guard)", "200",
+          std::to_string(items.size()));
+  }
+
+  // 5b. 整页对象都没有 Id：只请求一次就停止，不能因为 pageCount==200 重复拉取
+  {
+    CURL* easy = curl_easy_init();
+    if (easy != nullptr)
+    {
+      const std::string url = base + "/__reset";
+      std::string ignored;
+      curl_easy_setopt(easy, CURLOPT_URL, url.c_str());
+      curl_easy_setopt(easy, CURLOPT_WRITEFUNCTION, &StatsWrite);
+      curl_easy_setopt(easy, CURLOPT_WRITEDATA, &ignored);
+      curl_easy_perform(easy);
+      curl_easy_cleanup(easy);
+    }
+    CEmbyClient c(Session(base, "noid-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItems("Movie", items, error);
+    Check(ok, "noid GetItems returns true", "true", ok ? "true" : "false");
+    Check(items.empty(), "noid page has no items", "0", std::to_string(items.size()));
+    const int requests = CountItemsRequests(GetStats(base));
+    Check(requests == 1, "noid stops after 1 page", "1", std::to_string(requests));
   }
 
   // 6. PlaybackInfo 本地 path 分支
@@ -243,6 +270,44 @@ int main()
     const bool ok = c.GetItems("Movie", items, error);
     Check(ok, "missing-fields GetItems returns true", "true", ok ? "true" : "false");
     CheckEq(error, "", "missing-fields error empty");
+  }
+
+  // 12. 数值类型边界：double 布尔、超大数、数字字符串、非法字符串
+  {
+    CEmbyClient c(Session(base, "types-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItems("Movie", items, error);
+    Check(ok, "types GetItems returns true", "true", ok ? "true" : "false");
+    Check(items.size() == 2, "types item count", "2", std::to_string(items.size()));
+    if (items.size() == 2)
+    {
+      const EmbyItem& a = items[0];
+      Check(a.isFavorite, "types IsFavorite 1.0 is true");
+      Check(a.played, "types UserData.Played 1.0 is true");
+      Check(a.playbackPositionTicks == 12345, "types numeric string playback ticks", "12345",
+            std::to_string(a.playbackPositionTicks));
+      Check(a.productionYear == std::numeric_limits<int>::max(), "types huge int clamped to INT_MAX",
+            std::to_string(std::numeric_limits<int>::max()), std::to_string(a.productionYear));
+      Check(a.parentIndexNumber == std::numeric_limits<int>::max(),
+            "types huge parent index clamped to INT_MAX",
+            std::to_string(std::numeric_limits<int>::max()), std::to_string(a.parentIndexNumber));
+      Check(a.runtimeTicks == std::numeric_limits<int64_t>::max(),
+            "types huge ticks clamped to INT64_MAX",
+            std::to_string(std::numeric_limits<int64_t>::max()), std::to_string(a.runtimeTicks));
+      Check(a.communityRating == 7.5, "types numeric string rating", "7.5",
+            std::to_string(a.communityRating));
+      const EmbyItem& b = items[1];
+      Check(!b.isFavorite, "types IsFavorite 0.0 is false");
+      Check(!b.played, "types UserData.Played 0.0 is false");
+      Check(b.productionYear == 2024, "types numeric string year", "2024",
+            std::to_string(b.productionYear));
+      Check(b.parentIndexNumber == -1, "types invalid string uses default (-1)", "-1",
+            std::to_string(b.parentIndexNumber));
+      Check(b.runtimeTicks == std::numeric_limits<int64_t>::max(),
+            "types string overflow clamped to INT64_MAX",
+            std::to_string(std::numeric_limits<int64_t>::max()), std::to_string(b.runtimeTicks));
+    }
   }
 
   std::cout << "PASS=" << g_pass << " FAIL=" << g_fail << std::endl;

@@ -268,12 +268,12 @@ index aa6d03b..ab87ff9 100644
              StreamFast/CurlBuffer.h
              StreamFast/FastVFSCompat.h
              StreamFast/tinyxml2.h
-diff --git b/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
+diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
 new file mode 100644
-index 0000000..29c87fc
+index 0000000..92f87e3
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.cpp
-@@ -0,0 +1,674 @@
+@@ -0,0 +1,760 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -291,8 +291,13 @@ index 0000000..29c87fc
 +
 +#include <algorithm>
 +#include <cctype>
++#include <cerrno>
++#include <cmath>
 +#include <cstdio>
++#include <cstdlib>
 +#include <cstring>
++#include <iterator>
++#include <limits>
 +#include <memory>
 +
 +#include <rapidjson/document.h>
@@ -304,7 +309,7 @@ index 0000000..29c87fc
 +using namespace rapidjson;
 +using namespace EMBY;
 +
-+constexpr size_t kMaxResponseBytes = 32 * 1024 * 1024;
++constexpr size_t kMaxResponseBytes = 32ULL * 1024ULL * 1024ULL;
 +
 +class CEmbyHttpFile : public XFILE::CCurlFile
 +{
@@ -335,6 +340,64 @@ index 0000000..29c87fc
 +  return std::string(it->value.GetString(), it->value.GetStringLength());
 +}
 +
++int ClampDoubleToInt(double value, int def = 0)
++{
++  if (!std::isfinite(value))
++    return def;
++  if (value >= static_cast<double>(std::numeric_limits<int>::max()))
++    return std::numeric_limits<int>::max();
++  if (value <= static_cast<double>(std::numeric_limits<int>::min()))
++    return std::numeric_limits<int>::min();
++  return static_cast<int>(value);
++}
++
++int64_t ClampDoubleToInt64(double value, int64_t def = 0)
++{
++  if (!std::isfinite(value))
++    return def;
++  // INT64_MAX cannot be represented exactly as double; 2^63 is the first
++  // out-of-range value and rounds up cleanly, so clamp before casting.
++  if (value >= static_cast<double>(std::numeric_limits<int64_t>::max()))
++    return std::numeric_limits<int64_t>::max();
++  if (value <= static_cast<double>(std::numeric_limits<int64_t>::min()))
++    return std::numeric_limits<int64_t>::min();
++  return static_cast<int64_t>(value);
++}
++
++int ParseIntString(const char* text, int def = 0)
++{
++  if (!text)
++    return def;
++  errno = 0;
++  char* end = nullptr;
++  const long long value = std::strtoll(text, &end, 10);
++  if (end == text)
++    return def;
++  if (errno == ERANGE)
++    return value < 0 ? std::numeric_limits<int>::min() : std::numeric_limits<int>::max();
++  if (value > std::numeric_limits<int>::max())
++    return std::numeric_limits<int>::max();
++  if (value < std::numeric_limits<int>::min())
++    return std::numeric_limits<int>::min();
++  return static_cast<int>(value);
++}
++
++int64_t ParseInt64String(const char* text, int64_t def = 0)
++{
++  if (!text)
++    return def;
++  errno = 0;
++  char* end = nullptr;
++  const long long value = std::strtoll(text, &end, 10);
++  if (end == text)
++    return def;
++  if (errno == ERANGE)
++    return value == std::numeric_limits<long long>::max()
++               ? std::numeric_limits<int64_t>::max()
++               : std::numeric_limits<int64_t>::min();
++  return static_cast<int64_t>(value);
++}
++
 +int GetInt(const Value& obj, const char* key, int def = 0)
 +{
 +  if (!obj.IsObject())
@@ -345,11 +408,18 @@ index 0000000..29c87fc
 +  if (it->value.IsInt())
 +    return it->value.GetInt();
 +  if (it->value.IsInt64())
-+    return static_cast<int>(it->value.GetInt64());
++  {
++    const int64_t value = it->value.GetInt64();
++    if (value > std::numeric_limits<int>::max())
++      return std::numeric_limits<int>::max();
++    if (value < std::numeric_limits<int>::min())
++      return std::numeric_limits<int>::min();
++    return static_cast<int>(value);
++  }
 +  if (it->value.IsNumber())
-+    return static_cast<int>(it->value.GetDouble());
++    return ClampDoubleToInt(it->value.GetDouble(), def);
 +  if (it->value.IsString())
-+    return atoi(it->value.GetString());
++    return ParseIntString(it->value.GetString(), def);
 +  return def;
 +}
 +
@@ -365,9 +435,9 @@ index 0000000..29c87fc
 +  if (it->value.IsInt())
 +    return it->value.GetInt();
 +  if (it->value.IsNumber())
-+    return static_cast<int64_t>(it->value.GetDouble());
++    return ClampDoubleToInt64(it->value.GetDouble(), def);
 +  if (it->value.IsString())
-+    return strtoll(it->value.GetString(), nullptr, 10);
++    return ParseInt64String(it->value.GetString(), def);
 +  return def;
 +}
 +
@@ -381,7 +451,12 @@ index 0000000..29c87fc
 +  if (it->value.IsNumber())
 +    return it->value.GetDouble();
 +  if (it->value.IsString())
-+    return atof(it->value.GetString());
++  {
++    const char* text = it->value.GetString();
++    char* end = nullptr;
++    const double value = std::strtod(text, &end);
++    return end == text ? def : value;
++  }
 +  return def;
 +}
 +
@@ -397,7 +472,7 @@ index 0000000..29c87fc
 +  if (it->value.IsString())
 +    return ToLower(it->value.GetString()) == "true";
 +  if (it->value.IsNumber())
-+    return it->value.GetInt() != 0;
++    return it->value.GetDouble() != 0.0;
 +  return def;
 +}
 +
@@ -535,7 +610,7 @@ index 0000000..29c87fc
 +  const auto taglines = j.FindMember("Taglines");
 +  if (taglines != j.MemberEnd() && taglines->value.IsArray() && !taglines->value.Empty() &&
 +      taglines->value[0].IsString())
-+    item.tagline = taglines->value[0].GetString();
++    item.tagline.assign(taglines->value[0].GetString(), taglines->value[0].GetStringLength());
 +
 +  const auto userData = j.FindMember("UserData");
 +  if (userData != j.MemberEnd() && userData->value.IsObject())
@@ -561,7 +636,10 @@ index 0000000..29c87fc
 +  {
 +    for (const auto& s : studios->value.GetArray())
 +    {
-+      const std::string name = s.IsObject() ? GetString(s, "Name") : (s.IsString() ? s.GetString() : "");
++      const std::string name =
++          s.IsObject() ? GetString(s, "Name")
++                       : (s.IsString() ? std::string(s.GetString(), s.GetStringLength())
++                                       : std::string());
 +      if (!name.empty())
 +        item.studios.push_back(name);
 +    }
@@ -783,7 +861,7 @@ index 0000000..29c87fc
 +bool CEmbyClient::Authenticate(const std::string& username,
 +                               const std::string& password,
 +                               EmbySession& outSession,
-+                               std::string& error)
++                               std::string& error) const
 +{
 +  Document body;
 +  body.SetObject();
@@ -880,14 +958,13 @@ index 0000000..29c87fc
 +        firstId = item.id;
 +      pageItems.push_back(std::move(item));
 +    }
-+    if (pageCount == 0)
++    if (pageCount == 0 || pageItems.empty())
 +      break;
 +    // Guard against servers/proxies that ignore StartIndex and replay the same
 +    // page forever: drop the whole page before any of it reaches outItems.
 +    if (!firstId.empty() && firstId == lastFirstId)
 +      break;
-+    for (auto& item : pageItems)
-+      outItems.push_back(std::move(item));
++    std::move(pageItems.begin(), pageItems.end(), std::back_inserter(outItems));
 +    if (progress)
 +      progress(outItems.size());
 +    lastFirstId = std::move(firstId);
@@ -903,7 +980,16 @@ index 0000000..29c87fc
 +                                     int& httpCode) const
 +{
 +  outSources.clear();
-+  std::string body = StringUtils::Format("{{\"UserId\":\"{}\"}}", m_session.userId);
++  Document bodyDoc(kObjectType);
++  auto& alloc = bodyDoc.GetAllocator();
++  bodyDoc.AddMember("UserId",
++                    Value(m_session.userId.c_str(), static_cast<SizeType>(m_session.userId.size()),
++                          alloc),
++                    alloc);
++  rapidjson::StringBuffer bodyBuffer;
++  rapidjson::Writer<rapidjson::StringBuffer> bodyWriter(bodyBuffer);
++  bodyDoc.Accept(bodyWriter);
++  const std::string body(bodyBuffer.GetString(), bodyBuffer.GetSize());
 +  std::string response;
 +  if (!Request("POST", "Items/" + CURL::Encode(itemId) + "/PlaybackInfo", "", body, response, error,
 +               httpCode))
@@ -949,9 +1035,9 @@ index 0000000..29c87fc
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git b/xbmc/filesystem/Emby/EmbyClient.h b/xbmc/filesystem/Emby/EmbyClient.h
+diff --git a/xbmc/filesystem/Emby/EmbyClient.h b/xbmc/filesystem/Emby/EmbyClient.h
 new file mode 100644
-index 0000000..9326149
+index 0000000..952e6d7
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.h
 @@ -0,0 +1,69 @@
@@ -985,7 +1071,7 @@ index 0000000..9326149
 +  bool Authenticate(const std::string& username,
 +                    const std::string& password,
 +                    EmbySession& outSession,
-+                    std::string& error);
++                    std::string& error) const;
 +
 +  bool GetItems(const std::string& includeItemTypes,
 +                std::vector<EmbyItem>& outItems,
@@ -1025,12 +1111,12 @@ index 0000000..9326149
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git b/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
+diff --git a/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
 new file mode 100644
-index 0000000..897024e
+index 0000000..b26884c
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyFile.cpp
-@@ -0,0 +1,258 @@
+@@ -0,0 +1,274 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1047,6 +1133,8 @@ index 0000000..897024e
 +
 +#include <algorithm>
 +#include <cctype>
++#include <cerrno>
++#include <cstdlib>
 +#include <cstring>
 +#include <vector>
 +
@@ -1097,14 +1185,19 @@ index 0000000..897024e
 +
 +CEmbyFile::~CEmbyFile()
 +{
-+  Close();
++  CloseHandles();
 +}
 +
-+void CEmbyFile::Close()
++void CEmbyFile::CloseHandles()
 +{
 +  m_file.Close();
 +  m_image.Close();
 +  m_mode = Mode::NONE;
++}
++
++void CEmbyFile::Close()
++{
++  CloseHandles();
 +}
 +
 +bool CEmbyFile::Open(const CURL& url)
@@ -1120,7 +1213,7 @@ index 0000000..897024e
 +  if (q != std::string::npos)
 +  {
 +    query = rest.substr(q + 1);
-+    rest = rest.substr(0, q);
++    rest.resize(q);
 +  }
 +
 +  std::vector<std::string> parts;
@@ -1172,17 +1265,26 @@ index 0000000..897024e
 +    std::string type = CURL::Decode(parts[2]);
 +    const size_t dot = type.find_last_of('.');
 +    if (dot != std::string::npos)
-+      type = type.substr(0, dot);
++      type.resize(dot);
 +    if (itemId.empty() || type.empty())
 +      return false;
 +
 +    const std::string tag = GetQueryParam(query, "tag");
 +    const std::string widthStr = GetQueryParam(query, "width");
-+    int width = widthStr.empty() ? 1000 : atoi(widthStr.c_str());
-+    if (width <= 0)
-+      width = 1000;
-+    if (width > 3840)
-+      width = 3840;
++    int width = 1000;
++    if (!widthStr.empty())
++    {
++      errno = 0;
++      char* end = nullptr;
++      const long long parsed = std::strtoll(widthStr.c_str(), &end, 10);
++      if (end != widthStr.c_str() && errno != ERANGE)
++      {
++        if (parsed > 0 && parsed <= 3840)
++          width = static_cast<int>(parsed);
++        else if (parsed > 3840)
++          width = 3840;
++      }
++    }
 +
 +    std::string imageUrl;
 +    std::string token;
@@ -1289,12 +1391,12 @@ index 0000000..897024e
 +}
 +
 +} // namespace XFILE
-diff --git b/xbmc/filesystem/Emby/EmbyFile.h b/xbmc/filesystem/Emby/EmbyFile.h
+diff --git a/xbmc/filesystem/Emby/EmbyFile.h b/xbmc/filesystem/Emby/EmbyFile.h
 new file mode 100644
-index 0000000..2ea4469
+index 0000000..d9d9bbc
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyFile.h
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,54 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1341,6 +1443,8 @@ index 0000000..2ea4469
 +    IMAGE
 +  };
 +
++  void CloseHandles();
++
 +  Mode m_mode = Mode::NONE;
 +  CFile m_file;
 +  CCurlFile m_image;
@@ -1348,12 +1452,12 @@ index 0000000..2ea4469
 +
 +} // namespace XFILE
 \ No newline at end of file
-diff --git b/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
+diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
 new file mode 100644
-index 0000000..e969a58
+index 0000000..c065d85
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,620 @@
+@@ -0,0 +1,657 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1379,7 +1483,7 @@ index 0000000..e969a58
 +#include "video/VideoInfoTag.h"
 +
 +#include <algorithm>
-+#include <cstdio>
++#include <limits>
 +#include <map>
 +#include <memory>
 +#include <set>
@@ -1389,29 +1493,66 @@ index 0000000..e969a58
 +{
 +using namespace EMBY;
 +
++bool ParseFixedDigits(const std::string& value, size_t pos, size_t count, int& out)
++{
++  if (pos + count > value.size())
++    return false;
++  int result = 0;
++  for (size_t i = 0; i < count; ++i)
++  {
++    const char ch = value[pos + i];
++    if (ch < '0' || ch > '9')
++      return false;
++    result = result * 10 + (ch - '0');
++  }
++  out = result;
++  return true;
++}
++
 +bool ParseDate(const std::string& value, CDateTime& out)
 +{
-+  if (value.size() < 10)
-+    return false;
 +  int year = 0;
 +  int month = 0;
 +  int day = 0;
 +  int hour = 0;
 +  int minute = 0;
 +  int second = 0;
-+  const int parsed = sscanf(value.c_str(), "%d-%d-%dT%d:%d:%d", &year, &month, &day, &hour, &minute,
-+                            &second);
-+  if (parsed < 3)
++  if (value.size() < 10 || value[4] != '-' || value[7] != '-')
++    return false;
++  if (!ParseFixedDigits(value, 0, 4, year) || !ParseFixedDigits(value, 5, 2, month) ||
++      !ParseFixedDigits(value, 8, 2, day))
 +    return false;
 +  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31)
 +    return false;
-+  if (hour < 0 || hour > 23)
-+    hour = 0;
-+  if (minute < 0 || minute > 59)
-+    minute = 0;
-+  if (second < 0 || second > 59)
-+    second = 0;
++  // Emby sends ISO-8601 (e.g. 2024-01-02T03:04:05.0000000Z). Parse the time part only when
++  // the fixed-width layout is present; malformed components fall back to midnight like before.
++  if (value.size() >= 19 && value[10] == 'T' && value[13] == ':' && value[16] == ':')
++  {
++    int h = 0;
++    int m = 0;
++    int s = 0;
++    if (ParseFixedDigits(value, 11, 2, h) && ParseFixedDigits(value, 14, 2, m) &&
++        ParseFixedDigits(value, 17, 2, s))
++    {
++      if (h >= 0 && h <= 23)
++        hour = h;
++      if (m >= 0 && m <= 59)
++        minute = m;
++      if (s >= 0 && s <= 59)
++        second = s;
++    }
++  }
 +  return out.SetDateTime(year, month, day, hour, minute, second);
++}
++
++int TicksToSeconds(int64_t ticks)
++{
++  if (ticks <= 0)
++    return 0;
++  const int64_t seconds = ticks / 10000000LL;
++  if (seconds > std::numeric_limits<int>::max())
++    return std::numeric_limits<int>::max();
++  return static_cast<int>(seconds);
 +}
 +
 +std::string PlayPath(const EmbyItem& item)
@@ -1450,7 +1591,7 @@ index 0000000..e969a58
 +      video->m_iHeight = ms.height;
 +      if (ms.width > 0 && ms.height > 0)
 +        video->m_fAspect = static_cast<float>(ms.width) / static_cast<float>(ms.height);
-+      video->m_iDuration = static_cast<int>(item.runtimeTicks / 10000000LL);
++      video->m_iDuration = TicksToSeconds(item.runtimeTicks);
 +      video->m_strLanguage = ms.language;
 +      const std::string range = StringUtils::ToUpper(ms.videoRangeType + " " + ms.videoRange);
 +      if (range.find("DOVI") != std::string::npos || range.find("DOLBYVISION") != std::string::npos ||
@@ -1511,7 +1652,7 @@ index 0000000..e969a58
 +  if (item.communityRating > 0.0)
 +    details.SetRating(static_cast<float>(item.communityRating), 0, "default", true);
 +  if (item.runtimeTicks > 0)
-+    details.SetDuration(static_cast<int>(item.runtimeTicks / 10000000LL));
++    details.SetDuration(TicksToSeconds(item.runtimeTicks));
 +
 +  CDateTime dt;
 +  if (ParseDate(item.premiereDate, dt))
@@ -1975,7 +2116,7 @@ index 0000000..e969a58
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git b/xbmc/filesystem/Emby/EmbyLibrary.h b/xbmc/filesystem/Emby/EmbyLibrary.h
+diff --git a/xbmc/filesystem/Emby/EmbyLibrary.h b/xbmc/filesystem/Emby/EmbyLibrary.h
 new file mode 100644
 index 0000000..0655ab7
 --- /dev/null
@@ -2031,9 +2172,9 @@ index 0000000..0655ab7
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git b/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
+diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
 new file mode 100644
-index 0000000..5397ccb
+index 0000000..cd26b15
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
 @@ -0,0 +1,579 @@
@@ -2253,7 +2394,7 @@ index 0000000..5397ccb
 +  }
 +}
 +
-+void CEmbyService::ClearSessionFile() const
++void CEmbyService::ClearSessionFile()
 +{
 +  XFILE::CFile::Delete(SessionFilePath());
 +}
@@ -2595,7 +2736,7 @@ index 0000000..5397ccb
 +                                     const std::string& tag,
 +                                     int width,
 +                                     std::string& outUrl,
-+                                     std::string& outToken)
++                                     std::string& outToken) const
 +{
 +  const EmbySession session = GetSession();
 +  if (!session.IsAuthenticated() || itemId.empty() || type.empty())
@@ -2617,9 +2758,9 @@ index 0000000..5397ccb
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git b/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyService.h
+diff --git a/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyService.h
 new file mode 100644
-index 0000000..c6e75f8
+index 0000000..db63643
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.h
 @@ -0,0 +1,111 @@
@@ -2672,7 +2813,7 @@ index 0000000..c6e75f8
 +                         const std::string& tag,
 +                         int width,
 +                         std::string& outUrl,
-+                         std::string& outToken);
++                         std::string& outToken) const;
 +
 +  EmbySession GetSession() const;
 +
@@ -2706,10 +2847,10 @@ index 0000000..c6e75f8
 +  void Worker();
 +  void Process(const Task& task);
 +  void DoSync();
-+  void ClearStoredPassword();
++  static void ClearStoredPassword();
 +  void LoadSession();
 +  void SaveSession(const EmbySession& session) const;
-+  void ClearSessionFile() const;
++  static void ClearSessionFile();
 +  void ClearPlaybackCache();
 +  static std::string SessionFilePath();
 +  static std::string NewDeviceId();
@@ -2735,7 +2876,7 @@ index 0000000..c6e75f8
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git b/xbmc/filesystem/Emby/EmbyTypes.h b/xbmc/filesystem/Emby/EmbyTypes.h
+diff --git a/xbmc/filesystem/Emby/EmbyTypes.h b/xbmc/filesystem/Emby/EmbyTypes.h
 new file mode 100644
 index 0000000..294e1e2
 --- /dev/null

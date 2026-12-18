@@ -107,6 +107,42 @@ class Handler(BaseHTTPRequestHandler):
             elif uid.startswith("repeat"):
                 page = [item("id-%03d" % i, uid) for i in range(200)]
                 self.reply(200, json.dumps({"Items": page, "TotalRecordCount": 100000}))
+            elif uid.startswith("noid"):
+                # 200 objects without a usable Id: client must stop after this page instead of
+                # treating it as a full page and re-fetching forever.
+                page = [{"Name": "no-id"} for _ in range(200)]
+                self.reply(200, json.dumps({"Items": page, "TotalRecordCount": 200}))
+            elif uid.startswith("types"):
+                page = [
+                    {
+                        "Id": "typed-1",
+                        "Name": "typed-1",
+                        "Type": "Movie",
+                        # JSON numbers with a decimal point are doubles in RapidJSON; bool fields
+                        # and numeric overflow paths must still be parsed safely.
+                        "IsFavorite": 1.0,
+                        "ProductionYear": 1e20,
+                        "ParentIndexNumber": 1e20,
+                        "RunTimeTicks": 1e20,
+                        "CommunityRating": "7.5",
+                        "UserData": {
+                            "Played": 1.0,
+                            "IsFavorite": 1.0,
+                            "PlaybackPositionTicks": "12345",
+                        },
+                    },
+                    {
+                        "Id": "typed-2",
+                        "Name": "typed-2",
+                        "Type": "Movie",
+                        "IsFavorite": 0.0,
+                        "ProductionYear": "2024",
+                        "ParentIndexNumber": "bad",
+                        "RunTimeTicks": "999999999999999999999999999999",
+                        "UserData": {"Played": 0.0, "IsFavorite": 0.0},
+                    },
+                ]
+                self.reply(200, json.dumps({"Items": page, "TotalRecordCount": 2}))
             elif uid.startswith("paged"):
                 if start == 0:
                     page = [item("id-%03d" % i, uid) for i in range(200)]
