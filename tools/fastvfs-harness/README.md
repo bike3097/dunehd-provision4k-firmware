@@ -18,7 +18,7 @@ fastvfs-harness/
 │   ├── Network.h
 │   └── addon-instance/VFS.h
 └── src/
-    ├── CurlBuffer.{h,cpp}    # 从上游 v1.3.3 原样复制的核心引擎
+    ├── CurlBuffer.{h,cpp}    # 上游 v2.2.0 核心引擎（仅关闭 CURLOPT_VERBOSE 调试日志）
     ├── tinyxml2.{h,cpp}      # 上游依赖（读 guisettings.xml 代理配置）
     ├── client.h              # stub，原插件入口类，引擎不依赖
     └── harness.cpp           # 主程序：4 场景断言
@@ -27,7 +27,9 @@ fastvfs-harness/
 ## 依赖
 
 - g++（支持 C++17）
-- libcurl 开发库（`curl-config` / `libcurl-dev`）
+- libcurl >= 7.83 开发库（`curl_easy_header` 依赖；Kodi 固件使用 8.6.0）
+  系统 libcurl 过旧时可手动指定静态库：
+  `CURL_CFLAGS=-I/path/include CURL_LIBS="/path/libcurl.a -lz -lzstd -lbrotlidec -lbrotlicommon" ./build_and_run.sh`
 - python3
 
 ## 运行
@@ -50,7 +52,7 @@ chmod +x build_and_run.sh
 | 服务器无 Range | `/norange.iso` | 降级后不崩溃、Read 仍返回数据 |
 | 慢速响应 | `/slow.iso` | 分块慢速传输不卡死、不崩溃 |
 
-## 当前结果（2026-12-18，本机 g++ 13.3 / libcurl 8.5）
+## 当前结果（2026-12-18，本机 g++ 13.3 / 静态 libcurl 8.6.0）
 
 ```
 ========== 结果: PASS=14 FAIL=0 ==========
@@ -62,5 +64,9 @@ chmod +x build_and_run.sh
 ## 上游版本
 
 - 仓库：https://github.com/forbxy/vfs.stream.fast
-- 基线：`v1.3.3`（tag），`CurlBuffer.cpp` 2866 行
-- 2.2.0 与 1.3.3 行为差异见方案文档 `docs/plan-builtin-stream-fast.md` 附录 A。
+- 2026-12-18 基线：`v2.2.0` 源码包，`CurlBuffer.cpp` 3359 行
+- 2.2.0 相对 1.3.3 的主要变化：403 错误页不污染 RingBuffer/LRU、ISO 非对齐 seek 修复、
+  `Content-Type` 兜底识别视频、Emby 本地代理 ISO 虚拟路径（`/VIDEO_TS.IFO`、`/BDMV/...`、
+  `/AACS/...`、`/CERTIFICATE/...`）、302 多跳与动态大小、重连恢复。
+- 内置版源码由 `tools/fastvfs-p2/gen_kodi_curlbuffer.py` 从上游 2.2.0 转换生成，
+  带 Kodi 兼容层和 URL 脱敏；本 harness 直接编译上游 2.2.0 副本。

@@ -30,7 +30,7 @@ static void test_range() {
   kodi::addon::VFSUrl url(base() + "/final.iso");
   CHECK(buf.Open(url), "Open(final.iso) 成功");
   printf("  info: length=%lld range=%d seekable=%d\n",
-         (long long)buf.GetLength(), buf.IsRangeSupported(), buf.IsSeekable());
+         (long long)buf.GetLength(), buf.IsRangeSupported(), buf.IsRangeSupported());
   CHECK(buf.GetLength() == 4u * 1024u * 1024u, "GetLength == 4MB");
   CHECK(buf.IsRangeSupported(), "IsRangeSupported == true");
 
@@ -77,7 +77,7 @@ static void test_no_range() {
   kodi::addon::VFSUrl url(base() + "/norange.iso");
   CHECK(buf.Open(url), "Open(norange.iso) 成功");
   printf("  info: range=%d seekable=%d length=%lld\n",
-         buf.IsRangeSupported(), buf.IsSeekable(), (long long)buf.GetLength());
+         buf.IsRangeSupported(), buf.IsRangeSupported(), (long long)buf.GetLength());
   std::vector<uint8_t> out(8192);
   ssize_t n = buf.Read(out.data(), out.size());
   CHECK(n > 0, "无 Range 场景 Read 返回 >0");

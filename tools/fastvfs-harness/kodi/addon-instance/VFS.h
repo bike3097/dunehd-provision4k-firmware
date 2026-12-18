@@ -3,6 +3,7 @@
 #include <string>
 #include <cstdarg>
 #include <cstdio>
+#include <ctime>
 
 // 日志级别（对齐 kodi 的 ADDON_LOG_*）
 enum AddonLogLevel {
@@ -12,6 +13,7 @@ enum AddonLogLevel {
   ADDON_LOG_ERROR = 3,
   ADDON_LOG_FATAL = 4
 };
+typedef AddonLogLevel ADDON_LOG;
 
 namespace kodi {
 
@@ -37,6 +39,20 @@ public:
   const std::string& GetURL() const { return *this; }
   std::string GetUsername() const { return m_username; }
   std::string GetPassword() const { return m_password; }
+  // 日志脱敏：模拟 Kodi VFSUrl::GetRedacted（去掉 userinfo 与 query/|options）
+  std::string GetRedacted() const {
+    const size_t cut = find_first_of("?|");
+    std::string base = (cut == std::string::npos) ? static_cast<std::string>(*this) : substr(0, cut);
+    const size_t scheme = base.find("://");
+    if (scheme != std::string::npos) {
+      const size_t auth = scheme + 3;
+      const size_t slash = base.find('/', auth);
+      const size_t at = base.find('@', auth);
+      if (at != std::string::npos && (slash == std::string::npos || at < slash))
+        base = base.substr(0, auth) + "***@" + base.substr(at + 1);
+    }
+    return base;
+  }
   void SetCredentials(const std::string& u, const std::string& p) {
     m_username = u; m_password = p;
   }
