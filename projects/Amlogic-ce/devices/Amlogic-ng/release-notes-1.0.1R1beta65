@@ -1,0 +1,58 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta65（皮肤 2.0.0~rc138，dune-control 1.0.6，dune-selftest v4.7）
+
+一、本版重点：把 R149–R153 的原生 Emby / 内置 FastVFS 加固与默认配置修复首次编入可刷机产物
+
+beta64 只到 R148。本版在其基础上合入并在构建机完成编译验证：
+
+  1) R149 原生 Emby 静态全家桶审计修复
+     - 数值解析溢出/未定义行为防护：新增 ClampDoubleToInt/ClampDoubleToInt64/
+       ParseIntString/ParseInt64String，对超大/非法/字符串型 JSON 数值统一夹紧到边界，
+       避免 GetInt()/GetInt64() 断言崩溃与 UB。
+     - kMaxResponseBytes 改为 64 位常量，杜绝大响应溢出。
+     - 补充边界回归用例（client_test.cpp +54 条离线单测）。
+
+  2) R150 内置 FastVFS 2.2.0 加固 + 原生层 harness
+     - CurlBuffer.cpp 大范围健壮性加固：URL 脱敏、403/5xx 不污染缓存、延迟会话复用、
+       Seek/Range/ISO 虚拟路径、错误响应处理。
+     - 新增内置层审计 harness（26 项）与测试树生成器，覆盖原生层行为。
+
+  3) R151 默认缓存口径修正 + FastVFS 双重缓存旁路
+     - 默认恢复 Kodi 原生远程缓存 filecache.buffermode=4（不再误伤 NAS）。
+     - CFile::Open 对 FastVFS eligible URL 自动清 READ_CACHED 旁路 CFileCache，
+       避免双重缓存；旧强制值 3 一次性迁回 4，之后尊重用户手改。
+
+  4) R152 默认配置 v2 扁平格式 / 首次自愈时序 / 开关机链路
+     - 新增 guisettings_v2.py 统一 Kodi 21 v2 扁平归一化与原子写；模板改为 24 个根
+       直接子 <setting>，修复旧分组格式在 Kodi 21 不被读取导致刷机仍英文/按键音未关。
+     - 纠正非法 bluray.playerregion=3 → 4；无目标不烧首次自愈 marker。
+     - 修正项目级 kodi.service / kodi-autostart / kodi-waitonnetwork 顺序，补齐
+       skin-selfheal / kodi-data-ram-setup / kodi-tmpfs-log-setup 的 shutdown 顺序。
+
+  5) R153/R154 交接与门禁加固
+     - 汇总 P0-1~P0-5 / P1-1~P1-5 / P2-1~P2-6 已知问题与分阶段复测流程。
+     - 新增构建后门禁 compile_check_all.sh：干净基线零 fuzz 应用 Emby + FastVFS 两个
+       补丁后，用真实交叉编译 flags 检查全部改动 cpp（16/16），杜绝陈旧源码误检与
+       0/0 假通过；接入 ci-local / lint-scope / smoke 断言。
+
+二、构建机验证（本版实测）
+  - 两补丁在权威基线 e0614... 零 fuzz 应用，rej=0
+  - 双补丁 fresh 源码交叉编译检查 16/16 通过
+  - kodi.bin: DT_NEEDED libsqlite3.so.0（R142 修复在位），CFastCurlFile/CEmbyService/
+    emby:// / 清密与脱敏标记齐全
+  - lint FAIL=0 SKIP=1；smoke PASS=366 FAIL=0 SKIP=30（均为合理 SKIP）
+  - harness: FastVFS 独立 36/36、内置层 26/26、Emby 离线单测 54/54
+
+三、仍需真机验收（交接文档 R153 §2）
+  - P0-1 设备刷 beta64 后能否进桌面（本次 boot-1.log 指向旧 beta58 命中 R142；
+    若确为 beta64 仍无法启动需取 journalctl -u kodi 重新定性）
+  - P0-3 R152 中文/按键音/C 区/8080 默认配置与 OTA/开关机/待机链路
+  - P0-4 Emby 登录/同步/详情页/播放/收藏/清密全链路
+  - P0-5 FastVFS 真实内容/HTTPS/ISO/弱网/长播内存与日志脱敏
+  - P1-1 运行期日志脱敏扫描、P1-2 audiooutput.channels 口径
+
+四、已知边界（详见 docs/wb-handoff-R153-known-issues.md）
+  - Emby 仅单文件 ISO；ISO 依赖服务端 Content-Length；全量同步无增量；
+    不导入 BoxSet；同 id 多版本只保留一条。
+  - 第三方 tinyxml2/上游 addon 静态告警属上游语义，保留不改。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。
