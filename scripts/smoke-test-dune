@@ -3647,6 +3647,15 @@ HEAL_SRC="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libree
 if python3 -B - "$HEAL_SRC" <<'PY'
 import os, subprocess, sys, tempfile, xml.etree.ElementTree as ET
 src = sys.argv[1]
+
+def run_heal(base):
+    env = dict(os.environ, CN_DEFAULTS_ROOT=base)
+    subprocess.check_call([sys.executable, src], env=env)
+
+def vals_of(gs):
+    root = ET.parse(gs).getroot()
+    return {s.get('id'): (s.get('value') if s.get('value') is not None else s.text) for s in root.iter('setting')}
+
 base = tempfile.mkdtemp(prefix='cn-heal-r143-')
 cfg = os.path.join(base, 'storage', '.config')
 ud = os.path.join(base, 'storage', '.kodi', 'userdata')
@@ -3664,17 +3673,16 @@ open(gs, 'w', encoding='utf-8').write(
     '<setting id="audiooutput.guisoundvolume" default="true">100</setting></audiooutput>'
     '<bluray><setting id="bluray.playerregion" default="true">1</setting></bluray>'
     '<filecache><setting id="filecache.buffermode" value="4" /></filecache></settings>')
-env = dict(os.environ, CN_DEFAULTS_ROOT=base)
-subprocess.check_call([sys.executable, src], env=env)
-root = ET.parse(gs).getroot()
-vals = {s.get('id'): (s.get('value') if s.get('value') is not None else s.text) for s in root.iter('setting')}
+run_heal(base)
+vals = vals_of(gs)
 assert vals['locale.language'] == 'resource.language.zh_cn', vals
 assert vals['lookandfeel.font'] == 'Default', vals
 assert vals['audiooutput.guisoundmode'] == '0' and vals['audiooutput.guisoundvolume'] == '0', vals
 assert vals['locale.use24hourclock'] == 'true' and vals['bluray.playerregion'] == '3', vals
-assert vals['filecache.buffermode'] == '3', vals  # R145: 内置 FastVFS 要求关闭 Kodi 文件缓存
+assert vals['filecache.buffermode'] == '4', vals  # R151: 默认恢复 Kodi 原生远程缓存
 assert os.path.exists(os.path.join(cfg, '.cn-defaults-r143-selfheal-v2')), 'R143 marker not written'
-# 用户显式改回英文/开启按键音(无 default 属性)：后续启动必须保留；
+assert os.path.exists(os.path.join(cfg, '.cn-defaults-r151-cache-default')), 'R151 marker not written'
+# 用户显式改回英文/开启按键音/改 buffermode(无 default 属性)：后续启动必须保留；
 # 而 Kodi 自己写回 default="true" 的项仍要自愈
 open(gs, 'w', encoding='utf-8').write(
     '<settings version="2"><locale>'
@@ -3685,16 +3693,37 @@ open(gs, 'w', encoding='utf-8').write(
     '<setting id="audiooutput.guisoundvolume" value="0" /></audiooutput>'
     '<bluray><setting id="bluray.playerregion" value="3" /></bluray>'
     '<filecache><setting id="filecache.buffermode" value="1" /></filecache></settings>')
-subprocess.check_call([sys.executable, src], env=env)
-root = ET.parse(gs).getroot()
-vals = {s.get('id'): (s.get('value') if s.get('value') is not None else s.text) for s in root.iter('setting')}
+run_heal(base)
+vals = vals_of(gs)
 assert vals['locale.language'] == 'resource.language.en_gb', 'user language choice overwritten'
 assert vals['audiooutput.guisoundmode'] == '1', 'user guisound choice overwritten'
 assert vals['locale.use24hourclock'] == 'true', 'default-flagged setting not self-healed'
-assert vals['filecache.buffermode'] == '3', 'R145 buffermode not forced on OTA'
+assert vals['filecache.buffermode'] == '1', 'R151 user buffermode choice overwritten'
+
+# R151 OTA 迁移：已有 R143 marker 的老设备，R145 曾强制写成 buffermode=3；首次启动迁回 4，
+# 写出 R151 marker 后用户再手动设 3 必须保留。
+base2 = tempfile.mkdtemp(prefix='cn-heal-r151-')
+cfg2 = os.path.join(base2, 'storage', '.config')
+ud2 = os.path.join(base2, 'storage', '.kodi', 'userdata')
+os.makedirs(cfg2); os.makedirs(ud2)
+open(os.path.join(cfg2, '.cn-defaults-r143-selfheal-v2'), 'w').write('installed')
+gs2 = os.path.join(ud2, 'guisettings.xml')
+open(gs2, 'w', encoding='utf-8').write(
+    '<settings version="2"><locale>'
+    '<setting id="locale.language" value="resource.language.zh_cn" /></locale>'
+    '<filecache><setting id="filecache.buffermode" value="3" /></filecache></settings>')
+run_heal(base2)
+assert vals_of(gs2)['filecache.buffermode'] == '4', 'R151 OTA legacy buffermode=3 not migrated to 4'
+assert os.path.exists(os.path.join(cfg2, '.cn-defaults-r151-cache-default')), 'R151 marker not written on OTA'
+open(gs2, 'w', encoding='utf-8').write(
+    '<settings version="2"><locale>'
+    '<setting id="locale.language" value="resource.language.zh_cn" /></locale>'
+    '<filecache><setting id="filecache.buffermode" value="3" /></filecache></settings>')
+run_heal(base2)
+assert vals_of(gs2)['filecache.buffermode'] == '3', 'R151 user manual buffermode=3 overwritten after migration'
 PY
-then ok "R143 cn-defaults-heal: 旧标记不再阻塞、重刷后强制修正中文字体/关按键音、后续仅自愈未改动项且尊重用户手改"
-else ng "R143 cn-defaults-heal 旧标记/自愈逻辑失败"
+then ok "R143/R151 cn-defaults-heal: 旧标记不再阻塞、重刷默认值自愈、buffermode 默认 4/OTA 旧 3 一次性迁回 4/后续尊重用户手改"
+else ng "R143/R151 cn-defaults-heal 旧标记/自愈/buffermode 迁移逻辑失败"
 fi
 
 echo "--- 33. R145 内置 FastVFS（vfs.stream.fast 2.2.0 原生移植）---"
@@ -3724,6 +3753,9 @@ must = [
     ("延迟关闭复用", "DeferredSessions"),
     ("ReOpen 实现", "CFastCurlFile::ReOpen"),
     ("2.2.0 基线标记", "v2.2.0"),
+    ("File.cpp 双重缓存旁路", "+++ b/xbmc/filesystem/File.cpp"),
+    ("FastVFS URL 旁路 CFileCache", "bypasses Kodi CFileCache to avoid double caching"),
+    ("清 READ_CACHED", "m_flags &= ~READ_CACHED"),
 ]
 for name, token in must:
     assert token in patch, f"patch 缺少 {name}: {token}"
@@ -3737,7 +3769,7 @@ assert "run_step fastvfs-harness" in ci, "ci-local 未接入 fastvfs-harness"
 assert "CURLOPT_VERBOSE, 0L" in hsrc, "harness 副本未关闭 VERBOSE"
 assert "2.2.0" in hsrc, "harness 副本不是 2.2.0 基线"
 gs = open(gs_default, encoding="utf-8").read()
-assert 'id="filecache.buffermode"' in gs and 'value="3"' in gs, "R145 镜像默认 guisettings 未关闭 Kodi 文件缓存"
+assert 'id="filecache.buffermode"' in gs and 'value="4"' in gs, "R151 镜像默认 guisettings 未恢复 Kodi 原生远程缓存(4)"
 PY
 then ok "R145 内置 FastVFS 2.2.0 源码/安全修复/全家桶接入断言全部通过"
 else ng "R145 内置 FastVFS 补丁或全家桶接入缺失（检查 patches/tools）"

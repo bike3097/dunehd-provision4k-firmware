@@ -58,6 +58,11 @@
 
 ## 6. OTA/刷机自动关闭 Kodi 文件缓存（2026-12-18）
 
+> **[R151 更新]** 本节“默认关闭 + FORCED_ALWAYS 强制收敛”策略已被 R151 取代：默认恢复 Kodi 原生
+> `filecache.buffermode=4`（照顾 SMB/NFS 本地 NAS），FastVFS 命中 URL 改为在 `CFile::Open` 按 URL
+> 自动旁路 `CFileCache`；旧设备首次升级一次性 `3 → 4`，之后保留用户手改。
+> 详见 `docs/fix/R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md`。
+
 - 刷机：`projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml` 经 xml_merge 注入
   `/usr/share/kodi/config/guisettings.xml`，含 `<setting id="filecache.buffermode" value="3"/>`。
 - OTA/保留 `/storage`：`cn-defaults-heal.py` 新增 `FORCED_ALWAYS={"filecache.buffermode":"3"}`，

@@ -67,18 +67,21 @@ chmod +x build_and_run.sh
 `FastCurlFile` / `FastVFSCompat` / 生成的 `CurlBuffer`，配合 `builtin/` 下的轻量 Kodi stub
 （`URL/IFile/CLog/CSpecialProtocol/CSysInfo`）直接编译运行，验证：
 
-- `CFastCurlFile::IsEligible` 路由（query/`|` 选项、Emby 流、ISO 虚拟目录、海报/JSON/非媒体拒绝）
+- `CFastCurlFile::IsEligible` 路由（query/`|` 选项、Emby 流、ISO 虚拟目录、海报/JSON/非媒体拒绝、SMB/NFS 本地 NAS 不接管）
 - 真实 `Open/Read/Seek/Stat/IoControl/Close` 与 1.5s 延迟会话复用/过期重开
 - `FastVFSLog` 对 URL userinfo/query 与 `Authorization`/`Cookie` 的脱敏
+- SMB/NFS 本地 NAS 不命中 FastVFS（`IsEligible=false`），由 Kodi 原生缓存负责；
+  命中 FastVFS 的 HTTP/HTTPS/DAV 视频在 `CFile::Open` 自动旁路 `CFileCache`，见
+  `docs/fix/R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md`
 
 ## 当前结果（2026-12-18，本机 g++ 11.4 + 静态 libcurl 8.6.0）
 
 ```
 引擎层:  ========== 结果: PASS=36 FAIL=0 ==========
-内置层:  RESULT PASS=24 FAIL=0
+内置层:  RESULT PASS=26 FAIL=0
 ```
 
-宿主与 aarch64（gcc 11.4 + qemu-aarch64）ASan+UBSan 下上述引擎层/内置层均为 PASS=36 / PASS=24，
+宿主与 aarch64（gcc 11.4 + qemu-aarch64）ASan+UBSan 下上述引擎层/内置层均为 PASS=36 / PASS=26，
 无 sanitizer 报告。日志侧确认引擎真实执行了 `Stat Success`、`DownloadRange 发送 Range`、
 `Accept-Ranges` 探测、302 `Effective URL` 更新等路径，非空跑。
 

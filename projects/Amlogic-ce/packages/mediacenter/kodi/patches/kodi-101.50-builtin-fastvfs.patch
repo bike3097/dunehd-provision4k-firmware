@@ -515,6 +515,55 @@ index 0000000..ac75584
 +  std::string m_url;      // 当前打开/写入的 URL（与 deferred cache key 一致）
 +  bool m_opened = false;
 +};
+diff --git a/xbmc/filesystem/File.cpp b/xbmc/filesystem/File.cpp
+index 1787b54..bc60d33 100644
+--- a/xbmc/filesystem/File.cpp
++++ b/xbmc/filesystem/File.cpp
+@@ -13,6 +13,7 @@
+ #include "Directory.h"
+ #include "DirectoryCache.h"
+ #include "FileCache.h"
++#include "FastCurlFile.h"
+ #include "FileFactory.h"
+ #include "IFile.h"
+ #include "PasswordManager.h"
+@@ -281,9 +282,14 @@ bool CFile::Open(const CURL& file, const unsigned int flags)
+     * 3) No buffer
+     * 4) Buffer all remote (non-local) filesystems
+     */
++    // [Aurora4Pro R151] 双重缓存检测：如果 URL 会命中内置 FastVFS，Kodi 不再在外层包 CFileCache。
++    // FastVFS 自带环形预读 + 块 LRU；外层再套 CFileCache 会变成两层缓存/预读。
++    // 仅旁路当前 FastVFS URL，不修改 filecache.buffermode，SMB/NFS 等本地 NAS 路径仍保留 Kodi 原生缓存。
++    const bool fastVfsEligible = CFastCurlFile::IsEligible(url);
+     if (!(m_flags & READ_NO_CACHE))
+     {
+       const std::string pathToUrl(url.Get());
++      bool useKodiCache = (m_flags & READ_CACHED) != 0;
+       if (URIUtils::IsDVD(pathToUrl) || URIUtils::IsBluray(pathToUrl) ||
+           (m_flags & READ_AUDIO_VIDEO))
+       {
+@@ -301,6 +307,21 @@ bool CFile::Open(const CURL& file, const unsigned int flags)
+              URIUtils::IsNetworkFilesystem(pathToUrl)) ||
+             (cacheBufferMode == CACHE_BUFFER_MODE_ALL &&
+              (URIUtils::IsNetworkFilesystem(pathToUrl) || URIUtils::IsHD(pathToUrl))))
++        {
++          useKodiCache = true;
++        }
++      }
++
++      if (useKodiCache)
++      {
++        if (fastVfsEligible)
++        {
++          m_flags &= ~READ_CACHED;
++          CLog::Log(LOGDEBUG,
++                    "File::Open - FastVFS eligible URL bypasses Kodi CFileCache to avoid double caching: {}",
++                    file.GetRedacted());
++        }
++        else
+         {
+           m_flags |= READ_CACHED;
+         }
 diff --git a/xbmc/filesystem/FileFactory.cpp b/xbmc/filesystem/FileFactory.cpp
 index 5d03905..2d10f94 100644
 --- a/xbmc/filesystem/FileFactory.cpp

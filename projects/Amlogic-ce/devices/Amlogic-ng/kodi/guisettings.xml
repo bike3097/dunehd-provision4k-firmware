@@ -81,20 +81,19 @@
   <addons>
     <setting id="addons.unknownsources" value="true" />
   </addons>
-  <!-- [R73] 关闭 Kodi 自带播放缓存（buffermode=3 = No buffer）。
-       理由不是"国内用不上"这么简单，而是本机同时跑着 vfs.stream.fast（FastVFS），
-       它自己就有一套按 2MB 分块的 LRU 环形缓冲 + ISO 尾部预取 + UDF 解析。
-       两层缓冲叠在一起是串联排队：Kodi 的 CFileCache 先把数据整块吃进来，
-       FastVFS 再从里面分块发出去，起播时两层的首次填充时间相加。
-       实机早就在 buffermode=3 下播放正常（kodi_crash.log 里 FastVFS 的
-       ISO tail prefetch / LRU Block# 全都在跑），说明关掉 Kodi 这一层不影响
-       strm/302/ISO 的读取——真正在做随机读和缓存的是 FastVFS。
+  <!-- [R151] Kodi 播放缓存默认保持开启（buffermode=4 = 缓存所有远程/网络文件系统）。
+       原因：非 Emby 用户播放 SMB/NFS 本地 NAS 依赖 Kodi 原生 CFileCache，默认关掉会让
+       高码率 NAS 片源失去预读，WiFi 抖动容易卡。
 
-       代价（必须说清）：关掉后 Kodi 对普通 http 流不再预读，
-       若某个片源没走 FastVFS、又是高码率 4K，WiFi 抖动时容易卡。
-       想退回预读：把 value="3" 改成 "1"（缓冲全部，含本地）或 "2"（只缓冲 http）。
-       实测拨回后无需重启 Kodi，重新选片即生效。 -->
+       双重缓存不再靠全局默认关闭解决：内置 FastVFS 在 xbmc/filesystem/File.cpp 的 CFile::Open()
+       增加逐 URL 检测。命中 FastVFS 的 HTTP/HTTPS/DAV/WebDAV 视频会在进入 CFileCache 之前
+       自动清掉 READ_CACHED，仅对该 URL 旁路 Kodi 缓存（FastVFS 自带环形预读 + LRU），
+       不会改动本设置，也不影响 SMB/NFS 走 Kodi 原生缓存。
+
+       用户若因特殊场景想全局关闭 Kodi 缓存，可自行把值改成 3（No buffer）；
+       R151 首次升级只把旧固件强制写入的 3 一次性迁回 4，之后会保留用户手改。
+       详见 docs/fix/R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md。 -->
   <filecache>
-    <setting id="filecache.buffermode" value="3" />
+    <setting id="filecache.buffermode" value="4" />
   </filecache>
 </settings>

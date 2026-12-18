@@ -33,6 +33,8 @@ int main() {
   CHECK(!CFastCurlFile::IsEligible(CURL("http://host/images/poster.jpg")), "IsEligible: 海报拒绝");
   CHECK(!CFastCurlFile::IsEligible(CURL("http://host/api/item.json?x=1")), "IsEligible: JSON 拒绝");
   CHECK(!CFastCurlFile::IsEligible(CURL("ftp://host/movie.mkv")), "IsEligible: 非 HTTP 协议拒绝");
+  CHECK(!CFastCurlFile::IsEligible(CURL("smb://nas/movie.mkv")), "IsEligible: SMB NAS 不进入 FastVFS");
+  CHECK(!CFastCurlFile::IsEligible(CURL("nfs://nas/movie.iso")), "IsEligible: NFS NAS 不进入 FastVFS");
   CHECK(!CFastCurlFile::IsEligible(CURL("http://host/notes.txt")), "IsEligible: 非媒体拒绝");
 
   // Open/Read/Seek/Close + 延迟会话复用

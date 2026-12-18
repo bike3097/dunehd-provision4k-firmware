@@ -21,11 +21,15 @@
 # 语义：
 #   R64 偏好项：24 小时制、关按键音、蓝光 C 区。
 #   R72 语言项：界面语言 -> resource.language.zh_cn，字体 -> Default（bluray 自带 fzltdhk.ttf 覆盖简中）。
-#   [R145] filecache.buffermode 强制为 3（No buffer）：Kodi 原生内置 FastVFS 自带
-#   环形缓冲 + LRU 块缓存，不能让 Kodi CFileCache 再叠一层；全新刷机由镜像模板
-#   /usr/share/kodi/config/guisettings.xml 预置，OTA/保留 /storage 则由本脚本每次开机前
-#   在 Kodi 启动前强制收敛（不是偏好项，不可被旧值绕过）。
-#   依据见 docs/fix/R64_CN_UX_DEFAULTS.md、R72_CN_LANGUAGE_DEFAULT.md、R143_DEFAULTS_HEAL.md
+#   [R151] 恢复 Kodi 原生缓存默认 filecache.buffermode=4（远程/网络文件系统均缓存）：
+#     - 本地 NAS（SMB/NFS）观看依赖 Kodi CFileCache 正常缓冲；
+#     - 内置 FastVFS 已在 Kodi File.cpp 做逐 URL 双重缓存检测，命中 FastVFS 的
+#       HTTP/HTTPS/DAV/WebDAV 视频自动旁路 CFileCache，不会叠两层；
+#     - 用户若仍想全局关闭 Kodi 缓存，可自行把 filecache.buffermode 改成 3，
+#       后续开机按 default-only 自愈会保留该手动值；
+#     - OTA 旧设备曾被 R145 强制写成 3，R151 首次启动一次性迁回 4，之后不再强制。
+#   依据见 docs/fix/R64_CN_UX_DEFAULTS.md、R72_CN_LANGUAGE_DEFAULT.md、
+#   R143_DEFAULTS_HEAL.md、R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md
 
 import os
 import re
@@ -36,6 +40,8 @@ MARKER_R64 = "/storage/.config/.cn-defaults-r64-applied"
 MARKER_R72 = "/storage/.config/.cn-defaults-r72-language-applied"
 # 新迁移标记：不存在 -> 强制收敛一次；存在 -> 每次开机只做 default_only 自愈。
 MARKER_SELFHEAL_V2 = "/storage/.config/.cn-defaults-r143-selfheal-v2"
+# R151 一次性迁移标记：把 R145 强制写入的 filecache.buffermode=3 迁回 4；之后尊重用户手改。
+MARKER_R151_CACHE_DEFAULT = "/storage/.config/.cn-defaults-r151-cache-default"
 
 # 与 webserver-selfheal.py 保持同一批目标文件（含 kodi-data RAM 盘持久化副本）
 TARGETS = [
@@ -58,14 +64,16 @@ DESIRED_R72 = {
     "lookandfeel.font": "Default",
 }
 
-# R145：Kodi 自带文件缓存必须关闭，交给内置 FastVFS 统一缓存；每次开机强制收敛。
-FORCED_ALWAYS = {
-    "filecache.buffermode": "3",
+# R151：默认恢复 Kodi 原生远程缓存（buffermode=4），NAS 走原生 CFileCache；
+# FastVFS 视频 URL 在 Kodi File::Open 按 URL 自动旁路 CFileCache，不修改此全局偏好。
+DESIRED_R151 = {
+    "filecache.buffermode": "4",
 }
 
 DESIRED_ALL = {}
 DESIRED_ALL.update(DESIRED_R64)
 DESIRED_ALL.update(DESIRED_R72)
+DESIRED_ALL.update(DESIRED_R151)
 
 # setting id 前缀 -> guisettings 段名，用于节点缺失时就近补齐
 GROUP_OF = {
@@ -108,7 +116,7 @@ def _rewrite_tag(match, value, only_if_default):
     return new_tag
 
 
-def heal(path, desired, only_if_default=False, force_ids=()):
+def heal(path, desired, only_if_default=False):
     """返回 (ok, changed)。ok=False 表示文件结构异常或写入失败。"""
     if not os.path.isfile(path):
         return True, False
@@ -127,8 +135,7 @@ def heal(path, desired, only_if_default=False, force_ids=()):
         if not m:
             continue
         present.add(sid)
-        use_default = only_if_default and sid not in force_ids
-        new_tag = _rewrite_tag(m, val, use_default)
+        new_tag = _rewrite_tag(m, val, only_if_default)
         if new_tag != m.group(0):
             text = text[: m.start()] + new_tag + text[m.end() :]
 
@@ -168,14 +175,58 @@ def _apply_all(only_if_default):
     ok = True
     changed = []
     desired = dict(DESIRED_ALL)
-    desired.update(FORCED_ALWAYS)
-    force_ids = set(FORCED_ALWAYS)
     for target in TARGETS:
-        t_ok, t_changed = heal(_root_path(target), desired, only_if_default, force_ids=force_ids)
+        t_ok, t_changed = heal(_root_path(target), desired, only_if_default)
         ok = ok and t_ok
         if t_changed:
             changed.append(target)
     return ok, changed
+
+
+def _migrate_forced_buffermode_file(path):
+    """仅把旧 R145 强制写入的 buffermode=3 改回 4，保留其他值与 default 属性。"""
+    if not os.path.isfile(path):
+        return True, False
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return False, False
+
+    pat = re.compile(TAG_TMPL % re.escape("filecache.buffermode"))
+    m = pat.search(text)
+    if not m:
+        return True, False
+    tag = m.group(0)
+    vm = re.search(r'\bvalue="([^"]*)"', tag)
+    if vm:
+        if vm.group(1) != "3":
+            return True, False
+        new_tag = tag[: vm.start(1)] + "4" + tag[vm.end(1) :]
+    else:
+        inner = re.sub(r"^<setting\b[^>]*>|</setting>$", "", tag).strip()
+        if inner != "3":
+            return True, False
+        new_tag = re.sub(r">[^<]*</setting>$", ">4</setting>", tag, count=1)
+
+    new_text = text[: m.start()] + new_tag + text[m.end() :]
+    try:
+        with open(path + ".cn-defaults-heal.bak", "w", encoding="utf-8") as fh:
+            fh.write(text)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(new_text)
+        os.sync()
+    except OSError:
+        return False, False
+    return True, True
+
+
+def _migrate_old_forced_filecache():
+    ok = True
+    for target in TARGETS:
+        t_ok, _ = _migrate_forced_buffermode_file(_root_path(target))
+        ok = ok and t_ok
+    return ok
 
 
 def _write_marker(marker, text):
@@ -201,10 +252,24 @@ def main():
         if not _write_marker(
             MARKER_SELFHEAL_V2,
             "R143 国内默认值迁移完成: "
-            + ",".join(f"{k}={v}" for k, v in sorted({**DESIRED_ALL, **FORCED_ALWAYS}.items()))
+            + ",".join(f"{k}={v}" for k, v in sorted(DESIRED_ALL.items()))
             + f" (changed={changed})",
         ):
             return 1
+
+    # R151：旧设备曾在 R145/R81 被强制写成 buffermode=3，首次升级后一次性迁回 4。
+    # 写出 R151 marker 后不再强改，用户手动设 3 会被后续 default-only 自愈保留。
+    cache_marker = _root_path(MARKER_R151_CACHE_DEFAULT)
+    if not os.path.exists(cache_marker):
+        if not _migrate_old_forced_filecache():
+            return 1
+        if not _write_marker(
+            MARKER_R151_CACHE_DEFAULT,
+            "R151 Kodi 缓存默认值迁回 4；FastVFS 命中 URL 在 File::Open 自动旁路 CFileCache",
+        ):
+            return 1
+
+    if first_run:
         return 0
 
     # 每次开机：只修用户从未改过的项（default="true" 或节点缺失）。
