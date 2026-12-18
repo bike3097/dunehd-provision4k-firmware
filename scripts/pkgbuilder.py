@@ -41,7 +41,7 @@ def rusage_run(*popenargs, parent=None, timeout=None, **kwargs):
         try:
             parent.child = process
             stdout, stderr = process.communicate(None, timeout=timeout)
-        except subprocess.TimeoutExpired as exc:
+        except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
             raise
@@ -742,7 +742,7 @@ class Builder:
                 args = ["%s/%s/autoremove" % (ROOT, SCRIPTS), pkg_name]
                 if job["logfile"]:
                     with open(job["logfile"], "a") as logfile:
-                        cmd = subprocess.run(args, cwd=ROOT,
+                        subprocess.run(args, cwd=ROOT,
                                              stdin=subprocess.PIPE, stdout=logfile, stderr=subprocess.STDOUT,
                                              universal_newlines=True, shell=False)
                 else:

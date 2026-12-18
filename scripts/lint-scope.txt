@@ -13,6 +13,7 @@ py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/inject-ch
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-oe-localize.py
 py: projects/Amlogic-ce/packages/sysutils/dovi5-prepare/scripts/dv5-patch-dovi.py
 py: scripts/strm-probe.py
+py: scripts/skin_button_contract.py
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r26-fixes.py
 py: projects/Amlogic-ce/packages/mediacenter/kodi-language-zh_cn/scripts/patch-zhcn.py
 py: scripts/audit-aipq-probe.py
@@ -21,9 +22,11 @@ py: tools/fastvfs-p2/gen_kodi_curlbuffer.py
 py: tools/fastvfs-harness/test_server.py
 # --- Shell ---
 sh: scripts/ci-local.sh
+sh: scripts/lint.sh
 sh: tools/fastvfs-harness/build_and_run.sh
 sh: scripts/perf-baseline.sh
 sh: scripts/asan-aarch64.sh
+sh: tools/ffmpeg/gen-patches.sh
 sh: packages/addons/script/dune-features/scripts/aipq-engine.sh
 sh: packages/addons/script/dune-features/scripts/device-fingerprint.sh
 sh: packages/addons/script/dune-features/scripts/device-guard.sh

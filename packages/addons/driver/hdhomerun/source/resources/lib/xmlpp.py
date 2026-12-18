@@ -46,10 +46,10 @@ def _pprint_line(indent_level, line, width=100, output=_sys.stdout, ignore_conte
             number_chars = number_chars + 1
         if not ignore_contents:
             try:
-                elem_start = _re.findall("(\<\W{0,1}\w+:\w+) ?", line)[0]
-                elem_finished = _re.findall("([?|\]\]/|\-\-]*\>)", line)[0] 
+                elem_start = _re.findall(r"(\<\W{0,1}\w+:\w+) ?", line)[0]
+                elem_finished = _re.findall(r"([?|\]\]/|\-\-]*\>)", line)[0]
                 #should not have *
-                attrs = _re.findall("(\S*?\=\".*?\")", line)
+                attrs = _re.findall(r"(\S*?\=\".*?\")", line)
                 output.write(start + elem_start)
                 number_chars = len(start + elem_start)
                 for attr in attrs:

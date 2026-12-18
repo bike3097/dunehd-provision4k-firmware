@@ -14,7 +14,7 @@ fi
 
 FFMPEG_ROOT="$(pwd)"
 LE_ROOT="$(
-  cd $(dirname $0)/../..
+  cd "$(dirname "$0")/../.." || exit 1
   pwd
 )"
 
@@ -94,10 +94,10 @@ Patch created using revisions ${BASE_REV:0:7}..${REV:0:7}
 from ${REFTYPE} ${REFSPEC} of ${REPO}
 EOF
 
-  cd "${LE_ROOT}"
+  cd "${LE_ROOT}" || exit 1
   git add "${PATCH_FILE}"
   git commit -F "${MSG}" ${GIT_COMMIT_ARGS}
-  cd "${FFMPEG_ROOT}"
+  cd "${FFMPEG_ROOT}" || exit 1
   rm "${MSG}"
 }
 

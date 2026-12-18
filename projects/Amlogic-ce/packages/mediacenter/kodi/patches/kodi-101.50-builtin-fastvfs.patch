@@ -209,7 +209,7 @@ index 0000000..f90764a
 +
 +bool IsEmbyVideoEndpoint(const std::string& path)
 +{
-+  if (Contains(path, "/images/") || Contains(path, "/items/") && Contains(path, "/images/"))
++  if (Contains(path, "/images/"))
 +    return false;
 +  const bool videoRoute = Contains(path, "/emby/videos/") || Contains(path, "/videos/");
 +  if (!videoRoute)
@@ -222,7 +222,7 @@ index 0000000..f90764a
 +CFastCurlFile::CFastCurlFile() = default;
 +CFastCurlFile::~CFastCurlFile()
 +{
-+  Close();
++  CFastCurlFile::Close();
 +}
 +
 +void CFastCurlFile::Configure(CCurlBuffer& buffer)
@@ -316,7 +316,7 @@ index 0000000..f90764a
 +  m_url = url.Get();
 +
 +  // 先尝试复用延迟关闭的同 URL 会话（仅 ISO/视频全加速目标会进入缓存）。
-+  if (auto* cached = DeferredSessions::Instance().Take(m_url))
++  if (auto* const cached = DeferredSessions::Instance().Take(m_url))
 +  {
 +    m_buffer.reset(cached);
 +    m_buffer->ResetForReuse();
@@ -583,7 +583,7 @@ index 0000000..1e9d259
 +    size_t slash = base.find('/', auth_start);
 +    size_t at = base.find('@', auth_start);
 +    if (at != std::string::npos && (slash == std::string::npos || at < slash))
-+      base = base.substr(0, auth_start) + "***@" + base.substr(at + 1);
++      base.replace(auth_start, at - auth_start + 1, "***@");
 +  }
 +  return base;
 +}
@@ -4175,7 +4175,7 @@ index 0000000..bf881bf
 +      const size_t slash = url.find('/', authStart);
 +      const size_t at = url.find('@', authStart);
 +      if (at != std::string::npos && (slash == std::string::npos || at < slash))
-+        url = url.substr(0, authStart) + "***@" + url.substr(at + 1);
++        url.replace(authStart, at - authStart + 1, "***@");
 +    }
 +    msg.replace(start, end - start, url);
 +    pos = start + url.size();
@@ -4251,8 +4251,8 @@ index 0000000..5a9095a
 +{
 +public:
 +  CFastVFSUrl() = default;
-+  CFastVFSUrl(const std::string& s) : std::string(s) {}
-+  CFastVFSUrl(const CURL& url) : std::string(url.Get()), m_curl(url) {}
++  explicit CFastVFSUrl(const std::string& s) : std::string(s) {}
++  explicit CFastVFSUrl(const CURL& url) : std::string(url.Get()), m_curl(url) {}
 +  const std::string& GetURL() const { return *this; }
 +  std::string GetUsername() const { return m_curl.GetUserName(); }
 +  std::string GetPassword() const { return m_curl.GetPassWord(); }
@@ -4272,7 +4272,7 @@ index 0000000..5a9095a
 +      const size_t slash = base.find('/', authStart);
 +      const size_t at = base.find('@', authStart);
 +      if (at != std::string::npos && (slash == std::string::npos || at < slash))
-+        base = base.substr(0, authStart) + "***@" + base.substr(at + 1);
++        base.replace(authStart, at - authStart + 1, "***@");
 +    }
 +    return base;
 +  }

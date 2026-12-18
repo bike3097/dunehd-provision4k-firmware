@@ -104,7 +104,7 @@ if not is_header:
     size_t slash = base.find('/', auth_start);
     size_t at = base.find('@', auth_start);
     if (at != std::string::npos && (slash == std::string::npos || at < slash))
-      base = base.substr(0, auth_start) + "***@" + base.substr(at + 1);
+      base.replace(auth_start, at - auth_start + 1, "***@");
   }
   return base;
 }"""

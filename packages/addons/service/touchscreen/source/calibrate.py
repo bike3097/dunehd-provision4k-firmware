@@ -110,9 +110,9 @@ class ts_calibrate(xbmcgui.WindowDialog):
     # enter calibration mode
     os.system("killall -SIGUSR1 ts_uinput_touch")
 
-    print 'Waiting for calibration connection'
+    print('Waiting for calibration connection')
     conn, addr = sock.accept()
-    print 'Calibration connection accepted'
+    print('Calibration connection accepted')
 
     self.t = Thread(target=server_thread, args=(conn, self,))
     self.t.start()

@@ -4,7 +4,9 @@
 # SPDX-License-Identifier: GPL-2.0
 # Copyright (C) 2019-present Team LibreELEC (https://libreelec.tv)
 
-import sys, os, codecs, json, argparse, re
+import argparse
+import json
+import sys
 
 ROOT_PKG = "__root__"
 

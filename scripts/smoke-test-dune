@@ -1882,10 +1882,13 @@ else
 fi
 
 # ant（Xerces 良构性）——未装 Ant 时跳过，不误判为 FAIL
-ANT_BIN=""
-for c in "$HOME/tools/apache-ant-1.10.18/bin/ant" "$(command -v ant 2>/dev/null)"; do
-  [ -n "$c" ] && [ -x "$c" ] && ANT_BIN="$c" && break
-done
+ANT_BIN="${ANT_BIN:-}"
+if [ -z "$ANT_BIN" ] && [ -n "${ANT_HOME:-}" ] && [ -x "$ANT_HOME/bin/ant" ]; then
+  ANT_BIN="$ANT_HOME/bin/ant"
+fi
+if [ -z "$ANT_BIN" ]; then
+  ANT_BIN=$(command -v ant 2>/dev/null || true)
+fi
 if [ -n "$ANT_BIN" ] && [ -f "$ANT_XML" ]; then
   if "$ANT_BIN" -f "$ANT_XML" validate >/tmp/skin_ant.$$ 2>&1; then
     ok "ant xmlvalidate 通过(Xerces 良构性)"
