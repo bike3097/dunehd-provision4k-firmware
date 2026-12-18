@@ -1,0 +1,66 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta64（皮肤 2.0.0~rc138，dune-control 1.0.6，dune-selftest v4.7）
+
+一、本版重点：R146 原生 Emby 的代码审计与 8 项缺陷修复
+  仍为 Kodi 源码层原生内置，不装任何 Emby Python 插件；OTA / 刷机后开箱即用。
+
+  1) 安全：Emby 密码不再落盘
+     原实现把密码留在设置项 emby.password 里，会随 guisettings.xml 一起保存到固件配置，
+     备份或读配置即可拿到明文密码。现在点「登录并同步」后立即清空该设置，
+     密码只用于一次性换取 access token；token 存 emby_session.json（0600，不含密码）。
+
+  2) 修复：退出登录后视频库残留死条目
+     原实现退出后「影片 / 连续剧」仍列着全部 Emby 条目，点播放必然失败。
+     现在退出时自动清除全部 emby:// 电影 / 剧集 / 分集与 [Emby] 收藏，并刷新界面。
+
+  3) 修复：分页无防护导致重复入库
+     遇到忽略 StartIndex 的服务端 / 反向代理时，同一页 200 条会被反复拉取，
+     最多 500 页、10 万条重复写入数据库，同步接近卡死且污染媒体库。
+     现按「上一页首条 id 是否重复」与「空页」双重跳出，最多只写一遍。
+
+  4) 修复：同步进度通知堆积
+     进度条通知由 4 秒节流改为 10 秒节流，且单次同步最多 6 条进度提示，
+     不会在同步结束后还连续弹一两分钟通知。开始 / 完成通知保留。
+
+  5) 修复：外部 302 / STRM 签名直链被缓存 5 分钟
+     外部直链带过期签名，缓存旧 URL 会「刚能播、过一会必失败」。现在只缓存本机自建的
+     Emby 流地址，外部直链每次重新解析。
+
+  6) 修复：播放解析最长卡 15 秒
+     播放路径单独使用 8 秒超时，Emby 离线或丢包时点播放不会长时间僵住；
+     媒体库同步仍用 15 秒超时。
+
+  7) 详情页：季度补海报
+     同步时按分集汇总季号，把剧集海报 / 背景写进季度（含「全部季度」），
+     剧集详情页的季度瓦片不再是空白文字块，与 OPPO Cinema 风格一致。
+
+  8) 构建：同步构建机的编译修复
+     MediaSettings.cpp 补 #include "settings/SettingsComponent.h"，本地源码与补丁一致，
+     避免二次生成补丁时把该修复覆盖掉。
+
+二、Audit 复核确认无问题
+  - SetDetailsForEpisode(details, art, idShow, -1) 第四参是 idEpisode 而非季号，用法正确；
+    AddNewEpisode 内部会把播放路径写入 files / path 表，已看与续播书签按路径写入有效。
+  - PlaybackInfo 空 MediaSources 已判空，不会越界；401/403 才提示登录过期。
+  - 任务队列锁顺序单向，无死锁；关闭时取消同步且不弹错误。
+  - 跨源 URL 不加 token；图片 token 走请求头不进 URL；库清理只处理 emby:// 前缀条目。
+
+三、已知限制（未在本版处理）
+  - 仅支持单文件 ISO；目录型蓝光（BDMV）条目暂不能直接播放。
+  - ISO 依赖服务端返回 Content-Length，chunked 无长度时 UDF 读取可能失败。
+  - 全量扫描，无增量同步；不把播放进度 / 已看回写 Emby；Emby 合集不导入 Kodi 合集。
+  - 开启多用户登录屏时，Emby 服务不会自动启动（CoreELEC 默认无登录屏，不受影响）。
+
+四、验证
+  - 语法检查：EmbyClient / EmbyLibrary / EmbyFile / EmbyService 4/4 PASS；
+    MediaSettings.cpp（含本次改动）PASS。
+  - 补丁：base + kodi-101.50-builtin-fastvfs.patch 之后生成 17 文件 diff（88786 bytes），
+    patch -p1 --fuzz=0 应用成功，xbmc/filesystem/Emby/ 与源码逐字节一致。
+  - 门禁：lint FAIL=0 SKIP=1；smoke PASS=249 FAIL=0 SKIP=106
+    （第 34 节新增 8 条回归断言：密码清空 / 退库清理 / 分页保护 / 外部直链不缓存 /
+    播放短超时 / 通知上限 / 季度海报 / SettingsComponent 头）。
+  - 真实交叉编译与真机播放需在构建机重编本版后验收（本机无交叉工具链）。
+
+五、沿用
+  - R145 内置 FastVFS 2.2.0（HTTP/HTTPS 块缓存、206 Range、302 跟随、ISO 尾部预取、
+    URL 凭据脱敏、filecache.buffermode=3）。
+  - 8080 Web 服务默认开启（认证开启，默认用户名 kodi / 密码 kodi），安全提示同前版本。

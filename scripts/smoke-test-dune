@@ -3772,6 +3772,15 @@ must = [
     ("启动后台自动同步", "CEmbyService::GetInstance().Start()"),
     ("设置项 UI", 'id="emby.login"'),
     ("自动同步调度", "Task::Type::SYNC"),
+    # R146 audit fixes: keep these regressions guarded.
+    ("编译修复: SettingsComponent 头", '#include "settings/SettingsComponent.h"'),
+    ("安全: 密码不落 guisettings", 'settings->SetString(CSettings::SETTING_EMBY_PASSWORD, "")'),
+    ("退出登录清理视频库", "CEmbyLibrary::Purge"),
+    ("季度海报", "seasonArt[-1] = art"),
+    ("分页死循环保护", "lastFirstId"),
+    ("外部签名直链不缓存", "if (!isExternal)"),
+    ("播放解析短超时", "client.SetTimeout(8)"),
+    ("进度通知上限", "kMaxProgressToasts"),
 ]
 for name, token in must:
     assert token in patch, f"补丁缺少 {name}: {token}"

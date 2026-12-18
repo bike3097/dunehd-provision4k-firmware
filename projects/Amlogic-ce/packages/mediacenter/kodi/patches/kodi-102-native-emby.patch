@@ -128,7 +128,7 @@ diff --git a/xbmc/filesystem/Emby/EmbyClient.h b/xbmc/filesystem/Emby/EmbyClient
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.h
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,69 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -177,6 +177,10 @@ new file mode 100644
 +  std::string BuildStreamUrl(const std::string& itemId,
 +                             const std::string& mediaSourceId) const;
 +
++  // Per-request timeout in seconds (default 15). Playback resolution runs on the player thread,
++  // so it uses a shorter timeout to avoid a long UI stall when the Emby server is unreachable.
++  void SetTimeout(int seconds) { m_timeoutSec = seconds; }
++
 +  static std::string NormalizeServerUrl(std::string url);
 +
 +private:
@@ -190,6 +194,7 @@ new file mode 100644
 +
 +  EmbySession m_session;
 +  std::string m_deviceId;
++  int m_timeoutSec = 15;
 +};
 +
 +} // namespace EMBY
@@ -198,7 +203,7 @@ diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClie
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.cpp
-@@ -0,0 +1,661 @@
+@@ -0,0 +1,670 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -630,7 +635,7 @@ new file mode 100644
 +    url += "|failonerror=false";
 +
 +  CEmbyHttpFile http;
-+  http.SetTimeout(15);
++  http.SetTimeout(m_timeoutSec > 0 ? m_timeoutSec : 15);
 +  http.SetLowSpeedTime(20);
 +  http.SetRequestHeader("Accept", "application/json");
 +  const std::string auth = StringUtils::Format(
@@ -770,6 +775,7 @@ new file mode 100644
 +      "ParentId,MediaSources,PresentationUniqueKey,OriginalTitle,MediaStreams";
 +
 +  constexpr int kPageSize = 200;
++  std::string lastFirstId;
 +  for (int start = 0; start < 100000; start += kPageSize)
 +  {
 +    const std::string query =
@@ -790,19 +796,27 @@ new file mode 100644
 +      break;
 +
 +    size_t pageCount = 0;
++    std::string firstId;
 +    for (const auto& j : items->value.GetArray())
 +    {
 +      if (!j.IsObject())
 +        continue;
++      ++pageCount;
 +      EmbyItem item = ParseItem(j);
-+      if (!item.id.empty())
-+      {
-+        outItems.push_back(std::move(item));
-+        ++pageCount;
-+      }
++      if (item.id.empty())
++        continue;
++      if (firstId.empty())
++        firstId = item.id;
++      outItems.push_back(std::move(item));
 +    }
 +    if (progress)
 +      progress(outItems.size());
++    if (pageCount == 0)
++      break;
++    // Guard against servers/proxies that ignore StartIndex and replay the same page forever.
++    if (!firstId.empty() && firstId == lastFirstId)
++      break;
++    lastFirstId = std::move(firstId);
 +    if (pageCount < kPageSize)
 +      break;
 +  }
@@ -865,7 +879,7 @@ diff --git a/xbmc/filesystem/Emby/EmbyLibrary.h b/xbmc/filesystem/Emby/EmbyLibra
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.h
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,49 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -905,6 +919,9 @@ new file mode 100644
 +                   const std::function<void(const std::string&)>& progress,
 +                   const std::function<bool()>& cancelled = {});
 +
++  // Removes every Emby-owned row (and the "[Emby] " favourites) from the native library.
++  static bool Purge(std::string& error);
++
 +  static std::string BuildImageUrl(const std::string& itemId,
 +                                   const std::string& type,
 +                                   const std::string& tag,
@@ -917,7 +934,7 @@ diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLib
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,577 @@
+@@ -0,0 +1,618 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1342,6 +1359,17 @@ new file mode 100644
 +  for (const auto& show : series)
 +    seriesById[show.id] = show;
 +
++  // Season numbers per series, so every season tile gets artwork like the show detail page does.
++  std::map<std::string, std::set<int>> seasonsBySeries;
++  for (const auto& episode : episodes)
++  {
++    if (episode.seriesId.empty())
++      continue;
++    seasonsBySeries[episode.seriesId].insert(episode.parentIndexNumber >= 0
++                                                ? episode.parentIndexNumber
++                                                : 0);
++  }
++
 +  CVideoDatabase db;
 +  if (!db.Open())
 +  {
@@ -1410,6 +1438,19 @@ new file mode 100644
 +    FillCommonDetails(details, show, showPath);
 +    const auto art = BuildShowArt(show);
 +    std::map<int, std::map<std::string, std::string>> seasonArt;
++    if (!art.empty())
++    {
++      seasonArt[-1] = art; // "All seasons" tile uses the show artwork
++      const auto seasonsIt = seasonsBySeries.find(show.id);
++      if (seasonsIt != seasonsBySeries.end())
++      {
++        for (const int season : seasonsIt->second)
++        {
++          if (season >= 0)
++            seasonArt[season] = art;
++        }
++      }
++    }
 +    const std::vector<std::pair<std::string, std::string>> paths = {{showPath, "emby://series/"}};
 +    const int idShow = db.SetDetailsForTvShow(paths, details, art, seasonArt);
 +    if (idShow < 0)
@@ -1491,6 +1532,23 @@ new file mode 100644
 +  CLog::Log(LOGINFO, "EmbyLibrary: sync complete for {} - {} movies, {} shows, {} episodes, {} favourites",
 +            session.serverName, summary.movies, summary.shows, summary.episodes,
 +            summary.favourites);
++  return true;
++}
++
++bool CEmbyLibrary::Purge(std::string& error)
++{
++  CVideoDatabase db;
++  if (!db.Open())
++  {
++    error = "无法打开 Kodi 视频数据库";
++    return false;
++  }
++
++  // Empty "still present" sets make the stale sweep drop every emby:// owned row.
++  CleanupStale(db, {}, {}, {});
++  db.Close();
++  SyncFavourites({});
++  CLog::Log(LOGINFO, "EmbyLibrary: purged Emby entries from the native video library");
 +  return true;
 +}
 +
@@ -1616,7 +1674,7 @@ diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbySer
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
-@@ -0,0 +1,536 @@
+@@ -0,0 +1,558 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1992,6 +2050,18 @@ new file mode 100644
 +        m_session.deviceId = m_deviceId;
 +      }
 +      ClearPlaybackCache();
++      // The library cannot serve emby:// paths any more, so drop the entries instead of leaving
++      // unplayable ghosts behind in "Movies" / "TV shows".
++      std::string error;
++      if (CEmbyLibrary::Purge(error))
++      {
++        if (CServiceBroker::IsAddonInterfaceUp())
++          CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::VideoLibrary, "OnRefresh");
++      }
++      else
++      {
++        CLog::Log(LOGWARNING, "EmbyService: failed to purge Emby library on logout: {}", error);
++      }
 +      NotifyInfo(g_localizeStrings.Get(STR_LOGOUT_DONE));
 +      break;
 +    }
@@ -2025,11 +2095,18 @@ new file mode 100644
 +
 +  NotifyInfo(g_localizeStrings.Get(STR_SYNC_STARTED));
 +  m_lastProgressNotification = std::chrono::steady_clock::now() - std::chrono::seconds(10);
-+  const auto progress = [this](const std::string& message) {
++  int progressToasts = 0;
++  // Progress is a bounded "background scan" hint: a handful of toasts, never a backlog that keeps
++  // popping up long after the sync already finished.
++  constexpr int kMaxProgressToasts = 6;
++  const auto progress = [this, &progressToasts](const std::string& message) {
++    if (progressToasts >= kMaxProgressToasts)
++      return;
 +    const auto now = std::chrono::steady_clock::now();
-+    if (now - m_lastProgressNotification < std::chrono::seconds(4))
++    if (now - m_lastProgressNotification < std::chrono::seconds(10))
 +      return;
 +    m_lastProgressNotification = now;
++    ++progressToasts;
 +    NotifyInfo(message);
 +  };
 +
@@ -2078,6 +2155,7 @@ new file mode 100644
 +    return false;
 +
 +  CEmbyClient client(session);
++  client.SetTimeout(8); // runs on the player thread; never stall playback start for long
 +  std::vector<EmbyPlaybackSource> sources;
 +  std::string error;
 +  int httpCode = 0;
@@ -2116,6 +2194,8 @@ new file mode 100644
 +
 +  CLog::Log(LOGINFO, "EmbyService: resolved playback for {} ({})", itemId,
 +            isExternal ? "external-direct" : "emby-stream");
++  // Signed external STRM/302 links expire, so only cache URLs that we mint ourselves.
++  if (!isExternal)
 +  {
 +    std::lock_guard lock(m_cacheMutex);
 +    CachedPlayback cached;
@@ -2633,17 +2713,20 @@ diff --git a/xbmc/settings/MediaSettings.cpp b/xbmc/settings/MediaSettings.cpp
  #include "settings/dialogs/GUIDialogLibExportSettings.h"
  #include "settings/lib/Setting.h"
  #include "storage/MediaManager.h"
-@@ -349,6 +350,20 @@
+@@ -349,6 +351,23 @@
          HELPERS::ShowOKDialogText(CVariant{700}, CVariant{703});
      }
    }
 +  else if (settingId == CSettings::SETTING_EMBY_LOGIN)
 +  {
 +    auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
-+    EMBY::CEmbyService::GetInstance().LoginAndSync(
-+        settings->GetString(CSettings::SETTING_EMBY_SERVER),
-+        settings->GetString(CSettings::SETTING_EMBY_USERNAME),
-+        settings->GetString(CSettings::SETTING_EMBY_PASSWORD));
++    const std::string server = settings->GetString(CSettings::SETTING_EMBY_SERVER);
++    const std::string username = settings->GetString(CSettings::SETTING_EMBY_USERNAME);
++    const std::string password = settings->GetString(CSettings::SETTING_EMBY_PASSWORD);
++    // The password is only used to trade for an access token; never let it reach guisettings.xml.
++    if (!password.empty())
++      settings->SetString(CSettings::SETTING_EMBY_PASSWORD, "");
++    EMBY::CEmbyService::GetInstance().LoginAndSync(server, username, password);
 +  }
 +  else if (settingId == CSettings::SETTING_EMBY_SYNC)
 +    EMBY::CEmbyService::GetInstance().RequestSync();
