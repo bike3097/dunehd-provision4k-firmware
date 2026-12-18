@@ -3802,6 +3802,7 @@ assert "tools/fastvfs-harness/test_server.py" in scope, "全家桶 lint-scope �
 assert "tools/fastvfs-p2/compile_check.py" in scope, "全家桶 lint-scope 未包含 compile_check"
 assert "tools/fastvfs-p2/gen_kodi_curlbuffer.py" in scope, "全家桶 lint-scope 未包含生成器"
 assert "run_step fastvfs-harness" in ci, "ci-local 未接入 fastvfs-harness"
+assert "run_step compile-check-all" in ci, "ci-local 未接入 compile-check-all 构建后编译门禁"
 assert "CURLOPT_VERBOSE, 0L" in hsrc, "harness 副本未关闭 VERBOSE"
 assert "2.2.0" in hsrc, "harness 副本不是 2.2.0 基线"
 gs = open(gs_default, encoding="utf-8").read()

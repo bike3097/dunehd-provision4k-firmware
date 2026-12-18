@@ -30,6 +30,7 @@ sh: scripts/lint.sh
 sh: tools/fastvfs-harness/build_and_run.sh
 sh: tools/fastvfs-harness/build_and_run_builtin.sh
 sh: tools/emby-r146/run_tests.sh
+sh: tools/emby-r146/compile_check_all.sh
 sh: scripts/perf-baseline.sh
 sh: scripts/asan-aarch64.sh
 sh: tools/ffmpeg/gen-patches.sh
