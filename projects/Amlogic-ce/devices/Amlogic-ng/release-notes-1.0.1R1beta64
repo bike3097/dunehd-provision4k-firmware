@@ -49,6 +49,16 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta64（皮肤 2.0.0~rc138，dune-co
   - 任务队列锁顺序单向，无死锁；关闭时取消同步且不弹错误。
   - 跨源 URL 不加 token；图片 token 走请求头不进 URL；库清理只处理 emby:// 前缀条目。
 
+  R148 追加审计（三处真实缺陷，β64 未发布前并入本版，不新增版本号）：
+  - P1 收藏丢失：SyncFavourites 原先用 GetAll() 读取收藏，而 GetAll() 会按 master lock /
+    媒体源过滤；随后 Save() 又全量覆盖 favourites.xml，导致被过滤掉的用户自建收藏被永久删除。
+    现新增 GetAllUnfiltered() 读取完整列表，Emby 条目照常替换、用户收藏（无论是否加锁）一律保留。
+  - P1 密码明文落盘：原实现只在"点登录"时清空 emby.password，用户输入密码后直接返回设置页仍会
+    随 guisettings.xml 落盘。现 XML / FlatJson 两个序列化器均跳过该设置项，输入但没登录也不落盘；
+    内存值仍可供登录换 token，退出登录 / OTA 启动的存量清密逻辑保留不变。
+  - P2 分页重复入库：原实现先 push 条目再判断重复首 id，反代重放同一页时会写入两遍。
+    现改为先把整页解析到局部列表、确认首 id 不与上一页重复后再整体入库，重复页整页丢弃。
+
 三、已知限制（未在本版处理）
   - 仅支持单文件 ISO；目录型蓝光（BDMV）条目暂不能直接播放。
   - ISO 依赖服务端返回 Content-Length，chunked 无长度时 UDF 读取可能失败。
@@ -56,13 +66,14 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta64（皮肤 2.0.0~rc138，dune-co
   - 开启多用户登录屏时，Emby 服务不会自动启动（CoreELEC 默认无登录屏，不受影响）。
 
 四、验证
-  - 语法检查：EmbyClient / EmbyLibrary / EmbyFile / EmbyService 4/4 PASS；
-    MediaSettings.cpp（含本次改动）PASS。
-  - 补丁：base + kodi-101.50-builtin-fastvfs.patch 之后生成 17 文件 diff（88786 bytes），
-    patch -p1 --fuzz=0 应用成功，xbmc/filesystem/Emby/ 与源码逐字节一致。
-  - 门禁：lint FAIL=0 SKIP=1；smoke PASS=249 FAIL=0 SKIP=106
-    （第 34 节新增 8 条回归断言：密码清空 / 退库清理 / 分页保护 / 外部直链不缓存 /
-    播放短超时 / 通知上限 / 季度海报 / SettingsComponent 头）。
+  - 编译检查：compile_check.py 从补丁推导受检文件，11/11 PASS（原 8 个 cpp +
+    FavouritesService.cpp + XML/FlatJson 两个 serializer），0 失败。
+  - 补丁：base + kodi-101.50-builtin-fastvfs.patch 之后生成 21 文件 diff（94277 bytes），
+    全新干净基线依次 patch -p1 --fuzz=0 应用两补丁全部成功、零 fuzz、无 .rej，
+    应用结果与修复后源码逐字节一致。
+  - 门禁：lint FAIL=0 SKIP=1；smoke PASS=365 FAIL=0 SKIP=30
+    （第 34 节补丁文本断言全通过，未改动断言）。
+  - 三处 R148 缺陷的根因 / 触发条件 / 修复 / 验证详见 docs/audit-R148-emby-followup-fixes.md。
   - 真实交叉编译与真机播放需在构建机重编本版后验收（本机无交叉工具链）。
 
 五、沿用

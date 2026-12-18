@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""本地 Emby mock 服务（HTTP/1.1，Content-Length），供 client_test.cpp 覆盖。
+
+场景由「 userId / itemId / 用户名 / 路径片段」驱动，端口环境变量 EMBY_MOCK_PORT
+传入（0=随机高端口），启动后打印 "PORT=<n>" 到 stdout 便于脚本读取。
+
+场景（serverUrl 固定为 http://127.0.0.1:<port>）：
+- POST /Users/AuthenticateByName: 用户名 "bad"/密码任意 -> 401；用户名 "nofields"
+  -> 200 但缺 token/User；默认 -> 200 token/userId + User.Name。
+- GET /System/Info/Public: 默认返回 ServerName/Version；路径含 "badjson" 时坏 JSON；
+  路径含 "notobject" 时返回 JSON 数组（非对象）；路径含 "huge" 返回 >32MB 响应。
+- GET /Users/{uid}/Items: uid 以 "paged" 开头 -> 正常 2 页（200 + 少量）；
+  uid 以 "repeat" 开头 -> 忽略 StartIndex 恒返回同一满页；uid 以 "badjson"/"notobject"/
+  "huge" 开头 -> 对应容错场景。
+- POST /Items/{itemId}/PlaybackInfo: itemId "local" -> 本地 path；"remote" -> https path；
+  其他 -> 空 MediaSources。
+- GET /__stats: 各 URL 的请求次数计数（JSON），用于断言分页次数。
+"""
+
+import json
+import os
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+COUNTS: dict[str, int] = {}
+COUNTS_LOCK = threading.Lock()
+HUGE_BODY = b"x" * (32 * 1024 * 1024 + 1024)
+
+
+def record(path):
+    with COUNTS_LOCK:
+        COUNTS[path] = COUNTS.get(path, 0) + 1
+
+
+def item(idx, uid):
+    return {
+        "Id": idx,
+        "Name": "item-" + idx,
+        "Type": "Movie",
+        "Path": "/media/" + uid + "/" + idx + ".mkv",
+        "Container": "mkv",
+        "ProductionYear": 2024,
+        "CommunityRating": 7.5,
+        "Genres": ["Drama"],
+        "UserData": {"Played": False, "IsFavorite": False},
+    }
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, code, body):
+        if isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Connection", "keep-alive")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        path = self.path
+        record("GET " + path)
+        parsed = urlparse(path)
+        route = parsed.path
+
+        if route == "/__stats":
+            with COUNTS_LOCK:
+                self.reply(200, json.dumps({"counts": dict(COUNTS)}))
+            return
+
+        if route == "/__reset":
+            with COUNTS_LOCK:
+                COUNTS.clear()
+            self.reply(200, "{}")
+            return
+
+        if "System/Info/Public" in route:
+            if "badjson" in route:
+                self.reply(200, '{"ServerName": "MockEmby",')
+            elif "notobject" in route:
+                self.reply(200, "[1,2,3]")
+            elif "huge" in route:
+                self.reply(200, HUGE_BODY)
+            else:
+                self.reply(200, json.dumps({"ServerName": "MockEmby", "Version": "4.9.0.0"}))
+            return
+
+        if "/Items" in route and "/Users/" in route:
+            uid = route.split("/Users/", 1)[1].split("/Items", 1)[0]
+            query = parsed.query
+            start = 0
+            for part in query.split("&"):
+                if part.startswith("StartIndex="):
+                    start = int(part.split("=", 1)[1])
+            if uid.startswith("badjson"):
+                self.reply(200, '{"Items": [')
+            elif uid.startswith("notobject"):
+                self.reply(200, "[1,2,3]")
+            elif uid.startswith("huge"):
+                self.reply(200, HUGE_BODY)
+            elif uid.startswith("repeat"):
+                page = [item("id-%03d" % i, uid) for i in range(200)]
+                self.reply(200, json.dumps({"Items": page, "TotalRecordCount": 100000}))
+            elif uid.startswith("paged"):
+                if start == 0:
+                    page = [item("id-%03d" % i, uid) for i in range(200)]
+                else:
+                    page = [item("id-%03d" % i, uid) for i in range(200, 205)]
+                self.reply(200, json.dumps({"Items": page, "TotalRecordCount": 205}))
+            else:
+                self.reply(200, json.dumps({"Items": [], "TotalRecordCount": 0}))
+            return
+
+        self.reply(404, "{}")
+
+    def do_POST(self):
+        path = self.path
+        record("POST " + path)
+        parsed = urlparse(path)
+        route = parsed.path
+        length = int(self.headers.get("Content-Length", "0"))
+        body = self.rfile.read(length) if length else b""
+
+        if route.endswith("/Users/AuthenticateByName"):
+            payload = json.loads(body.decode("utf-8") or "{}")
+            user = payload.get("Username", "")
+            if user == "bad":
+                self.reply(401, json.dumps({"Message": "invalid"}))
+            elif user == "nofields":
+                self.reply(200, json.dumps({"User": {"Name": "nofields"}}))
+            else:
+                self.reply(
+                    200,
+                    json.dumps(
+                        {
+                            "AccessToken": "TOKEN-TEST-123",
+                            "User": {"Id": "USER-ID-42", "Name": user},
+                            "ServerName": "MockEmby",
+                            "Version": "4.9.0.0",
+                        }
+                    ),
+                )
+            return
+
+        if "/PlaybackInfo" in route:
+            item_id = route.split("/Items/", 1)[1].split("/PlaybackInfo", 1)[0]
+            if item_id == "local":
+                sources = [
+                    {
+                        "Id": "ms-local",
+                        "Path": "/media/movies/local.mkv",
+                        "Container": "mkv",
+                        "Protocol": "File",
+                        "SupportsDirectPlay": True,
+                        "SupportsDirectStream": False,
+                    }
+                ]
+            elif item_id == "remote":
+                sources = [
+                    {
+                        "Id": "ms-remote",
+                        "Path": "https://cdn.example.com/movie.mkv",
+                        "Container": "mp4",
+                        "Protocol": "Http",
+                        "SupportsDirectPlay": False,
+                        "SupportsDirectStream": True,
+                    }
+                ]
+            else:
+                sources = []
+            self.reply(200, json.dumps({"MediaSources": sources}))
+            return
+
+        self.reply(200, "{}")
+
+
+def main():
+    port = int(os.environ.get("EMBY_MOCK_PORT", "0"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    print("PORT=%d" % server.server_address[1], flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

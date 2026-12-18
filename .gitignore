@@ -61,3 +61,6 @@ __pycache__/
 
 # FastVFS compile_check 默认输出目录
 /build/fastvfs_p2_obj/
+
+# 原生 Emby compile_check 默认输出目录
+/build/emby_r146_obj/

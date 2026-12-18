@@ -58,7 +58,13 @@ if have python3; then
         note "black ok"
     else SKIP=$((SKIP + 1)); note "black 未安装，跳过"; fi
     if pymod mypy; then
-        python3 -m mypy --ignore-missing-imports --no-error-summary $PY_FILES || fail "mypy 有问题"
+        # 逐文件跑：不同目录下的同名文件（如 tools/*/compile_check.py）会被 mypy
+        # 映射成同一个模块名而报 "Duplicate module named"，单次传多个文件会误报。
+        MYPY_FAIL=0
+        for f in $PY_FILES; do
+            python3 -m mypy --ignore-missing-imports --no-error-summary "$f" || MYPY_FAIL=1
+        done
+        [ "$MYPY_FAIL" = "0" ] || fail "mypy 有问题"
         note "mypy ok"
     else SKIP=$((SKIP + 1)); note "mypy 未安装，跳过"; fi
 else

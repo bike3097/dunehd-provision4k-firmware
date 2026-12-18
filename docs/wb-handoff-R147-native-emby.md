@@ -218,3 +218,28 @@ patch -p1 --fuzz=0 < .../patches/kodi-102-native-emby.patch
 | P1 | §3.2 mock 单测固化、§3.3 编译检查覆盖补丁全部文件 | WB / 我们 |
 | P1 | §3.1 镜像与配置层断言、§3.5 日志安全断言 | WB |
 | P2 | §3.4 ISO 长度自检、§3.6 性能基线、§3.7 组合 harness | 排期 |
+
+---
+
+## 七、2026-12-18 后续执行回执（构建机侧已闭环）
+
+> 本节记录交接清单在构建机上的执行结果，供后续版本与真机验收对照。
+
+### 7.1 已完成
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| §1.1 重编 beta64 | **完成** | `scripts/image release` + `scripts/image mkimage` 均 exit=0；产物 `Dune-HD-Pro-Vision-4K_1.0.1R1beta64.tar`（268564480 B）与 `-Generic.img.gz`（245226691 B） |
+| §1.2 补丁零 fuzz | **完成** | 从官方基线 `kodi-e0614d7a…tar.gz`（SHA256 与 `package.mk` 的 `PKG_SHA256` 一致）解压，`patch -p1 --fuzz=0` 依次应用 fastvfs（10 文件）与 emby（17 文件），两次 exit=0，无 `.rej`/`.orig`；16 个非新增文件与编译树逐字节一致 |
+| §1.1 产物符号 | **完成** | `kodi.bin` 含 `CEmbyService` / `emby://` / `X-Emby-Authorization` / `X-Emby-Token` / `X-MediaBrowser-Token` / `removed stored Emby password from settings`；FastVFS 特征串 `FastVFS: Media type from URL ext=` 仍在（未回退）；`DT_NEEDED` 保持 `libsqlite3.so.0` |
+| §1.5 双包校验 | **完成** | 升级包 sha256 `9fdb78dc70f8534b447ac141f5f7e87221e5de99f8a895d822444fb0f0ae3413`；img.gz sha256 `844a42b6612d05abf992e23b72971bd75ae44588bdcdd8bc70e86c02e3776328`；`gzip -t` 通过；MBR 签名 `55aa`；升级包内 `sc2_s905x4_tencent_aurora4pro.dtb` sha256 `ec3af44350c55d485c1566cacc9fd219d09b986594f87f9facbb02b7d5abffe6` 与仓库源一致（dovi blob / dtb 未改动） |
+| §3.3 编译检查覆盖 | **完成** | `tools/emby-r146/compile_check.py` 改为从补丁 `+++ b/` 行自动推导受检文件、按目录取编译模板；实测 8/8 通过（新增覆盖 `MediaSettings.cpp`、`Settings.cpp`、`Application.cpp`、`FileFactory.cpp`）；反向验证：删掉 `SettingsComponent.h` include 能复现 R146 原始报错 |
+| §3.1 镜像/配置层断言 | **完成** | `scripts/smoke-test-dune` 新增第 35 段（171 行）：`kodi.bin` 符号 7 条 + FastVFS 未回退 1 条 + 安装后配置 XML 解析 1 条 + OTA 清密路径 2 条 + 日志安全 2 条；真实产物下 `PASS=365 FAIL=0 SKIP=30`，无产物时全部走 SKIP |
+| §3.5 日志安全静态侧 | **部分完成** | 已断言二进制不含 `X-Emby-Token=` / `X-MediaBrowser-Token=` / `X-Emby-Authorization=`（token 只走 HTTP 头）、含 FastVFS 脱敏标记 `***@`；**如实记录的残留风险**：`EmbyClient.cpp:404` 与 `EmbyService.cpp:527` 确实把 accessToken 以 `api_key=` query 拼进播放 URL，Kodi 自身 `CURL::GetRedacted()` 不截 query —— 若播放 URL 未走 FastVFS，token 仍可能进 `kodi.log`，需真机抓日志复核 |
+
+### 7.2 仍待完成
+
+- §1.4 **OTA 升级实测**（构建机已具备条件、真机执行）：写明文 → OTA 升 beta64 → 开机约 10 秒 → `grep emby.password /storage/.kodi/userdata/guisettings.xml` 必须为空，且 `kodi.log` 出现一次 `EmbyService: removed stored Emby password from settings`；重启后仍为空且自动同步正常。静态侧已确认清理路径已编入（`Application::Initialize` → `CEmbyService::Start()` → `ClearStoredPassword()`，每次启动至多一次）。
+- §2 全部真机验收清单（登录 / 同步 / 详情页 / 播放 / 收藏退出升级）。
+- §3.2 mock 客户端离线单测、§3.4 ISO 长度自检、§3.6 大库性能基线、§3.7 `emby://`+FastVFS 组合 harness。
+- 本轮新增的门禁断言**尚未提交到远端**（工作区改动待提交/推送）。

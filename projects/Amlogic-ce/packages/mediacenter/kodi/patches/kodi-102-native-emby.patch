@@ -1,209 +1,279 @@
-diff --git a/xbmc/filesystem/Emby/EmbyTypes.h b/xbmc/filesystem/Emby/EmbyTypes.h
+diff --git a/addons/resource.language.en_gb/resources/strings.po b/addons/resource.language.en_gb/resources/strings.po
+index 691d32c..fa7ea34 100644
+--- a/addons/resource.language.en_gb/resources/strings.po
++++ b/addons/resource.language.en_gb/resources/strings.po
+@@ -26864,3 +26864,115 @@ msgstr ""
+ msgctxt "#69999"
+ msgid "Enable this to disable noise reduction. Requires reboot. FOR BETTER VIDEO PROCESSING LEAVE THIS SETTING ENABLED (i.e., DISABLE NOISE REDUCTION)."
+ msgstr ""
++
++msgctxt "#39610"
++msgid "Emby"
++msgstr ""
++
++msgctxt "#39611"
++msgid "Emby"
++msgstr ""
++
++msgctxt "#39612"
++msgid "Emby server address"
++msgstr ""
++
++msgctxt "#39613"
++msgid "Address of the Emby server, for example http://192.168.1.10:8096"
++msgstr ""
++
++msgctxt "#39614"
++msgid "Emby username"
++msgstr ""
++
++msgctxt "#39615"
++msgid "User name used to sign in to the Emby server."
++msgstr ""
++
++msgctxt "#39616"
++msgid "Emby password"
++msgstr ""
++
++msgctxt "#39617"
++msgid "Password used to sign in to the Emby server. It is only used for login and is never written to the session file."
++msgstr ""
++
++msgctxt "#39618"
++msgid "Sign in to Emby and sync library"
++msgstr ""
++
++msgctxt "#39619"
++msgid "Sign in in the background, write Emby movies and TV shows into Kodi's native video library and show progress using notifications."
++msgstr ""
++
++msgctxt "#39620"
++msgid "Sync Emby library now"
++msgstr ""
++
++msgctxt "#39621"
++msgid "Refresh Emby movies, shows, episodes, artwork, favourites and resume points in the background."
++msgstr ""
++
++msgctxt "#39622"
++msgid "Scan Emby server library"
++msgstr ""
++
++msgctxt "#39623"
++msgid "Ask the Emby server to refresh its own media library."
++msgstr ""
++
++msgctxt "#39624"
++msgid "Sign out of Emby"
++msgstr ""
++
++msgctxt "#39625"
++msgid "Remove the saved Emby session from this device."
++msgstr ""
++
++msgctxt "#39626"
++msgid "Emby sign-in successful"
++msgstr ""
++
++msgctxt "#39627"
++msgid "Emby sign-in failed"
++msgstr ""
++
++msgctxt "#39628"
++msgid "Syncing Emby library in the background..."
++msgstr ""
++
++msgctxt "#39629"
++msgid "Emby library sync complete"
++msgstr ""
++
++msgctxt "#39630"
++msgid "Emby library sync failed"
++msgstr ""
++
++msgctxt "#39631"
++msgid "Enter the Emby server, username and password in Settings first"
++msgstr ""
++
++msgctxt "#39632"
++msgid "Signed out of Emby"
++msgstr ""
++
++msgctxt "#39633"
++msgid "Emby server scan"
++msgstr ""
++
++msgctxt "#39634"
++msgid "Emby server library scan requested"
++msgstr ""
++
++msgctxt "#39635"
++msgid "Emby server library scan failed"
++msgstr ""
++
++msgctxt "#39636"
++msgid "Emby session expired, please sign in again"
++msgstr ""
++
++msgctxt "#39637"
++msgid "Emby sync complete: {} movies, {} shows, {} episodes"
++msgstr ""
+diff --git a/system/settings/settings.xml b/system/settings/settings.xml
+index 26a0514..1519f87 100755
+--- a/system/settings/settings.xml
++++ b/system/settings/settings.xml
+@@ -1672,6 +1672,54 @@
+           <control type="toggle" />
+         </setting>
+       </group>
++      <group id="4" label="39611">
++        <setting id="emby.server" type="string" label="39612" help="39613">
++          <level>1</level>
++          <default></default>
++          <constraints>
++            <allowempty>true</allowempty>
++          </constraints>
++          <control type="edit" format="string">
++            <heading>39612</heading>
++          </control>
++        </setting>
++        <setting id="emby.username" type="string" label="39614" help="39615">
++          <level>1</level>
++          <default></default>
++          <constraints>
++            <allowempty>true</allowempty>
++          </constraints>
++          <control type="edit" format="string">
++            <heading>39614</heading>
++          </control>
++        </setting>
++        <setting id="emby.password" type="string" label="39616" help="39617">
++          <level>1</level>
++          <default></default>
++          <constraints>
++            <allowempty>true</allowempty>
++          </constraints>
++          <control type="edit" format="string">
++            <hidden>true</hidden>
++          </control>
++        </setting>
++        <setting id="emby.login" type="action" label="39618" help="39619">
++          <level>1</level>
++          <control type="button" format="action" />
++        </setting>
++        <setting id="emby.sync" type="action" label="39620" help="39621">
++          <level>1</level>
++          <control type="button" format="action" />
++        </setting>
++        <setting id="emby.serverscan" type="action" label="39622" help="39623">
++          <level>1</level>
++          <control type="button" format="action" />
++        </setting>
++        <setting id="emby.logout" type="action" label="39624" help="39625">
++          <level>1</level>
++          <control type="button" format="action" />
++        </setting>
++      </group>
+     </category>
+     <category id="music" label="14216" help="38108">
+       <group id="1" label="39121">
+diff --git a/xbmc/application/Application.cpp b/xbmc/application/Application.cpp
+index d177a96..817dfee 100644
+--- a/xbmc/application/Application.cpp
++++ b/xbmc/application/Application.cpp
+@@ -64,6 +64,7 @@
+ #include "filesystem/DirectoryCache.h"
+ #include "filesystem/DirectoryFactory.h"
+ #include "filesystem/DllLibCurl.h"
++#include "filesystem/Emby/EmbyService.h"
+ #include "filesystem/File.h"
+ #ifdef HAS_FILESYSTEM_NFS
+ #include "filesystem/NFSFile.h"
+@@ -873,7 +874,10 @@ bool CApplication::Initialize()
+ 
+   CServiceBroker::GetRepositoryUpdater().Start();
+   if (!profileManager->UsingLoginScreen())
++  {
+     CServiceBroker::GetServiceAddons().Start();
++    EMBY::CEmbyService::GetInstance().Start();
++  }
+ 
+   CLog::Log(LOGINFO, "initialize done");
+ 
+@@ -2343,6 +2347,7 @@ bool CApplication::Stop(int exitCode)
+ #endif
+ 
+     // Stop services before unloading Python
++    EMBY::CEmbyService::GetInstance().Stop();
+     CServiceBroker::GetServiceAddons().Stop();
+ 
+     // Stop any other python scripts that may be looping waiting for monitor.abortRequested()
+diff --git a/xbmc/favourites/FavouritesService.cpp b/xbmc/favourites/FavouritesService.cpp
+index a33af06..8105b1e 100644
+--- a/xbmc/favourites/FavouritesService.cpp
++++ b/xbmc/favourites/FavouritesService.cpp
+@@ -349,6 +349,14 @@ void CFavouritesService::GetAll(CFileItemList& items) const
+   }
+ }
+ 
++void CFavouritesService::GetAllUnfiltered(CFileItemList& items) const
++{
++  std::lock_guard lock(m_criticalSection);
++
++  items.Clear();
++  items.Copy(m_favourites, true); // copy every item, including locked mediasources
++}
++
+ void CFavouritesService::RefreshFavourites()
+ {
+   m_events.Publish(FavouritesUpdated{});
+diff --git a/xbmc/favourites/FavouritesService.h b/xbmc/favourites/FavouritesService.h
+index ccda062..930c27c 100644
+--- a/xbmc/favourites/FavouritesService.h
++++ b/xbmc/favourites/FavouritesService.h
+@@ -32,6 +32,9 @@ public:
+ 
+   int Size() const;
+   void GetAll(CFileItemList& items) const;
++  // Read the complete list without GetAll()'s master-lock / mediasource filter.
++  // For internal maintenance that does a full rewrite and must keep locked entries.
++  void GetAllUnfiltered(CFileItemList& items) const;
+   bool AddOrRemove(const CFileItem& item, int contextWindow);
+   bool Save(const CFileItemList& items);
+ 
+diff --git a/xbmc/filesystem/CMakeLists.txt b/xbmc/filesystem/CMakeLists.txt
+index aa6d03b..ab87ff9 100644
+--- a/xbmc/filesystem/CMakeLists.txt
++++ b/xbmc/filesystem/CMakeLists.txt
+@@ -4,6 +4,10 @@ set(SOURCES AddonsDirectory.cpp
+             CircularCache.cpp
+             CurlFile.cpp
+             FastCurlFile.cpp
++            Emby/EmbyClient.cpp
++            Emby/EmbyFile.cpp
++            Emby/EmbyLibrary.cpp
++            Emby/EmbyService.cpp
+             StreamFast/CurlBuffer.cpp
+             StreamFast/FastVFSCompat.cpp
+             StreamFast/tinyxml2.cpp
+@@ -69,6 +73,11 @@ set(HEADERS AddonsDirectory.h
+             CircularCache.h
+             CurlFile.h
+             FastCurlFile.h
++            Emby/EmbyClient.h
++            Emby/EmbyFile.h
++            Emby/EmbyLibrary.h
++            Emby/EmbyService.h
++            Emby/EmbyTypes.h
+             StreamFast/CurlBuffer.h
+             StreamFast/FastVFSCompat.h
+             StreamFast/tinyxml2.h
+diff --git b/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
 new file mode 100644
---- /dev/null
-+++ b/xbmc/filesystem/Emby/EmbyTypes.h
-@@ -0,0 +1,120 @@
-+/*
-+ *  Copyright (C) 2026 Team Kodi
-+ *  This file is part of Kodi - https://kodi.tv
-+ *
-+ *  SPDX-License-Identifier: GPL-2.0-or-later
-+ */
-+
-+#pragma once
-+
-+#include <cstdint>
-+#include <map>
-+#include <string>
-+#include <vector>
-+
-+namespace EMBY
-+{
-+
-+struct EmbySession
-+{
-+  std::string serverUrl;
-+  std::string serverName;
-+  std::string serverVersion;
-+  std::string username;
-+  std::string userId;
-+  std::string accessToken;
-+  std::string deviceId;
-+
-+  bool IsAuthenticated() const { return !serverUrl.empty() && !userId.empty() && !accessToken.empty(); }
-+};
-+
-+struct EmbyPerson
-+{
-+  std::string id;
-+  std::string name;
-+  std::string role;
-+  std::string type;
-+  std::string imageTag;
-+};
-+
-+struct EmbyMediaStream
-+{
-+  std::string type; // Video / Audio / Subtitle
-+  std::string codec;
-+  std::string language;
-+  std::string profile;
-+  std::string title;
-+  std::string videoRange;
-+  std::string videoRangeType;
-+  std::string dvProfile;
-+  int width = 0;
-+  int height = 0;
-+  int channels = 0;
-+  int bitRate = 0;
-+  bool isDefault = false;
-+};
-+
-+struct EmbyItem
-+{
-+  std::string id;
-+  std::string name;
-+  std::string type; // Movie / Series / Episode
-+  std::string originalTitle;
-+  std::string overview;
-+  std::string tagline;
-+  std::string officialRating;
-+  std::string seriesName;
-+  std::string seriesId;
-+  std::string seasonId;
-+  std::string path;
-+  std::string container;
-+  std::string premiereDate;
-+  std::string dateCreated;
-+  std::string status;
-+  std::string lastPlayedDate;
-+  std::string primaryImageTag;
-+  std::string backdropImageTag;
-+  std::string logoImageTag;
-+  std::string thumbImageTag;
-+  std::string seriesPrimaryImageTag;
-+  std::string seriesBackdropImageTag;
-+
-+  int productionYear = 0;
-+  int parentIndexNumber = -1;
-+  int indexNumber = -1;
-+  int64_t runtimeTicks = 0;
-+  int64_t playbackPositionTicks = 0;
-+  double communityRating = 0.0;
-+  double criticRating = 0.0;
-+  bool isFavorite = false;
-+  bool played = false;
-+  bool isIso = false;
-+
-+  std::vector<std::string> genres;
-+  std::vector<std::string> studios;
-+  std::vector<std::string> productionLocations;
-+  std::vector<std::string> tags;
-+  std::vector<EmbyPerson> people;
-+  std::vector<EmbyMediaStream> streams;
-+  std::map<std::string, std::string> providerIds;
-+};
-+
-+struct EmbyItemsResult
-+{
-+  bool ok = false;
-+  int httpCode = 0;
-+  std::string error;
-+  std::vector<EmbyItem> items;
-+};
-+
-+struct EmbyPlaybackSource
-+{
-+  std::string id;
-+  std::string path;
-+  std::string container;
-+  std::string protocol;
-+  bool supportsDirectPlay = true;
-+  bool supportsDirectStream = true;
-+};
-+
-+} // namespace EMBY
-\ No newline at end of file
-diff --git a/xbmc/filesystem/Emby/EmbyClient.h b/xbmc/filesystem/Emby/EmbyClient.h
-new file mode 100644
---- /dev/null
-+++ b/xbmc/filesystem/Emby/EmbyClient.h
-@@ -0,0 +1,69 @@
-+/*
-+ *  Copyright (C) 2026 Team Kodi
-+ *  This file is part of Kodi - https://kodi.tv
-+ *
-+ *  SPDX-License-Identifier: GPL-2.0-or-later
-+ */
-+
-+#pragma once
-+
-+#include "EmbyTypes.h"
-+
-+#include <functional>
-+#include <map>
-+#include <string>
-+#include <vector>
-+
-+namespace EMBY
-+{
-+
-+// Native Emby REST client implemented on Kodi's own CCurlFile (no Python add-on).
-+class CEmbyClient
-+{
-+public:
-+  explicit CEmbyClient(const EmbySession& session);
-+
-+  bool GetPublicInfo(std::string& serverName, std::string& serverVersion, std::string& error) const;
-+
-+  bool Authenticate(const std::string& username,
-+                    const std::string& password,
-+                    EmbySession& outSession,
-+                    std::string& error);
-+
-+  bool GetItems(const std::string& includeItemTypes,
-+                std::vector<EmbyItem>& outItems,
-+                std::string& error,
-+                const std::function<void(size_t)>& progress = {}) const;
-+
-+  bool GetPlaybackSources(const std::string& itemId,
-+                          std::vector<EmbyPlaybackSource>& outSources,
-+                          std::string& error,
-+                          int& httpCode) const;
-+
-+  bool RefreshLibrary(std::string& error) const;
-+
-+  std::string BuildApiUrl(const std::string& path) const;
-+  std::string BuildStreamUrl(const std::string& itemId,
-+                             const std::string& mediaSourceId) const;
-+
-+  // Per-request timeout in seconds (default 15). Playback resolution runs on the player thread,
-+  // so it uses a shorter timeout to avoid a long UI stall when the Emby server is unreachable.
-+  void SetTimeout(int seconds) { m_timeoutSec = seconds; }
-+
-+  static std::string NormalizeServerUrl(std::string url);
-+
-+private:
-+  bool Request(const std::string& method,
-+               const std::string& path,
-+               const std::string& query,
-+               const std::string& body,
-+               std::string& response,
-+               std::string& error,
-+               int& httpCode) const;
-+
-+  EmbySession m_session;
-+  std::string m_deviceId;
-+  int m_timeoutSec = 15;
-+};
-+
-+} // namespace EMBY
-\ No newline at end of file
-diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
-new file mode 100644
+index 0000000..29c87fc
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.cpp
-@@ -0,0 +1,670 @@
+@@ -0,0 +1,674 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -797,6 +867,7 @@ new file mode 100644
 +
 +    size_t pageCount = 0;
 +    std::string firstId;
++    std::vector<EmbyItem> pageItems;
 +    for (const auto& j : items->value.GetArray())
 +    {
 +      if (!j.IsObject())
@@ -807,15 +878,18 @@ new file mode 100644
 +        continue;
 +      if (firstId.empty())
 +        firstId = item.id;
-+      outItems.push_back(std::move(item));
++      pageItems.push_back(std::move(item));
 +    }
-+    if (progress)
-+      progress(outItems.size());
 +    if (pageCount == 0)
 +      break;
-+    // Guard against servers/proxies that ignore StartIndex and replay the same page forever.
++    // Guard against servers/proxies that ignore StartIndex and replay the same
++    // page forever: drop the whole page before any of it reaches outItems.
 +    if (!firstId.empty() && firstId == lastFirstId)
 +      break;
++    for (auto& item : pageItems)
++      outItems.push_back(std::move(item));
++    if (progress)
++      progress(outItems.size());
 +    lastFirstId = std::move(firstId);
 +    if (pageCount < kPageSize)
 +      break;
@@ -875,11 +949,12 @@ new file mode 100644
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git a/xbmc/filesystem/Emby/EmbyLibrary.h b/xbmc/filesystem/Emby/EmbyLibrary.h
+diff --git b/xbmc/filesystem/Emby/EmbyClient.h b/xbmc/filesystem/Emby/EmbyClient.h
 new file mode 100644
+index 0000000..9326149
 --- /dev/null
-+++ b/xbmc/filesystem/Emby/EmbyLibrary.h
-@@ -0,0 +1,49 @@
++++ b/xbmc/filesystem/Emby/EmbyClient.h
+@@ -0,0 +1,69 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -892,49 +967,393 @@ new file mode 100644
 +#include "EmbyTypes.h"
 +
 +#include <functional>
++#include <map>
 +#include <string>
++#include <vector>
 +
 +namespace EMBY
 +{
 +
-+class CEmbyClient;
-+
-+struct EmbySyncSummary
-+{
-+  int movies = 0;
-+  int shows = 0;
-+  int episodes = 0;
-+  int favourites = 0;
-+};
-+
-+// Writes Emby library metadata, artwork, watched state, resume points and favourites
-+// directly into Kodi's native video database / favourites service.
-+class CEmbyLibrary
++// Native Emby REST client implemented on Kodi's own CCurlFile (no Python add-on).
++class CEmbyClient
 +{
 +public:
-+  static bool Sync(const CEmbyClient& client,
-+                   const EmbySession& session,
-+                   EmbySyncSummary& summary,
-+                   std::string& error,
-+                   const std::function<void(const std::string&)>& progress,
-+                   const std::function<bool()>& cancelled = {});
++  explicit CEmbyClient(const EmbySession& session);
 +
-+  // Removes every Emby-owned row (and the "[Emby] " favourites) from the native library.
-+  static bool Purge(std::string& error);
++  bool GetPublicInfo(std::string& serverName, std::string& serverVersion, std::string& error) const;
 +
-+  static std::string BuildImageUrl(const std::string& itemId,
-+                                   const std::string& type,
-+                                   const std::string& tag,
-+                                   int width);
++  bool Authenticate(const std::string& username,
++                    const std::string& password,
++                    EmbySession& outSession,
++                    std::string& error);
++
++  bool GetItems(const std::string& includeItemTypes,
++                std::vector<EmbyItem>& outItems,
++                std::string& error,
++                const std::function<void(size_t)>& progress = {}) const;
++
++  bool GetPlaybackSources(const std::string& itemId,
++                          std::vector<EmbyPlaybackSource>& outSources,
++                          std::string& error,
++                          int& httpCode) const;
++
++  bool RefreshLibrary(std::string& error) const;
++
++  std::string BuildApiUrl(const std::string& path) const;
++  std::string BuildStreamUrl(const std::string& itemId,
++                             const std::string& mediaSourceId) const;
++
++  // Per-request timeout in seconds (default 15). Playback resolution runs on the player thread,
++  // so it uses a shorter timeout to avoid a long UI stall when the Emby server is unreachable.
++  void SetTimeout(int seconds) { m_timeoutSec = seconds; }
++
++  static std::string NormalizeServerUrl(std::string url);
++
++private:
++  bool Request(const std::string& method,
++               const std::string& path,
++               const std::string& query,
++               const std::string& body,
++               std::string& response,
++               std::string& error,
++               int& httpCode) const;
++
++  EmbySession m_session;
++  std::string m_deviceId;
++  int m_timeoutSec = 15;
 +};
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
+diff --git b/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
 new file mode 100644
+index 0000000..897024e
+--- /dev/null
++++ b/xbmc/filesystem/Emby/EmbyFile.cpp
+@@ -0,0 +1,258 @@
++/*
++ *  Copyright (C) 2026 Team Kodi
++ *  This file is part of Kodi - https://kodi.tv
++ *
++ *  SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#include "EmbyFile.h"
++
++#include "EmbyService.h"
++#include "URL.h"
++#include "utils/StringUtils.h"
++#include "utils/log.h"
++
++#include <algorithm>
++#include <cctype>
++#include <cstring>
++#include <vector>
++
++namespace
++{
++std::string ToLower(std::string s)
++{
++  std::transform(s.begin(), s.end(), s.begin(),
++                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
++  return s;
++}
++
++bool EndsWithNoCase(const std::string& s, const std::string& suffix)
++{
++  if (s.size() < suffix.size())
++    return false;
++  return StringUtils::EqualsNoCase(s.substr(s.size() - suffix.size()), suffix);
++}
++
++std::string GetQueryParam(const std::string& query, const std::string& key)
++{
++  size_t pos = 0;
++  while (pos <= query.size())
++  {
++    size_t end = query.find('&', pos);
++    if (end == std::string::npos)
++      end = query.size();
++    const std::string pair = query.substr(pos, end - pos);
++    const size_t eq = pair.find('=');
++    const std::string k = eq == std::string::npos ? pair : pair.substr(0, eq);
++    if (StringUtils::EqualsNoCase(k, key))
++    {
++      const std::string value = eq == std::string::npos ? std::string() : pair.substr(eq + 1);
++      return CURL::Decode(value);
++    }
++    if (end == query.size())
++      break;
++    pos = end + 1;
++  }
++  return {};
++}
++} // namespace
++
++namespace XFILE
++{
++
++CEmbyFile::CEmbyFile() = default;
++
++CEmbyFile::~CEmbyFile()
++{
++  Close();
++}
++
++void CEmbyFile::Close()
++{
++  m_file.Close();
++  m_image.Close();
++  m_mode = Mode::NONE;
++}
++
++bool CEmbyFile::Open(const CURL& url)
++{
++  Close();
++  const std::string raw = url.Get();
++  if (!StringUtils::StartsWithNoCase(raw, "emby://"))
++    return false;
++
++  std::string rest = raw.substr(7);
++  std::string query;
++  const size_t q = rest.find('?');
++  if (q != std::string::npos)
++  {
++    query = rest.substr(q + 1);
++    rest = rest.substr(0, q);
++  }
++
++  std::vector<std::string> parts;
++  size_t start = 0;
++  while (start <= rest.size())
++  {
++    size_t end = rest.find('/', start);
++    if (end == std::string::npos)
++      end = rest.size();
++    if (end > start)
++      parts.push_back(rest.substr(start, end - start));
++    if (end == rest.size())
++      break;
++    start = end + 1;
++  }
++  if (parts.size() < 2)
++    return false;
++
++  if (StringUtils::EqualsNoCase(parts[0], "play"))
++  {
++    std::string itemId = CURL::Decode(parts[1]);
++    if (EndsWithNoCase(itemId, ".iso"))
++      itemId.resize(itemId.size() - 4);
++    if (itemId.empty())
++      return false;
++
++    std::string streamUrl;
++    if (!EMBY::CEmbyService::GetInstance().ResolvePlaybackUrl(itemId, streamUrl))
++    {
++      CLog::Log(LOGERROR, "CEmbyFile: failed to resolve Emby playback URL for {}", itemId);
++      return false;
++    }
++    CLog::Log(LOGDEBUG, "CEmbyFile: playing Emby item {} via {}", itemId,
++              StringUtils::StartsWithNoCase(streamUrl, "emby://") ? "emby" : "http");
++    if (!m_file.Open(streamUrl))
++    {
++      CLog::Log(LOGERROR, "CEmbyFile: failed to open resolved stream for {}", itemId);
++      return false;
++    }
++    m_mode = Mode::PLAYBACK;
++    return true;
++  }
++
++  if (StringUtils::EqualsNoCase(parts[0], "image"))
++  {
++    if (parts.size() < 3)
++      return false;
++    const std::string itemId = CURL::Decode(parts[1]);
++    std::string type = CURL::Decode(parts[2]);
++    const size_t dot = type.find_last_of('.');
++    if (dot != std::string::npos)
++      type = type.substr(0, dot);
++    if (itemId.empty() || type.empty())
++      return false;
++
++    const std::string tag = GetQueryParam(query, "tag");
++    const std::string widthStr = GetQueryParam(query, "width");
++    int width = widthStr.empty() ? 1000 : atoi(widthStr.c_str());
++    if (width <= 0)
++      width = 1000;
++    if (width > 3840)
++      width = 3840;
++
++    std::string imageUrl;
++    std::string token;
++    if (!EMBY::CEmbyService::GetInstance().BuildImageRequest(itemId, type, tag, width, imageUrl,
++                                                              token))
++    {
++      CLog::Log(LOGWARNING, "CEmbyFile: no Emby session for image {}", itemId);
++      return false;
++    }
++    m_image.SetTimeout(15);
++    if (!token.empty())
++    {
++      m_image.SetRequestHeader("X-Emby-Token", token);
++      m_image.SetRequestHeader("X-MediaBrowser-Token", token);
++    }
++    m_image.SetRequestHeader("Accept", "image/*");
++    if (!m_image.Open(CURL(imageUrl)))
++    {
++      CLog::Log(LOGWARNING, "CEmbyFile: image request failed for {} (type {})", itemId, type);
++      return false;
++    }
++    m_mode = Mode::IMAGE;
++    return true;
++  }
++
++  return false;
++}
++
++bool CEmbyFile::Exists(const CURL& url)
++{
++  if (Open(url))
++  {
++    Close();
++    return true;
++  }
++  return false;
++}
++
++int CEmbyFile::Stat(const CURL& url, struct __stat64* buffer)
++{
++  if (!buffer)
++    return -1;
++  memset(buffer, 0, sizeof(*buffer));
++  if (!Open(url))
++    return -1;
++  buffer->st_size = GetLength();
++  buffer->st_mode = S_IFREG | S_IREAD;
++  Close();
++  return 0;
++}
++
++ssize_t CEmbyFile::Read(void* bufPtr, size_t bufSize)
++{
++  if (m_mode == Mode::PLAYBACK)
++    return m_file.Read(bufPtr, bufSize);
++  if (m_mode == Mode::IMAGE)
++    return m_image.Read(bufPtr, bufSize);
++  return -1;
++}
++
++int64_t CEmbyFile::Seek(int64_t iFilePosition, int iWhence)
++{
++  if (m_mode == Mode::PLAYBACK)
++    return m_file.Seek(iFilePosition, iWhence);
++  if (m_mode == Mode::IMAGE)
++    return m_image.Seek(iFilePosition, iWhence);
++  return -1;
++}
++
++int64_t CEmbyFile::GetPosition()
++{
++  if (m_mode == Mode::PLAYBACK)
++    return m_file.GetPosition();
++  if (m_mode == Mode::IMAGE)
++    return m_image.GetPosition();
++  return -1;
++}
++
++int64_t CEmbyFile::GetLength()
++{
++  if (m_mode == Mode::PLAYBACK)
++    return m_file.GetLength();
++  if (m_mode == Mode::IMAGE)
++    return m_image.GetLength();
++  return 0;
++}
++
++int CEmbyFile::GetChunkSize()
++{
++  if (m_mode == Mode::PLAYBACK)
++    return m_file.GetChunkSize();
++  if (m_mode == Mode::IMAGE)
++    return m_image.GetChunkSize();
++  return 0;
++}
++
++int CEmbyFile::IoControl(EIoControl request, void* param)
++{
++  if (m_mode == Mode::PLAYBACK)
++    return m_file.IoControl(request, param);
++  if (m_mode == Mode::IMAGE)
++    return m_image.IoControl(request, param);
++  return -1;
++}
++
++} // namespace XFILE
+diff --git b/xbmc/filesystem/Emby/EmbyFile.h b/xbmc/filesystem/Emby/EmbyFile.h
+new file mode 100644
+index 0000000..2ea4469
+--- /dev/null
++++ b/xbmc/filesystem/Emby/EmbyFile.h
+@@ -0,0 +1,52 @@
++/*
++ *  Copyright (C) 2026 Team Kodi
++ *  This file is part of Kodi - https://kodi.tv
++ *
++ *  SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#pragma once
++
++#include "filesystem/IFile.h"
++#include "filesystem/CurlFile.h"
++#include "filesystem/File.h"
++
++#include <string>
++
++namespace XFILE
++{
++
++// Native VFS handler for emby:// playback and artwork URLs.
++//   emby://play/{itemId}[.iso]          -> Emby PlaybackInfo / STRM 302 stream (via FastVFS)
++//   emby://image/{itemId}/{Type}.jpg... -> authenticated Emby artwork request
++class CEmbyFile : public IFile
++{
++public:
++  CEmbyFile();
++  ~CEmbyFile() override;
++
++  bool Open(const CURL& url) override;
++  bool Exists(const CURL& url) override;
++  int Stat(const CURL& url, struct __stat64* buffer) override;
++  ssize_t Read(void* bufPtr, size_t bufSize) override;
++  int64_t Seek(int64_t iFilePosition, int iWhence = SEEK_SET) override;
++  void Close() override;
++  int64_t GetPosition() override;
++  int64_t GetLength() override;
++  int GetChunkSize() override;
++  int IoControl(EIoControl request, void* param) override;
++
++private:
++  enum class Mode
++  {
++    NONE,
++    PLAYBACK,
++    IMAGE
++  };
++
++  Mode m_mode = Mode::NONE;
++  CFile m_file;
++  CCurlFile m_image;
++};
++
++} // namespace XFILE
+\ No newline at end of file
+diff --git b/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
+new file mode 100644
+index 0000000..e969a58
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,618 @@
+@@ -0,0 +1,620 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1221,7 +1640,9 @@ new file mode 100644
 +{
 +  CFavouritesService& service = CServiceBroker::GetFavouritesService();
 +  CFileItemList existing;
-+  service.GetAll(existing);
++  // GetAll() filters out locked mediasources; a full Save() rewrite must start
++  // from the complete list or it would silently delete user-owned favourites.
++  service.GetAllUnfiltered(existing);
 +
 +  CFileItemList updated;
 +  for (const auto& item : existing)
@@ -1554,11 +1975,12 @@ new file mode 100644
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git a/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyService.h
+diff --git b/xbmc/filesystem/Emby/EmbyLibrary.h b/xbmc/filesystem/Emby/EmbyLibrary.h
 new file mode 100644
+index 0000000..0655ab7
 --- /dev/null
-+++ b/xbmc/filesystem/Emby/EmbyService.h
-@@ -0,0 +1,111 @@
++++ b/xbmc/filesystem/Emby/EmbyLibrary.h
+@@ -0,0 +1,49 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1570,109 +1992,48 @@ new file mode 100644
 +
 +#include "EmbyTypes.h"
 +
-+#include <atomic>
-+#include <chrono>
-+#include <condition_variable>
-+#include <deque>
-+#include <map>
-+#include <mutex>
++#include <functional>
 +#include <string>
-+#include <thread>
 +
 +namespace EMBY
 +{
 +
-+// Native background Emby service: login, library sync, playback source / image resolution.
-+// All user feedback uses non-modal Kodi notification toasts.
-+class CEmbyService
++class CEmbyClient;
++
++struct EmbySyncSummary
++{
++  int movies = 0;
++  int shows = 0;
++  int episodes = 0;
++  int favourites = 0;
++};
++
++// Writes Emby library metadata, artwork, watched state, resume points and favourites
++// directly into Kodi's native video database / favourites service.
++class CEmbyLibrary
 +{
 +public:
-+  static CEmbyService& GetInstance();
++  static bool Sync(const CEmbyClient& client,
++                   const EmbySession& session,
++                   EmbySyncSummary& summary,
++                   std::string& error,
++                   const std::function<void(const std::string&)>& progress,
++                   const std::function<bool()>& cancelled = {});
 +
-+  void Start();
-+  void Stop();
++  // Removes every Emby-owned row (and the "[Emby] " favourites) from the native library.
++  static bool Purge(std::string& error);
 +
-+  void LoginAndSync(const std::string& server,
-+                    const std::string& username,
-+                    const std::string& password);
-+  void RequestSync();
-+  void Logout();
-+  void RequestServerScan();
-+
-+  // Resolves emby://play/{id} to a playable HTTP(S) URL (STRM 302 / direct stream).
-+  bool ResolvePlaybackUrl(const std::string& itemId, std::string& outUrl);
-+
-+  // Builds an Emby image URL (and auth token for request header).
-+  bool BuildImageRequest(const std::string& itemId,
-+                         const std::string& type,
-+                         const std::string& tag,
-+                         int width,
-+                         std::string& outUrl,
-+                         std::string& outToken);
-+
-+  EmbySession GetSession() const;
-+
-+private:
-+  CEmbyService() = default;
-+  ~CEmbyService();
-+  CEmbyService(const CEmbyService&) = delete;
-+  CEmbyService& operator=(const CEmbyService&) = delete;
-+
-+  struct Task
-+  {
-+    enum class Type
-+    {
-+      LOGIN,
-+      SYNC,
-+      LOGOUT,
-+      SERVER_SCAN
-+    };
-+    Type type = Type::SYNC;
-+    std::string server;
-+    std::string username;
-+    std::string password;
-+  };
-+
-+  struct CachedPlayback
-+  {
-+    std::string url;
-+    std::chrono::steady_clock::time_point expiresAt;
-+  };
-+
-+  void Worker();
-+  void Process(const Task& task);
-+  void DoSync();
-+  void ClearStoredPassword();
-+  void LoadSession();
-+  void SaveSession(const EmbySession& session) const;
-+  void ClearSessionFile() const;
-+  void ClearPlaybackCache();
-+  static std::string SessionFilePath();
-+  static std::string NewDeviceId();
-+  static void NotifyInfo(const std::string& message);
-+  static void NotifyWarning(const std::string& message);
-+  static void NotifyError(const std::string& message);
-+
-+  mutable std::mutex m_sessionMutex;
-+  EmbySession m_session;
-+  std::string m_deviceId;
-+
-+  mutable std::mutex m_cacheMutex;
-+  std::map<std::string, CachedPlayback> m_playbackCache;
-+
-+  std::mutex m_taskMutex;
-+  std::condition_variable m_taskCv;
-+  std::deque<Task> m_tasks;
-+  std::atomic<bool> m_running{false};
-+  std::atomic<bool> m_stopRequested{false};
-+  std::thread m_thread;
-+  std::chrono::steady_clock::time_point m_lastProgressNotification;
++  static std::string BuildImageUrl(const std::string& itemId,
++                                   const std::string& type,
++                                   const std::string& tag,
++                                   int width);
 +};
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
+diff --git b/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
 new file mode 100644
+index 0000000..5397ccb
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
 @@ -0,0 +1,579 @@
@@ -2256,11 +2617,12 @@ new file mode 100644
 +
 +} // namespace EMBY
 \ No newline at end of file
-diff --git a/xbmc/filesystem/Emby/EmbyFile.h b/xbmc/filesystem/Emby/EmbyFile.h
+diff --git b/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyService.h
 new file mode 100644
+index 0000000..c6e75f8
 --- /dev/null
-+++ b/xbmc/filesystem/Emby/EmbyFile.h
-@@ -0,0 +1,52 @@
++++ b/xbmc/filesystem/Emby/EmbyService.h
+@@ -0,0 +1,111 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2270,55 +2632,115 @@ new file mode 100644
 +
 +#pragma once
 +
-+#include "filesystem/IFile.h"
-+#include "filesystem/CurlFile.h"
-+#include "filesystem/File.h"
++#include "EmbyTypes.h"
 +
++#include <atomic>
++#include <chrono>
++#include <condition_variable>
++#include <deque>
++#include <map>
++#include <mutex>
 +#include <string>
++#include <thread>
 +
-+namespace XFILE
++namespace EMBY
 +{
 +
-+// Native VFS handler for emby:// playback and artwork URLs.
-+//   emby://play/{itemId}[.iso]          -> Emby PlaybackInfo / STRM 302 stream (via FastVFS)
-+//   emby://image/{itemId}/{Type}.jpg... -> authenticated Emby artwork request
-+class CEmbyFile : public IFile
++// Native background Emby service: login, library sync, playback source / image resolution.
++// All user feedback uses non-modal Kodi notification toasts.
++class CEmbyService
 +{
 +public:
-+  CEmbyFile();
-+  ~CEmbyFile() override;
++  static CEmbyService& GetInstance();
 +
-+  bool Open(const CURL& url) override;
-+  bool Exists(const CURL& url) override;
-+  int Stat(const CURL& url, struct __stat64* buffer) override;
-+  ssize_t Read(void* bufPtr, size_t bufSize) override;
-+  int64_t Seek(int64_t iFilePosition, int iWhence = SEEK_SET) override;
-+  void Close() override;
-+  int64_t GetPosition() override;
-+  int64_t GetLength() override;
-+  int GetChunkSize() override;
-+  int IoControl(EIoControl request, void* param) override;
++  void Start();
++  void Stop();
++
++  void LoginAndSync(const std::string& server,
++                    const std::string& username,
++                    const std::string& password);
++  void RequestSync();
++  void Logout();
++  void RequestServerScan();
++
++  // Resolves emby://play/{id} to a playable HTTP(S) URL (STRM 302 / direct stream).
++  bool ResolvePlaybackUrl(const std::string& itemId, std::string& outUrl);
++
++  // Builds an Emby image URL (and auth token for request header).
++  bool BuildImageRequest(const std::string& itemId,
++                         const std::string& type,
++                         const std::string& tag,
++                         int width,
++                         std::string& outUrl,
++                         std::string& outToken);
++
++  EmbySession GetSession() const;
 +
 +private:
-+  enum class Mode
++  CEmbyService() = default;
++  ~CEmbyService();
++  CEmbyService(const CEmbyService&) = delete;
++  CEmbyService& operator=(const CEmbyService&) = delete;
++
++  struct Task
 +  {
-+    NONE,
-+    PLAYBACK,
-+    IMAGE
++    enum class Type
++    {
++      LOGIN,
++      SYNC,
++      LOGOUT,
++      SERVER_SCAN
++    };
++    Type type = Type::SYNC;
++    std::string server;
++    std::string username;
++    std::string password;
 +  };
 +
-+  Mode m_mode = Mode::NONE;
-+  CFile m_file;
-+  CCurlFile m_image;
++  struct CachedPlayback
++  {
++    std::string url;
++    std::chrono::steady_clock::time_point expiresAt;
++  };
++
++  void Worker();
++  void Process(const Task& task);
++  void DoSync();
++  void ClearStoredPassword();
++  void LoadSession();
++  void SaveSession(const EmbySession& session) const;
++  void ClearSessionFile() const;
++  void ClearPlaybackCache();
++  static std::string SessionFilePath();
++  static std::string NewDeviceId();
++  static void NotifyInfo(const std::string& message);
++  static void NotifyWarning(const std::string& message);
++  static void NotifyError(const std::string& message);
++
++  mutable std::mutex m_sessionMutex;
++  EmbySession m_session;
++  std::string m_deviceId;
++
++  mutable std::mutex m_cacheMutex;
++  std::map<std::string, CachedPlayback> m_playbackCache;
++
++  std::mutex m_taskMutex;
++  std::condition_variable m_taskCv;
++  std::deque<Task> m_tasks;
++  std::atomic<bool> m_running{false};
++  std::atomic<bool> m_stopRequested{false};
++  std::thread m_thread;
++  std::chrono::steady_clock::time_point m_lastProgressNotification;
 +};
 +
-+} // namespace XFILE
++} // namespace EMBY
 \ No newline at end of file
-diff --git a/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
+diff --git b/xbmc/filesystem/Emby/EmbyTypes.h b/xbmc/filesystem/Emby/EmbyTypes.h
 new file mode 100644
+index 0000000..294e1e2
 --- /dev/null
-+++ b/xbmc/filesystem/Emby/EmbyFile.cpp
-@@ -0,0 +1,258 @@
++++ b/xbmc/filesystem/Emby/EmbyTypes.h
+@@ -0,0 +1,120 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2326,284 +2748,122 @@ new file mode 100644
 + *  SPDX-License-Identifier: GPL-2.0-or-later
 + */
 +
-+#include "EmbyFile.h"
++#pragma once
 +
-+#include "EmbyService.h"
-+#include "URL.h"
-+#include "utils/StringUtils.h"
-+#include "utils/log.h"
-+
-+#include <algorithm>
-+#include <cctype>
-+#include <cstring>
++#include <cstdint>
++#include <map>
++#include <string>
 +#include <vector>
 +
-+namespace
-+{
-+std::string ToLower(std::string s)
-+{
-+  std::transform(s.begin(), s.end(), s.begin(),
-+                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-+  return s;
-+}
-+
-+bool EndsWithNoCase(const std::string& s, const std::string& suffix)
-+{
-+  if (s.size() < suffix.size())
-+    return false;
-+  return StringUtils::EqualsNoCase(s.substr(s.size() - suffix.size()), suffix);
-+}
-+
-+std::string GetQueryParam(const std::string& query, const std::string& key)
-+{
-+  size_t pos = 0;
-+  while (pos <= query.size())
-+  {
-+    size_t end = query.find('&', pos);
-+    if (end == std::string::npos)
-+      end = query.size();
-+    const std::string pair = query.substr(pos, end - pos);
-+    const size_t eq = pair.find('=');
-+    const std::string k = eq == std::string::npos ? pair : pair.substr(0, eq);
-+    if (StringUtils::EqualsNoCase(k, key))
-+    {
-+      const std::string value = eq == std::string::npos ? std::string() : pair.substr(eq + 1);
-+      return CURL::Decode(value);
-+    }
-+    if (end == query.size())
-+      break;
-+    pos = end + 1;
-+  }
-+  return {};
-+}
-+} // namespace
-+
-+namespace XFILE
++namespace EMBY
 +{
 +
-+CEmbyFile::CEmbyFile() = default;
-+
-+CEmbyFile::~CEmbyFile()
++struct EmbySession
 +{
-+  Close();
-+}
++  std::string serverUrl;
++  std::string serverName;
++  std::string serverVersion;
++  std::string username;
++  std::string userId;
++  std::string accessToken;
++  std::string deviceId;
 +
-+void CEmbyFile::Close()
++  bool IsAuthenticated() const { return !serverUrl.empty() && !userId.empty() && !accessToken.empty(); }
++};
++
++struct EmbyPerson
 +{
-+  m_file.Close();
-+  m_image.Close();
-+  m_mode = Mode::NONE;
-+}
++  std::string id;
++  std::string name;
++  std::string role;
++  std::string type;
++  std::string imageTag;
++};
 +
-+bool CEmbyFile::Open(const CURL& url)
++struct EmbyMediaStream
 +{
-+  Close();
-+  const std::string raw = url.Get();
-+  if (!StringUtils::StartsWithNoCase(raw, "emby://"))
-+    return false;
++  std::string type; // Video / Audio / Subtitle
++  std::string codec;
++  std::string language;
++  std::string profile;
++  std::string title;
++  std::string videoRange;
++  std::string videoRangeType;
++  std::string dvProfile;
++  int width = 0;
++  int height = 0;
++  int channels = 0;
++  int bitRate = 0;
++  bool isDefault = false;
++};
 +
-+  std::string rest = raw.substr(7);
-+  std::string query;
-+  const size_t q = rest.find('?');
-+  if (q != std::string::npos)
-+  {
-+    query = rest.substr(q + 1);
-+    rest = rest.substr(0, q);
-+  }
-+
-+  std::vector<std::string> parts;
-+  size_t start = 0;
-+  while (start <= rest.size())
-+  {
-+    size_t end = rest.find('/', start);
-+    if (end == std::string::npos)
-+      end = rest.size();
-+    if (end > start)
-+      parts.push_back(rest.substr(start, end - start));
-+    if (end == rest.size())
-+      break;
-+    start = end + 1;
-+  }
-+  if (parts.size() < 2)
-+    return false;
-+
-+  if (StringUtils::EqualsNoCase(parts[0], "play"))
-+  {
-+    std::string itemId = CURL::Decode(parts[1]);
-+    if (EndsWithNoCase(itemId, ".iso"))
-+      itemId.resize(itemId.size() - 4);
-+    if (itemId.empty())
-+      return false;
-+
-+    std::string streamUrl;
-+    if (!EMBY::CEmbyService::GetInstance().ResolvePlaybackUrl(itemId, streamUrl))
-+    {
-+      CLog::Log(LOGERROR, "CEmbyFile: failed to resolve Emby playback URL for {}", itemId);
-+      return false;
-+    }
-+    CLog::Log(LOGDEBUG, "CEmbyFile: playing Emby item {} via {}", itemId,
-+              StringUtils::StartsWithNoCase(streamUrl, "emby://") ? "emby" : "http");
-+    if (!m_file.Open(streamUrl))
-+    {
-+      CLog::Log(LOGERROR, "CEmbyFile: failed to open resolved stream for {}", itemId);
-+      return false;
-+    }
-+    m_mode = Mode::PLAYBACK;
-+    return true;
-+  }
-+
-+  if (StringUtils::EqualsNoCase(parts[0], "image"))
-+  {
-+    if (parts.size() < 3)
-+      return false;
-+    const std::string itemId = CURL::Decode(parts[1]);
-+    std::string type = CURL::Decode(parts[2]);
-+    const size_t dot = type.find_last_of('.');
-+    if (dot != std::string::npos)
-+      type = type.substr(0, dot);
-+    if (itemId.empty() || type.empty())
-+      return false;
-+
-+    const std::string tag = GetQueryParam(query, "tag");
-+    const std::string widthStr = GetQueryParam(query, "width");
-+    int width = widthStr.empty() ? 1000 : atoi(widthStr.c_str());
-+    if (width <= 0)
-+      width = 1000;
-+    if (width > 3840)
-+      width = 3840;
-+
-+    std::string imageUrl;
-+    std::string token;
-+    if (!EMBY::CEmbyService::GetInstance().BuildImageRequest(itemId, type, tag, width, imageUrl,
-+                                                              token))
-+    {
-+      CLog::Log(LOGWARNING, "CEmbyFile: no Emby session for image {}", itemId);
-+      return false;
-+    }
-+    m_image.SetTimeout(15);
-+    if (!token.empty())
-+    {
-+      m_image.SetRequestHeader("X-Emby-Token", token);
-+      m_image.SetRequestHeader("X-MediaBrowser-Token", token);
-+    }
-+    m_image.SetRequestHeader("Accept", "image/*");
-+    if (!m_image.Open(CURL(imageUrl)))
-+    {
-+      CLog::Log(LOGWARNING, "CEmbyFile: image request failed for {} (type {})", itemId, type);
-+      return false;
-+    }
-+    m_mode = Mode::IMAGE;
-+    return true;
-+  }
-+
-+  return false;
-+}
-+
-+bool CEmbyFile::Exists(const CURL& url)
++struct EmbyItem
 +{
-+  if (Open(url))
-+  {
-+    Close();
-+    return true;
-+  }
-+  return false;
-+}
++  std::string id;
++  std::string name;
++  std::string type; // Movie / Series / Episode
++  std::string originalTitle;
++  std::string overview;
++  std::string tagline;
++  std::string officialRating;
++  std::string seriesName;
++  std::string seriesId;
++  std::string seasonId;
++  std::string path;
++  std::string container;
++  std::string premiereDate;
++  std::string dateCreated;
++  std::string status;
++  std::string lastPlayedDate;
++  std::string primaryImageTag;
++  std::string backdropImageTag;
++  std::string logoImageTag;
++  std::string thumbImageTag;
++  std::string seriesPrimaryImageTag;
++  std::string seriesBackdropImageTag;
 +
-+int CEmbyFile::Stat(const CURL& url, struct __stat64* buffer)
++  int productionYear = 0;
++  int parentIndexNumber = -1;
++  int indexNumber = -1;
++  int64_t runtimeTicks = 0;
++  int64_t playbackPositionTicks = 0;
++  double communityRating = 0.0;
++  double criticRating = 0.0;
++  bool isFavorite = false;
++  bool played = false;
++  bool isIso = false;
++
++  std::vector<std::string> genres;
++  std::vector<std::string> studios;
++  std::vector<std::string> productionLocations;
++  std::vector<std::string> tags;
++  std::vector<EmbyPerson> people;
++  std::vector<EmbyMediaStream> streams;
++  std::map<std::string, std::string> providerIds;
++};
++
++struct EmbyItemsResult
 +{
-+  if (!buffer)
-+    return -1;
-+  memset(buffer, 0, sizeof(*buffer));
-+  if (!Open(url))
-+    return -1;
-+  buffer->st_size = GetLength();
-+  buffer->st_mode = S_IFREG | S_IREAD;
-+  Close();
-+  return 0;
-+}
++  bool ok = false;
++  int httpCode = 0;
++  std::string error;
++  std::vector<EmbyItem> items;
++};
 +
-+ssize_t CEmbyFile::Read(void* bufPtr, size_t bufSize)
++struct EmbyPlaybackSource
 +{
-+  if (m_mode == Mode::PLAYBACK)
-+    return m_file.Read(bufPtr, bufSize);
-+  if (m_mode == Mode::IMAGE)
-+    return m_image.Read(bufPtr, bufSize);
-+  return -1;
-+}
++  std::string id;
++  std::string path;
++  std::string container;
++  std::string protocol;
++  bool supportsDirectPlay = true;
++  bool supportsDirectStream = true;
++};
 +
-+int64_t CEmbyFile::Seek(int64_t iFilePosition, int iWhence)
-+{
-+  if (m_mode == Mode::PLAYBACK)
-+    return m_file.Seek(iFilePosition, iWhence);
-+  if (m_mode == Mode::IMAGE)
-+    return m_image.Seek(iFilePosition, iWhence);
-+  return -1;
-+}
-+
-+int64_t CEmbyFile::GetPosition()
-+{
-+  if (m_mode == Mode::PLAYBACK)
-+    return m_file.GetPosition();
-+  if (m_mode == Mode::IMAGE)
-+    return m_image.GetPosition();
-+  return -1;
-+}
-+
-+int64_t CEmbyFile::GetLength()
-+{
-+  if (m_mode == Mode::PLAYBACK)
-+    return m_file.GetLength();
-+  if (m_mode == Mode::IMAGE)
-+    return m_image.GetLength();
-+  return 0;
-+}
-+
-+int CEmbyFile::GetChunkSize()
-+{
-+  if (m_mode == Mode::PLAYBACK)
-+    return m_file.GetChunkSize();
-+  if (m_mode == Mode::IMAGE)
-+    return m_image.GetChunkSize();
-+  return 0;
-+}
-+
-+int CEmbyFile::IoControl(EIoControl request, void* param)
-+{
-+  if (m_mode == Mode::PLAYBACK)
-+    return m_file.IoControl(request, param);
-+  if (m_mode == Mode::IMAGE)
-+    return m_image.IoControl(request, param);
-+  return -1;
-+}
-+
-+} // namespace XFILE
-diff --git a/xbmc/filesystem/CMakeLists.txt b/xbmc/filesystem/CMakeLists.txt
---- a/xbmc/filesystem/CMakeLists.txt
-+++ b/xbmc/filesystem/CMakeLists.txt
-@@ -4,6 +4,10 @@
-             CircularCache.cpp
-             CurlFile.cpp
-             FastCurlFile.cpp
-+            Emby/EmbyClient.cpp
-+            Emby/EmbyFile.cpp
-+            Emby/EmbyLibrary.cpp
-+            Emby/EmbyService.cpp
-             StreamFast/CurlBuffer.cpp
-             StreamFast/FastVFSCompat.cpp
-             StreamFast/tinyxml2.cpp
-@@ -69,6 +73,11 @@
-             CircularCache.h
-             CurlFile.h
-             FastCurlFile.h
-+            Emby/EmbyClient.h
-+            Emby/EmbyFile.h
-+            Emby/EmbyLibrary.h
-+            Emby/EmbyService.h
-+            Emby/EmbyTypes.h
-             StreamFast/CurlBuffer.h
-             StreamFast/FastVFSCompat.h
-             StreamFast/tinyxml2.h
++} // namespace EMBY
+\ No newline at end of file
 diff --git a/xbmc/filesystem/FileFactory.cpp b/xbmc/filesystem/FileFactory.cpp
+index 2d10f94..42c3a59 100644
 --- a/xbmc/filesystem/FileFactory.cpp
 +++ b/xbmc/filesystem/FileFactory.cpp
 @@ -18,6 +18,7 @@
@@ -2614,109 +2874,19 @@ diff --git a/xbmc/filesystem/FileFactory.cpp b/xbmc/filesystem/FileFactory.cpp
  #include "DAVFile.h"
  #include "ShoutcastFile.h"
  #ifdef HAS_FILESYSTEM_SMB
-@@ -92,6 +93,10 @@
-   // 未命中（Emby API/图片/非视频/无扩展名/本机）继续原逻辑，保持零副作用。
+@@ -93,6 +94,10 @@ IFile* CFileFactory::CreateLoader(const CURL& url)
    if (CFastCurlFile::IsEligible(url))
      return new CFastCurlFile();
-+
+ 
 +  // [Aurora4Pro] 原生 Emby VFS：emby://play/{id}[.iso] 与 emby://image/...
 +  if (url.IsProtocol("emby"))
 +    return new CEmbyFile();
- 
++
    if (!url.GetProtocol().empty() && CServiceBroker::IsAddonInterfaceUp())
    {
-diff --git a/system/settings/settings.xml b/system/settings/settings.xml
---- a/system/settings/settings.xml
-+++ b/system/settings/settings.xml
-@@ -1670,6 +1670,54 @@
-             <dependency type="visible" setting="videolibrary.artworklevel" operator="!is">3</dependency>
-           </dependencies>
-           <control type="toggle" />
-+        </setting>
-+      </group>
-+      <group id="4" label="39611">
-+        <setting id="emby.server" type="string" label="39612" help="39613">
-+          <level>1</level>
-+          <default></default>
-+          <constraints>
-+            <allowempty>true</allowempty>
-+          </constraints>
-+          <control type="edit" format="string">
-+            <heading>39612</heading>
-+          </control>
-+        </setting>
-+        <setting id="emby.username" type="string" label="39614" help="39615">
-+          <level>1</level>
-+          <default></default>
-+          <constraints>
-+            <allowempty>true</allowempty>
-+          </constraints>
-+          <control type="edit" format="string">
-+            <heading>39614</heading>
-+          </control>
-+        </setting>
-+        <setting id="emby.password" type="string" label="39616" help="39617">
-+          <level>1</level>
-+          <default></default>
-+          <constraints>
-+            <allowempty>true</allowempty>
-+          </constraints>
-+          <control type="edit" format="string">
-+            <hidden>true</hidden>
-+          </control>
-+        </setting>
-+        <setting id="emby.login" type="action" label="39618" help="39619">
-+          <level>1</level>
-+          <control type="button" format="action" />
-+        </setting>
-+        <setting id="emby.sync" type="action" label="39620" help="39621">
-+          <level>1</level>
-+          <control type="button" format="action" />
-+        </setting>
-+        <setting id="emby.serverscan" type="action" label="39622" help="39623">
-+          <level>1</level>
-+          <control type="button" format="action" />
-+        </setting>
-+        <setting id="emby.logout" type="action" label="39624" help="39625">
-+          <level>1</level>
-+          <control type="button" format="action" />
-         </setting>
-       </group>
-     </category>
-diff --git a/xbmc/settings/Settings.h b/xbmc/settings/Settings.h
---- a/xbmc/settings/Settings.h
-+++ b/xbmc/settings/Settings.h
-@@ -103,6 +103,15 @@
-       "videolibrary.showvideoversionsasfolder";
-   static constexpr auto SETTING_LOCALE_AUDIOLANGUAGE = "locale.audiolanguage";
-   static constexpr auto SETTING_VIDEOPLAYER_PREFERDEFAULTFLAG = "videoplayer.preferdefaultflag";
-+
-+  // [Aurora4Pro] 原生 Emby
-+  static constexpr auto SETTING_EMBY_SERVER = "emby.server";
-+  static constexpr auto SETTING_EMBY_USERNAME = "emby.username";
-+  static constexpr auto SETTING_EMBY_PASSWORD = "emby.password";
-+  static constexpr auto SETTING_EMBY_LOGIN = "emby.login";
-+  static constexpr auto SETTING_EMBY_SYNC = "emby.sync";
-+  static constexpr auto SETTING_EMBY_SERVER_SCAN = "emby.serverscan";
-+  static constexpr auto SETTING_EMBY_LOGOUT = "emby.logout";
-   static constexpr auto SETTING_VIDEOPLAYER_AUTOPLAYNEXTITEM = "videoplayer.autoplaynextitem";
-   static constexpr auto SETTING_VIDEOPLAYER_SEEKSTEPS = "videoplayer.seeksteps";
-   static constexpr auto SETTING_VIDEOPLAYER_SEEKDELAY = "videoplayer.seekdelay";
-diff --git a/xbmc/settings/Settings.cpp b/xbmc/settings/Settings.cpp
---- a/xbmc/settings/Settings.cpp
-+++ b/xbmc/settings/Settings.cpp
-@@ -592,6 +592,10 @@
-   settingSet.insert(CSettings::SETTING_VIDEOLIBRARY_IMPORT);
-   settingSet.insert(CSettings::SETTING_VIDEOLIBRARY_EXPORT);
-   settingSet.insert(CSettings::SETTING_VIDEOLIBRARY_SHOWUNWATCHEDPLOTS);
-+  settingSet.insert(CSettings::SETTING_EMBY_LOGIN);
-+  settingSet.insert(CSettings::SETTING_EMBY_SYNC);
-+  settingSet.insert(CSettings::SETTING_EMBY_SERVER_SCAN);
-+  settingSet.insert(CSettings::SETTING_EMBY_LOGOUT);
-   GetSettingsManager()->RegisterCallback(&CMediaSettings::GetInstance(), settingSet);
- 
-   settingSet.clear();
+     for (const auto& vfsAddon : CServiceBroker::GetVFSAddonCache().GetAddonInstances())
 diff --git a/xbmc/settings/MediaSettings.cpp b/xbmc/settings/MediaSettings.cpp
+index 9cbdbf7..da68274 100644
 --- a/xbmc/settings/MediaSettings.cpp
 +++ b/xbmc/settings/MediaSettings.cpp
 @@ -12,6 +12,7 @@
@@ -2735,7 +2905,7 @@ diff --git a/xbmc/settings/MediaSettings.cpp b/xbmc/settings/MediaSettings.cpp
  #include "settings/dialogs/GUIDialogLibExportSettings.h"
  #include "settings/lib/Setting.h"
  #include "storage/MediaManager.h"
-@@ -349,6 +351,23 @@
+@@ -349,6 +351,23 @@ void CMediaSettings::OnSettingAction(const std::shared_ptr<const CSetting>& sett
          HELPERS::ShowOKDialogText(CVariant{700}, CVariant{703});
      }
    }
@@ -2759,152 +2929,85 @@ diff --git a/xbmc/settings/MediaSettings.cpp b/xbmc/settings/MediaSettings.cpp
    else if (settingId == CSettings::SETTING_VIDEOLIBRARY_EXPORT)
      CBuiltins::GetInstance().Execute("exportlibrary(video)");
    else if (settingId == CSettings::SETTING_VIDEOLIBRARY_IMPORT)
-diff --git a/xbmc/application/Application.cpp b/xbmc/application/Application.cpp
---- a/xbmc/application/Application.cpp
-+++ b/xbmc/application/Application.cpp
-@@ -64,6 +64,7 @@
- #include "filesystem/DirectoryCache.h"
- #include "filesystem/DirectoryFactory.h"
- #include "filesystem/DllLibCurl.h"
-+#include "filesystem/Emby/EmbyService.h"
- #include "filesystem/File.h"
- #ifdef HAS_FILESYSTEM_NFS
- #include "filesystem/NFSFile.h"
-@@ -873,7 +874,10 @@
+diff --git a/xbmc/settings/Settings.cpp b/xbmc/settings/Settings.cpp
+index 16a2e41..e6cfb5f 100644
+--- a/xbmc/settings/Settings.cpp
++++ b/xbmc/settings/Settings.cpp
+@@ -592,6 +592,10 @@ void CSettings::InitializeISettingCallbacks()
+   settingSet.insert(CSettings::SETTING_VIDEOLIBRARY_IMPORT);
+   settingSet.insert(CSettings::SETTING_VIDEOLIBRARY_EXPORT);
+   settingSet.insert(CSettings::SETTING_VIDEOLIBRARY_SHOWUNWATCHEDPLOTS);
++  settingSet.insert(CSettings::SETTING_EMBY_LOGIN);
++  settingSet.insert(CSettings::SETTING_EMBY_SYNC);
++  settingSet.insert(CSettings::SETTING_EMBY_SERVER_SCAN);
++  settingSet.insert(CSettings::SETTING_EMBY_LOGOUT);
+   GetSettingsManager()->RegisterCallback(&CMediaSettings::GetInstance(), settingSet);
  
-   CServiceBroker::GetRepositoryUpdater().Start();
-   if (!profileManager->UsingLoginScreen())
-+  {
-     CServiceBroker::GetServiceAddons().Start();
-+    EMBY::CEmbyService::GetInstance().Start();
-+  }
+   settingSet.clear();
+diff --git a/xbmc/settings/Settings.h b/xbmc/settings/Settings.h
+index 5afd8e7..ead71ff 100644
+--- a/xbmc/settings/Settings.h
++++ b/xbmc/settings/Settings.h
+@@ -103,6 +103,15 @@ public:
+       "videolibrary.showvideoversionsasfolder";
+   static constexpr auto SETTING_LOCALE_AUDIOLANGUAGE = "locale.audiolanguage";
+   static constexpr auto SETTING_VIDEOPLAYER_PREFERDEFAULTFLAG = "videoplayer.preferdefaultflag";
++
++  // [Aurora4Pro] 原生 Emby
++  static constexpr auto SETTING_EMBY_SERVER = "emby.server";
++  static constexpr auto SETTING_EMBY_USERNAME = "emby.username";
++  static constexpr auto SETTING_EMBY_PASSWORD = "emby.password";
++  static constexpr auto SETTING_EMBY_LOGIN = "emby.login";
++  static constexpr auto SETTING_EMBY_SYNC = "emby.sync";
++  static constexpr auto SETTING_EMBY_SERVER_SCAN = "emby.serverscan";
++  static constexpr auto SETTING_EMBY_LOGOUT = "emby.logout";
+   static constexpr auto SETTING_VIDEOPLAYER_AUTOPLAYNEXTITEM = "videoplayer.autoplaynextitem";
+   static constexpr auto SETTING_VIDEOPLAYER_SEEKSTEPS = "videoplayer.seeksteps";
+   static constexpr auto SETTING_VIDEOPLAYER_SEEKDELAY = "videoplayer.seekdelay";
+diff --git a/xbmc/settings/SettingsValueFlatJsonSerializer.cpp b/xbmc/settings/SettingsValueFlatJsonSerializer.cpp
+index 736c37d..2cb9bdc 100644
+--- a/xbmc/settings/SettingsValueFlatJsonSerializer.cpp
++++ b/xbmc/settings/SettingsValueFlatJsonSerializer.cpp
+@@ -8,6 +8,7 @@
  
-   CLog::Log(LOGINFO, "initialize done");
+ #include "SettingsValueFlatJsonSerializer.h"
  
-@@ -2343,6 +2347,7 @@
- #endif
++#include "settings/Settings.h"
+ #include "settings/lib/Setting.h"
+ #include "settings/lib/SettingDefinitions.h"
+ #include "settings/lib/SettingSection.h"
+@@ -86,6 +87,10 @@ void CSettingsValueFlatJsonSerializer::SerializeSetting(
+   if (setting->IsReference() || setting->GetType() == SettingType::Action)
+     return;
  
-     // Stop services before unloading Python
-+    EMBY::CEmbyService::GetInstance().Stop();
-     CServiceBroker::GetServiceAddons().Stop();
++  // Never persist the Emby password to JSON either; keep both serializers in sync.
++  if (setting->GetId() == CSettings::SETTING_EMBY_PASSWORD)
++    return;
++
+   const auto valueObj = SerializeSettingValue(setting);
+   if (valueObj.isNull())
+     return;
+diff --git a/xbmc/settings/SettingsValueXmlSerializer.cpp b/xbmc/settings/SettingsValueXmlSerializer.cpp
+index 42f83e3..77f885a 100644
+--- a/xbmc/settings/SettingsValueXmlSerializer.cpp
++++ b/xbmc/settings/SettingsValueXmlSerializer.cpp
+@@ -8,6 +8,7 @@
  
-     // Stop any other python scripts that may be looping waiting for monitor.abortRequested()
-diff --git a/addons/resource.language.en_gb/resources/strings.po b/addons/resource.language.en_gb/resources/strings.po
---- a/addons/resource.language.en_gb/resources/strings.po
-+++ b/addons/resource.language.en_gb/resources/strings.po
-@@ -26864,3 +26864,115 @@
- msgctxt "#69999"
- msgid "Enable this to disable noise reduction. Requires reboot. FOR BETTER VIDEO PROCESSING LEAVE THIS SETTING ENABLED (i.e., DISABLE NOISE REDUCTION)."
- msgstr ""
+ #include "SettingsValueXmlSerializer.h"
+ 
++#include "settings/Settings.h"
+ #include "settings/lib/SettingDefinitions.h"
+ #include "settings/lib/SettingSection.h"
+ #include "settings/lib/SettingsManager.h"
+@@ -83,6 +84,11 @@ void CSettingsValueXmlSerializer::SerializeSetting(TiXmlNode* parent,
+   if (setting->IsReference() || setting->GetType() == SettingType::Action)
+     return;
+ 
++  // Never persist the Emby password: it is a session-only login input and must
++  // not leak into guisettings.xml even if the user backs out without logging in.
++  if (setting->GetId() == CSettings::SETTING_EMBY_PASSWORD)
++    return;
 +
-+msgctxt "#39610"
-+msgid "Emby"
-+msgstr ""
-+
-+msgctxt "#39611"
-+msgid "Emby"
-+msgstr ""
-+
-+msgctxt "#39612"
-+msgid "Emby server address"
-+msgstr ""
-+
-+msgctxt "#39613"
-+msgid "Address of the Emby server, for example http://192.168.1.10:8096"
-+msgstr ""
-+
-+msgctxt "#39614"
-+msgid "Emby username"
-+msgstr ""
-+
-+msgctxt "#39615"
-+msgid "User name used to sign in to the Emby server."
-+msgstr ""
-+
-+msgctxt "#39616"
-+msgid "Emby password"
-+msgstr ""
-+
-+msgctxt "#39617"
-+msgid "Password used to sign in to the Emby server. It is only used for login and is never written to the session file."
-+msgstr ""
-+
-+msgctxt "#39618"
-+msgid "Sign in to Emby and sync library"
-+msgstr ""
-+
-+msgctxt "#39619"
-+msgid "Sign in in the background, write Emby movies and TV shows into Kodi's native video library and show progress using notifications."
-+msgstr ""
-+
-+msgctxt "#39620"
-+msgid "Sync Emby library now"
-+msgstr ""
-+
-+msgctxt "#39621"
-+msgid "Refresh Emby movies, shows, episodes, artwork, favourites and resume points in the background."
-+msgstr ""
-+
-+msgctxt "#39622"
-+msgid "Scan Emby server library"
-+msgstr ""
-+
-+msgctxt "#39623"
-+msgid "Ask the Emby server to refresh its own media library."
-+msgstr ""
-+
-+msgctxt "#39624"
-+msgid "Sign out of Emby"
-+msgstr ""
-+
-+msgctxt "#39625"
-+msgid "Remove the saved Emby session from this device."
-+msgstr ""
-+
-+msgctxt "#39626"
-+msgid "Emby sign-in successful"
-+msgstr ""
-+
-+msgctxt "#39627"
-+msgid "Emby sign-in failed"
-+msgstr ""
-+
-+msgctxt "#39628"
-+msgid "Syncing Emby library in the background..."
-+msgstr ""
-+
-+msgctxt "#39629"
-+msgid "Emby library sync complete"
-+msgstr ""
-+
-+msgctxt "#39630"
-+msgid "Emby library sync failed"
-+msgstr ""
-+
-+msgctxt "#39631"
-+msgid "Enter the Emby server, username and password in Settings first"
-+msgstr ""
-+
-+msgctxt "#39632"
-+msgid "Signed out of Emby"
-+msgstr ""
-+
-+msgctxt "#39633"
-+msgid "Emby server scan"
-+msgstr ""
-+
-+msgctxt "#39634"
-+msgid "Emby server library scan requested"
-+msgstr ""
-+
-+msgctxt "#39635"
-+msgid "Emby server library scan failed"
-+msgstr ""
-+
-+msgctxt "#39636"
-+msgid "Emby session expired, please sign in again"
-+msgstr ""
-+
-+msgctxt "#39637"
-+msgid "Emby sync complete: {} movies, {} shows, {} episodes"
-+msgstr ""
+   TiXmlElement settingElement(SETTING_XML_ELM_SETTING);
+   settingElement.SetAttribute(SETTING_XML_ATTR_ID, setting->GetId());
+ 

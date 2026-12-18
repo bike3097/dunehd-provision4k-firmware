@@ -20,10 +20,13 @@ py: scripts/audit-aipq-probe.py
 py: tools/fastvfs-p2/compile_check.py
 py: tools/fastvfs-p2/gen_kodi_curlbuffer.py
 py: tools/fastvfs-harness/test_server.py
+py: tools/emby-r146/compile_check.py
+py: tools/emby-r146/mock_emby.py
 # --- Shell ---
 sh: scripts/ci-local.sh
 sh: scripts/lint.sh
 sh: tools/fastvfs-harness/build_and_run.sh
+sh: tools/emby-r146/run_tests.sh
 sh: scripts/perf-baseline.sh
 sh: scripts/asan-aarch64.sh
 sh: tools/ffmpeg/gen-patches.sh

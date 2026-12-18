@@ -1,0 +1,250 @@
+/*
+ *  Real xbmc/filesystem/Emby/EmbyClient.cpp driver with stub Kodi layer.
+ *  HTTP goes through stub XFILE::CCurlFile -> mock_emby.py.
+ *
+ *  Assertion framework: PASS/FAIL counters; prints expected vs actual on failure.
+ *  Exit code: 0 all pass, 1 any failure.
+ */
+
+#include "EmbyClient.h"
+
+#include <curl/curl.h>
+
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+#include <vector>
+
+using namespace EMBY;
+
+static int g_pass = 0;
+static int g_fail = 0;
+
+static void Check(bool cond, const std::string& name, const std::string& expected = "true",
+                  const std::string& actual = "true")
+{
+  if (cond)
+  {
+    ++g_pass;
+    std::cout << "PASS " << name << std::endl;
+  }
+  else
+  {
+    ++g_fail;
+    std::cout << "FAIL " << name << " expected=[" << expected << "] actual=[" << actual << "]"
+              << std::endl;
+  }
+}
+
+static void CheckEq(const std::string& actual, const std::string& expected, const std::string& name)
+{
+  Check(actual == expected, name, expected, actual);
+}
+
+static std::string BaseUrl()
+{
+  const char* env = std::getenv("EMBY_MOCK_URL");
+  return env == nullptr ? "http://127.0.0.1:18988" : std::string(env);
+}
+
+static size_t StatsWrite(char* ptr, size_t size, size_t nmemb, void* userdata)
+{
+  static_cast<std::string*>(userdata)->append(ptr, size * nmemb);
+  return size * nmemb;
+}
+
+static std::string GetStats(const std::string& base)
+{
+  CURL* easy = curl_easy_init();
+  std::string body;
+  if (easy != nullptr)
+  {
+    const std::string url = base + "/__stats";
+    curl_easy_setopt(easy, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(easy, CURLOPT_WRITEFUNCTION, &StatsWrite);
+    curl_easy_setopt(easy, CURLOPT_WRITEDATA, &body);
+    curl_easy_perform(easy);
+    curl_easy_cleanup(easy);
+  }
+  return body;
+}
+
+static int CountItemsRequests(const std::string& stats)
+{
+  int count = 0;
+  size_t pos = 0;
+  while ((pos = stats.find("GET /Users/", pos)) != std::string::npos)
+  {
+    const size_t end = stats.find('"', pos);
+    if (end != std::string::npos && stats.substr(pos, end - pos).find("/Items") != std::string::npos)
+      ++count;
+    pos += 10;
+  }
+  return count;
+}
+
+static EmbySession Session(const std::string& serverUrl, const std::string& userId)
+{
+  EmbySession s;
+  s.serverUrl = serverUrl;
+  s.userId = userId;
+  s.deviceId = "test-device";
+  return s;
+}
+
+int main()
+{
+  const std::string base = BaseUrl();
+
+  // 1. 登录成功：token / userId / serverName
+  {
+    CEmbyClient c(Session(base, ""));
+    EmbySession out;
+    std::string error;
+    const bool ok = c.Authenticate("tester", "pw", out, error);
+    Check(ok, "auth success returns true", "true", ok ? "true" : "false");
+    CheckEq(error, "", "auth success error empty");
+    CheckEq(out.accessToken, "TOKEN-TEST-123", "auth token");
+    CheckEq(out.userId, "USER-ID-42", "auth userId");
+    CheckEq(out.serverName, "MockEmby", "auth serverName (GetPublicInfo)");
+  }
+
+  // 2. 401 文案
+  {
+    CEmbyClient c(Session(base, ""));
+    EmbySession out;
+    std::string error;
+    const bool ok = c.Authenticate("bad", "pw", out, error);
+    Check(!ok, "auth 401 returns false", "false", ok ? "true" : "false");
+    CheckEq(error, "Emby 认证失败（HTTP 401），请重新登录", "auth 401 error text");
+  }
+
+  // 3. 登录响应缺字段
+  {
+    CEmbyClient c(Session(base, ""));
+    EmbySession out;
+    std::string error;
+    const bool ok = c.Authenticate("nofields", "pw", out, error);
+    Check(!ok, "auth missing-fields returns false", "false", ok ? "true" : "false");
+    CheckEq(error, "Emby 登录响应缺少访问令牌或用户信息", "auth missing-fields error");
+  }
+
+  // 4. 正常分页 2 页取全
+  {
+    CEmbyClient c(Session(base, "paged-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItems("Movie", items, error);
+    Check(ok, "paged GetItems returns true", "true", ok ? "true" : "false");
+    CheckEq(error, "", "paged GetItems error empty");
+    Check(items.size() == 205, "paged items count", "205", std::to_string(items.size()));
+    Check(!items.empty() && items.front().id == "id-000", "paged first id", "id-000",
+          items.empty() ? "<empty>" : items.front().id);
+    Check(!items.empty() && items.back().id == "id-204", "paged last id", "id-204",
+          items.empty() ? "<empty>" : items.back().id);
+  }
+
+  // 5. 服务端忽略 StartIndex：只取有限页并退出（R147 保护）
+  {
+    // 重置 mock 计数，确保只统计本用例的 Items 请求。
+    CURL* easy = curl_easy_init();
+    if (easy != nullptr)
+    {
+      const std::string url = base + "/__reset";
+      std::string ignored;
+      curl_easy_setopt(easy, CURLOPT_URL, url.c_str());
+      curl_easy_setopt(easy, CURLOPT_WRITEFUNCTION, &StatsWrite);
+      curl_easy_setopt(easy, CURLOPT_WRITEDATA, &ignored);
+      curl_easy_perform(easy);
+      curl_easy_cleanup(easy);
+    }
+    CEmbyClient c(Session(base, "repeat-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItems("Movie", items, error);
+    Check(ok, "repeat GetItems returns true", "true", ok ? "true" : "false");
+    CheckEq(error, "", "repeat GetItems error empty");
+    const int requests = CountItemsRequests(GetStats(base));
+    Check(requests == 2, "repeat stops after 2nd page (R147 guard)", "2", std::to_string(requests));
+  }
+
+  // 6. PlaybackInfo 本地 path 分支
+  {
+    CEmbyClient c(Session(base, "u"));
+    std::vector<EmbyPlaybackSource> sources;
+    std::string error;
+    int code = 0;
+    const bool ok = c.GetPlaybackSources("local", sources, error, code);
+    Check(ok, "playback local returns true", "true", ok ? "true" : "false");
+    Check(code == 200, "playback local http code", "200", std::to_string(code));
+    Check(sources.size() == 1, "playback local source count", "1", std::to_string(sources.size()));
+    if (!sources.empty())
+    {
+      CheckEq(sources[0].path, "/media/movies/local.mkv", "playback local path");
+      CheckEq(sources[0].protocol, "File", "playback local protocol");
+      Check(sources[0].supportsDirectPlay, "playback local directplay", "true", "true");
+    }
+  }
+
+  // 7. PlaybackInfo 外部 https path 分支
+  {
+    CEmbyClient c(Session(base, "u"));
+    std::vector<EmbyPlaybackSource> sources;
+    std::string error;
+    int code = 0;
+    const bool ok = c.GetPlaybackSources("remote", sources, error, code);
+    Check(ok, "playback remote returns true", "true", ok ? "true" : "false");
+    Check(sources.size() == 1, "playback remote source count", "1", std::to_string(sources.size()));
+    if (!sources.empty())
+    {
+      CheckEq(sources[0].path, "https://cdn.example.com/movie.mkv", "playback remote path");
+      CheckEq(sources[0].protocol, "Http", "playback remote protocol");
+      Check(!sources[0].supportsDirectPlay, "playback remote directplay false", "false", "false");
+    }
+  }
+
+  // 8. 坏 JSON 不崩
+  {
+    CEmbyClient c(Session(base, "badjson-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItems("Movie", items, error);
+    Check(!ok, "badjson returns false", "false", ok ? "true" : "false");
+    Check(error.find("Emby JSON 解析失败") != std::string::npos, "badjson error text",
+          "contains Emby JSON 解析失败", error);
+  }
+
+  // 9. JSON 非对象不崩
+  {
+    CEmbyClient c(Session(base, "notobject-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItems("Movie", items, error);
+    Check(!ok, "notobject returns false", "false", ok ? "true" : "false");
+    CheckEq(error, "Emby 响应不是 JSON 对象", "notobject error text");
+  }
+
+  // 10. 超大响应（>32MB）不崩
+  {
+    CEmbyClient c(Session(base, "huge-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItems("Movie", items, error);
+    Check(!ok, "huge returns false", "false", ok ? "true" : "false");
+    CheckEq(error, "Emby 响应过大", "huge error text");
+  }
+
+  // 11. 字段缺失（item 无 Name / ProductionYear 等）不崩，仍能解析出 id
+  {
+    CEmbyClient c(Session(base, "missing-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItems("Movie", items, error);
+    Check(ok, "missing-fields GetItems returns true", "true", ok ? "true" : "false");
+    CheckEq(error, "", "missing-fields error empty");
+  }
+
+  std::cout << "PASS=" << g_pass << " FAIL=" << g_fail << std::endl;
+  return g_fail == 0 ? 0 : 1;
+}

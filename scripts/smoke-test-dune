@@ -3799,6 +3799,177 @@ then ok "原生 Emby 补丁断言全通过（登录/同步/详情图/STRM 302/IS
 else ng "原生 Emby 补丁或中英文文案缺失"
 fi
 
+echo "--- 35. R147 原生 Emby 镜像级门禁（kodi.bin 符号 / 安装后配置 / OTA 清密 / 日志安全）---"
+# [R147 §3.1] 本段把门禁从"补丁文本里有某字符串"升级到"镜像二进制与默认配置里真的编进去了"，
+# 补上 handoff 建议的三类缺口：镜像字符串断言 / 安装后配置断言 / 升级后配置断言（静态部分）。
+#
+# 判据来源（真实源码树 build.DuneHD-Amlogic-ng.arm-21/build/kodi-<sha>/xbmc，已应用 R146+R147 补丁）：
+#   EmbyService.h:26                       CEmbyService
+#   EmbyFile.cpp:81 / EmbyLibrary.cpp:63    emby://
+#   EmbyClient.cpp:438                     X-Emby-Authorization
+#   EmbyClient.cpp:442 / EmbyFile.cpp:165   X-Emby-Token
+#   EmbyClient.cpp:443 / EmbyFile.cpp:166   X-MediaBrowser-Token
+#   Settings.h:110                         emby.password
+#   EmbyService.cpp:539                    EmbyService: resolved playback for {} ({})
+#   StreamFast/CurlBuffer.cpp:283          FastVFS: Media type from URL ext=（R145 未回退）
+#   EmbyService.cpp:131                    removed stored Emby password from settings（R147 清密）
+#   StreamFast/FastVFSCompat.h:53          ***@（URL 日志脱敏标记）
+# 镜像内 Kodi 二进制真实路径用 find 定位（不写死），实测 $IMG/system/usr/lib/kodi/kodi.bin。
+EMBY_KODI_BIN=""
+[ -d "$IMG" ] && EMBY_KODI_BIN="$(find "$IMG" -type f -name 'kodi.bin' 2>/dev/null | head -1)"
+_EMBY_STR=""
+if [ -n "$EMBY_KODI_BIN" ]; then
+  _EMBY_STR="$(mktemp)"
+  if command -v strings >/dev/null 2>&1; then
+    strings -a "$EMBY_KODI_BIN" > "$_EMBY_STR" 2>/dev/null
+  else
+    python3 -c 'import re,sys;d=open(sys.argv[1],"rb").read();sys.stdout.write("\n".join(m.decode("latin-1") for m in re.findall(rb"[ -~]{4,}",d)))' \
+      "$EMBY_KODI_BIN" > "$_EMBY_STR" 2>/dev/null
+  fi
+fi
+
+# 35a. Emby 关键符号：字符串在 = 逻辑真的编进了二进制（beta63 手工做过，现固化进 smoke）
+if [ -n "$_EMBY_STR" ]; then
+  for _pair in \
+    'Emby 后台服务类 CEmbyService|CEmbyService' \
+    'emby:// 原生 VFS 协议前缀|emby://' \
+    'Emby 认证头 X-Emby-Authorization|X-Emby-Authorization' \
+    'Emby 认证头 X-Emby-Token|X-Emby-Token' \
+    'Emby 认证头 X-MediaBrowser-Token|X-MediaBrowser-Token' \
+    '设置键 emby.password|emby.password' \
+    'Emby 播放解析日志|EmbyService: resolved playback for {} ({})'
+  do
+    _nm="${_pair%%|*}"; _lit="${_pair#*|}"
+    if grep -qF -- "$_lit" "$_EMBY_STR"; then
+      ok "kodi.bin 含 $_nm"
+    else
+      ng "kodi.bin 缺 $_nm"
+    fi
+  done
+else
+  bng "镜像内 kodi.bin 缺失，无法核验 Emby 关键符号"
+fi
+
+# 35b. FastVFS 未回退：R145 内置 FastVFS 的特征串必须仍在同一二进制里
+if [ -n "$_EMBY_STR" ]; then
+  if grep -qF -- 'FastVFS: Media type from URL ext=' "$_EMBY_STR"; then
+    ok "kodi.bin 仍含 FastVFS 特征串（FastVFS: Media type from URL ext=，R145 未回退）"
+  else
+    ng "kodi.bin 缺 FastVFS 特征串（R145 内置 FastVFS 可能被回退）"
+  fi
+else
+  bng "镜像内 kodi.bin 缺失，无法核验 FastVFS 是否回退"
+fi
+
+# 35c. 安装后配置断言：镜像默认配置里不得有 emby.password 明文值
+#   判据（两个文件分开看，含义不同）：
+#   ① config/guisettings.xml 是"模板"，开机时被 kodi-config 复制成
+#      /storage/.kodi/userdata/guisettings.xml（packages/mediacenter/kodi/scripts/kodi-config:41-43），
+#      所以它里面绝不能预置 emby.password 的值。
+#   ② system/settings/settings.xml 是"Kodi 设置项定义表"，键名 emby.password 必须存在
+#      （否则 CServiceBroker 里取不到这个 setting），但 <default> 必须是空 —— 非空默认值
+#      等于出厂就带一份密码。
+EMBY_GS_TPL="$(find "$IMG" -type f -path '*kodi/config/guisettings.xml' 2>/dev/null | head -1)"
+EMBY_SETDEF="$(find "$IMG" -type f -path '*kodi/system/settings/settings.xml' 2>/dev/null | head -1)"
+if [ -n "$EMBY_GS_TPL" ] && [ -n "$EMBY_SETDEF" ]; then
+  _EMBY_CFG_ERR="$(python3 -B - "$EMBY_GS_TPL" "$EMBY_SETDEF" <<'PY' 2>&1
+import sys, xml.etree.ElementTree as ET
+
+gs_path, def_path = sys.argv[1], sys.argv[2]
+
+# ① 模板：不得预置 emby.password（任何非空值都算明文）
+root = ET.parse(gs_path).getroot()
+for s in root.iter('setting'):
+    sid = s.get('id') or ''
+    if 'emby.password' in sid:
+        val = s.get('value') if s.get('value') is not None else (s.text or '')
+        assert val.strip() == '', 'guisettings 模板预置了 emby.password 明文: %s=%r' % (sid, val)
+
+# ② 定义表：键名必须在，<default> 与内联 value 必须为空
+root = ET.parse(def_path).getroot()
+seen = False
+for s in root.iter('setting'):
+    if (s.get('id') or '') != 'emby.password':
+        continue
+    seen = True
+    d = s.find('default')
+    dv = (d.text or '') if d is not None else ''
+    assert dv.strip() == '', 'settings.xml 的 emby.password 默认值非空: %r' % dv
+    v = s.get('value')
+    assert v is None or v.strip() == '', 'settings.xml 的 emby.password 内联值非空: %r' % v
+assert seen, 'settings.xml 缺少 emby.password 定义'
+PY
+)"
+  if [ $? -eq 0 ]; then
+    ok "镜像默认配置无 emby.password 明文（模板不预置 / 定义表 default 为空）"
+  else
+    ng "镜像默认配置存在 emby.password 明文或定义缺失：$(printf '%s' "$_EMBY_CFG_ERR" | tail -1)"
+  fi
+else
+  bng "镜像内 Kodi 默认配置缺失，无法核验 emby.password 明文"
+fi
+
+# 35d. OTA 升级后清密（R147 §1.4，静态可检部分）
+#   R147 的实现落在 CEmbyService::Start() 里调 ClearStoredPassword()（EmbyService.cpp:243），
+#   所以静态判据就是"启动清理路径已编进二进制"（日志字面量在 EmbyService.cpp:131）。
+#   真机侧仍需按 §1.4 走 OTA 实测：写明文 -> OTA -> 开机 -> 再 grep guisettings.xml 必须为空。
+if [ -n "$_EMBY_STR" ]; then
+  if grep -qF -- 'removed stored Emby password from settings' "$_EMBY_STR"; then
+    ok "kodi.bin 含 R147 启动清密路径（removed stored Emby password from settings）"
+  else
+    ng "kodi.bin 缺 R147 启动清密路径（ClearStoredPassword 未编入，OTA 后旧密码不会被清）"
+  fi
+else
+  bng "镜像内 kodi.bin 缺失，无法核验 OTA 后清密路径"
+fi
+# 开机自愈脚本（每次开机前跑，OTA 保留 /storage 时同样生效）不得自己写回 emby.password
+EMBY_HEAL="$(find "$IMG" -type f -name 'cn-defaults-heal.py' 2>/dev/null | head -1)"
+if [ -n "$EMBY_HEAL" ]; then
+  if grep -q 'emby\.password' "$EMBY_HEAL"; then
+    ng "开机自愈脚本 cn-defaults-heal.py 触碰 emby.password（可能写回明文）"
+  else
+    ok "开机自愈脚本 cn-defaults-heal.py 不触碰 emby.password"
+  fi
+else
+  bng "镜像内 cn-defaults-heal.py 缺失，无法核验开机自愈脚本是否写回密码"
+fi
+
+# 35e. 日志安全静态断言（handoff §3.5 的纯静态部分）
+#   负向判据（源码已确认不存在，故可断言二进制里也没有）：
+#     EmbyClient.cpp:435-443 / EmbyFile.cpp:165-166 —— accessToken 只走 HTTP 头
+#     （X-Emby-Token / X-MediaBrowser-Token），从不拼进 URL。
+#   真实发现（不做假断言）：api_key= 确实存在于源码
+#     EmbyClient.cpp:404（BuildStreamUrl）与 EmbyService.cpp:527（同源直链补 token），
+#     即 accessToken 会以 query 参数形式出现在播放 URL 里；因此二进制里存在 api_key=
+#     是当前实现的预期行为，不能断言其缺失。
+#     防线在脱敏：FastVFSCompat.h:39 / FastVFSCompat.cpp:39 / CurlBuffer.cpp:48 会把
+#     user:pass@ 换成 ***@，且 FastVFS 日志路径会截断 ?query（FastVFSCompat.h:44）。
+#     Emby 视频流统一走 FastVFS（FileFactory.cpp:94 → CFastCurlFile::IsEligible →
+#     IsEmbyVideoEndpoint 命中 /videos/.../stream）。
+#     残留风险：若播放 URL 落到非 FastVFS 的 CCurlFile，Kodi 自己的 CURL::GetRedacted()
+#     （URL.cpp:618 → :475）只遮 user:pass@、不截 query，token 仍可能进 kodi.log ——
+#     这一条静态只能确认脱敏代码在，是否真泄漏需真机抓日志复核。
+if [ -n "$_EMBY_STR" ]; then
+  _leak=0
+  for _bad in 'X-Emby-Token=' 'X-MediaBrowser-Token=' 'X-Emby-Authorization='; do
+    if grep -qF -- "$_bad" "$_EMBY_STR"; then
+      ng "kodi.bin 含把 Emby token 拼进 URL 的模板 $_bad"
+      _leak=1
+    fi
+  done
+  if [ "$_leak" -eq 0 ]; then
+    ok "kodi.bin 不含把 Emby token 拼进 URL query 的模板（token 只走 HTTP 头）"
+  fi
+  if grep -qF -- '***@' "$_EMBY_STR"; then
+    ok "kodi.bin 含 FastVFS 日志脱敏标记 ***@（api_key= 类 query token 的静态防线）"
+  else
+    ng "kodi.bin 缺 FastVFS 日志脱敏标记 ***@"
+  fi
+else
+  bng "镜像内 kodi.bin 缺失，无法核验日志脱敏"
+fi
+[ -n "$_EMBY_STR" ] && rm -f "$_EMBY_STR"
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

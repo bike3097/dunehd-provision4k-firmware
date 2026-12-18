@@ -33,6 +33,7 @@ run_step skin-audit python3 packages/mediacenter/kodi-theme-bluray/verify/skin_a
     --root packages/mediacenter/kodi-theme-bluray
 run_step asan-aarch64 bash scripts/asan-aarch64.sh
 run_step fastvfs-harness bash tools/fastvfs-harness/build_and_run.sh
+run_step emby-r146-tests bash tools/emby-r146/run_tests.sh
 run_step smoke bash scripts/smoke-test-dune
 
 # ant 门禁：有工具链才跑，否则 SKIP（CI 镜像需安装 openjdk-11 + ant）
