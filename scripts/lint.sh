@@ -1,7 +1,7 @@
 #!/bin/bash
 # 自研代码静态检查「全家桶」入口：一条命令跑完 Python / Shell / C / 皮肤，任一失败即非零退出。
 #
-# 范围：scripts/lint-scope.txt 里登记的自研文件（49 个：13 py + 35 sh + 1 c）。
+# 范围：scripts/lint-scope.txt 里登记的自研文件（动态清单，数量以该文件为准）。
 #       第三方/上游代码不检查；皮肤 XML 的官方校验走 scripts/verify-kdk（kdk）。
 #
 # 用法：

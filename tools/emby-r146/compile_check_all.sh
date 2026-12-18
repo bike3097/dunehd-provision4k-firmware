@@ -47,5 +47,6 @@ REJ=$(find "$SRC" \( -name '*.rej' -o -name '*.orig' \) | wc -l)
 echo "== 双补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
 python3 tools/emby-r146/compile_check.py \
   --build-dir "$BUILD_DIR" --kodi-src "$SRC" \
+  --outdir "$TMP/obj" \
   --patch "$P_FAST" --patch "$P_EMBY"
 exit $?

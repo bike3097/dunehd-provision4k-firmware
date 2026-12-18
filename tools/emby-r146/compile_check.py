@@ -422,13 +422,21 @@ def main() -> int:
 
     total = compiled + failed
     print(f"\n===== 编译检查: {compiled}/{total} 通过 =====")
-    if skipped:
-        print(f"----- 跳过 {len(skipped)} 个 -----")
-        for spec, reason in skipped:
+    non_source_skipped = [(spec, reason) for spec, reason in skipped if classify(spec) is not None]
+    blocking_skipped = [(spec, reason) for spec, reason in skipped if classify(spec) is None]
+    if non_source_skipped:
+        print(f"----- 跳过非 C/C++ 受检文件 {len(non_source_skipped)} 个 -----")
+        for spec, reason in non_source_skipped:
+            print(f"  {spec}: {reason}")
+    if blocking_skipped:
+        print(f"----- 失败：受检 C/C++ 文件未编译 {len(blocking_skipped)} 个 -----")
+        for spec, reason in blocking_skipped:
             print(f"  {spec}: {reason}")
     if failed:
-        print(f"----- 失败 {failed} 个 -----")
-    return 1 if failed else 0
+        print(f"----- 编译失败 {failed} 个 -----")
+    if compiled == 0:
+        print("FAIL: 没有任何受检 C/C++ 文件编译成功（拒绝 0/0 假通过）")
+    return 1 if (failed or blocking_skipped or compiled == 0) else 0
 
 
 if __name__ == "__main__":

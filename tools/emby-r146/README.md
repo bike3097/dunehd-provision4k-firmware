@@ -10,7 +10,9 @@ R146 那种「只加了几行就栽在缺失 include 上」的低级错误。
 
 受检文件集合**由补丁自动推导**：解析补丁里的 `+++ b/<path>` 行，凡 `.cpp` / `.c` 一律纳入
 编译检查，非 C/C++ 文件（`.h` / `.xml` / `.po` / `CMakeLists.txt`）逐条打印跳过原因，
-不做静默跳过。以后任何补丁改到的 cpp 都会自动纳入，不用手工维护名单。
+不做静默跳过。任一受检 C/C++ 文件因源码缺失或 `compile_commands.json` 没有可用模板而
+被跳过、任一编译失败、或成功编译数为 0（`0/0` 假通过）时，脚本返回非零。以后任何补丁
+改到的 cpp 都会自动纳入，不用手工维护名单。
 
 编译模板**按目录从 `compile_commands.json` 里取**，不是统一拿 `CurlFile.cpp` 的模板
 （`xbmc/settings`、`xbmc/application` 的 flags 与 `xbmc/filesystem` 不同）：
@@ -64,7 +66,21 @@ python3 tools/emby-r146/compile_check.py --build-dir <含 compile_commands.json 
 | `--patch` | 受检补丁，可重复；默认 `kodi-102-native-emby.patch` |
 | `--files` | 手工指定受检文件，可重复，覆盖补丁推导 |
 
-退出码：`0` 全部通过 / `1` 有编译失败 / `2` 环境或参数错误。
+退出码：`0` 全部通过 / `1` 有编译失败、受检 C/C++ 被跳过或 0 条编译 / `2` 环境或参数错误。
+
+### `compile_check_all.sh`
+
+构建后门禁（R154/R155）：从 `sources/kodi/kodi-e0614*.tar.gz` 解出干净权威基线，
+依次 `patch -p1 --fuzz=0 --batch` 应用内置 FastVFS 与原生 Emby 两个补丁，确认无
+`.rej/.orig` 后，用构建目录的 `compile_commands.json` 对补丁改到的全部 cpp 做编译检查；
+产物写入临时目录，不污染仓库与 build 树。缺少基线 tar 或构建目录时 exit 3（ci-local 记 SKIP）。
+
+```bash
+bash tools/emby-r146/compile_check_all.sh
+```
+
+已接入 `scripts/ci-local.sh` 的 `compile-check-all` 步骤，并由 `scripts/smoke-test-dune` 断言其
+`--fuzz=0` 双补丁顺序、`.rej/.orig` 检查与 0/0 拒绝逻辑。
 
 ## 前提
 
