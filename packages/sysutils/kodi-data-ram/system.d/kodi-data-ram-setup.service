@@ -1,8 +1,13 @@
 [Unit]
 Description=Kodi userdata/addon RAM setup
 DefaultDependencies=no
+# [R152] DefaultDependencies=no 不会自动获得 Conflicts/Befor shutdown.target；
+# 不显式声明的话停机时 ExecStop(kodi-data-ram-down.sh) 不保证执行，RAM 盘
+# userdata/Database 回写持久化分区可能丢失/截断。显式挂在 shutdown.target 之前，
+# 配合 Before=kodi.service 使停机顺序为 kodi -> ... -> 本服务 down 同步 -> shutdown。
+Conflicts=shutdown.target
+Before=kodi.service kodi-autostart.service kodi-tmpfs-log-setup.service shutdown.target
 After=local-fs.target
-Before=kodi.service kodi-autostart.service kodi-tmpfs-log-setup.service
 RequiresMountsFor=/storage /run
 
 [Service]

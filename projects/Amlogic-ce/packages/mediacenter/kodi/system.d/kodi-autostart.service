@@ -1,7 +1,9 @@
 [Unit]
 Description=Kodi user autostart script
 Before=kodi.service
-After=network-online.target graphical.target
+# [R90][R152] 与 kodi.service 一起去掉 network-online 顺序依赖（原 R90 误改
+# packages/ 副本未生效）；脚本仍需网络时自行处理，不拖慢 Kodi 首帧。
+After=graphical.target
 
 [Service]
 Type=oneshot

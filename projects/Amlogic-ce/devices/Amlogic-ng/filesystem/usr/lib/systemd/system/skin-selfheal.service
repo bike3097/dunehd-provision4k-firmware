@@ -1,8 +1,12 @@
 [Unit]
 Description=Aurora4Pro skin config self-heal (fix stale skin id before Kodi)
 DefaultDependencies=no
-Before=kodi.service
-After=local-fs.target
+Conflicts=shutdown.target
+Before=kodi.service shutdown.target
+# [R152] kodi-data-ram-setup 会 bind-mount 出 /storage/.kodi/userdata；必须先等它完成
+# 再改 guisettings，否则 RAM 盘模式启用时与 setup 竞争（可能改到挂载前旧文件）。
+After=local-fs.target kodi-data-ram-setup.service
+RequiresMountsFor=/storage
 
 [Service]
 Type=oneshot

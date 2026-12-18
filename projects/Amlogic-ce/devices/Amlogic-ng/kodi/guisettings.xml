@@ -2,51 +2,49 @@
   <!-- [Aurora4Pro][R93/beta30] 默认皮肤：BluRay 蓝光 2.0.0~rc105（skin.bluray），
        OPPO/索尼旗舰蓝光机风格黑金极简，全简体中文，保留 PPI/DV/VS10 状态显示。
        modv2/dunehd 已删除。xml_merge 合并到 /usr/share/kodi/config/guisettings.xml（kodi/package.mk）-->
-  <lookandfeel>
-    <setting id="lookandfeel.skin" value="skin.bluray" />
-    <!-- [R93/beta30] 中文字体：bluray 自带 fonts/fzltdhk.ttf，字体集 id 只有
-         Default / Arial based / Arial / Noto（没有 "Arial Unicode MS"），且全部 unicode=true
-         用 fzltdhk.ttf 覆盖简中全字库。Default 字体集即含完整中文，故字体设为 Default。
-         顺序仍是 Kodi 官方中文设置顺序（先字体后语言），非本固件发明。
-         皮肤固定为 bluray（skin-selfheal.sh 强制），故该字体集一定存在。 -->
-    <setting id="lookandfeel.font" value="Default" />
-    <!-- [R72] 关闭 RSS 新闻滚动条：Kodi 21 默认已是 false，这里显式写死，
-         防止上游默认值变化后首页顶部又冒出英文新闻跑马灯。 -->
-    <setting id="lookandfeel.enablerssfeeds" value="false" />
-  </lookandfeel>
+  <!-- [R152][根因修复] 以下全部使用 Kodi 21 CSettingsManager v2 扁平格式：
+       <setting id="category.key">value</setting> 必须是 <settings> 的直接子节点，
+       不能放进 <lookandfeel>/<locale>/<services> 分组，也不能用 value="..." 属性。
+       Kodi 21 LoadSetting() 的 v1 路径按 category 找子标签、v2 路径只找根直接子
+       <setting id="完整ID">；旧的分组+完整ID+value 属性组合两边都读不到，会被静默忽略并
+       回落英文/按键音开启/8080 关闭/透传关闭等默认值。详见 docs/fix/R152_DEFAULTS_AND_POWER_AUDIT.md -->
+  <!-- [R93/beta30] 中文字体：bluray 自带 fonts/fzltdhk.ttf，字体集 id 只有
+       Default / Arial based / Arial / Noto（没有 "Arial Unicode MS"），且全部 unicode=true
+       用 fzltdhk.ttf 覆盖简中全字库。Default 字体集即含完整中文，故字体设为 Default。
+       顺序仍是 Kodi 官方中文设置顺序（先字体后语言），非本固件发明。
+       皮肤固定为 bluray（skin-selfheal.sh 强制），故该字体集一定存在。 -->
+  <setting id="lookandfeel.skin">skin.bluray</setting>
+  <setting id="lookandfeel.font">Default</setting>
+  <!-- [R72] 关闭 RSS 新闻滚动条：Kodi 21 默认已是 false，这里显式写死，
+       防止上游默认值变化后首页顶部又冒出英文新闻跑马灯。 -->
+  <setting id="lookandfeel.enablerssfeeds">false</setting>
   <!-- [R64] 国内操作习惯适配（依据见 docs/fix/CN_UX_DEFAULTS.md）
        实机 guisettings 取证：locale.country="Beijing (12h)" 是 zh_cn 语言包默认值，
        国内用户普遍用 24 小时制。use24hourclock 优先级高于 country 串，
        写 true 即可覆盖，不必去改 language addon。 -->
-  <locale>
-    <!-- [R72] 界面默认简体中文。值必须是语言 addon 的 id（resource.language.zh_cn），
-         不是 "Chinese (Simple)" 这种显示名。资源包随镜像（/usr/share/kodi/addons/），
-         实机日志已确认该 addon 存在并被加载过。
-         注意：语言只翻 UI 文案，不解决字形渲染——中文字体见上面 lookandfeel.font。 -->
-    <setting id="locale.language" value="resource.language.zh_cn" />
-    <setting id="locale.use24hourclock" value="true" />
-  </locale>
-  <!-- [R64] 蓝光区码：原默认 1（A 区，美洲/日韩港台），国行影碟为 C 区。
-       Kodi 对带区码锁的正版碟按此判定，A 区设定会让国行碟被拒。
-       改 3（C 区）适配国内；放全区碟不受影响。 -->
-  <bluray>
-    <setting id="bluray.playerregion" value="3" />
-  </bluray>
+  <!-- [R72] 界面默认简体中文。值必须是语言 addon 的 id（resource.language.zh_cn），
+       不是 "Chinese (Simple)" 这种显示名。资源包随镜像（/usr/share/kodi/addons/），
+       实机日志已确认该 addon 存在并被加载过。
+       注意：语言只翻 UI 文案，不解决字形渲染——中文字体见 lookandfeel.font。 -->
+  <setting id="locale.language">resource.language.zh_cn</setting>
+  <setting id="locale.use24hourclock">true</setting>
+  <!-- [R64][R152 修正] 蓝光区码：原默认 1（A 区，美洲/日韩港台），国行影碟为 C 区。
+       Kodi 21 settings.xml 的合法选项只有 1(A)/2(B)/4(C)，没有 3；
+       旧值 3 会导致 FromString 失败并回落默认 A 区，正确值必须是 4（C 区）。 -->
+  <setting id="bluray.playerregion">4</setting>
   <!-- [R142/beta62][R137 口径恢复] 8080 Web 服务默认开启，方便 DuneRemote/浏览器首次连接：
        端口 8080 / 认证=true / 用户名 kodi / 默认密码 kodi（Kodi 原生认证）。
        默认凭据仅用于局域网便捷接入；设备处于不可信网络时，请在
        「设置→服务→Web 服务」修改密码或关闭服务（开机自愈会保留用户已改的凭据与开关）。
        取消原"8080 默认关闭+认证"红线（用户 2026-12-18 明确授权）。 -->
-  <services>
-    <setting id="services.webserver" value="true" />
-    <setting id="services.webserverport" value="8080" />
-    <setting id="services.webserverauthentication" value="true" />
-    <setting id="services.webserverusername" value="kodi" />
-    <setting id="services.webserverpassword" value="kodi" />
-    <!-- [R53/beta13] 移除 services.webskin=""：Kodi 21 该键为 addon 型，空值 FromString
-         失败并在 kodi.log 报 unable to read value of setting "services.webskin"。
-         不设该键则回落 settings.xml 默认 webinterface.default，/jsonrpc 不受影响。 -->
-  </services>
+  <setting id="services.webserver">true</setting>
+  <setting id="services.webserverport">8080</setting>
+  <setting id="services.webserverauthentication">true</setting>
+  <setting id="services.webserverusername">kodi</setting>
+  <setting id="services.webserverpassword">kodi</setting>
+  <!-- [R53/beta13] 移除 services.webskin=""：Kodi 21 该键为 addon 型，空值 FromString
+       失败并在 kodi.log 报 unable to read value of setting "services.webskin"。
+       不设该键则回落 settings.xml 默认 webinterface.default，/jsonrpc 不受影响。 -->
   <!-- [Aurora4Pro][次要修复] 预置 Kodi 21 ALSA 设备名新格式（带 |AML-AUGESOUND 卡描述后缀）。
        实机 boot-trace 证据：首次启动 ValidateOutputDevices 把旧名 ALSA:...:CARD=AMLAUGESOUND,DEV=0
        自动迁移为新名 ALSA:...:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND，迁移瞬间旧 PCM fd 失效，
@@ -56,31 +54,27 @@
        实机日志显示旧配置里 DTS/DTS-HD/TrueHD/E-AC3 passthrough 全为 false（仅 AC3 true），
        导致正版蓝光 DTS-HD MA / TrueHD 源码无法透传到功放，被强制降级为 PCM。
        hdmi/iec958 设备能力已确认支持 AC3/DTS/DTS-HD/TrueHD/E-AC3 全格式。 -->
-  <audiooutput>
-    <setting id="audiooutput.audiodevice" value="ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND" />
-    <setting id="audiooutput.passthroughdevice" value="ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND" />
-    <setting id="audiooutput.passthrough" value="true" />
-    <setting id="audiooutput.ac3passthrough" value="true" />
-    <setting id="audiooutput.eac3passthrough" value="true" />
-    <setting id="audiooutput.dtspassthrough" value="true" />
-    <setting id="audiooutput.dtshdpassthrough" value="true" />
-    <setting id="audiooutput.truehdpassthrough" value="true" />
-    <!-- 透传走 HDMI/SPDIF 时无需 Kodi 解码多声道，规避 surround71 PCM fd 竞态 -->
-    <setting id="audiooutput.channels" value="2" />
-    <!-- [R64] 关闭 GUI 按键音：CoreELEC 默认 1（每次按键都响），国内用户普遍嫌吵。
-        国内教程的"音效提示关掉"即指此项。0=Never。 -->
-    <setting id="audiooutput.guisoundmode" value="0" />
-    <setting id="audiooutput.guisoundvolume" value="0" />
-  </audiooutput>
+  <setting id="audiooutput.audiodevice">ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND</setting>
+  <setting id="audiooutput.passthroughdevice">ALSA:iec958:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND</setting>
+  <setting id="audiooutput.passthrough">true</setting>
+  <setting id="audiooutput.ac3passthrough">true</setting>
+  <setting id="audiooutput.eac3passthrough">true</setting>
+  <setting id="audiooutput.dtspassthrough">true</setting>
+  <setting id="audiooutput.dtshdpassthrough">true</setting>
+  <setting id="audiooutput.truehdpassthrough">true</setting>
+  <!-- 透传走 HDMI/SPDIF 时无需 Kodi 解码多声道，规避 surround71 PCM fd 竞态 -->
+  <setting id="audiooutput.channels">2</setting>
+  <!-- [R64] 关闭 GUI 按键音：CoreELEC 默认 1（每次按键都响），国内用户普遍嫌吵。
+       国内教程的"音效提示关掉"即指此项。0=Never。 -->
+  <setting id="audiooutput.guisoundmode">0</setting>
+  <setting id="audiooutput.guisoundvolume">0</setting>
   <!-- [R72] 允许从 zip 安装第三方插件。Kodi 默认 false —— 这是国内用户第一个撞上的墙：
        中文内容源、字幕、皮肤、插件库几乎都要先打开它才能装。
        取舍说明：这项确实是安全边界（Kodi 官方把它标红警告），
        但它只影响"用户主动装本地 zip"，不开放任何网络入口，
        与 8080 默认开启但强制认证是两件事。
        若你希望保持最严口径，把下面这行删掉即可回到默认 false。 -->
-  <addons>
-    <setting id="addons.unknownsources" value="true" />
-  </addons>
+  <setting id="addons.unknownsources">true</setting>
   <!-- [R151] Kodi 播放缓存默认保持开启（buffermode=4 = 缓存所有远程/网络文件系统）。
        原因：非 Emby 用户播放 SMB/NFS 本地 NAS 依赖 Kodi 原生 CFileCache，默认关掉会让
        高码率 NAS 片源失去预读，WiFi 抖动容易卡。
@@ -93,7 +87,5 @@
        用户若因特殊场景想全局关闭 Kodi 缓存，可自行把值改成 3（No buffer）；
        R151 首次升级只把旧固件强制写入的 3 一次性迁回 4，之后会保留用户手改。
        详见 docs/fix/R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md。 -->
-  <filecache>
-    <setting id="filecache.buffermode" value="4" />
-  </filecache>
+  <setting id="filecache.buffermode">4</setting>
 </settings>

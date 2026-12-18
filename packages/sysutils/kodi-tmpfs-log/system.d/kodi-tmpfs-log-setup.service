@@ -1,8 +1,11 @@
 [Unit]
 Description=Kodi temp/log tmpfs setup
 DefaultDependencies=no
+# [R152] 同 kodi-data-ram-setup：必须显式挂到 shutdown.target 之前，
+# 保证停机时执行 ExecStop(kodi-tmpfs-log-down.sh) 把 tmpfs 日志落盘。
+Conflicts=shutdown.target
+Before=kodi.service kodi-autostart.service shutdown.target
 After=local-fs.target
-Before=kodi.service kodi-autostart.service
 RequiresMountsFor=/storage /run
 
 [Service]

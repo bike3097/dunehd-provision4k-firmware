@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-# [Aurora4Pro R64/R72/R143] 国内操作习惯默认值迁移 + 每次开机未改动项自愈
+# [Aurora4Pro R64/R72/R143/R152] 国内操作习惯默认值迁移 + 每次开机未改动项自愈
 #
 # 背景：编译期 /usr/share/kodi/config/guisettings.xml 的默认值只对全新 /storage 生效；
 #       老用户 /storage/.kodi/userdata/guisettings.xml 里已经写死了旧值（例如
@@ -18,6 +18,19 @@
 #        default="true"（= 用户从未改过）的项，用户显式改过的非默认值一律不碰。
 #   这样 /storage 保留、Kodi 重置、guisettings 由 .kodi.FAILED 恢复等场景都能自愈。
 #
+# 【R152 根因修复：guisettings 写了 Kodi 21 读不到的格式】
+#   Kodi 21 CSettingsManager::LoadSetting() 只认两种格式：
+#     v1: <category><subtag>value</subtag></category>
+#     v2: <settings version="2"><setting id="category.setting">value</setting>…</settings>
+#   旧模板/旧自愈写成 <locale><setting id="locale.language" value="..."/></locale>：
+#   category 路径找的是 <language>（不是 <setting>），v2 只找根的直接子节点，
+#   两路都匹配不到 -> Kodi 静默忽略这些值并回落英文/按键音开启等默认值；
+#   同时 <general>/<resolutions>/<viewstates> 齐全，CSettings::Load 不报错，
+#   所以日志看起来"配置加载成功"。本版统一通过 guisettings_v2.py 归一化为 v2 扁平格式，
+#   每次启动在 kodi-config 复制模板之后再自愈一次，确保首次刷机也生效。
+#   另外 bluray.playerregion 合法值只有 1(A)/2(B)/4(C)，旧值 3 是无效选项，
+#   会导致 FromString 失败回退 A 区；本版改为 4，并自动纠正存量文件里的无效 3。
+#
 # 语义：
 #   R64 偏好项：24 小时制、关按键音、蓝光 C 区。
 #   R72 语言项：界面语言 -> resource.language.zh_cn，字体 -> Default（bluray 自带 fzltdhk.ttf 覆盖简中）。
@@ -29,11 +42,21 @@
 #       后续开机按 default-only 自愈会保留该手动值；
 #     - OTA 旧设备曾被 R145 强制写成 3，R151 首次启动一次性迁回 4，之后不再强制。
 #   依据见 docs/fix/R64_CN_UX_DEFAULTS.md、R72_CN_LANGUAGE_DEFAULT.md、
-#   R143_DEFAULTS_HEAL.md、R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md
+#   R143_DIALOG_PROGRESS_AND_DEFAULTS.md、R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md
+
+from __future__ import annotations
 
 import os
-import re
 import sys
+from xml.etree import ElementTree as ET
+
+# Running as a script puts /usr/lib/libreelec on sys.path; when imported by a
+# test harness with spec_from_file_location it may not be present yet.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+
+import guisettings_v2 as gsv2  # noqa: E402
 
 # 旧标记仅作历史兼容/诊断，不再作为跳过条件（R143）。
 MARKER_R64 = "/storage/.config/.cn-defaults-r64-applied"
@@ -51,11 +74,12 @@ TARGETS = [
 ]
 
 # R64：国内操作习惯。0=Never 关 GUI 按键音；guisoundvolume 也归零做双保险。
+# bluray.playerregion: Kodi 21 只有 1(A)/2(B)/4(C) 三个合法选项，C 区编码就是 4。
 DESIRED_R64 = {
     "locale.use24hourclock": "true",
     "audiooutput.guisoundmode": "0",
     "audiooutput.guisoundvolume": "0",
-    "bluray.playerregion": "3",
+    "bluray.playerregion": "4",
 }
 
 # R72：中文界面与皮肤自带中文字体
@@ -70,26 +94,15 @@ DESIRED_R151 = {
     "filecache.buffermode": "4",
 }
 
-DESIRED_ALL = {}
+DESIRED_ALL: dict[str, str] = {}
 DESIRED_ALL.update(DESIRED_R64)
 DESIRED_ALL.update(DESIRED_R72)
 DESIRED_ALL.update(DESIRED_R151)
 
-# setting id 前缀 -> guisettings 段名，用于节点缺失时就近补齐
-GROUP_OF = {
-    "locale.": "locale",
-    "audiooutput.": "audiooutput",
-    "bluray.": "bluray",
-    "lookandfeel.": "lookandfeel",
-    "filecache.": "filecache",
-}
-FALLBACK_GROUP = "misc"
-
-# 单个 <setting .../> 或 <setting ...>值</setting> 的完整标签
-TAG_TMPL = r'<setting\b[^>]*\bid="%s"[^>]*(?:/>|>[^<]*</setting>)'
+VALID_BLURAY_REGIONS = frozenset({"1", "2", "4"})
 
 
-def _root_path(path):
+def _root_path(path: str) -> str:
     """测试可用 CN_DEFAULTS_ROOT 重定向 /storage，设备上为空。"""
     root = os.environ.get("CN_DEFAULTS_ROOT", "")
     if not root:
@@ -97,131 +110,74 @@ def _root_path(path):
     return root.rstrip("/") + path
 
 
-def _rewrite_tag(match, value, only_if_default):
-    """把匹配到的 <setting> 标签改成目标值。
-
-    only_if_default=True 时，只处理带 default="true" 的标签（= 用户没动过），
-    并在改写时去掉该属性（改写后它就不再是默认值，留着会让下一次判断误以为还没改过）。
-    """
-    tag = match.group(0)
-    if only_if_default and 'default="true"' not in tag:
-        return tag
-    if 'value="' in tag:
-        new_tag = re.sub(r'\bvalue="[^"]*"', 'value="%s"' % value, tag, count=1)
-    elif tag.rstrip().endswith("/>"):
-        new_tag = re.sub(r"\s*/>$", ' value="%s" />' % value, tag.rstrip(), count=1)
-    else:
-        new_tag = re.sub(r">[^<]*</setting>$", ">%s</setting>" % value, tag, count=1)
-    new_tag = re.sub(r'\s+default="true"', "", new_tag, count=1)
-    return new_tag
-
-
-def heal(path, desired, only_if_default=False):
+def heal(path: str, desired: dict[str, str], only_if_default: bool = False) -> tuple[bool, bool]:
     """返回 (ok, changed)。ok=False 表示文件结构异常或写入失败。"""
     if not os.path.isfile(path):
         return True, False
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
-    except OSError:
+        _tree, root = gsv2.parse_file(path)
+        changed = gsv2.normalize_root(root)
+    except (OSError, ET.ParseError, ValueError):
         return False, False
 
-    orig = text
-    present = set()
-
     for sid, val in desired.items():
-        pat = re.compile(TAG_TMPL % re.escape(sid))
-        m = pat.search(text)
-        if not m:
-            continue
-        present.add(sid)
-        new_tag = _rewrite_tag(m, val, only_if_default)
-        if new_tag != m.group(0):
-            text = text[: m.start()] + new_tag + text[m.end() :]
+        if gsv2.set_setting(root, sid, val, only_if_default=only_if_default):
+            changed = True
 
-    missing = [sid for sid in desired if sid not in present]
-    # 节点缺失说明该配置项从未落盘，无论哪一档都属于"用户没设过"，补上目标值。
-    if missing:
-        buckets = {}
-        for sid in missing:
-            group = next((g for p, g in GROUP_OF.items() if sid.startswith(p)), FALLBACK_GROUP)
-            buckets.setdefault(group, []).append(sid)
-        for group, ids in buckets.items():
-            chunk = "".join(f'    <setting id="{sid}" value="{desired[sid]}" />\n' for sid in ids)
-            if f"<{group}>" in text:
-                text = text.replace(f"<{group}>", f"<{group}>\n" + chunk, 1)
-            elif "</settings>" in text:
-                text = text.replace(
-                    "</settings>", f"  <{group}>\n" + chunk + f"  </{group}>\n</settings>", 1
-                )
-            else:
-                return False, False
+    # 存量旧模板/旧脚本可能写了非法区码 3（合法值只有 1/2/4，Kodi 会
+    # FromString 失败并回落 A 区）。3 不是用户能在 GUI 选出的合法值，始终纠正。
+    cur_region = gsv2.get_text(root, "bluray.playerregion")
+    if cur_region is not None and cur_region not in VALID_BLURAY_REGIONS:
+        if gsv2.set_setting(root, "bluray.playerregion", "4", only_if_default=False):
+            changed = True
 
-    if text == orig:
+    if not changed:
         return True, False
 
     try:
-        with open(path + ".cn-defaults-heal.bak", "w", encoding="utf-8") as fh:
-            fh.write(orig)
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text)
+        gsv2.save_settings(path, root, ".cn-defaults-heal.bak")
         os.sync()
-    except OSError:
+    except (OSError, ValueError):
         return False, False
     return True, True
 
 
-def _apply_all(only_if_default):
+def _apply_all(only_if_default: bool) -> tuple[bool, list[str]]:
     ok = True
-    changed = []
-    desired = dict(DESIRED_ALL)
+    changed: list[str] = []
     for target in TARGETS:
-        t_ok, t_changed = heal(_root_path(target), desired, only_if_default)
+        t_ok, t_changed = heal(_root_path(target), DESIRED_ALL, only_if_default)
         ok = ok and t_ok
         if t_changed:
             changed.append(target)
     return ok, changed
 
 
-def _migrate_forced_buffermode_file(path):
+def _migrate_forced_buffermode_file(path: str) -> tuple[bool, bool]:
     """仅把旧 R145 强制写入的 buffermode=3 改回 4，保留其他值与 default 属性。"""
     if not os.path.isfile(path):
         return True, False
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
-    except OSError:
+        _tree, root = gsv2.parse_file(path)
+        changed = gsv2.normalize_root(root)
+    except (OSError, ET.ParseError, ValueError):
         return False, False
 
-    pat = re.compile(TAG_TMPL % re.escape("filecache.buffermode"))
-    m = pat.search(text)
-    if not m:
-        return True, False
-    tag = m.group(0)
-    vm = re.search(r'\bvalue="([^"]*)"', tag)
-    if vm:
-        if vm.group(1) != "3":
-            return True, False
-        new_tag = tag[: vm.start(1)] + "4" + tag[vm.end(1) :]
-    else:
-        inner = re.sub(r"^<setting\b[^>]*>|</setting>$", "", tag).strip()
-        if inner != "3":
-            return True, False
-        new_tag = re.sub(r">[^<]*</setting>$", ">4</setting>", tag, count=1)
+    if gsv2.get_text(root, "filecache.buffermode") == "3":
+        if gsv2.set_setting(root, "filecache.buffermode", "4", only_if_default=False):
+            changed = True
 
-    new_text = text[: m.start()] + new_tag + text[m.end() :]
+    if not changed:
+        return True, False
     try:
-        with open(path + ".cn-defaults-heal.bak", "w", encoding="utf-8") as fh:
-            fh.write(text)
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(new_text)
+        gsv2.save_settings(path, root, ".cn-defaults-heal.bak")
         os.sync()
-    except OSError:
+    except (OSError, ValueError):
         return False, False
     return True, True
 
 
-def _migrate_old_forced_filecache():
+def _migrate_old_forced_filecache() -> bool:
     ok = True
     for target in TARGETS:
         t_ok, _ = _migrate_forced_buffermode_file(_root_path(target))
@@ -229,7 +185,7 @@ def _migrate_old_forced_filecache():
     return ok
 
 
-def _write_marker(marker, text):
+def _write_marker(marker: str, text: str) -> bool:
     try:
         marker = _root_path(marker)
         os.makedirs(os.path.dirname(marker), exist_ok=True)
@@ -241,7 +197,18 @@ def _write_marker(marker, text):
         return False
 
 
-def main():
+def _has_any_target() -> bool:
+    return any(os.path.isfile(_root_path(t)) for t in TARGETS)
+
+
+def main() -> int:
+    # [R152] 首次启动时 skin-selfheal.service 可能早于 kodi-config 复制模板运行；
+    # 此时没有任何 guisettings.xml。不要提前写 marker（否则会烧掉一次性强收敛，
+    # 且随后的 kodi-config 会复制新模板却不再触发强制迁移）。kodi-config 会在
+    # 复制模板后再次调用本脚本，届时目标存在再收敛并落 marker。
+    if not _has_any_target():
+        return 0
+
     marker = _root_path(MARKER_SELFHEAL_V2)
     first_run = not os.path.exists(marker)
 
@@ -251,7 +218,7 @@ def main():
             return 1
         if not _write_marker(
             MARKER_SELFHEAL_V2,
-            "R143 国内默认值迁移完成: "
+            "R143/R152 国内默认值迁移完成: "
             + ",".join(f"{k}={v}" for k, v in sorted(DESIRED_ALL.items()))
             + f" (changed={changed})",
         ):
@@ -272,7 +239,7 @@ def main():
     if first_run:
         return 0
 
-    # 每次开机：只修用户从未改过的项（default="true" 或节点缺失）。
+    # 每次启动：只修用户从未改过的项（default="true" 或节点缺失）。
     ok, _changed = _apply_all(only_if_default=True)
     if not ok:
         return 1

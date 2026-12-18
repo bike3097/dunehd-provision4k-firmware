@@ -1,6 +1,9 @@
 [Unit]
 Description=Kodi Media Center
-After=network-online.target graphical.target
+# [R90][R152] 修复 R90 改到了被项目 package 覆盖的 packages/ 副本、项目实际生效文件
+# 仍是旧顺序的问题：Kodi 不再 After=network-online.target（网络等待只由
+# kodi-waitonnetwork/network-online 自己承担，不阻塞桌面首帧）。
+After=graphical.target
 Requires=graphical.target
 Wants=network-online.target
 

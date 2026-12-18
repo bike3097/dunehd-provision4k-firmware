@@ -1037,8 +1037,9 @@ if [ -n "$LIBAV" ]; then
     ok "镜像 libavcodec 含 FLAC 解码器" || ng "镜像缺 FLAC 解码器"
 fi
 # 7e: 声道配置保持 2(避免 surround71 PCM fd 竞态，不可改多声道)
-grep -q 'audiooutput.channels" value="2"' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml" 2>/dev/null && \
-  ok "声道配置保持 channels=2(规避 PCM fd 竞态)" || ng "声道配置非 2(可能引入竞态)"
+# [R152] guisettings 使用 Kodi 21 v2 扁平文本格式 <setting id="...">value</setting>
+grep -q '<setting id="audiooutput.channels">2</setting>' "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml" 2>/dev/null && \
+  ok "声道配置保持 channels=2(规避 PCM fd 竞态)" || ng "声道配置非 2 或格式不是 Kodi v2 扁平文本"
 
 echo "--- 8. 版本线 + 上游 X10.7(libbluray-68 DV EL) ---"
 OPT="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/options"
@@ -3425,14 +3426,14 @@ rm -rf "$ST_TMP" "$ST_REP"
 # [R142][R137 口径恢复] 8080 Web 服务恢复默认开启 kodi/kodi（用户明确授权取消"默认关闭+认证"红线）
 GS_TPL_R137="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml"
 WSHEAL_SRC_R137="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/webserver-selfheal.py"
-if grep -q 'id="services.webserver" value="true"' "$GS_TPL_R137" 2>/dev/null \
-   && grep -q 'id="services.webserverport" value="8080"' "$GS_TPL_R137" 2>/dev/null \
-   && grep -q 'id="services.webserverauthentication" value="true"' "$GS_TPL_R137" 2>/dev/null \
-   && grep -q 'id="services.webserverusername" value="kodi"' "$GS_TPL_R137" 2>/dev/null \
-   && grep -q 'id="services.webserverpassword" value="kodi"' "$GS_TPL_R137" 2>/dev/null; then
-  ok "8080 默认 guisettings: 已开启 + 认证 + kodi/kodi（R137 口径恢复）"
+if grep -q '<setting id="services.webserver">true</setting>' "$GS_TPL_R137" 2>/dev/null \
+   && grep -q '<setting id="services.webserverport">8080</setting>' "$GS_TPL_R137" 2>/dev/null \
+   && grep -q '<setting id="services.webserverauthentication">true</setting>' "$GS_TPL_R137" 2>/dev/null \
+   && grep -q '<setting id="services.webserverusername">kodi</setting>' "$GS_TPL_R137" 2>/dev/null \
+   && grep -q '<setting id="services.webserverpassword">kodi</setting>' "$GS_TPL_R137" 2>/dev/null; then
+  ok "8080 默认 guisettings: 已开启 + 认证 + kodi/kodi（R137 口径恢复，R152 v2 扁平格式）"
 else
-  ng "8080 默认 guisettings 不是开启 + kodi/kodi"
+  ng "8080 默认 guisettings 不是开启 + kodi/kodi 或不是 Kodi v2 扁平格式"
 fi
 if python3 - "$WSHEAL_SRC_R137" <<'PYR137'
 import importlib.util
@@ -3442,6 +3443,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 src = sys.argv[1]
+sys.path.insert(0, os.path.dirname(src))
 spec = importlib.util.spec_from_file_location("webserver_selfheal", src)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
@@ -3505,6 +3507,10 @@ try:
     ET.parse(path)
     with open(path, encoding="utf-8") as fh:
         written = fh.read()
+    hroot = ET.parse(path).getroot()
+    direct = {s.get("id"): s for s in hroot if s.tag == "setting"}
+    assert "services.webserverpassword" in direct, written
+    assert not any(s.tag == "setting" for p in hroot.iter() if p is not hroot for s in p), written
     assert mod.read_setting(written, "services.webserverpassword") == "s3cr&t", written
     assert mod.read_setting(written, "services.webserverusername") == "admin", written
 finally:
@@ -3532,6 +3538,8 @@ try:
         written4 = fh.read()
     assert mod.read_setting(written4, "services.webserverusername") == "admin", written4
     assert mod.read_setting(written4, "services.webserverpassword") == "secret", written4
+    hroot4 = ET.parse(path4).getroot()
+    assert not any(s.tag == "setting" for p in hroot4.iter() if p is not hroot4 for s in p), written4
 finally:
     for p in (path4, path4 + ".webserver-selfheal.bak"):
         if os.path.exists(p):
@@ -3652,9 +3660,29 @@ def run_heal(base):
     env = dict(os.environ, CN_DEFAULTS_ROOT=base)
     subprocess.check_call([sys.executable, src], env=env)
 
-def vals_of(gs):
+def root_and_vals(gs):
     root = ET.parse(gs).getroot()
-    return {s.get('id'): (s.get('value') if s.get('value') is not None else s.text) for s in root.iter('setting')}
+    assert root.tag == 'settings', root.tag
+    # [R152] Kodi 21 LoadSetting 只认根直接子 setting；不允许任何嵌套 setting。
+    nested = [s for p in root.iter() if p is not root for s in p if s.tag == 'setting']
+    assert not nested, 'nested <setting> left in guisettings: %r' % (nested[:3],)
+    direct = {}
+    for s in root:
+        if s.tag == 'setting':
+            assert 'value' not in s.attrib, 'v2 setting still has legacy value attr: %s' % s.get('id')
+            direct[s.get('id')] = s.text or ''
+    return root, direct
+
+def vals_of(gs):
+    return root_and_vals(gs)[1]
+
+# R152: 首次启动 skin-selfheal 可能早于 kodi-config 复制模板；无目标文件时
+# 绝不能提前写 marker（否则会烧掉一次性强收敛，随后的模板拷贝不再触发迁移）。
+base_empty = tempfile.mkdtemp(prefix='cn-heal-empty-')
+run_heal(base_empty)
+cfg_empty = os.path.join(base_empty, 'storage', '.config')
+assert not os.path.exists(os.path.join(cfg_empty, '.cn-defaults-r143-selfheal-v2')), 'marker burned with no target'
+assert not os.path.exists(os.path.join(cfg_empty, '.cn-defaults-r151-cache-default')), 'R151 marker burned with no target'
 
 base = tempfile.mkdtemp(prefix='cn-heal-r143-')
 cfg = os.path.join(base, 'storage', '.config')
@@ -3674,34 +3702,36 @@ open(gs, 'w', encoding='utf-8').write(
     '<bluray><setting id="bluray.playerregion" default="true">1</setting></bluray>'
     '<filecache><setting id="filecache.buffermode" value="4" /></filecache></settings>')
 run_heal(base)
-vals = vals_of(gs)
+root_after, vals = root_and_vals(gs)
 assert vals['locale.language'] == 'resource.language.zh_cn', vals
 assert vals['lookandfeel.font'] == 'Default', vals
 assert vals['audiooutput.guisoundmode'] == '0' and vals['audiooutput.guisoundvolume'] == '0', vals
-assert vals['locale.use24hourclock'] == 'true' and vals['bluray.playerregion'] == '3', vals
+assert vals['locale.use24hourclock'] == 'true' and vals['bluray.playerregion'] == '4', vals
 assert vals['filecache.buffermode'] == '4', vals  # R151: 默认恢复 Kodi 原生远程缓存
+assert not any(c.tag in ('locale', 'lookandfeel', 'audiooutput', 'bluray', 'filecache') for c in root_after), 'legacy group wrapper left'
 assert os.path.exists(os.path.join(cfg, '.cn-defaults-r143-selfheal-v2')), 'R143 marker not written'
 assert os.path.exists(os.path.join(cfg, '.cn-defaults-r151-cache-default')), 'R151 marker not written'
-# 用户显式改回英文/开启按键音/改 buffermode(无 default 属性)：后续启动必须保留；
+# 用户显式改回英文/开启按键音/改 buffermode/合法区码 B 区(2，无 default 属性)：后续启动必须保留；
 # 而 Kodi 自己写回 default="true" 的项仍要自愈
 open(gs, 'w', encoding='utf-8').write(
-    '<settings version="2"><locale>'
-    '<setting id="locale.language" value="resource.language.en_gb" />'
+    '<settings version="2">'
+    '<setting id="locale.language">resource.language.en_gb</setting>'
     '<setting id="locale.use24hourclock" default="true">false</setting>'
-    '</locale><lookandfeel><setting id="lookandfeel.font" value="Default" /></lookandfeel>'
-    '<audiooutput><setting id="audiooutput.guisoundmode" value="1" />'
-    '<setting id="audiooutput.guisoundvolume" value="0" /></audiooutput>'
-    '<bluray><setting id="bluray.playerregion" value="3" /></bluray>'
-    '<filecache><setting id="filecache.buffermode" value="1" /></filecache></settings>')
+    '<setting id="lookandfeel.font">Default</setting>'
+    '<setting id="audiooutput.guisoundmode">1</setting>'
+    '<setting id="audiooutput.guisoundvolume">0</setting>'
+    '<setting id="bluray.playerregion">2</setting>'
+    '<setting id="filecache.buffermode">1</setting></settings>')
 run_heal(base)
 vals = vals_of(gs)
 assert vals['locale.language'] == 'resource.language.en_gb', 'user language choice overwritten'
 assert vals['audiooutput.guisoundmode'] == '1', 'user guisound choice overwritten'
 assert vals['locale.use24hourclock'] == 'true', 'default-flagged setting not self-healed'
+assert vals['bluray.playerregion'] == '2', 'valid user region B(2) overwritten'
 assert vals['filecache.buffermode'] == '1', 'R151 user buffermode choice overwritten'
 
-# R151 OTA 迁移：已有 R143 marker 的老设备，R145 曾强制写成 buffermode=3；首次启动迁回 4，
-# 写出 R151 marker 后用户再手动设 3 必须保留。
+# R151/R152 OTA 迁移：已有 R143 marker 的老设备，R145 曾强制写成 buffermode=3；
+# 首次启动迁回 4。旧模板/旧脚本的非法区码 3 也必须纠正为合法 C 区 4。
 base2 = tempfile.mkdtemp(prefix='cn-heal-r151-')
 cfg2 = os.path.join(base2, 'storage', '.config')
 ud2 = os.path.join(base2, 'storage', '.kodi', 'userdata')
@@ -3711,19 +3741,25 @@ gs2 = os.path.join(ud2, 'guisettings.xml')
 open(gs2, 'w', encoding='utf-8').write(
     '<settings version="2"><locale>'
     '<setting id="locale.language" value="resource.language.zh_cn" /></locale>'
+    '<bluray><setting id="bluray.playerregion" value="3" /></bluray>'
     '<filecache><setting id="filecache.buffermode" value="3" /></filecache></settings>')
 run_heal(base2)
-assert vals_of(gs2)['filecache.buffermode'] == '4', 'R151 OTA legacy buffermode=3 not migrated to 4'
+vals2 = vals_of(gs2)
+assert vals2['filecache.buffermode'] == '4', 'R151 OTA legacy buffermode=3 not migrated to 4'
+assert vals2['bluray.playerregion'] == '4', 'invalid legacy playerregion=3 not fixed to 4(C)'
 assert os.path.exists(os.path.join(cfg2, '.cn-defaults-r151-cache-default')), 'R151 marker not written on OTA'
 open(gs2, 'w', encoding='utf-8').write(
-    '<settings version="2"><locale>'
-    '<setting id="locale.language" value="resource.language.zh_cn" /></locale>'
-    '<filecache><setting id="filecache.buffermode" value="3" /></filecache></settings>')
+    '<settings version="2">'
+    '<setting id="locale.language">resource.language.zh_cn</setting>'
+    '<setting id="bluray.playerregion">3</setting>'
+    '<setting id="filecache.buffermode">3</setting></settings>')
 run_heal(base2)
-assert vals_of(gs2)['filecache.buffermode'] == '3', 'R151 user manual buffermode=3 overwritten after migration'
+vals2 = vals_of(gs2)
+assert vals2['filecache.buffermode'] == '3', 'R151 user manual buffermode=3 overwritten after migration'
+assert vals2['bluray.playerregion'] == '4', 'invalid playerregion=3 must be corrected even in default-only mode'
 PY
-then ok "R143/R151 cn-defaults-heal: 旧标记不再阻塞、重刷默认值自愈、buffermode 默认 4/OTA 旧 3 一次性迁回 4/后续尊重用户手改"
-else ng "R143/R151 cn-defaults-heal 旧标记/自愈/buffermode 迁移逻辑失败"
+then ok "R143/R151/R152 cn-defaults-heal: 旧标记不再阻塞、无目标不烧 marker、重刷默认值自愈、v2 扁平格式、playerregion=4/旧3纠正、buffermode 默认4/旧3一次性迁回4/后续尊重用户手改"
+else ng "R143/R151/R152 cn-defaults-heal 旧标记/自愈/格式/playerregion/buffermode 迁移逻辑失败"
 fi
 
 echo "--- 33. R145 内置 FastVFS（vfs.stream.fast 2.2.0 原生移植）---"
@@ -3769,10 +3805,98 @@ assert "run_step fastvfs-harness" in ci, "ci-local 未接入 fastvfs-harness"
 assert "CURLOPT_VERBOSE, 0L" in hsrc, "harness 副本未关闭 VERBOSE"
 assert "2.2.0" in hsrc, "harness 副本不是 2.2.0 基线"
 gs = open(gs_default, encoding="utf-8").read()
-assert 'id="filecache.buffermode"' in gs and 'value="4"' in gs, "R151 镜像默认 guisettings 未恢复 Kodi 原生远程缓存(4)"
+assert 'id="filecache.buffermode"' in gs and '<setting id="filecache.buffermode">4</setting>' in gs, "R151/R152 镜像默认 guisettings 未恢复 Kodi 原生远程缓存(4) 或不是 v2 扁平格式"
 PY
 then ok "R145 内置 FastVFS 2.2.0 源码/安全修复/全家桶接入断言全部通过"
 else ng "R145 内置 FastVFS 补丁或全家桶接入缺失（检查 patches/tools）"
+fi
+
+echo "--- 33b. R152 默认配置 v2 扁平格式 / 首次启动自愈 / 开机-关机时序 ---"
+if python3 -B - "$ROOT" <<'PY'
+import os, subprocess, sys, tempfile, xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+dev_template = os.path.join(root, 'projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml')
+pkg_template = os.path.join(root, 'projects/Amlogic-ce/packages/mediacenter/kodi/config/guisettings.xml')
+heal_py = os.path.join(root, 'projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/cn-defaults-heal.py')
+web_py = os.path.join(root, 'projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/webserver-selfheal.py')
+v2_py = os.path.join(root, 'projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/guisettings_v2.py')
+kodi_config = os.path.join(root, 'projects/Amlogic-ce/packages/mediacenter/kodi/scripts/kodi-config')
+proj_kodi = os.path.join(root, 'projects/Amlogic-ce/packages/mediacenter/kodi')
+scope = open(os.path.join(root, 'scripts/lint-scope.txt'), encoding='utf-8').read()
+
+# 1) 设备模板必须是 Kodi 21 CSettingsManager v2 扁平格式（根直接子 setting + 文本值），
+#    不能有 <locale>/<audiooutput> 等分组包裹，也不能用旧 value="..." 属性（LoadSetting 不读）。
+troot = ET.parse(dev_template).getroot()
+assert troot.tag == 'settings' and troot.get('version') == '2'
+nested = [s for p in troot.iter() if p is not troot for s in p if s.tag == 'setting']
+assert not nested, 'device template has nested setting'
+assert not any('value' in s.attrib for s in troot if s.tag == 'setting'), 'device template uses legacy value attr'
+direct = {s.get('id'): (s.text or '') for s in troot if s.tag == 'setting'}
+expected = {
+    'lookandfeel.skin': 'skin.bluray',
+    'lookandfeel.font': 'Default',
+    'locale.language': 'resource.language.zh_cn',
+    'locale.use24hourclock': 'true',
+    'bluray.playerregion': '4',
+    'services.webserver': 'true',
+    'services.webserverport': '8080',
+    'services.webserverauthentication': 'true',
+    'services.webserverusername': 'kodi',
+    'services.webserverpassword': 'kodi',
+    'audiooutput.channels': '2',
+    'audiooutput.guisoundmode': '0',
+    'audiooutput.guisoundvolume': '0',
+    'addons.unknownsources': 'true',
+    'filecache.buffermode': '4',
+}
+for k, v in expected.items():
+    assert direct.get(k) == v, 'template %s=%r expected %r' % (k, direct.get(k), v)
+
+# 2) 镜像构建真实产物（xml_merge: package config + device template）同样必须是扁平 v2 且值正确。
+out = subprocess.check_output([sys.executable, os.path.join(proj_kodi, 'scripts/xml_merge.py'), pkg_template, dev_template], text=True)
+mroot = ET.fromstring(out)
+assert any(c.tag == 'resolutions' for c in mroot) and any(c.tag == 'viewstates' for c in mroot), 'merged template missing required resolutions/viewstates'
+mnested = [s for p in mroot.iter() if p is not mroot for s in p if s.tag == 'setting']
+assert not mnested, 'merged image guisettings has nested setting'
+mdirect = {s.get('id'): (s.text or '') for s in mroot if s.tag == 'setting'}
+for k, v in expected.items():
+    assert mdirect.get(k) == v, 'merged image %s=%r expected %r' % (k, mdirect.get(k), v)
+
+# 3) 自愈脚本内部路径：kodi-config 必须在拷贝模板/结构修复后调用两个 python 自愈，
+#    这样首次刷机无需依赖 skin-selfheal 与 kodi.service 的顺序；且不再注入旧分组格式。
+cfg = open(kodi_config, encoding='utf-8').read()
+assert '/usr/lib/libreelec/cn-defaults-heal.py' in cfg and '/usr/lib/libreelec/webserver-selfheal.py' in cfg, 'kodi-config not calling python healers'
+assert "s:\\(<locale>\\)" not in cfg and 'value="resource.language.zh_cn"' not in cfg, 'kodi-config still injects legacy grouped locale'
+assert '<setting id="locale.language">resource.language.zh_cn</setting>' in cfg, 'kodi-config locale fallback missing flat v2 injection'
+assert '<resolutions[ >/]' in cfg and '<viewstates[ >/]' in cfg, 'kodi-config structural detection must accept empty-element form <resolutions/>'
+assert cfg.index('cn-defaults-heal.py') > cfg.index('GS_FIX=') if 'GS_FIX=' in cfg else True
+
+# 4) 权威项目级 systemd 单元（构建实际使用的路径）：
+kodi_unit = open(os.path.join(proj_kodi, 'system.d/kodi.service'), encoding='utf-8').read()
+def after_line(txt):
+    return [l.strip() for l in txt.splitlines() if l.strip().startswith('After=')]
+assert all('network-online.target' not in l for l in after_line(kodi_unit)), 'project kodi.service still After network-online'
+assert 'Wants=network-online.target' in kodi_unit, 'kodi.service should keep Wants network-online'
+auto_unit = open(os.path.join(proj_kodi, 'system.d/kodi-autostart.service'), encoding='utf-8').read()
+assert all('network-online.target' not in l for l in after_line(auto_unit)), 'project kodi-autostart still After network-online'
+wait_unit = open(os.path.join(proj_kodi, 'system.d/kodi-waitonnetwork.service'), encoding='utf-8').read()
+assert 'Environment=WAIT_NETWORK_TIME=3' in wait_unit, 'project kodi-waitonnetwork lacks WAIT_NETWORK_TIME=3 fallback'
+
+skin_unit = open(os.path.join(root, 'projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/systemd/system/skin-selfheal.service'), encoding='utf-8').read()
+assert 'Conflicts=shutdown.target' in skin_unit and 'Before=kodi.service shutdown.target' in skin_unit, 'skin-selfheal missing shutdown ordering'
+assert 'After=local-fs.target kodi-data-ram-setup.service' in skin_unit and 'RequiresMountsFor=/storage' in skin_unit, 'skin-selfheal ordering/mount dependency missing'
+for rel in ('packages/sysutils/kodi-data-ram/system.d/kodi-data-ram-setup.service',
+            'packages/sysutils/kodi-tmpfs-log/system.d/kodi-tmpfs-log-setup.service'):
+    u = open(os.path.join(root, rel), encoding='utf-8').read()
+    assert 'DefaultDependencies=no' in u
+    assert 'Conflicts=shutdown.target' in u and 'shutdown.target' in [l.split('=')[1] for l in u.splitlines() if l.startswith('Before=')][0].split(), rel + ' missing shutdown ordering'
+
+# 5) lint-scope 登记新模块
+assert 'guisettings_v2.py' in scope, 'lint-scope missing guisettings_v2.py'
+PY
+then ok "R152 v2 扁平 guisettings/镜像 xml_merge 产物/双自愈接入/项目级开机单元/关机同步单元/shutdown 顺序/lint-scope 全部通过"
+else ng "R152 v2 扁平 guisettings 或首次启动/开机关机链路回归失败"
 fi
 
 echo "--- 34. 原生 Emby（CoreELEC Kodi 内置登录/同步/详情/STRM 302/ISO）---"

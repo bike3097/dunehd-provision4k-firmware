@@ -10,6 +10,9 @@ ConditionPathExists=/storage/.kodi/userdata/addon_data/service.coreelec.settings
 
 [Service]
 Type=oneshot
+# [R152] 与 R90 口径对齐：配置若缺 WAIT_NETWORK_TIME 时给 3s 兜底，
+# 避免 --timeout= 空参数；/storage/.cache/coreelec/network_wait 存在时仍覆盖此值。
+Environment=WAIT_NETWORK_TIME=3
 EnvironmentFile=/storage/.cache/coreelec/network_wait
 ExecStart=/usr/sbin/connmand-wait-online --timeout=${WAIT_NETWORK_TIME}
 StandardOutput=tty

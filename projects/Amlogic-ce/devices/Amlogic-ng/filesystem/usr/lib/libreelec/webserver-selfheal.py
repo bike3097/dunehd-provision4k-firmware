@@ -7,7 +7,6 @@
 #       或"已开启但缺密码"（旧免密残留）时补齐为开启 + kodi/kodi。
 #       若配置已写入非空密码，则视为用户自定义：保留用户名/密码，并保留其手动关闭
 #       或开启的选择，不每次启动强制覆盖。
-#       保留 R137 引入的 _xml_escape 写回转义（密码含 & / < / " 等不再破坏 XML）。
 # 背景2：[R42] Kodi 21 ALSA 设备名新增卡描述后缀（|AML-AUGESOUND）。编译期默认已预置
 #       新格式，但老用户 /storage 残留旧格式（...DEV=0）；Kodi 启动 ValidateOutputDevices
 #       会在运行时把旧格式迁移到新格式，迁移瞬间旧 PCM fd 失效 -> snd_pcm_writei -77
@@ -16,27 +15,29 @@
 #       PCM/2ch 时，全开会导致切音轨/换片源踩设备重配 -> -77。改为按 aud_cap 实际能力
 #       决定各格式直通开关：sink 支持的才开 true，不支持的关 false；Kodi 播放时按音轨
 #       格式 + 对应开关自动决定透传还是解码 PCM —— 即"用到透传就切，用不到就不切"。
-#       aud_cap 由内核在 HPD/EDID 阶段填充，本脚本 Before=kodi.service 运行时已可读。
-# 处理：强制把下列 setting 修正为镜像期望值，同时保留用户其他所有设置。
-#       兼容 Kodi 属性式 value="..." 与文本式 >value< 两种 guisettings 写法。
+#       aud_cap 由内核在 HPD/EDID 阶段填充，本脚本在 Kodi 启动前运行（kodi-config 中
+#       还有一次兜底调用）时已可读。
+# [R152] 所有写回必须输出 Kodi 21 CSettingsManager v2 扁平格式：
+#       <settings version="2"><setting id="x.y">value</setting></settings>。
+#       旧实现把缺失项补进 <audiooutput>/<services> 分组，或保留分组内的 value="..."，
+#       Kodi 21 的 LoadSetting() 只读根直接子 <setting id="...">，分组节点全部被忽略，
+#       导致首次刷机后 8080/音频/默认语言等全部回退（详见 guisettings_v2.py 与诊断报告）。
+#       本脚本复用 guisettings_v2.py 做归一化，并保留用户其他所有设置与自定义凭据。
+
+from __future__ import annotations
 
 import html
 import os
 import re
 import sys
 import time
-from functools import partial
+from xml.etree import ElementTree as ET
 
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
 
-def _xml_escape(value: str) -> str:
-    """写回 guisettings 前转义 XML 特殊字符（密码可能含 & / < / " 等）。"""
-    return html.escape(value, quote=True)
-
-
-def _repl(match: re.Match[str], value: str) -> str:
-    """re.sub 替换函数：把 setting 的 value/文本替换为 value，绑定循环变量避免闭包陷阱。"""
-    return match.group(1) + _xml_escape(value) + match.group(2)
-
+import guisettings_v2 as gsv2  # noqa: E402
 
 # [R142][8080 默认开启，认证不可关闭] 目标口径：
 #   1) 旧默认/未配置（webserver=false 且 password 为空，或节点缺失）
@@ -44,11 +45,10 @@ def _repl(match: re.Match[str], value: str) -> str:
 #   2) 旧免密开启（password 为空，或 authentication=false）
 #      -> 保持开启，但强制 authentication=true 并补 kodi/kodi 密码；
 #   3) 已有非空密码 -> 视为用户自定义：
-#      - 保留用户名（空则补 kodi）与密码原文（写回时做 XML 转义）；
+#      - 保留用户名（空则补 kodi）与密码原文（写回时由 XML 序列化转义）；
 #      - webserver 开关跟随用户当前值（用户手动关掉后不强行改回 true）；
 #      - 端口仍固定 8080、authentication 仍固定 true；
-#   4) 保留 R137 的 _xml_escape 写回转义：任何写回的用户凭据都做 XML 转义；
-#   5) 按 aud_cap 自动切换音频透传（下方 audio_desired，与本项无关，保持不动）。
+#   4) 按 aud_cap 自动切换音频透传（下方 audio_desired，与本项无关，保持不动）。
 # 注：services.webskin="" 为 Kodi 21 addon 型键（default=webinterface.default），
 # 空值 FromString 失败；不写该键回落默认。
 WS_PORT = "8080"
@@ -147,89 +147,30 @@ def audio_desired(cap: str) -> dict[str, str]:
 
 
 def heal(path: str, desired: dict[str, str]) -> None:
+    """按 desired 更新 guisettings.xml，同时归一化为 Kodi 21 v2 扁平格式。"""
     if not os.path.isfile(path):
         return
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
-    except OSError:
+        _tree, root = gsv2.parse_file(path)
+        changed = gsv2.normalize_root(root)
+    except (OSError, ET.ParseError, ValueError):
         return
 
-    orig = text
-    changed_ids = set()
-
-    # 情形1：属性式 <setting id="X" ... value="Y" ... />
     for sid, val in desired.items():
-        pat = re.compile(r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*\bvalue=")[^"]*(")')
-        if pat.search(text):
-            text = pat.sub(partial(_repl, value=val), text)
-            changed_ids.add(sid)
+        if gsv2.set_setting(root, sid, val, only_if_default=False):
+            changed = True
 
-    # 情形2：文本式 <setting id="X" ...>Y</setting>
-    for sid, val in desired.items():
-        if sid in changed_ids:
-            continue
-        pat = re.compile(r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*>)[^<]*(</setting>)')
-        if pat.search(text):
-            text = pat.sub(partial(_repl, value=val), text)
-            changed_ids.add(sid)
-
-    # 情形2b：自闭合但缺 value 属性 <setting id="X" ... />
-    # 否则会被误判为"节点缺失"并追加一条重复 setting。
-    for sid, val in desired.items():
-        if sid in changed_ids:
-            continue
-        pat = re.compile(r'(<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*?)\s*/>')
-
-        def _add_value(match, value=val):
-            return match.group(1).rstrip() + f' value="{_xml_escape(value)}" />'
-
-        if pat.search(text):
-            text = pat.sub(_add_value, text)
-            changed_ids.add(sid)
-
-    # 情形3：整个 setting 节点缺失 -> 按前缀分组就近补齐（audiooutput / services / </settings>）
-    # [R57 审计] 原实现要求 missing "全部"是 audiooutput 才写入 <audiooutput> 段；
-    # 当 services.* 与 audiooutput.* 同时缺失时会把音频项一起塞进 <services> 段，
-    # 破坏语义（Kodi 虽按 id 全局解析仍生效，但第三方工具/可读性受损）。改为分组补齐。
-    missing = [sid for sid in desired if sid not in changed_ids]
-    if missing:
-
-        def _nodes(ids):
-            return "".join(
-                f'    <setting id="{sid}" value="{_xml_escape(desired[sid])}" />\n' for sid in ids
-            )
-
-        groups = (
-            ("audiooutput", [s for s in missing if s.startswith("audiooutput.")]),
-            ("services", [s for s in missing if not s.startswith("audiooutput.")]),
-        )
-        for tag, ids in groups:
-            if not ids:
-                continue
-            chunk = _nodes(ids)
-            if f"<{tag}>" in text:
-                text = text.replace(f"<{tag}>", f"<{tag}>\n" + chunk, 1)
-            elif "</settings>" in text:
-                text = text.replace(
-                    "</settings>", f"  <{tag}>\n" + chunk + f"  </{tag}>\n</settings>", 1
-                )
-            else:
-                return  # 结构异常，不动，避免破坏文件
-
-    if text != orig:
-        try:
-            with open(path + ".webserver-selfheal.bak", "w", encoding="utf-8") as fh:
-                fh.write(orig)
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(text)
-            os.sync()
-        except OSError:
-            pass  # noqa: B110 - 写回失败保留原文件，不影响其他目标
+    if not changed:
+        return
+    try:
+        gsv2.save_settings(path, root, ".webserver-selfheal.bak")
+        os.sync()
+    except (OSError, ValueError):
+        pass  # noqa: B110 - 写回失败保留原文件，不影响其他目标
 
 
 def read_setting(text: str, sid: str) -> str | None:
-    """读取 guisettings 中单个 setting 的值（兼容 value 属性式/文本式/自闭合）；不存在返回 None。"""
+    """读取 guisettings 中单个 setting 的值（兼容 value 属性式/文本式/自闭合/旧分组）；不存在返回 None。"""
     m = re.search(r'<setting\b[^>]*\bid="' + re.escape(sid) + r'"[^>]*?>', text)
     if not m:
         return None
@@ -270,8 +211,13 @@ def webserver_desired(path: str) -> dict[str, str]:
 
 
 def main() -> int:
+    # [R152] 没有目标文件时不要读 aud_cap 或写策略日志：首次启动 skin-selfheal
+    # 可能早于 kodi-config 复制模板运行，早读 aud_cap 会无谓重试 2s 并拖慢开机。
+    targets = [t for t in TARGETS if os.path.isfile(t)]
+    if not targets:
+        return 0
     audio = audio_desired(read_aud_cap())
-    for target in TARGETS:
+    for target in targets:
         desired = webserver_desired(target)
         desired.update(audio)
         heal(target, desired)

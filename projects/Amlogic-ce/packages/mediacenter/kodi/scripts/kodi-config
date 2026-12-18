@@ -56,13 +56,12 @@ fi
 #     传 "zh_CN" 找不到 addon -> 回退默认 en_gb（真机 kodi.log 行246/248 加载 en_gb 即此）。
 #   因此 R24 改注入 addon ID "resource.language.zh_cn"。
 # 仍然只在用户尚未显式设置 locale.language 时注入（不覆盖用户手动选择的语言）。
+# [R152] 必须写成 Kodi 21 v2 根直接子 <setting id="...">值</setting>；旧版插入
+#   <locale><setting id="..." value="..."/></locale> 会被 CSettingsManager::LoadSetting()
+#   两路解析都忽略（详见 guisettings_v2.py / 诊断报告）。
 GS_LANG="$KODI_ROOT/userdata/guisettings.xml"
 if [ -f "$GS_LANG" ] && ! grep -q 'id="locale.language"' "$GS_LANG" 2>/dev/null; then
-  if grep -q '<locale>' "$GS_LANG" 2>/dev/null; then
-    sed -i 's:\(<locale>\):\1\n    <setting id="locale.language" value="resource.language.zh_cn" />:' "$GS_LANG" 2>/dev/null
-  else
-    sed -i 's:\(</settings>\):  <locale>\n    <setting id="locale.language" value="resource.language.zh_cn" />\n  </locale>\n\1:' "$GS_LANG" 2>/dev/null
-  fi
+  sed -i 's:\(</settings>\):  <setting id="locale.language">resource.language.zh_cn</setting>\n\1:' "$GS_LANG" 2>/dev/null
 fi
 
 # [R24][FIX guisettings 加载失败 -> 默认英文/8080关/透传关/DV设置界面消失] 统一根因修复。
@@ -88,10 +87,10 @@ if [ -f "$GS_FIX" ]; then
   if grep -q '<settings>' "$GS_FIX" 2>/dev/null && ! grep -q '<settings[^>]*version=' "$GS_FIX" 2>/dev/null; then
     sed -i 's:<settings>:<settings version="2">:' "$GS_FIX" 2>/dev/null
   fi
-  if ! grep -q '<resolutions>' "$GS_FIX" 2>/dev/null; then
+  if ! grep -q '<resolutions[ >/]' "$GS_FIX" 2>/dev/null; then
     sed -i 's:\(</settings>\):  <resolutions></resolutions>\n\1:' "$GS_FIX" 2>/dev/null
   fi
-  if ! grep -q '<viewstates>' "$GS_FIX" 2>/dev/null; then
+  if ! grep -q '<viewstates[ >/]' "$GS_FIX" 2>/dev/null; then
     sed -i 's:\(</settings>\):  <viewstates></viewstates>\n\1:' "$GS_FIX" 2>/dev/null
   fi
   # settinglevel 归 CViewStateSettings 读，位置在 guisettings.xml 根下 <general>（非 viewstates.xml）。
@@ -157,6 +156,21 @@ if [ -f "$GS" ]; then
     cp -f "$GS" "$GS.kodi-config.bak" 2>/dev/null
     sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*value=\"\)[^\"]*\(\".*\):\1${FIX_SKIN}\2:" "$GS" 2>/dev/null
     sed -i "s:\(<setting[^>]*id=\"lookandfeel.skin\"[^>]*>\)\([^<]*\)\(</setting>.*\):\1${FIX_SKIN}\3:" "$GS" 2>/dev/null
+  fi
+fi
+
+# [Aurora4Pro][R152 根因修复] 在模板复制/结构补齐/皮肤纠偏之后，强制再执行一次
+# guisettings 自愈 Python（Kodi 21 CSettingsManager v2 扁平格式归一化 + 国内默认值
+# + 8080 认证/音频策略）。不依赖 skin-selfheal.service 与 kodi.service 的先后顺序：
+# 首次刷机时 /storage 尚无 guisettings.xml，skin-selfheal 可能早于这里运行而看不到文件；
+# 此处位于 ExecStartPre，拷贝模板后必执行，保证首次启动/OTA/Kodi 重启都能收敛。
+# 两个脚本都是幂等的，且只处理 guisettings 副本，失败不阻断 Kodi 启动（与 ExecStartPre=- 一致）。
+if [ -x /usr/bin/python3 ]; then
+  if [ -f /usr/lib/libreelec/cn-defaults-heal.py ]; then
+    /usr/bin/python3 /usr/lib/libreelec/cn-defaults-heal.py >/dev/null 2>&1 || :
+  fi
+  if [ -f /usr/lib/libreelec/webserver-selfheal.py ]; then
+    /usr/bin/python3 /usr/lib/libreelec/webserver-selfheal.py >/dev/null 2>&1 || :
   fi
 fi
 
