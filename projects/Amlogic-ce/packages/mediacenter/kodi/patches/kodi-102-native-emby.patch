@@ -2625,6 +2625,14 @@ diff --git a/xbmc/settings/MediaSettings.cpp b/xbmc/settings/MediaSettings.cpp
  #include "guilib/LocalizeStrings.h"
  #include "interfaces/AnnouncementManager.h"
  #include "interfaces/builtins/Builtins.h"
+@@ -19,6 +20,7 @@
+ #include "messaging/helpers/DialogOKHelper.h"
+ #include "music/MusicLibraryQueue.h"
+ #include "settings/Settings.h"
++#include "settings/SettingsComponent.h"
+ #include "settings/dialogs/GUIDialogLibExportSettings.h"
+ #include "settings/lib/Setting.h"
+ #include "storage/MediaManager.h"
 @@ -349,6 +350,20 @@
          HELPERS::ShowOKDialogText(CVariant{700}, CVariant{703});
      }

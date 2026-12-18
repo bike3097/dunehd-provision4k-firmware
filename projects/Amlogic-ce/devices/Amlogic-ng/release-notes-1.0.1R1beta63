@@ -1,0 +1,53 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta63（皮肤 2.0.0~rc138，dune-control 1.0.6，dune-selftest v4.7）
+
+一、新增（R146）：Kodi 原生内置 Emby —— 免装插件的登录 / 媒体库同步 / 详情页 / STRM 302 ISO 播放
+  不再依赖 plugin.video.emby / plugin.video.emby.vfs / vfs.stream.fast 等 Python 插件，直接把 Emby
+  能力编进 Kodi 21.3 源码层；刷机或 OTA 后开箱即用，无需进插件市场安装任何东西。
+  - 登录：设置 → 媒体库 → Emby，填服务器地址（如 http://192.168.1.10:8096）、用户名、密码，
+    点「登录并同步」。认证走 X-Emby-Authorization / X-Emby-Token 请求头。
+  - 媒体库同步：后台线程递归分页拉取 Movie / Series / Episode，写入 Kodi 原生视频库；
+    标题 / 原名 / 剧情 / 评分 / 年份 / 类型 / 演员 / 导演 / UniqueID / HDR 与编码音轨字幕 /
+    海报 / 背景 / Logo / 缩略图 / 已看状态 / 续播书签全部落地，并清理服务端已删除的条目；
+    同步 Emby 收藏且保留用户原有收藏。
+  - 详情页与海报墙：直接读原生数据，首页「影片 / 连续剧」与详情页、海报墙均可用。
+  - 播放：emby://play/{id} 播放，emby://play/{id}.iso 追加 .iso 触发 Kodi UDF / 蓝光镜像流式读取；
+    剧集 emby://series/{id}/。PlaybackInfo 解析结果缓存 5 分钟；
+    普通 HTTP(S) 流经 CFile → FileFactory 自动命中 R145 内置 FastVFS 加速通道。
+  - 通知不弹窗：同步开始 / 进度（4 秒节流）/ 完成 / 失败 / 登录 / 退出 / 扫描全部走右上角通知条，
+    无模态对话框；关闭 Kodi 时取消同步且不弹错误提示。
+  - 安全：日志不打印密码 / token / 完整播放 URL；会话文件 emby_session.json 不存密码、权限 0600；
+    只有与服务器同源（协议 + 主机 + 端口三元组严格比对）的 URL 才追加 api_key，
+    外部 302 / STRM 直链保持原样、不携带 token；图片 token 走请求头不进 URL。
+
+二、修复：R146 首次交叉编译暴露的 MediaSettings.cpp 缺失包含（构建机已修）
+  新增的 Emby 登录分支调用 CServiceBroker::GetSettingsComponent()->GetSettings()，
+  但 xbmc/settings/MediaSettings.cpp 未包含 settings/SettingsComponent.h，
+  导致 CSettingsComponent 仅为前向声明（不完整类型），真实交叉编译报错：
+    MediaSettings.cpp:355: invalid use of incomplete type 'class CSettingsComponent'
+  修复：按 Kodi 原生写法补 #include "settings/SettingsComponent.h"（含 settings/Settings.h），
+  已用真实 armv8a 交叉编译参数复验该文件编译通过。
+
+三、沿用（R145，beta62 已有，本版继续生效）
+  - 内置 FastVFS 2.2.0：HTTP/HTTPS 视频块缓存加速，206 Range 随机读、302 跟随、ISO 尾部预取、
+    无 Range 降级、慢速断流兜底；HTTP/2 默认开启；URL 凭据脱敏；filecache.buffermode=3。
+  - 8080 Web 服务默认开启：端口 8080 / 认证开启 / 用户名 kodi / 默认密码 kodi；
+    用户自改密码或手动关闭的选择跨重启保留。安全提示：明文 HTTP + Basic Auth，
+    仅适合家庭可信局域网，不可信网络请改密码或关闭，勿对公网做端口映射。
+
+四、验证
+  - 补丁可应用性：kodi-101.50-builtin-fastvfs.patch 与 kodi-102-native-emby.patch 在 Kodi
+    基线 e0614d7a 上依次 patch -p1 --fuzz=0 应用成功（10 + 17 文件，零 fuzz / 零 malformed）。
+  - 新增 4 个 Emby 源文件（EmbyClient / EmbyLibrary / EmbyFile / EmbyService）用真实 armv8a
+    交叉编译参数逐个编译通过（4/4）；MediaSettings.cpp 修复后同样编译通过。
+  - 全量编译：clean kodi 后 scripts/image release exit=0、327/327，无真实编译错误
+    （日志中 3 处 "error" 均为 libgpg-error 包名假阳性）。
+  - kodi.bin 符号核对：CEmbyService / emby:// / X-Emby-Authorization 均在；R145 FastVFS
+    特征串仍在（未回退）；sqlite DT_NEEDED 保持 libsqlite3.so.0（beta58 故障未复现）。
+  - 双包校验全部 PASS：升级包 sha256、固件包 gzip / MBR=55aa、升级包内 DTB 与源一致。
+  - 门禁：lint FAIL=0；smoke PASS=352 / FAIL=0（新增第 34 节原生 Emby 断言全通过）。
+  - 审计记录见 docs/audit-R146-native-emby.md。
+
+五、真机待验收（构建机无法覆盖）
+  真实 Emby 4.x 服务的登录与媒体库同步耗时、海报 / 背景图加载、收藏打开、
+  STRM / 302 / ISO（含 HDR 与杜比视界 FEL）起播与拖动、FastVFS 命中情况，
+  以及大库（>1000 条目）分页边界。本版为全量扫描，暂无增量同步与播放进度回写 Emby。
