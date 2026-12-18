@@ -3655,7 +3655,8 @@ open(gs, 'w', encoding='utf-8').write(
     '</locale><lookandfeel><setting id="lookandfeel.font" default="true">Arial based</setting></lookandfeel>'
     '<audiooutput><setting id="audiooutput.guisoundmode" default="true">1</setting>'
     '<setting id="audiooutput.guisoundvolume" default="true">100</setting></audiooutput>'
-    '<bluray><setting id="bluray.playerregion" default="true">1</setting></bluray></settings>')
+    '<bluray><setting id="bluray.playerregion" default="true">1</setting></bluray>'
+    '<filecache><setting id="filecache.buffermode" value="4" /></filecache></settings>')
 env = dict(os.environ, CN_DEFAULTS_ROOT=base)
 subprocess.check_call([sys.executable, src], env=env)
 root = ET.parse(gs).getroot()
@@ -3664,6 +3665,7 @@ assert vals['locale.language'] == 'resource.language.zh_cn', vals
 assert vals['lookandfeel.font'] == 'Default', vals
 assert vals['audiooutput.guisoundmode'] == '0' and vals['audiooutput.guisoundvolume'] == '0', vals
 assert vals['locale.use24hourclock'] == 'true' and vals['bluray.playerregion'] == '3', vals
+assert vals['filecache.buffermode'] == '3', vals  # R145: 内置 FastVFS 要求关闭 Kodi 文件缓存
 assert os.path.exists(os.path.join(cfg, '.cn-defaults-r143-selfheal-v2')), 'R143 marker not written'
 # 用户显式改回英文/开启按键音(无 default 属性)：后续启动必须保留；
 # 而 Kodi 自己写回 default="true" 的项仍要自愈
@@ -3674,13 +3676,15 @@ open(gs, 'w', encoding='utf-8').write(
     '</locale><lookandfeel><setting id="lookandfeel.font" value="Default" /></lookandfeel>'
     '<audiooutput><setting id="audiooutput.guisoundmode" value="1" />'
     '<setting id="audiooutput.guisoundvolume" value="0" /></audiooutput>'
-    '<bluray><setting id="bluray.playerregion" value="3" /></bluray></settings>')
+    '<bluray><setting id="bluray.playerregion" value="3" /></bluray>'
+    '<filecache><setting id="filecache.buffermode" value="1" /></filecache></settings>')
 subprocess.check_call([sys.executable, src], env=env)
 root = ET.parse(gs).getroot()
 vals = {s.get('id'): (s.get('value') if s.get('value') is not None else s.text) for s in root.iter('setting')}
 assert vals['locale.language'] == 'resource.language.en_gb', 'user language choice overwritten'
 assert vals['audiooutput.guisoundmode'] == '1', 'user guisound choice overwritten'
 assert vals['locale.use24hourclock'] == 'true', 'default-flagged setting not self-healed'
+assert vals['filecache.buffermode'] == '3', 'R145 buffermode not forced on OTA'
 PY
 then ok "R143 cn-defaults-heal: 旧标记不再阻塞、重刷后强制修正中文字体/关按键音、后续仅自愈未改动项且尊重用户手改"
 else ng "R143 cn-defaults-heal 旧标记/自愈逻辑失败"
@@ -3688,10 +3692,10 @@ fi
 
 echo "--- 33. R145 内置 FastVFS（vfs.stream.fast 2.2.0 原生移植）---"
 FASTVFS_PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch"
-if python3 -B - "$FASTVFS_PATCH" "$ROOT/scripts/lint-scope.txt" "$ROOT/scripts/ci-local.sh" "$ROOT/tools/fastvfs-harness/src/CurlBuffer.cpp" <<'PY'
+if python3 -B - "$FASTVFS_PATCH" "$ROOT/scripts/lint-scope.txt" "$ROOT/scripts/ci-local.sh" "$ROOT/tools/fastvfs-harness/src/CurlBuffer.cpp" "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml" <<'PY'
 import sys
 
-patch_path, lint_scope, ci_local, harness_src = sys.argv[1:5]
+patch_path, lint_scope, ci_local, harness_src, gs_default = sys.argv[1:6]
 patch = open(patch_path, encoding="utf-8").read()
 scope = open(lint_scope, encoding="utf-8").read()
 ci = open(ci_local, encoding="utf-8").read()
@@ -3725,6 +3729,8 @@ assert "tools/fastvfs-p2/gen_kodi_curlbuffer.py" in scope, "全家桶 lint-scope
 assert "run_step fastvfs-harness" in ci, "ci-local 未接入 fastvfs-harness"
 assert "CURLOPT_VERBOSE, 0L" in hsrc, "harness 副本未关闭 VERBOSE"
 assert "2.2.0" in hsrc, "harness 副本不是 2.2.0 基线"
+gs = open(gs_default, encoding="utf-8").read()
+assert 'id="filecache.buffermode"' in gs and 'value="3"' in gs, "R145 镜像默认 guisettings 未关闭 Kodi 文件缓存"
 PY
 then ok "R145 内置 FastVFS 2.2.0 源码/安全修复/全家桶接入断言全部通过"
 else ng "R145 内置 FastVFS 补丁或全家桶接入缺失（检查 patches/tools）"

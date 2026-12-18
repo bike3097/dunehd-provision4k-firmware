@@ -14,6 +14,9 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta62（皮肤 2.0.0~rc138，dune-co
     避免 api_key/Authorization/Cookie 泄露。
   - HTTP/2 默认开启（对齐实机 2.2.0 行为），服务端不支持时 libcurl 自动降级 HTTP/1.1。
   - 与 R73 的 filecache.buffermode=3（关闭 Kodi 层缓存）配合，缓存职责由本层单一承担，不叠两层。
+  - 刷机/OTA 自动生效：镜像默认 guisettings.xml 预置 value="3"；cn-defaults-heal.py 每次开机
+    （Kodi 启动前）对 /storage 留存/失败恢复/RAM 持久化副本一律强制 filecache.buffermode=3，
+    老用户 OTA 升级也无需手工改设置。
 
 二、兼容与并存
   固件本身不含 vfs.stream.fast 预装包；若实机曾通过 Emby/手动安装该插件，视频请求会被原生实现

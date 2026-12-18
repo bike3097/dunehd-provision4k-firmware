@@ -54,3 +54,13 @@
   - `scripts/ci-local.sh`（静态 libcurl 8.6.0）：lint/aipq/skin/fastvfs-harness/smoke/ant 全部 PASS，
     仅 aarch64 ASan 依赖缺失 SKIP
   - fastvfs-harness：`PASS=14 FAIL=0`
+
+
+## 6. OTA/刷机自动关闭 Kodi 文件缓存（2026-12-18）
+
+- 刷机：`projects/Amlogic-ce/devices/Amlogic-ng/kodi/guisettings.xml` 经 xml_merge 注入
+  `/usr/share/kodi/config/guisettings.xml`，含 `<setting id="filecache.buffermode" value="3"/>`。
+- OTA/保留 `/storage`：`cn-defaults-heal.py` 新增 `FORCED_ALWAYS={"filecache.buffermode":"3"}`，
+  每次开机于 `skin-selfheal.service`（`Before=kodi.service`）阶段强制收敛，
+  包括 `/storage/.kodi.FAILED/userdata` 与 `/storage/.kodi-data.persist/config` 副本。
+- 冒烟测试已断言：镜像默认模板含 3；旧用户值为 4/1 时均收敛为 3；其余语言/按键音用户手改仍保留。

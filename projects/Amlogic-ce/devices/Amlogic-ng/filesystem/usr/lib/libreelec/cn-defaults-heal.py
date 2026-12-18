@@ -21,6 +21,10 @@
 # 语义：
 #   R64 偏好项：24 小时制、关按键音、蓝光 C 区。
 #   R72 语言项：界面语言 -> resource.language.zh_cn，字体 -> Default（bluray 自带 fzltdhk.ttf 覆盖简中）。
+#   [R145] filecache.buffermode 强制为 3（No buffer）：Kodi 原生内置 FastVFS 自带
+#   环形缓冲 + LRU 块缓存，不能让 Kodi CFileCache 再叠一层；全新刷机由镜像模板
+#   /usr/share/kodi/config/guisettings.xml 预置，OTA/保留 /storage 则由本脚本每次开机前
+#   在 Kodi 启动前强制收敛（不是偏好项，不可被旧值绕过）。
 #   依据见 docs/fix/R64_CN_UX_DEFAULTS.md、R72_CN_LANGUAGE_DEFAULT.md、R143_DEFAULTS_HEAL.md
 
 import os
@@ -54,6 +58,11 @@ DESIRED_R72 = {
     "lookandfeel.font": "Default",
 }
 
+# R145：Kodi 自带文件缓存必须关闭，交给内置 FastVFS 统一缓存；每次开机强制收敛。
+FORCED_ALWAYS = {
+    "filecache.buffermode": "3",
+}
+
 DESIRED_ALL = {}
 DESIRED_ALL.update(DESIRED_R64)
 DESIRED_ALL.update(DESIRED_R72)
@@ -64,6 +73,7 @@ GROUP_OF = {
     "audiooutput.": "audiooutput",
     "bluray.": "bluray",
     "lookandfeel.": "lookandfeel",
+    "filecache.": "filecache",
 }
 FALLBACK_GROUP = "misc"
 
@@ -98,7 +108,7 @@ def _rewrite_tag(match, value, only_if_default):
     return new_tag
 
 
-def heal(path, desired, only_if_default=False):
+def heal(path, desired, only_if_default=False, force_ids=()):
     """返回 (ok, changed)。ok=False 表示文件结构异常或写入失败。"""
     if not os.path.isfile(path):
         return True, False
@@ -117,7 +127,8 @@ def heal(path, desired, only_if_default=False):
         if not m:
             continue
         present.add(sid)
-        new_tag = _rewrite_tag(m, val, only_if_default)
+        use_default = only_if_default and sid not in force_ids
+        new_tag = _rewrite_tag(m, val, use_default)
         if new_tag != m.group(0):
             text = text[: m.start()] + new_tag + text[m.end() :]
 
@@ -156,8 +167,11 @@ def heal(path, desired, only_if_default=False):
 def _apply_all(only_if_default):
     ok = True
     changed = []
+    desired = dict(DESIRED_ALL)
+    desired.update(FORCED_ALWAYS)
+    force_ids = set(FORCED_ALWAYS)
     for target in TARGETS:
-        t_ok, t_changed = heal(_root_path(target), DESIRED_ALL, only_if_default)
+        t_ok, t_changed = heal(_root_path(target), desired, only_if_default, force_ids=force_ids)
         ok = ok and t_ok
         if t_changed:
             changed.append(target)
@@ -187,7 +201,7 @@ def main():
         if not _write_marker(
             MARKER_SELFHEAL_V2,
             "R143 国内默认值迁移完成: "
-            + ",".join(f"{k}={v}" for k, v in sorted(DESIRED_ALL.items()))
+            + ",".join(f"{k}={v}" for k, v in sorted({**DESIRED_ALL, **FORCED_ALWAYS}.items()))
             + f" (changed={changed})",
         ):
             return 1
