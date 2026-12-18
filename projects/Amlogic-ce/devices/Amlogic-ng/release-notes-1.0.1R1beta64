@@ -33,7 +33,12 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta64（皮肤 2.0.0~rc138，dune-co
      同步时按分集汇总季号，把剧集海报 / 背景写进季度（含「全部季度」），
      剧集详情页的季度瓦片不再是空白文字块，与 OPPO Cinema 风格一致。
 
-  8) 构建：同步构建机的编译修复
+  8) 安全补强：OTA 升级同样清掉旧密码
+     beta62/beta63 已把密码写进 guisettings.xml 的设备，仅"登录后清空"无效。
+     现在 Kodi 启动时若检测到 emby.password 非空，立即清空并落盘，
+     并写一条日志 `EmbyService: removed stored Emby password from settings`。
+
+  9) 构建：同步构建机的编译修复
      MediaSettings.cpp 补 #include "settings/SettingsComponent.h"，本地源码与补丁一致，
      避免二次生成补丁时把该修复覆盖掉。
 

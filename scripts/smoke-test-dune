@@ -3775,6 +3775,7 @@ must = [
     # R146 audit fixes: keep these regressions guarded.
     ("编译修复: SettingsComponent 头", '#include "settings/SettingsComponent.h"'),
     ("安全: 密码不落 guisettings", 'settings->SetString(CSettings::SETTING_EMBY_PASSWORD, "")'),
+    ("安全: OTA 升级清理旧密码", "ClearStoredPassword"),
     ("退出登录清理视频库", "CEmbyLibrary::Purge"),
     ("季度海报", "seasonArt[-1] = art"),
     ("分页死循环保护", "lastFirstId"),

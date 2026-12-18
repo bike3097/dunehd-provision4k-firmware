@@ -1558,7 +1558,7 @@ diff --git a/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyServi
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.h
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,111 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1642,6 +1642,7 @@ new file mode 100644
 +  void Worker();
 +  void Process(const Task& task);
 +  void DoSync();
++  void ClearStoredPassword();
 +  void LoadSession();
 +  void SaveSession(const EmbySession& session) const;
 +  void ClearSessionFile() const;
@@ -1674,7 +1675,7 @@ diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbySer
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
-@@ -0,0 +1,558 @@
+@@ -0,0 +1,579 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1687,6 +1688,8 @@ new file mode 100644
 +#include "EmbyClient.h"
 +#include "EmbyLibrary.h"
 +#include "ServiceBroker.h"
++#include "settings/Settings.h"
++#include "settings/SettingsComponent.h"
 +#include "URL.h"
 +#include "dialogs/GUIDialogKaiToast.h"
 +#include "filesystem/File.h"
@@ -1787,6 +1790,24 @@ new file mode 100644
 +{
 +  CGUIDialogKaiToast::QueueNotification(CGUIDialogKaiToast::Error, g_localizeStrings.Get(STR_EMBY),
 +                                        message, 6000, false);
++}
++
++void CEmbyService::ClearStoredPassword()
++{
++  // beta62/beta63 wrote the password into guisettings.xml. Wipe it once per boot so an OTA
++  // upgrade also removes a credential that is already sitting on disk.
++  const auto component = CServiceBroker::GetSettingsComponent();
++  if (!component)
++    return;
++  auto settings = component->GetSettings();
++  if (!settings)
++    return;
++  if (!settings->GetString(CSettings::SETTING_EMBY_PASSWORD).empty())
++  {
++    settings->SetString(CSettings::SETTING_EMBY_PASSWORD, "");
++    settings->Save();
++    CLog::Log(LOGINFO, "EmbyService: removed stored Emby password from settings");
++  }
 +}
 +
 +void CEmbyService::LoadSession()
@@ -1897,6 +1918,7 @@ new file mode 100644
 +    m_stopRequested.store(false);
 +    m_running.store(true);
 +  }
++  ClearStoredPassword();
 +  LoadSession();
 +  {
 +    std::lock_guard lock(m_taskMutex);
