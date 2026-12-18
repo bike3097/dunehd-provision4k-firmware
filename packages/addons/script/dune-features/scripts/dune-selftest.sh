@@ -46,11 +46,18 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="4.7"
+SELFTEST_VER="4.8"
 # [R136/v4.5] 新增 20d 皮肤按钮样式诊断：确认框标题 id1 / 新按钮纹理 / 确认与选择框无 onclick 注入。
 # [R142/v4.7][R137 口径恢复] 8080 Web 服务恢复默认开启 kodi/kodi 诊断口径（配置/认证缺失提示 + 在线探测）。
 # [R142/v4.7] Kodi 启动失败闭环：kodi.bin 不存在且 kodi.service 处于 failed/activating 或已自动重启
 #   >=3 次时判 FAIL，避免 beta58 的 SQLite soname 故障被误报成普通 WARN、汇总仍 FAIL=0。
+# [v4.8][beta65+/R155 源码对齐] 新增 20e 原生 Emby / 内置 FastVFS 真机运行态核验：
+#   kodi.bin 关键符号、Emby 设置项/中文文案、密码不落盘、emby_session.json 结构与 0600 权限、
+#   MyVideos DB 的 emby:// 条目、同步/播放日志、FastVFS 旁路日志，以及 kodi.log 敏感信息扫描
+#   （只报命中类型/数量，绝不打印密码、token、带签名 URL 或会话内容）。
+#   新增 20f Kodi 21 v2 扁平配置/自愈标记/skin-selfheal 日志/默认缓存=4 与 24h/C 区检查，
+#   并按 R152 校验 kodi.service/kodi-autostart/kodi-waitonnetwork、skin-selfheal 与 RAM/tmpfs
+#   关机同步单元的时序（只读读 unit 文件/日志，不改系统）。
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 # mock 模式默认不写宿主 /storage（真机仍默认 /storage）
 if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
@@ -236,6 +243,54 @@ xml_clean() {
 }
 xml_has() { xml_clean "$1" | grep -qF "$2" 2>/dev/null; }
 
+# [v4.8] 检查 guisettings 是否为 Kodi 21 CSettingsManager 能读取的 v2 扁平格式。
+# 仅做只读解析，不修改文件；输出 v2:<direct_count> / bad:... / parse-error / absent / no-python。
+gs_format_check() {
+  _gf="$1"
+  [ -f "$_gf" ] || { printf 'absent'; return 0; }
+  if ! has python3; then
+    printf 'no-python'; return 0
+  fi
+  python3 - "$_gf" 2>/dev/null <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    print("parse-error")
+    raise SystemExit(0)
+if root.tag != "settings":
+    print("bad:root=%s" % root.tag)
+    raise SystemExit(0)
+version = root.get("version") or "?"
+direct = []
+nested = 0
+legacy_attr = 0
+for parent in root.iter():
+    if parent is root:
+        continue
+    for child in parent:
+        if child.tag == "setting":
+            nested += 1
+for child in root:
+    if child.tag != "setting":
+        continue
+    sid = child.get("id") or ""
+    direct.append(sid)
+    if "value" in child.attrib:
+        legacy_attr += 1
+dups = len(direct) - len(set(direct))
+missing_id = 1 if any(not sid for sid in direct) else 0
+if version == "2" and nested == 0 and legacy_attr == 0 and dups == 0 \
+        and missing_id == 0 and len(direct) > 0:
+    print("v2:%d" % len(direct))
+else:
+    print("bad:ver=%s,nested=%d,value_attr=%d,direct=%d,dup=%d,no_id=%d" %
+          (version, nested, legacy_attr, len(direct), dups, missing_id))
+PY
+}
+
 # ============================================================
 report "================================================================"
 report " Dune HD Pro Vision 4K - 真机一键自检报告 (dune-selftest v${SELFTEST_VER})"
@@ -243,7 +298,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (近期修复/主题同步/插件诊断/8080 默认开启核验 + XML 配置解析；只读且不输出密码)"
+report "脚本版本      : ${SELFTEST_VER} (原生 Emby/FastVFS 运行态、v2 配置/缓存/自愈与开关机时序、日志脱敏；只读且不输出密码/token)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -1266,6 +1321,415 @@ if [ -f "$CTL2" ]; then
   fi
 else
   info "dune-control 近期修复" "未发现 default.py（跳过）"
+fi
+
+# ---------- 20e. 原生 Emby / 内置 FastVFS 真机核验 (R145-R151) ----------
+section "20e. 原生 Emby 与内置 FastVFS 真机核验 (R145-R151)"
+_EMBY_KODI_BIN="${ROOT}/usr/lib/kodi/kodi.bin"
+if [ -f "$_EMBY_KODI_BIN" ]; then
+  if has strings; then
+    _emby_hits="$(strings "$_EMBY_KODI_BIN" 2>/dev/null | grep -F \
+      -e 'CEmbyService' -e 'emby://' -e 'X-Emby-Authorization' -e 'X-Emby-Token' \
+      -e 'EmbyService: removed stored Emby password from settings' \
+      -e 'EmbyService: resolved playback for' 2>/dev/null || true)"
+    _emby_miss=""
+    for _ep in 'CEmbyService' 'emby://' 'X-Emby-Authorization' 'X-Emby-Token' \
+               'EmbyService: removed stored Emby password from settings' \
+               'EmbyService: resolved playback for'; do
+      printf '%s\n' "$_emby_hits" | grep -qF -- "$_ep" || _emby_miss="$_emby_miss [$_ep]"
+    done
+    if [ -z "$_emby_miss" ]; then
+      pass "Kodi 二进制 Emby 符号" "CEmbyService/emby:///X-Emby 请求头/R147 启动清密/播放解析字面量均已编入 kodi.bin"
+    else
+      warn "Kodi 二进制 Emby 符号" "缺少:${_emby_miss}（可能为旧固件/补丁未编入，需 beta63+ 完整构建）"
+    fi
+    _fast_hits="$(strings "$_EMBY_KODI_BIN" 2>/dev/null | grep -F \
+      -e 'FastVFS: Media type from URL ext=' \
+      -e 'FastVFS eligible URL bypasses Kodi CFileCache' 2>/dev/null || true)"
+    _fast_miss=""
+    for _fp in 'FastVFS: Media type from URL ext=' 'FastVFS eligible URL bypasses Kodi CFileCache'; do
+      printf '%s\n' "$_fast_hits" | grep -qF -- "$_fp" || _fast_miss="$_fast_miss [$_fp]"
+    done
+    if [ -z "$_fast_miss" ]; then
+      pass "Kodi 二进制 FastVFS 符号" "内置 FastVFS 媒体路由 + R151 CFileCache 自动旁路均已编入 kodi.bin"
+    else
+      warn "Kodi 二进制 FastVFS 符号" "缺少:${_fast_miss}（R145/R151 可能被回退或为旧固件）"
+    fi
+  else
+    info "Kodi 二进制符号" "本环境无 strings，跳过 kodi.bin 符号核验（构建期 smoke §35 已覆盖）"
+  fi
+else
+  info "Kodi 二进制符号" "未发现 ${_EMBY_KODI_BIN}（mock/非标准根，跳过）"
+fi
+
+_EMBY_SETTINGS_XML="${ROOT}/usr/share/kodi/system/settings/settings.xml"
+if [ -f "$_EMBY_SETTINGS_XML" ]; then
+  _emby_ui_hits="$(xml_clean "$_EMBY_SETTINGS_XML" | grep -F \
+    -e 'id="emby.server"' -e 'id="emby.username"' -e 'id="emby.password"' \
+    -e 'id="emby.login"' -e 'id="emby.sync"' -e 'id="emby.serverscan"' \
+    -e 'id="emby.logout"' 2>/dev/null || true)"
+  _emby_ui_miss=""
+  for _ek in emby.server emby.username emby.password emby.login emby.sync emby.serverscan emby.logout; do
+    printf '%s\n' "$_emby_ui_hits" | grep -qF -- "id=\"$_ek\"" || _emby_ui_miss="$_emby_ui_miss $_ek"
+  done
+  if [ -z "$_emby_ui_miss" ]; then
+    pass "Emby 设置项" "系统 settings.xml 含 7 个 emby.* 项（服务器/用户名/密码/登录/立即同步/扫描/退出）"
+  else
+    warn "Emby 设置项" "settings.xml 缺少:${_emby_ui_miss}（需 beta63+/R146+ 完整镜像）"
+  fi
+else
+  info "Emby 设置项" "未发现安装后的系统 settings.xml（mock/不完整根，跳过）"
+fi
+
+_EMBY_LANG_PO="${ROOT}/usr/share/kodi/addons/resource.language.zh_cn/resources/strings.po"
+if [ -f "$_EMBY_LANG_PO" ]; then
+  if grep -qF 'msgctxt "#39610"' "$_EMBY_LANG_PO" 2>/dev/null \
+     && grep -qF 'Emby 服务器地址' "$_EMBY_LANG_PO" 2>/dev/null; then
+    pass "Emby 中文文案" "zh_cn strings.po 含 #39610/#39612 Emby 文案"
+  else
+    warn "Emby 中文文案" "zh_cn strings.po 缺 #39610 或 Emby 服务器地址（核对 kodi-language-zh_cn 合并结果）"
+  fi
+else
+  info "Emby 中文文案" "未发现 zh_cn strings.po（mock/语言包未安装，跳过）"
+fi
+
+_emby_srv=""; _emby_user=""; _emby_pwd=""
+if [ -f "$RT_GS" ]; then
+  _emby_srv="$(gs_value emby.server "$RT_GS")"
+  _emby_user="$(gs_value emby.username "$RT_GS")"
+  _emby_pwd="$(gs_value emby.password "$RT_GS")"
+  if [ -n "$_emby_pwd" ]; then
+    fail "Emby 密码落盘" "runtime guisettings.xml 的 emby.password 非空（违反 R147/R148 不落盘契约；重启后仍在请立即清理并回传日志）"
+  else
+    pass "Emby 密码落盘" "runtime guisettings.xml 中 emby.password 为空/未出现（不输出密码）"
+  fi
+  if [ -n "$_emby_srv" ]; then
+    if [ -n "$_emby_user" ]; then
+      pass "Emby 服务器配置" "已填写 emby.server + emby.username（不输出地址/用户名/密码）"
+    else
+      warn "Emby 服务器配置" "已填写 emby.server 但 emby.username 为空"
+    fi
+  else
+    info "Emby 服务器配置" "未填写 emby.server（原生 Emby 未启用属正常）"
+  fi
+fi
+
+_EMBY_SESSION="${ROOT}/storage/.kodi/userdata/emby_session.json"
+if [ -f "$_EMBY_SESSION" ]; then
+  _emby_sess_res="unknown"
+  if has python3; then
+    _emby_sess_res="$(python3 - "$_EMBY_SESSION" 2>/dev/null <<'PY'
+import json
+import sys
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as fh:
+        data = json.load(fh)
+except Exception:
+    print("bad-json")
+    raise SystemExit(0)
+if not isinstance(data, dict):
+    print("bad-root")
+    raise SystemExit(0)
+if "password" in data or "Password" in data:
+    print("password-key")
+    raise SystemExit(0)
+if not (isinstance(data.get("serverUrl"), str) and data.get("serverUrl")
+        and isinstance(data.get("accessToken"), str) and data.get("accessToken")):
+    print("incomplete")
+    raise SystemExit(0)
+print("ok")
+PY
+)"
+  else
+    if grep -q '"serverUrl"' "$_EMBY_SESSION" 2>/dev/null \
+       && grep -q '"accessToken"' "$_EMBY_SESSION" 2>/dev/null \
+       && ! grep -qi '"password"' "$_EMBY_SESSION" 2>/dev/null; then
+      _emby_sess_res="ok"
+    else
+      _emby_sess_res="grep-fallback-bad"
+    fi
+  fi
+  case "$_emby_sess_res" in
+    ok) pass "Emby 会话文件" "emby_session.json 结构有效（serverUrl/accessToken 存在，未输出内容）" ;;
+    password-key) fail "Emby 会话安全" "emby_session.json 含 password 字段（违反不保存密码契约；请退出登录后重新登录并回传）" ;;
+    *) warn "Emby 会话文件" "emby_session.json 无效/不完整（${_emby_sess_res}；未登录或会话过期可忽略，重新登录即可）" ;;
+  esac
+  _emby_perm="$(stat -c %a "$_EMBY_SESSION" 2>/dev/null || true)"
+  case "$_emby_perm" in
+    600|0600) pass "Emby 会话权限" "emby_session.json 权限 0600（仅属主可读写）" ;;
+    *) warn "Emby 会话权限" "权限=${_emby_perm:-未知}（源码 SaveSession 应设 0600；建议 chmod 600）" ;;
+  esac
+else
+  if [ -n "$_emby_srv" ]; then
+    info "Emby 会话文件" "已配置服务器但未发现 emby_session.json（未登录/已退出/登录失败或会话过期）"
+  else
+    info "Emby 会话文件" "未发现 emby_session.json（未登录 Emby 属正常）"
+  fi
+fi
+
+_emby_db=""
+for _dbf in "${ROOT}"/storage/.kodi/userdata/Database/MyVideos*.db; do
+  [ -f "$_dbf" ] || continue
+  if [ -z "$_emby_db" ] || [ "$_dbf" -nt "$_emby_db" ]; then _emby_db="$_dbf"; fi
+done
+if [ -n "$_emby_db" ] && has python3; then
+  _emby_dbres="$(python3 - "$_emby_db" 2>/dev/null <<'PY'
+import sqlite3
+import sys
+
+try:
+    con = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True, timeout=1.5)
+    try:
+        emby = con.execute("SELECT COUNT(*) FROM path WHERE strPath LIKE 'emby://%'").fetchone()[0]
+        total = con.execute("SELECT COUNT(*) FROM path").fetchone()[0]
+    finally:
+        con.close()
+    print("%d %d" % (emby, total))
+except Exception:
+    print("ERR")
+PY
+)"
+  case "$_emby_dbres" in
+    ''|ERR) info "Emby 媒体库同步" "MyVideos DB 读取失败/被 Kodi 占用（运行中可能锁库，跳过）" ;;
+    *' '*)
+      _emby_paths="${_emby_dbres%% *}"; _all_paths="${_emby_dbres##* }"
+      case "$_emby_paths" in
+        ''|*[!0-9]*) info "Emby 媒体库同步" "MyVideos 查询返回异常，跳过" ;;
+        *)
+          if [ "$_emby_paths" -gt 0 ]; then
+            pass "Emby 媒体库同步" "MyVideos DB 已写入 ${_emby_paths} 条 emby:// 路径（总路径 ${_all_paths} 条）"
+          elif [ -f "$_EMBY_SESSION" ]; then
+            info "Emby 媒体库同步" "MyVideos DB 暂无 emby:// 条目（可能尚未同步/正在同步；可点「立即同步」后再跑）"
+          fi ;;
+      esac ;;
+  esac
+elif [ -n "$_emby_db" ]; then
+  info "Emby 媒体库同步" "无 python3，跳过 MyVideos DB 只读查询"
+elif [ -f "$_EMBY_SESSION" ]; then
+  info "Emby 媒体库同步" "未发现 MyVideos*.db（尚未生成视频库，跳过）"
+fi
+
+_KODI_LOG="${ROOT}/storage/.kodi/temp/kodi.log"
+if [ -f "$_KODI_LOG" ]; then
+  _emby_sync_n="$(grep -cF 'EmbyLibrary: sync complete for' "$_KODI_LOG" 2>/dev/null || true)"
+  case "$_emby_sync_n" in ''|*[!0-9]*) _emby_sync_n=0 ;; esac
+  if [ "$_emby_sync_n" -gt 0 ]; then
+    pass "Emby 同步日志" "kodi.log 已出现 EmbyLibrary: sync complete for（${_emby_sync_n} 次）"
+  elif [ -f "$_EMBY_SESSION" ]; then
+    info "Emby 同步日志" "未见 sync complete（可能尚未同步/正在同步或日志已轮转；点「立即同步」后再跑）"
+  fi
+  _emby_play_n="$(grep -cF 'EmbyService: resolved playback for' "$_KODI_LOG" 2>/dev/null || true)"
+  case "$_emby_play_n" in ''|*[!0-9]*) _emby_play_n=0 ;; esac
+  if [ "$_emby_play_n" -gt 0 ]; then
+    pass "Emby 播放解析" "kodi.log 已出现 resolved playback（${_emby_play_n} 次，未输出 URL/token）"
+  elif [ -f "$_EMBY_SESSION" ]; then
+    info "Emby 播放解析" "未见 resolved playback（尚未播放 Emby 视频或日志已轮转）"
+  fi
+  _emby_clear_n="$(grep -cF 'EmbyService: removed stored Emby password from settings' "$_KODI_LOG" 2>/dev/null || true)"
+  case "$_emby_clear_n" in ''|*[!0-9]*) _emby_clear_n=0 ;; esac
+  if [ "$_emby_clear_n" -gt 0 ]; then
+    info "Emby 启动清密" "kodi.log 记录清密 ${_emby_clear_n} 次（曾清理旧版本残留明文，属正常；每次启动最多 1 次）"
+  fi
+  if grep -qF 'FastVFS eligible URL bypasses Kodi CFileCache' "$_KODI_LOG" 2>/dev/null; then
+    pass "FastVFS 双重缓存旁路" "kodi.log 已出现 File::Open 旁路 CFileCache 日志（FastVFS 命中时不叠双层缓存）"
+  elif grep -qF 'FastVFS: Media type from URL ext=' "$_KODI_LOG" 2>/dev/null; then
+    info "FastVFS 双重缓存旁路" "已见 FastVFS 媒体路由；未见旁路日志（可能 buffermode=3 或日志非 DEBUG，建议开启调试日志再播一次）"
+  else
+    info "FastVFS 双重缓存旁路" "日志未见 FastVFS 路由/旁路字样（需 DEBUG 日志并播放一次 HTTP/Emby 视频）"
+  fi
+else
+  info "Emby 运行日志" "未发现 kodi.log（跳过同步/播放/旁路日志核验）"
+fi
+if [ -d "${ROOT}/storage/.kodi/addons/vfs.stream.fast" ]; then
+  info "旧 FastVFS 插件" "检测到 vfs.stream.fast（内置实现仍优先接管视频；保留不影响，可自行卸载）"
+fi
+
+_log_scan_files=0; _log_scan_hits=0; _log_scan_names=""
+for _lf in "${ROOT}/storage/.kodi/temp/kodi.log" "${ROOT}/storage/.kodi/temp/kodi.old.log"; do
+  [ -f "$_lf" ] || continue
+  _log_scan_files=$((_log_scan_files+1))
+  if grep -qE 'api_key=' "$_lf" 2>/dev/null; then
+    _log_scan_hits=$((_log_scan_hits+1)); _log_scan_names="$_log_scan_names api_key"
+  fi
+  if grep -qE 'X-Emby-Token' "$_lf" 2>/dev/null; then
+    _log_scan_hits=$((_log_scan_hits+1)); _log_scan_names="$_log_scan_names X-Emby-Token"
+  fi
+  if grep -qE 'X-MediaBrowser-Token' "$_lf" 2>/dev/null; then
+    _log_scan_hits=$((_log_scan_hits+1)); _log_scan_names="$_log_scan_names X-MediaBrowser-Token"
+  fi
+  if grep -qE 'Authorization:' "$_lf" 2>/dev/null; then
+    _log_scan_hits=$((_log_scan_hits+1)); _log_scan_names="$_log_scan_names Authorization"
+  fi
+  if grep -qF '"accessToken"' "$_lf" 2>/dev/null; then
+    _log_scan_hits=$((_log_scan_hits+1)); _log_scan_names="$_log_scan_names accessToken"
+  fi
+  if grep -qE 'https?://[^ ]*[?&](sign|expires|token|api_key)=' "$_lf" 2>/dev/null; then
+    _log_scan_hits=$((_log_scan_hits+1)); _log_scan_names="$_log_scan_names signed-url"
+  fi
+done
+if [ "$_log_scan_files" -eq 0 ]; then
+  info "日志敏感信息" "未发现 kodi.log/kodi.old.log（跳过脱敏扫描）"
+elif [ "$_log_scan_hits" -eq 0 ]; then
+  pass "日志敏感信息" "kodi.log/kodi.old.log 未命中 api_key/X-Emby-Token/Authorization/accessToken/签名 URL 模式"
+else
+  warn "日志敏感信息" "日志命中 ${_log_scan_hits} 处敏感模式（${_log_scan_names# }）；报告不打印原文，请勿直接外发原始 kodi.log，关闭调试并清理后复测"
+fi
+
+# ---------- 20f. R151/R152 配置、自愈标记与开关机时序 ----------
+section "20f. R151/R152 配置、自愈标记与开关机时序"
+if [ -f "$RT_GS" ]; then
+  _gsfmt="$(gs_format_check "$RT_GS")"
+  case "$_gsfmt" in
+    v2:*) pass "guisettings v2 扁平格式" "version=2，${_gsfmt#v2:} 个根直接 setting，无嵌套/无 value 属性/无重复（Kodi 21 LoadSetting 可读）" ;;
+    absent) info "guisettings v2 扁平格式" "未发现 runtime guisettings.xml（跳过）" ;;
+    no-python) info "guisettings v2 扁平格式" "本环境无 python3，跳过结构解析（gs_value 仍可用）" ;;
+    *) warn "guisettings v2 扁平格式" "检测异常 ${_gsfmt}（旧分组/属性格式会被 Kodi 21 静默忽略，需重启触发自愈或重建）" ;;
+  esac
+  _24h="$(gs_value locale.use24hourclock "$RT_GS")"
+  _region="$(gs_value bluray.playerregion "$RT_GS")"
+  _bmode="$(gs_value filecache.buffermode "$RT_GS")"
+  case "$_region" in
+    1|2|4) _region_valid=1 ;;
+    *) _region_valid=0 ;;
+  esac
+  if [ "$_24h" = "true" ] && [ "$_region" = "4" ]; then
+    pass "时制/蓝光区码" "locale.use24hourclock=true（24h），bluray.playerregion=4（C 区）"
+  elif [ "$_region_valid" -eq 0 ] && [ -n "$_region" ]; then
+    warn "时制/蓝光区码" "playerregion=${_region} 非法（合法仅 1/2/4），Kodi 会回落 A 区；R152 应纠正为 4，若仍在请重启或回传配置"
+  elif [ "$_region" = "1" ] || [ "$_region" = "2" ]; then
+    info "时制/蓝光区码" "playerregion=${_region}（用户合法手选 A/B 区），24h=${_24h:-空}"
+  else
+    info "时制/蓝光区码" "24h=${_24h:-空}，playerregion=${_region:-空}（若用户手动改过 12 小时制可忽略）"
+  fi
+  case "$_bmode" in
+    4) pass "Kodi 播放缓存默认" "filecache.buffermode=4（SMB/NFS 走 Kodi 原生缓存；FastVFS URL 由 File::Open 自动旁路，不双层）" ;;
+    3) info "Kodi 播放缓存默认" "filecache.buffermode=3（用户全局关闭 Kodi 缓存；FastVFS 仍独立工作）" ;;
+    '') info "Kodi 播放缓存默认" "runtime 未写 filecache.buffermode（首次启动/沿用默认）" ;;
+    *) info "Kodi 播放缓存默认" "filecache.buffermode=${_bmode}（用户自定义值）" ;;
+  esac
+  _heal_miss=""
+  for _hm in .cn-defaults-r143-selfheal-v2 .cn-defaults-r151-cache-default; do
+    [ -s "${ROOT}/storage/.config/${_hm}" ] || _heal_miss="$_heal_miss ${_hm}"
+  done
+  if [ -z "$_heal_miss" ]; then
+    pass "默认值自愈标记" "R143/R152 与 R151 迁移标记均已生成且非空"
+  else
+    warn "默认值自愈标记" "缺少:${_heal_miss}（首次刷机自愈可能未跑完/旧固件；重启后再跑）"
+  fi
+else
+  info "guisettings v2 扁平格式" "未发现 runtime guisettings.xml（首次启动前/mock，跳过）"
+fi
+
+_SKSH_LOG="${ROOT}/storage/.kodi/temp/skin-selfheal.log"
+if [ -f "$_SKSH_LOG" ]; then
+  _hl_miss=""
+  grep -qF 'cn-defaults-heal.py completed' "$_SKSH_LOG" 2>/dev/null || _hl_miss="$_hl_miss cn-defaults-heal"
+  grep -qF 'webserver-selfheal.py completed' "$_SKSH_LOG" 2>/dev/null || _hl_miss="$_hl_miss webserver-selfheal"
+  if [ -z "$_hl_miss" ]; then
+    pass "开机自愈日志" "skin-selfheal.log 含 cn-defaults-heal + webserver-selfheal completed"
+  else
+    warn "开机自愈日志" "skin-selfheal.log 未记录:${_hl_miss}（查看该日志 WARN 行）"
+  fi
+else
+  info "开机自愈日志" "未发现 skin-selfheal.log（首次启动前/mock，跳过）"
+fi
+
+_KODI_UNIT="${ROOT}/usr/lib/systemd/system/kodi.service"
+_KODI_AUTO_UNIT="${ROOT}/usr/lib/systemd/system/kodi-autostart.service"
+if [ -f "$_KODI_UNIT" ]; then
+  _kodi_after_bad=0
+  grep -E '^After=' "$_KODI_UNIT" 2>/dev/null | grep -q 'network-online.target' && _kodi_after_bad=1
+  _auto_after_bad=0
+  if [ -f "$_KODI_AUTO_UNIT" ]; then
+    grep -E '^After=' "$_KODI_AUTO_UNIT" 2>/dev/null | grep -q 'network-online.target' && _auto_after_bad=1
+  fi
+  if [ "$_kodi_after_bad" -eq 0 ] && [ "$_auto_after_bad" -eq 0 ] \
+     && grep -q '^Wants=network-online.target' "$_KODI_UNIT" 2>/dev/null; then
+    pass "Kodi 开机时序" "kodi.service/kodi-autostart 不再 After network-online，保留 Wants 兜底（首帧不等网络）"
+  else
+    warn "Kodi 开机时序" "kodi.service/kodi-autostart 仍 After network-online 或缺 Wants=network-online（R152 修复未生效，开机可能被网络等待阻塞）"
+  fi
+else
+  info "Kodi 开机时序" "未发现 kodi.service（mock/非标准根，跳过）"
+fi
+
+_WAIT_UNIT="${ROOT}/usr/lib/systemd/system/kodi-waitonnetwork.service"
+if [ -f "$_WAIT_UNIT" ]; then
+  if grep -q '^Environment=WAIT_NETWORK_TIME=3' "$_WAIT_UNIT" 2>/dev/null; then
+    pass "Kodi 网络等待兜底" "kodi-waitonnetwork 带 WAIT_NETWORK_TIME=3 兜底（配置文件存在仍可覆盖）"
+  else
+    warn "Kodi 网络等待兜底" "kodi-waitonnetwork 缺 Environment=WAIT_NETWORK_TIME=3（配置缺失时参数为空，R152 修复未生效）"
+  fi
+else
+  info "Kodi 网络等待兜底" "未发现 kodi-waitonnetwork.service（mock/非标准根，跳过）"
+fi
+
+_SH_BAD=""; _SH_SEEN=0
+for _shu in skin-selfheal.service kodi-data-ram-setup.service kodi-tmpfs-log-setup.service; do
+  _shf="${ROOT}/usr/lib/systemd/system/${_shu}"
+  [ -f "$_shf" ] || continue
+  _SH_SEEN=$((_SH_SEEN+1))
+  grep -q '^Conflicts=shutdown.target' "$_shf" 2>/dev/null || _SH_BAD="$_SH_BAD ${_shu}:缺Conflicts"
+  grep -E '^Before=' "$_shf" 2>/dev/null | grep -q 'shutdown.target' || _SH_BAD="$_SH_BAD ${_shu}:未Before-shutdown"
+done
+if [ "$_SH_SEEN" -gt 0 ]; then
+  _shf="${ROOT}/usr/lib/systemd/system/skin-selfheal.service"
+  if [ -f "$_shf" ]; then
+    grep -E '^Before=' "$_shf" 2>/dev/null | grep -q 'kodi.service' || _SH_BAD="$_SH_BAD skin-selfheal:未Before-kodi"
+    grep -E '^After=' "$_shf" 2>/dev/null | grep -q 'kodi-data-ram-setup.service' || _SH_BAD="$_SH_BAD skin-selfheal:未After-ram-setup"
+    grep -q '^RequiresMountsFor=/storage' "$_shf" 2>/dev/null || _SH_BAD="$_SH_BAD skin-selfheal:缺RequiresMountsFor-storage"
+  fi
+  if [ -z "$_SH_BAD" ]; then
+    pass "关机同步时序" "skin-selfheal/kodi-data-ram/kodi-tmpfs-log 均显式排在 shutdown.target 前，RAM/tmpfs ExecStop 有保证"
+  else
+    warn "关机同步时序" "异常:${_SH_BAD}（R152 修复未生效，关机会丢配置/日志）"
+  fi
+else
+  info "关机同步时序" "未发现关机同步相关 unit（mock/非标准根，跳过）"
+fi
+
+_HOOK_BAD=""; _HOOK_SEEN=0
+for _hu in kodi-halt.service kodi-poweroff.service kodi-reboot.service; do
+  _hf="${ROOT}/usr/lib/systemd/system/${_hu}"
+  [ -f "$_hf" ] || continue
+  _HOOK_SEEN=$((_HOOK_SEEN+1))
+  grep -q 'kodi-after' "$_hf" 2>/dev/null || _HOOK_BAD="$_HOOK_BAD ${_hu}:无kodi-after"
+  grep -E '^Before=' "$_hf" 2>/dev/null | grep -q 'systemd-' || _HOOK_BAD="$_HOOK_BAD ${_hu}:未Before-systemd"
+done
+if [ "$_HOOK_SEEN" -gt 0 ]; then
+  if [ -z "$_HOOK_BAD" ]; then
+    pass "关机钩子单元" "halt/poweroff/reboot 均先执行 kodi-after 并排在 systemd 关机前"
+  else
+    warn "关机钩子单元" "异常:${_HOOK_BAD}"
+  fi
+else
+  info "关机钩子单元" "未发现 kodi-halt/poweroff/reboot unit（mock/非标准根，跳过）"
+fi
+
+_SLPDIR="${ROOT}/usr/lib/systemd/system-sleep"
+if [ -d "$_SLPDIR" ]; then
+  _slpn=0
+  for _sf in "${_SLPDIR}"/*; do [ -f "$_sf" ] && _slpn=$((_slpn+1)); done
+  if [ "$_slpn" -gt 0 ]; then
+    pass "待机/唤醒钩子" "system-sleep 下已安装 ${_slpn} 个钩子"
+  else
+    info "待机/唤醒钩子" "system-sleep 目录为空（无 sleep hooks）"
+  fi
+else
+  info "待机/唤醒钩子" "未发现 /usr/lib/systemd/system-sleep（mock/非标准根，跳过）"
+fi
+
+if [ -f "$_KODI_LOG" ]; then
+  _badset="$(grep -cE 'unable to read value of setting|Failed to read setting' "$_KODI_LOG" 2>/dev/null || true)"
+  case "$_badset" in ''|*[!0-9]*) _badset=0 ;; esac
+  if [ "$_badset" -gt 0 ]; then
+    warn "配置加载日志" "kodi.log 出现 ${_badset} 次 unable/Failed to read setting（可能旧配置键/类型不兼容，请对照 guisettings.xml）"
+  else
+    pass "配置加载日志" "未见 unable to read value of setting / Failed to read setting"
+  fi
+else
+  info "配置加载日志" "未发现 kodi.log（跳过）"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------

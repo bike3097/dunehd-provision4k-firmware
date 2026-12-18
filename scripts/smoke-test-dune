@@ -3565,11 +3565,178 @@ XML
 sh "$SELFTEST_R133" --sysroot "$_ST_TMP_R137" --out "$_ST_REP_R137" --no-bundle >/dev/null 2>&1 || true
 if grep -q '\[PASS\] Kodi webserver 配置' "$_ST_REP_R137" 2>/dev/null \
    && ! grep -qE 'kodi:kodi|密码 kodi|password kodi' "$_ST_REP_R137" 2>/dev/null; then
-  ok "selftest v4.7 识别默认 8080 配置为 PASS 且不输出密码"
+  ok "selftest v4.8 识别默认 8080 配置为 PASS 且不输出密码"
 else
   ng "selftest 未正确识别默认 8080 配置或无密码脱敏"
 fi
 rm -rf "$_ST_TMP_R137" "$_ST_REP_R137"
+
+# [v4.8] selftest 对齐 beta65/R155 源码：原生 Emby/FastVFS 运行态 + R151/R152 配置与开关机时序
+SELFTEST_V48="$SELFTEST_R122"
+if st_ge "$(selftest_ver "$SELFTEST_V48")" 4.8 \
+   && grep -q '20e. 原生 Emby 与内置 FastVFS 真机核验' "$SELFTEST_V48" 2>/dev/null \
+   && grep -q '20f. R151/R152 配置、自愈标记与开关机时序' "$SELFTEST_V48" 2>/dev/null \
+   && grep -q 'Emby 密码落盘' "$SELFTEST_V48" 2>/dev/null \
+   && grep -q 'emby_session.json' "$SELFTEST_V48" 2>/dev/null \
+   && grep -q '日志敏感信息' "$SELFTEST_V48" 2>/dev/null \
+   && grep -q 'FastVFS 双重缓存旁路' "$SELFTEST_V48" 2>/dev/null \
+   && grep -q 'guisettings v2 扁平格式' "$SELFTEST_V48" 2>/dev/null \
+   && grep -q '关机同步时序' "$SELFTEST_V48" 2>/dev/null; then
+  ok "selftest v$(selftest_ver "$SELFTEST_V48") 补齐原生 Emby/FastVFS、v2 配置/自愈、开关机时序与日志脱敏诊断"
+else
+  ng "selftest v4.8 缺少 beta65/R155 源码对齐诊断项"
+fi
+
+_ST48="/tmp/dune-st-v48-$$"
+_SR48="/tmp/dune-st-v48-report-$$.txt"
+_SR48_NEG="/tmp/dune-st-v48-neg-$$.txt"
+_SR48_SESS="/tmp/dune-st-v48-sess-$$.txt"
+mkdir -p "$_ST48/usr/lib/kodi" \
+         "$_ST48/usr/share/kodi/system/settings" \
+         "$_ST48/usr/share/kodi/addons/resource.language.zh_cn/resources" \
+         "$_ST48/storage/.kodi/userdata/Database" \
+         "$_ST48/storage/.kodi/temp" \
+         "$_ST48/storage/.config" \
+         "$_ST48/usr/lib/systemd/system" \
+         "$_ST48/usr/lib/systemd/system-sleep"
+cat > "$_ST48/usr/lib/kodi/kodi.bin" <<'EOF'
+CEmbyService
+emby://
+X-Emby-Authorization
+X-Emby-Token
+EmbyService: removed stored Emby password from settings
+EmbyService: resolved playback for
+FastVFS: Media type from URL ext=
+FastVFS eligible URL bypasses Kodi CFileCache
+EOF
+cat > "$_ST48/usr/share/kodi/system/settings/settings.xml" <<'EOF'
+<settings><section id="services"><category id="services"><group id="4" label="39611">
+<setting id="emby.server" type="string" label="39612" help="39613"><level>1</level><default></default></setting>
+<setting id="emby.username" type="string" label="39614" help="39615"><level>1</level><default></default></setting>
+<setting id="emby.password" type="string" label="39616" help="39617"><level>1</level><default></default></setting>
+<setting id="emby.login" type="action" label="39618" help="39619"><level>1</level></setting>
+<setting id="emby.sync" type="action" label="39620" help="39621"><level>1</level></setting>
+<setting id="emby.serverscan" type="action" label="39622" help="39623"><level>1</level></setting>
+<setting id="emby.logout" type="action" label="39624" help="39625"><level>1</level></setting>
+</group></category></section></settings>
+EOF
+cat > "$_ST48/usr/share/kodi/addons/resource.language.zh_cn/resources/strings.po" <<'EOF'
+msgctxt "#39610"
+msgid "Emby"
+msgstr ""
+"Emby 服务器地址"
+EOF
+cat > "$_ST48/storage/.kodi/userdata/guisettings.xml" <<'EOF'
+<settings version="2">
+<general><settinglevel>2</settinglevel></general>
+<resolutions></resolutions><viewstates></viewstates>
+<setting id="locale.language">resource.language.zh_cn</setting>
+<setting id="audiooutput.guisoundmode">0</setting>
+<setting id="locale.use24hourclock">true</setting>
+<setting id="bluray.playerregion">4</setting>
+<setting id="filecache.buffermode">4</setting>
+<setting id="services.webserver">true</setting>
+<setting id="services.webserverport">8080</setting>
+<setting id="services.webserverauthentication">true</setting>
+<setting id="services.webserverusername">kodi</setting>
+<setting id="services.webserverpassword">kodi</setting>
+<setting id="emby.server">http://192.168.1.10:8096</setting>
+<setting id="emby.username">tester</setting>
+<setting id="emby.password"></setting>
+</settings>
+EOF
+cat > "$_ST48/storage/.kodi/userdata/emby_session.json" <<'EOF'
+{"serverUrl":"http://192.168.1.10:8096","serverName":"mock","serverVersion":"4.9","username":"tester","userId":"u1","accessToken":"MOCKTOKEN","deviceId":"d1"}
+EOF
+chmod 600 "$_ST48/storage/.kodi/userdata/emby_session.json"
+printf 'ok\n' > "$_ST48/storage/.config/.cn-defaults-r143-selfheal-v2"
+printf 'ok\n' > "$_ST48/storage/.config/.cn-defaults-r151-cache-default"
+cat > "$_ST48/storage/.kodi/temp/skin-selfheal.log" <<'EOF'
+ok: webserver-selfheal.py completed
+ok: cn-defaults-heal.py completed
+EOF
+cat > "$_ST48/storage/.kodi/temp/kodi.log" <<'EOF'
+EmbyLibrary: sync complete for mock - 2 movies, 1 shows, 3 episodes, 0 favourites
+EmbyService: resolved playback for 123 (emby-stream)
+FastVFS eligible URL bypasses Kodi CFileCache
+EOF
+cp "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
+cp "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi-autostart.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
+cp "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi-waitonnetwork.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
+cp "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi-halt.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
+cp "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi-poweroff.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
+cp "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi-reboot.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
+cp "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/systemd/system/skin-selfheal.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
+cp "$ROOT/packages/sysutils/kodi-data-ram/system.d/kodi-data-ram-setup.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
+cp "$ROOT/packages/sysutils/kodi-tmpfs-log/system.d/kodi-tmpfs-log-setup.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
+printf '#!/bin/sh\nexit 0\n' > "$_ST48/usr/lib/systemd/system-sleep/openelec-sleep.sh"
+python3 - "$_ST48/storage/.kodi/userdata/Database/MyVideos131.db" <<'PYSQL'
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+con.execute("CREATE TABLE path(idPath INTEGER PRIMARY KEY, strPath TEXT)")
+con.executemany("INSERT INTO path(strPath) VALUES (?)", [("emby://movie/1",), ("emby://show/2",), ("smb://nas/a.mkv",)])
+con.commit(); con.close()
+PYSQL
+sh "$SELFTEST_V48" --sysroot "$_ST48" --out "$_SR48" --no-bundle >/dev/null 2>&1 || true
+_S48_OK=1
+for _sp in '[PASS] Emby 设置项' '[PASS] Emby 中文文案' '[PASS] Emby 密码落盘' \
+           '[PASS] Emby 服务器配置' '[PASS] Emby 会话文件' '[PASS] Emby 会话权限' \
+           '[PASS] Emby 媒体库同步' '[PASS] Emby 同步日志' '[PASS] Emby 播放解析' \
+           '[PASS] FastVFS 双重缓存旁路' '[PASS] 日志敏感信息' '[PASS] guisettings v2 扁平格式' \
+           '[PASS] 时制/蓝光区码' '[PASS] Kodi 播放缓存默认' '[PASS] 默认值自愈标记' \
+           '[PASS] 开机自愈日志' '[PASS] Kodi 开机时序' '[PASS] Kodi 网络等待兜底' \
+           '[PASS] 关机同步时序' '[PASS] 关机钩子单元' '[PASS] 待机/唤醒钩子' '[PASS] 配置加载日志'; do
+  grep -qF -- "$_sp" "$_SR48" 2>/dev/null || _S48_OK=0
+done
+if command -v strings >/dev/null 2>&1; then
+  grep -qF '[PASS] Kodi 二进制 Emby 符号' "$_SR48" 2>/dev/null || _S48_OK=0
+  grep -qF '[PASS] Kodi 二进制 FastVFS 符号' "$_SR48" 2>/dev/null || _S48_OK=0
+fi
+if [ "$_S48_OK" -eq 1 ]; then
+  ok "selftest v4.8 mock: 原生 Emby/FastVFS/DB/会话权限/日志脱敏与 v2 配置/自愈/开关机时序全部 PASS"
+else
+  ng "selftest v4.8 mock 正向核验失败"
+fi
+
+# v4.8 负向：密码落盘/旧分组格式/非法区码/会话权限/日志敏感模式必须告警，且报告中不得泄露原文
+cat > "$_ST48/storage/.kodi/userdata/guisettings.xml" <<'EOF'
+<settings version="2"><services>
+<setting id="services.webserver" value="true" />
+<setting id="emby.server" value="http://x" />
+<setting id="emby.username" value="u" />
+<setting id="emby.password" value="TOPSECRET" />
+<setting id="bluray.playerregion" value="3" />
+<setting id="filecache.buffermode" value="4" />
+</services></settings>
+EOF
+chmod 644 "$_ST48/storage/.kodi/userdata/emby_session.json"
+cat >> "$_ST48/storage/.kodi/temp/kodi.log" <<'EOF'
+DEBUG url http://user:pass@host/x?api_key=LEAKSECRET&sign=RAWSIG
+unable to read value of setting "services.webskin"
+EOF
+sh "$SELFTEST_V48" --sysroot "$_ST48" --out "$_SR48_NEG" --no-bundle >/dev/null 2>&1 || true
+_S48_NEG_OK=1
+for _np in '[FAIL] Emby 密码落盘' '[WARN] Emby 会话权限' '[WARN] 日志敏感信息' \
+           '[WARN] guisettings v2 扁平格式' '[WARN] 配置加载日志' '[WARN] 时制/蓝光区码'; do
+  grep -qF -- "$_np" "$_SR48_NEG" 2>/dev/null || _S48_NEG_OK=0
+done
+if grep -qE 'TOPSECRET|LEAKSECRET|RAWSIG' "$_SR48_NEG" 2>/dev/null; then _S48_NEG_OK=0; fi
+if [ "$_S48_NEG_OK" -eq 1 ]; then
+  ok "selftest v4.8 负向检测: 密码落盘/旧格式/非法区码/权限/日志敏感项均告警且不泄露原文"
+else
+  ng "selftest v4.8 负向检测或脱敏失败"
+fi
+
+printf '{"serverUrl":"http://x","accessToken":"SESSIONSECRET","password":"x"}\n' > "$_ST48/storage/.kodi/userdata/emby_session.json"
+chmod 600 "$_ST48/storage/.kodi/userdata/emby_session.json"
+sh "$SELFTEST_V48" --sysroot "$_ST48" --out "$_SR48_SESS" --no-bundle >/dev/null 2>&1 || true
+if grep -qF '[FAIL] Emby 会话安全' "$_SR48_SESS" 2>/dev/null \
+   && ! grep -qF 'SESSIONSECRET' "$_SR48_SESS" 2>/dev/null; then
+  ok "selftest v4.8 会话文件含 password 判 FAIL 且不输出 accessToken"
+else
+  ng "selftest v4.8 会话安全负向检测或脱敏失败"
+fi
+rm -rf "$_ST48" "$_SR48" "$_SR48_NEG" "$_SR48_SESS"
 
 echo "--- 31. R142 SQLite soname 回归防线 ---"
 SQLITE_PKG="$ROOT/packages/databases/sqlite/package.mk"
