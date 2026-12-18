@@ -2,16 +2,20 @@
 # FastVFS P1 独立 harness：编译 + 起测试服务 + 跑四种场景 + 清理
 # 依赖：g++ (>=c++17)、libcurl >= 7.83（curl_easy_header）、python3
 # 若系统 libcurl 过旧，可手动指定：
-#   CURL_CFLAGS=-I/path/include CURL_LIBS="/path/libcurl.a -lz -lssl -lcrypto" ./build_and_run.sh
+#   CURL_CFLAGS="-I<curl>/include" CURL_LIBS="<curl>/lib/libcurl.a -lz -lssl -lcrypto" ./build_and_run.sh
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE" || exit 1
-PORT=18923  # 与 src/harness.cpp 中 base() 保持一致
+PORT="${FASTVFS_HARNESS_PORT:-18923}"  # 通过环境变量传给 test_server.py / harness
 BIN="./harness"
 SRV_PID=""
+WORK_DIR="$(mktemp -d)" || exit 1
+SRV_LOG="$WORK_DIR/server.log"
+RUN_LOG="$WORK_DIR/run.log"
 
 cleanup() {
   if [ -n "$SRV_PID" ]; then kill "$SRV_PID" 2>/dev/null; wait "$SRV_PID" 2>/dev/null; fi
+  rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
 
@@ -45,17 +49,19 @@ g++ -std=c++17 -O0 -g -I. -Isrc $CURL_CFLAGS \
   -o "$BIN" $CURL_LIBS -lpthread || { echo "编译失败"; exit 1; }
 
 echo "[2/4] 启动本地 HTTP 测试服务 (端口 $PORT)..."
-python3 test_server.py "$PORT" > /tmp/fastvfs_harness_server.log 2>&1 &
+python3 test_server.py "$PORT" >"$SRV_LOG" 2>&1 &
 SRV_PID=$!
 sleep 1
-if ! grep -q READY /tmp/fastvfs_harness_server.log; then
-  echo "测试服务启动失败"; cat /tmp/fastvfs_harness_server.log; exit 1
+if ! grep -q READY "$SRV_LOG"; then
+  echo "测试服务启动失败"; cat "$SRV_LOG"; exit 1
 fi
 
 echo "[3/4] 运行四种场景 (206Range / 302 / 无Range / 慢速)..."
-# harness.cpp 中 base() 端口固定 18923，若改端口需同步
-timeout 120 "$BIN" 2>/tmp/fastvfs_harness_run.log
+FASTVFS_HARNESS_PORT="$PORT" timeout 120 "$BIN" 2>"$RUN_LOG"
 RC=$?
+if [ "$RC" -ne 0 ]; then
+  echo "harness 失败，stderr:"; cat "$RUN_LOG"
+fi
 
 echo "[4/4] 完成，退出码=$RC (0=全通过)"
 exit $RC

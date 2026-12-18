@@ -112,7 +112,7 @@ if [ -n "$C_FILES" ]; then
         note "clang-tidy ok"
     else SKIP=$((SKIP + 1)); note "clang-tidy 未安装，跳过"; fi
     if have gcc; then
-        ASAN_BIN=$(mktemp /tmp/asan-lint.XXXXXX)
+        ASAN_BIN=$(mktemp)
         if gcc -std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
                -Wall -Wextra -o "$ASAN_BIN" $C_FILES 2>/dev/null; then
             # 参数矩阵：kind=valid 接受 0/1/2（退出码随本机时钟同步状态变化：
@@ -150,10 +150,13 @@ if [ -n "$C_FILES" ]; then
         rm -f "$ASAN_BIN"
     else SKIP=$((SKIP + 1)); note "gcc 未安装，跳过 ASan"; fi
     if have aarch64-linux-gnu-gcc && have qemu-aarch64; then
-        if bash scripts/asan-aarch64.sh >/tmp/asan-aarch64-lint.log 2>&1; then
+        AARCH_LOG=$(mktemp)
+        if bash scripts/asan-aarch64.sh >"$AARCH_LOG" 2>&1; then
             note "ASan+UBSan aarch64 cross+qemu ok (8 组参数)"
+            rm -f "$AARCH_LOG"
         else
-            fail "aarch64 ASan+UBSan 失败: $(cat /tmp/asan-aarch64-lint.log)"
+            fail "aarch64 ASan+UBSan 失败: $(cat "$AARCH_LOG")"
+            rm -f "$AARCH_LOG"
         fi
     else
         SKIP=$((SKIP + 1)); note "aarch64-linux-gnu-gcc/qemu-aarch64 未安装，跳过交叉 ASan"

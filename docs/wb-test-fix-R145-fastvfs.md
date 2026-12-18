@@ -10,7 +10,7 @@
 ## 一、先拉代码并跑基线门禁
 
 ```bash
-cd /workspace/repos/beta23-src   # WB 构建机仓库路径，按实际调整
+cd beta23-src   # 相对仓库根目录，按实际目录调整
 git fetch origin coreelec-21-cpm
 git checkout coreelec-21-cpm
 git pull --ff-only

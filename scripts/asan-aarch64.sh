@@ -26,7 +26,7 @@ if [ -z "$C_FILES" ]; then
     exit 3
 fi
 
-BIN=$(mktemp /tmp/asan-aarch64.XXXXXX)
+BIN=$(mktemp)
 cleanup() { rm -f "$BIN"; }
 trap cleanup EXIT
 

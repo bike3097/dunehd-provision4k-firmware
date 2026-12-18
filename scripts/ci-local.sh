@@ -1,13 +1,13 @@
 #!/bin/bash
 # 本地 CI 发布门禁：一次跑完 lint / ant / skin_audit / AI PQ 基准 / aarch64 ASan / 冒烟。
 # 用法: bash scripts/ci-local.sh
-# 日志目录: CI_LOG_DIR（默认 /tmp/ci-local-<时间戳>）
+# 日志目录: CI_LOG_DIR（默认自动创建临时目录）
 # 退出码: 0 全部 PASS；1 有步骤 FAIL；缺失 ant 时该步记 SKIP 不阻断。
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
-LOGDIR="${CI_LOG_DIR:-/tmp/ci-local-$(date +%Y%m%d-%H%M%S)}"
+LOGDIR="${CI_LOG_DIR:-$(mktemp -d)}"
 mkdir -p "$LOGDIR" || exit 1
 FAIL=0
 SKIP=0
@@ -37,15 +37,15 @@ run_step smoke bash scripts/smoke-test-dune
 
 # ant 门禁：有工具链才跑，否则 SKIP（CI 镜像需安装 openjdk-11 + ant）
 ANT_BIN="${ANT_BIN:-}"
-if [ -z "$ANT_BIN" ]; then
-    if [ -x /home/user/tools/apache-ant-1.10.18/bin/ant ]; then
-        ANT_BIN=/home/user/tools/apache-ant-1.10.18/bin/ant
-    else
-        ANT_BIN=$(command -v ant || true)
-    fi
+if [ -z "$ANT_BIN" ] && [ -n "${ANT_HOME:-}" ] && [ -x "$ANT_HOME/bin/ant" ]; then
+    ANT_BIN="$ANT_HOME/bin/ant"
 fi
-if [ -z "${JAVA_HOME:-}" ] && [ -d /usr/lib/jvm/java-11-openjdk-amd64 ]; then
-    JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+if [ -z "$ANT_BIN" ]; then
+    ANT_BIN=$(command -v ant || true)
+fi
+if [ -z "${JAVA_HOME:-}" ] && command -v java >/dev/null 2>&1; then
+    JAVA_HOME=$(java -XshowSettings:properties -version 2>&1 |
+        sed -n 's/^[[:space:]]*java\.home = //p' | head -1)
 fi
 if [ -n "$ANT_BIN" ] && [ -n "${JAVA_HOME:-}" ] && [ -d "$JAVA_HOME" ]; then
     run_step ant env JAVA_HOME="$JAVA_HOME" "$ANT_BIN" -f \

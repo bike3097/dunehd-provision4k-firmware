@@ -58,3 +58,6 @@ __pycache__/
 
 # FastVFS P1 harness 编译产物（源码入库，二进制不入库）
 /tools/fastvfs-harness/harness
+
+# FastVFS compile_check 默认输出目录
+/build/fastvfs_p2_obj/

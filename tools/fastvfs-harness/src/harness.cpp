@@ -1,6 +1,7 @@
 // FastVFS P1 独立 harness：验证 CurlBuffer 在 Kodi 外可跑通
 #include "CurlBuffer.h"
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -21,7 +22,10 @@ static std::vector<uint8_t> expected(size_t total = 4u * 1024u * 1024u) {
   return v;
 }
 
-static std::string base() { return "http://127.0.0.1:18923"; }
+static std::string base() {
+  const char* env = getenv("FASTVFS_HARNESS_PORT");
+  return std::string("http://127.0.0.1:") + (env && *env ? env : "18923");
+}
 
 // 场景1：标准 206 Range + 顺序读取 + Seek
 static void test_range() {

@@ -28,7 +28,11 @@ def parse_args():
     parser.add_argument("--build-dir", default=os.environ.get("KODI_BUILD_DIR", ""))
     parser.add_argument("--kodi-src", default=os.environ.get("KODI_SRC", ""))
     parser.add_argument("--source-dir", default=os.environ.get("FASTVFS_SRC_DIR", ""))
-    parser.add_argument("--outdir", default="/tmp/fastvfs_p2_obj")
+    parser.add_argument(
+        "--outdir",
+        default=os.environ.get("FASTVFS_OBJ_DIR", ""),
+        help="目标文件目录（默认仓库相对路径 build/fastvfs_p2_obj）",
+    )
     return parser.parse_args()
 
 
@@ -65,7 +69,9 @@ def main():
         print(f"找不到内置 FastVFS 源码: {source_dir}/FastCurlFile.cpp")
         return 2
 
-    outdir = Path(args.outdir)
+    outdir = Path(args.outdir or os.path.join("build", "fastvfs_p2_obj"))
+    if not outdir.is_absolute():
+        outdir = repo_root / outdir
     outdir.mkdir(parents=True, exist_ok=True)
     entries = json.loads(cc_file.read_text(encoding="utf-8"))
     template = next(

@@ -29,7 +29,7 @@ fastvfs-harness/
 - g++（支持 C++17）
 - libcurl >= 7.83 开发库（`curl_easy_header` 依赖；Kodi 固件使用 8.6.0）
   系统 libcurl 过旧时可手动指定静态库：
-  `CURL_CFLAGS=-I/path/include CURL_LIBS="/path/libcurl.a -lz -lzstd -lbrotlidec -lbrotlicommon" ./build_and_run.sh`
+  `CURL_CFLAGS="-I<curl>/include" CURL_LIBS="<curl>/lib/libcurl.a -lz -lzstd -lbrotlidec -lbrotlicommon" ./build_and_run.sh`
 - python3
 
 ## 运行
