@@ -3743,6 +3743,52 @@ then ok "R145 内置 FastVFS 2.2.0 源码/安全修复/全家桶接入断言全�
 else ng "R145 内置 FastVFS 补丁或全家桶接入缺失（检查 patches/tools）"
 fi
 
+echo "--- 34. 原生 Emby（CoreELEC Kodi 内置登录/同步/详情/STRM 302/ISO）---"
+EMBY_PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-102-native-emby.patch"
+ZHCN_EXTRA="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-language-zh_cn/scripts/zhcn-extra.json"
+if python3 -B - "$EMBY_PATCH" "$ZHCN_EXTRA" "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch" <<'PY'
+import json, os, sys
+
+patch_path, zhcn_path, fastvfs_path = sys.argv[1:4]
+assert os.path.isfile(fastvfs_path), "缺少 FastVFS 基础补丁"
+assert os.path.basename(fastvfs_path) < os.path.basename(patch_path), "Emby 补丁必须在 FastVFS 补丁之后应用"
+assert os.path.isfile(patch_path), "缺少原生 Emby 补丁"
+patch = open(patch_path, encoding="utf-8").read()
+
+must = [
+    ("Emby VFS 实现", "+++ b/xbmc/filesystem/Emby/EmbyFile.cpp"),
+    ("Emby REST 客户端", "+++ b/xbmc/filesystem/Emby/EmbyClient.cpp"),
+    ("Emby 视频库同步", "+++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp"),
+    ("Emby 后台服务", "+++ b/xbmc/filesystem/Emby/EmbyService.cpp"),
+    ("emby 协议注册", 'url.IsProtocol("emby")'),
+    ("原生登录接口", "Users/AuthenticateByName"),
+    ("Emby 认证头", "X-Emby-Authorization"),
+    ("PlaybackInfo", '/PlaybackInfo'),
+    ("视频直链/302 流", "/stream?static=true"),
+    ("ISO 直通 UDF/蓝光", ".iso"),
+    ("海报/详情图 VFS", "emby://image/"),
+    ("Settings 接入", "SETTING_EMBY_LOGIN"),
+    ("通知式进度（非模态）", "QueueNotification"),
+    ("启动后台自动同步", "CEmbyService::GetInstance().Start()"),
+    ("设置项 UI", 'id="emby.login"'),
+    ("自动同步调度", "Task::Type::SYNC"),
+]
+for name, token in must:
+    assert token in patch, f"补丁缺少 {name}: {token}"
+added = "\n".join(l[1:] for l in patch.splitlines() if l.startswith("+") and not l.startswith("+++"))
+for bad in ("FastCurlFile", "vfs.stream.fast", "CGUIDialogProgress", "ShowOKDialog", "ShowYesNoDialog",
+            'add("password"', "m_strPassword"):
+    assert bad not in added, f"补丁新增行包含非预期/禁止标记: {bad}"
+for i in range(39610, 39638):
+    assert f'msgctxt "#{i}"' in patch, f"缺少英文文案 #{i}"
+zhcn = json.load(open(zhcn_path, encoding="utf-8"))
+for i in range(39610, 39638):
+    assert f"#{i}" in zhcn and zhcn[f"#{i}"].get("zh"), f"缺少中文文案 #{i}"
+PY
+then ok "原生 Emby 补丁断言全通过（登录/同步/详情图/STRM 302/ISO/后台通知/中英文案）"
+else ng "原生 Emby 补丁或中英文文案缺失"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

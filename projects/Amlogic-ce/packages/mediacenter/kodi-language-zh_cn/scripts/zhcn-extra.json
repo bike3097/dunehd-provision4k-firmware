@@ -1746,5 +1746,117 @@
  "#69999": {
   "en": "Enable this to disable noise reduction. Requires reboot. FOR BETTER VIDEO PROCESSING LEAVE THIS SETTING ENABLED (i.e., DISABLE NOISE REDUCTION).",
   "zh": "启用此项可禁用降噪。需要重启。为获得更好的视频处理，请保持此设置启用（即禁用降噪）。"
+ },
+ "#39610": {
+  "en": "Emby",
+  "zh": "Emby"
+ },
+ "#39611": {
+  "en": "Emby",
+  "zh": "Emby"
+ },
+ "#39612": {
+  "en": "Emby server address",
+  "zh": "Emby 服务器地址"
+ },
+ "#39613": {
+  "en": "Address of the Emby server, for example http://192.168.1.10:8096",
+  "zh": "Emby 服务器地址，例如 http://192.168.1.10:8096"
+ },
+ "#39614": {
+  "en": "Emby username",
+  "zh": "Emby 用户名"
+ },
+ "#39615": {
+  "en": "User name used to sign in to the Emby server.",
+  "zh": "用于登录 Emby 服务器的用户名。"
+ },
+ "#39616": {
+  "en": "Emby password",
+  "zh": "Emby 密码"
+ },
+ "#39617": {
+  "en": "Password used to sign in to the Emby server. It is only used for login and is never written to the session file.",
+  "zh": "用于登录 Emby 服务器的密码。仅用于登录，不会写入会话文件。"
+ },
+ "#39618": {
+  "en": "Sign in to Emby and sync library",
+  "zh": "登录 Emby 并同步媒体库"
+ },
+ "#39619": {
+  "en": "Sign in in the background, write Emby movies and TV shows into Kodi's native video library and show progress using notifications.",
+  "zh": "后台登录 Emby，将 Emby 电影和剧集写入 Kodi 原生视频库，并用通知消息显示同步进度。"
+ },
+ "#39620": {
+  "en": "Sync Emby library now",
+  "zh": "立即同步 Emby 媒体库"
+ },
+ "#39621": {
+  "en": "Refresh Emby movies, shows, episodes, artwork, favourites and resume points in the background.",
+  "zh": "后台刷新 Emby 电影、剧集、分集、海报、收藏和续播进度。"
+ },
+ "#39622": {
+  "en": "Scan Emby server library",
+  "zh": "扫描 Emby 服务器媒体库"
+ },
+ "#39623": {
+  "en": "Ask the Emby server to refresh its own media library.",
+  "zh": "通知 Emby 服务器重新扫描其媒体库。"
+ },
+ "#39624": {
+  "en": "Sign out of Emby",
+  "zh": "退出 Emby 登录"
+ },
+ "#39625": {
+  "en": "Remove the saved Emby session from this device.",
+  "zh": "从本设备移除已保存的 Emby 会话。"
+ },
+ "#39626": {
+  "en": "Emby sign-in successful",
+  "zh": "Emby 登录成功"
+ },
+ "#39627": {
+  "en": "Emby sign-in failed",
+  "zh": "Emby 登录失败"
+ },
+ "#39628": {
+  "en": "Syncing Emby library in the background...",
+  "zh": "正在后台同步 Emby 媒体库…"
+ },
+ "#39629": {
+  "en": "Emby library sync complete",
+  "zh": "Emby 媒体库同步完成"
+ },
+ "#39630": {
+  "en": "Emby library sync failed",
+  "zh": "Emby 媒体库同步失败"
+ },
+ "#39631": {
+  "en": "Enter the Emby server, username and password in Settings first",
+  "zh": "请先在设置中填写 Emby 服务器、用户名和密码"
+ },
+ "#39632": {
+  "en": "Signed out of Emby",
+  "zh": "已退出 Emby 登录"
+ },
+ "#39633": {
+  "en": "Emby server scan",
+  "zh": "Emby 服务器扫描"
+ },
+ "#39634": {
+  "en": "Emby server library scan requested",
+  "zh": "已请求 Emby 服务器扫描媒体库"
+ },
+ "#39635": {
+  "en": "Emby server library scan failed",
+  "zh": "Emby 服务器扫描失败"
+ },
+ "#39636": {
+  "en": "Emby session expired, please sign in again",
+  "zh": "Emby 登录已过期，请重新登录"
+ },
+ "#39637": {
+  "en": "Emby sync complete: {} movies, {} shows, {} episodes",
+  "zh": "Emby 同步完成：{} 部电影，{} 部剧集，{} 集分集"
  }
 }
