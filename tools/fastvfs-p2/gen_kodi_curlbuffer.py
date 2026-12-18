@@ -60,6 +60,11 @@ if not is_header:
     s = re.sub(r"kodi::Log\((ADDON_LOG_[A-Z]+),\s*", log_repl, s)
     s = re.sub(r"kodi::Log\(\s*level,\s*", "FastVFSLog(level, ", s)
 
+    # 4b. [R145/2.2.0] 引擎在 Stat 里直接声明 ADDON_LOG 类型变量做日志分级，
+    #     Kodi 原生无此类型（仅插件 SDK 有），映射到兼容层 EFastVFSLogLevel/FVL_*。
+    s = s.replace("const ADDON_LOG level = expected ? ADDON_LOG_DEBUG : ADDON_LOG_ERROR;",
+                  "const EFastVFSLogLevel level = expected ? FVL_DEBUG : FVL_ERROR;")
+
     # 5. VFSUrl / 其余 kodi API
     s = s.replace("kodi::network::GetUserAgent()", "FastVFSGetUserAgent()")
     s = s.replace("kodi::vfs::TranslateSpecialProtocol(", "FastVFSTranslateSpecialProtocol(")

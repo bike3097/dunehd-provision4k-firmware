@@ -1674,7 +1674,7 @@ index 0000000..1e9d259
 +      // 后续有 GET fallback 兜底, 不影响播放, 降级 DEBUG 避免误报 ERROR。
 +      const bool expected = IsIsoInternalProbePath(m_file_url) || IsArtworkProbePath(m_file_url) ||
 +                            res == CURLE_OPERATION_TIMEDOUT;
-+      const ADDON_LOG level = expected ? ADDON_LOG_DEBUG : ADDON_LOG_ERROR;
++      const EFastVFSLogLevel level = expected ? FVL_DEBUG : FVL_ERROR;
 +      FastVFSLog(level, "FastVFS: Stat %s Error %d. Detail: %s", isWebDav ? "WebDAV" : "HTTP", res, errbuf);
 +      m_effective_url.clear();
 +    }
@@ -1695,7 +1695,7 @@ index 0000000..1e9d259
 +      const bool iso_probe = IsIsoInternalProbePath(m_file_url);
 +      const bool art_probe = IsArtworkProbePath(m_file_url);
 +      const bool expected = iso_probe || art_probe || response_code == 404 || response_code == 410;
-+      const ADDON_LOG level = expected ? ADDON_LOG_DEBUG : ADDON_LOG_ERROR;
++      const EFastVFSLogLevel level = expected ? FVL_DEBUG : FVL_ERROR;
 +      FastVFSLog(level, "FastVFS: Stat WebDAV %s! Res=%d, Code=%ld, URL=%s",
 +                expected ? "miss (expected)" : "Failed", res, response_code,
 +                m_safe_url.c_str());
@@ -4292,10 +4292,12 @@ index 0000000..5a9095a
 +}
 diff --git a/xbmc/filesystem/StreamFast/tinyxml2.cpp b/xbmc/filesystem/StreamFast/tinyxml2.cpp
 new file mode 100644
-index 0000000..66ef0c9
 --- /dev/null
 +++ b/xbmc/filesystem/StreamFast/tinyxml2.cpp
-@@ -0,0 +1,3019 @@
+@@ -0,0 +1,3025 @@
++// [Aurora4Pro] 第三方库纳入 filesystem 目标编译，抑制 Kodi 严格的 -Werror=double-promotion
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wdouble-promotion"
 +/*
 +Original code by Lee Thomason (www.grinninglizard.com)
 +
@@ -7315,9 +7317,11 @@ index 0000000..66ef0c9
 +}
 +
 +}   // namespace tinyxml2
++
++// [Aurora4Pro] 恢复诊断设置
++#pragma GCC diagnostic pop
 diff --git a/xbmc/filesystem/StreamFast/tinyxml2.h b/xbmc/filesystem/StreamFast/tinyxml2.h
 new file mode 100644
-index 0000000..8179f57
 --- /dev/null
 +++ b/xbmc/filesystem/StreamFast/tinyxml2.h
 @@ -0,0 +1,2383 @@
