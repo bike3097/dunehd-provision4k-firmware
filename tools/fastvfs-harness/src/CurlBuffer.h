@@ -39,10 +39,10 @@ public:
   bool CreateDirectoryUrl(const kodi::addon::VFSUrl &url);
 
   int64_t GetPosition() const { return m_logical_position; }
-  int64_t GetLength() const { return m_total_size; }
+  int64_t GetLength() const { return m_total_size.load(std::memory_order_relaxed); }
 
   // Metadata getters
-  bool IsRangeSupported() const { return m_support_range; }
+  bool IsRangeSupported() const { return m_support_range.load(std::memory_order_relaxed); }
   bool IsDirectory() const { return m_is_directory; }
   time_t GetModificationTime() const { return m_mod_time; }
   time_t GetAccessTime() const { return m_access_time; }
@@ -58,7 +58,9 @@ public:
   // 完整加速 = 视频 且 (ISO 或 用户开启全视频加速) 且支持 Range
   bool IsFullAccelTarget() const
   {
-    return m_support_range && (m_is_iso || (m_accel_all_videos && m_is_video));
+    return m_support_range.load(std::memory_order_relaxed) &&
+           (m_is_iso.load(std::memory_order_relaxed) ||
+            (m_accel_all_videos && m_is_video.load(std::memory_order_relaxed)));
   }
 
   // 状态控制 (Public allow callback access)
@@ -119,17 +121,17 @@ protected:
   void StartWorker(); // 延迟启动 Helper
 
   // 状态变量
-  bool m_support_range = false;
+  std::atomic<bool> m_support_range{false};
   bool m_is_directory = false;
-  bool m_is_video = false;
-  bool m_is_iso = false;
+  std::atomic<bool> m_is_video{false};
+  std::atomic<bool> m_is_iso{false};
   bool m_is_first_read = true; // 快速首次读取标志 (ISO 优化)
   time_t m_mod_time = 0;
   time_t m_access_time = 0;
 
   // Curl 回调 (Worker专用)
   static size_t WriteCallback(void *contents, size_t size, size_t nmemb, void *userp);
-  size_t HandleWrite(void *contents, size_t size);
+  size_t HandleWrite(const void *contents, size_t size);
   // [Fix] 捕获 Worker 下载的 HTTP 状态行, 防止 4xx/5xx 错误页被当成媒体数据写入缓存
   static size_t WorkerHeaderCallback(char *buffer, size_t size, size_t nitems, void *userp);
 
@@ -149,6 +151,8 @@ protected:
   void ParseProtocolOptions(const std::string &original_url);
   static std::string UrlDecode(const std::string &encoded);
 
+  std::string GetTargetUrl();
+  void ClearEffectiveUrl();
   void UpdateEffectiveUrlFromCurl(CURL *curl, const std::string &original_url, const char *context_name);
   static std::string GetFileExtensionFromUrl(const std::string &url); // [New] Get Extension Helper
   // 根据 URL 扩展名刷新 m_is_video/m_is_iso (strm 302 跳转到 ISO 后需再次调用)
@@ -183,7 +187,8 @@ private:
   bool m_verify_peer = true;
   struct curl_slist *m_custom_header_list = nullptr;
 
-  int64_t m_total_size = 0;                     // 文件总大小
+  std::atomic<int64_t> m_total_size{0};         // 文件总大小 (Worker/Main 并发读写)
+  std::mutex m_effective_url_mutex;             // 保护 m_effective_url (Worker/Main 并发访问)
   int64_t m_logical_position = 0;               // Kodi 认为的播放位置
   std::atomic<int64_t> m_download_position = 0; // 我们实际上从网上下到的位置
 

@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <unistd.h>
+#include <climits>
 
 static int g_pass = 0, g_fail = 0;
 #define CHECK(cond, ...) do { \
@@ -82,6 +83,8 @@ static void test_no_range() {
   CHECK(buf.Open(url), "Open(norange.iso) 成功");
   printf("  info: range=%d seekable=%d length=%lld\n",
          buf.IsRangeSupported(), buf.IsRangeSupported(), (long long)buf.GetLength());
+  CHECK(buf.Seek(4096, SEEK_SET) == -1, "无 Range 拒绝非零 Seek");
+  CHECK(buf.Seek(0, SEEK_SET) == 0, "无 Range 允许 Seek(0)");
   std::vector<uint8_t> out(8192);
   ssize_t n = buf.Read(out.data(), out.size());
   CHECK(n > 0, "无 Range 场景 Read 返回 >0");
@@ -100,12 +103,98 @@ static void test_slow() {
   buf.Close();
 }
 
+
+// 场景5：小文件直接进 LRU（<= 1LRU block）
+static void test_small() {
+  printf("\n=== 场景5: 小文件 LRU (small.iso) ===\n");
+  CCurlBuffer buf;
+  kodi::addon::VFSUrl url(base() + "/small.iso");
+  CHECK(buf.Open(url), "Open(small.iso) 成功");
+  CHECK(buf.GetLength() == 256 * 1024, "小文件 GetLength == 256KB");
+  auto exp = expected(256 * 1024);
+  std::vector<uint8_t> out(4096);
+  ssize_t n = buf.Read(out.data(), out.size());
+  bool ok = (n == (ssize_t)out.size());
+  for (ssize_t i = 0; ok && i < n; ++i) if (out[i] != exp[i]) ok = false;
+  CHECK(ok, "小文件首读内容正确");
+  CHECK(buf.Seek(128 * 1024, SEEK_SET) == 128 * 1024, "小文件 Seek 生效");
+  n = buf.Read(out.data(), out.size());
+  ok = (n == (ssize_t)out.size());
+  for (ssize_t i = 0; ok && i < n; ++i) if (out[i] != exp[128 * 1024 + i]) ok = false;
+  CHECK(ok, "小文件 Seek 后内容正确");
+  buf.Close();
+}
+
+// 场景6：边界参数/空 URL/Close 后重开
+static void test_bounds_and_reopen() {
+  printf("\n=== 场景6: 边界与重开 ===\n");
+  CCurlBuffer empty;
+  kodi::addon::VFSUrl emptyUrl("");
+  CHECK(!empty.Open(emptyUrl), "空 URL 被安全拒绝");
+
+  CCurlBuffer buf;
+  kodi::addon::VFSUrl url(base() + "/final.iso");
+  CHECK(buf.Open(url), "Open 用于边界测试");
+  CHECK(buf.Read(nullptr, 0) == 0, "Read(nullptr,0) 返回 0");
+  CHECK(buf.Read(nullptr, 16) == -1, "Read(nullptr,16) 返回 -1");
+  CHECK(buf.Seek(0, 123456) == -1, "非法 whence 返回 -1");
+  CHECK(buf.Seek(0, SEEK_SET) == 0, "Seek(0) 恢复位置");
+
+  const int64_t total = buf.GetLength();
+  CHECK(buf.Seek(INT64_MAX, SEEK_CUR) == total, "SEEK_CUR 溢出被钳制到 EOF");
+  CHECK(buf.Seek(INT64_MIN, SEEK_END) == 0, "SEEK_END 溢出被钳制到 0");
+  CHECK(buf.Write(reinterpret_cast<const uint8_t*>("x"), 1) == -1, "只读对象 Write 返回 -1");
+  CHECK(buf.Truncate(0) == -1, "Truncate 返回 -1");
+
+  std::vector<uint8_t> out(4096);
+  ssize_t n = buf.Read(out.data(), out.size());
+  auto exp = expected();
+  bool ok = (n == (ssize_t)out.size());
+  for (ssize_t i = 0; ok && i < n; ++i) if (out[i] != exp[i]) ok = false;
+  CHECK(ok, "Seek 归零后读取内容正确");
+
+  buf.Close();
+  CHECK(buf.Open(url), "Close 后同对象再次 Open 成功");
+  n = buf.Read(out.data(), out.size());
+  ok = (n == (ssize_t)out.size());
+  for (ssize_t i = 0; ok && i < n; ++i) if (out[i] != exp[i]) ok = false;
+  CHECK(ok, "重开后首读内容正确");
+  buf.Close();
+}
+
+// 场景7：Worker 并发 Seek/Read 压力（覆盖 reset 丢失唤醒/数据竞争路径）
+static void test_concurrent_seek() {
+  printf("\n=== 场景7: Seek/Read 压力 ===\n");
+  CCurlBuffer buf;
+  kodi::addon::VFSUrl url(base() + "/final.iso");
+  CHECK(buf.Open(url), "Open(final.iso) 压测");
+  auto exp = expected();
+  std::vector<uint8_t> out(8192);
+  bool ok = true;
+  for (int i = 0; i < 48 && ok; ++i) {
+    int64_t target = ((int64_t)(i * 7919) % 512) * 8192; // 4MB 对齐内随机
+    int64_t pos = buf.Seek(target, SEEK_SET);
+    if (pos != target) { ok = false; break; }
+    ssize_t n = buf.Read(out.data(), out.size());
+    if (n <= 0) { ok = false; break; }
+    // 数据可能来自更早的块，只校验在文件范围内的实际字节
+    for (ssize_t j = 0; j < n && target + j < (int64_t)exp.size(); ++j) {
+      if (out[j] != exp[target + j]) { ok = false; break; }
+    }
+  }
+  CHECK(ok, "48 次随机 Seek+Read 数据一致且无崩溃/死锁");
+  buf.Close();
+}
+
 int main() {
   printf("========== FastVFS P1 harness ==========\n");
   test_range();
   test_redirect();
   test_no_range();
   test_slow();
+  test_small();
+  test_bounds_and_reopen();
+  test_concurrent_seek();
   printf("\n========== 结果: PASS=%d FAIL=%d ==========\n", g_pass, g_fail);
   return g_fail == 0 ? 0 : 1;
 }

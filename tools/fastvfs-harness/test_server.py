@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Harness HTTP 测试服务器：覆盖 302/206 Range/无 Range/慢速断流 4 种响应。
+"""Harness HTTP 测试服务器：覆盖 206 Range / 302 / 无 Range / 慢速断流 / 小文件 5 种响应。
 严格对齐 scripts/strm-probe.py 的测试方法，但不修改该脚本。"""
 
 import http.server
@@ -18,26 +18,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def _body(self):
+    def _body(self, path=None):
+        if path == "/small.iso":
+            return PAYLOAD[: 256 * 1024]
         return PAYLOAD
 
     def do_HEAD(self):
         path = self.path.split("?", 1)[0]
+        body = self._body(path)
         if path in ("/norange.iso", "/slow.iso"):
             self.send_response(200)
-            self.send_header("Content-Length", str(len(self._body())))
+            self.send_header("Content-Length", str(len(body)))
             self.send_header("Accept-Ranges", "none")
             self.end_headers()
         else:
             self.send_response(200)
-            self.send_header("Content-Length", str(len(self._body())))
+            self.send_header("Content-Length", str(len(body)))
             self.send_header("Accept-Ranges", "bytes")
             self.end_headers()
 
-    def _send_range(self, start, end):
-        data = self._body()[start : end + 1]
+    def _send_range(self, start, end, path=None):
+        body = self._body(path)
+        data = body[start : end + 1]
         self.send_response(206)
-        self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, len(self._body())))
+        self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, len(body)))
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Accept-Ranges", "bytes")
         self.end_headers()
@@ -54,15 +58,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        body = self._body(path_only)
         if path_only == "/norange.iso":
             # 不支持 Range：忽略 Range 头，整段 200 返回
-            data = self._body()
             self.send_response(200)
-            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Length", str(len(body)))
             self.send_header("Accept-Ranges", "none")
             self.end_headers()
             try:
-                self.wfile.write(data)
+                self.wfile.write(body)
             except BrokenPipeError:
                 pass
             return
@@ -70,12 +74,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             rng = self.headers.get("Range")
             if rng and rng.startswith("bytes="):
                 start = int(rng.split("=")[1].split("-")[0])
-                end = min(start + 65535, len(self._body()) - 1)
-                chunk = self._body()[start : end + 1]
+                end = min(start + 65535, len(body) - 1)
+                chunk = body[start : end + 1]
                 self.send_response(206)
-                self.send_header(
-                    "Content-Range", "bytes %d-%d/%d" % (start, end, len(self._body()))
-                )
+                self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, len(body)))
                 self.send_header("Content-Length", str(len(chunk)))
                 self.send_header("Accept-Ranges", "bytes")
                 self.end_headers()
@@ -87,19 +89,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         return
                     time.sleep(0.05)
             else:
-                data = self._body()
                 self.send_response(200)
-                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Content-Length", str(len(body)))
                 self.send_header("Accept-Ranges", "bytes")
                 self.end_headers()
-                for i in range(0, len(data), 8192):
+                for i in range(0, len(body), 8192):
                     try:
-                        self.wfile.write(data[i : i + 8192])
+                        self.wfile.write(body[i : i + 8192])
                     except BrokenPipeError:
                         return
                     time.sleep(0.05)
             return
-        # final.iso / 默认：标准 206 Range 支持
+        # final.iso / small.iso / 默认：标准 206 Range 支持
         rng = self.headers.get("Range")
         if rng and rng.startswith("bytes="):
             spec = rng.split("=", 1)[1]
@@ -107,23 +108,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 spec = spec.split(",")[0]
             parts = spec.split("-")
             start = int(parts[0]) if parts[0] else 0
-            end = int(parts[1]) if len(parts) > 1 and parts[1] else len(self._body()) - 1
-            end = min(end, len(self._body()) - 1)
+            end = int(parts[1]) if len(parts) > 1 and parts[1] else len(body) - 1
+            end = min(end, len(body) - 1)
             if start > end:
                 self.send_response(416)
-                self.send_header("Content-Range", "bytes */%d" % len(self._body()))
+                self.send_header("Content-Range", "bytes */%d" % len(body))
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
-            self._send_range(start, end)
+            self._send_range(start, end, path_only)
         else:
-            data = self._body()
             self.send_response(200)
-            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Length", str(len(body)))
             self.send_header("Accept-Ranges", "bytes")
             self.end_headers()
             try:
-                self.wfile.write(data)
+                self.wfile.write(body)
             except BrokenPipeError:
                 pass
 

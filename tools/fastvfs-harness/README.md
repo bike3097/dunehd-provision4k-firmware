@@ -10,9 +10,15 @@
 
 ```
 fastvfs-harness/
-├── build_and_run.sh          # 一键：编译 + 起服务 + 跑 + 清理
-├── test_server.py            # 本地 HTTP 服务，覆盖 4 种响应
+├── build_and_run.sh          # 引擎层一键：编译 + 起服务 + 跑 + 清理
+├── build_and_run_builtin.sh  # 内置层一键：从补丁提取 + stub 编译 + 运行
+├── gen_builtin_test_tree.py  # 从 fastvfs 补丁解析 new file 到临时树
+├── test_server.py            # 本地 HTTP 服务，覆盖 5 种响应（含 /small.iso）
 ├── harness                   # 编译产物（gitignore，勿提交）
+├── builtin/                  # 内置层测试的轻量 Kodi stub + main.cpp
+│   ├── URL.h / IFile.h / SpecialProtocol.h
+│   ├── main.cpp
+│   └── utils/{log.h,SystemInfo.h}
 ├── kodi/                     # Kodi addon SDK 的 stub 头（替代真实 SDK）
 │   ├── General.h
 │   ├── Network.h
@@ -21,7 +27,7 @@ fastvfs-harness/
     ├── CurlBuffer.{h,cpp}    # 上游 v2.2.0 核心引擎（仅关闭 CURLOPT_VERBOSE 调试日志）
     ├── tinyxml2.{h,cpp}      # 上游依赖（读 guisettings.xml 代理配置）
     ├── client.h              # stub，原插件入口类，引擎不依赖
-    └── harness.cpp           # 主程序：4 场景断言
+    └── harness.cpp           # 主程序：7 场景断言
 ```
 
 ## 依赖
@@ -49,16 +55,31 @@ chmod +x build_and_run.sh
 |---|---|---|
 | 标准 206 Range | `/final.iso` | Open/GetLength/IsRangeSupported、顺序 Read 数据内容、Seek 后 Read 数据内容、Close |
 | HTTP 302 跟随 | `/redirect.iso` | 跳转后正确读取最终资源 |
-| 服务器无 Range | `/norange.iso` | 降级后不崩溃、Read 仍返回数据 |
+| 服务器无 Range | `/norange.iso` | 降级后不崩溃、拒绝非零 Seek、Seek(0) 可读 |
 | 慢速响应 | `/slow.iso` | 分块慢速传输不卡死、不崩溃 |
+| 小文件 LRU | `/small.iso` | 256KB 文件走 LRU 路径，首读与 Seek 后内容正确 |
+| 边界与重开 | `/final.iso` | 空 URL 拒绝、`Read(nullptr,N)`、非法 whence、Seek 溢出钳制、只读 Write/Truncate、Close 后同对象重开 |
+| Seek/Read 压力 | `/final.iso` | 48 次随机 Seek+Read，覆盖 reset 信号并发路径，内容一致且不死锁 |
 
-## 当前结果（2026-12-18，本机 g++ 13.3 / 静态 libcurl 8.6.0）
+## 内置层原生测试（VFS 原生支持）
+
+`build_and_run_builtin.sh` 从 `kodi-101.50-builtin-fastvfs.patch` 提取
+`FastCurlFile` / `FastVFSCompat` / 生成的 `CurlBuffer`，配合 `builtin/` 下的轻量 Kodi stub
+（`URL/IFile/CLog/CSpecialProtocol/CSysInfo`）直接编译运行，验证：
+
+- `CFastCurlFile::IsEligible` 路由（query/`|` 选项、Emby 流、ISO 虚拟目录、海报/JSON/非媒体拒绝）
+- 真实 `Open/Read/Seek/Stat/IoControl/Close` 与 1.5s 延迟会话复用/过期重开
+- `FastVFSLog` 对 URL userinfo/query 与 `Authorization`/`Cookie` 的脱敏
+
+## 当前结果（2026-12-18，本机 g++ 11.4 + 静态 libcurl 8.6.0）
 
 ```
-========== 结果: PASS=14 FAIL=0 ==========
+引擎层:  ========== 结果: PASS=36 FAIL=0 ==========
+内置层:  RESULT PASS=24 FAIL=0
 ```
 
-日志侧确认引擎真实执行了 `Stat Success`、`DownloadRange 发送 Range`、
+宿主与 aarch64（gcc 11.4 + qemu-aarch64）ASan+UBSan 下上述引擎层/内置层均为 PASS=36 / PASS=24，
+无 sanitizer 报告。日志侧确认引擎真实执行了 `Stat Success`、`DownloadRange 发送 Range`、
 `Accept-Ranges` 探测、302 `Effective URL` 更新等路径，非空跑。
 
 ## 上游版本

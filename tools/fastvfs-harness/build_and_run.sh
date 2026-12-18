@@ -1,5 +1,5 @@
 #!/bin/bash
-# FastVFS P1 独立 harness：编译 + 起测试服务 + 跑四种场景 + 清理
+# FastVFS P1 独立 harness：编译 + 起测试服务 + 跑 7 个场景 + 清理
 # 依赖：g++ (>=c++17)、libcurl >= 7.83（curl_easy_header）、python3
 # 若系统 libcurl 过旧，可手动指定：
 #   CURL_CFLAGS="-I<curl>/include" CURL_LIBS="<curl>/lib/libcurl.a -lz -lssl -lcrypto" ./build_and_run.sh
@@ -56,7 +56,7 @@ if ! grep -q READY "$SRV_LOG"; then
   echo "测试服务启动失败"; cat "$SRV_LOG"; exit 1
 fi
 
-echo "[3/4] 运行四种场景 (206Range / 302 / 无Range / 慢速)..."
+echo "[3/4] 运行场景 (206Range / 302 / 无Range / 慢速 / 小文件 / 边界重开 / Seek 压测)..."
 FASTVFS_HARNESS_PORT="$PORT" timeout 120 "$BIN" 2>"$RUN_LOG"
 RC=$?
 if [ "$RC" -ne 0 ]; then

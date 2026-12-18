@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cerrno>
 #include <climits>
+#include <limits>
 #ifdef _WIN32
 #include <Windows.h>
 #include <winsock2.h>
@@ -183,6 +184,8 @@ void CCurlBuffer::UpdateLRUSettings(size_t block_size, size_t total_size)
 // 调试回调：用于打印发送的请求头以及连接信息
 static int DebugCallback(CURL *handle, curl_infotype type, char *data, size_t size, void *userptr)
 {
+  (void)handle;
+  (void)userptr;
   if (type == CURLINFO_HEADER_OUT)
   {
     std::string header(data, size);
@@ -279,7 +282,7 @@ void CCurlBuffer::RefreshMediaTypeFromUrl(const std::string &url)
                 ext == "ogv" || ext == "wtv" || ext == "dvr-ms" || ext == "strm");
   m_is_iso = (ext == "iso");
   kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Media type from URL ext=%s, is_video=%d, is_iso=%d",
-            ext.c_str(), m_is_video, m_is_iso);
+            ext.c_str(), static_cast<int>(m_is_video.load()), static_cast<int>(m_is_iso.load()));
 }
 
 // libcurl has no native dav:// / webdav:// scheme handler: translate them to
@@ -446,6 +449,18 @@ static void ReturnCurlHandleToPool(CURL *handle)
 // -----------------------------------------------------------------------------------------
 // Helper: 从 CURL 有效 URL 更新实例的 m_effective_url
 // -----------------------------------------------------------------------------------------
+std::string CCurlBuffer::GetTargetUrl()
+{
+  std::lock_guard<std::mutex> state_lock(m_effective_url_mutex);
+  return m_effective_url.empty() ? m_file_url : m_effective_url;
+}
+
+void CCurlBuffer::ClearEffectiveUrl()
+{
+  std::lock_guard<std::mutex> state_lock(m_effective_url_mutex);
+  m_effective_url.clear();
+}
+
 void CCurlBuffer::UpdateEffectiveUrlFromCurl(CURL *curl, const std::string &original_url, const char *context_name)
 {
   char *eff_url = nullptr;
@@ -457,15 +472,23 @@ void CCurlBuffer::UpdateEffectiveUrlFromCurl(CURL *curl, const std::string &orig
     // 只有当有效 URL 与请求的 URL 不同时才认为是跳转
     if (original_url != effective_url_str)
     {
-      if (m_effective_url != effective_url_str)
+      bool redirect_changed = false;
+      {
+        std::lock_guard<std::mutex> state_lock(m_effective_url_mutex);
+        if (m_effective_url != effective_url_str)
+        {
+          m_effective_url = effective_url_str;
+          redirect_changed = true;
+        }
+      }
+      if (redirect_changed)
       {
         kodi::Log(ADDON_LOG_DEBUG, "FastVFS: %s detected redirect: %s -> %s", context_name, original_url.c_str(), effective_url_str.c_str());
-        m_effective_url = effective_url_str;
 
         // strm 直链常以 .strm / 无扩展名开头, 302 后才指向真正的媒体文件
         // (例如 ISO)。用最终 URL 重新识别媒体类型, 使 ISO 尾块预读 + LRU
         // 加速在 302 后同样生效 (用户要求: strm 302 ISO 播放并加速)。
-        RefreshMediaTypeFromUrl(m_effective_url);
+        RefreshMediaTypeFromUrl(effective_url_str);
       }
 
       // 如果发生了跳转，尝试从最终响应中获取正确的文件大小
@@ -519,10 +542,11 @@ void CCurlBuffer::UpdateEffectiveUrlFromCurl(CURL *curl, const std::string &orig
       }
 
       // 更新大小 (如果此时我们不知道大小，或者大小不一致)
-      if (new_size > 0 && (m_total_size == 0 || m_total_size != new_size))
+      const int64_t old_size = m_total_size.load(std::memory_order_relaxed);
+      if (new_size > 0 && (old_size == 0 || old_size != new_size))
       {
-        kodi::Log(ADDON_LOG_DEBUG, "FastVFS: [%s] Redirect target provided new size: %lld (Old: %lld)", context_name, new_size, m_total_size);
-        m_total_size = new_size;
+        kodi::Log(ADDON_LOG_DEBUG, "FastVFS: [%s] Redirect target provided new size: %lld (Old: %lld)", context_name, (long long)new_size, (long long)old_size);
+        m_total_size.store(new_size, std::memory_order_relaxed);
       }
     }
   }
@@ -616,14 +640,16 @@ void CCurlBuffer::Close()
   }
 
   // ----- 读取模式清理 (Read Mode Cleanup) -----
-  // 1. 停止标志
-  m_is_running = false;
+  // 1. 停止标志：与 Wait 使用同一把锁修改，避免 predicate 检查与 wait 之间的丢失唤醒
+  {
+    std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
+    m_is_running = false;
+    m_cv_reader.notify_all();
+    m_cv_writer.notify_all();
+  }
 
-  // 2. 唤醒所有可能在此等待的线程
-  m_cv_reader.notify_all();
-  m_cv_writer.notify_all();
-
-  // 3. 等待工作线程结束
+  // 2. 等待工作线程结束
+  // 3. (join)
   if (m_worker_thread.joinable())
   {
     auto t0 = std::chrono::steady_clock::now();
@@ -646,16 +672,20 @@ void CCurlBuffer::Close()
 // -----------------------------------------------------------------------------------------
 void CCurlBuffer::ResetForReuse()
 {
-  m_logical_position = 0;
-  m_closed = false; // 防御性重置: 确保复用后 Close() 能正常执行
+  {
+    std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
+    m_logical_position = 0;
+    m_closed = false; // 防御性重置: 确保复用后 Close() 能正常执行
 
-  // 清除上一次会话遗留的瞬时状态，否则复用后 Read() 会在首帧立即误判 EOF/错误返回。
-  // Worker 线程与 RingBuffer 中已缓存的数据保持原样，继续复用。
-  m_has_error = false;
-  m_is_eof = false;
-  m_abort_transfer = false;
-  m_trigger_reset = false;
-  m_reset_target_pos = 0;
+    // 清除上一次会话遗留的瞬时状态，否则复用后 Read() 会在首帧立即误判 EOF/错误返回。
+    // Worker 线程与 RingBuffer 中已缓存的数据保持原样，继续复用。
+    m_has_error = false;
+    m_is_eof = false;
+    m_abort_transfer = false;
+    m_trigger_reset = false;
+    m_reset_target_pos = 0;
+  }
+  m_worker_http_status.store(0, std::memory_order_relaxed);
 
   // 注意: 不重置 m_is_first_read — 延迟关闭复用时已有缓存数据，无需快速首读
   // Read() 如需新位置数据会通过 m_trigger_reset 通知 Worker 跳转
@@ -707,17 +737,9 @@ static void FixDoubleEncoding(std::string &url)
     }
 
     if (is_double_encoded)
-    {
       url.replace(pos, 3, "%");
-      // 替换后变成了 %XX，我们需要跳过这个 % (pos+1) 继续检查后面
-      // 但考虑到三重编码的情况 (%2525E9 -> %25E9)，我们其实应该保留 pos 不动或者只 +1
-      // 这里为了简单安全，仅仅向前推进 1，防止死循环
-      pos += 1;
-    }
-    else
-    {
-      pos += 3;
-    }
+    // 替换后变成了 %XX，只向前推进 1，防止三重编码死循环；否则跳过整个 %XX。
+    pos += is_double_encoded ? 1 : 3;
   }
 }
 
@@ -758,6 +780,7 @@ bool CCurlBuffer::ExecuteSimpleRequest(const kodi::addon::VFSUrl &url,
   if (IsLikelyDoubleEncoded(m_file_url))
     FixDoubleEncoding(m_file_url);
 
+  ClearEffectiveUrl();
   m_username = url.GetUsername();
   m_password = url.GetPassword();
 
@@ -770,11 +793,14 @@ bool CCurlBuffer::ExecuteSimpleRequest(const kodi::addon::VFSUrl &url,
   struct curl_slist *request_headers = nullptr;
   if (m_custom_header_list)
   {
+    // curl_slist is an intrusive singly-linked list, not an STL container.
+    // cppcheck-suppress useStlAlgorithm
     for (curl_slist *node = m_custom_header_list; node; node = node->next)
       request_headers = curl_slist_append(request_headers, node->data);
   }
-  for (const auto &header : headers)
+  std::for_each(headers.begin(), headers.end(), [&](const std::string &header) {
     request_headers = curl_slist_append(request_headers, header.c_str());
+  });
 
   SetupBaseCurlOptions(curl, FixDavProtocol(m_file_url));
   curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, method);
@@ -901,7 +927,7 @@ void CCurlBuffer::ParseProtocolOptions(const std::string &original_url)
   if (options_str.empty())
     return;
 
-  kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Parsing protocol options: %s", options_str.c_str());
+  kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Parsing protocol options (%zu bytes, values redacted)", options_str.size());
 
   size_t pos = 0;
   while (pos < options_str.size())
@@ -1000,18 +1026,11 @@ void CCurlBuffer::ParseProtocolOptions(const std::string &original_url)
     else
     {
       // ---- Fallback: 未匹配参数直接作为 HTTP 头 (与 CurlFile 一致) ----
-      if (!key.empty() && key[0] == '!')
-      {
-        // 以 '!' 开头: 去掉 '!' 后作为请求头名称（使用已解码的原始大小写）
-        m_custom_header_list = curl_slist_append(m_custom_header_list,
-                                                 (key_decoded.substr(1) + ": " + value).c_str());
-      }
-      else
-      {
-        // 直接使用参数名作为请求头名称（使用已解码的原始大小写）
-        m_custom_header_list = curl_slist_append(m_custom_header_list,
-                                                 (key_decoded + ": " + value).c_str());
-      }
+      // 以 '!' 开头时去掉 '!' 后作为请求头名称（使用已解码的原始大小写）。
+      const bool force_header = !key.empty() && key[0] == '!';
+      const std::string header_name = force_header ? key_decoded.substr(1) : key_decoded;
+      m_custom_header_list = curl_slist_append(m_custom_header_list,
+                                               (header_name + ": " + value).c_str());
     }
   }
 }
@@ -1024,10 +1043,13 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
   kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Stat() called, URL=%s", m_safe_url.c_str());
 
   // 每次 Stat 都重置这些由探测结果驱动的状态，避免沿用上一次实例状态
+  ClearEffectiveUrl();
+  m_total_size.store(0, std::memory_order_relaxed);
   m_support_range = false;
   m_is_directory = false;
   m_mod_time = 0;
   m_access_time = 0;
+  m_worker_http_status.store(0, std::memory_order_relaxed);
 
   // Parse Kodi protocol options (after '|') before stripping them from the URL
   ParseProtocolOptions(m_file_url);
@@ -1074,8 +1096,7 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
   // 重置 Handle
   curl_easy_reset(curl);
 
-  // 使用 m_effective_url（如有之前缓存的跳转地址）
-  std::string target_url = !m_effective_url.empty() ? m_effective_url : m_file_url;
+  std::string target_url = m_file_url;
 
   // Determine WebDAV flag based on actual request target (after redirect resolution).
   // Covers all aliases declared in addon.xml: dav/davs/webdav/webdavs.
@@ -1137,7 +1158,7 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
                             res == CURLE_OPERATION_TIMEDOUT;
       const ADDON_LOG level = expected ? ADDON_LOG_DEBUG : ADDON_LOG_ERROR;
       kodi::Log(level, "FastVFS: Stat %s Error %d. Detail: %s", isWebDav ? "WebDAV" : "HTTP", res, errbuf);
-      m_effective_url.clear();
+      ClearEffectiveUrl();
     }
   }
 
@@ -1310,7 +1331,7 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
       // ext=unknown -> is_video=0 -> 不走 LRU/尾块加速, 4K 原盘吞吐跟不上。
       // 服务器在 HEAD 里明确返回 video/* 时补设视频标志, 让这类直链同样加速。
       // 只在尚未识别为视频时补; 图片 (image/*) / 文本 / 二进制不误判。
-      if (!m_is_video && m_file_url.back() != '/' &&
+      if (!m_is_video.load() && !m_file_url.empty() && m_file_url.back() != '/' &&
           !IsArtworkProbePath(m_file_url) &&
           (contentType.rfind("video/", 0) == 0 ||
            contentType.find("application/matroska") != std::string::npos))
@@ -1322,7 +1343,7 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
       }
     }
 
-    if (m_file_url.back() == '/' || apparent_directory)
+    if ((!m_file_url.empty() && m_file_url.back() == '/') || apparent_directory)
     {
       m_is_directory = true;
     }
@@ -1386,18 +1407,13 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
         }
       }
 
-      if (!is_sensitive_file && !is_emby_nextgen_picture_placeholder)
+      // 一些服务器不支持 HEAD 请求，返回 4xx 错误码；
+      // 另一些 302 跳转服务器 HEAD 不跳转，需要用 GET 触发跳转获取真实大小。
+      if (!is_sensitive_file && !is_emby_nextgen_picture_placeholder &&
+          ((response_code >= 400 && response_code < 500) ||
+           (response_code == 200 && content_length <= 0)))
       {
-        // 一些服务器不支持 HEAD 请求，返回 4xx 错误码
-        if (response_code >= 400 && response_code < 500)
-        {
-          need_fallback = true;
-        }
-        // 对于一些302跳转的服务器，head请求不执行跳转，我们必须使用GET请求来触发跳转获取正确的文件大小
-        else if (response_code == 200 && content_length <= 0)
-        {
-          need_fallback = true;
-        }
+        need_fallback = true;
       }
     }
     else if (res == CURLE_GOT_NOTHING && !is_sensitive_file)
@@ -1427,6 +1443,7 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
       curl_easy_setopt(curl, CURLOPT_WRITEDATA, &fb_ctx);
       curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, +[](void *buffer, size_t size, size_t nmemb, void *userp) -> size_t
                        {
+                         (void)buffer;
                          FallbackCtx *ctx = static_cast<FallbackCtx *>(userp);
                          size_t real_size = size * nmemb;
                          ctx->total_received += real_size;
@@ -1485,10 +1502,10 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
         {
           kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Fallback GET Success (No Range). Code=200");
 
-          curl_off_t cl = -1;
-          if (curl_easy_getinfo(curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &cl) == CURLE_OK && cl > 0)
+          curl_off_t http_content_length = -1;
+          if (curl_easy_getinfo(curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &http_content_length) == CURLE_OK && http_content_length > 0)
           {
-            final_size = (int64_t)cl;
+            final_size = (int64_t)http_content_length;
           }
           // 如果是 GET 0-1 返回了 200 OK，说明不支持 Range，且返回的是完整文件
           m_support_range = false;
@@ -1511,7 +1528,7 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
   if (response_code == 200 || response_code == 206)
   {
     success = true;
-    m_total_size = final_size;
+    m_total_size.store(final_size, std::memory_order_relaxed);
 
     {
       std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
@@ -1525,7 +1542,7 @@ bool CCurlBuffer::Stat(const kodi::addon::VFSUrl &url)
     }
 
     kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Stat Success (%s). Size: %lld, Range: %d, Time: %lld, IsDir: %d",
-              isWebDav ? "WebDAV" : "HTTP", final_size, m_support_range, (int64_t)m_mod_time, m_is_directory);
+              isWebDav ? "WebDAV" : "HTTP", (long long)final_size, static_cast<int>(m_support_range.load()), (long long)m_mod_time, m_is_directory);
   }
   else
   {
@@ -1592,28 +1609,34 @@ bool CCurlBuffer::Open(const kodi::addon::VFSUrl &url)
   // -------------------------------------------------------------
 
   // 1. 如果文件长度未知 (0)，使用保守的 Buffer 大小 (10MB)
-  if (m_total_size <= 0)
+  const int64_t total_size = m_total_size.load(std::memory_order_relaxed);
+  if (total_size <= 0)
   {
     m_ring_buffer_size = 10 * 1024 * 1024; // 10MB Conservative Buffer
     kodi::Log(ADDON_LOG_DEBUG, "FastVFS: [Dynamic] Unknown length (0) -> ring buffer: %zu bytes (conservative mode)", m_ring_buffer_size);
   }
   // 2. RingBuffer 大小: 若文件小于配置的 RingBuffer 大小，Buffer 仅分配文件大小
-  else if (m_total_size < (int64_t)m_cfg_ring_size)
+  else if (total_size < (int64_t)m_cfg_ring_size)
   {
     // 向上对齐到 64KB
-    size_t aligned_size = (size_t)((m_total_size + 65535) / 65536) * 65536;
+    size_t aligned_size = (size_t)((total_size + 65535) / 65536) * 65536;
     m_ring_buffer_size = aligned_size;
-    kodi::Log(ADDON_LOG_DEBUG, "FastVFS: [Small-file optimization] %lld bytes < RingSize(%zu) -> ring buffer: %zu bytes", m_total_size, m_cfg_ring_size, m_ring_buffer_size);
+    kodi::Log(ADDON_LOG_DEBUG, "FastVFS: [Small-file optimization] %lld bytes < RingSize(%zu) -> ring buffer: %zu bytes", (long long)total_size, m_cfg_ring_size, m_ring_buffer_size);
   }
   else
   {
     m_ring_buffer_size = m_cfg_ring_size;
   }
 
-  kodi::Log(ADDON_LOG_DEBUG, "FastVFS: File opened successfully, size=%lld. Buffer=%zu. URL: %s", m_total_size, m_ring_buffer_size, m_safe_url.c_str());
+  kodi::Log(ADDON_LOG_DEBUG, "FastVFS: File opened successfully, size=%lld. Buffer=%zu. URL: %s", (long long)total_size, m_ring_buffer_size, m_safe_url.c_str());
 
   // 初始化基础状态
+  m_closed = false;
   m_logical_position = 0;
+  m_is_first_read = true;
+  m_abort_transfer = false;
+  m_trigger_reset = false;
+  m_worker_http_status.store(0, std::memory_order_relaxed);
   // 重置运行状态确保安全
   m_is_running = false;
 
@@ -1622,25 +1645,40 @@ bool CCurlBuffer::Open(const kodi::addon::VFSUrl &url)
 
 void CCurlBuffer::StartWorker()
 {
-  if (m_worker_thread.joinable() || m_is_running)
+  if (m_is_running.load(std::memory_order_acquire))
+    return;
+
+  // 上一轮 Worker 若已退出（例如 curl handle 获取失败），先 join 后再重启，避免 joinable 卡死
+  if (m_worker_thread.joinable())
+    m_worker_thread.join();
+
+  if (m_ring_buffer_size == 0)
     return;
 
   kodi::Log(ADDON_LOG_DEBUG, "FastVFS: [Lazy Init] Allocating ring buffer and starting worker thread...");
 
-  if (ring_buffer.empty())
+  // 复用已关闭/调整过大小的对象时，ring_buffer 尺寸必须与新的 m_ring_buffer_size 一致
+  if (ring_buffer.size() != m_ring_buffer_size)
     ring_buffer.resize(m_ring_buffer_size);
 
   m_is_running = true;
-  m_is_eof = false;
-  m_has_error = false;
+  m_abort_transfer = false;
+  m_trigger_reset = false;
+  m_worker_http_status.store(0, std::memory_order_relaxed);
 
-  // 重置缓冲区指针
-  m_rb_bytes_available = 0;
-  m_ring_buffer_head = 0;
-  m_ring_buffer_tail = 0;
+  {
+    std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
+    m_is_eof = false;
+    m_has_error = false;
 
-  // 如果之前发生过 Seek，这里会自动从 Seek 后的位置开始，实现快速响应
-  m_download_position = m_logical_position;
+    // 重置缓冲区指针
+    m_rb_bytes_available = 0;
+    m_ring_buffer_head = 0;
+    m_ring_buffer_tail = 0;
+
+    // 如果之前发生过 Seek，这里会自动从 Seek 后的位置开始，实现快速响应
+    m_download_position = m_logical_position;
+  }
 
   m_worker_thread = std::thread(&CCurlBuffer::WorkerThread, this);
 
@@ -1659,6 +1697,8 @@ struct CacheContext
   size_t limit = 0;
 };
 
+// libcurl write callback ABI requires void*.
+// cppcheck-suppress constParameterCallback
 size_t CCurlBuffer::CacheWriteCallback(void *contents, size_t size, size_t nmemb, void *userp)
 {
   size_t realsize = size * nmemb;
@@ -1792,11 +1832,11 @@ static bool IsLocalHost(const std::string &hostname)
           char ip[INET6_ADDRSTRLEN] = {};
           if (ua->Address.lpSockaddr->sa_family == AF_INET)
           {
-            inet_ntop(AF_INET, &((struct sockaddr_in *)ua->Address.lpSockaddr)->sin_addr, ip, sizeof(ip));
+            inet_ntop(AF_INET, &reinterpret_cast<const struct sockaddr_in *>(ua->Address.lpSockaddr)->sin_addr, ip, sizeof(ip));
           }
           else if (ua->Address.lpSockaddr->sa_family == AF_INET6)
           {
-            inet_ntop(AF_INET6, &((struct sockaddr_in6 *)ua->Address.lpSockaddr)->sin6_addr, ip, sizeof(ip));
+            inet_ntop(AF_INET6, &reinterpret_cast<const struct sockaddr_in6 *>(ua->Address.lpSockaddr)->sin6_addr, ip, sizeof(ip));
           }
           if (ip[0] && hostname == ip)
           {
@@ -1848,8 +1888,10 @@ bool CCurlBuffer::DownloadRange(CURL *curl, int64_t start, int64_t length, std::
   if (!curl)
     return false;
 
+  if (start < 0 || length <= 0)
+    return false;
+
   int retries = 0;
-  CURLcode res = CURLE_FAILED_INIT;
   long response_code = 0;
   CacheContext ctx;
   char errbuf[CURL_ERROR_SIZE];
@@ -1864,8 +1906,7 @@ bool CCurlBuffer::DownloadRange(CURL *curl, int64_t start, int64_t length, std::
     // 设置错误信息缓冲区
     curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, errbuf);
 
-    std::string target_url = !m_effective_url.empty() ? m_effective_url : m_file_url;
-    target_url = FixDavProtocol(target_url);
+    std::string target_url = FixDavProtocol(GetTargetUrl());
 
     // Use new helper
     SetupDownloadRangeOptions(curl, target_url, start, length);
@@ -1889,7 +1930,7 @@ bool CCurlBuffer::DownloadRange(CURL *curl, int64_t start, int64_t length, std::
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, CCurlBuffer::CacheWriteCallback);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &ctx);
 
-    res = curl_easy_perform(curl);
+    CURLcode res = curl_easy_perform(curl);
 
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response_code);
 
@@ -1934,7 +1975,7 @@ bool CCurlBuffer::DownloadRange(CURL *curl, int64_t start, int64_t length, std::
     }
 
     // 清除跳转地址，确保重试时使用原始 URL 重新触发重定向
-    m_effective_url.clear();
+    ClearEffectiveUrl();
 
     retries++;
     if (retries < m_net_max_retries)
@@ -1949,9 +1990,15 @@ bool CCurlBuffer::DownloadRange(CURL *curl, int64_t start, int64_t length, std::
 // -----------------------------------------------------------------------------------------
 // 真正的工作函数：Worker Thread 下的 Progress Callback
 // -----------------------------------------------------------------------------------------
+// libcurl xferinfo callback ABI requires void*.
+// cppcheck-suppress constParameterCallback
 static int WorkerProgressCallback(void *clientp, curl_off_t dltotal, curl_off_t dlnow, curl_off_t ultotal, curl_off_t ulnow)
 {
-  CCurlBuffer *self = static_cast<CCurlBuffer *>(clientp);
+  (void)dltotal;
+  (void)dlnow;
+  (void)ultotal;
+  (void)ulnow;
+  const CCurlBuffer *self = static_cast<const CCurlBuffer *>(clientp);
 
   // 1. 检查是否完全停止
   if (self && !self->m_is_running)
@@ -1973,47 +2020,60 @@ void CCurlBuffer::WorkerThread()
 {
   CURL *curl = GetCurlHandleFromPool();
   if (!curl)
+  {
+    std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
+    m_has_error = true;
+    m_is_running = false;
+    m_cv_reader.notify_all();
     return;
+  }
 
   int retries = 0;
   char errbuf[CURL_ERROR_SIZE];
 
-  while (m_is_running)
+  while (m_is_running.load())
   {
     // ---------------------------------------------------------
     // 1. 检查并执行重置 (Reset Phase) - 响应式处理
     // ---------------------------------------------------------
-    if (m_trigger_reset)
+    if (m_trigger_reset.load(std::memory_order_acquire))
     {
-      kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Worker handled seek signal (Reset Triggered). Target: %lld", (int64_t)m_reset_target_pos);
+      int64_t reset_target = 0;
       {
-        std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
+        std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
+        reset_target = m_reset_target_pos.load(std::memory_order_relaxed);
         // 彻底清空 RingBuffer，断臂求生
         m_ring_buffer_head = 0;
         m_ring_buffer_tail = 0;
         m_rb_bytes_available = 0;
 
         // 关键: 将下载指针瞬移到新目标
-        m_download_position = m_reset_target_pos.load();
+        m_download_position.store(reset_target, std::memory_order_relaxed);
 
         m_is_eof = false;
         // 如果之前有错，Seek 是最好的恢复机会
         m_has_error = false;
         retries = 0;
+
+        // 必须在持锁时消费信号：Seek/Read 也在这把锁下写新目标并置位，
+        // 否则会清掉并发到达的新一轮 Seek。
+        m_trigger_reset.store(false, std::memory_order_release);
+        m_abort_transfer.store(false, std::memory_order_release);
       }
-      // 清除信号
-      m_trigger_reset = false;
-      m_abort_transfer = false;
+      kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Worker handled seek signal (Reset Triggered). Target: %lld",
+                (long long)reset_target);
     }
 
     // ---------------------------------------------------------
     // 2. 检查 EOF 状态 (Idle/Wait Phase)
     // ---------------------------------------------------------
-    if (m_download_position >= m_total_size && m_total_size > 0)
+    const int64_t total_size = m_total_size.load(std::memory_order_relaxed);
+    if (m_download_position.load(std::memory_order_relaxed) >= total_size && total_size > 0)
     {
-      if (!m_is_eof)
       {
-        m_is_eof = true;
+        std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
+        if (!m_is_eof.load(std::memory_order_relaxed))
+          m_is_eof.store(true, std::memory_order_relaxed);
         m_cv_reader.notify_all(); // 通知 Read 可以读剩下的了
       }
 
@@ -2021,9 +2081,9 @@ void CCurlBuffer::WorkerThread()
       std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
       // 只有当 reset 被触发 (意味着有新活了) 或者要关闭时才醒来
       m_cv_writer.wait(lock, [this]
-                       { return m_trigger_reset || !m_is_running; });
+                       { return m_trigger_reset.load() || !m_is_running.load(); });
 
-      if (!m_is_running)
+      if (!m_is_running.load())
         break;
       continue; // 醒来后继续循环，自然会进入 Step 1 处理 Reset
     }
@@ -2037,12 +2097,12 @@ void CCurlBuffer::WorkerThread()
     errbuf[0] = 0;
     curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, errbuf);
 
-    std::string target_url = !m_effective_url.empty() ? m_effective_url : m_file_url;
-    target_url = FixDavProtocol(target_url);
+    std::string target_url = FixDavProtocol(GetTargetUrl());
+    const int64_t download_pos = m_download_position.load(std::memory_order_relaxed);
 
-    SetupWorkerDownloadOptions(curl, target_url, m_download_position);
+    SetupWorkerDownloadOptions(curl, target_url, download_pos);
 
-    kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Worker started download. Pos: %lld", m_download_position.load());
+    kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Worker started download. Pos: %lld", (long long)download_pos);
 
     CURLcode res = curl_easy_perform(curl);
 
@@ -2064,7 +2124,7 @@ void CCurlBuffer::WorkerThread()
     }
 
     // 运行时动态纠偏 (CURLE_OK 后的冗余检查，Header 回调已提前处理)
-    if (res == CURLE_OK && !m_support_range)
+    if (res == CURLE_OK && !m_support_range.load(std::memory_order_relaxed))
     {
       long response_code = 0;
       curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response_code);
@@ -2082,7 +2142,7 @@ void CCurlBuffer::WorkerThread()
 
       if (supports_range_now)
       {
-        m_support_range = true;
+        m_support_range.store(true, std::memory_order_relaxed);
         kodi::Log(ADDON_LOG_DEBUG, "FastVFS: [Dynamic] Worker detected final URL supports Range, re-enabled LRU/Range mode");
       }
     }
@@ -2096,10 +2156,6 @@ void CCurlBuffer::WorkerThread()
     //   1) !m_is_running (停止播放/关闭)
     //   2) IsTransferAborted() (Seek/Reset 瞬移)
     // 两者都是设计内行为, 不是网络故障。
-    // [Fix] 旧实现额外要求 m_abort_transfer 仍为 true 才 continue。但 Seek 的
-    // reset 会在 Step 1 先把 m_abort_transfer 清掉, 等 perform 返回 42 时标志
-    // 已经是 false, 于是落进下面 ERROR 分支刷 "Curl error: 42. Retry 0/5"。
-    // 这里不再看标志历史, 所有 42 一律当作设计内中止: DEBUG + continue。
     if (res == CURLE_ABORTED_BY_CALLBACK)
     {
       kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Worker transfer aborted by callback (seek/stop), expected.");
@@ -2114,12 +2170,13 @@ void CCurlBuffer::WorkerThread()
     if (worker_status >= 400)
     {
       kodi::Log(ADDON_LOG_WARNING, "FastVFS: Worker HTTP %ld permanent error, no retry (wait for seek).", worker_status);
-      m_effective_url.clear();
+      ClearEffectiveUrl();
+
+      std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
       m_has_error = true;
       m_cv_reader.notify_all();
-      std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
       m_cv_writer.wait(lock, [this]
-                       { return m_trigger_reset || !m_is_running; });
+                       { return m_trigger_reset.load() || !m_is_running.load(); });
       continue;
     }
 
@@ -2133,24 +2190,35 @@ void CCurlBuffer::WorkerThread()
       // 如果初始 Stat 失败导致 m_total_size 为 0，而我们现在成功完成了一次下载，
       // 那么当前的 m_download_position 很可能就是真实的文件大小 (EOF)。
       // 我们需要更新 m_total_size，否则 Step 2 的 EOF 检查永远无法通过，导致无限发起 "Pos: End" 的 Range 请求 (Error 33)
-      if (m_total_size == 0 && m_download_position > 0)
+      const int64_t pos = m_download_position.load(std::memory_order_relaxed);
+      if (m_total_size.load(std::memory_order_relaxed) == 0 && pos > 0)
       {
         // 既然 res==OK，说明服务器认为发完了。我们信任当前的下载位置为文件末尾。
-        m_total_size = m_download_position;
-        kodi::Log(ADDON_LOG_DEBUG, "FastVFS: [Dynamic] Runtime file size fix: 0 -> %lld (Based on EOF)", m_total_size);
+        m_total_size.store(pos, std::memory_order_relaxed);
+        kodi::Log(ADDON_LOG_DEBUG, "FastVFS: [Dynamic] Runtime file size fix: 0 -> %lld (Based on EOF)", (long long)pos);
       }
 
       // 正常结束，这通常意味着下载完了 (EOF)
       // 虽然我们在 Step 2 检查 EOF，但这里作为防御
-      m_is_eof = true;
-      m_cv_reader.notify_all();
-    }
-    else if (res == CURLE_WRITE_ERROR)
-    {
-      // Stopped by user logic in WriteCallback?
+      {
+        std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
+        m_is_eof = true;
+        m_cv_reader.notify_all();
+      }
     }
     else
     {
+      // WriteCallback 因 reset/stop 主动返回 0 时不需要计失败重试
+      if (res == CURLE_WRITE_ERROR &&
+          (m_trigger_reset.load() || m_abort_transfer.load() || !m_is_running.load()))
+      {
+        continue;
+      }
+      if (res == CURLE_WRITE_ERROR)
+      {
+        kodi::Log(ADDON_LOG_WARNING, "FastVFS: Worker transfer stopped by write callback (buffer/error).");
+      }
+
       // [New] 针对低速/超时错误的专门处理
       if (res == CURLE_OPERATION_TIMEDOUT)
       {
@@ -2162,7 +2230,7 @@ void CCurlBuffer::WorkerThread()
       }
 
       // 发生错误时清除跳转地址，确保重试时使用原始 URL 重新触发重定向
-      m_effective_url.clear();
+      ClearEffectiveUrl();
 
       // [优化] 如果连接断开但缓冲区数据充足，先消耗缓冲区，避免立即重连
       // 场景: 暂停很久 -> 服务器断连 -> Keepalive 发现报错 -> 此时 Buffer 可能是满的
@@ -2182,25 +2250,28 @@ void CCurlBuffer::WorkerThread()
           // 2. 收到 Reset 信号 (用户拖动进度条)
           // 3. 插件停止
           m_cv_writer.wait(lock, [this, wait_threshold]
-                           { return m_rb_bytes_available < wait_threshold || m_trigger_reset || !m_is_running; });
+                           { return m_rb_bytes_available < wait_threshold || m_trigger_reset.load() || !m_is_running.load(); });
 
-          if (m_trigger_reset)
+          if (m_trigger_reset.load())
             kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Reset signal received during pause, reconnecting immediately...");
-          else if (m_is_running)
+          else if (m_is_running.load())
             kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Buffer level dropped (below threshold), resuming reconnect...");
         }
       }
 
+      // Seek/关闭到达时立刻回到 Step 1/退出，不要白等 1 秒退避
+      if (m_trigger_reset.load() || !m_is_running.load())
+        continue;
+
       retries++;
       if (retries > m_net_max_retries)
       {
-        m_has_error = true;
-        m_cv_reader.notify_all();
-
         // 出错后挂起，等待 Seek 救活它
         std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
+        m_has_error = true;
+        m_cv_reader.notify_all();
         m_cv_writer.wait(lock, [this]
-                         { return m_trigger_reset || !m_is_running; });
+                         { return m_trigger_reset.load() || !m_is_running.load(); });
       }
       else
       {
@@ -2400,22 +2471,18 @@ void CCurlBuffer::SetupBaseCurlOptions(CURL *curl, const std::string &target_url
   // 2. On Windows, fallback to Win32 API GetEnvironmentVariable (process-level env block,
   //    shared across all DLLs regardless of CRT instance)
   {
-    static std::string s_ca_cert_file;
-    static bool s_ca_cert_resolved = false;
-    if (!s_ca_cert_resolved)
+    // C++11 函数局部静态初始化线程安全：避免 Worker 与主线程同时首次解析产生数据竞争
+    static const std::string s_ca_cert_file = []()
     {
-      s_ca_cert_resolved = true;
-      // Step 1: Try standard CRT getenv
+      std::string cert;
       const char *env_cert = std::getenv("SSL_CERT_FILE");
       if (env_cert && env_cert[0] != '\0')
       {
-        s_ca_cert_file = env_cert;
+        cert = env_cert;
       }
 #ifdef _WIN32
-      // Step 2: Fallback to Win32 API (matches Kodi's CEnvironment::win_getenv)
-      // Kodi uses SetEnvironmentVariableW + _wputenv to set env vars,
-      // but our DLL may have a separate CRT instance, so CRT getenv may not see it.
-      if (s_ca_cert_file.empty())
+      // 2. Fallback to Win32 API (matches Kodi's CEnvironment::win_getenv)
+      if (cert.empty())
       {
         DWORD size = GetEnvironmentVariableA("SSL_CERT_FILE", nullptr, 0);
         if (size > 0)
@@ -2424,18 +2491,16 @@ void CCurlBuffer::SetupBaseCurlOptions(CURL *curl, const std::string &target_url
           if (GetEnvironmentVariableA("SSL_CERT_FILE", &buf[0], size) == size - 1)
           {
             buf.resize(size - 1); // remove trailing null
-            s_ca_cert_file = buf;
+            cert = buf;
           }
         }
       }
 #endif
-      if (!s_ca_cert_file.empty())
-      {
-        kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Using CA bundle from SSL_CERT_FILE: %s", s_ca_cert_file.c_str());
-      }
-    }
+      return cert;
+    }();
     if (!s_ca_cert_file.empty())
     {
+      kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Using CA bundle from SSL_CERT_FILE: %s", s_ca_cert_file.c_str());
       curl_easy_setopt(curl, CURLOPT_CAINFO, s_ca_cert_file.c_str());
     }
   }
@@ -2540,6 +2605,13 @@ void CCurlBuffer::SetupStatWebDavOptions(CURL *curl, const std::string &target_u
 
   if (headers_out)
   {
+    // SetupBaseCurlOptions 设置了 m_custom_header_list；这里必须复制而不是覆盖，
+    // 否则 PROPFIND 会丢掉 Kodi 协议选项里的自定义头（Authorization/Cookie 等）。
+    if (m_custom_header_list)
+    {
+      for (struct curl_slist *node = m_custom_header_list; node; node = node->next)
+        *headers_out = curl_slist_append(*headers_out, node->data);
+    }
     *headers_out = curl_slist_append(*headers_out, "Depth: 0");
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, *headers_out);
   }
@@ -2626,7 +2698,7 @@ void CCurlBuffer::SetupWorkerDownloadOptions(CURL *curl, const std::string &targ
   curl_easy_setopt(curl, CURLOPT_WRITEDATA, this);
   curl_easy_setopt(curl, CURLOPT_BUFFERSIZE, 1 * 1024 * 1024);
 
-  if (m_support_range)
+  if (m_support_range.load(std::memory_order_relaxed))
   {
     // 不用 CURLOPT_RESUME_FROM_LARGE: libcurl 把 RESUME_FROM_LARGE(0) 视为 no-op,
     // 导致 start=0 时不发送 Range header, 服务器返回 200 全量而非 206.
@@ -2642,13 +2714,15 @@ void CCurlBuffer::SetupWorkerDownloadOptions(CURL *curl, const std::string &targ
   }
 }
 
+// libcurl write callback ABI requires void*; contents is read-only here.
+// cppcheck-suppress constParameterCallback
 size_t CCurlBuffer::WriteCallback(void *contents, size_t size, size_t nmemb, void *userp)
 {
   CCurlBuffer *self = static_cast<CCurlBuffer *>(userp);
   return self->HandleWrite(contents, size * nmemb);
 }
 
-size_t CCurlBuffer::HandleWrite(void *contents, size_t size)
+size_t CCurlBuffer::HandleWrite(const void *contents, size_t size)
 {
   if (!m_is_running)
     return 0;
@@ -2667,6 +2741,14 @@ size_t CCurlBuffer::HandleWrite(void *contents, size_t size)
   }
 
   std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
+
+  // 单个回调块大于整个 RingBuffer 时无法落盘，直接拒绝而不是永久等待空间（死锁）
+  if (size > m_ring_buffer_size)
+  {
+    kodi::Log(ADDON_LOG_ERROR, "FastVFS: HandleWrite chunk %zu exceeds ring buffer %zu, aborting transfer",
+              size, m_ring_buffer_size);
+    return 0;
+  }
 
   // ---------------------------------------------------------
   // 常规写入环形缓冲区 (Ring Buffer Write Only)
@@ -2721,10 +2803,16 @@ size_t CCurlBuffer::HandleWrite(void *contents, size_t size)
 
 ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
 {
-  kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Read() requested %zu bytes (Pos: %lld)", size, m_logical_position);
+  if (!buffer && size > 0)
+    return -1;
+  const size_t max_read = static_cast<size_t>(std::numeric_limits<ssize_t>::max());
+  if (size > max_read)
+    size = max_read;
+  kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Read() requested %zu bytes (Pos: %lld)", size, (long long)m_logical_position);
 
   // [EOF Check]
-  if (m_total_size > 0 && m_logical_position >= m_total_size)
+  const int64_t total_size_at_start = m_total_size.load(std::memory_order_relaxed);
+  if (total_size_at_start > 0 && m_logical_position >= total_size_at_start)
   {
     kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Read() EOF Reached (Pos >= Total). Returning 0.");
     return 0;
@@ -2734,16 +2822,14 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
 
   // LRU 加速准入: 视频文件启用; 非视频文件仅在 accel_non_video 开启时启用。
   // 未准入时强制走顺序流 (与原生 VFS 行为一致, 不影响字幕/图片/插件资源等小文件)
-  const bool use_lru_accel = m_support_range && (m_is_video || m_accel_non_video);
+  const bool use_lru_accel = m_support_range.load(std::memory_order_relaxed) &&
+                             (m_is_video.load(std::memory_order_relaxed) || m_accel_non_video);
 
   while (total_read < size)
   {
     if (!use_lru_accel)
     {
-      if (!m_worker_thread.joinable())
-      {
-        StartWorker();
-      }
+      StartWorker();
 
       std::unique_lock<std::mutex> rb_lock(m_ring_buffer_mutex);
 
@@ -2758,7 +2844,8 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
 
         if (m_cv_reader.wait_for(rb_lock, std::chrono::seconds(60)) == std::cv_status::timeout)
         {
-          kodi::Log(ADDON_LOG_ERROR, "FastVFS: Sequential stream Read timed out (60s). Returning error (-1).");
+          kodi::Log(ADDON_LOG_ERROR, "FastVFS: Sequential stream Read timed out (60s). Returning %s.",
+                    total_read > 0 ? "partial data" : "error (-1)");
           return total_read > 0 ? (ssize_t)total_read : -1;
         }
       }
@@ -2779,7 +2866,8 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
     int64_t current_pos = m_logical_position;
 
     // EOF 检查
-    if (m_total_size > 0 && current_pos >= m_total_size)
+    const int64_t total_size_now = m_total_size.load(std::memory_order_relaxed);
+    if (total_size_now > 0 && current_pos >= total_size_now)
       break;
 
     int64_t block_num = current_pos / LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
@@ -2816,12 +2904,12 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
     // ---------------------------------------------------------
     // 2. LRU 未命中 - 小文件直接下载到 LRU (无需 Worker)
     // ---------------------------------------------------------
-    if (m_total_size > 0 && m_total_size <= (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed))
+    if (total_size_now > 0 && total_size_now <= (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed))
     {
-      kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Small-file optimization (%lld bytes <= LRU_BLOCK_SIZE %zu), direct DownloadRange into LRU", m_total_size, LRU_BLOCK_SIZE.load(std::memory_order_relaxed));
-      std::vector<uint8_t> file_data((size_t)m_total_size);
+      kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Small-file optimization (%lld bytes <= LRU_BLOCK_SIZE %zu), direct DownloadRange into LRU", (long long)total_size_now, LRU_BLOCK_SIZE.load(std::memory_order_relaxed));
+      std::vector<uint8_t> file_data((size_t)total_size_now);
       CURL *dl_curl = GetCurlHandleFromPool();
-      bool ok = DownloadRange(dl_curl, 0, m_total_size, file_data);
+      bool ok = DownloadRange(dl_curl, 0, total_size_now, file_data);
       ReturnCurlHandleToPool(dl_curl);
 
       if (ok && !file_data.empty())
@@ -2831,6 +2919,8 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
           g_lru_cache.Put(m_file_url, m_mod_time, 0, file_data.data(), file_data.size());
         }
         // 从刚写入的数据直接拷贝到输出
+        if (block_offset >= file_data.size())
+          break;
         size_t avail = file_data.size() - block_offset;
         size_t to_copy = std::min(size - total_read, avail);
         memcpy(buffer + total_read, file_data.data() + block_offset, to_copy);
@@ -2850,9 +2940,10 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
     // ---------------------------------------------------------
 
     // 延迟启动 Worker (从 block 对齐位置, 确保完整下载当前 LRU 块)
-    if (!m_worker_thread.joinable())
+    if (!m_is_running.load(std::memory_order_relaxed))
     {
-      int64_t aligned_pos = (m_logical_position / LRU_BLOCK_SIZE.load(std::memory_order_relaxed)) * LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
+      const int64_t lru_block = (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
+      int64_t aligned_pos = (m_logical_position / lru_block) * lru_block;
       int64_t saved_pos = m_logical_position;
       m_logical_position = aligned_pos;
       StartWorker();
@@ -2866,12 +2957,16 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
     // ---------------------------------------------------------
     // Worker 刚启动正在下载头部, 这里趁机用 DownloadRange 下载尾块。
     // 先查 LRU, miss 才下载。两个下载并行执行, 省去后续瞬移耗时。
-    if (m_is_first_read && (m_is_iso || (m_accel_all_videos && m_is_video)) &&
-        m_support_range && m_total_size > (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed))
+    const int64_t total_for_prefetch = m_total_size.load(std::memory_order_relaxed);
+    if (m_is_first_read &&
+        (m_is_iso.load(std::memory_order_relaxed) ||
+         (m_accel_all_videos && m_is_video.load(std::memory_order_relaxed))) &&
+        m_support_range.load(std::memory_order_relaxed) &&
+        total_for_prefetch > (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed))
     {
       m_is_first_read = false;
 
-      int64_t last_block_num = (m_total_size - 1) / (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
+      int64_t last_block_num = (total_for_prefetch - 1) / (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
       if (last_block_num != block_num) // 尾块 != 当前块
       {
         std::shared_ptr<std::vector<uint8_t>> tail_cached;
@@ -2882,7 +2977,7 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
         if (!tail_cached)
         {
           int64_t last_block_start = last_block_num * (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
-          int64_t last_block_size = m_total_size - last_block_start;
+          int64_t last_block_size = total_for_prefetch - last_block_start;
 
           kodi::Log(ADDON_LOG_DEBUG, "FastVFS: ISO first-read tail prefetch: Block#%lld (pos %lld, size %lld)",
                     last_block_num, last_block_start, last_block_size);
@@ -2914,8 +3009,9 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
     // 计算目标块的绝对范围
     int64_t block_start = block_num * (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
     int64_t block_end_ideal = block_start + (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
-    if (m_total_size > 0)
-      block_end_ideal = std::min(block_end_ideal, m_total_size);
+    const int64_t total_for_block = m_total_size.load(std::memory_order_relaxed);
+    if (total_for_block > 0)
+      block_end_ideal = std::min(block_end_ideal, total_for_block);
 
     std::unique_lock<std::mutex> rb_lock(m_ring_buffer_mutex);
 
@@ -2923,16 +3019,18 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
     bool block_populated = false;
     while (true)
     {
-      int64_t buf_start = m_download_position - m_rb_bytes_available;
-      int64_t buf_end = m_download_position;
+      const int64_t download_end = m_download_position.load(std::memory_order_relaxed);
+      int64_t buf_start = download_end - (int64_t)m_rb_bytes_available;
+      int64_t buf_end = download_end;
 
       // 如果到了 EOF，调整块尾边界
       int64_t block_end = block_end_ideal;
-      if (m_is_eof && m_download_position < block_end)
-        block_end = m_download_position;
+      if (m_is_eof.load(std::memory_order_relaxed) && download_end < block_end)
+        block_end = download_end;
       // 如果 total_size 在运行中被动态修正
-      if (m_total_size > 0 && block_end > m_total_size)
-        block_end = m_total_size;
+      const int64_t total_size_live = m_total_size.load(std::memory_order_relaxed);
+      if (total_size_live > 0 && block_end > total_size_live)
+        block_end = total_size_live;
 
       size_t block_size = 0;
       if (block_end > block_start)
@@ -3007,14 +3105,17 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
 
       // 检查是否需要重置 RingBuffer
       bool need_reset = false;
-      int64_t plan_limit = buf_end + (int64_t)m_ring_buffer_size;
+      const int64_t ring_span = (int64_t)m_ring_buffer_size;
+      int64_t plan_limit = (buf_end > std::numeric_limits<int64_t>::max() - ring_span)
+                               ? std::numeric_limits<int64_t>::max()
+                               : buf_end + ring_span;
 
       if (block_start < buf_start)
       {
         kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Read lagging. Block: %lld, BufStart: %lld. Triggering seek.", block_start, buf_start);
         need_reset = true;
       }
-      else if (block_start > plan_limit || (block_start - buf_end) > (16 * 1024 * 1024))
+      else if (block_start > plan_limit || (block_start - buf_end) > (16LL * 1024 * 1024))
       {
         kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Read too far ahead (Gap > 16MB). Block: %lld, Limit: %lld, Gap: %lld. Triggering seek.",
                   block_start, plan_limit, (int64_t)(block_start - buf_end));
@@ -3023,22 +3124,23 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
 
       if (need_reset)
       {
-        m_reset_target_pos = block_start;
-        m_trigger_reset = true;
-        m_abort_transfer = true;
+        m_reset_target_pos.store(block_start, std::memory_order_relaxed);
+        m_trigger_reset.store(true, std::memory_order_release);
+        m_abort_transfer.store(true, std::memory_order_release);
+        m_has_error.store(false, std::memory_order_relaxed);
+        m_is_eof.store(false, std::memory_order_relaxed);
         m_cv_writer.notify_all();
-        m_has_error = false;
-        m_is_eof = false;
       }
 
       // 错误状态 (非重置触发的)
-      if (m_has_error && !need_reset)
+      if (m_has_error.load(std::memory_order_relaxed) && !need_reset)
       {
         return total_read > 0 ? (ssize_t)total_read : -1;
       }
 
       // EOF 且 RingBuffer 中无此块数据
-      if (m_is_eof && block_start >= m_download_position)
+      if (m_is_eof.load(std::memory_order_relaxed) &&
+          block_start >= m_download_position.load(std::memory_order_relaxed))
       {
         return total_read;
       }
@@ -3058,23 +3160,24 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
       }
 
       // ----- 等待 Worker 填充数据 -----
-      if (m_is_eof)
+      if (m_is_eof.load(std::memory_order_relaxed))
         return total_read;
-      if (m_has_error)
+      if (m_has_error.load(std::memory_order_relaxed))
         return total_read > 0 ? (ssize_t)total_read : -1;
 
       if (m_cv_reader.wait_for(rb_lock, std::chrono::seconds(60)) == std::cv_status::timeout)
       {
-        kodi::Log(ADDON_LOG_ERROR, "FastVFS: Read timed out (60s). Returning error (-1).");
-        return -1;
+        kodi::Log(ADDON_LOG_ERROR, "FastVFS: Read timed out (60s). Returning %s.",
+                  total_read > 0 ? "partial data" : "error (-1)");
+        return total_read > 0 ? (ssize_t)total_read : -1;
       }
 
-      if (m_has_error)
+      if (m_has_error.load(std::memory_order_relaxed))
         return total_read > 0 ? (ssize_t)total_read : -1;
-      if (m_is_eof && m_rb_bytes_available == 0)
+      if (m_is_eof.load(std::memory_order_relaxed) && m_rb_bytes_available == 0)
         return total_read;
-      if (!m_is_running)
-        return -1;
+      if (!m_is_running.load(std::memory_order_relaxed))
+        return total_read > 0 ? (ssize_t)total_read : -1;
       // 继续内循环，重新检查 RingBuffer
     }
 
@@ -3090,7 +3193,7 @@ int64_t CCurlBuffer::Seek(int64_t position, int whence)
   // 针对不支持 Range (如 Emby 转码流) 的情况
   // 直接返回 -1 拒绝 Seek，告诉播放器不支持。
   // 例外：Seek 到 0 (通常是刚打开时) 需兼容
-  if (!m_support_range)
+  if (!m_support_range.load(std::memory_order_relaxed))
   {
     if ((whence == SEEK_SET && position == 0) ||
         (whence == SEEK_CUR && position == 0))
@@ -3099,29 +3202,53 @@ int64_t CCurlBuffer::Seek(int64_t position, int whence)
     }
     else
     {
-      // kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Seek rejected (Range not supported).");
+      // FastVFSLog(FVL_DEBUG, "FastVFS: Seek rejected (Range not supported).");
       return -1;
     }
   }
 
   std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
 
+  const int64_t total_size = m_total_size.load(std::memory_order_relaxed);
   int64_t target_pos = 0;
   if (whence == SEEK_SET)
+  {
     target_pos = position;
+  }
   else if (whence == SEEK_CUR)
-    target_pos = m_logical_position + position;
+  {
+    const int64_t base = m_logical_position;
+    if (position > 0 && base > std::numeric_limits<int64_t>::max() - position)
+      target_pos = std::numeric_limits<int64_t>::max();
+    else if (position < 0 && base < std::numeric_limits<int64_t>::min() - position)
+      target_pos = std::numeric_limits<int64_t>::min();
+    else
+      target_pos = base + position;
+  }
   else if (whence == SEEK_END)
-    target_pos = m_total_size + position;
+  {
+    const int64_t base = total_size > 0 ? total_size : 0;
+    if (position > 0 && base > std::numeric_limits<int64_t>::max() - position)
+      target_pos = std::numeric_limits<int64_t>::max();
+    else if (position < 0 && base < std::numeric_limits<int64_t>::min() - position)
+      target_pos = std::numeric_limits<int64_t>::min();
+    else
+      target_pos = base + position;
+  }
+  else
+  {
+    return -1;
+  }
 
   if (target_pos < 0)
     target_pos = 0;
 
   // 只有当 m_total_size 有效 (>0) 时才做越界检查
-  if (m_total_size > 0 && target_pos > m_total_size)
-    target_pos = m_total_size;
+  if (total_size > 0 && target_pos > total_size)
+    target_pos = total_size;
 
-  kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Seek() requested %lld (whence: %d). Logical pos updated (was: %lld).", target_pos, whence, m_logical_position);
+  kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Seek() requested %lld (whence: %d). Logical pos updated (was: %lld).",
+            (long long)target_pos, whence, (long long)m_logical_position);
 
   m_logical_position = target_pos;
 
@@ -3131,15 +3258,11 @@ int64_t CCurlBuffer::Seek(int64_t position, int whence)
   // 等待正是"续播卡顿"的来源。现在 Seek 阶段就把跳转信号发出, Worker 与
   // 解码器初始化并行下载, 显著缩短续播/跳转的首帧等待。
   // 仅当目标明显超出当前下载窗口时才触发, 小步 Seek 仍走原 Lazy 路径避免抖动。
-  if (m_support_range && m_worker_thread.joinable())
+  if (m_support_range.load(std::memory_order_relaxed) && m_worker_thread.joinable())
   {
     const int64_t block = (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
 
     // [Fix] 目标块若已在 LRU 中, Read() 会直接命中缓存, 完全无需打断 Worker。
-    // libbluray 读 ISO 时常在 UDF/BDMV 各区段间跳转, 其中相当一部分跳转落在
-    // 首读已预取的尾块或刚缓存的块上。原先无条件 reset 会把这些命中也当成
-    // 跳转, abort 传输 + 清空整块 RingBuffer + 重新建连, 白白浪费吞吐。
-    // 先查 LRU: 命中即跳过 reset, 让 Read() 走缓存快路径。
     const int64_t target_block = target_pos / block;
     {
       std::shared_ptr<std::vector<uint8_t>> cached;
@@ -3155,26 +3278,21 @@ int64_t CCurlBuffer::Seek(int64_t position, int whence)
       }
     }
 
-    int64_t buf_start = m_download_position.load(std::memory_order_relaxed) -
-                        (int64_t)m_rb_bytes_available;
-    int64_t buf_end = m_download_position.load(std::memory_order_relaxed);
+    const int64_t download_end = m_download_position.load(std::memory_order_relaxed);
+    int64_t buf_start = download_end - (int64_t)m_rb_bytes_available;
+    int64_t buf_end = download_end;
     int64_t ahead_gap = target_pos - buf_end;
     int64_t behind_gap = buf_start - target_pos;
     // 目标在前方超过一个块、或在后方(回退), 都值得立即重启下载
     if ((ahead_gap > block) || (behind_gap > 0))
     {
       // [Fix] 必须把下载起点向下对齐到 LRU 块边界。
-      // 旧实现直接用字节级 target_pos(如 4383883231)作 m_download_position,
-      // 而 Read() 按 block_start = block_num*block(如 4383047680)取数,
-      // 两者错位导致 block_start < buf_start 恒成立 -> Read 判定 lagging ->
-      // 再次 reset -> 再次 abort + 清空, 形成恶性循环, 并触发大量丢块。
-      // 对齐后 Worker 从块起点下载, 与 Read 的块边界严格一致, 一次 reset 到位。
       const int64_t aligned_target = target_block * block;
       m_reset_target_pos.store(aligned_target, std::memory_order_relaxed);
       m_trigger_reset.store(true, std::memory_order_release);
       m_abort_transfer.store(true, std::memory_order_release);
-      m_has_error = false;
-      m_is_eof = false;
+      m_has_error.store(false, std::memory_order_relaxed);
+      m_is_eof.store(false, std::memory_order_relaxed);
       m_cv_writer.notify_all();
       kodi::Log(ADDON_LOG_DEBUG, "FastVFS: Seek pre-trigger worker reset to %lld (aligned=%lld, ahead=%lld, behind=%lld)",
                 (long long)target_pos, (long long)aligned_target, (long long)ahead_gap, (long long)behind_gap);
@@ -3276,10 +3394,21 @@ bool CCurlBuffer::OpenForWrite(const kodi::addon::VFSUrl &url, bool overWrite)
   curl_easy_setopt(m_write_curl, CURLOPT_READDATA, this);
 
   // 将 easy handle 加入 multi
-  curl_multi_add_handle(m_write_multi, m_write_curl);
+  const CURLMcode add_rc = curl_multi_add_handle(m_write_multi, m_write_curl);
+  if (add_rc != CURLM_OK)
+  {
+    kodi::Log(ADDON_LOG_ERROR, "FastVFS: OpenForWrite curl_multi_add_handle failed: %d", add_rc);
+    curl_easy_cleanup(m_write_curl);
+    m_write_curl = nullptr;
+    curl_multi_cleanup(m_write_multi);
+    m_write_multi = nullptr;
+    return false;
+  }
 
   // 初始化写入状态
+  m_closed = false;
   m_for_write = true;
+  m_write_eof = false;
   m_write_error = false;
   m_logical_position = 0;
   m_write_buffer = nullptr;
@@ -3295,6 +3424,10 @@ ssize_t CCurlBuffer::Write(const uint8_t *buffer, size_t size)
 {
   if (!(m_for_write && m_write_multi && m_write_curl) || m_write_error)
     return -1;
+  if (!buffer && size > 0)
+    return -1;
+  if (size == 0)
+    return 0;
 
   // 设置本次 Write 的数据源
   m_write_buffer = buffer;
@@ -3305,13 +3438,14 @@ ssize_t CCurlBuffer::Write(const uint8_t *buffer, size_t size)
   // 恢复传输 (UploadReadCallback 暂停后，需要恢复才能继续)
   curl_easy_pause(m_write_curl, CURLPAUSE_CONT);
 
-  CURLMcode result = CURLM_OK;
   m_write_still_running = 1;
 
   // 驱动 multi-interface 直到本次数据全部发送或传输被暂停
+  // m_write_paused is set asynchronously by UploadReadCallback.
+  // cppcheck-suppress knownConditionTrueFalse
   while (m_write_still_running && !m_write_paused)
   {
-    result = curl_multi_perform(m_write_multi, &m_write_still_running);
+    CURLMcode result = curl_multi_perform(m_write_multi, &m_write_still_running);
 
     if (!m_write_still_running)
       break;
@@ -3333,19 +3467,33 @@ ssize_t CCurlBuffer::Write(const uint8_t *buffer, size_t size)
   // Check if transfer completed prematurely (server error etc.)
   if (!m_write_still_running && m_write_buffer_pos < m_write_buffer_size)
   {
+    bool saw_error = false;
+    CURLcode curl_result = CURLE_OK;
     CURLMsg *msg = nullptr;
     int msgs_left = 0;
     while ((msg = curl_multi_info_read(m_write_multi, &msgs_left)))
     {
-      if (msg->msg == CURLMSG_DONE && msg->data.result != CURLE_OK)
+      if (msg->msg == CURLMSG_DONE)
       {
-        long code = 0;
-        curl_easy_getinfo(m_write_curl, CURLINFO_RESPONSE_CODE, &code);
-        kodi::Log(ADDON_LOG_ERROR, "FastVFS: Write transfer ended prematurely. HTTP=%ld, CurlCode=%d", code, msg->data.result);
-        m_write_error = true;
-        return -1;
+        curl_result = msg->data.result;
+        if (curl_result != CURLE_OK)
+          saw_error = true;
       }
     }
+    long code = 0;
+    curl_easy_getinfo(m_write_curl, CURLINFO_RESPONSE_CODE, &code);
+    if (saw_error || code < 200 || code >= 300)
+    {
+      kodi::Log(ADDON_LOG_ERROR, "FastVFS: Write transfer ended prematurely. HTTP=%ld, CurlCode=%d",
+                code, (int)curl_result);
+      m_write_error = true;
+      return -1;
+    }
+    // 服务器未消费完本次 Write 的数据但连接已结束：按错误处理，避免调用方误以为全部写入
+    kodi::Log(ADDON_LOG_ERROR, "FastVFS: Write transfer finished before all bytes sent (%zu/%zu)",
+              m_write_buffer_pos, m_write_buffer_size);
+    m_write_error = true;
+    return -1;
   }
 
   ssize_t written = (ssize_t)m_write_buffer_pos;
@@ -3353,7 +3501,7 @@ ssize_t CCurlBuffer::Write(const uint8_t *buffer, size_t size)
   return written;
 }
 
-int CCurlBuffer::Truncate(int64_t size)
+int CCurlBuffer::Truncate(int64_t /*size*/)
 {
   // HTTP/WebDAV 不支持 Truncate, 与 Kodi CurlFile 行为一致
   return -1;
