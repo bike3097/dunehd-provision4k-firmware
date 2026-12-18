@@ -1,0 +1,23 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta62（皮肤 2.0.0~rc138，dune-control 1.0.6，dune-selftest v4.7）
+
+一、新增（R145）：Kodi 原生内置 FastVFS —— HTTP/HTTPS 视频块缓存加速，移除对 vfs.stream.fast 插件的依赖
+  把第三方 vfs.stream.fast 插件的核心预读引擎（CCurlBuffer，源自上游 1.3.3 源码）以补丁形式
+  编译进 Kodi 21.3 原生文件系统层，成为原生 IFile 实现（CFastCurlFile），不再需要安装/依赖插件。
+  - 路由：FileFactory 在 VFS 插件遍历之前判定，仅对 http/https/dav/davs/webdav/webdavs 且
+    非本机、视频扩展名（iso/mkv/mp4/ts/m2ts/avi/mov/wmv/flv/webm/rmvb 等）的 URL 启用；
+    Emby API/海报/刮削/字幕/插件仓库/无扩展名直链继续走原生 CCurlFile，零副作用。
+  - 能力：HTTP 302 跟随、206 Range 随机读、LRU 块缓存、ISO 尾部预取、无 Range 降级、慢速断流兜底。
+  - HTTP/2 默认开启（对齐实机 2.2.0 行为），服务端不支持时 libcurl 自动降级 HTTP/1.1。
+  - 与 R73 的 filecache.buffermode=3（关闭 Kodi 层缓存）配合，缓存职责由本层单一承担，不叠两层。
+
+二、兼容与并存
+  固件本身不含 vfs.stream.fast 预装包；若实机曾通过 Emby/手动安装该插件，视频请求会被原生实现
+  先行接管（判定在插件遍历之前），插件仅可能处理非视频请求，双层并存安全。
+
+三、验证
+  - x86 独立 harness（tools/fastvfs-harness）：4 场景 PASS=14/FAIL=0（206 Range+Seek 数据校验、
+    302 跟随、无 Range 降级、慢速响应）。
+  - 交叉编译可行性：用真实 armv8a 工具链（含 -Werror 严格选项）单独编译 4 个新增 cpp，4/4 通过。
+  - 补丁 patch -p1 --dry-run 对 Kodi 源码 10 个文件全部通过。
+  - 本版本已完成全量编译 + dune 冒烟测试（结果见构建产物与执行报告）；真机 STRM→302→ISO
+    起播/拖动/蓝光菜单等场景仍需按真机回归矩阵验收。

@@ -55,3 +55,6 @@ __pycache__/
 
 # dovi5 预编译 blob 必须入库（无源码，唯一的 *.ko 例外）
 !projects/Amlogic-ce/packages/sysutils/dovi5-prepare/blob/dovi5-blob.ko
+
+# FastVFS P1 harness 编译产物（源码入库，二进制不入库）
+/tools/fastvfs-harness/harness

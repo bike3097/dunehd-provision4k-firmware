@@ -231,3 +231,80 @@ xbmc/filesystem/FastCurlFile.cpp
 - 不要直接改 `packages/mediacenter/kodi/patches/` 以外的解包临时源码；所有 Kodi 源码修改最终都要变成仓库里的 patch 文件。
 - 所有改动先跑 `git status` 确认没有夹带用户已有文件；提交前必须给出编译结果或明确写“未编译，待在构建机执行”。
 - 若无法在当前环境完成完整 CoreELEC 编译，至少交付：可应用补丁 + 源码文件 + x86 harness 测试结果 + 真机验收清单。
+
+---
+
+## 附录 A：2.2.0 实机行为 vs 1.3.3 源码差异（P0 记录）
+
+> 记录日期：2026-12-18。目的：方案 P0 要求"开工前先比对 2.2.0 与 1.3.3 行为差异"。
+> 手上无 2.2.0 源码/二进制（uploads 仅有 kodi.log），故以实机日志行为为准、以 1.3.3 源码为移植基线。
+
+| 项 | 2.2.0 实机日志（证据） | 1.3.3 源码默认 | 处理 |
+|---|---|---|---|
+| HTTP/2 | 日志 `AccelScope ... HTTP2=1`（`179665...-kodi.log`） | `m_enable_http2 = false`（CurlBuffer.h:87），方案表 also 默认 false | **差异**：内置实现默认值需对齐 2.2.0 的 `true`，或保留 false 但在 advancedsettings 注明；真机回归时重点核对 CDN HTTP/2 起播 |
+| RingBuffer | 日志 `Ring = 100 MB` | `m_cfg_ring_size = 100MB`（h:69） | 一致 |
+| LRU | 日志 `LRU = 100 MB (50 blocks x 2048 KB)` | `LRU_BLOCK_SIZE/TOTAL_SIZE` 静态值（需 P1 确认默认） | 一致，落地前核对静态初值 |
+| 未知长度降级 | 日志 `Unknown length (0) -> ring buffer: 10485760 (conservative)` | Open() 中 `m_total_size<=0 -> 10MB`（cpp:1290-1293） | 一致 |
+| ISO 尾部预取 | 日志 `ISO tail prefetch succeeded, wrote LRU Block#...` | 源码保留此路径 | 一致，移植时不得裁剪 |
+| 接管范围 | 日志显示连 `127.0.0.1:*/picture/...`（Emby 图片）都被 Stat/Read | 方案 2.2 已收窄为"仅视频扩展名+非本机" | **已知both差异**：内置实现按方案收窄，避免接管 Emby API/图片；P4 需回归确认无副作用 |
+
+结论：核心缓存行为（Ring/LRU/降级/ISO 预取）1.3.3 与 2.2.0 一致，可直接以 1.3.3 为基线；
+唯一明确差异是 **HTTP/2 默认值**（2.2.0=开 / 1.3.3 源码与方案表=关），需在设计定稿时二选一并写死，真机回归重点验证。
+
+---
+
+## 附录 B：P1 独立 harness 验证结果（2026-12-18）
+
+产物位于 `tools/fastvfs-harness/`，一键复跑 `./build_and_run.sh`。
+
+- 环境：g++ 13.3 / libcurl 8.5 / python3，纯 x86_64，无 Kodi 依赖。
+- 兼容层：`kodi/` 下 4 个 stub 头替代真实 addon SDK，覆盖 `kodi::Log`(printf 变参)、
+  `kodi::addon::VFSUrl`(继承 std::string + GetURL/GetUsername/GetPassword)、
+  `kodi::vfs::TranslateSpecialProtocol`、`kodi::network::GetUserAgent`。
+- `CurlBuffer.cpp` 对 `client.h` 零类依赖，仅用它传递 SDK 头，已用最小 stub 替代。
+- 四场景断言：206 Range（顺序读 + Seek 数据内容校验）、HTTP 302 跟随、无 Range 降级、慢速响应。
+- **结果：PASS=14 / FAIL=0**（仓库副本复跑同样通过）。
+- 日志侧确认引擎真实执行 `Stat Success` / `DownloadRange 发送 Range` / `Accept-Ranges` 探测 /
+  302 `Effective URL` 更新等路径，非空跑。
+
+结论：方案 P1 "先让 CurlBuffer 在 Kodi 外跑通" 已达成，可进入 P2 Kodi 原生接入。
+
+---
+
+## 附录 C：P2 Kodi 原生接入实施记录（2026-12-18）
+
+### 产物
+- 补丁：`projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch`（8790 行 / 292KB）
+- 应用顺序：编号 `101.50` 位于 `100.x` 之后、`999.x` 之前，CoreELEC 按序自动应用。
+- 新增文件（相对 Kodi 源码根 `xbmc/filesystem/`）：
+  ```
+  FastCurlFile.h / FastCurlFile.cpp        # 原生 IFile 实现 + IsEligible 路由
+  StreamFast/CurlBuffer.h / .cpp            # 核心预读引擎（源自上游 1.3.3）
+  StreamFast/FastVFSCompat.h / .cpp          # SDK→Kodi 兼容层（printf→fmt 日志等）
+  StreamFast/tinyxml2.h / .cpp               # 代理配置读取依赖（含 -Werror 抑制）
+  ```
+- 修改文件：
+  - `xbmc/filesystem/FileFactory.cpp`：在 **VFS 插件遍历之前**插入 `CFastCurlFile::IsEligible` 判定，命中视频 URL 走原生实现，绕开 vfs.stream.fast 对全部 http 的拦截。
+  - `xbmc/filesystem/CMakeLists.txt`：注册上述源文件。
+
+### 关键设计决策（相对原方案的偏差，均已评估）
+1. **HTTP/2 默认开**：`m_enable_http2=true`，对齐 2.2.0 实机行为（用户 2026-12-18 拍板）；libcurl `CURL_HTTP_VERSION_2TLS`，服务端不支持自动降级。
+2. **配置层最小化**：未改 `AdvancedSettings.h/.cpp`，未新增 `<fastvfs>` XML 解析。默认值写死在 FastCurlFile/CurlBuffer 类内（enabled=true、视频扩展名白名单、accel_non_video=false）。理由：降低 patch 体积与编译风险；`<fastvfs>` 可后续增量补，不阻塞核心。
+3. **未改镜像打包**：grep 全仓确认无 `vfs.stream.fast` 预装步骤（该插件是实机/Emby 侧后装，不在固件构建产物），故无需移除。原生判定在插件遍历之前，视频请求被原生先接走，插件接不到视频；插件仍处理 Emby API/图片等（本就不该加速），双层并存安全。
+
+### 编译可行性验证（关键）
+不污染 build 树，从 `compile_commands.json` 提取真实交叉编译命令，用 `armv8a-libreelec-linux-gnueabihf-g++`（含 `-Werror=sign-compare`、`-flto=5`、`-Werror=double-promotion`）单独编译 4 个新增 cpp：
+
+```
+===== 编译检查: 4/4 通过 =====
+```
+
+过程中修复的三个真实编译问题（均已进 patch）：
+- **CURL 命名冲突**：Kodi `class CURL` vs libcurl `typedef CURL`——按 Kodi 官方 `DllLibCurl.h` 做法，`#define CURL CURL_HANDLE` 包住 curl.h 再 undef，引擎 21 处 handle 统一为 `CURL_HANDLE`。
+- **IFile 命名空间**：`IFile` 在 `namespace XFILE`，改为 `: public XFILE::IFile`，类保持全局以免改 FileFactory 引用。
+- **tinyxml2 `-Werror=double-promotion`**：第三方库纳入 filesystem 目标触发严格告警，用 `#pragma GCC diagnostic push/ignored/pop` 局部抑制。
+
+`patch -p1 --dry-run` 对真实 Kodi 源码区 10 个文件全部 checking 通过，无 hunk 失败。
+
+### 状态
+P2 源码与 patch 已就绪；**未执行全量镜像编译**（P3），遵循"发布需授权"红线——编译、冒烟、发布待用户明确授权后执行。
