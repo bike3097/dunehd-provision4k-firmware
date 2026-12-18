@@ -3556,7 +3556,7 @@ cat > "$_ST_TMP_R137/storage/.kodi/userdata/guisettings.xml" <<'XML'
 XML
 sh "$SELFTEST_R133" --sysroot "$_ST_TMP_R137" --out "$_ST_REP_R137" --no-bundle >/dev/null 2>&1 || true
 if grep -q '\[PASS\] Kodi webserver 配置' "$_ST_REP_R137" 2>/dev/null \
-   && ! grep -q 'kodi:kodi' "$_ST_REP_R137" 2>/dev/null; then
+   && ! grep -qE 'kodi:kodi|密码 kodi|password kodi' "$_ST_REP_R137" 2>/dev/null; then
   ok "selftest v4.7 识别默认 8080 配置为 PASS 且不输出密码"
 else
   ng "selftest 未正确识别默认 8080 配置或无密码脱敏"

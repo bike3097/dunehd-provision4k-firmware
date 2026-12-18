@@ -484,7 +484,7 @@ section "9. 服务 (8080 JSON-RPC / SSH / mDNS)"
 #   已关闭：info（可能是用户手动关闭；旧配置由 webserver-selfheal.py 开机迁移）；
 #   已开启但 8080 不监听：WARN（真异常，需复核 Kodi 日志/是否被其他进程占用）。
 #   不再用 9090 的 "JSONRPC Server: Successfully initialized" 充当 8080 证据。
-_WS_HINT="固件默认：8080 已开启，用户名 kodi / 密码 kodi（可在 Kodi 设置→服务→Web 服务 修改）"
+_WS_HINT="固件默认：8080 已开启，用户名 kodi / 用户请在 Kodi 设置→服务→Web 服务 核对或修改密码"
 RT_GS="${SYSROOT:+${SYSROOT}}/storage/.kodi/userdata/guisettings.xml"
 WS_STATE="absent"
 WS_PORT="8080"
