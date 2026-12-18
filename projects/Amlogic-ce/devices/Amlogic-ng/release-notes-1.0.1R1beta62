@@ -28,5 +28,15 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta62（皮肤 2.0.0~rc138，dune-co
   - 补丁 patch -p1 --dry-run 对 Kodi 源码 10 个文件全部通过。
   - 全家桶：lint-scope 纳入 fastvfs 工具脚本；ci-local 新增 fastvfs-harness 步骤；smoke-test-dune
     新增第 33 节（PASS=249）；lint / ci-local / 冒烟全部通过（aarch64 ASan 依赖缺失 SKIP）。
-  - 审计记录见 docs/audit-builtin-fastvfs-2.2.0.md；本次尚未在 CoreELEC 交叉编译环境做完整 Kodi
-    构建，固件编译与真机 STRM→302→ISO 起播/拖动/蓝光菜单等场景仍需按回归矩阵验收。
+  - 审计记录见 docs/audit-builtin-fastvfs-2.2.0.md；已在 CoreELEC 交叉编译环境完成全量构建
+    （327/327）与双包校验，真机 STRM→302→ISO 起播/拖动/蓝光菜单等场景仍需按回归矩阵验收。
+
+四、取消 8080 默认关闭红线，恢复默认开启（用户 2026-12-18 明确授权）
+  - 8080 Kodi Web 服务恢复为默认开启：端口 8080 / 认证开启 / 用户名 kodi / 默认密码 kodi。
+    DuneRemote、浏览器首次连接无需再用遥控器进 Kodi 设置开启。
+  - 编译期 guisettings.xml 模板、开机自愈 webserver-selfheal.py 同步恢复默认开启逻辑：
+    旧配置（关闭+空密码/免密残留）自动迁移为 kodi/kodi；用户已自定义的非空密码与手动关闭
+    选择跨重启保留；认证恒开启，密码写回做 XML 转义；音频 aud_cap 透传逻辑不受影响。
+  - dune-selftest v4.7 第 9 节、smoke-test-dune 8080 断言同步为默认开启预期。
+  - 安全提示：8080 为局域网明文 HTTP + Basic Auth，默认 kodi/kodi 仅适合家庭可信局域网；
+    不可信网络请在「设置→服务→Web 服务」改密码或关闭，勿对公网做端口映射。
