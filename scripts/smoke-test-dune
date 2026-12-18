@@ -3686,6 +3686,50 @@ then ok "R143 cn-defaults-heal: 旧标记不再阻塞、重刷后强制修正中
 else ng "R143 cn-defaults-heal 旧标记/自愈逻辑失败"
 fi
 
+echo "--- 33. R145 内置 FastVFS（vfs.stream.fast 2.2.0 原生移植）---"
+FASTVFS_PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch"
+if python3 -B - "$FASTVFS_PATCH" "$ROOT/scripts/lint-scope.txt" "$ROOT/scripts/ci-local.sh" "$ROOT/tools/fastvfs-harness/src/CurlBuffer.cpp" <<'PY'
+import sys
+
+patch_path, lint_scope, ci_local, harness_src = sys.argv[1:5]
+patch = open(patch_path, encoding="utf-8").read()
+scope = open(lint_scope, encoding="utf-8").read()
+ci = open(ci_local, encoding="utf-8").read()
+hsrc = open(harness_src, encoding="utf-8").read()
+
+must = [
+    ("FastCurlFile.cpp 内置类", "+++ b/xbmc/filesystem/FastCurlFile.cpp"),
+    ("StreamFast 2.2.0 引擎", "+++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp"),
+    ("Kodi CMake 注册", "StreamFast/CurlBuffer.cpp"),
+    ("FileFactory 接入", "CFastCurlFile::IsEligible"),
+    ("安全: 关闭 VERBOSE", "CURLOPT_VERBOSE, 0L"),
+    ("安全: URL 脱敏", "GetRedacted()"),
+    ("安全: 日志兜底脱敏", "RedactUrlsInMessage"),
+    ("403/5xx 不污染缓存", "m_worker_http_status"),
+    ("Emby 视频端点", "IsEmbyVideoEndpoint"),
+    ("ISO 虚拟路径", "IsIsoVirtualPath"),
+    ("st_mode 文件类型", "_S_IFREG"),
+    ("IOCTL Seek 能力", "IOCTRL_SEEK_POSSIBLE"),
+    ("延迟关闭复用", "DeferredSessions"),
+    ("ReOpen 实现", "CFastCurlFile::ReOpen"),
+    ("2.2.0 基线标记", "v2.2.0"),
+]
+for name, token in must:
+    assert token in patch, f"patch 缺少 {name}: {token}"
+for bad in ("CURLOPT_VERBOSE, 1L",):
+    assert bad not in patch, f"patch 含危险标记: {bad}"
+assert "tools/fastvfs-harness/build_and_run.sh" in scope, "全家桶 lint-scope 未包含 harness"
+assert "tools/fastvfs-harness/test_server.py" in scope, "全家桶 lint-scope 未包含 harness 测试服务"
+assert "tools/fastvfs-p2/compile_check.py" in scope, "全家桶 lint-scope 未包含 compile_check"
+assert "tools/fastvfs-p2/gen_kodi_curlbuffer.py" in scope, "全家桶 lint-scope 未包含生成器"
+assert "run_step fastvfs-harness" in ci, "ci-local 未接入 fastvfs-harness"
+assert "CURLOPT_VERBOSE, 0L" in hsrc, "harness 副本未关闭 VERBOSE"
+assert "2.2.0" in hsrc, "harness 副本不是 2.2.0 基线"
+PY
+then ok "R145 内置 FastVFS 2.2.0 源码/安全修复/全家桶接入断言全部通过"
+else ng "R145 内置 FastVFS 补丁或全家桶接入缺失（检查 patches/tools）"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

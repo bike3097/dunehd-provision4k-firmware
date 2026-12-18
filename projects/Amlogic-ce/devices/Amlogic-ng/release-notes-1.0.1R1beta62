@@ -23,5 +23,7 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta62（皮肤 2.0.0~rc138，dune-co
   - x86 独立 harness（tools/fastvfs-harness，上游 2.2.0 核心 + 静态 libcurl 8.6.0）：
     4 场景 PASS=14/FAIL=0（206 Range+Seek 数据校验、302 跟随、无 Range 降级、慢速响应）。
   - 补丁 patch -p1 --dry-run 对 Kodi 源码 10 个文件全部通过。
+  - 全家桶：lint-scope 纳入 fastvfs 工具脚本；ci-local 新增 fastvfs-harness 步骤；smoke-test-dune
+    新增第 33 节（PASS=249）；lint / ci-local / 冒烟全部通过（aarch64 ASan 依赖缺失 SKIP）。
   - 审计记录见 docs/audit-builtin-fastvfs-2.2.0.md；本次尚未在 CoreELEC 交叉编译环境做完整 Kodi
     构建，固件编译与真机 STRM→302→ISO 起播/拖动/蓝光菜单等场景仍需按回归矩阵验收。

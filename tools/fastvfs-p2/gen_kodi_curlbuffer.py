@@ -15,61 +15,65 @@
   gen_kodi_curlbuffer.py <upstream_src/CurlBuffer.cpp> <kodi>/xbmc/filesystem/StreamFast/CurlBuffer.cpp
   gen_kodi_curlbuffer.py <upstream_src/CurlBuffer.h>   <kodi>/xbmc/filesystem/StreamFast/CurlBuffer.h
 """
+
 import re
 import sys
 
 src_path, dst_path = sys.argv[1], sys.argv[2]
-is_header = src_path.endswith('.h')
+is_header = src_path.endswith(".h")
 s = open(src_path, encoding="utf-8").read()
 
 # 1. 头文件处理：去掉 curl/curl.h 与 kodi 头，先插入兼容层；cpp 去掉 kodi/client 头
 s = s.replace('#include "client.h"', '#include "FastVFSCompat.h"')
-s = re.sub(r'#include <kodi/[^>]+>[^\n]*\n', '', s)
+s = re.sub(r"#include <kodi/[^>]+>[^\n]*\n", "", s)
 if is_header:
-    s = s.replace('#include <curl/curl.h>\n', '')
+    s = s.replace("#include <curl/curl.h>\n", "")
 
 # 2. CURL 类型重命名（仅完整单词，不碰 CURLcode/CURLOPT_/CURLM）
-s = re.sub(r'(?<![A-Za-z0-9_])CURL(?![A-Za-z0-9_])', 'CURL_HANDLE', s)
+s = re.sub(r"(?<![A-Za-z0-9_])CURL(?![A-Za-z0-9_])", "CURL_HANDLE", s)
 
 # 3. 插入 FastVFSCompat.h（放在首次 #include 或 #pragma once 之后）
 if '#include "FastVFSCompat.h"' not in s:
-    lines = s.split('\n')
+    lines = s.split("\n")
     if is_header:
-        idx = next((i for i, l in enumerate(lines) if l.strip() == '#pragma once'), -1)
+        idx = next((i for i, l in enumerate(lines) if l.strip() == "#pragma once"), -1)
         lines.insert(idx + 1, '\n#include "FastVFSCompat.h"')
     else:
-        idx = next((i for i, l in enumerate(lines) if l.startswith('#include')), 0)
+        idx = next((i for i, l in enumerate(lines) if l.startswith("#include")), 0)
         lines.insert(idx, '#include "FastVFSCompat.h"')
-    s = '\n'.join(lines)
+    s = "\n".join(lines)
 
-s = s.replace('kodi::addon::VFSUrl', 'CFastVFSUrl')
+s = s.replace("kodi::addon::VFSUrl", "CFastVFSUrl")
 
 if not is_header:
     # 4. 日志
     level_map = {
-        'ADDON_LOG_DEBUG': 'FVL_DEBUG',
-        'ADDON_LOG_INFO': 'FVL_INFO',
-        'ADDON_LOG_WARNING': 'FVL_WARNING',
-        'ADDON_LOG_ERROR': 'FVL_ERROR',
+        "ADDON_LOG_DEBUG": "FVL_DEBUG",
+        "ADDON_LOG_INFO": "FVL_INFO",
+        "ADDON_LOG_WARNING": "FVL_WARNING",
+        "ADDON_LOG_ERROR": "FVL_ERROR",
     }
 
     def log_repl(m):
-        return 'FastVFSLog(%s, ' % level_map.get(m.group(1), 'FVL_INFO')
+        return "FastVFSLog(%s, " % level_map.get(m.group(1), "FVL_INFO")
 
-    s = re.sub(r'kodi::Log\((ADDON_LOG_[A-Z]+),\s*', log_repl, s)
-    s = re.sub(r'kodi::Log\(\s*level,\s*', 'FastVFSLog(level, ', s)
+    s = re.sub(r"kodi::Log\((ADDON_LOG_[A-Z]+),\s*", log_repl, s)
+    s = re.sub(r"kodi::Log\(\s*level,\s*", "FastVFSLog(level, ", s)
 
     # 5. VFSUrl / 其余 kodi API
-    s = s.replace('kodi::network::GetUserAgent()', 'FastVFSGetUserAgent()')
-    s = s.replace('kodi::vfs::TranslateSpecialProtocol(', 'FastVFSTranslateSpecialProtocol(')
+    s = s.replace("kodi::network::GetUserAgent()", "FastVFSGetUserAgent()")
+    s = s.replace("kodi::vfs::TranslateSpecialProtocol(", "FastVFSTranslateSpecialProtocol(")
 
     # 6. 安全加固：默认关闭 CURLOPT_VERBOSE（避免认证头进入 kodi.log）
-    old_verbose = 'curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L);'
+    old_verbose = "curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L);"
     if old_verbose in s:
-        s = s.replace(old_verbose, 'curl_easy_setopt(curl, CURLOPT_VERBOSE, 0L); // built-in: 默认关闭，避免日志泄露认证头')
+        s = s.replace(
+            old_verbose,
+            "curl_easy_setopt(curl, CURLOPT_VERBOSE, 0L); // built-in: 默认关闭，避免日志泄露认证头",
+        )
 
     # 7. 日志 URL 脱敏增强：抹掉 userinfo + query/|options
-    old_redact = '''static std::string RedactUrlString(const std::string &url)
+    old_redact = """static std::string RedactUrlString(const std::string &url)
 {
   size_t scheme = url.find("://");
   if (scheme == std::string::npos)
@@ -80,8 +84,8 @@ if not is_header:
   if (at != std::string::npos && (slash == std::string::npos || at < slash))
     return url.substr(0, auth_start) + "***@" + url.substr(at + 1);
   return url;
-}'''
-    new_redact = '''static std::string RedactUrlString(const std::string &url)
+}"""
+    new_redact = """static std::string RedactUrlString(const std::string &url)
 {
   // 日志脱敏：同时去掉 user:pass@ 与 ?query / |protocol-options（可能含 api_key/签名 token）
   size_t cut = url.find_first_of("?|");
@@ -96,7 +100,7 @@ if not is_header:
       base = base.substr(0, auth_start) + "***@" + base.substr(at + 1);
   }
   return base;
-}'''
+}"""
     if old_redact in s:
         s = s.replace(old_redact, new_redact)
 
@@ -110,15 +114,27 @@ if not is_header:
 
 # 8. 防御性重置：Open 时允许对象在 Close 后再次 Open（Kodi ReOpen 场景）
 if not is_header:
-    anchor = '  // 初始化基础状态\n  m_logical_position = 0;'
+    anchor = "  // 初始化基础状态\n  m_logical_position = 0;"
     if anchor in s:
-        s = s.replace(anchor, '  // 初始化基础状态\n  m_closed = false;\n  m_logical_position = 0;', 1)
+        s = s.replace(
+            anchor, "  // 初始化基础状态\n  m_closed = false;\n  m_logical_position = 0;", 1
+        )
 
-open(dst_path, 'w', encoding="utf-8").write(s)
+baseline = (
+    "// Built-in FastVFS: generated from vfs.stream.fast v2.2.0 upstream source "
+    "by tools/fastvfs-p2/gen_kodi_curlbuffer.py\n"
+)
+if not s.startswith("// Built-in FastVFS:"):
+    if is_header and s.startswith("#pragma once\n"):
+        s = "#pragma once\n" + baseline + s[len("#pragma once\n") :]
+    else:
+        s = baseline + s
+
+open(dst_path, "w", encoding="utf-8").write(s)
 
 print("生成:", dst_path)
-print("剩余 kodi:: 出现次数:", s.count('kodi::'))
-print("FastVFSLog 次数:", s.count('FastVFSLog('))
-print("CFastVFSUrl 次数:", s.count('CFastVFSUrl'))
-print("CURL 类型残留:", len(re.findall(r'(?<![A-Za-z0-9_])CURL(?![A-Za-z0-9_])', s)))
-print("VERBOSE 1L 残留:", s.count('CURLOPT_VERBOSE, 1L'))
+print("剩余 kodi:: 出现次数:", s.count("kodi::"))
+print("FastVFSLog 次数:", s.count("FastVFSLog("))
+print("CFastVFSUrl 次数:", s.count("CFastVFSUrl"))
+print("CURL 类型残留:", len(re.findall(r"(?<![A-Za-z0-9_])CURL(?![A-Za-z0-9_])", s)))
+print("VERBOSE 1L 残留:", s.count("CURLOPT_VERBOSE, 1L"))

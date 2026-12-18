@@ -36,7 +36,7 @@ if [ "$CURL_VER" != "unknown" ]; then
   if ! printf '%s\n' "7.83.0" "$CURL_VER" | sort -V -C; then
     echo "错误: libcurl $CURL_VER 过旧，需要 >= 7.83（curl_easy_header）。"
     echo "      可编译静态 curl 后用 CURL_CFLAGS/CURL_LIBS 指定，或升级系统 libcurl-dev。"
-    exit 2
+    exit 3
   fi
 fi
 # shellcheck disable=SC2086

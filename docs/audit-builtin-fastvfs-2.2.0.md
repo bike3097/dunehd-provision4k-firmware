@@ -36,3 +36,21 @@
 - `kodi-101.50-builtin-fastvfs.patch` 对干净 Kodi 源码 `patch -p1 --dry-run` 10 个文件全部通过。
 - 说明：本次改动尚未在 CoreELEC 交叉编译环境做完整 Kodi 构建，推送前以静态检查 + harness 验证为准；
   固件编译与真机 STRM→302→ISO 回归需在构建流水线/真机补验。
+
+
+## 5. 全家桶 / 冒烟接入（2026-12-18 补测）
+
+- `scripts/lint-scope.txt` 新增：`tools/fastvfs-p2/compile_check.py`、`tools/fastvfs-p2/gen_kodi_curlbuffer.py`、
+  `tools/fastvfs-harness/test_server.py`、`tools/fastvfs-harness/build_and_run.sh`，全部进入 lint 全家桶。
+- `tools/fastvfs-p2/compile_check.py` 去掉 WorkBuddy 绝对路径，支持 `--build-dir/--kodi-src/--source-dir`
+  与 `KODI_BUILD_DIR/KODI_SRC` 环境变量，可在任意构建机复跑。
+- `scripts/ci-local.sh` 新增 `fastvfs-harness` 门禁步骤；`build_and_run.sh` 对 libcurl < 7.83 返回 SKIP(3)
+  并支持 `CURL_CFLAGS/CURL_LIBS` 指定静态库。
+- `scripts/smoke-test-dune` 新增第 33 节，静态断言 R145 补丁的 2.2.0 核心能力、安全脱敏/VERBOSE=0、
+  全家桶接线全部存在。
+- 本轮本地结果：
+  - `scripts/lint.sh -v`：PASS（18 个 py + shell + C + kdk，FAIL=0 SKIP=1）
+  - `scripts/smoke-test-dune`：`PASS=249 FAIL=0 SKIP=105`（镜像级 105 项因无构建产物跳过）
+  - `scripts/ci-local.sh`（静态 libcurl 8.6.0）：lint/aipq/skin/fastvfs-harness/smoke/ant 全部 PASS，
+    仅 aarch64 ASan 依赖缺失 SKIP
+  - fastvfs-harness：`PASS=14 FAIL=0`

@@ -532,10 +532,11 @@ index 5d03905..2d10f94 100644
      for (const auto& vfsAddon : CServiceBroker::GetVFSAddonCache().GetAddonInstances())
 diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
 new file mode 100644
-index 0000000..9db2292
+index 0000000..1e9d259
 --- /dev/null
 +++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
-@@ -0,0 +1,3358 @@
+@@ -0,0 +1,3359 @@
++// Built-in FastVFS: generated from vfs.stream.fast v2.2.0 upstream source by tools/fastvfs-p2/gen_kodi_curlbuffer.py
 +#include "FastVFSCompat.h"
 +#include "CurlBuffer.h"
 +#include <algorithm>
@@ -3896,11 +3897,12 @@ index 0000000..9db2292
 +}
 diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.h b/xbmc/filesystem/StreamFast/CurlBuffer.h
 new file mode 100644
-index 0000000..af9b9c4
+index 0000000..785519f
 --- /dev/null
 +++ b/xbmc/filesystem/StreamFast/CurlBuffer.h
-@@ -0,0 +1,229 @@
+@@ -0,0 +1,230 @@
 +#pragma once
++// Built-in FastVFS: generated from vfs.stream.fast v2.2.0 upstream source by tools/fastvfs-p2/gen_kodi_curlbuffer.py
 +
 +#include "FastVFSCompat.h"
 +

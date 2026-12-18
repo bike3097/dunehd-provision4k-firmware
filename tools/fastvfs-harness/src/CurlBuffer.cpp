@@ -1,3 +1,4 @@
+// Harness copy of upstream vfs.stream.fast v2.2.0 (CURLOPT_VERBOSE disabled)
 #include "CurlBuffer.h"
 #include <algorithm>
 #include <string>
