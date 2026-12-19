@@ -4334,6 +4334,37 @@ else
   ng "R157 kodi-tmpfs-log 回退运行环境路径不一致"
 fi
 
+echo "--- 34d. R158 首次刷机向导 SSH/SMB 单选按钮文字对齐修复 ---"
+R158_SH="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r158-wizard-ui.py"
+R158_MK="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/package.mk"
+R158_OK=1; R158_MSG=""
+if [ -f "$R158_SH" ] && grep -q 'patch-r158-wizard-ui.py' "$R158_MK" 2>/dev/null; then
+  R158_TMP=$(mktemp -d)
+  cat > "$R158_TMP/wizard.xml" <<'R158XML'
+<window>
+  <control type="radiobutton" id="1406">
+    <left>280</left><top>440</top><width>300</width><height>75</height>
+    <label />
+    <textoffsetx>45</textoffsetx>
+  </control>
+  <control type="radiobutton" id="1407">
+    <left>570</left><top>440</top><width>300</width><height>75</height>
+    <label />
+    <textoffsetx>45</textoffsetx>
+  </control>
+</window>
+R158XML
+  python3 "$R158_SH" "$R158_TMP/wizard.xml" >/dev/null 2>&1 || { R158_OK=0; R158_MSG="patch 执行失败"; }
+  python3 "$R158_SH" "$R158_TMP/wizard.xml" >/dev/null 2>&1 || { R158_OK=0; R158_MSG="patch 非幂等/二次执行失败"; }
+  [ "$(grep -c '<aligny>center</aligny>' "$R158_TMP/wizard.xml" 2>/dev/null)" = "2" ] || { R158_OK=0; R158_MSG="未恰好补齐两个垂直居中"; }
+  [ "$(grep -c 'R158_WIZARD_RADIO_ALIGN' "$R158_TMP/wizard.xml" 2>/dev/null)" = "2" ] || { R158_OK=0; R158_MSG="幂等标记数量异常"; }
+  [ "$(grep -c '<font>font13_title</font>' "$R158_TMP/wizard.xml" 2>/dev/null)" = "2" ] || { R158_OK=0; R158_MSG="字体补齐异常"; }
+  rm -rf "$R158_TMP"
+else
+  R158_OK=0; R158_MSG="补丁脚本缺失或 package.mk 未调用"
+fi
+if [ "$R158_OK" -eq 1 ]; then ok "R158 首次刷机向导 SSH/SMB 单选按钮显式字体+垂直居中补丁幂等生效"; else ng "R158 向导 SSH/SMB 文字对齐回归失败: $R158_MSG"; fi
+
 echo "--- 35. R147 原生 Emby 镜像级门禁（kodi.bin 符号 / 安装后配置 / OTA 清密 / 日志安全）---"
 # [R147 §3.1] 本段把门禁从"补丁文本里有某字符串"升级到"镜像二进制与默认配置里真的编进去了"，
 # 补上 handoff 建议的三类缺口：镜像字符串断言 / 安装后配置断言 / 升级后配置断言（静态部分）。

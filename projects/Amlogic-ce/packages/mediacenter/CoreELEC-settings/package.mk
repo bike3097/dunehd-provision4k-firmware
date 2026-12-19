@@ -42,6 +42,14 @@ post_patch() {
     "${PKG_BUILD}/src/oe.py" \
     "${PKG_BUILD}/src/resources/lib/modules/updates.py" || \
     echo "[R26][WARN] r26 fixes patch failed" >&2
+
+  # [R158] 首次刷机向导 SSH/SMB 文字偏上：为 wizard XML 的 1406/1407 radiobutton
+  # 补齐 font13_title / textcolor / aligny=center，避免文字落在按钮方框上沿或外部。
+  if [ -f "${PKG_BUILD}/skins/Default/1080i/service-CoreELEC-Settings-wizard.xml" ]; then
+    python3 ${PKG_DIR}/scripts/patch-r158-wizard-ui.py \
+      "${PKG_BUILD}/skins/Default/1080i/service-CoreELEC-Settings-wizard.xml" || \
+      echo "[R158][WARN] wizard ui patch failed" >&2
+  fi
 }
 
 if [ "${DISPLAYSERVER}" = "x11" ]; then
