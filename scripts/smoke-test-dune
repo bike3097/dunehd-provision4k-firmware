@@ -4322,6 +4322,27 @@ added = "\n".join(l[1:] for l in patch.splitlines() if l.startswith("+") and not
 for bad in ("FastCurlFile", "vfs.stream.fast", "CGUIDialogProgress", "ShowOKDialog", "ShowYesNoDialog",
             'add("password"', "m_strPassword"):
     assert bad not in added, f"补丁新增行包含非预期/禁止标记: {bad}"
+# R165: emby VFS Exists/Stat are metadata-only; opening the network stream there caused
+# every library sync/thumbnail probe to resolve PlaybackInfo and open a video stream.
+_fs = patch.index("+++ b/xbmc/filesystem/Emby/EmbyFile.cpp")
+_fe = patch.index("diff --git ", _fs)
+_emby_file = "\n".join(l[1:] for l in patch[_fs:_fe].splitlines()
+                       if l.startswith("+") and not l.startswith("+++"))
+_exists_body = _emby_file[_emby_file.index("bool CEmbyFile::Exists("):
+                          _emby_file.index("int CEmbyFile::Stat(")]
+_stat_body = _emby_file[_emby_file.index("int CEmbyFile::Stat("):
+                        _emby_file.index("ssize_t CEmbyFile::Read(")]
+_classify_body = _emby_file[_emby_file.index("EmbyVfsKind ClassifyEmbyPath("):
+                            _emby_file.index("} // namespace")]
+for _name, _body in (("Exists", _exists_body), ("Stat", _stat_body)):
+    assert "ClassifyEmbyPath(url)" in _body, f"R165: CEmbyFile::{_name} 未走本地路径分类"
+    for _bad in ("Open(", "ResolvePlaybackUrl", "GetLength(", "m_file", "m_image"):
+        assert _bad not in _body, f"R165: CEmbyFile::{_name} 仍在联网/打开流: {_bad}"
+assert "S_IFDIR" in _stat_body and "S_IFREG" in _stat_body, "R165: Stat 未区分目录/文件"
+for _tok in ('"play"', '"image"', '"series"', "CURL::Decode", "EndsWithNoCase"):
+    assert _tok in _classify_body, f"R165: ClassifyEmbyPath 缺少路径规则: {_tok}"
+for _bad in ("ResolvePlaybackUrl", "m_file", "m_image", "CCurlFile"):
+    assert _bad not in _classify_body, f"R165: ClassifyEmbyPath 混入网络调用: {_bad}"
 for i in range(39610, 39638):
     assert f'msgctxt "#{i}"' in patch, f"缺少英文文案 #{i}"
 zhcn = json.load(open(zhcn_path, encoding="utf-8"))
