@@ -4,6 +4,8 @@
 仓库：`CoreELEC-cpm` · 分支 `coreelec-21-cpm`
 版本口径：`1.0.1R1beta66` → `1.0.1R1beta67`
 
+> 后续状态说明（2026-12-19 收口修正）：本回执记录 `f52ec8c02f` 时点。之后 `004171e9e8` 及本次文档/门禁收口提交已推送 GitHub `origin/coreelec-21-cpm`；最终提交后 smoke 口径为 `PASS=392 FAIL=0 SKIP=29`；构建机 `ci-local` 实测为 `FAIL=0 SKIP=0`（原 10 步），本次已将 `compile_check_dvl5.sh` 补接为第 11 步，待构建机复跑整套；Gitee 未在本仓库配置远端，同步状态需按实际授权回执单独确认。另：beta67 构建为删除 Kodi stamp 与 Kodi 源码根后的增量编译 327/327（非全量 clean build），按 R163 阶段 5 严格口径尚未留全量 clean build 记录，建议后续补一次干净构建确认或留存书面风险接受。
+
 ---
 
 ## 一、本轮做了什么

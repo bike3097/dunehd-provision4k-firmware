@@ -50,8 +50,8 @@ build.DuneHD-Amlogic-ng.arm-21/image/system/usr/lib/udev/rc_keymaps/kvim2.toml
 
 断言内容：
 
-1. `0x111` 必须唯一映射到 `KEY_ESC`；
-2. 整张 `scancodes` 表的键必须唯一（防止其它 scancode 将来也出现重复）。
+1. `tomllib.loads()` 解析整张表，重复 scancode 键会在解析阶段直接失败（TOML 规范拒绝重复键）；
+2. 显式断言 `0x111` 映射到 `KEY_ESC`，防止被改成 `KEY_TEXT` 或删除。
 
 验证结果：`[PASS] R162 kvim2.toml 0x111 唯一映射 KEY_ESC`，
 smoke 总计 **PASS=392 FAIL=0 SKIP=29**。
@@ -123,5 +123,5 @@ NEC 协议本身**不标准化键码到按键的映射**——码值由厂商自
 本项落地后：
 
 - `scripts/smoke-test-dune`：PASS=392 FAIL=0 SKIP=29
-- `scripts/ci-local.sh`：FAIL=0 SKIP=0（10 步全 PASS）
+- `scripts/ci-local.sh`：构建机原 10 步 FAIL=0 SKIP=0（10 步全 PASS）；本次已补接 `compile-check-dvl5` 为第 11 步，待构建机复跑整套
 - 未放宽任何既有判定，新增断言为**正向硬约束**（映射唯一 + 取值固定）。

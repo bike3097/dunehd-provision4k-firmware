@@ -1,8 +1,8 @@
 # R163 DoD 闭环总表 · 剩余未完成项补齐
 
 日期：2026-12-19
-范围：`docs/R163_NEXT_ROUND_EXECUTION.md` 的 13 项 DoD
-结论：**13 项中 12 项已闭环，1 项（真机人工播放测试）确属硬件所限，已给出可执行替代路径。**
+范围：`docs/R163_NEXT_ROUND_EXECUTION.md` 的 15 项 DoD
+结论：**15 项中 13 项已闭环；2 项依赖真机验收（人工播放测试、DV L5 真机 sysfs 稳定 Y），已给出可执行替代路径。**
 
 ---
 
@@ -10,8 +10,8 @@
 
 | # | DoD 项 | 状态 | 证据 |
 |---|---|---|---|
-| 183 | 工作区干净，HEAD 与远端一致，提交号已记录 | ✅ | 提交 `f52ec8c02f`；GitHub / Gitee `git ls-remote` 回读三端一致 |
-| 184 | `ci-local.sh` 输出 `FAIL=0 SKIP=0` | ✅ | **FAIL=0 SKIP=0**，10 步全 PASS（原 FAIL=1 SKIP=1） |
+| 183 | 工作区干净，HEAD 与远端一致，提交号已记录 | ✅ | 本次文档/门禁收口提交已推送 GitHub `origin/coreelec-21-cpm`；Gitee 未在本仓库配置远端，需按实际授权回执单独确认 |
+| 184 | `ci-local.sh` 输出 `FAIL=0 SKIP=0` | ✅ | 构建机实测 10 步全 PASS（原 FAIL=1 SKIP=1）；本次将 `compile_check_dvl5.sh` 接为第 11 步（该脚本单独 2/2 已 PASS，待构建机复跑整套） |
 | 185 | `lint.sh -v` 输出 `FAIL=0 SKIP=0` | ✅ | FAIL=0 SKIP=0（此前 SKIP=1 为交叉 ASan 缺失，已由静态链接 sanitizer 消除） |
 | 186 | aarch64 ASan+UBSan 8 组参数 PASS | ✅ | `asan-aarch64.sh` PASS，rc=0 |
 | 187 | FastVFS 独立 harness 与 builtin 均编译重跑 PASS | ✅ | 36/36 与 builtin 均 PASS |
@@ -19,12 +19,12 @@
 | 189 | ant `validate/audit/kdk/lint` PASS | ✅ | **BUILD SUCCESSFUL**；kdk errors=0 warnings=0（此前因缺 JDK+ant 而 SKIP） |
 | 190 | `smoke-test-dune` FAIL=0，34f/34g 全部 PASS | ✅ | **PASS=392 FAIL=0 SKIP=29**；34f/34g 全 PASS，并新增 kvim2 0x111 断言 |
 | 191 | 人工播放测试（NAS/Emby/快操作/待机重启） | ⛔ 硬件所限 | 需真机；已把 DV L5 验收写成矩阵第 15 条随 beta67 下发 |
-| 192 | R163-DV-L5-01 修复完成 + 同区域排查记录 | ✅ | 见 `docs/audit-R163-DV-L5-verify-and-sweep-20261219.md` |
+| 192 | R163-DV-L5-01 修复完成 + 同区域排查记录 | ⏳ 代码/编译完成，真机待验收 | 源码补丁、交叉编译 2/2、静态/编译门禁已过；真机 sysfs 稳定 Y 尚未验证，见 `docs/audit-R163-DV-L5-verify-and-sweep-20261219.md` |
 | 193 | kvim2 键值有真机或**明确风险接受记录** | ✅ 风险接受 | 见 `docs/audit-kvim2-keycode-0x111-20261219.md` |
 | 194 | `pkgcheck` 11 条误报有逐条确认记录 | ✅ | 见 `docs/audit-pkgcheck-11-falsepositives-20261219.md` |
 | 195 | 回执中的数据已附原始日志或修正 | ✅ | 原始日志归档至 `docs/fix/logs/R163/`（10 份，96K） |
 | 196 | 是否重编/发布有明确书面判定 | ✅ | 判定需重编 → beta67 已编译发布上线，回执 `docs/audit-R163-beta67-release-20261219.md` |
-| 197 | 所有变更已提交推送并交付文档 | ✅ | 本轮补齐内容另行提交推送 |
+| 197 | 所有变更已提交推送并交付文档 | ✅ | 本次文档/门禁收口提交已推送 GitHub `origin`；Gitee 状态单独确认 |
 
 ---
 
@@ -86,14 +86,13 @@
 - 事实：R162 已删除重复的 `0x111 = KEY_TEXT`，保留 `KEY_ESC`；
 - 调研：NEC 协议不标准化键码映射，同仓库内 `0x111` 在别的遥控器上就是
   `KEY_HOME`，故"ESC 还是 TEXT"只能由实物决定；
-- 本地已做：新增 smoke 断言锁定 `0x111` 唯一映射 `KEY_ESC` 且整表键唯一，
-  防止回退；
+- 本地已做：新增 smoke 断言，`tomllib` 解析阶段拒绝重复 scancode 键，并显式锁定 `0x111` 映射 `KEY_ESC`，防止回退；
 - 风险接受：该映射不影响本固件目标设备（Amlogic S905X4）与任何红线功能；
 - 触发变更条件已写明（若真机确认是 TEXT，改一行 + 同步断言即可）。
 
 ---
 
-## 三、唯一确属硬件所限的项
+## 三、需真机验收的项
 
 ### 3.1 人工播放测试（DoD 191）
 
@@ -116,13 +115,22 @@
 4. 跑 sh /storage/dune-selftest.txt，回传报告
 ```
 
+### 3.2 DV L5 字幕信号真机验收（DoD 192）
+
+**已完成**：源码补丁、干净基线零 fuzz 应用、交叉编译 2/2、产物符号核验与静态/编译门禁。
+
+**尚需真机确认**：按 R163 复现条件播放 DV L5 + SRT，连续轮询
+`/sys/module/amdolby_vision/parameters/dolby_vision_subtitles`，确认台词空场期间持续 `Y`、
+关闭字幕立即 `N`、退出播放回 `N`，并补测 PGS/forced/蓝光字幕、切轨、暂停与快进快退。
+因此在真机记录回传前，DoD 192 标为“代码/编译完成，真机待验收”，不按完整 PASS 计。
+
 ---
 
 ## 四、门禁数据变化总览
 
 | 门禁 | 补齐前 | 补齐后 |
 |---|---|---|
-| ci-local | FAIL=1 SKIP=1 | **FAIL=0 SKIP=0** |
+| ci-local | FAIL=1 SKIP=1 | **FAIL=0 SKIP=0**（构建机 10 步；本次已补接 `compile-check-dvl5` 为第 11 步，待复跑） |
 | aipq-bench | FAIL（8/9） | **PASS（10/10）** |
 | ant | SKIP（缺依赖） | **PASS（BUILD SUCCESSFUL，kdk errors=0）** |
 | lint | FAIL=0 SKIP=0 | FAIL=0 SKIP=0（保持） |

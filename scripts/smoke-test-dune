@@ -4572,10 +4572,10 @@ then ok "R162 kvim2.toml 无重复键可解析"; else ng "R162 kvim2.toml 仍存
 # 且该 toml 会进镜像（/usr/lib/udev/rc_keymaps/），此处锁死以防回退。
 if python3 -B - "$ROOT/packages/sysutils/v4l-utils/keymaps/kvim2.toml" <<'PY' >/dev/null 2>&1
 import sys, tomllib
+# tomllib 解析阶段会拒绝重复键（TOML 规范），因此重复 scancode 会在此直接失败
 data = tomllib.loads(open(sys.argv[1], encoding='utf-8').read())
 codes = data["protocols"][0]["scancodes"]
 assert codes.get("0x111") == "KEY_ESC", "0x111 应唯一映射到 KEY_ESC"
-assert len(codes) == len(set(codes.keys())), "scancode 映射应唯一"
 PY
 then ok "R162 kvim2.toml 0x111 唯一映射 KEY_ESC"; else ng "R162 kvim2.toml 0x111 映射异常（重复或非 KEY_ESC）"; fi
 R162_MESON="$ROOT/packages/python/devel/meson/package.mk"
