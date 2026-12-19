@@ -6,6 +6,9 @@ VIOLATIONS=0
 WARNINGS=0
 XBMC_DIR="${HOME}/xbmc"
 LINUX_DIR="${HOME}/linux-amlogic"
+AMDV=""
+DIDH=""
+AAUH=""
 
 while [ $# -gt 0 ]; do
     case "$1" in

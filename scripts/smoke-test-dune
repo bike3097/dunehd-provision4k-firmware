@@ -4536,6 +4536,26 @@ else
 fi
 if [ "$R159_OK" -eq 1 ]; then ok "R159 上游 CoreELEC-settings reply 形参与无效转义修复幂等且编译无告警"; else ng "R159 上游源码审计修复失败: $R159_MSG"; fi
 
+echo "--- 34f. R161 全仓源码审计回归（check-logging-convention 未设源码目录 + download-cleaner 测试条件）---"
+R161_CLOG="$ROOT/scripts/check-logging-convention.sh"
+R161_TMP=$(mktemp -d)
+if [ -f "$R161_CLOG" ] && bash "$R161_CLOG" --xbmc "$R161_TMP/no-xbmc" --linux "$R161_TMP/no-linux" >/dev/null 2>&1; then
+  ok "R161 check-logging-convention 源目录缺失时安全降级（无 unbound variable）"
+else
+  ng "R161 check-logging-convention 源目录缺失时非零退出"
+fi
+rm -rf "$R161_TMP"
+if [ -f "$ROOT/tools/download-cleaner" ] && grep -q 'if \[ "${BUILD_SOURCES}" = "true" -a "${REPLACE_OLD}" = "false" \]; then' "$ROOT/tools/download-cleaner" 2>/dev/null; then
+  ok "R161 download-cleaner BUILD_SOURCES 条件使用 [ ] 测试"
+else
+  ng "R161 download-cleaner BUILD_SOURCES 条件缺失 [ ] 测试"
+fi
+if [ -f "$ROOT/tools/download-cleaner" ] && grep -q 'PACKAGES_TO_UPDATE+=("${PACKAGE_NAME}")' "$ROOT/tools/download-cleaner" 2>/dev/null; then
+  ok "R161 download-cleaner 待更新包列表按数组元素追加"
+else
+  ng "R161 download-cleaner 待更新包列表追加仍会拼接为单个元素"
+fi
+
 echo "--- 35. R147 原生 Emby 镜像级门禁（kodi.bin 符号 / 安装后配置 / OTA 清密 / 日志安全）---"
 # [R147 §3.1] 本段把门禁从"补丁文本里有某字符串"升级到"镜像二进制与默认配置里真的编进去了"，
 # 补上 handoff 建议的三类缺口：镜像字符串断言 / 安装后配置断言 / 升级后配置断言（静态部分）。
