@@ -50,6 +50,13 @@ post_patch() {
       "${PKG_BUILD}/skins/Default/1080i/service-CoreELEC-Settings-wizard.xml" || \
       echo "[R158][WARN] wizard ui patch failed" >&2
   fi
+
+  # [R159] 上游源码审计修复：补齐 dbus Agent 的 ravel reply 形参（蓝牙配对/OBEX 授权
+  # 触发时避免 NameError），并清理 oe.py/connman.py/system.py 的无效转义 SyntaxWarning。
+  if [ -d "${PKG_BUILD}/src" ]; then
+    python3 ${PKG_DIR}/scripts/patch-r159-upstream-audit.py "${PKG_BUILD}/src" || \
+      echo "[R159][WARN] upstream audit patch failed" >&2
+  fi
 }
 
 if [ "${DISPLAYSERVER}" = "x11" ]; then

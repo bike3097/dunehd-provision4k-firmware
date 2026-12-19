@@ -17,6 +17,7 @@ py: scripts/strm-probe.py
 py: scripts/skin_button_contract.py
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r26-fixes.py
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r158-wizard-ui.py
+py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r159-upstream-audit.py
 py: projects/Amlogic-ce/packages/mediacenter/kodi-language-zh_cn/scripts/patch-zhcn.py
 py: scripts/audit-aipq-probe.py
 py: tools/fastvfs-p2/compile_check.py

@@ -4365,6 +4365,51 @@ else
 fi
 if [ "$R158_OK" -eq 1 ]; then ok "R158 首次刷机向导 SSH/SMB 单选按钮显式字体+垂直居中补丁幂等生效"; else ng "R158 向导 SSH/SMB 文字对齐回归失败: $R158_MSG"; fi
 
+echo "--- 34e. R159 上游源码审计修复（CoreELEC-settings reply 形参 + SyntaxWarning）---"
+R159_SH="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r159-upstream-audit.py"
+R159_MK="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/package.mk"
+R159_OK=1; R159_MSG=""
+if [ -f "$R159_SH" ] && grep -q 'patch-r159-upstream-audit.py' "$R159_MK" 2>/dev/null; then
+  R159_TMP=$(mktemp -d)
+  mkdir -p "$R159_TMP/src/resources/lib/modules"
+  cat > "$R159_TMP/src/resources/lib/dbus_bluez.py" <<'EOF'
+class A:
+    def RequestPasskey(self, device):
+        passkey = self.request_passkey(device)
+        reply[0] = (dbussy.DBUS.Signature('u'), passkey)
+EOF
+  cat > "$R159_TMP/src/resources/lib/dbus_obex.py" <<'EOF'
+class B:
+    def AuthorizePush(self, transfer):
+        name = self.authorize_push(transfer)
+        reply[0] = (dbussy.DBUS.Signature('s'), name)
+EOF
+  cat > "$R159_TMP/src/oe.py" <<'EOF'
+regex = '\[TITLE\](.*?)\[\/TITLE\]'
+txt = re.findall('.{1,60}(?:\W|$)', text)
+EOF
+  cat > "$R159_TMP/src/resources/lib/modules/connman.py" <<'EOF'
+A = {'validate': '^([a-zA-Z0-9](?:[a-zA-Z0-9-\.]*[a-zA-Z0-9]))$'}
+B = {'validate': '^([a-zA-Z0-9](?:[a-zA-Z0-9-\.]*[a-zA-Z0-9]))$|^$'}
+EOF
+  cat > "$R159_TMP/src/resources/lib/modules/system.py" <<'EOF'
+V = {'validate': '^([a-zA-Z0-9](?:[a-zA-Z0-9-\.]*[a-zA-Z0-9]))$'}
+match = re.match('.*(?P<time_stamp>\d{14}).*\.tar', restore_file_path)
+EOF
+  python3 "$R159_SH" "$R159_TMP/src" >/dev/null 2>&1 || { R159_OK=0; R159_MSG="首次执行失败"; }
+  python3 "$R159_SH" "$R159_TMP/src" >/dev/null 2>&1 || { R159_OK=0; R159_MSG="二次执行失败/非幂等"; }
+  grep -q 'def RequestPasskey(self, device, reply)' "$R159_TMP/src/resources/lib/dbus_bluez.py" || { R159_OK=0; R159_MSG="bluez 未补 reply"; }
+  grep -q 'def AuthorizePush(self, transfer, reply)' "$R159_TMP/src/resources/lib/dbus_obex.py" || { R159_OK=0; R159_MSG="obex 未补 reply"; }
+  grep -q "regex = r'" "$R159_TMP/src/oe.py" || { R159_OK=0; R159_MSG="oe.py 未 raw 化"; }
+  grep -q "r'^(\[a-zA-Z0-9\]" "$R159_TMP/src/resources/lib/modules/connman.py" || { R159_OK=0; R159_MSG="connman 未 raw 化"; }
+  grep -q "r'.*(?P<time_stamp>" "$R159_TMP/src/resources/lib/modules/system.py" || { R159_OK=0; R159_MSG="system 未 raw 化"; }
+  python3 -W error -m py_compile "$R159_TMP/src/oe.py" "$R159_TMP/src/resources/lib/dbus_bluez.py" "$R159_TMP/src/resources/lib/dbus_obex.py" "$R159_TMP/src/resources/lib/modules/connman.py" "$R159_TMP/src/resources/lib/modules/system.py" 2>/dev/null || { R159_OK=0; R159_MSG="py_compile -W error 未通过"; }
+  rm -rf "$R159_TMP"
+else
+  R159_OK=0; R159_MSG="补丁脚本缺失或 package.mk 未调用"
+fi
+if [ "$R159_OK" -eq 1 ]; then ok "R159 上游 CoreELEC-settings reply 形参与无效转义修复幂等且编译无告警"; else ng "R159 上游源码审计修复失败: $R159_MSG"; fi
+
 echo "--- 35. R147 原生 Emby 镜像级门禁（kodi.bin 符号 / 安装后配置 / OTA 清密 / 日志安全）---"
 # [R147 §3.1] 本段把门禁从"补丁文本里有某字符串"升级到"镜像二进制与默认配置里真的编进去了"，
 # 补上 handoff 建议的三类缺口：镜像字符串断言 / 安装后配置断言 / 升级后配置断言（静态部分）。
