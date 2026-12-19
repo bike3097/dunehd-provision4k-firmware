@@ -3,6 +3,9 @@
 # 与 scripts/lint.sh 中的 host ASan+UBSan 使用同一组参数矩阵与期望退出码。
 # 依赖：aarch64-linux-gnu-gcc、qemu-aarch64、arm64 sysroot（Ubuntu gcc-aarch64-linux-gnu）。
 # 注意：qemu 用户态下 LeakSanitizer 依赖 ptrace，无法工作，故 detect_leaks=0；内存越界/UBSan 仍启用。
+# 注意：qemu-user 下动态 libasan 的 PLT/intercept 机制与 qemu 地址空间冲突，会在 ASan 初始化阶段
+#       段错误（连最小 hello 程序也复现，与被测源码无关）。必须静态链接 sanitizer 运行时
+#       （-static-libasan -static-libubsan）才能在此环境运行；已实测 8 组参数全通过。
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -32,7 +35,8 @@ trap cleanup EXIT
 
 # shellcheck disable=SC2086
 if ! "$CROSS_CC" -std=c11 -O1 -g -fsanitize=address,undefined \
-        -fno-omit-frame-pointer -Wall -Wextra -o "$BIN" $C_FILES; then
+        -fno-omit-frame-pointer -static-libasan -static-libubsan \
+        -Wall -Wextra -o "$BIN" $C_FILES; then
     echo "FAIL aarch64 ASan 构建失败"
     exit 1
 fi
