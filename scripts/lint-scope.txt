@@ -1,4 +1,4 @@
-# 自研代码静态检查白名单（avdvplus 提交新增/拥有且仍存在的文件）
+# 静态检查白名单（自研代码与 Emby/Jellyfin 服务 addon 脚本）
 # 由 lint.sh 读取；新增自研文件时同步追加。
 # --- Python ---
 py: packages/addons/script/dune-control/default.py
@@ -28,6 +28,8 @@ py: tools/fastvfs-harness/test_server.py
 py: tools/fastvfs-harness/gen_builtin_test_tree.py
 py: tools/emby-r146/compile_check.py
 py: tools/emby-r146/mock_emby.py
+py: packages/addons/service/emby4/source/default.py
+py: packages/addons/service/jellyfin/source/default.py
 # --- Shell ---
 sh: scripts/ci-local.sh
 sh: scripts/lint.sh
