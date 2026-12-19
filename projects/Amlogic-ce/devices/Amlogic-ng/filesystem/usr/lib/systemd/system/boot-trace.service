@@ -4,6 +4,9 @@ DefaultDependencies=no
 # [R130] dtb-autoupdate 更新 dtb 时会 remount,rw 后再 remount,ro；先等它结束，
 # 避免启动期与 boot-trace 抢 /flash 挂载状态。脚本自身保留写前 ensure rw 兜底（R130）。
 After=local-fs.target dtb-autoupdate.service
+# [R164] 关机/重启必须能停止取证循环，避免无限 sync/remount,rw 拖住关机并造成 FAT dirty
+Conflicts=shutdown.target
+Before=shutdown.target
 
 [Service]
 Type=simple
@@ -13,6 +16,9 @@ ExecStart=/usr/lib/libreelec/boot-trace.sh
 # 开机阶段的崩溃/退出取证仍在脚本循环内完成，退出即代表使命结束。
 Restart=no
 RestartSec=2
+# [R164] 关机时最多等 5s 让脚本执行 TERM trap 收敛 /flash 挂载
+TimeoutStopSec=5
+KillSignal=SIGTERM
 StandardOutput=null
 StandardError=null
 

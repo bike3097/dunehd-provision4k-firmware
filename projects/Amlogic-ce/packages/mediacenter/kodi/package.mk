@@ -36,10 +36,18 @@ post_unpack() {
 }
 
 configure_package() {
-  # Single threaded LTO is very slow so rely on Kodi for parallel LTO support
-  if [ "${LTO_SUPPORT}" = "yes" ] && ! build_with_debug; then
-    PKG_KODI_USE_LTO="-DUSE_LTO=${CONCURRENCY_MAKE_LEVEL}"
-  fi
+  # [R164] 禁用 Kodi 的 LTO 与 IPA-ICF。
+  #   beta67 真机 kodi.bin 的 CPeripheral::~CPeripheral 在 0xda44cc 处只保留
+  #   prologue + bl 0xda44cc（自递归，无 return），且 .dynsym 中
+  #   CPeripheral::PersistSettings(bool) 以 st_size=0 与析构函数同址；
+  #   键盘 SetLastActive 虚调用 PersistSettings 即跳进析构无限递归，栈溢出 SIGSEGV。
+  #   同产物还有 5 组跨类零长度函数别名（DVDStateToXML/GetState、
+  #   MediaSourceSettings::Save 两个重载等），属 GCC 14.2.0 LTO/IPA-ICF 错折叠。
+  #   Kodi 为长生命周期媒体中心，LTO 收益有限，直接全部禁用并用产物门禁兜底。
+  PKG_KODI_USE_LTO=""
+  CFLAGS+=" -fno-lto -fno-ipa-icf"
+  CXXFLAGS+=" -fno-lto -fno-ipa-icf"
+  echo "[R164] Kodi: disable LTO + IPA-ICF (avoid GCC ICF mis-merge; see verify-kodi-bin.py)"
 
   # Set linker options
   case $(get_target_linker) in
@@ -377,6 +385,7 @@ post_makeinstall_target() {
     cp ${PKG_DIR}/scripts/kodi-after ${INSTALL}/usr/lib/kodi
     cp ${PKG_DIR}/scripts/kodi-safe-mode ${INSTALL}/usr/lib/kodi
     cp ${PKG_DIR}/scripts/kodi.sh ${INSTALL}/usr/lib/kodi
+    cp ${PKG_DIR}/scripts/verify-kodi-bin.py ${INSTALL}/usr/lib/kodi
 
   if [ "${PROJECT}" = "Amlogic-ce" ]; then
     cp ${PKG_DIR}/scripts/aml-wait-for-dispcap.sh ${INSTALL}/usr/lib/kodi
@@ -592,6 +601,11 @@ post_makeinstall_target() {
   python_compile ${INSTALL}/usr/lib/${PKG_PYTHON_VERSION}/site-packages/kodi
 
   debug_strip ${INSTALL}/usr/lib/kodi/kodi.bin
+
+  # [R164] 产物 ABI 门禁：拒绝 GCC LTO/IPA-ICF 错折叠导致的函数别名/析构无返回。
+  #   beta67 kodi.bin 因 PersistSettings 与 ~CPeripheral 同址（0xda44cc）导致按键即崩，
+  #   编译成功不等于二进制可交付；此处在打包前强制校验，失败直接中止构建。
+  python3 ${PKG_DIR}/scripts/verify-kodi-bin.py ${INSTALL}/usr/lib/kodi/kodi.bin
 }
 
 post_install() {

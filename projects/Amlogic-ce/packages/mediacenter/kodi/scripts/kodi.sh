@@ -18,7 +18,7 @@ trap cleanup TERM
 
 KODI_ROOT=$HOME/.kodi
 
-SAVED_ARGS="$@"
+SAVED_ARGS="$*"
 CRASHLOG_DIR=$KODI_ROOT/temp
 
 BOOT_STATUS=$HOME/.config/boot.status
@@ -40,16 +40,44 @@ command_exists()
   command -v $1 &>/dev/null
 }
 
+# [R164] 带看门狗的外部命令执行：gdb 对 beta67 core 跑 `thread apply all bt`
+# 会在损坏线程上无限卡死（真机实测 100% CPU >16 分钟），busybox 又没有 timeout。
+# 这里用后台看门狗 TERM -> 2s -> KILL，保证崩溃回溯绝不阻塞 kodi.service 重启。
+# 用法: run_limited <秒> <命令> [参数...]
+run_limited()
+{
+  _rl_limit="$1"
+  shift
+  "$@" &
+  _rl_pid=$!
+  (
+    sleep "$_rl_limit"
+    kill -TERM "$_rl_pid" 2>/dev/null
+    sleep 2
+    kill -KILL "$_rl_pid" 2>/dev/null
+  ) &
+  _rl_wd=$!
+  wait "$_rl_pid" 2>/dev/null
+  _rl_rc=$?
+  kill "$_rl_wd" 2>/dev/null
+  wait "$_rl_wd" 2>/dev/null
+  return $_rl_rc
+}
+
 single_stacktrace()
 {
   # core filename is "core.*kodi.bin.*"
   find "$1" -name 'core.*kodi.bin.*' | while read core; do
-    echo "=====>  Core file: "$core"" >> $FILE
+    echo "=====>  Core file: $core" >> $FILE
     echo "        =========================================" >> $FILE
     if [ -f /storage/.config/debug.enhanced ]; then
-      gdb /usr/lib/kodi/kodi.bin --core="$core" --batch -ex "thread apply all bt full" -ex "info registers" -ex "set print asm-demangle on" -ex "disassemble" 2>/dev/null >> $FILE
+      run_limited 45 gdb /usr/lib/kodi/kodi.bin --core="$core" --batch -ex "thread apply all bt full" -ex "info registers" -ex "set print asm-demangle on" -ex "disassemble" 2>/dev/null >> $FILE
     else
-      gdb /usr/lib/kodi/kodi.bin --core="$core" --batch -ex "thread apply all bt" 2>/dev/null >> $FILE
+      run_limited 25 gdb /usr/lib/kodi/kodi.bin --core="$core" --batch -ex "thread apply all bt" 2>/dev/null >> $FILE
+    fi
+    _gdb_rc=$?
+    if [ $_gdb_rc -eq 143 ] || [ $_gdb_rc -eq 137 ]; then
+      echo "[R164] gdb watchdog timeout (rc=$_gdb_rc); skip stuck stacktrace and continue crash handling" >> $FILE
     fi
     rm -f "$core"
   done
@@ -65,7 +93,7 @@ detect_crash_loop()
   FIRST_RESTART_TIME=$(tail -n $KODI_MAX_RESTARTS $CRASH_HIST | head -n 1)
 
   # kodi restart loop detected? fail this kodi install
-  if [ $NUM_RESTARTS -ge $KODI_MAX_RESTARTS -a $KODI_MAX_SECONDS -ge $((NOW_TIME - FIRST_RESTART_TIME)) ]; then
+  if [ "$NUM_RESTARTS" -ge "$KODI_MAX_RESTARTS" ] && [ "$KODI_MAX_SECONDS" -ge $((NOW_TIME - FIRST_RESTART_TIME)) ]; then
     return 0
   else
     return 1
@@ -82,7 +110,7 @@ activate_safe_mode()
     # generate logfiles zip for the failed kodi
     /usr/bin/createlog
     lastlog=$(ls -1 /storage/logfiles/*.zip | tail -n 1)
-    mv $lastlog /storage/logfiles/log-$(date -u +%Y-%m-%d-%H.%M.%S)-FAILED.zip
+    mv "$lastlog" "/storage/logfiles/log-$(date -u +%Y-%m-%d-%H.%M.%S)-FAILED.zip"
 
     echo "SAFE" > $BOOT_STATUS
   fi
@@ -170,6 +198,36 @@ if [ -n "$KODI_AE_SINK" ]; then
   fi
 fi
 
+# [R164] 冷启动 EDID 缺失时 Kodi 会以 0 TTF / ProbeResolutions failed 启动，
+# 即便稍后 HDMI 热插拔 disp_cap 恢复，已加载的字体也不会自动重建（真机 beta67
+# boot #3：20:36 启动 0 TTF，20:39 热插拔后需重启 Kodi 才恢复 12 TTF）。
+# aml-wait-for-dispcap.sh 超时后写 /run/kodi-dispcap-pending；这里在 Kodi 启动后
+# 监听 disp_cap 恢复，一旦可用就 TERM 当前 kodi.bin，由 systemd Restart=always 拉起
+# 新实例正确加载字体/分辨率。监听有界（最多 10 分钟），不阻碍正常退出。
+if [ -f /run/kodi-dispcap-pending ]; then
+  rm -f /run/kodi-dispcap-pending
+  (
+    _dw_i=0
+    while ! pidof kodi.bin >/dev/null 2>&1 && [ $_dw_i -lt 30 ]; do
+      sleep 1
+      _dw_i=$((_dw_i + 1))
+    done
+    _dw_i=0
+    while [ $_dw_i -lt 300 ]; do
+      pidof kodi.bin >/dev/null 2>&1 || break
+      if grep -q '[^[:space:]]' /sys/class/amhdmitx/amhdmitx0/disp_cap 2>/dev/null; then
+        sleep 2
+        for _dw_pid in $(pidof kodi.bin); do
+          kill -TERM "$_dw_pid" 2>/dev/null
+        done
+        break
+      fi
+      sleep 2
+      _dw_i=$((_dw_i + 1))
+    done
+  ) &
+fi
+
 /usr/lib/kodi/kodi.bin $ENV_ARGS $SAVED_ARGS
 RET=$?
 
@@ -178,13 +236,18 @@ if [ $(( ($RET >= 131 && $RET <= 136) || $RET == 139 )) = "1" ] ; then
   print_crash_report
 
   # Cleanup. Keep only youngest 10 reports but current in any case
-  rm -f $(ls -1t $CRASHLOG_DIR/kodi_crashlog_*.log | grep -v "$FILE" | tail -n +10)
+  _keep=0
+  ls -1t "$CRASHLOG_DIR"/kodi_crashlog_*.log 2>/dev/null | while read -r _old; do
+    case "$_old" in *"$FILE"*) continue ;; esac
+    _keep=$((_keep + 1))
+    [ "$_keep" -ge 10 ] && rm -f "$_old"
+  done
 
   # Enable safe mode if a crash loop is detected
   detect_crash_loop && activate_safe_mode
 fi
 
 # Filter Kodi powerdown/restartapp/reboot codes to satisfy systemd
-[ "$RET" -ge 64 -a "$RET" -le 66 ] && RET=0
+[ "$RET" -ge 64 ] && [ "$RET" -le 66 ] && RET=0
 
 exit $RET

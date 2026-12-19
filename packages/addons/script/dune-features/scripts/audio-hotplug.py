@@ -186,7 +186,9 @@ def _rpc_call(method: str, params: dict, timeout: int = 3):
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
             obj = json.loads(resp.read().decode("utf-8", "replace"))
         if "error" in obj:
-            return False, str(obj["error"])
+            # [R164] 保留结构化 error（含 code=-32602），供调用方把“隐藏设置不支持”
+            # 识别为 skip 而不是真实失败，避免 PCM-only 环境反复 applied fail 基线不更新。
+            return False, obj["error"]
         return True, "ok"
     except Exception as exc:  # noqa: BLE001
         return False, str(exc)
@@ -223,11 +225,77 @@ def rpc_set(setting: str, value, timeout: int = 3):
     )
 
 
+def is_ignored_setting_error(info) -> bool:
+    """[R164] JSON-RPC -32602 Invalid params → 该设置当前隐藏/不可用，视为 skip（中性）。
+
+    Kodi 对 passthrough.eac3/dtshd/truehd 等设置：当 audiooutput.audiodevice 处于
+    PCM-only 设备（如 ALSA:hdmi=AML-AUGESOUND）下，JSON-RPC Settings.SetSettingValue
+    返回 -32602。隐藏设置不是错误，不应计入 fail，也不应阻止 aud_cap 基线更新。
+    """
+    if isinstance(info, dict):
+        try:
+            return int(info.get("code", 0)) == -32602
+        except (TypeError, ValueError):
+            return False
+    text = str(info)
+    return "-32602" in text and ("Invalid params" in text or "code" in text)
+
+
+def apply_policy(desired: dict, setter) -> tuple[int, int, int, list[str], list[str]]:
+    """按 setting 逐项推送并分类：ok / skip(-32602 隐藏设置) / fail(真实失败)。"""
+    ok = skip = fail = 0
+    fails: list[str] = []
+    skips: list[str] = []
+    for setting, val in desired.items():
+        success, info = setter(setting, json_value(val))
+        if success:
+            ok += 1
+        elif is_ignored_setting_error(info):
+            skip += 1
+            skips.append(setting)
+        else:
+            fail += 1
+            fails.append(f"{setting}:{info}")
+    return ok, skip, fail, fails, skips
+
+
+def _self_test() -> int:
+    """[R164] 隐藏设置 -32602 归类与基线更新条件单测（不访问网络/磁盘）。"""
+    desired = {"audiooutput.a": "true", "audiooutput.b": "true", "audiooutput.c": "false"}
+    responses = iter(
+        [
+            (True, "ok"),
+            (False, {"code": -32602, "message": "Invalid params."}),
+            (True, "ok"),
+        ]
+    )
+    ok, skip, fail, fails, skips = apply_policy(desired, lambda _s, _v: next(responses))
+    assert (ok, skip, fail) == (2, 1, 0), (ok, skip, fail)
+    assert skips == ["audiooutput.b"] and not fails, (skips, fails)
+    assert is_ignored_setting_error({"code": -32602, "message": "Invalid params."})
+    assert is_ignored_setting_error('{"code": -32602, "message": "Invalid params."}')
+    assert not is_ignored_setting_error({"code": -32603, "message": "Internal error"})
+    responses2 = iter([(False, {"code": -32602}), (False, {"code": -32603})])
+    ok2, skip2, fail2, fails2, skips2 = apply_policy(
+        {"x": "true", "y": "true"}, lambda _s, _v: next(responses2)
+    )
+    assert (ok2, skip2, fail2) == (0, 1, 1), (ok2, skip2, fail2)
+    assert skips2 == ["x"] and len(fails2) == 1
+    # 基线更新条件：ok>0 且 fail==0（skip 中性）
+    assert ok > 0 and fail == 0
+    assert not (ok2 > 0 and fail2 == 0)
+    print("audio-hotplug self-test: PASS")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(add_help=True)
     ap.add_argument("--source", default="manual", help="触发来源: udev/boot/manual")
     ap.add_argument("--force", action="store_true", help="忽略 cap 摘要比对，强制重算")
+    ap.add_argument("--self-test", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
+    if args.self_test:
+        return _self_test()
 
     cap = read_aud_cap()
     if not cap:
@@ -258,24 +326,19 @@ def main() -> int:
     if not wait_rpc_ready(max_wait=RPC_READY_MAX_WAIT, interval=RPC_READY_INTERVAL):
         return 0
 
-    ok = fail = 0
-    fails = []
-    for setting, val in desired.items():
-        success, info = rpc_set(setting, json_value(val))
-        if success:
-            ok += 1
-        else:
-            fail += 1
-            fails.append(f"{setting}:{info}")
+    ok, skip, fail, fails, skips = apply_policy(desired, rpc_set)
 
     log(
         f"source={args.source} cap_sha={digest} aud_cap=[{compact}] "
-        f"applied ok={ok} fail={fail} policy={'+'.join(k.split('.')[-1] for k in desired)}"
+        f"applied ok={ok} skip={skip} fail={fail} policy={'+'.join(k.split('.')[-1] for k in desired)}"
     )
+    for s in skips[:5]:
+        log(f"  rpc_skip {s}: -32602 hidden/unsupported setting")
     for f in fails[:3]:
         log(f"  rpc_fail {f}")
 
-    # 只有全部推送成功才更新基线；部分或全失败则保留旧基线，下次事件可重试
+    # [R164] 只有真实失败才阻止基线更新；-32602 隐藏设置按 skip 中性处理，
+    # 避免 PCM-only 环境因 eac3/dtshd/truehd 隐藏而反复重试、日志刷屏。
     if ok > 0 and fail == 0:
         try:
             os.makedirs(os.path.dirname(LAST_CAP), exist_ok=True)

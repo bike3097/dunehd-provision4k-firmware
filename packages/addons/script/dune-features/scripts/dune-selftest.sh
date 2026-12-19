@@ -46,7 +46,7 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="4.9"
+SELFTEST_VER="5.0"
 # [R136/v4.5] 新增 20d 皮肤按钮样式诊断：确认框标题 id1 / 新按钮纹理 / 确认与选择框无 onclick 注入。
 # [R142/v4.7][R137 口径恢复] 8080 Web 服务恢复默认开启 kodi/kodi 诊断口径（配置/认证缺失提示 + 在线探测）。
 # [R142/v4.7] Kodi 启动失败闭环：kodi.bin 不存在且 kodi.service 处于 failed/activating 或已自动重启
@@ -62,6 +62,10 @@ SELFTEST_VER="4.9"
 #   R156 皮肤 rc139 窗口内存属性与 dune-control 1.0.7 防连按/窗口属性；
 #   R157 SSH 初始化标记、rollback 兜底/退出码、dv-tune 偏好保存、tmpfs 配置路径（未打包时跳过）；
 #   R158 向导 SSH/SMB 单选按钮字体/垂直居中；R159 CoreELEC-settings 蓝牙/OBEX reply 形参反汇编核验。
+# [v5.0][beta67/R164 死机修复上线核验] 新增 20h：
+#   向导 1500/1501 动态 visible 竞态、kodi.bin ABI 门禁（PersistSettings 错折叠/析构无返回）、
+#   kodi.sh gdb 看门狗与 EDID 恢复自动重启、disp_cap 兜底、boot-trace 关机约束/180s 超时，
+#   以及运行态 kodi.log 0 TTF / ProbeResolutions failed / focus failed / 卡死 gdb 检查。
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 # mock 模式默认不写宿主 /storage（真机仍默认 /storage）
 if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
@@ -1953,6 +1957,140 @@ else
     info "CoreELEC-settings R159 reply 形参" "已安装 R159 构建补丁脚本，但未找到 dbus pyc，跳过运行态反汇编核验"
   else
     info "CoreELEC-settings R159 reply 形参" "未找到 CoreELEC-settings dbus pyc（插件未安装/mock，跳过）"
+  fi
+fi
+
+# ---------- 20h. R164 beta67 死机/向导焦点/字体/ABI 门禁核验 ----------
+section "20h. R164 beta67 死机/向导焦点/字体/ABI 门禁核验"
+_W164_BAD=""
+if [ -n "$_WIZ20G" ]; then
+  for _wid in 1500 1501; do
+    _wblk="$(awk -v id="$_wid" 'index($0,"id=\"" id "\""){f=1} f{print} f&&/<\/control>/{exit}' "$_WIZ20G" 2>/dev/null)"
+    if ! printf '%s\n' "$_wblk" | grep -qF '<visible>true</visible>'; then
+      _W164_BAD="$_W164_BAD ${_wid}:no-visible-true"
+    fi
+    if printf '%s\n' "$_wblk" | grep -qF "Control.GetLabel($_wid)"; then
+      _W164_BAD="$_W164_BAD ${_wid}:dynamic-visible"
+    fi
+  done
+  if [ -z "$_W164_BAD" ]; then
+    pass "向导 R164 焦点" "button 1500/1501 仅保留静态 visible=true，无 GetLabel 竞态"
+  else
+    fail "向导 R164 焦点" "异常:${_W164_BAD}（onInit setFocus 时可能被判不可见，向导无焦点）"
+  fi
+else
+  info "向导 R164 焦点" "未找到 service-CoreELEC-Settings-wizard.xml（插件未安装/mock，跳过）"
+fi
+
+_KBIN20H="${ROOT}/usr/lib/kodi/kodi.bin"
+_KVER20H="${ROOT}/usr/lib/kodi/verify-kodi-bin.py"
+if [ -f "$_KBIN20H" ] && [ -f "$_KVER20H" ] && has python3; then
+  _abi20h="$(python3 "$_KVER20H" "$_KBIN20H" 2>&1)"
+  _abirc20h=$?
+  _abiline20h="$(printf '%s\n' "$_abi20h" | tail -n1)"
+  if [ "$_abirc20h" -eq 0 ]; then
+    pass "Kodi ABI 门禁" "$_abiline20h"
+  else
+    fail "Kodi ABI 门禁" "$_abiline20h（PersistSettings 与析构错折叠/无返回会导致按键即崩）"
+  fi
+elif [ -f "$_KBIN20H" ]; then
+  info "Kodi ABI 门禁" "未安装 verify-kodi-bin.py 或缺少 python3（旧镜像，跳过）"
+else
+  info "Kodi ABI 门禁" "未找到 kodi.bin（mock/未构建，跳过）"
+fi
+
+_KSH20H="${ROOT}/usr/lib/kodi/kodi.sh"
+if [ -f "$_KSH20H" ]; then
+  if grep -q 'run_limited()' "$_KSH20H" 2>/dev/null \
+     && grep -q 'sleep "$_rl_limit"' "$_KSH20H" 2>/dev/null \
+     && grep -q 'kill -KILL "$_rl_pid"' "$_KSH20H" 2>/dev/null; then
+    pass "kodi.sh R164 gdb 看门狗" "gdb 回溯带 TERM+2s+KILL 超时，不再卡死阻塞 kodi.service 重启"
+  else
+    warn "kodi.sh R164 gdb 看门狗" "未发现 run_limited 超时保护（gdb thread apply all bt 可能卡死）"
+  fi
+  if grep -q 'kodi-dispcap-pending' "$_KSH20H" 2>/dev/null \
+     && grep -q 'kill -TERM' "$_KSH20H" 2>/dev/null; then
+    pass "kodi.sh R164 字体自愈" "EDID 恢复后自动重启 Kodi 重载字体/分辨率"
+  else
+    warn "kodi.sh R164 字体自愈" "未发现 disp_cap 恢复监听（冷启动 0 TTF 不会自愈）"
+  fi
+else
+  info "kodi.sh R164" "未找到 kodi.sh（mock，跳过）"
+fi
+
+_DIS20H="${ROOT}/usr/lib/kodi/aml-wait-for-dispcap.sh"
+if [ -f "$_DIS20H" ]; then
+  if grep -q 'PENDING_MARKER' "$_DIS20H" 2>/dev/null && grep -q 'TIMEOUT=90' "$_DIS20H" 2>/dev/null; then
+    pass "disp_cap 兜底 R164" "等待 90s，超时写 pending 标记供 kodi.sh 监听 EDID 恢复"
+  else
+    warn "disp_cap 兜底 R164" "未发现 pending 标记/90s 超时（冷启动无字风险）"
+  fi
+else
+  info "disp_cap 兜底 R164" "未找到 aml-wait-for-dispcap.sh（跳过）"
+fi
+
+_BTS20H="${ROOT}/usr/lib/systemd/system/boot-trace.service"
+_BTSH20H="${ROOT}/usr/lib/libreelec/boot-trace.sh"
+if [ -f "$_BTS20H" ]; then
+  if grep -qF 'Conflicts=shutdown.target' "$_BTS20H" 2>/dev/null \
+     && grep -qF 'Before=shutdown.target' "$_BTS20H" 2>/dev/null; then
+    pass "boot-trace 关机约束 R164" "Conflicts/Before=shutdown.target 已接入，关机可停止取证"
+  else
+    warn "boot-trace 关机约束 R164" "缺 shutdown 约束（可能拖住关机/FAT dirty）"
+  fi
+fi
+if [ -f "$_BTSH20H" ]; then
+  if grep -q 'MAX_TRACE_SECONDS=180' "$_BTSH20H" 2>/dev/null \
+     && grep -q 'TRACE TIMEOUT' "$_BTSH20H" 2>/dev/null; then
+    pass "boot-trace 有界取证 R164" "最长 180s 自动收尾，不再无限 remount,rw+sync"
+  else
+    warn "boot-trace 有界取证 R164" "缺 MAX_TRACE_SECONDS/TRACE TIMEOUT（Kodi 异常时可能无限写 /flash）"
+  fi
+fi
+
+_DCAP20H="${ROOT}/sys/class/amhdmitx/amhdmitx0/disp_cap"
+if [ -r "$_DCAP20H" ]; then
+  if grep -q '[^[:space:]]' "$_DCAP20H" 2>/dev/null; then
+    _dcnt20h="$(wc -l < "$_DCAP20H" 2>/dev/null | tr -d ' ')"
+    pass "HDMI EDID(disp_cap)" "非空（${_dcnt20h:-?} 行模式）"
+  else
+    warn "HDMI EDID(disp_cap)" "为空（TV 未开/冷启动无 EDID；Kodi 可能 0 字体，R164 会在 EDID 恢复后自动重启）"
+  fi
+else
+  info "HDMI EDID(disp_cap)" "未找到 disp_cap（mock/非 Amlogic 环境，跳过）"
+fi
+
+_KLOG20H="${ROOT}/storage/.kodi/temp/kodi.log"
+if [ -r "$_KLOG20H" ]; then
+  _ttf20h="$(grep -E 'Loaded [0-9]+ TTF font file' "$_KLOG20H" 2>/dev/null | tail -n1 | sed 's/.*: //' | cut -c1-140)"
+  case "$_ttf20h" in
+    *"Loaded 0 TTF"*)
+      fail "Kodi 字体加载" "kodi.log: ${_ttf20h}（0 字体→界面无字）" ;;
+    *"Loaded "[1-9]*" TTF"*)
+      pass "Kodi 字体加载" "$_ttf20h" ;;
+    *)
+      info "Kodi 字体加载" "kodi.log 暂无 Loaded N TTF 行（可能尚在启动/未启动）" ;;
+  esac
+  if grep -q 'ProbeResolutions failed' "$_KLOG20H" 2>/dev/null; then
+    fail "Kodi 分辨率探测" "kodi.log 出现 ProbeResolutions failed（disp_cap/EDID 未就绪）"
+  else
+    pass "Kodi 分辨率探测" "未见 ProbeResolutions failed"
+  fi
+  _focus20h="$(grep -E "has been asked to focus, but it can't" "$_KLOG20H" 2>/dev/null | tail -n1 | cut -c1-160)"
+  if [ -n "$_focus20h" ]; then
+    fail "Kodi 向导焦点" "kodi.log 仍有焦点失败: ${_focus20h}"
+  else
+    pass "Kodi 向导焦点" "kodi.log 未见 focus failed"
+  fi
+else
+  info "Kodi 运行日志核验" "kodi.log 不存在（mock/未启动，跳过）"
+fi
+if [ -z "$SYSROOT" ] && has pgrep; then
+  _gdb20h="$(pgrep -f 'gdb .*kodi\.bin' 2>/dev/null | head -n1)"
+  if [ -n "$_gdb20h" ]; then
+    fail "gdb 回溯进程" "发现 gdb PID=${_gdb20h} 常驻（thread apply all bt 卡死会阻塞重启；R164 已加超时）"
+  else
+    pass "gdb 回溯进程" "无卡死 gdb 进程"
   fi
 fi
 

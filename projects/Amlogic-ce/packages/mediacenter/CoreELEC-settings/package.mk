@@ -49,6 +49,12 @@ post_patch() {
     python3 ${PKG_DIR}/scripts/patch-r158-wizard-ui.py \
       "${PKG_BUILD}/skins/Default/1080i/service-CoreELEC-Settings-wizard.xml" || \
       echo "[R158][WARN] wizard ui patch failed" >&2
+
+    # [R164] 首次刷机向导焦点失败：移除 button 1500/1501 依赖 Control.GetLabel 的动态 visible，
+    # 避免 onInit 同帧 setFocusId(1500) 时控件被判不可见，遥控/界面无焦点形似死机。
+    python3 ${PKG_DIR}/scripts/patch-r164-wizard-focus.py \
+      "${PKG_BUILD}/skins/Default/1080i/service-CoreELEC-Settings-wizard.xml" || \
+      echo "[R164][WARN] wizard focus patch failed" >&2
   fi
 
   # [R159] 上游源码审计修复：补齐 dbus Agent 的 ravel reply 形参（蓝牙配对/OBEX 授权

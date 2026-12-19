@@ -26,11 +26,16 @@ restore_flash_ro() {
   fi
   return 0
 }
+# [R164] systemd 关机/停止时收敛 /flash 挂载状态后退出
+trap 'restore_flash_ro; exit 0' TERM INT
 MAX_LINES=2000
 INTERVAL=3
 # [R45/beta7] 连续多少轮看到 kodi.bin 存活即判定"已进桌面"并收尾退出。
 # INTERVAL=3s * 5 = 15s 稳定窗口，足够跨过启动期 Kodi 反复重启/首帧渲染。
 STABLE_HITS_DONE=5
+# [R164] 取证循环最长 180s：Kodi 长时间不存活（如 crash handler 卡死）时不再无限
+# 每 3s remount,rw + sync /flash，避免拖住关机/造成 FAT dirty（beta67 boot #2 空等 600s）。
+MAX_TRACE_SECONDS=180
 
 # 等 /flash 挂载就绪（initramfs 阶段以 ro 挂载）
 i=0
@@ -83,6 +88,8 @@ sync
 #   M3 = desktop_reached：kodi 稳定存活 STABLE_HITS_DONE 次
 # 口径说明：kernel→systemd 段在 userspace 无法精确测，以 M1 作起点；相对耗时见汇总。
 UP_M1=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
+TRACE_START_UP="$UP_M1"
+case "$TRACE_START_UP" in ''|*[!0-9]*) TRACE_START_UP=0 ;; esac
 KODI_FIRST_UP=""
 UP_M3=""
 elapsed() { awk -v a="$1" -v b="$2" 'BEGIN{if(a==""||b=="")print "NA";else printf "%.1f",b-a}' 2>/dev/null; }
@@ -163,6 +170,17 @@ while :; do
       stamp "=== DESKTOP REACHED: kodi stable ${stable_hits}x, stop tracing (no more /flash sync) ==="
       stamp "MILESTONE_SUMMARY M1=${UP_M1}s M2=${KODI_FIRST_UP:-NA}s M3=${UP_M3}s m1_to_m2=$(elapsed "$UP_M1" "$KODI_FIRST_UP")s m2_to_m3=$(elapsed "$KODI_FIRST_UP" "$UP_M3")s total=$(elapsed "$UP_M1" "$UP_M3")s"
     } >> "$BOOTLOG" 2>/dev/null
+    sync
+    restore_flash_ro
+    exit 0
+  fi
+
+  # [R164] 有界取证：超过 MAX_TRACE_SECONDS 无论 Kodi 是否稳定都收尾退出
+  NOW_UP=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
+  case "$NOW_UP" in ''|*[!0-9]*) NOW_UP=0 ;; esac
+  if [ $((NOW_UP - TRACE_START_UP)) -ge "$MAX_TRACE_SECONDS" ]; then
+    ensure_flash_rw
+    stamp "=== TRACE TIMEOUT: kodi not stable after ${MAX_TRACE_SECONDS}s, stop tracing ===" >> "$BOOTLOG" 2>/dev/null
     sync
     restore_flash_ro
     exit 0
