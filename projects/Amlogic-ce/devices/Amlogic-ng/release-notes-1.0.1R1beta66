@@ -1,0 +1,60 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta66（皮肤 2.0.0~rc139，dune-control 1.0.7，dune-selftest v4.8）
+
+一、本版重点：把 R156–R159 的运行时稳定性与源码审计修复首次编入可刷机产物
+
+beta65 只到 R154。本版在其基础上合入并在构建机完成编译验证：
+
+  1) R156 快速连续操作卡死修复（运行时稳定性）
+     - 皮肤 skin.bluray rc138→rc139：Home.xml / Settings.xml / Variables.xml 把高频
+       焦点联动的 Skin.SetString 改为窗口内存属性 SetProperty，不再每次同步落盘
+       guisettings.xml（旧行为在慢速 eMMC / Emby 扫库时会累积 I/O 导致卡死）。
+     - script.dune-control 1.0.6→1.0.7：播放命令增加跨进程 flock 单实例锁与同类
+       命令短防抖（next/prev 150ms、back/stop 300ms、osdback 250ms、episodes 300ms），
+       停播等待 3s→2s，停播不再写 guisettings.xml，改用 xbmcgui.Window(10000).setProperty。
+     - 注意：重启 Kodi 后首次进入从默认分类/兜底背景开始（内存语义，属有意设计）。
+
+  2) R157 自研源码全面审计修复 4 项
+     - SSH 默认开启脚本：新增 sshd.default-created 标记；设置界面关闭 SSH 后重启
+       不再被重新打开；已有 sshd.conf 完全保留；sshd.disable 仍优先。
+     - dune-rollback.sh：缺用户配置时从 /etc/dovi5.conf 兜底创建，失败不再被
+       无条件 exit 0 掩盖（改为 exit $?）；无备份 --restore --confirm 返回非 0。
+     - dv-tune.sh：--preset 的 dry-run 现在也保存档位偏好（但不写 sysfs），与头部
+       文档声明一致；仅 --apply 才写 sysfs。
+     - kodi-tmpfs-log up/down 脚本默认运行配置路径统一为 /run/kodi-tmpfs-log.env。
+
+  3) R158 首次刷机向导 SSH/SMB 单选按钮文字偏上修复
+     - 构建期补丁 patch-r158-wizard-ui.py 为 wizard XML 的 1406(SSH)/1407(SMB)
+       radiobutton 补齐 font13_title / white / align=left / aligny=center，带幂等标记。
+
+  4) R159 上游源码审计修复
+     - 构建期补丁 patch-r159-upstream-audit.py 为 CoreELEC-settings 的 dbus_bluez.py
+       RequestPasskey / dbus_obex.py AuthorizePush 补齐 reply 形参（蓝牙配对/OBEX
+       授权不再 TypeError/NameError）；oe.py / connman.py / system.py 无效转义 raw 化。
+     - 上游构建风险已本地规避并记录：media_modules avs_multi.c 的 gw 未声明
+       （CONFIG_AMLOGIC_AVSP_LONG_CABAC 保持 not set）、Amlogic VIN/V4L2 y/m 组合
+       （VIN 保持 not set）。
+
+二、构建机验证（本版实测，详见 docs/audit-R159-*.md）
+  - make clean 后完整 scripts/image release + mkimage，0 error
+  - 构建日志出现 R159 post_patch 修复标记且无 [R159][WARN] / [R158][WARN]
+  - compile_check_all.sh：两补丁零 fuzz 应用、fresh 源码交叉编译 16/16、exit 0
+  - kodi.bin: DT_NEEDED libsqlite3.so.0（R142 修复在位），CFastCurlFile/CEmbyService/
+    emby:// / 清密与脱敏标记齐全
+  - lint FAIL=0 SKIP=1；smoke PASS=378 FAIL=0 SKIP=30（均为合理 SKIP）
+  - harness: FastVFS 独立 36/36、内置层 26/26、Emby 离线单测 54/54
+
+三、仍需真机验收（交接文档 R159 §2，构建机无法覆盖）
+  - P0-01 设备启动/黑屏定性（旧 boot-1.log 指向 beta58/R142，不能作为新版回归证据）
+  - P0-03 R152 默认配置与 OTA/开关机/待机链路
+  - P0-04 R156 快速操作 30 秒/混合场景 10 分钟长稳
+  - P0-05 R157 四项修复、R158 向导 UI、R159 蓝牙/OBEX 专项
+  - P0-06/P0-07 原生 Emby / FastVFS 全链路与安全
+
+四、已知边界与风险接受（详见 docs/wb-handoff-consolidated-R159.md）
+  - Emby 仅单文件 ISO；ISO 依赖服务端 Content-Length；全量同步无增量；不导入 BoxSet。
+  - R157 残留：kodi-data-ram 在线同步 SQLite 中间态、dovi-loader 老/新 DV 模块双加载
+    （均需真机确认，本版未盲改）。
+  - 上游 P1-08~P1-13（avs_multi gw / VIN-V4L2 / dvb-latest SHA / libbluray 警告等）
+    已本地规避或记录，待上游修复与真机回归。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。
