@@ -1116,7 +1116,7 @@ new file mode 100644
 index 0000000..b26884c
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyFile.cpp
-@@ -0,0 +1,332 @@
+@@ -0,0 +1,324 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1131,8 +1131,6 @@ index 0000000..b26884c
 +#include "utils/StringUtils.h"
 +#include "utils/log.h"
 +
-+#include <algorithm>
-+#include <cctype>
 +#include <cerrno>
 +#include <cstdlib>
 +#include <cstring>
@@ -1140,12 +1138,6 @@ index 0000000..b26884c
 +
 +namespace
 +{
-+std::string ToLower(std::string s)
-+{
-+  std::transform(s.begin(), s.end(), s.begin(),
-+                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-+  return s;
-+}
 +
 +bool EndsWithNoCase(const std::string& s, const std::string& suffix)
 +{
