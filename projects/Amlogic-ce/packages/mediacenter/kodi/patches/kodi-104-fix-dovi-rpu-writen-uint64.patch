@@ -1,0 +1,12 @@
+--- a/xbmc/utils/BitstreamIoWriter.cpp
++++ b/xbmc/utils/BitstreamIoWriter.cpp
+@@ -129,4 +129,8 @@
+ template void BitstreamIoWriter::write_n<uint16_t>(uint16_t, uint32_t);
+ template void BitstreamIoWriter::write_n<uint32_t>(uint32_t, uint32_t);
+ 
++// [R164] clean build 禁用 LTO 后，DoViRpuWriter 调用 write_n<uint64_t> 不再被跨 TU 实例化，
++//   必须在此显式实例化，否则链接报 undefined reference to write_n<unsigned long long>。
++template void BitstreamIoWriter::write_n<uint64_t>(uint64_t, uint32_t);
++
+ template void BitstreamIoWriter::write_signed_n<int16_t>(int16_t, uint32_t);
+\ No newline at end of file
