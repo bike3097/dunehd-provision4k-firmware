@@ -64,12 +64,43 @@
 | `tools/pkgcheck` | FAIL 由 12 条降为 11 条；meson 重复定义已消除，其余 11 条为脚本误报（条件分支同名函数、多行 find 正则、反引号引用前文变量） |
 | `git diff --check` | 非 `.patch` 文件 rc=0；`.patch` 文件因 unified diff 上下文行必须保留空格/制表符前缀会报尾随空白提示，属补丁格式本身，不影响 `git apply` / `patch` 校验 |
 
-## 三、WB 注意事项
+## 三、WB 处理事项（必须执行）
 
-1. 本轮改动均可在干净构建时直接生效，无额外配置；建议 WB 构建机拉取最新 `coreelec-21-cpm` 后执行一次完整编译确认。
-2. `kvim2.toml` 保留 `0x111 = "KEY_ESC"` 为无硬件信息下的保守选择，如真机键值实测不同再调整。
-3. `ffmpeg`、`tslib`、`media_tree`、`fbdev` 补丁上下文行含空格/制表符前缀是 unified diff 规范要求，不要用自动格式化工具去掉。
-4. `tools/pkgcheck` 剩余 11 条 FAIL 均为已知误报，可作为后续改进 pkgcheck 解析器的候选，不阻断构建。
+> 本机已通过当前环境可执行的全部门禁，但受宿主机缺少 aarch64 交叉工具链、Kodi/Emby 构建树、ant/JDK 等限制，全语言全家桶中的 6 项为 SKIP，不能视为 PASS。请 WB 在构建机/CI 上按下列清单补跑并归档证据，**验收标准是 `FAIL=0 SKIP=0`，不得把 SKIP 记为 PASS，不得删除或放宽断言。**
+
+### 3.1 WB 待办总表
+
+| ID | 事项 | 本机现状 | WB 动作 | 验收标准 |
+|---|---|---|---|---|
+| **WB-R162-01** | 全语言本地门禁总复跑 | `ci-local.sh` FAIL=0 SKIP=6 | 拉取 `coreelec-21-cpm` 最新提交，准备完整工具链与构建树后执行 `CI_LOG_DIR=<归档目录> bash scripts/ci-local.sh` | 输出 `FAIL=0 SKIP=0`；lint / aipq-bench / skin-audit / asan-aarch64 / fastvfs-harness / fastvfs-builtin / emby-r146-tests / compile-check-all / smoke / ant 全部 PASS |
+| **WB-R162-02** | aarch64 ASan+UBSan | 缺 `aarch64-linux-gnu-gcc` / `qemu-aarch64`，SKIP | 安装交叉编译器、qemu-user 与 arm64 sysroot 后执行 `bash scripts/asan-aarch64.sh`，并确认 `lint.sh -v` 不再 SKIP 交叉 ASan | 8 组参数矩阵全部 PASS，无 AddressSanitizer / UBSan 报错、无超时 |
+| **WB-R162-03** | Python / Shell / C 静态检查全家桶 | `lint.sh` FAIL=0 但 aarch64 ASan 工具缺失 SKIP=1 | 在构建机补齐 pyflakes / flake8 / pylint / black / mypy、shellcheck、cppcheck、clang-tidy、aarch64 交叉工具后执行 `bash scripts/lint.sh -v` | 汇总 `FAIL=0 SKIP=0`；Python/Shell/C/皮肤各工具无跳过、无告警失败 |
+| **WB-R162-04** | FastVFS 源码重建与闭环 | 宿主 libcurl 7.81 < 7.83，重编 SKIP；仅预编译夹具 PASS=36 | 使用构建机 libcurl ≥ 7.83（或 `CURL_CFLAGS`/`CURL_LIBS` 指向新库）执行 `bash tools/fastvfs-harness/build_and_run.sh`、`bash tools/fastvfs-harness/build_and_run_builtin.sh` | 两项均 rc=0，独立 harness 7 场景 + 内置 FastVFS 闭环全部 PASS |
+| **WB-R162-05** | Emby 单测 + 双补丁干净基线编译检查 | 缺 `build.*` 源码树/基线 tar，SKIP | 构建机准备 Kodi 基线 tar 与 `compile_commands.json` 后执行 `bash tools/emby-r146/run_tests.sh`、`bash tools/emby-r146/compile_check_all.sh` | Emby mock 单测全部通过；FastVFS + Emby 双补丁 `patch --fuzz=0` 无 `.rej/.orig`，`compile_check.py` 检查通过 |
+| **WB-R162-06** | 皮肤 / Android Java 侧门禁 | 缺 ant / 有效 `JAVA_HOME`，SKIP | 安装 OpenJDK 11 + ant 后执行 `JAVA_HOME=<jdk> ant -f packages/mediacenter/kodi-theme-bluray/verify/build.xml validate audit kdk lint`（或由 `ci-local.sh` 自动执行） | `validate / audit / kdk / lint` 全部通过 |
+| **WB-R162-07** | 全量干净构建 | 本机无构建环境，未执行 | 从最新 `coreelec-21-cpm` 执行干净构建，重点确认 `meson:host` 构建、locale addon XML 解析、5 个修复补丁零 fuzz 应用 | 构建成功；日志无补丁 reject/失败、无 meson 函数缺失/重复报错、无 XML/TOML 解析报错 |
+| **WB-R162-08** | kvim2 键值硬件确认 | 无硬件键值依据，保守保留 `0x111 = "KEY_ESC"` | 真机确认 `0x111` 对应按键；若实测为 `KEY_TEXT`，只改该映射值并回归 | 真机按键行为与映射一致；若调整需附真机验证记录 |
+| **WB-R162-09** | `pkgcheck` 剩余 11 条 FAIL 复核 | 已从 12 条降至 11 条，均为脚本误报 | 确认不阻断构建；如需治理解析器，单独开提交/分支，不与本轮修复混提 | 给出 11 条均为误报的确认记录；不得通过放宽规则掩盖真实新增告警 |
+
+### 3.2 WB 分阶段执行顺序
+
+1. **阶段 0 · 环境准备**：确认 aarch64 交叉工具链 + qemu-aarch64、libcurl ≥ 7.83、Kodi 基线 tar 与 `compile_commands.json`、OpenJDK 11 + ant、全部 Python/Shell/C 检查工具可用。
+2. **阶段 1 · 静态与单元门禁**：执行 `CI_LOG_DIR=<归档目录> bash scripts/ci-local.sh`，将完整日志归档到 WB 日志目录或 `docs/fix/`；逐项确认无 SKIP。
+3. **阶段 2 · 专项补跑**：对阶段 1 中仍被标记为 SKIP 的项，按 WB-R162-02 ~ 06 单独执行并保存原始输出；任何失败先定位根因，不得改断言规避。
+4. **阶段 3 · 干净构建与补丁验证**：按 WB-R162-07 完成构建，确认 5 个修复补丁、meson、locale、kvim2 在真实构建链路生效。
+5. **阶段 4 · 真机确认与归档**：按 WB-R162-08 完成 kvim2 键值确认（如适用），将以下证据回填到交付记录：
+   - 代码提交号（起始基线 `4e668a0d74` 或更新提交）；
+   - 每条命令原始日志路径；
+   - `ci-local.sh` 汇总行（必须含 `FAIL=0 SKIP=0`）；
+   - 构建产物校验值（SHA256）与构建日志；
+   - 未通过项/剩余风险及责任人。
+
+### 3.3 其他注意事项
+
+1. 本轮改动均可在干净构建时直接生效，无额外配置。
+2. `ffmpeg`、`tslib`、`media_tree`、`fbdev` 补丁上下文行含空格/制表符前缀是 unified diff 规范要求，不要用自动格式化工具去掉。
+3. `scripts/lint.sh` 与 `scripts/ci-local.sh` 对依赖缺失默认记 SKIP 且仍可能返回 0；WB 验收必须检查输出中的 `SKIP=0` 及每个步骤 PASS，不能只看退出码。
+4. 若 WB 环境确实无法提供某项依赖，必须由 WB/产品书面记录风险接受与替代验证，不能直接标 PASS。
 
 ## 四、本轮变更文件
 
