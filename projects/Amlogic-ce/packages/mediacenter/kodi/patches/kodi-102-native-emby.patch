@@ -1116,7 +1116,7 @@ new file mode 100644
 index 0000000..b26884c
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyFile.cpp
-@@ -0,0 +1,274 @@
+@@ -0,0 +1,332 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1175,6 +1175,67 @@ index 0000000..b26884c
 +    pos = end + 1;
 +  }
 +  return {};
++}
++
++enum class EmbyVfsKind
++{
++  INVALID,
++  FILE,
++  DIRECTORY
++};
++
++// Classify emby:// paths without touching the network. Exists()/Stat() are called by the
++// library, thumbnail cache and cleanup paths for every item; resolving PlaybackInfo or
++// opening the HTTP stream there would turn a metadata query into a full network read.
++EmbyVfsKind ClassifyEmbyPath(const CURL& url)
++{
++  const std::string raw = url.Get();
++  if (!StringUtils::StartsWithNoCase(raw, "emby://"))
++    return EmbyVfsKind::INVALID;
++
++  std::string rest = raw.substr(7);
++  const size_t q = rest.find('?');
++  if (q != std::string::npos)
++    rest.resize(q);
++
++  std::vector<std::string> parts;
++  size_t start = 0;
++  while (start <= rest.size())
++  {
++    size_t end = rest.find('/', start);
++    if (end == std::string::npos)
++      end = rest.size();
++    if (end > start)
++      parts.push_back(rest.substr(start, end - start));
++    if (end == rest.size())
++      break;
++    start = end + 1;
++  }
++  if (parts.empty())
++    return EmbyVfsKind::INVALID;
++
++  if (StringUtils::EqualsNoCase(parts[0], "series"))
++    return parts.size() <= 2 ? EmbyVfsKind::DIRECTORY : EmbyVfsKind::INVALID;
++
++  if (StringUtils::EqualsNoCase(parts[0], "play") && parts.size() == 2)
++  {
++    std::string itemId = CURL::Decode(parts[1]);
++    if (EndsWithNoCase(itemId, ".iso"))
++      itemId.resize(itemId.size() - 4);
++    return itemId.empty() ? EmbyVfsKind::INVALID : EmbyVfsKind::FILE;
++  }
++
++  if (StringUtils::EqualsNoCase(parts[0], "image") && parts.size() == 3)
++  {
++    const std::string itemId = CURL::Decode(parts[1]);
++    std::string type = CURL::Decode(parts[2]);
++    const size_t dot = type.find_last_of('.');
++    if (dot != std::string::npos)
++      type.resize(dot);
++    return (!itemId.empty() && !type.empty()) ? EmbyVfsKind::FILE : EmbyVfsKind::INVALID;
++  }
++
++  return EmbyVfsKind::INVALID;
 +}
 +} // namespace
 +
@@ -1315,12 +1376,7 @@ index 0000000..b26884c
 +
 +bool CEmbyFile::Exists(const CURL& url)
 +{
-+  if (Open(url))
-+  {
-+    Close();
-+    return true;
-+  }
-+  return false;
++  return ClassifyEmbyPath(url) != EmbyVfsKind::INVALID;
 +}
 +
 +int CEmbyFile::Stat(const CURL& url, struct __stat64* buffer)
@@ -1328,11 +1384,13 @@ index 0000000..b26884c
 +  if (!buffer)
 +    return -1;
 +  memset(buffer, 0, sizeof(*buffer));
-+  if (!Open(url))
++  const EmbyVfsKind kind = ClassifyEmbyPath(url);
++  if (kind == EmbyVfsKind::INVALID)
 +    return -1;
-+  buffer->st_size = GetLength();
-+  buffer->st_mode = S_IFREG | S_IREAD;
-+  Close();
++  buffer->st_size = 0;
++  buffer->st_mode = kind == EmbyVfsKind::DIRECTORY
++                        ? (S_IFDIR | S_IREAD | S_IEXEC)
++                        : (S_IFREG | S_IREAD);
 +  return 0;
 +}
 +
