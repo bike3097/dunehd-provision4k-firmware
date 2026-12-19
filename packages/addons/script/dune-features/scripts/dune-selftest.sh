@@ -46,7 +46,7 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="4.8"
+SELFTEST_VER="4.9"
 # [R136/v4.5] 新增 20d 皮肤按钮样式诊断：确认框标题 id1 / 新按钮纹理 / 确认与选择框无 onclick 注入。
 # [R142/v4.7][R137 口径恢复] 8080 Web 服务恢复默认开启 kodi/kodi 诊断口径（配置/认证缺失提示 + 在线探测）。
 # [R142/v4.7] Kodi 启动失败闭环：kodi.bin 不存在且 kodi.service 处于 failed/activating 或已自动重启
@@ -58,6 +58,10 @@ SELFTEST_VER="4.8"
 #   新增 20f Kodi 21 v2 扁平配置/自愈标记/skin-selfheal 日志/默认缓存=4 与 24h/C 区检查，
 #   并按 R152 校验 kodi.service/kodi-autostart/kodi-waitonnetwork、skin-selfheal 与 RAM/tmpfs
 #   关机同步单元的时序（只读读 unit 文件/日志，不改系统）。
+# [v4.9][beta66/R156-R159 源码对齐] 新增 20g 修复上线核验：
+#   R156 皮肤 rc139 窗口内存属性与 dune-control 1.0.7 防连按/窗口属性；
+#   R157 SSH 初始化标记、rollback 兜底/退出码、dv-tune 偏好保存、tmpfs 配置路径（未打包时跳过）；
+#   R158 向导 SSH/SMB 单选按钮字体/垂直居中；R159 CoreELEC-settings 蓝牙/OBEX reply 形参反汇编核验。
 TS="$(date +%Y%m%d_%H%M%S 2>/dev/null || echo unknown)"
 # mock 模式默认不写宿主 /storage（真机仍默认 /storage）
 if [ -n "$SYSROOT" ] && [ -z "$OUT" ]; then
@@ -298,7 +302,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (原生 Emby/FastVFS 运行态、v2 配置/缓存/自愈与开关机时序、日志脱敏；只读且不输出密码/token)"
+report "脚本版本      : ${SELFTEST_VER} (原生 Emby/FastVFS 运行态、R151/R152 配置与开关机时序、R156-R159 修复上线核验、日志脱敏；只读且不输出密码/token)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -1167,7 +1171,7 @@ _THEME_PATCH_OK=0
 if [ -d "$SKD" ]; then
   if [ -r "$SKD/addon.xml" ]; then
     _skver="$(sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' "$SKD/addon.xml" 2>/dev/null | head -n1)"
-    info "皮肤当前版本" "skin.bluray ${_skver:-未知}（本轮目标 rc138+）"
+    info "皮肤当前版本" "skin.bluray ${_skver:-未知}（R156 目标 rc139+）"
   fi
   if [ -f "$SKD/1080p/DialogProgress.xml" ] \
      && xml_has "$SKD/1080p/DialogProgress.xml" 'id="1"' \
@@ -1730,6 +1734,226 @@ if [ -f "$_KODI_LOG" ]; then
   fi
 else
   info "配置加载日志" "未发现 kodi.log（跳过）"
+fi
+
+# ---------- 20g. R156-R159 修复上线核验 (beta66+) ----------
+section "20g. R156-R159 修复上线核验 (beta66+)"
+
+# R156：皮肤 rc139 高频 Skin.SetString → 窗口内存属性；dune-control 1.0.7 防连按
+_SKD20G="${ROOT}/usr/share/kodi/addons/skin.bluray"
+if [ -d "$_SKD20G" ]; then
+  _skver20g=""
+  [ -r "$_SKD20G/addon.xml" ] && _skver20g="$(sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' "$_SKD20G/addon.xml" 2>/dev/null | head -n1)"
+  _skrc20g="$(printf '%s' "$_skver20g" | sed -n 's/.*~rc\([0-9][0-9]*\).*/\1/p')"
+  case "$_skrc20g" in ''|*[!0-9]*) _skrc20g=0 ;; esac
+  if [ "$_skrc20g" -ge 139 ] 2>/dev/null; then
+    pass "皮肤 R156 版本" "skin.bluray ${_skver20g}（rc139+，高频焦点联动改窗口内存属性）"
+  else
+    warn "皮肤 R156 版本" "当前 ${_skver20g:-未知}（需 rc139+；旧版 Home/Settings 高频 Skin.SetString 会同步落盘卡顿）"
+  fi
+  _r156_bad=""
+  if [ -f "$_SKD20G/1080p/Home.xml" ]; then
+    xml_clean "$_SKD20G/1080p/Home.xml" | grep -qF 'Skin.SetString(home.section' && _r156_bad="$_r156_bad Home:home.section仍写Skin.SetString"
+    xml_clean "$_SKD20G/1080p/Home.xml" | grep -qF 'Skin.SetString(media.root' && _r156_bad="$_r156_bad Home:media.root仍写Skin.SetString"
+    xml_has "$_SKD20G/1080p/Home.xml" 'SetProperty(home.section,' || _r156_bad="$_r156_bad Home:缺home.section窗口属性"
+    xml_has "$_SKD20G/1080p/Home.xml" 'SetProperty(media.root,' || _r156_bad="$_r156_bad Home:缺media.root窗口属性"
+  else
+    _r156_bad="$_r156_bad 缺Home.xml"
+  fi
+  if [ -f "$_SKD20G/1080p/Settings.xml" ]; then
+    xml_clean "$_SKD20G/1080p/Settings.xml" | grep -qF 'Skin.SetString(settings.cat' && _r156_bad="$_r156_bad Settings:settings.cat仍写Skin.SetString"
+    xml_has "$_SKD20G/1080p/Settings.xml" 'SetProperty(settings.cat,' || _r156_bad="$_r156_bad Settings:缺settings.cat窗口属性"
+    xml_has "$_SKD20G/1080p/Settings.xml" 'Window(settings).Property(settings.cat)' || _r156_bad="$_r156_bad Settings:未读settings窗口属性"
+  else
+    _r156_bad="$_r156_bad 缺Settings.xml"
+  fi
+  if [ -f "$_SKD20G/1080p/Variables.xml" ]; then
+    xml_has "$_SKD20G/1080p/Variables.xml" 'Window(home).Property(home.section)' || _r156_bad="$_r156_bad Variables:缺home.section读取"
+    xml_has "$_SKD20G/1080p/Variables.xml" 'Window(home).Property(media.root)' || _r156_bad="$_r156_bad Variables:缺media.root读取"
+  else
+    _r156_bad="$_r156_bad 缺Variables.xml"
+  fi
+  if [ -z "$_r156_bad" ]; then
+    pass "皮肤 R156 窗口属性" "Home/Settings/Variables 高频状态已改内存属性，未再写 Skin.SetString"
+  else
+    warn "皮肤 R156 窗口属性" "异常:${_r156_bad}（快速连续操作可能仍触发 guisettings.xml 同步落盘）"
+  fi
+else
+  info "皮肤 R156 窗口属性" "未发现 skin.bluray 目录（跳过）"
+fi
+
+_CTL20G="${ROOT}/usr/share/kodi/addons/script.dune-control/default.py"
+_DA20G="${ROOT}/usr/share/kodi/addons/script.dune-control/addon.xml"
+_dcver20g=""
+[ -r "$_DA20G" ] && _dcver20g="$(grep -m1 -E '^[[:space:]]+version="' "$_DA20G" 2>/dev/null | sed -n 's/.*version="\([^"]*\)".*/\1/p' | head -n1)"
+if [ -f "$_CTL20G" ]; then
+  _r156ctl_bad=""
+  grep -qF 'fcntl.flock' "$_CTL20G" || _r156ctl_bad="$_r156ctl_bad 缺flock"
+  grep -qF '_PLAYBACK_COOLDOWNS' "$_CTL20G" || _r156ctl_bad="$_r156ctl_bad 缺防抖表"
+  grep -qF 'setProperty("media.root"' "$_CTL20G" || _r156ctl_bad="$_r156ctl_bad 缺窗口属性setProperty"
+  if [ -z "$_r156ctl_bad" ]; then
+    pass "dune-control R156 防连按" "1.0.7+ 已含跨进程 flock/同类命令防抖/停播窗口属性（当前 ${_dcver20g:-未知}）"
+  else
+    warn "dune-control R156 防连按" "缺少:${_r156ctl_bad}（需 1.0.7+，否则快速连按仍可能脚本风暴）"
+  fi
+  case "$_dcver20g" in
+    1.0.7|1.0.[8-9]*|1.[1-9].*) pass "dune-control R156 版本" "addon.xml version=${_dcver20g}" ;;
+    *) warn "dune-control R156 版本" "addon.xml version=${_dcver20g:-未知}（期望 1.0.7+）" ;;
+  esac
+else
+  info "dune-control R156 防连按" "未发现 default.py（跳过）"
+fi
+
+# R157：SSH 标记 / rollback 兜底退出码 / dv-tune dry-run 偏好 / tmpfs 默认路径
+_SSHD20G="${ROOT}/usr/lib/libreelec/sshd-default-on.sh"
+if [ -f "$_SSHD20G" ]; then
+  if grep -qF 'sshd.default-created' "$_SSHD20G" 2>/dev/null \
+     && grep -qF 'if [ -e "$SEEN" ]' "$_SSHD20G" 2>/dev/null; then
+    pass "SSH R157 持久化修复" "sshd-default-on.sh 含初始化标记与已关闭分支（设置界面关闭 SSH 后重启不反弹）"
+  else
+    warn "SSH R157 持久化修复" "脚本缺 sshd.default-created 标记逻辑（关闭 SSH 后重启可能被自动打开）"
+  fi
+else
+  info "SSH R157 持久化修复" "未发现 sshd-default-on.sh（mock/非标准根，跳过）"
+fi
+_SSH_SEEN_RT="${ROOT}/storage/.cache/services/sshd.default-created"
+_SSH_DIS_RT="${ROOT}/storage/.cache/services/sshd.disable"
+if [ -e "$_SSH_DIS_RT" ]; then
+  info "SSH 初始化标记" "存在 sshd.disable（维护显式禁用，跳过默认开启状态检查）"
+elif [ -e "$_SSH_SEEN_RT" ]; then
+  pass "SSH 初始化标记" "sshd.default-created 已生成（可区分首次初始化与用户主动关闭）"
+else
+  info "SSH 初始化标记" "未见 sshd.default-created（首次启动前/尚未执行；启动后再复测）"
+fi
+
+_RB20G="${ROOT}/usr/lib/coreelec/dune-rollback.sh"
+if [ -f "$_RB20G" ]; then
+  if grep -q '^ensure_conf()' "$_RB20G" 2>/dev/null \
+     && grep -q 'ensure_conf ||' "$_RB20G" 2>/dev/null \
+     && grep -qF 'exit $?' "$_RB20G" 2>/dev/null; then
+    pass "dune-rollback R157 修复" "缺用户配置可兜底创建，失败不被无条件 exit 0 掩盖"
+  else
+    warn "dune-rollback R157 修复" "缺 ensure_conf 或 exit \$?（缺配置回滚/失败退出码仍异常）"
+  fi
+else
+  info "dune-rollback R157 修复" "未发现 dune-rollback.sh（跳过）"
+fi
+
+_DVT20G="${ROOT}/usr/lib/coreelec/dv-tune.sh"
+if [ -f "$_DVT20G" ]; then
+  if grep -qF '偏好已保存: $CFG_FILE' "$_DVT20G" 2>/dev/null \
+     && grep -qF 'dry-run：偏好已保存，未写 sysfs' "$_DVT20G" 2>/dev/null; then
+    pass "dv-tune R157 修复" "dry-run 也持久化档位偏好且不写 sysfs，仅 --apply 写节点"
+  else
+    warn "dv-tune R157 修复" "缺 dry-run 偏好保存逻辑（--preset 不带 --apply 偏好会丢）"
+  fi
+else
+  info "dv-tune R157 修复" "未发现 dv-tune.sh（跳过）"
+fi
+
+_TMPFS_UP20G="${ROOT}/usr/lib/coreelec/kodi-tmpfs-log-up.sh"
+_TMPFS_DN20G="${ROOT}/usr/lib/coreelec/kodi-tmpfs-log-down.sh"
+_tmpfs_seen=0; _tmpfs_bad=""
+for _tfile in "$_TMPFS_UP20G" "$_TMPFS_DN20G"; do
+  [ -f "$_tfile" ] || continue
+  _tmpfs_seen=$((_tmpfs_seen+1))
+  grep -qF 'KODI_RUNTIME_CONF:=/run/kodi-tmpfs-log.env' "$_tfile" 2>/dev/null \
+    || _tmpfs_bad="$_tmpfs_bad $(basename "$_tfile"):非统一路径"
+  grep -qF 'KODI_RUNTIME_CONF:=/run/libreelec/kodi.conf' "$_tfile" 2>/dev/null \
+    && _tmpfs_bad="$_tmpfs_bad $(basename "$_tfile"):仍指向kodi.conf"
+done
+if [ "$_tmpfs_seen" -eq 0 ]; then
+  info "kodi-tmpfs-log R157 路径" "本镜像未打包 kodi-tmpfs-log（beta66 构建回执已记录，跳过）"
+elif [ -z "$_tmpfs_bad" ]; then
+  pass "kodi-tmpfs-log R157 路径" "up/down 默认运行配置统一为 /run/kodi-tmpfs-log.env"
+else
+  warn "kodi-tmpfs-log R157 路径" "异常:${_tmpfs_bad}（会覆盖/误删 kodi-config 的 kodi.conf）"
+fi
+
+# R158：首次刷机向导 SSH/SMB 单选按钮字体/白色/垂直居中
+_CES_ADDON20G="${ROOT}/usr/share/kodi/addons/service.coreelec.settings"
+_WIZ20G=""
+for _wfp in \
+  "$_CES_ADDON20G/resources/skins/Default/1080i/service-CoreELEC-Settings-wizard.xml" \
+  "$_CES_ADDON20G/resources/skins/skin.estuary/xml/service-CoreELEC-Settings-wizard.xml" \
+  "$_CES_ADDON20G/skins/Default/1080i/service-CoreELEC-Settings-wizard.xml"; do
+  if [ -f "$_wfp" ]; then _WIZ20G="$_wfp"; break; fi
+done
+if [ -z "$_WIZ20G" ] && [ -d "$_CES_ADDON20G" ] && has find; then
+  _WIZ20G="$(find "$_CES_ADDON20G" -name 'service-CoreELEC-Settings-wizard.xml' 2>/dev/null | head -n1)"
+fi
+if [ -n "$_WIZ20G" ]; then
+  _wiz_bad=""
+  for _wid in 1406 1407; do
+    _wblk="$(awk -v id="$_wid" 'index($0,"id=\"" id "\""){f=1} f{print} f&&/<\/control>/{exit}' "$_WIZ20G" 2>/dev/null)"
+    printf '%s\n' "$_wblk" | grep -qF '<font>font13_title</font>' || _wiz_bad="$_wiz_bad ${_wid}:font"
+    printf '%s\n' "$_wblk" | grep -qF '<textcolor>white</textcolor>' || _wiz_bad="$_wiz_bad ${_wid}:color"
+    printf '%s\n' "$_wblk" | grep -qF '<aligny>center</aligny>' || _wiz_bad="$_wiz_bad ${_wid}:aligny"
+  done
+  if [ -z "$_wiz_bad" ]; then
+    pass "向导 R158 SSH/SMB 对齐" "wizard 1406/1407 均含 font13_title / white / aligny=center（文字不再偏上）"
+  else
+    warn "向导 R158 SSH/SMB 对齐" "异常:${_wiz_bad}（首次刷机向导 SSH/SMB 文字可能仍偏上）"
+  fi
+else
+  info "向导 R158 SSH/SMB 对齐" "未找到 service-CoreELEC-Settings-wizard.xml（插件未安装/mock，跳过）"
+fi
+
+# R159：CoreELEC-settings DBus Agent reply 形参（反汇编已安装 pyc 只读核验）
+_BLUEZ_PYC20G=""; _OBEX_PYC20G=""
+if [ -d "$_CES_ADDON20G" ] && has find; then
+  _BLUEZ_PYC20G="$(find "$_CES_ADDON20G" -name 'dbus_bluez*.pyc' 2>/dev/null | head -n1)"
+  _OBEX_PYC20G="$(find "$_CES_ADDON20G" -name 'dbus_obex*.pyc' 2>/dev/null | head -n1)"
+fi
+if [ -n "$_BLUEZ_PYC20G" ] && [ -n "$_OBEX_PYC20G" ]; then
+  if has python3; then
+    _rep_res20g="$(python3 - "$_BLUEZ_PYC20G" "$_OBEX_PYC20G" 2>/dev/null <<'PY'
+import marshal
+import sys
+import types
+
+
+def walk(co, out):
+    name = getattr(co, "co_name", "")
+    if name in ("RequestPasskey", "AuthorizePush"):
+        out[name] = getattr(co, "co_argcount", -1)
+    for c in getattr(co, "co_consts", ()):
+        if isinstance(c, types.CodeType):
+            walk(c, out)
+
+
+out = {}
+for path in sys.argv[1:]:
+    try:
+        data = open(path, "rb").read()
+        co = None
+        for off in (16, 12):
+            try:
+                co = marshal.loads(data[off:])
+                break
+            except Exception:
+                pass
+        if co is not None:
+            walk(co, out)
+    except Exception:
+        pass
+print("bluez=%s obex=%s" % (out.get("RequestPasskey", "missing"), out.get("AuthorizePush", "missing")))
+PY
+)"
+    case "$_rep_res20g" in
+      'bluez=3 obex=3') pass "CoreELEC-settings R159 reply 形参" "pyc 反汇编确认 RequestPasskey/AuthorizePush 均含 self+目标+reply 三参数" ;;
+      *) warn "CoreELEC-settings R159 reply 形参" "pyc 反汇编=${_rep_res20g:-失败}（期望 bluez=3 obex=3；R159 补丁可能未生效）" ;;
+    esac
+  else
+    info "CoreELEC-settings R159 reply 形参" "找到 pyc 但无 python3，跳过反汇编核验"
+  fi
+else
+  _R159P20G="${ROOT}/usr/lib/coreelec/patch-r159-upstream-audit.py"
+  if [ -f "$_R159P20G" ]; then
+    info "CoreELEC-settings R159 reply 形参" "已安装 R159 构建补丁脚本，但未找到 dbus pyc，跳过运行态反汇编核验"
+  else
+    info "CoreELEC-settings R159 reply 形参" "未找到 CoreELEC-settings dbus pyc（插件未安装/mock，跳过）"
+  fi
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------

@@ -3815,6 +3815,132 @@ else
 fi
 rm -rf "$_ST48" "$_SR48" "$_SR48_NEG" "$_SR48_SESS"
 
+# [v4.9] selftest 对齐 beta66/R156-R159 源码：窗口属性/防连按、SSH 标记/回滚/调校/tmpfs、向导 UI、DBus reply 形参
+SELFTEST_V49="$SELFTEST_R122"
+if st_ge "$(selftest_ver "$SELFTEST_V49")" 4.9 \
+   && grep -q '20g. R156-R159 修复上线核验' "$SELFTEST_V49" 2>/dev/null \
+   && grep -q '皮肤 R156 窗口属性' "$SELFTEST_V49" 2>/dev/null \
+   && grep -q 'dune-control R156 防连按' "$SELFTEST_V49" 2>/dev/null \
+   && grep -q 'dune-rollback R157 修复' "$SELFTEST_V49" 2>/dev/null \
+   && grep -q 'dv-tune R157 修复' "$SELFTEST_V49" 2>/dev/null \
+   && grep -q '向导 R158 SSH/SMB 对齐' "$SELFTEST_V49" 2>/dev/null \
+   && grep -q 'CoreELEC-settings R159 reply 形参' "$SELFTEST_V49" 2>/dev/null; then
+  ok "selftest v$(selftest_ver "$SELFTEST_V49") 补齐 R156-R159 修复上线核验（皮肤/dune-control/SSH/回滚/调校/向导/reply）"
+else
+  ng "selftest v4.9 缺少 beta66/R156-R159 源码对齐诊断项"
+fi
+
+_ST49="/tmp/dune-st-v49-$$"
+_ST49_NEG="/tmp/dune-st-v49-neg-$$"
+_SR49="/tmp/dune-st-v49-report-$$.txt"
+_SR49_NEG="/tmp/dune-st-v49-neg-report-$$.txt"
+mkdir -p "$_ST49/usr/share/kodi/addons/skin.bluray/1080p" \
+         "$_ST49/usr/share/kodi/addons/script.dune-control" \
+         "$_ST49/usr/lib/libreelec" \
+         "$_ST49/usr/lib/coreelec" \
+         "$_ST49/usr/share/kodi/addons/service.coreelec.settings/resources/skins/Default/1080i" \
+         "$_ST49/usr/share/kodi/addons/service.coreelec.settings/resources/lib" \
+         "$_ST49/storage/.cache/services"
+cp "$ROOT/packages/mediacenter/kodi-theme-bluray/files/addon.xml" "$_ST49/usr/share/kodi/addons/skin.bluray/addon.xml"
+cp "$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p/Home.xml" "$_ST49/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
+cp "$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p/Settings.xml" "$_ST49/usr/share/kodi/addons/skin.bluray/1080p/Settings.xml"
+cp "$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p/Variables.xml" "$_ST49/usr/share/kodi/addons/skin.bluray/1080p/Variables.xml"
+cp "$ROOT/packages/addons/script/dune-control/addon.xml" "$_ST49/usr/share/kodi/addons/script.dune-control/addon.xml"
+cp "$ROOT/packages/addons/script/dune-control/default.py" "$_ST49/usr/share/kodi/addons/script.dune-control/default.py"
+cp "$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/sshd-default-on.sh" "$_ST49/usr/lib/libreelec/sshd-default-on.sh"
+cp "$ROOT/packages/addons/script/dune-features/scripts/dune-rollback.sh" "$_ST49/usr/lib/coreelec/dune-rollback.sh"
+cp "$ROOT/packages/addons/script/dune-features/scripts/dv-tune.sh" "$_ST49/usr/lib/coreelec/dv-tune.sh"
+cp "$ROOT/packages/sysutils/kodi-tmpfs-log/scripts/kodi-tmpfs-log-up.sh" "$_ST49/usr/lib/coreelec/kodi-tmpfs-log-up.sh"
+cp "$ROOT/packages/sysutils/kodi-tmpfs-log/scripts/kodi-tmpfs-log-down.sh" "$_ST49/usr/lib/coreelec/kodi-tmpfs-log-down.sh"
+: > "$_ST49/storage/.cache/services/sshd.default-created"
+cat > "$_ST49/usr/share/kodi/addons/service.coreelec.settings/resources/skins/Default/1080i/service-CoreELEC-Settings-wizard.xml" <<'XML'
+<window><controls>
+<control type="radiobutton" id="1406">
+<label>SSH</label><font>font13_title</font><textcolor>white</textcolor>
+<align>left</align><aligny>center</aligny><textoffsetx>45</textoffsetx>
+</control>
+<control type="radiobutton" id="1407">
+<label>SAMBA</label><font>font13_title</font><textcolor>white</textcolor>
+<align>left</align><aligny>center</aligny><textoffsetx>45</textoffsetx>
+</control>
+</controls></window>
+XML
+python3 - "$_ST49/usr/share/kodi/addons/service.coreelec.settings/resources/lib" <<'PYV49'
+import os
+import py_compile
+import sys
+
+base = sys.argv[1]
+for name, cls, meth in [
+    ("dbus_bluez", "BlueZAgent", "RequestPasskey"),
+    ("dbus_obex", "ObexAgent", "AuthorizePush"),
+]:
+    src = os.path.join(base, name + ".py")
+    with open(src, "w", encoding="utf-8") as fh:
+        fh.write("class %s:\n    def %s(self, target, reply):\n        return None\n" % (cls, meth))
+    py_compile.compile(src, cfile=os.path.join(base, name + ".pyc"), doraise=True)
+    os.unlink(src)
+PYV49
+sh "$SELFTEST_V49" --sysroot "$_ST49" --out "$_SR49" --no-bundle >/dev/null 2>&1 || true
+_S49_OK=1
+if ! grep -qF 'dune-selftest v4.9' "$_SR49" 2>/dev/null; then _S49_OK=0; fi
+for _sp49 in '[PASS] 皮肤 R156 版本' '[PASS] 皮肤 R156 窗口属性' \
+             '[PASS] dune-control R156 防连按' '[PASS] dune-control R156 版本' \
+             '[PASS] SSH R157 持久化修复' '[PASS] SSH 初始化标记' \
+             '[PASS] dune-rollback R157 修复' '[PASS] dv-tune R157 修复' \
+             '[PASS] kodi-tmpfs-log R157 路径' '[PASS] 向导 R158 SSH/SMB 对齐' \
+             '[PASS] CoreELEC-settings R159 reply 形参'; do
+  grep -qF -- "$_sp49" "$_SR49" 2>/dev/null || _S49_OK=0
+done
+if [ "$_S49_OK" -eq 1 ]; then
+  ok "selftest v4.9 mock: R156-R159 源码对齐项全部 PASS"
+else
+  ng "selftest v4.9 mock 正向核验失败"
+fi
+
+# v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
+cp -a "$_ST49" "$_ST49_NEG"
+sed -i 's/2.0.0~rc139/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/SetProperty(home.section,/Skin.SetString(home.section,/g' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
+sed -i 's/version="1.0.7"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
+sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
+sed -i 's/sshd.default-created/NOPE/g' "$_ST49_NEG/usr/lib/libreelec/sshd-default-on.sh"
+sed -i 's/exit \$?/exit 0/g' "$_ST49_NEG/usr/lib/coreelec/dune-rollback.sh"
+sed -i '/dry-run：偏好已保存，未写 sysfs/d' "$_ST49_NEG/usr/lib/coreelec/dv-tune.sh"
+sed -i 's|/run/kodi-tmpfs-log.env|/run/libreelec/kodi.conf|g' "$_ST49_NEG/usr/lib/coreelec/kodi-tmpfs-log-up.sh"
+sed -i 's|<aligny>center</aligny>||g' "$_ST49_NEG/usr/share/kodi/addons/service.coreelec.settings/resources/skins/Default/1080i/service-CoreELEC-Settings-wizard.xml"
+python3 - "$_ST49_NEG/usr/share/kodi/addons/service.coreelec.settings/resources/lib" <<'PYV49N'
+import os
+import py_compile
+import sys
+
+base = sys.argv[1]
+for name, cls, meth, arg in [
+    ("dbus_bluez", "BlueZAgent", "RequestPasskey", "device"),
+    ("dbus_obex", "ObexAgent", "AuthorizePush", "transfer"),
+]:
+    src = os.path.join(base, name + ".py")
+    with open(src, "w", encoding="utf-8") as fh:
+        fh.write("class %s:\n    def %s(self, %s):\n        return None\n" % (cls, meth, arg))
+    py_compile.compile(src, cfile=os.path.join(base, name + ".pyc"), doraise=True)
+    os.unlink(src)
+PYV49N
+sh "$SELFTEST_V49" --sysroot "$_ST49_NEG" --out "$_SR49_NEG" --no-bundle >/dev/null 2>&1 || true
+_S49_NEG_OK=1
+for _np49 in '[WARN] 皮肤 R156 版本' '[WARN] 皮肤 R156 窗口属性' \
+              '[WARN] dune-control R156 防连按' '[WARN] dune-control R156 版本' \
+              '[WARN] SSH R157 持久化修复' '[WARN] dune-rollback R157 修复' \
+              '[WARN] dv-tune R157 修复' '[WARN] kodi-tmpfs-log R157 路径' \
+              '[WARN] 向导 R158 SSH/SMB 对齐' '[WARN] CoreELEC-settings R159 reply 形参'; do
+  grep -qF -- "$_np49" "$_SR49_NEG" 2>/dev/null || _S49_NEG_OK=0
+done
+if [ "$_S49_NEG_OK" -eq 1 ]; then
+  ok "selftest v4.9 负向检测: 旧皮肤/旧防连按/缺SSH标记/旧回滚/旧调校/旧tmpfs/向导/reply 缺参均告警"
+else
+  ng "selftest v4.9 负向检测失败"
+fi
+rm -rf "$_ST49" "$_ST49_NEG" "$_SR49" "$_SR49_NEG"
+
 echo "--- 31. R142 SQLite soname 回归防线 ---"
 SQLITE_PKG="$ROOT/packages/databases/sqlite/package.mk"
 if grep -q -- '--soname=legacy' "$SQLITE_PKG" 2>/dev/null; then
