@@ -4248,6 +4248,92 @@ then ok "R155 compile_check: 源码缺失/0 编译被拒绝（不再 0/0 假通�
 else ng "R155 compile_check 0/0 假通过或正常编译回归"
 fi
 
+echo "--- 34c. R157 全量源码审计修复回归（SSH 关闭尊重 / 回滚退出码 / dv-tune dry-run / tmpfs env）---"
+# [R157] SSH 默认开启：首次初始化；用户在设置界面关闭（删除 sshd.conf）后重启不重建；
+#        自定义 sshd.conf 原样保留；sshd.disable 优先且移除后恢复默认开启。
+SSH_SH="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/sshd-default-on.sh"
+SSH_TMP=$(mktemp -d)
+SSH_SVC="$SSH_TMP/storage/.cache/services"
+SSH_OK=1; SSH_MSG=""
+if [ -f "$SSH_SH" ]; then
+  SYSROOT="$SSH_TMP" sh "$SSH_SH" >/dev/null 2>&1 || { SSH_OK=0; SSH_MSG="首次执行失败"; }
+  grep -qx 'SSH_ARGS=' "$SSH_SVC/sshd.conf" 2>/dev/null || { SSH_OK=0; SSH_MSG="首次未建开关"; }
+  [ -f "$SSH_SVC/sshd.default-created" ] || { SSH_OK=0; SSH_MSG="首次未写初始化标记"; }
+  rm -f "$SSH_SVC/sshd.conf"
+  SYSROOT="$SSH_TMP" sh "$SSH_SH" >/dev/null 2>&1 || { SSH_OK=0; SSH_MSG="关闭后执行失败"; }
+  [ ! -e "$SSH_SVC/sshd.conf" ] || { SSH_OK=0; SSH_MSG="设置关闭后仍被重建"; }
+  printf '%s\n' 'SSH_ARGS="-p 2222"' > "$SSH_SVC/sshd.conf"
+  SYSROOT="$SSH_TMP" sh "$SSH_SH" >/dev/null 2>&1 || { SSH_OK=0; SSH_MSG="已有配置执行失败"; }
+  grep -qF 'SSH_ARGS="-p 2222"' "$SSH_SVC/sshd.conf" || { SSH_OK=0; SSH_MSG="覆盖了用户自定义配置"; }
+  rm -f "$SSH_SVC/sshd.conf"
+  : > "$SSH_SVC/sshd.disable"
+  SYSROOT="$SSH_TMP" sh "$SSH_SH" >/dev/null 2>&1 || { SSH_OK=0; SSH_MSG="disable 执行失败"; }
+  [ ! -e "$SSH_SVC/sshd.conf" ] || { SSH_OK=0; SSH_MSG="sshd.disable 未禁用"; }
+  rm -f "$SSH_SVC/sshd.disable"
+  SYSROOT="$SSH_TMP" sh "$SSH_SH" >/dev/null 2>&1 || { SSH_OK=0; SSH_MSG="移除 disable 后执行失败"; }
+  [ -f "$SSH_SVC/sshd.conf" ] || { SSH_OK=0; SSH_MSG="移除 disable 后未恢复默认开启"; }
+else
+  SSH_OK=0; SSH_MSG="脚本缺失"
+fi
+rm -rf "$SSH_TMP"
+if [ "$SSH_OK" -eq 1 ]; then ok "R157 SSH 默认开启：首次建开关/设置关闭后不重建/自定义保留/disable 可恢复"; else ng "R157 SSH 默认脚本回归失败: $SSH_MSG"; fi
+
+# [R157] dune-rollback：缺 /storage/.config/dovi5.conf 时可创建并写入；真实失败返回非 0；
+#        已有配置时保留其他行并备份 .rollback.bak。
+RB_SH="$ROOT/packages/addons/script/dune-features/scripts/dune-rollback.sh"
+RB_TMP=$(mktemp -d)
+RB_CONF="$RB_TMP/storage/.config/dovi5.conf"
+RB_OK=1; RB_MSG=""
+if [ -f "$RB_SH" ]; then
+  SYSROOT="$RB_TMP" sh "$RB_SH" --dovi5-off --confirm >/dev/null 2>&1 || { RB_OK=0; RB_MSG="缺配置时回滚失败"; }
+  grep -qx 'ENABLE=no' "$RB_CONF" 2>/dev/null || { RB_OK=0; RB_MSG="缺配置时未创建/写入 ENABLE=no"; }
+  if SYSROOT="$RB_TMP" sh "$RB_SH" --restore --confirm >/dev/null 2>&1; then
+    RB_OK=0; RB_MSG="restore 失败仍返回 0"
+  fi
+  printf '%s\n' 'ENABLE=yes' 'STRICT=yes' '# keep' > "$RB_CONF"
+  SYSROOT="$RB_TMP" sh "$RB_SH" --dovi5-off --confirm >/dev/null 2>&1 || { RB_OK=0; RB_MSG="已有配置回滚失败"; }
+  grep -qx 'ENABLE=no' "$RB_CONF" 2>/dev/null || { RB_OK=0; RB_MSG="未更新 ENABLE=no"; }
+  grep -qx '# keep' "$RB_CONF" 2>/dev/null || { RB_OK=0; RB_MSG="丢失其他配置行"; }
+  [ -f "${RB_CONF}.rollback.bak" ] || { RB_OK=0; RB_MSG="未生成备份"; }
+else
+  RB_OK=0; RB_MSG="脚本缺失"
+fi
+rm -rf "$RB_TMP"
+if [ "$RB_OK" -eq 1 ]; then ok "R157 dune-rollback：缺用户配置可创建写入/失败返回非0/保留原行并备份"; else ng "R157 dune-rollback 回归失败: $RB_MSG"; fi
+
+# [R157] dv-tune：--preset dry-run 也保存偏好且不写 sysfs；--apply 才写 sysfs；
+#        --reset dry-run 只预览，不清偏好。
+DV_SH="$ROOT/packages/addons/script/dune-features/scripts/dv-tune.sh"
+DV_TMP=$(mktemp -d)
+DV_P="$DV_TMP/sys/module/amdolby_vision/parameters"
+DV_CFG="$DV_TMP/storage/.config/dune-settings/dv-tune"
+mkdir -p "$DV_P"
+printf '0\n' > "$DV_P/dolby_vision_ll_policy"
+printf '2\n' > "$DV_P/dv_ll_output_mode"
+printf '0\n' > "$DV_P/force_yuv_range"
+printf '0x52\n' > "$DV_P/dolby_vision_hdr10_policy"
+DV_OK=1; DV_MSG=""
+SYSROOT="$DV_TMP" sh "$DV_SH" --preset llldv-hdr >/dev/null 2>&1 || { DV_OK=0; DV_MSG="dry-run 执行失败"; }
+[ "$(cat "$DV_CFG" 2>/dev/null)" = "llldv-hdr" ] || { DV_OK=0; DV_MSG="dry-run 未保存偏好"; }
+[ "$(cat "$DV_P/dolby_vision_ll_policy")" = "0" ] || { DV_OK=0; DV_MSG="dry-run 误写 sysfs"; }
+SYSROOT="$DV_TMP" sh "$DV_SH" --preset llldv-hdr --apply >/dev/null 2>&1 || { DV_OK=0; DV_MSG="apply 执行失败"; }
+[ "$(cat "$DV_P/dolby_vision_ll_policy")" = "1" ] || { DV_OK=0; DV_MSG="apply 未写 sysfs"; }
+SYSROOT="$DV_TMP" sh "$DV_SH" --reset >/dev/null 2>&1 || { DV_OK=0; DV_MSG="reset dry-run 执行失败"; }
+[ "$(cat "$DV_CFG" 2>/dev/null)" = "llldv-hdr" ] || { DV_OK=0; DV_MSG="reset dry-run 误清偏好"; }
+rm -rf "$DV_TMP"
+if [ "$DV_OK" -eq 1 ]; then ok "R157 dv-tune：dry-run 保存偏好不写 sysfs/apply 写 sysfs/reset dry-run 不清偏好"; else ng "R157 dv-tune 回归失败: $DV_MSG"; fi
+
+# [R157] kodi-tmpfs-log 回退默认运行环境文件与包配置保持一致，避免误覆盖 /run/libreelec/kodi.conf
+TMPFS_UP="$ROOT/packages/sysutils/kodi-tmpfs-log/scripts/kodi-tmpfs-log-up.sh"
+TMPFS_DOWN="$ROOT/packages/sysutils/kodi-tmpfs-log/scripts/kodi-tmpfs-log-down.sh"
+if grep -q 'KODI_RUNTIME_CONF:=/run/kodi-tmpfs-log.env' "$TMPFS_UP" 2>/dev/null && \
+   grep -q 'KODI_RUNTIME_CONF:=/run/kodi-tmpfs-log.env' "$TMPFS_DOWN" 2>/dev/null && \
+   ! grep -q 'KODI_RUNTIME_CONF:=/run/libreelec/kodi.conf' "$TMPFS_UP" "$TMPFS_DOWN" 2>/dev/null; then
+  ok "R157 kodi-tmpfs-log 回退运行环境路径统一为 /run/kodi-tmpfs-log.env"
+else
+  ng "R157 kodi-tmpfs-log 回退运行环境路径不一致"
+fi
+
 echo "--- 35. R147 原生 Emby 镜像级门禁（kodi.bin 符号 / 安装后配置 / OTA 清密 / 日志安全）---"
 # [R147 §3.1] 本段把门禁从"补丁文本里有某字符串"升级到"镜像二进制与默认配置里真的编进去了"，
 # 补上 handoff 建议的三类缺口：镜像字符串断言 / 安装后配置断言 / 升级后配置断言（静态部分）。

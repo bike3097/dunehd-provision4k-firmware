@@ -6,7 +6,7 @@
 [ -r /etc/kodi-tmpfs-log.conf ] && . /etc/kodi-tmpfs-log.conf
 [ -r /storage/.config/kodi-tmpfs-log.conf ] && . /storage/.config/kodi-tmpfs-log.conf
 
-: "${KODI_RUNTIME_CONF:=/run/libreelec/kodi.conf}"
+: "${KODI_RUNTIME_CONF:=/run/kodi-tmpfs-log.env}"
 
 rm -f "$KODI_RUNTIME_CONF"
 

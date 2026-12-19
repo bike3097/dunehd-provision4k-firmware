@@ -42,17 +42,30 @@ set_conf() {
   f="$1"; key="$2"; val="$3"
   [ -f "$f" ] || return 1
   if grep -q '^[[:space:]]*'"$key"'[[:space:]]*=' "$f"; then
-    sed -i 's/^\([[:space:]]*'"$key"'[[:space:]]*=[[:space:]]*\).*/\1'"$val"'/' "$f" 2>/dev/null
+    sed -i 's/^\([[:space:]]*'"$key"'[[:space:]]*=[[:space:]]*\).*/\1'"$val"'/' "$f" 2>/dev/null || return 1
   else
-    printf '\n%s=%s\n' "$key" "$val" >> "$f" 2>/dev/null
+    printf '\n%s=%s\n' "$key" "$val" >> "$f" 2>/dev/null || return 1
   fi
   return 0
 }
 
 backup() {
-  f="$1"
+  f="$1"; dst="$2"
   [ -f "$f" ] || return 0
-  cp -f "$f" "$2" 2>/dev/null && log "已备份: $f -> $2"
+  cp -f "$f" "$dst" 2>/dev/null || { log "备份失败: $f -> $dst"; return 1; }
+  log "已备份: $f -> $dst"
+  return 0
+}
+
+# 出厂默认配置在 /etc/dovi5.conf，/storage/.config/dovi5.conf 可不存在（仅用户覆盖项）。
+# 回滚写操作需要落盘用户覆盖项，缺失时创建空文件并写入目标键即可。
+ensure_conf() {
+  [ -f "$DOVI_CONF" ] && return 0
+  mkdir -p "$(dirname "$DOVI_CONF")" 2>/dev/null || return 1
+  : > "$DOVI_CONF" 2>/dev/null || return 1
+  chmod 600 "$DOVI_CONF" 2>/dev/null || true
+  log "未发现用户配置，已创建: $DOVI_CONF"
+  return 0
 }
 
 do_status() {
@@ -79,10 +92,13 @@ do_dovi5_off() {
     log "将把 $DOVI_CONF 的 ENABLE 设为 no（DV 回到内核原生，不加载 blob）"
     return 0
   fi
-  [ -f "$DOVI_CONF" ] || { log "错误: $DOVI_CONF 不存在，无需回滚"; return 1; }
-  backup "$DOVI_CONF" "$DOVI_BAK"
-  set_conf "$DOVI_CONF" ENABLE no && { log "已回滚: ENABLE=no（重启或 systemctl restart dovi5-apply 生效）"; return 0; }
-  log "写入失败"; return 1
+  if [ -f "$DOVI_CONF" ]; then
+    backup "$DOVI_CONF" "$DOVI_BAK" || return 1
+  fi
+  ensure_conf || { log "错误: 无法创建 $DOVI_CONF"; return 1; }
+  set_conf "$DOVI_CONF" ENABLE no || { log "写入失败"; return 1; }
+  log "已回滚: ENABLE=no（重启或 systemctl restart dovi5-apply 生效）"
+  return 0
 }
 
 do_dovi5_loose() {
@@ -90,10 +106,13 @@ do_dovi5_loose() {
     log "将把 $DOVI_CONF 的 STRICT 设为 no（回退 R49 宽松校验行为）"
     return 0
   fi
-  [ -f "$DOVI_CONF" ] || { log "错误: $DOVI_CONF 不存在"; return 1; }
-  backup "$DOVI_CONF" "$DOVI_BAK"
-  set_conf "$DOVI_CONF" STRICT no && { log "已回滚: STRICT=no（宽松校验，重启生效）"; return 0; }
-  log "写入失败"; return 1
+  if [ -f "$DOVI_CONF" ]; then
+    backup "$DOVI_CONF" "$DOVI_BAK" || return 1
+  fi
+  ensure_conf || { log "错误: 无法创建 $DOVI_CONF"; return 1; }
+  set_conf "$DOVI_CONF" STRICT no || { log "写入失败"; return 1; }
+  log "已回滚: STRICT=no（宽松校验，重启生效）"
+  return 0
 }
 
 do_restore() {
@@ -126,4 +145,4 @@ case "$ACTION" in
   restore)     do_restore ;;
   *)           do_status ;;
 esac
-exit 0
+exit $?

@@ -135,19 +135,21 @@ $_vals
 EOF
   log "档位=$_p ($_label) apply=$_apply"
 
+  # 偏好始终持久化（与 aipq/vxp 口径一致；dry-run 也保存偏好，仅不写 sysfs）
+  mkdir -p "$CFG_DIR" 2>/dev/null
+  if echo "$_p" > "$CFG_FILE" 2>/dev/null; then
+    log "偏好已保存: $CFG_FILE"
+  else
+    log "偏好保存失败（只读存储）"
+  fi
+
   if [ "$_apply" = "1" ]; then
-    mkdir -p "$CFG_DIR" 2>/dev/null
-    if echo "$_p" > "$CFG_FILE" 2>/dev/null; then
-      log "偏好已保存: $CFG_FILE"
-    else
-      log "偏好保存失败（只读存储）"
-    fi
     write_node "$DV_LL_POLICY"  "$_ll"    "dolby_vision_ll_policy"
     write_node "$DV_LL_OUTPUT"  "$_out"   "dv_ll_output_mode"
     write_node "$YUV_RANGE"     "$_range" "force_yuv_range"
     write_node "$HDR10_POLICY"  "$_hp"    "dolby_vision_hdr10_policy"
   else
-    log "dry-run：未写 sysfs（加 --apply 应用）"
+    log "dry-run：偏好已保存，未写 sysfs（加 --apply 应用）"
   fi
   return 0
 }
@@ -174,7 +176,7 @@ reset_defaults() {
     write_node "$YUV_RANGE"     "0"    "force_yuv_range"
     write_node "$HDR10_POLICY"  "0x52" "dolby_vision_hdr10_policy"
   else
-    log "dry-run：reset 仅预览，未写 sysfs（加 --apply 应用）"
+    log "dry-run：reset 仅预览，未清除偏好/未写 sysfs（加 --apply 应用）"
   fi
 }
 

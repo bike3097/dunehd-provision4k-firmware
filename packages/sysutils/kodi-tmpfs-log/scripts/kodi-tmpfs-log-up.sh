@@ -7,7 +7,7 @@
 : "${KODI_TMPFS_LOG_ENABLE:=0}"
 : "${KODI_TMPFS_PATH:=/run/kodi-tmp}"
 : "${KODI_PERSIST_PATH:=/storage/.kodi/temp.persist}"
-: "${KODI_RUNTIME_CONF:=/run/libreelec/kodi.conf}"
+: "${KODI_RUNTIME_CONF:=/run/kodi-tmpfs-log.env}"
 : "${KODI_STORAGE_COMMIT_REMOUNT:=0}"
 : "${KODI_STORAGE_COMMIT_SEC:=60}"
 
