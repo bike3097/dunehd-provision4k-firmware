@@ -18,6 +18,12 @@
 |---|---|---|
 | `scripts/lint.sh -v` | **FAIL=0 SKIP=0** | `docs/fix/logs/R164/lint.log`（含 aarch64 ASan 8 组、pyflakes/flake8/pylint/black/mypy、shellcheck、cppcheck、clang-tidy、kdk errors=0） |
 | `scripts/smoke-test-dune` | **PASS=399 FAIL=0 SKIP=29** | `docs/fix/logs/R164/smoke.log`；SKIP=29 为无镜像构建树的镜像级项。34i R164 七项全 PASS |
+| 编译后复跑 smoke | **PASS=399 FAIL=0 SKIP=29** | `/workspace/cache/r164-evidence/smoke-final.log` |
+| 编译后复跑 lint | **FAIL=0 SKIP=0** | `/workspace/cache/r164-evidence/lint-final.log` |
+| `compile_check_all.sh` | **16/16** | `/workspace/cache/r164-evidence/compile-check-all.log` |
+| `compile_check_dvl5.sh` | **2/2** | `/workspace/cache/r164-evidence/compile-check-dvl5.log` |
+| `run_tests.sh`（Emby） | **PASS=54 FAIL=0** | `/workspace/cache/r164-evidence/emby-tests.log` |
+| `build_and_run.sh`（FastVFS） | **PASS=36 FAIL=0** | `/workspace/cache/r164-evidence/fastvfs.log` |
 | `verify-kodi-bin.py --self-test` | PASS | good PASS / alias FAIL / no-return FAIL |
 | beta67 缺陷产物 ABI 门禁 | 正确 FAIL（RC=1） | 备份 `kodi-beta67-defective.bin` MD5 `70d6080f470193527b26588b9f2519db`，门禁检出 6 组零长度别名 + PersistSettings 同址 + 析构无返回 |
 
