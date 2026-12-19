@@ -1,0 +1,11 @@
+PASS lint
+PASS aipq-bench
+PASS skin-audit
+PASS asan-aarch64
+PASS fastvfs-harness
+PASS fastvfs-builtin
+PASS emby-r146-tests
+PASS compile-check-all
+PASS smoke
+PASS ant
+== CI 本地门禁汇总: FAIL=0 SKIP=0 日志=/tmp/ci-verify ==

@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Dict, List
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "packages/addons/script/dune-features/scripts/aipq-engine.sh"
@@ -71,8 +72,50 @@ def run(script, root, args):
     return p.returncode, p.stdout
 
 
+def _make_readonly(path):
+    """把节点模拟成"可读但不可写"。
+
+    早期实现用 chmod 0444，但 root 的 [ -w ] 对 0444 仍返回真（root 绕过权限位），
+    导致探针把只读节点误判为可写、走错分支。改用 immutable 属性（chattr +i）：
+    即使 root 也写不进去，而读取不受影响，与真机"节点可读但写入被内核拒绝"的
+    语义一致。
+    """
+    try:
+        subprocess.run(
+            ["chattr", "+i", str(path)],
+            check=True,
+            capture_output=True,
+        )
+        return True
+    except (subprocess.CalledProcessError, FileNotFoundError, OSError):
+        # 文件系统不支持 immutable（如某些 overlay/tmpfs）：退化为 chmod，
+        # 非 root 环境仍有效，root 环境下该模拟会失真（由用例断言负责暴露）。
+        try:
+            path.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+        except OSError:
+            pass
+        return False
+
+
+def _make_writable(path):
+    """解除 immutable，使临时目录可被 shutil.rmtree 清理。"""
+    try:
+        subprocess.run(
+            ["chattr", "-i", str(path)],
+            check=False,
+            capture_output=True,
+        )
+    except (FileNotFoundError, OSError):
+        pass
+
+
+# 记录各临时根目录下的 immutable 节点，清理时先解除（id(root) 作为键）。
+_READONLY_PATHS: Dict[int, List[Path]] = {}
+
+
 def make_root(spec):
     root = Path(tempfile.mkdtemp(prefix="aipq-bench-"))
+    _readonly_paths = []
     for name, value in spec.items():
         if name not in NODES:
             continue
@@ -83,10 +126,20 @@ def make_root(spec):
         if name in spec:
             (root / NODES[name]).chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
     if "pq_default_ro" in spec:
-        (root / NODES["pq_default"]).chmod(0o444)
+        if _make_readonly(root / NODES["pq_default"]):
+            _readonly_paths.append(root / NODES["pq_default"])
     if "policy_ro" in spec:
-        (root / NODES["policy"]).chmod(0o444)
+        if _make_readonly(root / NODES["policy"]):
+            _readonly_paths.append(root / NODES["policy"])
+    _READONLY_PATHS[id(root)] = _readonly_paths
     return root
+
+
+def cleanup_root(root):
+    """清理临时目录：先解除 immutable，否则 rmtree 会失败。"""
+    for path in _READONLY_PATHS.pop(id(root), []):
+        _make_writable(path)
+    shutil.rmtree(root, ignore_errors=True)
 
 
 def read(root, key):
@@ -132,7 +185,7 @@ def scenario(name, spec, probe_expect, apply_args, apply_rc, post_check):
             "probe_tail": pout.strip().splitlines()[-3:],
         }
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        cleanup_root(root)
 
 
 def scenario_off_restore(base_full, partial):
@@ -166,7 +219,7 @@ def scenario_off_restore(base_full, partial):
             }
         )
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        cleanup_root(root)
 
     # B. partial: middle -> off，应从 pq_base 还原 pq_default
     root = make_root(dict(partial))
@@ -192,7 +245,7 @@ def scenario_off_restore(base_full, partial):
             }
         )
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        cleanup_root(root)
 
     # C. 无 pq_base 的旧缩放值：off 应回退内核默认表
     legacy = dict(partial)
@@ -214,7 +267,7 @@ def scenario_off_restore(base_full, partial):
             }
         )
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        cleanup_root(root)
     return results
 
 
@@ -266,11 +319,15 @@ def main():
         "aipq_sp": "0\n",
         "aipq_en": "0\n",
     }
+    # "只读诊断节点" 场景：按真机内核语义构造 —— 只有 0444 的场景识别诊断节点存在
+    # （cur_ai_scenes / cur_aipq_sp），可写节点（policy 0664 / pq_default 0664 /
+    # pq_data write-only）全部缺失。
+    # 早期版本这里给 pq_default 加 chmod 0444 来模拟只读，但 root 的 [ -w ] 对 0444
+    # 仍返回真（root 绕过权限位），导致探针把 pq_default 误判为可写、走错分支；
+    # 且该构造与真机内核权限（pq_default 恒为 0664）本就不符。改为按内核语义构造。
     diag = {
-        "pq_default": "0 0 0 100 30 0 0 0 0 0\n",
         "scenes": "0\n",
         "aipq_sp": "0\n",
-        "pq_default_ro": True,
     }
     cases = [
         (
@@ -315,6 +372,27 @@ def main():
             ["--preset", "high", "--apply"],
             1,
             no_change,
+        ),
+        (
+            # 策略节点存在但不可写（真机内核拒绝写入的场景）：
+            # 探针应判为"节点不完整"，apply 应失败并明确报"写入失败（权限/只读）"。
+            "policy_readonly_apply_high",
+            {
+                "policy": "0\n",
+                "pq_default": "0 0 0 100 30 0 0 0 0 0\n",
+                "policy_ro": True,
+            },
+            ["AI PQ 节点不完整（缺策略或 PQ 表可写节点），无法完整应用档位"],
+            ["--preset", "high", "--apply"],
+            1,
+            lambda r, o: (
+                "写入 aipq_set_policy 失败（权限/只读）" in o,
+                (
+                    "policy 写入被拒"
+                    if "写入 aipq_set_policy 失败（权限/只读）" in o
+                    else "未见写入失败提示"
+                ),
+            ),
         ),
         (
             "no_optional_aipq_en",

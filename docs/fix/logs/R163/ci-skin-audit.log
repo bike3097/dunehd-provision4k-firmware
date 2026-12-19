@@ -1,0 +1,21 @@
+皮肤审计: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/packages/mediacenter/kodi-theme-bluray
+  [PASS] xml       校验   80 项, 失败 0, 提示 0
+  [PASS] info      校验  129 项, 失败 0, 提示 0
+  [PASS] var       校验   87 项, 失败 0, 提示 0
+  [PASS] include   校验  410 项, 失败 0, 提示 63
+         · 1080p/Home.xml: include 'NavFocusStyle' 收到未声明参数 ['key']
+         · 1080p/Home.xml: include 'NavFocusStyle' 收到未声明参数 ['key']
+         · 1080p/Home.xml: include 'NavFocusStyle' 收到未声明参数 ['key']
+         · 1080p/Home.xml: include 'NavFocusStyle' 收到未声明参数 ['key']
+         · 1080p/Home.xml: include 'NavFocusStyle' 收到未声明参数 ['key']
+  [PASS] texture   校验  714 项, 失败 0, 提示 0
+  [PASS] po        校验  260 项, 失败 0, 提示 0
+  [PASS] localize  校验  335 项, 失败 0, 提示 95
+         · 1080p/MyPrograms.xml: $LOCALIZE[1] 不在皮肤语言包，按内核字符串处理（已人工确认）
+         · 1080p/MyPVRGuide.xml: $LOCALIZE[4] 不在皮肤语言包，按内核字符串处理（已人工确认）
+         · 1080p/DialogConfirm.xml: $LOCALIZE[106] 不在皮肤语言包，按内核字符串处理（已人工确认）
+         · 1080p/DialogConfirm.xml: $LOCALIZE[107] 不在皮肤语言包，按内核字符串处理（已人工确认）
+         · 1080p/DialogPVRGuideSearch.xml: $LOCALIZE[137] 不在皮肤语言包，按内核字符串处理（已人工确认）
+  [PASS] version   校验    1 项, 失败 0, 提示 0
+  [PASS] focus     校验  194 项, 失败 0, 提示 0
+结论: 全部通过

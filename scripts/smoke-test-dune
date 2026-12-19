@@ -4567,6 +4567,17 @@ import sys, tomllib
 tomllib.loads(open(sys.argv[1], encoding='utf-8').read())
 PY
 then ok "R162 kvim2.toml 无重复键可解析"; else ng "R162 kvim2.toml 仍存在重复键"; fi
+# 0x111 在 kvim2 遥控器映射里曾同时出现 KEY_ESC 与 KEY_TEXT 两条（R162 删除了后者）。
+# 真机按键语义需硬件确认，但"同一 scancode 只能有一条映射"是硬约束，
+# 且该 toml 会进镜像（/usr/lib/udev/rc_keymaps/），此处锁死以防回退。
+if python3 -B - "$ROOT/packages/sysutils/v4l-utils/keymaps/kvim2.toml" <<'PY' >/dev/null 2>&1
+import sys, tomllib
+data = tomllib.loads(open(sys.argv[1], encoding='utf-8').read())
+codes = data["protocols"][0]["scancodes"]
+assert codes.get("0x111") == "KEY_ESC", "0x111 应唯一映射到 KEY_ESC"
+assert len(codes) == len(set(codes.keys())), "scancode 映射应唯一"
+PY
+then ok "R162 kvim2.toml 0x111 唯一映射 KEY_ESC"; else ng "R162 kvim2.toml 0x111 映射异常（重复或非 KEY_ESC）"; fi
 R162_MESON="$ROOT/packages/python/devel/meson/package.mk"
 if [ -f "$R162_MESON" ] && [ "$(grep -c '^make_host() {' "$R162_MESON")" -eq 1 ] && [ "$(grep -c '^makeinstall_host() {' "$R162_MESON")" -eq 1 ]; then
   ok "R162 meson 包 make_host/makeinstall_host 定义唯一"

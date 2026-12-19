@@ -1,0 +1,11 @@
+PASS full_apply_low policy=1 aipq_en=127 pq_data=53/53
+PASS partial_default_apply_middle pq_default=0 0 0 75 23 0 0 0 0 0
+PASS diag_only_apply_high no write expected
+PASS empty_apply_high no write expected
+PASS incomplete_policy_only no write expected
+PASS policy_readonly_apply_high policy 写入被拒
+PASS no_optional_aipq_en policy=1
+PASS full_middle_then_off restore pq_data=53/53
+PASS partial_middle_then_off pq_default=0 0 0 100 30 0 0 0 0 0
+PASS off_without_pq_base_fallback pq_default=0 0 0 100 30 0 0 0 0 0
+accuracy: 10/10 = 100.0% (fixture)
