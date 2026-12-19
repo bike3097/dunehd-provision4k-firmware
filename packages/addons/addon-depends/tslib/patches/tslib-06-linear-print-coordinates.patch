@@ -14,4 +14,4 @@ diff -aurN a/plugins/linear.c b/plugins/linear.c
 +/*#endif*/ /*DEBUG*/
  		fclose(pcal_fd);
  	}
-		
+ 		

@@ -7,7 +7,7 @@ which needs a next command for proper initialization.
 +++ b/drivers/media/tuners/si2157.c
 @@ -120,7 +120,7 @@ static int si2157_init(struct dvb_fronte
  	}
-	cmd.rlen = 1;
+ 	cmd.rlen = 1;
  	ret = si2157_cmd_execute(client, &cmd);
 -	if (ret)
 +	if (ret && (dev->chiptype != SI2157_CHIPTYPE_SI2141 || ret != -EAGAIN))

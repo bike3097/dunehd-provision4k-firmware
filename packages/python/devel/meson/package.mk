@@ -11,7 +11,7 @@ PKG_DEPENDS_HOST="Python3:host setuptools:host"
 PKG_LONGDESC="High productivity build system"
 PKG_TOOLCHAIN="manual"
 
-makeinstall_host() {
+make_host() {
   export DONT_BUILD_LEGACY_PYC=1
   python3 setup.py build
 }

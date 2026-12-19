@@ -4556,6 +4556,38 @@ else
   ng "R161 download-cleaner 待更新包列表追加仍会拼接为单个元素"
 fi
 
+echo "--- 34g. R162 上游已知问题修复回归（locale XML / kvim2 TOML / meson / 5 个补丁）---"
+if python3 -B - "$ROOT/packages/addons/service/locale/source/settings-default.xml" <<'PY' >/dev/null 2>&1
+import sys, xml.etree.ElementTree as ET
+ET.parse(sys.argv[1])
+PY
+then ok "R162 locale settings-default.xml 良构可解析"; else ng "R162 locale settings-default.xml 仍不可解析"; fi
+if python3 -B - "$ROOT/packages/sysutils/v4l-utils/keymaps/kvim2.toml" <<'PY' >/dev/null 2>&1
+import sys, tomllib
+tomllib.loads(open(sys.argv[1], encoding='utf-8').read())
+PY
+then ok "R162 kvim2.toml 无重复键可解析"; else ng "R162 kvim2.toml 仍存在重复键"; fi
+R162_MESON="$ROOT/packages/python/devel/meson/package.mk"
+if [ -f "$R162_MESON" ] && [ "$(grep -c '^make_host() {' "$R162_MESON")" -eq 1 ] && [ "$(grep -c '^makeinstall_host() {' "$R162_MESON")" -eq 1 ]; then
+  ok "R162 meson 包 make_host/makeinstall_host 定义唯一"
+else
+  ng "R162 meson 包函数定义重复或缺失"
+fi
+if command -v git >/dev/null 2>&1; then
+  R162_BADP=0
+  for _p in \
+    packages/addons/addon-depends/tslib/patches/tslib-06-linear-print-coordinates.patch \
+    packages/addons/addon-depends/vdr/patches/vdr-02-disable-logspam.patch \
+    packages/multimedia/ffmpeg/patches/libreelec/ffmpeg-003-pgs-bt2020-colorspace.patch \
+    projects/Amlogic-ce/packages/linux-driver-addons/dvb/media_tree/patches/media_tree-07-fix-si2157-init.patch \
+    projects/Generic/devices/x11/patches/linux/linux-revert-fbdev--Make-registered-fb---private-to-fbmem-6-1.patch; do
+    git -C "$ROOT" apply --numstat -- "$ROOT/$_p" >/dev/null 2>&1 || R162_BADP=$((R162_BADP + 1))
+  done
+  if [ "$R162_BADP" -eq 0 ]; then ok "R162 5 个上游补丁通过 git apply 严格格式校验"; else ng "R162 $R162_BADP 个上游补丁未通过 git apply 格式校验"; fi
+else
+  skip "R162 缺 git，跳过补丁严格格式校验"
+fi
+
 echo "--- 35. R147 原生 Emby 镜像级门禁（kodi.bin 符号 / 安装后配置 / OTA 清密 / 日志安全）---"
 # [R147 §3.1] 本段把门禁从"补丁文本里有某字符串"升级到"镜像二进制与默认配置里真的编进去了"，
 # 补上 handoff 建议的三类缺口：镜像字符串断言 / 安装后配置断言 / 升级后配置断言（静态部分）。

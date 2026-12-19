@@ -46,4 +46,4 @@ protocol = "nec"
 0x10d = "KEY_CONTEXT_MENU"
 0x14c = "KEY_CONFIG"
 0x145 = "KEY_COMPOSE"
-0x111 = "KEY_TEXT"
+# duplicate 0x111 removed: 0x111 is already mapped to KEY_ESC above

@@ -28,7 +28,7 @@ diff --git a/include/linux/fb.h b/include/linux/fb.h
 index 0aff76bcbb00..453c3b2b6b8e 100644
 --- a/include/linux/fb.h
 +++ b/include/linux/fb.h
-@@ -627,10 +627,16 @@ extern int fb_get_color_depth(struct fb_var_screeninfo *var,
+@@ -627,9 +627,15 @@ extern int fb_get_color_depth(struct fb_var_screeninfo *var,
  extern int fb_get_options(const char *name, char **option);
  extern int fb_new_modelist(struct fb_info *info);
  

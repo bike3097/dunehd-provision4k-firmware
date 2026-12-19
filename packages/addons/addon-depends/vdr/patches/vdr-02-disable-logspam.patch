@@ -14,7 +14,7 @@ ERROR: no OSD provider available - using dummy OSD!
  
 --- a/vdr.c
 +++ b/vdr.c
-@@ -777,11 +777,6 @@ int main(int argc, char *argv[])
+@@ -777,10 +777,5 @@ int main(int argc, char *argv[])
    CamResponsesLoad(AddDirectory(ConfigDirectory, "camresponses.conf"), true);
    DoneRecordingsPattern.Load(AddDirectory(CacheDirectory, "donerecs.data"));
  

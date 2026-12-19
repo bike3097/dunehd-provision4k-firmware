@@ -90,7 +90,7 @@
 
 1. 本机缺 aarch64 交叉编译器、qemu-user、ant/JDK，且无 Kodi/Emby 构建目录，故 aarch64 ASan、Emby 单测、双补丁编译检查未在本机执行；需在 WB 构建机/真机链路继续复测。
 2. 宿主 libcurl 7.81.0 低于 7.83，FastVFS 重建编译 SKIP；已用仓库内预编译 harness 完成 36 项运行验证。
-3. 上游既有非阻断问题：locale addon settings-default.xml 引号、v4l-utils kvim2.toml 重复键、5 个补丁的 GNU patch/git apply 宽松度差异、meson package.mk 重复函数定义；均非本设备本次改动引入，记录供 WB 按需处理。
+3. 上游既有非阻断问题：locale addon settings-default.xml 引号、v4l-utils kvim2.toml 重复键、5 个补丁的 GNU patch/git apply 宽松度差异、meson package.mk 重复函数定义；均非本设备本次改动引入。**后续：上述 4 类问题已在 R162 全部修复并复测，详见 `docs/fix/R162_UPSTREAM_ISSUES_FIX.md`。**
 4. 真机侧仍需在执行 `dune-selftest.sh` 后确认镜像级判据与 Emby/FastVFS 运行链路；本轮源码侧静态与软件门禁已全部通过。
 
 ## 六、本轮变更文件
