@@ -9,10 +9,10 @@
 
   【本版实现】
   · 左列 5 个分类按钮（播放 / 外观 / 网络与蓝牙 / 系统 / 关于），
-    每个按钮 <onfocus>Skin.SetString(settings.cat,...)</onfocus>；
-    右列 5 个列表按 String.IsEqual(Skin.String(settings.cat),...) 互斥显示，
+    每个按钮 <onfocus>SetProperty(settings.cat,...,settings)</onfocus>（Settings 窗口内存属性，不写盘）；
+    右列 5 个列表按 String.IsEqual(Window(settings).Property(settings.cat),...) 互斥显示，
     因此光标一移到左列某项，右侧立刻切成对应分组 —— 与社区影库联动一致。
-  · 联动状态放 Skin.String(settings.cat) 而不是控件焦点：焦点在左右列之间移动时
+  · 联动状态放 Window(settings).Property(settings.cat) 而不是控件焦点：焦点在左右列之间移动时
     右侧内容不会闪回，进二级页再返回也保持原分类（社区影库同样记住上次分类）。
   · 功能不重复：每个入口只出现一次。
       – 「界面」只在【外观】里（更换皮肤 / 皮肤设置 / 语言与区域），不再另设「界面设置」大类；
@@ -29,7 +29,7 @@
   永远不画，屏幕上根本看不出选中了哪一项；左列一失焦竖条也全灭，整页零焦点指示。
   rc128 的四处改动：
   · 该 include 判据参数化为 Control.HasFocus($PARAM[col])，五列各传自己的 id；
-  · 左列 5 条竖条改按 Skin.String(settings.cat) 判断 —— 焦点进入右列后，当前分类仍有标记；
+  · 左列 5 条竖条改按 Window(settings).Property(settings.cat) 判断 —— 焦点进入右列后，当前分类仍有标记；
   · 左列 onright 改条件链（按当前分类定向 + 兜底），分类与焦点不同步时不会指向隐藏列表；
   · 底部「返回」上移改指恒可见的左列末项 24（原默认 50 可能是隐藏列）。
 
@@ -56,13 +56,13 @@
 <window id="10004">
   <defaultcontrol>20</defaultcontrol>
   <!-- 首次进入且从未选过分类时落到「播放」，避免右列全空 -->
-  <onload condition="String.IsEmpty(Skin.String(settings.cat))">Skin.SetString(settings.cat,play)</onload>
+  <onload condition="String.IsEmpty(Window(settings).Property(settings.cat))">SetProperty(settings.cat,play,settings)</onload>
   <!-- rc128：记住的上次分类要与焦点对齐，否则会出现「左列高亮播放、右列显示系统」，
        右键就会撞到隐藏列表。内置 SetFocus(id) 只对按钮这种非列表控件可靠；它不生效时也不清空分类，左列 onright 的条件链仍兜得住。 -->
-  <onload condition="String.IsEqual(Skin.String(settings.cat),look)">SetFocus(21)</onload>
-  <onload condition="String.IsEqual(Skin.String(settings.cat),net)">SetFocus(22)</onload>
-  <onload condition="String.IsEqual(Skin.String(settings.cat),sys)">SetFocus(23)</onload>
-  <onload condition="String.IsEqual(Skin.String(settings.cat),about)">SetFocus(24)</onload>
+  <onload condition="String.IsEqual(Window(settings).Property(settings.cat),look)">SetFocus(21)</onload>
+  <onload condition="String.IsEqual(Window(settings).Property(settings.cat),net)">SetFocus(22)</onload>
+  <onload condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">SetFocus(23)</onload>
+  <onload condition="String.IsEqual(Window(settings).Property(settings.cat),about)">SetFocus(24)</onload>
   <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
@@ -96,23 +96,23 @@
       <align>left</align><aligny>center</aligny>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31849]</label>
-      <onfocus>Skin.SetString(settings.cat,play)</onfocus>
-      <onclick>Skin.SetString(settings.cat,play)</onclick>
+      <onfocus>SetProperty(settings.cat,play,settings)</onfocus>
+      <onclick>SetProperty(settings.cat,play,settings)</onclick>
       <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
            改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
       <onclick>Action(Right)</onclick>
       <onup>24</onup><ondown>21</ondown><onleft>20</onleft>
       <!-- rc128：右键按当前分类定向、兜底 50；分类与焦点不同步时也不会指向隐藏列表 -->
-      <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),net)">52</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),sys)">53</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),about)">54</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),look)">51</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),net)">52</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">53</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),about)">54</onright>
       <onright>50</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>200</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>String.IsEqual(Skin.String(settings.cat),play)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),play)</visible>
     </control>
 
     <control type="button" id="21">
@@ -124,22 +124,22 @@
       <align>left</align><aligny>center</aligny>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31840]</label>
-      <onfocus>Skin.SetString(settings.cat,look)</onfocus>
-      <onclick>Skin.SetString(settings.cat,look)</onclick>
+      <onfocus>SetProperty(settings.cat,look,settings)</onfocus>
+      <onclick>SetProperty(settings.cat,look,settings)</onclick>
       <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
            改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
       <onclick>Action(Right)</onclick>
       <onup>20</onup><ondown>22</ondown><onleft>21</onleft>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),net)">52</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),sys)">53</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),about)">54</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),play)">50</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),net)">52</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">53</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),about)">54</onright>
       <onright>51</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>304</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>String.IsEqual(Skin.String(settings.cat),look)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),look)</visible>
     </control>
 
     <control type="button" id="22">
@@ -151,22 +151,22 @@
       <align>left</align><aligny>center</aligny>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31841]</label>
-      <onfocus>Skin.SetString(settings.cat,net)</onfocus>
-      <onclick>Skin.SetString(settings.cat,net)</onclick>
+      <onfocus>SetProperty(settings.cat,net,settings)</onfocus>
+      <onclick>SetProperty(settings.cat,net,settings)</onclick>
       <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
            改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
       <onclick>Action(Right)</onclick>
       <onup>21</onup><ondown>23</ondown><onleft>22</onleft>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),sys)">53</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),about)">54</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),play)">50</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),look)">51</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">53</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),about)">54</onright>
       <onright>52</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>408</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>String.IsEqual(Skin.String(settings.cat),net)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),net)</visible>
     </control>
 
     <control type="button" id="23">
@@ -178,22 +178,22 @@
       <align>left</align><aligny>center</aligny>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31213]</label>
-      <onfocus>Skin.SetString(settings.cat,sys)</onfocus>
-      <onclick>Skin.SetString(settings.cat,sys)</onclick>
+      <onfocus>SetProperty(settings.cat,sys,settings)</onfocus>
+      <onclick>SetProperty(settings.cat,sys,settings)</onclick>
       <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
            改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
       <onclick>Action(Right)</onclick>
       <onup>22</onup><ondown>24</ondown><onleft>23</onleft>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),net)">52</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),about)">54</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),play)">50</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),look)">51</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),net)">52</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),about)">54</onright>
       <onright>53</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>512</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>String.IsEqual(Skin.String(settings.cat),sys)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),sys)</visible>
     </control>
 
     <control type="button" id="24">
@@ -205,22 +205,22 @@
       <align>left</align><aligny>center</aligny>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31845]</label>
-      <onfocus>Skin.SetString(settings.cat,about)</onfocus>
-      <onclick>Skin.SetString(settings.cat,about)</onclick>
+      <onfocus>SetProperty(settings.cat,about,settings)</onfocus>
+      <onclick>SetProperty(settings.cat,about,settings)</onclick>
       <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
            改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
       <onclick>Action(Right)</onclick>
       <onup>23</onup><ondown>20</ondown><onleft>24</onleft>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),play)">50</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),look)">51</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),net)">52</onright>
-      <onright condition="String.IsEqual(Skin.String(settings.cat),sys)">53</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),play)">50</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),look)">51</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),net)">52</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">53</onright>
       <onright>54</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>616</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      <visible>String.IsEqual(Skin.String(settings.cat),about)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),about)</visible>
     </control>
 
     <!-- ============================================================ -->
@@ -231,7 +231,7 @@
     <!-- 50 · 播放 -->
     <control type="list" id="50">
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
-      <visible>String.IsEqual(Skin.String(settings.cat),play)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),play)</visible>
       <onleft>20</onleft><onright>50</onright><onup>50</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
@@ -248,7 +248,7 @@
     <!-- 51 · 外观 -->
     <control type="list" id="51">
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
-      <visible>String.IsEqual(Skin.String(settings.cat),look)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),look)</visible>
       <onleft>21</onleft><onright>51</onright><onup>51</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
@@ -266,7 +266,7 @@
     <!-- 52 · 网络与蓝牙 -->
     <control type="list" id="52">
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
-      <visible>String.IsEqual(Skin.String(settings.cat),net)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),net)</visible>
       <onleft>22</onleft><onright>52</onright><onup>52</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
@@ -285,7 +285,7 @@
     <!-- 53 · 系统 -->
     <control type="list" id="53">
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
-      <visible>String.IsEqual(Skin.String(settings.cat),sys)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),sys)</visible>
       <onleft>23</onleft><onright>53</onright><onup>53</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
@@ -305,7 +305,7 @@
     <!-- 54 · 关于 -->
     <control type="list" id="54">
       <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
-      <visible>String.IsEqual(Skin.String(settings.cat),about)</visible>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),about)</visible>
       <onleft>24</onleft><onright>54</onright><onup>54</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
         <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
@@ -349,11 +349,11 @@
       <onclick>Back</onclick>
       <onleft>9990</onleft>
       <onright>9990</onright>
-      <onup condition="String.IsEqual(Skin.String(settings.cat),play)">20</onup>
-      <onup condition="String.IsEqual(Skin.String(settings.cat),look)">21</onup>
-      <onup condition="String.IsEqual(Skin.String(settings.cat),net)">22</onup>
-      <onup condition="String.IsEqual(Skin.String(settings.cat),sys)">23</onup>
-      <onup condition="String.IsEqual(Skin.String(settings.cat),about)">24</onup>
+      <onup condition="String.IsEqual(Window(settings).Property(settings.cat),play)">20</onup>
+      <onup condition="String.IsEqual(Window(settings).Property(settings.cat),look)">21</onup>
+      <onup condition="String.IsEqual(Window(settings).Property(settings.cat),net)">22</onup>
+      <onup condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">23</onup>
+      <onup condition="String.IsEqual(Window(settings).Property(settings.cat),about)">24</onup>
       <onup>24</onup>
       <ondown>9990</ondown>
     </control>

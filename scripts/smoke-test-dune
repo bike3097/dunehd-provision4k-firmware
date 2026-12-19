@@ -1611,8 +1611,8 @@ if [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
 import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
 s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
-left = set(re.findall(r"<onfocus>Skin\.SetString\(settings\.cat,([a-z]+)\)</onfocus>", s))
-right = set(re.findall(r"<visible>String\.IsEqual\(Skin\.String\(settings\.cat\),([a-z]+)\)</visible>", s))
+left = set(re.findall(r"<onfocus>SetProperty\(settings\.cat,([a-z]+),settings\)</onfocus>", s))
+right = set(re.findall(r"<visible>String\.IsEqual\(Window\(settings\)\.Property\(settings\.cat\),([a-z]+)\)</visible>", s))
 print("%d|%d|%s|%s" % (len(left), len(right), ",".join(sorted(left)), ",".join(sorted(right - left))))
 PYL
 )
@@ -1660,7 +1660,7 @@ for bid in ("20", "21", "22", "23", "24"):
     n = len(re.findall(r'<onright', mm.group(1))) if mm else 0
     if n < 5:
         few.append("%s=%d" % (bid, n))
-catvis = len(re.findall(r'<visible>String\.IsEqual\(Skin\.String\(settings\.cat\),', setx))
+catvis = len(re.findall(r'<visible>String\.IsEqual\(Window\(settings\)\.Property\(settings\.cat\),', setx))
 print("%d|%d|%s|%s|%d" % (hard, param, ",".join(mismatch) or "-", ",".join(few) or "-", catvis))
 PYF
 )
@@ -2696,6 +2696,45 @@ PY
 then ok "R131 主题背景全页同步(一键切换四项/旧残留迁移/变量兜底/GlobalBackground集中/设置底色fallback)"
 else ng "R131 主题背景同步回归失败"
 fi
+# R156 快速操作卡死回归门禁：高频 UI 联动禁止 Skin.SetString 同步写盘 + 播放命令防连按锁
+if python3 - "$SKIN_VARDIR/1080p" "$ROOT/packages/addons/script/dune-control" <<'PY'
+import os, re, sys
+d, addon = sys.argv[1], sys.argv[2]
+def code(path):
+    x = open(path, encoding="utf-8").read()
+    return re.sub(r"<!--.*?-->", "", x, flags=re.S)
+home = code(os.path.join(d, "Home.xml"))
+settings = code(os.path.join(d, "Settings.xml"))
+variables = code(os.path.join(d, "Variables.xml"))
+assert "<onfocus>Skin.SetString" not in home, "Home onfocus still writes Skin.String"
+assert "<onclick>Skin.SetString(media.root" not in home, "Home media.root still writes Skin.String"
+assert "Skin.String(home.section)" not in home, "Home still reads Skin.String(home.section)"
+assert len(re.findall(r"<onfocus>SetProperty\(home\.section,[a-z]+,home\)</onfocus>", home)) >= 7
+assert len(re.findall(r"<onclick>SetProperty\(media\.root,[a-z]+,home\)</onclick>", home)) >= 7
+assert "Window(home).Property(home.section)" in home
+assert "<onfocus>Skin.SetString" not in settings and "<onclick>Skin.SetString" not in settings
+assert len(re.findall(r"<onfocus>SetProperty\(settings\.cat,[a-z]+,settings\)</onfocus>", settings)) == 5
+assert "Skin.String(settings.cat)" not in settings
+assert "Window(settings).Property(settings.cat)" in settings
+assert "Skin.String(home.section)" not in variables and "Skin.String(media.root)" not in variables
+assert "Window(home).Property(home.section)" in variables
+assert "Window(home).Property(media.root)" in variables
+for f in ("addon.xml", "package.mk"):
+    t = open(os.path.join(addon, f), encoding="utf-8").read()
+    assert "1.0.7" in t, "dune-control version not bumped in " + f
+dc = open(os.path.join(addon, "default.py"), encoding="utf-8").read()
+assert "import fcntl" in dc and "fcntl.flock" in dc and "_acquire_playback_slot" in dc
+assert "DUNE_CONTROL_LOCK_DIR" in dc and "_PLAYBACK_COOLDOWNS" in dc
+assert "Skin.SetString(media.root" not in dc and "Skin.SetString(home.section" not in dc
+assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
+skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
+for f in ("files/addon.xml", "package.mk"):
+    t = open(os.path.join(skin, f), encoding="utf-8").read()
+    assert "2.0.0~rc139" in t, "skin version not bumped in " + f
+PY
+then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.7 跨进程锁/防抖)"
+else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
+fi
 # 29g-6 R132 dune-control AI PQ 插件 Python 路径 mock：三档菜单/勾选标签无空[]/应用失败展示输出
 if python3 -B - "$ADDON/default.py" "$ADDON/addon.xml" "$ADDON/package.mk" <<'PY'
 import importlib.util
@@ -2711,15 +2750,15 @@ addon_dir = os.path.dirname(script_path)
 sys.path.insert(0, addon_dir)
 os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r132_")
 
-# 版本一致性：addon.xml / package.mk 同步 1.0.6
+# 版本一致性：addon.xml / package.mk 同步 1.0.7
 ax = open(addon_xml, encoding="utf-8").read()
 pm = open(pkg_mk, encoding="utf-8").read()
-assert 'version="1.0.6"' in ax and 'PKG_VERSION="1.0.6"' in pm, "dune-control version mismatch"
+assert 'version="1.0.7"' in ax and 'PKG_VERSION="1.0.7"' in pm, "dune-control version mismatch"
 
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.6" if key == "version" else addon_dir
+        return "1.0.7" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -2832,7 +2871,7 @@ FakeDialog.calls = []
 mod._pick_apply("aipq", mod.AIPQ_PRESETS, 30220)
 assert runs == [("aipq", ["--current"])], runs
 PY
-then ok "R132 dune-control AI PQ 插件路径 mock（三档/无空[]/失败展示输出/取消不应用/版本1.0.6）"
+then ok "R132 dune-control AI PQ 插件路径 mock（三档/无空[]/失败展示输出/取消不应用/版本1.0.7）"
 else ng "R132 dune-control AI PQ 插件路径 mock 失败"
 fi
 
@@ -2851,11 +2890,12 @@ script_path = sys.argv[1]
 addon_dir = os.path.dirname(script_path)
 sys.path.insert(0, addon_dir)
 os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r124_")
+os.environ["DUNE_CONTROL_LOCK_DIR"] = tempfile.mkdtemp(prefix="dc_r124_lock_")
 
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.6" if key == "version" else addon_dir
+        return "1.0.7" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -2884,6 +2924,7 @@ fake_xbmc.state = {
     "info": {},
     "builtins": [],
     "opened": [],
+    "props": {},
 }
 fake_xbmc.getCondVisibility = lambda expr: expr in fake_xbmc.state["cond"]
 fake_xbmc.getInfoLabel = lambda key: fake_xbmc.state["info"].get(key, "")
@@ -2923,6 +2964,14 @@ fake_xbmcgui = types.ModuleType("xbmcgui")
 fake_xbmcgui.NOTIFICATION_INFO = "info"
 fake_xbmcgui.NOTIFICATION_ERROR = "error"
 fake_xbmcgui.Dialog = FakeDialog
+class FakeWindow:
+    def __init__(self, wid):
+        self.wid = wid
+    def setProperty(self, key, value):
+        fake_xbmc.state["props"][key] = value
+    def getProperty(self, key):
+        return fake_xbmc.state["props"].get(key, "")
+fake_xbmcgui.Window = FakeWindow
 sys.modules["xbmc"] = fake_xbmc
 sys.modules["xbmcaddon"] = fake_xbmcaddon
 sys.modules["xbmcgui"] = fake_xbmcgui
@@ -2932,6 +2981,8 @@ mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
 st = fake_xbmc.state
+# 功能路径测试关闭防抖，逐条验证 back/stop/next/prev/osdback 行为；锁/防抖单独在下方回归
+mod._PLAYBACK_COOLDOWNS = {k: 0.0 for k in mod.PLAYBACK_COMMANDS}
 st.update(cond={"VideoPlayer.Content(episodes)"}, info={
     "VideoPlayer.TVShowDBID": "10",
     "VideoPlayer.DBID": "2",
@@ -2962,26 +3013,52 @@ assert "PlayerControl(Next)" in st["builtins"], st["builtins"]
 # 返回：剧集 → 连续剧库；电影在主页起播 → 压栈电影库(return)
 st["cond"] = {"VideoPlayer.Content(episodes)", "Player.HasVideo"}
 st["info"] = {}; st["builtins"] = []
+st["props"].clear()
 mod.handle_playback_command("back")
-assert "Skin.SetString(media.root,tvshows)" in st["builtins"]
+assert st["props"].get("media.root") == "tvshows" and st["props"].get("home.section") == "tvshows"
+assert not any("Skin.SetString" in b for b in st["builtins"]), st["builtins"]
 assert "ReplaceWindow(Videos,videodb://tvshows/titles/)" in st["builtins"], st["builtins"]
 st["cond"] = {"VideoPlayer.Content(movies)", "Player.HasVideo", "Window.IsActive(home)"}
 st["builtins"] = []
 mod.handle_playback_command("back")
-assert "Skin.SetString(media.root,movies)" in st["builtins"]
+assert st["props"].get("media.root") == "movies" and st["props"].get("home.section") == "movies"
 assert "ActivateWindow(Videos,videodb://movies/titles/,return)" in st["builtins"], st["builtins"]
 # R129 更多浮层停止键：电影/连续剧统一停播并回对应库
 st["cond"] = {"VideoPlayer.Content(episodes)", "Player.HasVideo"}
-st["info"] = {}; st["builtins"] = []
+st["info"] = {}; st["builtins"] = []; st["props"].clear()
 assert mod.handle_playback_command("stop") is True
 assert "Player.Stop" not in " ".join(st["builtins"])  # stop 走 JSON-RPC，不靠内置键
-assert "Skin.SetString(media.root,tvshows)" in st["builtins"]
+assert st["props"].get("media.root") == "tvshows"
 assert "ReplaceWindow(Videos,videodb://tvshows/titles/)" in st["builtins"], st["builtins"]
 st["cond"] = {"VideoPlayer.Content(movies)", "Player.HasVideo", "Window.IsActive(home)"}
-st["builtins"] = []
+st["builtins"] = []; st["props"].clear()
 assert mod.handle_playback_command("stop") is True
-assert "Skin.SetString(media.root,movies)" in st["builtins"]
+assert st["props"].get("media.root") == "movies"
 assert "ActivateWindow(Videos,videodb://movies/titles/,return)" in st["builtins"], st["builtins"]
+# R156 并发锁/同命令防抖：持锁期间重叠命令被丢弃，释放后 cooldown 内同命令仍丢弃
+st["cond"] = {"VideoPlayer.Content(episodes)", "Player.HasVideo"}; st["builtins"] = []; st["opened"] = []
+st["props"].clear()
+mod._PLAYBACK_COOLDOWNS = {"next": 0.15, "prev": 0.15, "back": 0.30, "stop": 0.30, "osdback": 0.25, "episodes": 0.30}
+try:
+    os.unlink(mod._PLAYBACK_LOCK_PATH)  # 清掉功能用例留下的时间戳，独立验证锁/防抖
+except OSError:
+    pass
+held = mod._acquire_playback_slot("back")
+assert held is not None
+assert mod.handle_playback_command("back") is True
+assert st["builtins"] == [] and st["props"] == {}, (st["builtins"], st["props"])
+mod._release_playback_slot(held)
+# 同命令仍在 300ms 防抖窗口：丢弃；不同命令可执行
+assert mod._acquire_playback_slot("back") is None
+held2 = mod._acquire_playback_slot("next")
+assert held2 is not None
+mod._release_playback_slot(held2)
+# 连续 osdback 第二发被防抖丢弃
+st["cond"] = set(); st["builtins"] = []
+assert mod.handle_playback_command("osdback") is True and "Dialog.Close(all,true)" in st["builtins"]
+st["builtins"] = []
+assert mod.handle_playback_command("osdback") is True and st["builtins"] == [], st["builtins"]
+mod._PLAYBACK_COOLDOWNS = {k: 0.0 for k in mod.PLAYBACK_COMMANDS}  # 后续功能用例逐条执行
 # stop 在浮层内被返回收敛：焦点在 70046 时 osdback 只回主栏
 st["cond"] = {"Control.HasFocus(70046)"}; st["builtins"] = []
 assert mod.handle_playback_command("osdback") is True

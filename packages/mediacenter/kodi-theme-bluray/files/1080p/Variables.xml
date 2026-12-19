@@ -254,21 +254,21 @@
          · 设置→雪山山脉          bg_oppo_6.jpg
          · 收藏→红色波浪岩        bg_oppo_7.jpg
        实现方式零脚本：
-         · Home.xml 每个入口按钮 onfocus 写 Skin.SetString(home.section,板块key)；
+         · Home.xml 每个入口按钮 onfocus 写 SetProperty(home.section,板块key,home)（窗口内存属性，不落盘）；
          · 本变量按 home.section 一对一映射到 bg_oppo_1~7；
          · 「全部影片」(video) 不是社区影库原生入口，复用碟片图 bg_oppo_1；
          · 未设置（首次进主界面、焦点尚未落到按钮）时回退用户自选壁纸 BgTextureVar。
        注意：home.section 只在主界面被写，离开主界面后保留上次板块，
        因此再次进入主界面会先显示上次板块背景，与社区影库记忆行为一致。 -->
   <variable name="HomeBgVar">
-    <value condition="String.IsEqual(Skin.String(home.section),movies)">bg_oppo_1.jpg</value>
-    <value condition="String.IsEqual(Skin.String(home.section),music)">bg_oppo_2.jpg</value>
-    <value condition="String.IsEqual(Skin.String(home.section),pictures)">bg_oppo_3.jpg</value>
-    <value condition="String.IsEqual(Skin.String(home.section),tvshows)">bg_oppo_4.jpg</value>
-    <value condition="String.IsEqual(Skin.String(home.section),network)">bg_oppo_5.jpg</value>
-    <value condition="String.IsEqual(Skin.String(home.section),settings)">bg_oppo_6.jpg</value>
-    <value condition="String.IsEqual(Skin.String(home.section),favorites)">bg_oppo_7.jpg</value>
-    <value condition="String.IsEqual(Skin.String(home.section),video)">bg_oppo_1.jpg</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),movies)">bg_oppo_1.jpg</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),music)">bg_oppo_2.jpg</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),pictures)">bg_oppo_3.jpg</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),tvshows)">bg_oppo_4.jpg</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),network)">bg_oppo_5.jpg</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),settings)">bg_oppo_6.jpg</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),favorites)">bg_oppo_7.jpg</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),video)">bg_oppo_1.jpg</value>
     <!-- 兜底：直接展开 BgTextureVar 的五个分支，不用 $VAR 嵌套。
          好处是即使某些内核版本对「变量值里再引用变量」解析不稳定，用户自选壁纸也不会丢；
          代价只是多四行，优先级仍与 BgTextureVar 完全一致。 -->
@@ -285,14 +285,14 @@
        8 位 AARRGGBB（Kodi 标准），透明度 0x1A≈10%，不压暗画面、不影响顶栏/底栏可读性。
        默认 00000000（全透明）：无板块记忆时不改变用户壁纸。 -->
   <variable name="HomeTintVar">
-    <value condition="String.IsEqual(Skin.String(home.section),movies)">1A0A1E3C</value>
-    <value condition="String.IsEqual(Skin.String(home.section),tvshows)">1A102A44</value>
-    <value condition="String.IsEqual(Skin.String(home.section),music)">1A24103A</value>
-    <value condition="String.IsEqual(Skin.String(home.section),pictures)">1A0C2A28</value>
-    <value condition="String.IsEqual(Skin.String(home.section),network)">1A0A2440</value>
-    <value condition="String.IsEqual(Skin.String(home.section),settings)">1A061A2E</value>
-    <value condition="String.IsEqual(Skin.String(home.section),favorites)">1A2A1A10</value>
-    <value condition="String.IsEqual(Skin.String(home.section),video)">1A0A1E3C</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),movies)">1A0A1E3C</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),tvshows)">1A102A44</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),music)">1A24103A</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),pictures)">1A0C2A28</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),network)">1A0A2440</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),settings)">1A061A2E</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),favorites)">1A2A1A10</value>
+    <value condition="String.IsEqual(Window(home).Property(home.section),video)">1A0A1E3C</value>
     <value>00000000</value>
   </variable>
 
@@ -489,7 +489,7 @@
   <!-- rc56 社区 OPPO Cinema 影库参考：标题显示媒体类型名（影片/连续剧），不是视图名。
        按主页入口打标的 media.root 映射：movies→影片(30017)、tvshows→连续剧(30018)、其余→影片。 -->
   <variable name="MediaRootNameVar">
-    <value condition="String.IsEqual(Skin.String(media.root),tvshows)">$LOCALIZE[31018]</value>
+    <value condition="String.IsEqual(Window(home).Property(media.root),tvshows)">$LOCALIZE[31018]</value>
     <value>$LOCALIZE[31017]</value>
   </variable>
 

@@ -1,3 +1,19 @@
+2.0.0~rc139 (2026-12-19) R156 快速操作卡死/无响应优化：高频 UI 状态改用窗口内存属性 + 播放命令防连按
+  【根因 1｜高频 Skin.SetString 同步写盘】Kodi 21 Omega SkinBuiltins.cpp 的 SetString 在每次调用后
+  无条件执行 GetSettings()->Save()，同步序列化并写回整个 guisettings.xml。主界面 Home.xml 63 个菜单项
+  onfocus + Settings.xml 5 个分类 onfocus 都把瞬时 UI 状态（home.section / settings.cat）存成
+  Skin.String；遥控快速移动焦点时每按一次就写一次慢速 eMMC，事件队列越积越长，界面表现为卡死/无响应。
+  【修复】home.section / media.root 改存 Home 窗口内存属性（Window(home).Property，SetProperty(...,home)）；
+  settings.cat 改存 Settings 窗口内存属性（Window(settings).Property）；Variables.xml 与 dune-control 同步改读
+  窗口属性。瞬时 UI 联动不再触发任何磁盘写入；用户持久偏好（主题/导航槽位等）仍保持 Skin.String 不变。
+  【根因 2｜keymap 连按启动脚本风暴】全屏/OSD 的 back/next/prev 均映射 RunScript(script.dune-control,...)，
+  每次按键新起一个 Python 实例；快速连按时多个实例并发 Player.Stop/Player.Open/Dialog.Close/ReplaceWindow，
+  存在窗口切换竞态与脚本堆积。dune-control 1.0.7 增加跨进程 flock 单实例锁 + 同类命令短防抖
+  （back/stop 300ms、osdback 250ms、next/prev 150ms、episodes 300ms），重叠按键直接丢弃；停播等待上限
+  3s→2s；media.root/home.section 写入改用 xbmcgui.Window(10000) 内存属性，避免停播路径继续写盘。
+  【校验】新增 R156 静态门禁锁死 Home/Settings 无高频 Skin.SetString、窗口属性读写完整、dune-control 锁/防抖
+  与窗口属性逻辑；播放导航 mock 补并发锁与防抖回归。
+
 2.0.0~rc138 (2026-12-17) R144 Emby 添加影视库改为后台同步 + 右上角通知条（不再弹框）
   【实机复核】截图中的 800x200 亮蓝面板 + 190x44「否」按钮同样与旧版
   DialogExtendedProgressBar.xml（window 10151）逐像素吻合。Kodi 的

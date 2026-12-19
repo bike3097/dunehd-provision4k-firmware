@@ -15,20 +15,20 @@
     <!-- 上半屏：OPPO 七图联动壁纸（rc94）
          七个板块各一张独立 1920x1080 背景，选中按钮时对应图淡入、旧图淡出，
          还原社区影库切换板块的柔和过渡。零脚本：
-           · 每个入口按钮 onfocus 写 Skin.String(home.section,<key>)（见本文件底部图标条）；
+           · 每个入口按钮 onfocus 写 SetProperty(home.section,<key>,home)（Home 窗口内存属性，见本文件底部图标条）；
            · 下面七个控件按 home.section 各自 visible，配 Visible/Hidden fade 动画；
            · 兜底控件引用 $VAR[HomeBgVar]，仅在无板块记忆时显示用户自选壁纸。 -->
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture background="true" fallback="bg_main.jpg">$VAR[HomeBgVar]</texture>
       <aspectratio>scale</aspectratio>
-      <visible>String.IsEmpty(Skin.String(home.section))</visible>
+      <visible>String.IsEmpty(Window(home).Property(home.section))</visible>
     </control>
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture>bg_oppo_1.jpg</texture>
       <aspectratio>scale</aspectratio>
-      <visible>String.IsEqual(Skin.String(home.section),movies) | String.IsEqual(Skin.String(home.section),video)</visible>
+      <visible>String.IsEqual(Window(home).Property(home.section),movies) | String.IsEqual(Window(home).Property(home.section),video)</visible>
       <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
       <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
     </control>
@@ -36,7 +36,7 @@
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture>bg_oppo_2.jpg</texture>
       <aspectratio>scale</aspectratio>
-      <visible>String.IsEqual(Skin.String(home.section),music)</visible>
+      <visible>String.IsEqual(Window(home).Property(home.section),music)</visible>
       <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
       <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
     </control>
@@ -44,7 +44,7 @@
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture>bg_oppo_3.jpg</texture>
       <aspectratio>scale</aspectratio>
-      <visible>String.IsEqual(Skin.String(home.section),pictures)</visible>
+      <visible>String.IsEqual(Window(home).Property(home.section),pictures)</visible>
       <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
       <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
     </control>
@@ -52,7 +52,7 @@
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture>bg_oppo_4.jpg</texture>
       <aspectratio>scale</aspectratio>
-      <visible>String.IsEqual(Skin.String(home.section),tvshows)</visible>
+      <visible>String.IsEqual(Window(home).Property(home.section),tvshows)</visible>
       <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
       <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
     </control>
@@ -60,7 +60,7 @@
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture>bg_oppo_5.jpg</texture>
       <aspectratio>scale</aspectratio>
-      <visible>String.IsEqual(Skin.String(home.section),network)</visible>
+      <visible>String.IsEqual(Window(home).Property(home.section),network)</visible>
       <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
       <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
     </control>
@@ -68,7 +68,7 @@
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture>bg_oppo_6.jpg</texture>
       <aspectratio>scale</aspectratio>
-      <visible>String.IsEqual(Skin.String(home.section),settings)</visible>
+      <visible>String.IsEqual(Window(home).Property(home.section),settings)</visible>
       <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
       <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
     </control>
@@ -76,7 +76,7 @@
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture>bg_oppo_7.jpg</texture>
       <aspectratio>scale</aspectratio>
-      <visible>String.IsEqual(Skin.String(home.section),favorites)</visible>
+      <visible>String.IsEqual(Window(home).Property(home.section),favorites)</visible>
       <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
       <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
     </control>
@@ -183,9 +183,9 @@
           <param name="key" value="movies"/>
         </include>
         <label>$LOCALIZE[31017]</label>
-        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onfocus>SetProperty(home.section,movies,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>SetProperty(media.root,movies,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
       </control>
       <control type="button" id="1102">
@@ -194,9 +194,9 @@
           <param name="key" value="tvshows"/>
         </include>
         <label>$LOCALIZE[31018]</label>
-        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onfocus>SetProperty(home.section,tvshows,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>SetProperty(media.root,tvshows,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
       </control>
       <control type="button" id="1103">
@@ -205,7 +205,7 @@
           <param name="key" value="music"/>
         </include>
         <label>$LOCALIZE[31011]</label>
-        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onfocus>SetProperty(home.section,music,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Music)</onclick>
       </control>
@@ -215,7 +215,7 @@
           <param name="key" value="pictures"/>
         </include>
         <label>$LOCALIZE[31012]</label>
-        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onfocus>SetProperty(home.section,pictures,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Pictures)</onclick>
       </control>
@@ -225,7 +225,7 @@
           <param name="key" value="network"/>
         </include>
         <label>$LOCALIZE[31014]</label>
-        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onfocus>SetProperty(home.section,network,home)</onfocus>
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
@@ -238,7 +238,7 @@
           <param name="key" value="settings"/>
         </include>
         <label>$LOCALIZE[31015]</label>
-        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onfocus>SetProperty(home.section,settings,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Settings)</onclick>
       </control>
@@ -248,7 +248,7 @@
           <param name="key" value="favorites"/>
         </include>
         <label>$LOCALIZE[31016]</label>
-        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onfocus>SetProperty(home.section,favorites,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(FavouritesBrowser)</onclick>
       </control>
@@ -258,9 +258,9 @@
           <param name="key" value="video"/>
         </include>
         <label>$LOCALIZE[31013]</label>
-        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onfocus>SetProperty(home.section,video,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>SetProperty(media.root,all,home)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
       <control type="button" id="1157">
@@ -269,7 +269,7 @@
           <param name="key" value="tv"/>
         </include>
         <label>$LOCALIZE[31852]</label>
-        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onfocus>SetProperty(home.section,tv,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
@@ -281,9 +281,9 @@
           <param name="key" value="movies"/>
         </include>
         <label>$LOCALIZE[31017]</label>
-        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onfocus>SetProperty(home.section,movies,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>SetProperty(media.root,movies,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
       </control>
       <control type="button" id="1110">
@@ -292,9 +292,9 @@
           <param name="key" value="tvshows"/>
         </include>
         <label>$LOCALIZE[31018]</label>
-        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onfocus>SetProperty(home.section,tvshows,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>SetProperty(media.root,tvshows,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
       </control>
       <control type="button" id="1111">
@@ -303,7 +303,7 @@
           <param name="key" value="music"/>
         </include>
         <label>$LOCALIZE[31011]</label>
-        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onfocus>SetProperty(home.section,music,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Music)</onclick>
       </control>
@@ -313,7 +313,7 @@
           <param name="key" value="pictures"/>
         </include>
         <label>$LOCALIZE[31012]</label>
-        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onfocus>SetProperty(home.section,pictures,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Pictures)</onclick>
       </control>
@@ -323,7 +323,7 @@
           <param name="key" value="network"/>
         </include>
         <label>$LOCALIZE[31014]</label>
-        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onfocus>SetProperty(home.section,network,home)</onfocus>
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
@@ -336,7 +336,7 @@
           <param name="key" value="settings"/>
         </include>
         <label>$LOCALIZE[31015]</label>
-        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onfocus>SetProperty(home.section,settings,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Settings)</onclick>
       </control>
@@ -346,7 +346,7 @@
           <param name="key" value="favorites"/>
         </include>
         <label>$LOCALIZE[31016]</label>
-        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onfocus>SetProperty(home.section,favorites,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(FavouritesBrowser)</onclick>
       </control>
@@ -356,9 +356,9 @@
           <param name="key" value="video"/>
         </include>
         <label>$LOCALIZE[31013]</label>
-        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onfocus>SetProperty(home.section,video,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>SetProperty(media.root,all,home)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
       <control type="button" id="1158">
@@ -367,7 +367,7 @@
           <param name="key" value="tv"/>
         </include>
         <label>$LOCALIZE[31852]</label>
-        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onfocus>SetProperty(home.section,tv,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
@@ -379,9 +379,9 @@
           <param name="key" value="movies"/>
         </include>
         <label>$LOCALIZE[31017]</label>
-        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onfocus>SetProperty(home.section,movies,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>SetProperty(media.root,movies,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
       </control>
       <control type="button" id="1118">
@@ -390,9 +390,9 @@
           <param name="key" value="tvshows"/>
         </include>
         <label>$LOCALIZE[31018]</label>
-        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onfocus>SetProperty(home.section,tvshows,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>SetProperty(media.root,tvshows,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
       </control>
       <control type="button" id="1119">
@@ -401,7 +401,7 @@
           <param name="key" value="music"/>
         </include>
         <label>$LOCALIZE[31011]</label>
-        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onfocus>SetProperty(home.section,music,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Music)</onclick>
       </control>
@@ -411,7 +411,7 @@
           <param name="key" value="pictures"/>
         </include>
         <label>$LOCALIZE[31012]</label>
-        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onfocus>SetProperty(home.section,pictures,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Pictures)</onclick>
       </control>
@@ -421,7 +421,7 @@
           <param name="key" value="network"/>
         </include>
         <label>$LOCALIZE[31014]</label>
-        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onfocus>SetProperty(home.section,network,home)</onfocus>
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
@@ -434,7 +434,7 @@
           <param name="key" value="settings"/>
         </include>
         <label>$LOCALIZE[31015]</label>
-        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onfocus>SetProperty(home.section,settings,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Settings)</onclick>
       </control>
@@ -444,7 +444,7 @@
           <param name="key" value="favorites"/>
         </include>
         <label>$LOCALIZE[31016]</label>
-        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onfocus>SetProperty(home.section,favorites,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(FavouritesBrowser)</onclick>
       </control>
@@ -454,9 +454,9 @@
           <param name="key" value="video"/>
         </include>
         <label>$LOCALIZE[31013]</label>
-        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onfocus>SetProperty(home.section,video,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>SetProperty(media.root,all,home)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
       <control type="button" id="1159">
@@ -465,7 +465,7 @@
           <param name="key" value="tv"/>
         </include>
         <label>$LOCALIZE[31852]</label>
-        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onfocus>SetProperty(home.section,tv,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
@@ -477,9 +477,9 @@
           <param name="key" value="movies"/>
         </include>
         <label>$LOCALIZE[31017]</label>
-        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onfocus>SetProperty(home.section,movies,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>SetProperty(media.root,movies,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
       </control>
       <control type="button" id="1126">
@@ -488,9 +488,9 @@
           <param name="key" value="tvshows"/>
         </include>
         <label>$LOCALIZE[31018]</label>
-        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onfocus>SetProperty(home.section,tvshows,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>SetProperty(media.root,tvshows,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
       </control>
       <control type="button" id="1127">
@@ -499,7 +499,7 @@
           <param name="key" value="music"/>
         </include>
         <label>$LOCALIZE[31011]</label>
-        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onfocus>SetProperty(home.section,music,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Music)</onclick>
       </control>
@@ -509,7 +509,7 @@
           <param name="key" value="pictures"/>
         </include>
         <label>$LOCALIZE[31012]</label>
-        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onfocus>SetProperty(home.section,pictures,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Pictures)</onclick>
       </control>
@@ -519,7 +519,7 @@
           <param name="key" value="network"/>
         </include>
         <label>$LOCALIZE[31014]</label>
-        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onfocus>SetProperty(home.section,network,home)</onfocus>
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
@@ -532,7 +532,7 @@
           <param name="key" value="settings"/>
         </include>
         <label>$LOCALIZE[31015]</label>
-        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onfocus>SetProperty(home.section,settings,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Settings)</onclick>
       </control>
@@ -542,7 +542,7 @@
           <param name="key" value="favorites"/>
         </include>
         <label>$LOCALIZE[31016]</label>
-        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onfocus>SetProperty(home.section,favorites,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(FavouritesBrowser)</onclick>
       </control>
@@ -552,9 +552,9 @@
           <param name="key" value="video"/>
         </include>
         <label>$LOCALIZE[31013]</label>
-        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onfocus>SetProperty(home.section,video,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>SetProperty(media.root,all,home)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
       <control type="button" id="1160">
@@ -563,7 +563,7 @@
           <param name="key" value="tv"/>
         </include>
         <label>$LOCALIZE[31852]</label>
-        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onfocus>SetProperty(home.section,tv,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
@@ -575,9 +575,9 @@
           <param name="key" value="movies"/>
         </include>
         <label>$LOCALIZE[31017]</label>
-        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onfocus>SetProperty(home.section,movies,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>SetProperty(media.root,movies,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
       </control>
       <control type="button" id="1134">
@@ -586,9 +586,9 @@
           <param name="key" value="tvshows"/>
         </include>
         <label>$LOCALIZE[31018]</label>
-        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onfocus>SetProperty(home.section,tvshows,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>SetProperty(media.root,tvshows,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
       </control>
       <control type="button" id="1135">
@@ -597,7 +597,7 @@
           <param name="key" value="music"/>
         </include>
         <label>$LOCALIZE[31011]</label>
-        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onfocus>SetProperty(home.section,music,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Music)</onclick>
       </control>
@@ -607,7 +607,7 @@
           <param name="key" value="pictures"/>
         </include>
         <label>$LOCALIZE[31012]</label>
-        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onfocus>SetProperty(home.section,pictures,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Pictures)</onclick>
       </control>
@@ -617,7 +617,7 @@
           <param name="key" value="network"/>
         </include>
         <label>$LOCALIZE[31014]</label>
-        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onfocus>SetProperty(home.section,network,home)</onfocus>
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
@@ -630,7 +630,7 @@
           <param name="key" value="settings"/>
         </include>
         <label>$LOCALIZE[31015]</label>
-        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onfocus>SetProperty(home.section,settings,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Settings)</onclick>
       </control>
@@ -640,7 +640,7 @@
           <param name="key" value="favorites"/>
         </include>
         <label>$LOCALIZE[31016]</label>
-        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onfocus>SetProperty(home.section,favorites,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(FavouritesBrowser)</onclick>
       </control>
@@ -650,9 +650,9 @@
           <param name="key" value="video"/>
         </include>
         <label>$LOCALIZE[31013]</label>
-        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onfocus>SetProperty(home.section,video,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>SetProperty(media.root,all,home)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
       <control type="button" id="1161">
@@ -661,7 +661,7 @@
           <param name="key" value="tv"/>
         </include>
         <label>$LOCALIZE[31852]</label>
-        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onfocus>SetProperty(home.section,tv,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
@@ -673,9 +673,9 @@
           <param name="key" value="movies"/>
         </include>
         <label>$LOCALIZE[31017]</label>
-        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onfocus>SetProperty(home.section,movies,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>SetProperty(media.root,movies,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
       </control>
       <control type="button" id="1142">
@@ -684,9 +684,9 @@
           <param name="key" value="tvshows"/>
         </include>
         <label>$LOCALIZE[31018]</label>
-        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onfocus>SetProperty(home.section,tvshows,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>SetProperty(media.root,tvshows,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
       </control>
       <control type="button" id="1143">
@@ -695,7 +695,7 @@
           <param name="key" value="music"/>
         </include>
         <label>$LOCALIZE[31011]</label>
-        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onfocus>SetProperty(home.section,music,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Music)</onclick>
       </control>
@@ -705,7 +705,7 @@
           <param name="key" value="pictures"/>
         </include>
         <label>$LOCALIZE[31012]</label>
-        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onfocus>SetProperty(home.section,pictures,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Pictures)</onclick>
       </control>
@@ -715,7 +715,7 @@
           <param name="key" value="network"/>
         </include>
         <label>$LOCALIZE[31014]</label>
-        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onfocus>SetProperty(home.section,network,home)</onfocus>
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
@@ -728,7 +728,7 @@
           <param name="key" value="settings"/>
         </include>
         <label>$LOCALIZE[31015]</label>
-        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onfocus>SetProperty(home.section,settings,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Settings)</onclick>
       </control>
@@ -738,7 +738,7 @@
           <param name="key" value="favorites"/>
         </include>
         <label>$LOCALIZE[31016]</label>
-        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onfocus>SetProperty(home.section,favorites,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(FavouritesBrowser)</onclick>
       </control>
@@ -748,9 +748,9 @@
           <param name="key" value="video"/>
         </include>
         <label>$LOCALIZE[31013]</label>
-        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onfocus>SetProperty(home.section,video,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>SetProperty(media.root,all,home)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
       <control type="button" id="1162">
@@ -759,7 +759,7 @@
           <param name="key" value="tv"/>
         </include>
         <label>$LOCALIZE[31852]</label>
-        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onfocus>SetProperty(home.section,tv,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(TVChannels)</onclick>
       </control>
@@ -771,9 +771,9 @@
           <param name="key" value="movies"/>
         </include>
         <label>$LOCALIZE[31017]</label>
-        <onfocus>Skin.SetString(home.section,movies)</onfocus>
+        <onfocus>SetProperty(home.section,movies,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,movies)</onclick>
+        <onclick>SetProperty(media.root,movies,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
       </control>
       <control type="button" id="1150">
@@ -782,9 +782,9 @@
           <param name="key" value="tvshows"/>
         </include>
         <label>$LOCALIZE[31018]</label>
-        <onfocus>Skin.SetString(home.section,tvshows)</onfocus>
+        <onfocus>SetProperty(home.section,tvshows,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,tvshows)</onclick>
+        <onclick>SetProperty(media.root,tvshows,home)</onclick>
         <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
       </control>
       <control type="button" id="1151">
@@ -793,7 +793,7 @@
           <param name="key" value="music"/>
         </include>
         <label>$LOCALIZE[31011]</label>
-        <onfocus>Skin.SetString(home.section,music)</onfocus>
+        <onfocus>SetProperty(home.section,music,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Music)</onclick>
       </control>
@@ -803,7 +803,7 @@
           <param name="key" value="pictures"/>
         </include>
         <label>$LOCALIZE[31012]</label>
-        <onfocus>Skin.SetString(home.section,pictures)</onfocus>
+        <onfocus>SetProperty(home.section,pictures,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Pictures)</onclick>
       </control>
@@ -813,7 +813,7 @@
           <param name="key" value="network"/>
         </include>
         <label>$LOCALIZE[31014]</label>
-        <onfocus>Skin.SetString(home.section,network)</onfocus>
+        <onfocus>SetProperty(home.section,network,home)</onfocus>
         <onup>1200</onup>
         <!-- rc74：网络入口对齐 CPM——CoreELEC 走 service.coreelec.settings 插件（真正的 WiFi/IP 配置），
              无该插件的原生 Kodi/Android 兜底到内置 NetworkSetup 对话框。两条件严格互斥。 -->
@@ -826,7 +826,7 @@
           <param name="key" value="settings"/>
         </include>
         <label>$LOCALIZE[31015]</label>
-        <onfocus>Skin.SetString(home.section,settings)</onfocus>
+        <onfocus>SetProperty(home.section,settings,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(Settings)</onclick>
       </control>
@@ -836,7 +836,7 @@
           <param name="key" value="favorites"/>
         </include>
         <label>$LOCALIZE[31016]</label>
-        <onfocus>Skin.SetString(home.section,favorites)</onfocus>
+        <onfocus>SetProperty(home.section,favorites,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(FavouritesBrowser)</onclick>
       </control>
@@ -846,9 +846,9 @@
           <param name="key" value="video"/>
         </include>
         <label>$LOCALIZE[31013]</label>
-        <onfocus>Skin.SetString(home.section,video)</onfocus>
+        <onfocus>SetProperty(home.section,video,home)</onfocus>
         <onup>1200</onup>
-        <onclick>Skin.SetString(media.root,all)</onclick>
+        <onclick>SetProperty(media.root,all,home)</onclick>
         <onclick>ActivateWindow(Videos,library://video/,return)</onclick>
       </control>
       <control type="button" id="1163">
@@ -857,7 +857,7 @@
           <param name="key" value="tv"/>
         </include>
         <label>$LOCALIZE[31852]</label>
-        <onfocus>Skin.SetString(home.section,tv)</onfocus>
+        <onfocus>SetProperty(home.section,tv,home)</onfocus>
         <onup>1200</onup>
         <onclick>ActivateWindow(TVChannels)</onclick>
       </control>

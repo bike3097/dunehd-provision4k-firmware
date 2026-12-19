@@ -23,11 +23,13 @@ PPPoE 备用拨号（[R78]）：配置账号/网口到 /storage/.config/pppoe/pp
   通过 pppoe-ctl.sh 连接/断开/查看状态；密码仅通过隐藏键盘输入，不写入日志。
 """
 
+import fcntl
 import json
 import os
 import re
 import subprocess
 import sys  # nosec B404 - 固定脚本+固定参数，无外部拼接
+import time
 
 import dune_menu_log as LOG
 import xbmc
@@ -618,6 +620,21 @@ def menu_advanced():
 #   2) 全屏播放按返回键由 keymap 转到 back 命令，停止播放后按片源类型/上次入口
 #      回到电影库或剧集库，并同步 media.root 供 MyVideoNav 标题与主页高亮使用。
 PLAYBACK_COMMANDS = ("next", "prev", "back", "stop", "osdback", "episodes")
+# [R156] 遥控连按保护：keymap/OSD 的每个按键都会 RunScript 新起一个插件实例。
+# 无保护时快速连按会并发执行 Player.Stop/Player.Open/Dialog.Close/ReplaceWindow，
+# 造成脚本堆积、窗口切换竞态甚至 Kodi 界面卡死。用跨进程 flock 单实例锁 + 同类
+# 命令短时间内防抖，超出的连按直接丢弃；锁只覆盖单条短命令，不阻塞正常操作。
+_PLAYBACK_LOCK_DIR = os.environ.get("DUNE_CONTROL_LOCK_DIR") or "/tmp"
+_PLAYBACK_LOCK_PATH = os.path.join(_PLAYBACK_LOCK_DIR, "dune-control-playback.lock")
+_PLAYBACK_COOLDOWNS = {
+    "next": 0.15,
+    "prev": 0.15,
+    "back": 0.30,
+    "stop": 0.30,
+    "osdback": 0.25,
+    "episodes": 0.30,
+}
+HOME_WINDOW_ID = 10000
 # 更多浮层/画质二级浮层内的控件 ID（R125）：这些控件有焦点时按返回只收浮层，不关 OSD。
 OSD_PANEL_IDS = (
     "70046",
@@ -659,7 +676,7 @@ def _playback_root_name():
         return "tvshows"
     if xbmc.getCondVisibility("VideoPlayer.Content(movies)"):
         return "movies"
-    if xbmc.getCondVisibility("String.IsEqual(Skin.String(media.root),tvshows)"):
+    if xbmc.getCondVisibility("String.IsEqual(Window(home).Property(media.root),tvshows)"):
         return "tvshows"
     return "movies"
 
@@ -673,13 +690,22 @@ def _playback_stop(action="back"):
         data = _rpc("Player.Stop", {"playerid": 1})
         if "error" in data:
             LOG.warn("PLAYBACK", f"Player.Stop error={data.get('error')}")
-    # 等全屏关闭/播放器释放，再切页面；最多等 3 秒，不无限阻塞。
-    for _ in range(30):
+    # 等全屏关闭/播放器释放，再切页面；最多等 2 秒，不无限阻塞。
+    for _ in range(20):
         if not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo) | Player.HasVideo"):
             break
         xbmc.sleep(100)
-    xbmc.executebuiltin(f"Skin.SetString(media.root,{root})")
-    xbmc.executebuiltin(f"Skin.SetString(home.section,{root})")
+    else:
+        LOG.warn("PLAYBACK", f"{action} player still active after 2s, continue navigation")
+    # [R156] 改用 Home 窗口内存属性（Window(10000)）记录 media.root/home.section。
+    # 旧实现 Skin.SetString 每次都会同步 Save() 整个 guisettings.xml 到 /storage，
+    # 快速操作时与键鼠事件竞争慢盘 I/O，正是 UI 卡顿/无响应的主要来源之一。
+    try:
+        home = xbmcgui.Window(HOME_WINDOW_ID)
+        home.setProperty("media.root", root)
+        home.setProperty("home.section", root)
+    except Exception as exc:  # noqa: BLE001
+        LOG.warn("PLAYBACK", f"{action} set Home window property failed: {exc}")
     if xbmc.getCondVisibility("Window.IsActive(home)"):
         xbmc.executebuiltin(f"ActivateWindow(Videos,{target},return)")
     else:
@@ -877,31 +903,91 @@ def _playback_episodes():
     return True
 
 
+def _acquire_playback_slot(cmd):
+    """获取跨进程播放命令槽位；并发/连按返回 None（丢弃本次）。
+
+    锁文件内容只保存“最近一次真正执行的命令 + monotonic 秒”，方便对同类
+    命令做短防抖，避免连按把重复的 back/stop/next 排进执行队列。
+    """
+    try:
+        fd = os.open(_PLAYBACK_LOCK_PATH, os.O_CREAT | os.O_RDWR, 0o600)
+    except OSError:
+        return None
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        return None
+    now = time.monotonic()
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        raw = os.read(fd, 128).decode("ascii", "ignore").strip().split()
+        if len(raw) == 2 and raw[0] == cmd:
+            last = float(raw[1])
+            cooldown = _PLAYBACK_COOLDOWNS.get(cmd, 0.25)
+            # 允许微秒级取整误差（旧实现 .3f 会向上进位，now-last 可能为 -0.0003）
+            if -1.0 <= now - last < cooldown:
+                os.close(fd)
+                return None
+    except Exception:  # noqa: BLE001 - 损坏状态文件按首次执行处理
+        pass
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        os.ftruncate(fd, 0)
+        os.write(fd, f"{cmd} {now:.6f}\n".encode("ascii"))
+    except OSError:
+        pass
+    return fd
+
+
+def _release_playback_slot(fd):
+    if fd is None:
+        return
+    try:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    except OSError:
+        pass
+    try:
+        os.close(fd)
+    except OSError:
+        pass
+
+
 def handle_playback_command(command):
-    """处理 keymap/OSD 触发的单次播放导航命令。"""
+    """处理 keymap/OSD 触发的单次播放导航命令（带跨进程互斥与防抖）。"""
     cmd = (command or "").strip().lower()
-    if cmd == "back":
-        _playback_back()
+    if cmd not in PLAYBACK_COMMANDS:
+        return False
+    slot = _acquire_playback_slot(cmd)
+    if slot is None:
+        # 重入/连按：直接消费掉这次 key 事件，不再叠加第二套窗口/播放器动作；
+        # 也刻意不写日志，避免连按被丢弃时反而产生额外落盘。
         return True
-    if cmd == "stop":
-        _playback_stop_button()
-        return True
-    if cmd == "osdback":
-        return _playback_osd_back()
-    if cmd == "episodes":
-        return _playback_episodes()
-    if cmd == "next":
-        return _playback_step(1)
-    if cmd == "prev":
-        return _playback_step(-1)
-    return False
+    try:
+        LOG.info("PLAYBACK", f"command={cmd}")
+        if cmd == "back":
+            _playback_back()
+            return True
+        if cmd == "stop":
+            _playback_stop_button()
+            return True
+        if cmd == "osdback":
+            return _playback_osd_back()
+        if cmd == "episodes":
+            return _playback_episodes()
+        if cmd == "next":
+            return _playback_step(1)
+        if cmd == "prev":
+            return _playback_step(-1)
+        return False
+    finally:
+        _release_playback_slot(slot)
 
 
 def main():
     # 非交互命令（OSD 上一集/下一集、全屏返回 keymap）不弹主菜单。
     cmd = sys.argv[1].strip().lower() if len(sys.argv) > 1 else ""
     if cmd in PLAYBACK_COMMANDS:
-        LOG.info("PLAYBACK", f"command={cmd}")
         handle_playback_command(cmd)
         return
     version = _addon.getAddonInfo("version")
