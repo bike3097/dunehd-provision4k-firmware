@@ -47,7 +47,10 @@ configure_package() {
   PKG_KODI_USE_LTO=""
   CFLAGS+=" -fno-lto -fno-ipa-icf"
   CXXFLAGS+=" -fno-lto -fno-ipa-icf"
-  echo "[R164] Kodi: disable LTO + IPA-ICF (avoid GCC ICF mis-merge; see verify-kodi-bin.py)"
+  # [R164] 日志标记走 stderr：本函数会被 pkg_call_exists_opt 探测执行，
+  #   若输出到 stdout 会被 $(get_pkg_version kodi) 命令替换捕获，污染 PKG_BUILD 路径
+  #   （clean build 首次重解包 kodi 时导致 get_build_dir 失效、JsonSchemaBuilder 检测不到 CMakeLists）。
+  echo "[R164] Kodi: disable LTO + IPA-ICF (avoid GCC ICF mis-merge; see verify-kodi-bin.py)" >&2
 
   # Set linker options
   case $(get_target_linker) in
