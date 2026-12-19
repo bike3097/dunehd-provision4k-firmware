@@ -121,6 +121,8 @@ bash scripts/smoke-test-dune > docs/fix/logs/R163/smoke.txt 2>&1; echo smoke_rc=
 
 #### R163-DV-L5-01（P0，下一轮必须修复）：DV L5 字幕信号 mode=1 空场掉回 N
 
+> 2026-12-19 状态：已完成源码补丁 `projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-103-dv-l5-subtitle-signal-mode.patch`、`smoke-test-dune` 34h 回归与同区域排查；本机静态门禁 PASS（构建/ASan 类 SKIP，SKIP 不算 PASS）。待 WB 全量构建与真机 sysfs 轮询验证；详见 `docs/fix/R163_DV_L5_SUBTITLE_SIGNAL_FIX.md`。
+
 - **源码位置**：`avdvplus/xbmc @ e0614d7a6713369bbcfe42152223f1cdaec3dbf1`，`xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp` 的 `CRenderManager::Render`（约 1577、1757-1838 行）。
 - **复现条件**：
   - `coreelec.amlogic.dolbyvision.type = 0`（STD-DV / TV-led）；
@@ -200,5 +202,6 @@ bash scripts/smoke-test-dune > docs/fix/logs/R163/smoke.txt 2>&1; echo smoke_rc=
 
 - `docs/fix/R161_FULL_SOURCE_AUDIT_RETEST.md`：R161 审计与修复报告
 - `docs/fix/R162_UPSTREAM_ISSUES_FIX.md`：R162 修复报告与 WB 待办总表
+- `docs/fix/R163_DV_L5_SUBTITLE_SIGNAL_FIX.md`：R163 DV L5 字幕信号 mode=1 修复报告与 WB 验证清单
 - `docs/audit-R161-R162-wb-gate-20261219.md`：WB 门禁复核与重编判定回执
 - `docs/wb-handoff-consolidated-R159.md`：R145–R159 WB 统一待办交接

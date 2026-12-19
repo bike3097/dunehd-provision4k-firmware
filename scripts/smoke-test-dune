@@ -4588,6 +4588,48 @@ else
   skip "R162 缺 git，跳过补丁严格格式校验"
 fi
 
+echo "--- 34h. R163 DV L5 字幕信号 mode=1 修复回归（空场保持 / 字幕轨启用判断 / 退出清理）---"
+R163_L5_PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-103-dv-l5-subtitle-signal-mode.patch"
+if [ -f "$R163_L5_PATCH" ] && python3 -B - "$R163_L5_PATCH" <<'PY' >/dev/null 2>&1
+import sys
+patch = open(sys.argv[1], encoding="utf-8").read()
+assert "diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp" in patch
+assert "diff --git a/xbmc/cores/VideoPlayer/VideoPlayer.cpp" in patch
+added = "\n".join(l[1:] for l in patch.splitlines()
+                      if (l.startswith("+") or l.startswith(" ")) and not l.startswith("+++"))
+required = [
+    "bool CVideoPlayer::IsSubtitleTrackEnabled() const",
+    "m_content.m_subtitleIndex < 0",
+    "m_pInputStream->IsStreamType(DVDSTREAM_TYPE_DVD)",
+    "return GetSubtitleVisible();",
+    "bool signalSubtitles = false;",
+    "if (subsSignalMode == 1)",
+    "signalSubtitles = m_playerPort->IsSubtitleTrackEnabled() &&",
+    "else if (subsSignalMode == 2 && hasOverlay)",
+    "aml_dv_set_subtitles(false);",
+]
+for token in required:
+    assert token in added, f"missing {token}"
+pos_mode1 = added.find("if (subsSignalMode == 1)")
+pos_mode2 = added.find("else if (subsSignalMode == 2 && hasOverlay)")
+assert 0 <= pos_mode1 < pos_mode2, "mode 1 must be evaluated before/without hasOverlay"
+assert "if (hasOverlay)\n    {\n      const bool dvSourceLevel5" not in added, "old hasOverlay-wrapped block still present"
+PY
+then
+  ok "R163 DV L5 字幕信号补丁结构正确：mode=1 独立于 hasOverlay、使用实时字幕轨状态、退出播放清理"
+else
+  ng "R163 DV L5 字幕信号补丁缺失或结构不符合要求"
+fi
+if [ -f "$R163_L5_PATCH" ] && command -v git >/dev/null 2>&1; then
+  if git -C "$ROOT" apply --numstat -- "$R163_L5_PATCH" >/dev/null 2>&1; then
+    ok "R163 DV L5 字幕信号补丁通过 git apply 严格格式校验"
+  else
+    ng "R163 DV L5 字幕信号补丁未通过 git apply 格式校验"
+  fi
+else
+  skip "R163 缺补丁文件或 git，跳过补丁严格格式校验"
+fi
+
 echo "--- 35. R147 原生 Emby 镜像级门禁（kodi.bin 符号 / 安装后配置 / OTA 清密 / 日志安全）---"
 # [R147 §3.1] 本段把门禁从"补丁文本里有某字符串"升级到"镜像二进制与默认配置里真的编进去了"，
 # 补上 handoff 建议的三类缺口：镜像字符串断言 / 安装后配置断言 / 升级后配置断言（静态部分）。

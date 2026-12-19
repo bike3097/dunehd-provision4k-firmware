@@ -1,0 +1,222 @@
+diff --git a/xbmc/cores/VideoPlayer/VideoPlayer.cpp b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+index cae6ccc..1ea7843 100644
+--- a/xbmc/cores/VideoPlayer/VideoPlayer.cpp
++++ b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+@@ -6800,6 +6800,24 @@ CVideoSettings CVideoPlayer::GetVideoSettings() const
+   return m_processInfo->GetVideoSettings();
+ }
+ 
++bool CVideoPlayer::IsSubtitleTrackEnabled() const
++{
++  if (!m_VideoPlayerVideo)
++    return false;
++
++  // DVD/Blu-ray navigation owns its subtitle stream state; GetSubtitleVisible()
++  // reports whether the navigator currently has a subtitle stream enabled.
++  if (m_pInputStream && m_pInputStream->IsStreamType(DVDSTREAM_TYPE_DVD))
++    return GetSubtitleVisible();
++
++  {
++    std::unique_lock<CCriticalSection> lock(m_content.m_section);
++    if (m_content.m_subtitleIndex < 0)
++      return false;
++  }
++  return GetSubtitleVisible();
++}
++
+ void CVideoPlayer::SetVideoSettings(CVideoSettings& settings)
+ {
+   m_processInfo->SetVideoSettings(settings);
+diff --git a/xbmc/cores/VideoPlayer/VideoPlayer.h b/xbmc/cores/VideoPlayer/VideoPlayer.h
+index 897c484..a513309 100644
+--- a/xbmc/cores/VideoPlayer/VideoPlayer.h
++++ b/xbmc/cores/VideoPlayer/VideoPlayer.h
+@@ -379,6 +379,7 @@ public:
+   void GetVideoResolution(unsigned int &width, unsigned int &height) override;
+ 
+   CVideoSettings GetVideoSettings() const override;
++  bool IsSubtitleTrackEnabled() const override;
+   void SetVideoSettings(CVideoSettings& settings) override;
+ 
+   void SetUpdateStreamDetails();
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp b/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp
+index 17590e4..148c9ac 100644
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp
+@@ -1009,6 +1009,7 @@ void CRenderManager::UnInit()
+   m_activeAreaDetector.Stop();
+   m_overlays.UnInit();
+   m_debugRenderer.Dispose();
++  aml_dv_set_subtitles(false);
+ 
+   DeleteRenderer();
+ 
+@@ -1754,85 +1755,88 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
+       }
+     }
+ 
++    const bool dvSourceLevel5 =
++        m_picture.hdrType == StreamHdrType::HDR_TYPE_DOLBYVISION &&
++        CRenderSettingsCache::Get().m_dvStdL5.load(std::memory_order_acquire);
++    const int subsSignalMode =
++        dvSourceLevel5
++            ? CRenderSettingsCache::Get().m_dvL5SubsSignalMode.load(std::memory_order_acquire)
++            : 0;
++
+     bool signalSubtitles = false;
+-    if (hasOverlay)
++    if (subsSignalMode == 1)
+     {
+-      const bool dvSourceLevel5 =
+-          m_picture.hdrType == StreamHdrType::HDR_TYPE_DOLBYVISION &&
+-          CRenderSettingsCache::Get().m_dvStdL5.load(std::memory_order_acquire);
+-      const int subsSignalMode =
+-          dvSourceLevel5
+-              ? CRenderSettingsCache::Get().m_dvL5SubsSignalMode.load(std::memory_order_acquire)
+-              : 0;
+-      if (subsSignalMode == 1)
+-      {
+-        signalSubtitles = true;
+-      }
+-      else if (subsSignalMode == 2)
+-      {
+-        int subTopPx = 0, subBotPx = 0;
+-        bool subImageVisible = false;
+-        const bool subVisible = m_overlays.GetVisibleSubtitleSpan(subTopPx, subBotPx, subImageVisible);
+-
+-        uint16_t sigTop = 0, sigBottom = 0;
+-        if (m_picture.hdrType == StreamHdrType::HDR_TYPE_DOLBYVISION)
+-        {
+-          if (!doviFrameMetaValid)
+-          {
+-            FillDoViActiveAreaMeta(doviFrameMeta);
+-            doviFrameMetaValid = true;
+-          }
+-          if (doviFrameMeta.has_level5_metadata)
+-          {
+-            sigTop = doviFrameMeta.level5_active_area_top_offset;
+-            sigBottom = doviFrameMeta.level5_active_area_bottom_offset;
+-          }
+-        }
++      // When enabled: keep the L5 subtitle signal asserted for the whole time a subtitle
++      // track is selected and visible, even between subtitle lines when no overlay is
++      // attached to the current frame. The feature is documented to have no effect while
++      // subtitles are restricted to the active picture area.
++      signalSubtitles = m_playerPort->IsSubtitleTrackEnabled() &&
++                        !(restrictAppliesToText || restrictAppliesToImage);
++    }
++    else if (subsSignalMode == 2 && hasOverlay)
++    {
++      int subTopPx = 0, subBotPx = 0;
++      bool subImageVisible = false;
++      const bool subVisible = m_overlays.GetVisibleSubtitleSpan(subTopPx, subBotPx, subImageVisible);
+ 
+-        if (!subVisible)
+-        {
+-          signalSubtitles = false;
+-        }
+-        else if (sigTop == 0 && sigBottom == 0)
++      uint16_t sigTop = 0, sigBottom = 0;
++      if (m_picture.hdrType == StreamHdrType::HDR_TYPE_DOLBYVISION)
++      {
++        if (!doviFrameMetaValid)
+         {
+-          signalSubtitles = true;
++          FillDoViActiveAreaMeta(doviFrameMeta);
++          doviFrameMetaValid = true;
+         }
+-        else if ((pgsMode == 3 || pgsMode == 4 || pgsMode == 5) && subImageVisible)
++        if (doviFrameMeta.has_level5_metadata)
+         {
+-          signalSubtitles = true;
++          sigTop = doviFrameMeta.level5_active_area_top_offset;
++          sigBottom = doviFrameMeta.level5_active_area_bottom_offset;
+         }
+-        else
++      }
++
++      if (!subVisible)
++      {
++        signalSubtitles = false;
++      }
++      else if (sigTop == 0 && sigBottom == 0)
++      {
++        signalSubtitles = true;
++      }
++      else if ((pgsMode == 3 || pgsMode == 4 || pgsMode == 5) && subImageVisible)
++      {
++        signalSubtitles = true;
++      }
++      else
++      {
++        signalSubtitles = true;
++        CRect sigSrc, sigDst, sigView;
++        GetGuiVideoRect(sigSrc, sigDst, sigView);
++        if (sigSrc.Height() > 0)
+         {
+-          signalSubtitles = true;
+-          CRect sigSrc, sigDst, sigView;
+-          GetGuiVideoRect(sigSrc, sigDst, sigView);
+-          if (sigSrc.Height() > 0)
+-          {
+-            const float scaleY = sigDst.Height() / sigSrc.Height();
+-            const float topBarEdge = sigDst.y1 + sigTop * scaleY;
+-            const float botBarEdge = sigDst.y2 - sigBottom * scaleY;
+-            const bool inTop = sigTop > 0 && static_cast<float>(subTopPx) < topBarEdge;
+-            const bool inBottom = sigBottom > 0 && static_cast<float>(subBotPx) > botBarEdge;
+-            signalSubtitles = inTop || inBottom;
+-          }
++          const float scaleY = sigDst.Height() / sigSrc.Height();
++          const float topBarEdge = sigDst.y1 + sigTop * scaleY;
++          const float botBarEdge = sigDst.y2 - sigBottom * scaleY;
++          const bool inTop = sigTop > 0 && static_cast<float>(subTopPx) < topBarEdge;
++          const bool inBottom = sigBottom > 0 && static_cast<float>(subBotPx) > botBarEdge;
++          signalSubtitles = inTop || inBottom;
+         }
++      }
+ 
+-        if (signalSubtitles && restrictAppliesToText)
+-          signalSubtitles = false;
++      if (signalSubtitles && restrictAppliesToText)
++        signalSubtitles = false;
+ 
+-        static int s_lastSig = -1;
+-        static int s_lastBars = -1;
+-        const int barsKey = (static_cast<int>(sigTop) << 16) | static_cast<int>(sigBottom);
+-        if (static_cast<int>(signalSubtitles) != s_lastSig || barsKey != s_lastBars)
+-        {
+-          s_lastSig = static_cast<int>(signalSubtitles);
+-          s_lastBars = barsKey;
+-          logComponentM(LOGDEBUG, LOGVIDEO,
+-                        "L5 subs decision signal={} subVisible={} imgVis={} subTopPx={} subBotPx={} pgsMode={} "
+-                        "sigTop={} sigBottom={} restrictText={} restrictImage={} renderPts={:.0f}",
+-                        signalSubtitles, subVisible, subImageVisible, subTopPx, subBotPx, pgsMode, sigTop,
+-                        sigBottom, restrictAppliesToText, restrictAppliesToImage, guiPts);
+-        }
++      static int s_lastSig = -1;
++      static int s_lastBars = -1;
++      const int barsKey = (static_cast<int>(sigTop) << 16) | static_cast<int>(sigBottom);
++      if (static_cast<int>(signalSubtitles) != s_lastSig || barsKey != s_lastBars)
++      {
++        s_lastSig = static_cast<int>(signalSubtitles);
++        s_lastBars = barsKey;
++        logComponentM(LOGDEBUG, LOGVIDEO,
++                      "L5 subs decision signal={} subVisible={} imgVis={} subTopPx={} subBotPx={} pgsMode={} "
++                      "sigTop={} sigBottom={} restrictText={} restrictImage={} renderPts={:.0f}",
++                      signalSubtitles, subVisible, subImageVisible, subTopPx, subBotPx, pgsMode, sigTop,
++                      sigBottom, restrictAppliesToText, restrictAppliesToImage, guiPts);
+       }
+     }
+     aml_dv_set_subtitles(signalSubtitles);
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.h b/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.h
+index 10cf1d7..46dd312 100644
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.h
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.h
+@@ -56,6 +56,7 @@ protected:
+   virtual void UpdateGuiRender(bool gui) = 0;
+   virtual void UpdateVideoRender(bool video) = 0;
+   virtual CVideoSettings GetVideoSettings() const = 0;
++  virtual bool IsSubtitleTrackEnabled() const { return false; }
+ };
+ 
+ class CRenderManager
