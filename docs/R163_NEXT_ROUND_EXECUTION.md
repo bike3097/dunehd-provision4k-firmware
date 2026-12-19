@@ -119,6 +119,34 @@ bash scripts/smoke-test-dune > docs/fix/logs/R163/smoke.txt 2>&1; echo smoke_rc=
 
 ### 阶段 4 · 真机回收与下一轮修复立项
 
+#### R163-DV-L5-01（P0，下一轮必须修复）：DV L5 字幕信号 mode=1 空场掉回 N
+
+- **源码位置**：`avdvplus/xbmc @ e0614d7a6713369bbcfe42152223f1cdaec3dbf1`，`xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp` 的 `CRenderManager::Render`（约 1577、1757-1838 行）。
+- **复现条件**：
+  - `coreelec.amlogic.dolbyvision.type = 0`（STD-DV / TV-led）；
+  - `coreelec.amlogic.dolbyvision.std.source.metadata.level5 = true`；
+  - `subtitles.dolbyvision.l5.signal.mode = 1`（When enabled）；
+  - 播放带 L5 元数据（如 top=262、bottom=262）的 4K DV 片源，并启用一条 SRT 字幕轨（`subtitleenabled = true`）。
+- **现象**：字幕开启期间，`/sys/module/amdolby_vision/parameters/dolby_vision_subtitles` 在台词间隙从 Y 掉回 N，下一句出现又切回 Y，电视端出现黑边/亮度闪烁。
+- **已确认根因**：`signalSubtitles` 计算被整体包在 `if (hasOverlay)` 内；`hasOverlay = m_overlays.HasOverlay(guiSource)` 仅在当前帧存在 overlay 时为真，字幕空场帧直接短路到 `aml_dv_set_subtitles(false)`，mode 1 分支形同“仅当前帧有字幕时生效”。当前源码短路条件为 `HasOverlay(guiSource)`，无单独的 `m_presentsource >= 0` 判断。
+- **修复原则**：
+  - mode 1（When enabled）必须在 `HasOverlay()` 之前独立判定，只要处于有效 DV L5 播放且**字幕轨确实已启用**就应置 true；
+  - 不能只看 `m_SubtitleOn` / `GetVideoSettings().m_SubtitleStream` 或单独 `GetSubtitleVisible()`；需使用播放器权威状态，确认当前有选中字幕轨且字幕开启，必要时应通过 `IRenderMsg` 暴露状态查询；
+  - mode 2（When visible）保持依赖 `hasOverlay` 与 `GetVisibleSubtitleSpan()`；
+  - 核对并遵循“Restrict subtitles to active picture area / 限制字幕在有效画面内”开启时该功能应无效的语义；
+  - 确认“有效 DV L5”是否还需要检查 `doviFrameMeta.has_level5_metadata`；
+  - 修复后补回归断言/测试记录，并在真机验证 Y 持续稳定、关闭字幕立即回 N。
+- **同区域其他必查项**（下一轮一并排查，不能只修单点）：
+  - `subsSignalMode` 0/1/2 三态在 DV/非 DV、L5 开关开/关、字幕开/关、切轨、暂停、快进快退、切集、退出播放后的最终 sysfs 状态；
+  - `GetVisibleSubtitleSpan()` 的 `m_lastSubtitleVisible` 是否会在无 overlay 帧残留旧值，导致 mode 2 误判；
+  - mode 2 中 `s_lastSig` / `s_lastBars` 静态变量跨播放会话的日志状态残留（仅影响日志也要清理）；
+  - `aml_dv_set_subtitles()` 静态 `s_lastSubtitles` 去重状态在播放停止/模式切换时是否有漏清；
+  - 外部 SRT、内嵌 SRT/PGS、forced 字幕、蓝光/DVD 导航字幕是否有各自状态差异；
+  - `restrictToActiveArea`、`pgsMode`、`subtitleAlign` 组合下 mode 1/2 的行为是否与设置说明一致；
+  - 普通 OSD、蓝光菜单等非字幕 overlay 是否会导致 mode 2 误置 true。
+
+#### 真机回收与人工验收
+
 - 回收 beta66 真机自检报告（`dune-selftest.sh` v4.9）与 P0-01~07 记录；
 - 自动自检不能替代人工播放验收，必须安排真人实际操作播放器测试，重点覆盖：
   1. **本地 NAS 播放**：1080p/4K、HDR/DV、暂停/继续、快进/快退、选集、音轨/字幕切换；
@@ -159,6 +187,7 @@ bash scripts/smoke-test-dune > docs/fix/logs/R163/smoke.txt 2>&1; echo smoke_rc=
 - [ ] ant `validate/audit/kdk/lint` PASS
 - [ ] `smoke-test-dune` FAIL=0，且 34f/34g 全部 PASS
 - [ ] 已完成人工播放测试（NAS/Emby/快操作/待机重启）并提交测试记录与异常日志
+- [ ] R163-DV-L5-01 修复完成：mode=1 字幕轨启用期间 sysfs 稳定 Y，关闭字幕/空场逻辑及相关边界测试通过，并完成同区域其他问题排查记录
 - [ ] kvim2 键值有真机或明确风险接受记录
 - [ ] `pkgcheck` 11 条误报有逐条确认记录
 - [ ] WB 回执中的 388/16-16/36/54 等数据已附原始日志或修正
