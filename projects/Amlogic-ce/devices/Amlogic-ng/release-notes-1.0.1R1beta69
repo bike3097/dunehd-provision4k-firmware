@@ -1,0 +1,35 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta69（皮肤 2.0.0~rc142，dune-control 1.0.8，dune-selftest v5.1）
+
+一、本版重点：Emby 播放链路修复（Vivid+ 画质、ISO 正常播放、旧路径清理、FastVFS 日志）
+
+beta68 真机反馈集中在 Emby 看片：ISO 电影播不了、同步后出现同名重复影片、日志里看不到 VFS 状态。
+本版针对这几处逐项修复，并补齐中文语言包等 4 个内置插件：
+
+  - Vivid+ 画质增强：设置里新增 Vivid+ 一档，开关重启后保持。
+  - Emby 窗口冲突：片源触发皮肤 Emby 窗口与 Kodi 自带窗口抢同一编号时自动跳过重复项，不再每次开播报错。
+  - ISO 电影播放：STRM/签名 URL 正确识别为 ISO，播放路径补上 .iso 后缀，进入 udf:// / libbluray 原盘解析；
+    同步时按 itemId 替换旧的无后缀路径，清理重复与残留行，不再出现同名两条、点中旧条目播不了。
+  - 播放日志增强：同步完成显示 ISO 数量；起播写明容器/ISO/协议/直链能力；FFmpeg 实际探测格式提升到正常级别；
+    URL 与 token 脱敏，不打印账号密码。
+  - FastVFS 链路加固：DownloadRange 与 Worker 严格校验 200/206 与 Content-Range，短读/错位响应不污染 LRU；
+    CDN 截断 206 继续下一段；重定向保留 ISO/视频标志；LRU 命中校验块长度；延迟会话数设上限；
+    正常日志级别补齐 opened/LRU/尾块预取/close 摘要，无需开 debug 即可验收。
+  - 补齐 4 个内置插件：resource.language.zh_cn、plugin.video.filteredmovies、script.module.sidedata、script.tinyppi
+    （beta68 增量打包时漏带，界面回退英文、过滤影片/TinyPPI 不可用，本版已强制重装并核对）。
+
+二、沿用 beta68 的全部修复
+  - beta67 的遥控/按键失效、向导无焦点、冷启动无字、崩溃与关机时序、音频热插拔修复继续保留，未回退。
+  - DV L5 字幕信号修复继续保留。
+
+三、验证情况
+  - Kodi 从干净源码重编（R171–R176 补丁），打包前二进制 ABI 自检通过。
+  - 全量门禁：lint FAIL=0 SKIP=0、smoke FAIL=0、compile_check_all 21/21、DV L5 编译 2/2、
+    Emby 单测 78/78、FastVFS 夹具 47/47、aarch64 ASan+UBSan 8 组通过。
+
+四、仍需真机确认（构建机无法覆盖）
+  - Emby 同步后 ISO 播放路径为 emby://play/<id>.iso (isoPath=yes) 且正常起播，无同名重复条目；
+    FastVFS 正常级别日志可见 opened/LRU/尾块预取/close 摘要，errors=0；
+    界面为简体中文，过滤影片/TinyPPI 可用；Vivid+ 开关生效。
+  - 交接文档 R175/R176 的真机验收清单。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。
