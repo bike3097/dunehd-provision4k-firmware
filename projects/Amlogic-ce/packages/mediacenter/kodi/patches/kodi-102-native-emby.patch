@@ -1315,10 +1315,10 @@ index 0000000..d961851
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
 new file mode 100644
-index 0000000..2035b27
+index 0000000..0d35f80
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyFile.cpp
-@@ -0,0 +1,342 @@
+@@ -0,0 +1,345 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1507,11 +1507,14 @@ index 0000000..2035b27
 +  if (StringUtils::EqualsNoCase(parts[0], "play") && parts.size() == 2)
 +  {
 +    std::string itemId = CURL::Decode(parts[1]);
++    const bool isIsoPath = StringUtils::EndsWithNoCase(itemId, ".iso");
 +    if (!NormalizeEmbyPlayItemId(itemId))
 +    {
 +      CLog::Log(LOGDEBUG, "CEmbyFile: ignoring non-playable Emby path {}", raw);
 +      return false;
 +    }
++    CLog::Log(LOGINFO, "CEmbyFile: playback path emby://play/{}{} (isoPath={})",
++              itemId, isIsoPath ? ".iso" : "", isIsoPath ? "yes" : "no");
 +
 +    std::string streamUrl;
 +    if (!EMBY::CEmbyService::GetInstance().ResolvePlaybackUrl(itemId, streamUrl))
@@ -1724,10 +1727,10 @@ index 0000000..d9d9bbc
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
 new file mode 100644
-index 0000000..d2066e5
+index 0000000..1a0dd2b
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,695 @@
+@@ -0,0 +1,700 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2245,6 +2248,8 @@ index 0000000..d2066e5
 +    ApplyUserData(db, movie, path);
 +    syncedMovies.insert(path);
 +    ++summary.movies;
++    if (movie.isIso)
++      ++summary.isos;
 +    if (movie.isFavorite)
 +    {
 +      FavouriteEntry fav;
@@ -2378,6 +2383,8 @@ index 0000000..d2066e5
 +    ApplyUserData(db, episode, path);
 +    syncedEpisodes.insert(path);
 +    ++summary.episodes;
++    if (episode.isIso)
++      ++summary.isos;
 +    ++episodeDone;
 +    if (progress && (episodeDone == static_cast<int>(episodes.size()) ||
 +                     episodeDone % std::max<size_t>(1, episodes.size() / 100) == 0))
@@ -2399,8 +2406,9 @@ index 0000000..d2066e5
 +    progress("正在同步 Emby 收藏…", 98);
 +  SyncFavourites(favourites);
 +
-+  CLog::Log(LOGINFO, "EmbyLibrary: sync complete for {} - {} movies, {} shows, {} episodes, {} favourites",
-+            session.serverName, summary.movies, summary.shows, summary.episodes,
++  CLog::Log(LOGINFO,
++            "EmbyLibrary: sync complete for {} - {} movies ({} ISO), {} shows, {} episodes, {} favourites",
++            session.serverName, summary.movies, summary.isos, summary.shows, summary.episodes,
 +            summary.favourites);
 +  return true;
 +}
@@ -2426,10 +2434,10 @@ index 0000000..d2066e5
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.h b/xbmc/filesystem/Emby/EmbyLibrary.h
 new file mode 100644
-index 0000000..ab401e5
+index 0000000..f644fce
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.h
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,50 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2452,6 +2460,7 @@ index 0000000..ab401e5
 +struct EmbySyncSummary
 +{
 +  int movies = 0;
++  int isos = 0;
 +  int shows = 0;
 +  int episodes = 0;
 +  int favourites = 0;
@@ -2482,10 +2491,10 @@ index 0000000..ab401e5
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
 new file mode 100644
-index 0000000..1abb55c
+index 0000000..abb118b
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
-@@ -0,0 +1,778 @@
+@@ -0,0 +1,845 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2555,6 +2564,56 @@ index 0000000..1abb55c
 +  CURL ub(b);
 +  return StringUtils::EqualsNoCase(ua.GetProtocol(), ub.GetProtocol()) &&
 +         StringUtils::EqualsNoCase(ua.GetHostName(), ub.GetHostName()) && ua.GetPort() == ub.GetPort();
++}
++
++bool HasIsoContainerToken(const std::string& container)
++{
++  const std::string lower = StringUtils::ToLower(container);
++  size_t pos = 0;
++  while (pos <= lower.size())
++  {
++    const size_t comma = lower.find(',', pos);
++    const size_t end = comma == std::string::npos ? lower.size() : comma;
++    std::string token = lower.substr(pos, end - pos);
++    StringUtils::Trim(token);
++    if (token == "iso")
++      return true;
++    if (comma == std::string::npos)
++      break;
++    pos = comma + 1;
++  }
++  return false;
++}
++
++// R174: playback logs must state which media format/container Emby resolved, without ever
++// printing the signed URL or token. Falls back to the path extension when Container is empty.
++std::string PlaybackContainer(const EMBY::EmbyPlaybackSource& source, bool& isIso)
++{
++  std::string container = source.container;
++  StringUtils::Trim(container);
++  StringUtils::ToLower(container);
++
++  std::string path = source.path;
++  const size_t cut = path.find_first_of("?#|");
++  if (cut != std::string::npos)
++    path.resize(cut);
++  path = CURL::Decode(path);
++  StringUtils::Trim(path);
++  StringUtils::ToLower(path);
++  const bool isIsoPath = path.size() >= 4 && path.compare(path.size() - 4, 4, ".iso") == 0;
++  isIso = HasIsoContainerToken(container) || isIsoPath;
++
++  if (!container.empty())
++    return container;
++  if (isIsoPath)
++    return "iso";
++
++  const size_t slash = path.find_last_of("/\\");
++  const std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
++  const size_t dot = name.find_last_of('.');
++  if (dot != std::string::npos && dot + 1 < name.size())
++    return name.substr(dot + 1);
++  return "unknown";
 +}
 +} // namespace
 +
@@ -3177,6 +3236,11 @@ index 0000000..1abb55c
 +    if (it != m_playbackCache.end() && it->second.expiresAt > now)
 +    {
 +      outUrl = it->second.url;
++      CLog::Log(LOGINFO,
++                "EmbyService: resolved playback for {} (emby-stream; cached=yes; container={}; iso={}; protocol={}; directPlay={}; directStream={})",
++                itemId, it->second.container, it->second.isIso ? "yes" : "no",
++                it->second.protocol, it->second.directPlay ? "yes" : "no",
++                it->second.directStream ? "yes" : "no");
 +      return true;
 +    }
 +  }
@@ -3223,14 +3287,26 @@ index 0000000..1abb55c
 +    url = client.BuildStreamUrl(itemId, source.id);
 +  }
 +
-+  CLog::Log(LOGINFO, "EmbyService: resolved playback for {} ({})", itemId,
-+            isExternal ? "external-direct" : "emby-stream");
++  bool isIso = false;
++  const std::string container = PlaybackContainer(source, isIso);
++  const std::string protocol = source.protocol.empty() ? "unknown" : source.protocol;
++  CLog::Log(LOGINFO,
++            "EmbyService: resolved playback for {} ({}; container={}; iso={}; protocol={}; directPlay={}; directStream={})",
++            itemId, isExternal ? "external-direct" : "emby-stream", container,
++            isIso ? "yes" : "no", protocol,
++            source.supportsDirectPlay ? "yes" : "no",
++            source.supportsDirectStream ? "yes" : "no");
 +  // Signed external STRM/302 links expire, so only cache URLs that we mint ourselves.
 +  if (!isExternal)
 +  {
 +    std::lock_guard lock(m_cacheMutex);
 +    CachedPlayback cached;
 +    cached.url = url;
++    cached.container = container;
++    cached.protocol = protocol;
++    cached.isIso = isIso;
++    cached.directPlay = source.supportsDirectPlay;
++    cached.directStream = source.supportsDirectStream;
 +    cached.expiresAt = now + std::chrono::minutes(5);
 +    m_playbackCache[itemId] = std::move(cached);
 +  }
@@ -3267,10 +3343,10 @@ index 0000000..1abb55c
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyService.h
 new file mode 100644
-index 0000000..adda2db
+index 0000000..e78de0d
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.h
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,161 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -3375,6 +3451,11 @@ index 0000000..adda2db
 +  struct CachedPlayback
 +  {
 +    std::string url;
++    std::string container;
++    std::string protocol;
++    bool isIso = false;
++    bool directPlay = true;
++    bool directStream = true;
 +    std::chrono::steady_clock::time_point expiresAt;
 +  };
 +
@@ -4055,3 +4136,18 @@ diff --git a/xbmc/application/ApplicationSkinHandling.cpp b/xbmc/application/App
              // No id specified or id already in use
              CLog::Log(LOGERROR, "No id specified or id already in use for custom window in {}",
                        skinFile);
+diff --git a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
+--- a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
++++ b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
+@@ -450,9 +450,9 @@
+       else
+       {
+         if (iformat->name)
+-          CLog::Log(LOGDEBUG, "{} - probing detected format [{}]", __FUNCTION__, iformat->name);
++          CLog::Log(LOGINFO, "{} - probing detected format [{}]", __FUNCTION__, iformat->name);
+         else
+-          CLog::Log(LOGDEBUG, "{} - probing detected unnamed format", __FUNCTION__);
++          CLog::Log(LOGINFO, "{} - probing detected unnamed format", __FUNCTION__);
+       }
+     }
+ 

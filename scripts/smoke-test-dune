@@ -3920,8 +3920,8 @@ ok: webserver-selfheal.py completed
 ok: cn-defaults-heal.py completed
 EOF
 cat > "$_ST48/storage/.kodi/temp/kodi.log" <<'EOF'
-EmbyLibrary: sync complete for mock - 2 movies, 1 shows, 3 episodes, 0 favourites
-EmbyService: resolved playback for 123 (emby-stream)
+EmbyLibrary: sync complete for mock - 2 movies (1 ISO), 1 shows, 3 episodes, 0 favourites
+EmbyService: resolved playback for 123 (emby-stream; container=mkv; iso=no; protocol=File; directPlay=yes; directStream=no)
 FastVFS eligible URL bypasses Kodi CFileCache
 EOF
 cp "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi.service" "$_ST48/usr/lib/systemd/system/" 2>/dev/null || true
@@ -4566,6 +4566,16 @@ for _tok in ("LooksLikeIsoPath(item.path)", "IsIsoContainer(item.container)",
              "StripQueryAndDecode", "find_first_of(\"?#|\")", 'Path,Container,'):
     assert _tok in patch, f"R173: Emby ISO 路径识别缺少: {_tok}"
 assert "containerLower == \"iso\"" not in patch, "R173: ParseItem 仍残留只认顶层 Container 的旧 ISO 判定"
+# R174: 播放日志补全格式/容器/ISO/协议/直链标记，并在 info 级别打印 FFmpeg 实际探测格式。
+for _tok in (
+    "CEmbyFile: playback path emby://play/{}{} (isoPath={})",
+    "EmbyService: resolved playback for {} ({}; container={}; iso={}; protocol={}; directPlay={}; directStream={})",
+    "EmbyService: resolved playback for {} (emby-stream; cached=yes; container={}; iso={}; protocol={}; directPlay={}; directStream={})",
+    "EmbyLibrary: sync complete for {} - {} movies ({} ISO), {} shows, {} episodes, {} favourites",
+    'CLog::Log(LOGINFO, "{} - probing detected format [{}]", __FUNCTION__, iformat->name)',
+    '+++ b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp',
+):
+    assert _tok in patch, f"R174: 播放格式日志缺少: {_tok}"
 for _bad in ("ResolvePlaybackUrl", "m_file", "m_image", "CCurlFile"):
     assert _bad not in _classify_body, f"R165: ClassifyEmbyPath 混入网络调用: {_bad}"
 for i in range(39610, 39652):
@@ -4898,7 +4908,7 @@ echo "--- 35. R147 原生 Emby 镜像级门禁（kodi.bin 符号 / 安装后配�
 #   EmbyClient.cpp:442 / EmbyFile.cpp:165   X-Emby-Token
 #   EmbyClient.cpp:443 / EmbyFile.cpp:166   X-MediaBrowser-Token
 #   Settings.h:110                         emby.password
-#   EmbyService.cpp:539                    EmbyService: resolved playback for {} ({})
+#   EmbyService.cpp                        EmbyService: resolved playback for {} ({}; container={}; iso={}; protocol={}; directPlay={}; directStream={})
 #   StreamFast/CurlBuffer.cpp:283          FastVFS: Media type from URL ext=（R145 未回退）
 #   EmbyService.cpp:131                    removed stored Emby password from settings（R147 清密）
 #   StreamFast/FastVFSCompat.h:53          ***@（URL 日志脱敏标记）
@@ -4925,7 +4935,7 @@ if [ -n "$_EMBY_STR" ]; then
     'Emby 认证头 X-Emby-Token|X-Emby-Token' \
     'Emby 认证头 X-MediaBrowser-Token|X-MediaBrowser-Token' \
     '设置键 emby.password|emby.password' \
-    'Emby 播放解析日志|EmbyService: resolved playback for {} ({})'
+    'Emby 播放解析日志|EmbyService: resolved playback for {} ({}; container={}; iso={}; protocol={}; directPlay={}; directStream={})'
   do
     _nm="${_pair%%|*}"; _lit="${_pair#*|}"
     if grep -qF -- "$_lit" "$_EMBY_STR"; then
