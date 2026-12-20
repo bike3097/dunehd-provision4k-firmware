@@ -79,7 +79,7 @@
    - `kodi-addon-sidedata` → `script.module.sidedata`
    - `kodi-addon-tinyppi` → `script.tinyppi`
    - `kodi-addon-filteredmovies` → `plugin.video.filteredmovies`
-   构建后检查镜像 `kodi.log` 出现 `CAddonMgr::FindAddons: resource.language.zh_cn ... installed`，且界面为简体中文。
+   构建前先 `scripts/clean kodi-language-zh_cn` / `scripts/clean kodi-addon-sidedata` / `scripts/clean kodi-addon-tinyppi` / `scripts/clean kodi-addon-filteredmovies`，再正常 `scripts/image release`（四者已在 `kodi/package.mk` 的 `PKG_DEPENDS_TARGET` 中，不要只单独重打包 kodi 包）。构建后检查镜像 `kodi.log` 出现 `CAddonMgr::FindAddons: resource.language.zh_cn ... installed`，且界面为简体中文。
 2. 重编 `kodi`（Emby 补丁 R175）并重打镜像；`compile_check_all` / `run_tests` 照常跑。
 3. 真机同步后先看三行日志：
    - `EmbyLibrary: legacy path migration replaced 101 movie rows`（首次迁移；具体数字与 ISO 条目数一致）
