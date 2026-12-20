@@ -38,6 +38,7 @@ int main() {
   CHECK(!CFastCurlFile::IsEligible(CURL("http://host/notes.txt")), "IsEligible: 非媒体拒绝");
 
   // Open/Read/Seek/Close + 延迟会话复用
+  fvtest::Clear();
   CFastCurlFile f;
   CURL url(base() + "/final.iso");
   CHECK(f.Open(url), "CFastCurlFile::Open(final.iso)");
@@ -75,6 +76,70 @@ int main() {
   for (ssize_t i = 0; ok && i < n; ++i) if (out[i] != exp[i]) ok = false;
   CHECK(ok, "过期重开首读内容正确");
   f3.Close();
+
+  // Range 响应校验回归：服务器对显式区间请求返回 200 前缀 / 错误起点 206 / 短读 206，
+  // 旧实现会把错误数据写进 LRU 尾块，随后 Seek 3MB 读到错位或 0 字节。
+  auto check_range_guard = [&](const char* path, const char* label) {
+    CFastCurlFile g;
+    CURL gurl(base() + path);
+    CHECK(g.Open(gurl), "%s Open", label);
+    std::vector<uint8_t> gbuf(65536);
+    ssize_t gn = g.Read(gbuf.data(), gbuf.size());
+    bool gok = gn == (ssize_t)gbuf.size();
+    for (ssize_t i = 0; gok && i < gn; ++i) if (gbuf[i] != exp[i]) gok = false;
+    CHECK(gok, "%s 首段内容正确", label);
+    CHECK(g.Seek(3 * 1024 * 1024, SEEK_SET) == 3 * 1024 * 1024, "%s Seek 3MB", label);
+    gn = g.Read(gbuf.data(), gbuf.size());
+    gok = gn == (ssize_t)gbuf.size();
+    for (ssize_t i = 0; gok && i < gn; ++i)
+      if (gbuf[i] != exp[3 * 1024 * 1024 + i]) gok = false;
+    CHECK(gok, "%s 错误 Range 响应未污染 LRU（3MB 内容正确）", label);
+    g.Close();
+  };
+  check_range_guard("/liar200.iso", "HTTP200忽略Range");
+  check_range_guard("/liar206.iso", "HTTP206起点错误");
+  check_range_guard("/short206.iso", "HTTP206短读");
+
+  // CDN 把单个开区间 206 截到 1MB 后正常结束：Worker 必须继续拉下一段，
+  // 不能把第一次 206 结束当作整个文件 EOF（否则 ISO 后续块读不到）。
+  {
+    CFastCurlFile fc;
+    CURL curl(base() + "/capped.iso");
+    CHECK(fc.Open(curl), "CDN capped 206 Open");
+    std::vector<uint8_t> cbuf(65536);
+    ssize_t cn = fc.Read(cbuf.data(), cbuf.size());
+    CHECK(cn == (ssize_t)cbuf.size() && cbuf[0] == exp[0], "CDN capped 206 首段内容正确");
+    CHECK(fc.Seek(1536 * 1024, SEEK_SET) == 1536 * 1024, "CDN capped 206 Seek 1.5MB");
+    cn = fc.Read(cbuf.data(), cbuf.size());
+    bool cok = cn == (ssize_t)cbuf.size();
+    for (ssize_t i = 0; cok && i < cn; ++i)
+      if (cbuf[i] != exp[1536 * 1024 + i]) cok = false;
+    CHECK(cok, "CDN capped 206 跨段读取内容正确");
+    fc.Close();
+  }
+
+  usleep(1700000); // 等 DeferredSessions 过期，收集各会话 close summary
+  bool info_opened = false, info_lru = false, info_tail = false, info_summary = false;
+  bool warn_range_guard = false;
+  for (const auto& kv : fvtest::Snapshot()) {
+    const std::string& m = kv.second;
+    if (kv.first == LOGINFO) {
+      if (m.find("FastVFS: opened size=") != std::string::npos) info_opened = true;
+      if (m.find("FastVFS: LRU first hit") != std::string::npos) info_lru = true;
+      if (m.find("FastVFS: tail prefetch ok") != std::string::npos) info_tail = true;
+      if (m.find("summary reads=") != std::string::npos) info_summary = true;
+    }
+    if (kv.first == LOGWARNING &&
+        (m.find("DownloadRange server ignored Range") != std::string::npos ||
+         m.find("DownloadRange Content-Range mismatch") != std::string::npos ||
+         m.find("DownloadRange short/malformed response") != std::string::npos))
+      warn_range_guard = true;
+  }
+  CHECK(info_opened, "正常级别 INFO 可见 FastVFS opened 摘要");
+  CHECK(info_lru, "正常级别 INFO 可见 LRU 首次命中");
+  CHECK(info_tail, "正常级别 INFO 可见 ISO/MKV 尾块预取结果");
+  CHECK(info_summary, "正常级别 INFO 可见关闭会话统计");
+  CHECK(warn_range_guard, "Range 异常响应产生正常级别 WARNING");
 
   // 日志脱敏测试
   fvtest::Clear();

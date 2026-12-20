@@ -26,10 +26,9 @@ index 8d2336a..aa6d03b 100644
              DAVFile.h
 diff --git a/xbmc/filesystem/FastCurlFile.cpp b/xbmc/filesystem/FastCurlFile.cpp
 new file mode 100644
-index 0000000..83cc1c6
 --- /dev/null
 +++ b/xbmc/filesystem/FastCurlFile.cpp
-@@ -0,0 +1,434 @@
+@@ -0,0 +1,451 @@
 +#include "FastCurlFile.h"
 +
 +#include <algorithm>
@@ -55,6 +54,7 @@ index 0000000..83cc1c6
 +// 同 URL 再次打开时复用，避免反复建连导致卡顿。
 +// ---------------------------------------------------------------------------
 +constexpr int kCloseDelayMs = 1500;
++  constexpr size_t kMaxDeferredSessions = 4; // 防止快速切换影片时积压过多 100MB RingBuffer
 +
 +struct CachedSession
 +{
@@ -93,6 +93,21 @@ index 0000000..83cc1c6
 +      it->second.buffer->Close();
 +      delete it->second.buffer;
 +      m_cache.erase(it);
++    }
++
++    // 快速连续打开多个不同 URL 时，限制延迟关闭会话总数，超限先回收最早过期的一个。
++    if (m_cache.size() >= kMaxDeferredSessions && !m_cache.empty())
++    {
++      auto oldest = std::min_element(m_cache.begin(), m_cache.end(),
++                                     [](const auto& a, const auto& b) { return a.second.expireAt < b.second.expireAt; });
++      if (oldest != m_cache.end())
++      {
++        FastVFSLog(FVL_INFO, "FastVFS: deferred session limit (%zu) reached, evicting oldest session",
++                  kMaxDeferredSessions);
++        oldest->second.buffer->Close();
++        delete oldest->second.buffer;
++        m_cache.erase(oldest);
++      }
 +    }
 +
 +    CachedSession session;
@@ -333,6 +348,7 @@ index 0000000..83cc1c6
 +  const CFastVFSUrl vfsUrl(url);
 +  if (!buffer->Open(vfsUrl))
 +  {
++    FastVFSLog(FVL_WARNING, "FastVFS: open failed url=%s", CFastVFSUrl(url).GetRedacted().c_str());
 +    m_opened = false;
 +    return false;
 +  }
@@ -542,7 +558,7 @@ index 1787b54..bc60d33 100644
        if (URIUtils::IsDVD(pathToUrl) || URIUtils::IsBluray(pathToUrl) ||
            (m_flags & READ_AUDIO_VIDEO))
        {
-@@ -301,6 +307,21 @@ bool CFile::Open(const CURL& file, const unsigned int flags)
+@@ -301,6 +307,20 @@ bool CFile::Open(const CURL& file, const unsigned int flags)
               URIUtils::IsNetworkFilesystem(pathToUrl)) ||
              (cacheBufferMode == CACHE_BUFFER_MODE_ALL &&
               (URIUtils::IsNetworkFilesystem(pathToUrl) || URIUtils::IsHD(pathToUrl))))
@@ -556,9 +572,8 @@ index 1787b54..bc60d33 100644
 +        if (fastVfsEligible)
 +        {
 +          m_flags &= ~READ_CACHED;
-+          CLog::Log(LOGDEBUG,
-+                    "File::Open - FastVFS eligible URL bypasses Kodi CFileCache to avoid double caching: {}",
-+                    file.GetRedacted());
++          CLog::Log(LOGINFO,
++                    "File::Open - FastVFS eligible URL bypasses Kodi CFileCache to avoid double caching");
 +        }
 +        else
          {
@@ -591,10 +606,9 @@ index 5d03905..2d10f94 100644
      for (const auto& vfsAddon : CServiceBroker::GetVFSAddonCache().GetAddonInstances())
 diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
 new file mode 100644
-index 0000000..70df13f
 --- /dev/null
 +++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
-@@ -0,0 +1,3507 @@
+@@ -0,0 +1,3936 @@
 +// Built-in FastVFS: generated from vfs.stream.fast v2.2.0 upstream source by tools/fastvfs-p2/gen_kodi_curlbuffer.py
 +// Harness copy of upstream vfs.stream.fast v2.2.0 (CURLOPT_VERBOSE disabled)
 +#include "FastVFSCompat.h"
@@ -649,11 +663,66 @@ index 0000000..70df13f
 +  return base;
 +}
 +
++// 解析 Content-Range: "bytes <start>-<end>/<total>"（total 可为 *）。
++// 返回 false 表示格式不可信；任何字段缺失时对应输出保持 -1。
++static bool ParseContentRangeHeader(const std::string &raw, int64_t &start, int64_t &end, int64_t &total)
++{
++  start = end = total = -1;
++  std::string s = raw;
++  while (!s.empty() && (isspace(static_cast<unsigned char>(s.front())) || s.front() == '\r' || s.front() == '\n'))
++    s.erase(s.begin());
++  while (!s.empty() && (isspace(static_cast<unsigned char>(s.back())) || s.back() == '\r' || s.back() == '\n'))
++    s.pop_back();
++  if (s.size() < 5)
++    return false;
++  std::string unit = s.substr(0, 5);
++  std::transform(unit.begin(), unit.end(), unit.begin(),
++                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
++  if (unit != "bytes" || s.size() <= 6 || !isspace(static_cast<unsigned char>(s[5])))
++    return false;
++  size_t p = 6;
++  while (p < s.size() && isspace(static_cast<unsigned char>(s[p])))
++    ++p;
++  const size_t dash = s.find('-', p);
++  const size_t slash = s.find('/', (dash == std::string::npos) ? p : dash + 1);
++  if (dash == std::string::npos || slash == std::string::npos || dash <= p || slash <= dash + 1)
++    return false;
++  try
++  {
++    size_t used = 0;
++    const std::string start_s = s.substr(p, dash - p);
++    start = std::stoll(start_s, &used);
++    if (used != start_s.size() || start < 0)
++      return false;
++    size_t used_end = 0;
++    const std::string end_s = s.substr(dash + 1, slash - dash - 1);
++    end = std::stoll(end_s, &used_end);
++    if (used_end != end_s.size() || end < start)
++      return false;
++    std::string total_s = s.substr(slash + 1);
++    size_t extra = total_s.find_first_of(" \t\r\n");
++    if (extra != std::string::npos)
++      total_s.resize(extra);
++    if (!total_s.empty() && total_s != "*")
++    {
++      size_t used_total = 0;
++      total = std::stoll(total_s, &used_total);
++      if (used_total != total_s.size() || total < 0)
++        return false;
++    }
++  }
++  catch (const std::exception &)
++  {
++    return false;
++  }
++  return true;
++}
++
 +// -----------------------------------------------------------------------------------------
 +// 全局 LRU 块缓存 (Global LRU Block Cache)
 +// -----------------------------------------------------------------------------------------
 +// 替代原有的 Head/Tail/Middle 静态缓存，使用统一的 LRU 块缓存
-+// 块大小 = 1MB (与 GetChunkSize 一致)，总容量 100MB = 100 块
++// 块大小默认 2MB (Configure 注入)，总容量 100MB = 50 块
 +// 支持多文件并发: 使用 (url, mod_time, block_num) 复合键，不同文件/版本的块共存于同一 LRU
 +// 块数据使用 shared_ptr，允许多个线程在锁外安全持有数据引用
 +
@@ -722,6 +791,18 @@ index 0000000..70df13f
 +    blocks[key] = {lru_order.begin(), std::make_shared<std::vector<uint8_t>>(data, data + size)};
 +  }
 +
++  // 删除指定块（例如校验发现块长度不足/损坏时，让 Read 重新下载）
++  bool Erase(const std::string &url, time_t mod_time, int64_t block_num)
++  {
++    LRUBlockKey key{url, mod_time, block_num};
++    auto it = blocks.find(key);
++    if (it == blocks.end())
++      return false;
++    lru_order.erase(it->second.first);
++    blocks.erase(it);
++    return true;
++  }
++
 +  size_t InvalidateUrlVersion(const std::string &url, time_t mod_time)
 +  {
 +    size_t removed = 0;
@@ -754,7 +835,9 @@ index 0000000..70df13f
 +void CCurlBuffer::UpdateLRUSettings(size_t block_size, size_t total_size)
 +{
 +  std::lock_guard<std::mutex> lock(g_lru_cache_mutex);
-+  if (LRU_BLOCK_SIZE.load(std::memory_order_relaxed) != block_size)
++  const size_t old_block = LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
++  const size_t old_total = LRU_TOTAL_SIZE.load(std::memory_order_relaxed);
++  if (old_block != block_size)
 +  {
 +    // 块大小改变会导致现有 block_num 计算失效，所以必须清空
 +    g_lru_cache.Clear();
@@ -774,6 +857,14 @@ index 0000000..70df13f
 +  {
 +    g_lru_cache.blocks.erase(g_lru_cache.lru_order.back());
 +    g_lru_cache.lru_order.pop_back();
++  }
++
++  if (old_block != block_size || old_total != total_size)
++  {
++    FastVFSLog(FVL_INFO, "FastVFS: LRU config block=%zuMB total=%zuMB max_blocks=%zu",
++              LRU_BLOCK_SIZE.load(std::memory_order_relaxed) / (1024 * 1024),
++              LRU_TOTAL_SIZE.load(std::memory_order_relaxed) / (1024 * 1024),
++              LRU_MAX_BLOCKS.load(std::memory_order_relaxed));
 +  }
 +}
 +
@@ -873,14 +964,28 @@ index 0000000..70df13f
 +void CCurlBuffer::RefreshMediaTypeFromUrl(const std::string &url)
 +{
 +  const std::string ext = GetFileExtensionFromUrl(url);
-+  m_is_video = (ext == "mkv" || ext == "iso" || ext == "mp4" || ext == "m4v" || ext == "avi" ||
-+                ext == "mov" || ext == "wmv" || ext == "flv" || ext == "webm" ||
-+                ext == "m2ts" || ext == "mts" || ext == "m2v" || ext == "ts" ||
-+                ext == "bdmv" || ext == "ifo" || ext == "3gp" || ext == "3g2" ||
-+                ext == "rmvb" || ext == "rm" || ext == "vob" || ext == "mpg" ||
-+                ext == "mpeg" || ext == "divx" || ext == "asf" || ext == "ogm" ||
-+                ext == "ogv" || ext == "wtv" || ext == "dvr-ms" || ext == "strm");
-+  m_is_iso = (ext == "iso");
++  static const char *kVideoExts[] = {
++      "mkv", "iso", "mp4", "m4v", "avi", "mov", "wmv", "flv", "webm",
++      "m2ts", "mts", "m2v", "ts", "bdmv", "ifo", "3gp", "3g2",
++      "rmvb", "rm", "vob", "mpg", "mpeg", "divx", "asf", "ogm",
++      "ogv", "wtv", "dvr-ms", "strm"};
++  const bool known_video = std::any_of(std::begin(kVideoExts), std::end(kVideoExts),
++                                       [&](const char *e) { return ext == e; });
++  // 302 跳到无扩展名的签名 CDN 直链时 ext 为 unknown：保留原始 URL 已判定的
++  // ISO/视频类型，否则后续会丢掉 ISO 尾预取/LRU 加速（Content-Type 也可能只是
++  // application/octet-stream，无法再补回来）。
++  if (known_video)
++  {
++    m_is_video = true;
++    m_is_iso = (ext == "iso");
++  }
++  else if (ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp" ||
++           ext == "gif" || ext == "html" || ext == "htm" || ext == "json" ||
++           ext == "txt" || ext == "xml")
++  {
++    m_is_video = false;
++    m_is_iso = false;
++  }
 +  FastVFSLog(FVL_DEBUG, "FastVFS: Media type from URL ext=%s, is_video=%d, is_iso=%d",
 +            ext.c_str(), static_cast<int>(m_is_video.load()), static_cast<int>(m_is_iso.load()));
 +}
@@ -1265,6 +1370,51 @@ index 0000000..70df13f
 +    curl_slist_free_all(m_custom_header_list);
 +    m_custom_header_list = nullptr;
 +  }
++
++  if (m_opened_for_read)
++  {
++    LogSessionSummary("close");
++    m_opened_for_read = false;
++  }
++}
++
++void CCurlBuffer::ResetStats()
++{
++  m_stat_read_calls.store(0, std::memory_order_relaxed);
++  m_stat_bytes_read.store(0, std::memory_order_relaxed);
++  m_stat_seek_calls.store(0, std::memory_order_relaxed);
++  m_stat_lru_hits.store(0, std::memory_order_relaxed);
++  m_stat_lru_misses.store(0, std::memory_order_relaxed);
++  m_stat_ring_fills.store(0, std::memory_order_relaxed);
++  m_stat_resets.store(0, std::memory_order_relaxed);
++  m_stat_errors.store(0, std::memory_order_relaxed);
++  m_stat_tail_prefetch_ok.store(0, std::memory_order_relaxed);
++  m_stat_tail_prefetch_fail.store(0, std::memory_order_relaxed);
++  m_logged_first_lru_hit.store(false, std::memory_order_relaxed);
++  m_logged_first_lru_fill.store(false, std::memory_order_relaxed);
++  m_stat_start = std::chrono::steady_clock::now();
++}
++
++void CCurlBuffer::LogSessionSummary(const char *reason)
++{
++  const auto now = std::chrono::steady_clock::now();
++  const long long elapsed_ms =
++      std::chrono::duration_cast<std::chrono::milliseconds>(now - m_stat_start).count();
++  FastVFSLog(FVL_INFO,
++            "FastVFS: %s summary reads=%llu bytes=%llu seeks=%llu lru_hit=%llu lru_miss=%llu "
++            "ring_fill=%llu resets=%llu tail_ok=%llu tail_fail=%llu errors=%llu elapsed_ms=%lld url=%s",
++            reason ? reason : "close",
++            static_cast<unsigned long long>(m_stat_read_calls.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_bytes_read.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_seek_calls.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_lru_hits.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_lru_misses.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_ring_fills.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_resets.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_tail_prefetch_ok.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_tail_prefetch_fail.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_errors.load(std::memory_order_relaxed)),
++            elapsed_ms, m_safe_url.c_str());
 +}
 +
 +// -----------------------------------------------------------------------------------------
@@ -1286,10 +1436,17 @@ index 0000000..70df13f
 +    m_reset_target_pos = 0;
 +  }
 +  m_worker_http_status.store(0, std::memory_order_relaxed);
++  m_worker_range_invalid.store(false, std::memory_order_relaxed);
++  m_worker_range_start.store(-1, std::memory_order_relaxed);
++  m_worker_range_end.store(-1, std::memory_order_relaxed);
++  m_worker_range_total.store(-1, std::memory_order_relaxed);
++  m_opened_for_read = true;
++  ResetStats();
 +
 +  // 注意: 不重置 m_is_first_read — 延迟关闭复用时已有缓存数据，无需快速首读
 +  // Read() 如需新位置数据会通过 m_trigger_reset 通知 Worker 跳转
-+  FastVFSLog(FVL_DEBUG, "FastVFS: ResetForReuse() -> logical pos reset, cleared prior EOF/error flags, worker kept running");
++  FastVFSLog(FVL_INFO, "FastVFS: session reused pos=0 worker=%s url=%s",
++            m_is_running.load(std::memory_order_relaxed) ? "running" : "stopped", m_safe_url.c_str());
 +}
 +
 +// -----------------------------------------------------------------------------------------
@@ -1649,6 +1806,10 @@ index 0000000..70df13f
 +  m_mod_time = 0;
 +  m_access_time = 0;
 +  m_worker_http_status.store(0, std::memory_order_relaxed);
++  m_worker_range_invalid.store(false, std::memory_order_relaxed);
++  m_worker_range_start.store(-1, std::memory_order_relaxed);
++  m_worker_range_end.store(-1, std::memory_order_relaxed);
++  m_worker_range_total.store(-1, std::memory_order_relaxed);
 +
 +  // Parse Kodi protocol options (after '|') before stripping them from the URL
 +  ParseProtocolOptions(m_file_url);
@@ -1930,14 +2091,19 @@ index 0000000..70df13f
 +      // ext=unknown -> is_video=0 -> 不走 LRU/尾块加速, 4K 原盘吞吐跟不上。
 +      // 服务器在 HEAD 里明确返回 video/* 时补设视频标志, 让这类直链同样加速。
 +      // 只在尚未识别为视频时补; 图片 (image/*) / 文本 / 二进制不误判。
++      const bool ct_is_iso = contentType.find("iso9660") != std::string::npos ||
++                             contentType.find("video/iso") == 0 ||
++                             contentType.find("application/x-iso") == 0;
 +      if (!m_is_video.load() && !m_file_url.empty() && m_file_url.back() != '/' &&
 +          !IsArtworkProbePath(m_file_url) &&
 +          (contentType.rfind("video/", 0) == 0 ||
-+           contentType.find("application/matroska") != std::string::npos))
++           contentType.find("application/matroska") != std::string::npos || ct_is_iso))
 +      {
 +        m_is_video = true;
-+        FastVFSLog(FVL_DEBUG, "FastVFS: Media type refined from Content-Type=%s -> is_video=1 (no URL ext)",
-+                  ct);
++        if (ct_is_iso)
++          m_is_iso = true;
++        FastVFSLog(FVL_DEBUG, "FastVFS: Media type refined from Content-Type=%s -> is_video=1%s (no URL ext)",
++                  ct, ct_is_iso ? " iso=1" : "");
 +      }
 +    }
 +
@@ -2234,8 +2400,23 @@ index 0000000..70df13f
 +  m_abort_transfer = false;
 +  m_trigger_reset = false;
 +  m_worker_http_status.store(0, std::memory_order_relaxed);
++  m_worker_range_invalid.store(false, std::memory_order_relaxed);
++  m_worker_range_start.store(-1, std::memory_order_relaxed);
++  m_worker_range_end.store(-1, std::memory_order_relaxed);
++  m_worker_range_total.store(-1, std::memory_order_relaxed);
 +  // 重置运行状态确保安全
 +  m_is_running = false;
++  m_opened_for_read = true;
++  ResetStats();
++
++  const std::string orig_ext = GetFileExtensionFromUrl(m_file_url);
++  const std::string target_ext = GetFileExtensionFromUrl(GetTargetUrl());
++  FastVFSLog(FVL_INFO,
++            "FastVFS: opened size=%lld range=%d video=%d iso=%d ring=%zuMB orig_ext=%s target_ext=%s url=%s",
++            (long long)total_size, static_cast<int>(m_support_range.load(std::memory_order_relaxed)),
++            static_cast<int>(m_is_video.load(std::memory_order_relaxed)),
++            static_cast<int>(m_is_iso.load(std::memory_order_relaxed)),
++            m_ring_buffer_size / (1024 * 1024), orig_ext.c_str(), target_ext.c_str(), m_safe_url.c_str());
 +
 +  return true;
 +}
@@ -2262,6 +2443,10 @@ index 0000000..70df13f
 +  m_abort_transfer = false;
 +  m_trigger_reset = false;
 +  m_worker_http_status.store(0, std::memory_order_relaxed);
++  m_worker_range_invalid.store(false, std::memory_order_relaxed);
++  m_worker_range_start.store(-1, std::memory_order_relaxed);
++  m_worker_range_end.store(-1, std::memory_order_relaxed);
++  m_worker_range_total.store(-1, std::memory_order_relaxed);
 +
 +  {
 +    std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
@@ -2276,6 +2461,14 @@ index 0000000..70df13f
 +    // 如果之前发生过 Seek，这里会自动从 Seek 后的位置开始，实现快速响应
 +    m_download_position = m_logical_position;
 +  }
++
++  FastVFSLog(FVL_INFO,
++            "FastVFS: worker start pos=%lld range=%d iso=%d video=%d ring=%zuMB url=%s",
++            (long long)m_download_position.load(std::memory_order_relaxed),
++            static_cast<int>(m_support_range.load(std::memory_order_relaxed)),
++            static_cast<int>(m_is_iso.load(std::memory_order_relaxed)),
++            static_cast<int>(m_is_video.load(std::memory_order_relaxed)),
++            m_ring_buffer_size / (1024 * 1024), m_safe_url.c_str());
 +
 +  m_worker_thread = std::thread(&CCurlBuffer::WorkerThread, this);
 +
@@ -2531,30 +2724,62 @@ index 0000000..70df13f
 +
 +    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response_code);
 +
-+    if (res == CURLE_OK)
++    if (res == CURLE_OK && (response_code == 200 || response_code == 206))
 +    {
 +      // ---------------------------------------------------------
 +      // Update Redirect Cache (如果发生了跳转)
 +      // ---------------------------------------------------------
 +      UpdateEffectiveUrlFromCurl(curl, m_file_url, "DownloadRange");
 +
-+      // 检查 HTTP Code
-+      if (response_code >= 200 && response_code < 300)
++      // [Fix] 严格校验 Range 响应后再允许写入 LRU：
++      // 1) 非零起点必须返回 206，且 Content-Range 的起点必须等于请求 start；
++      //    某些 CDN/代理忽略 Range 返回 200（甚至只发前 N 字节），旧实现会把
++      //    文件头当成目标块缓存，ISO 尾块/MKV 拖动读到错位数据。
++      // 2) 206 的 end 必须覆盖请求长度，且实际收到的字节数必须等于 buffer.size()；
++      //    短读必须失败而不是 resize 后当成功块写入。
++      if (ctx.offset != buffer.size())
 +      {
-+        // [安全修正] 如果下载的数据少于预期 (Short Read)，必须调整 buffer 大小
-+        if (ctx.offset < buffer.size())
-+        {
-+          FastVFSLog(FVL_WARNING, "FastVFS: DownloadRange Short Read. Check: %zu < %zu", ctx.offset, buffer.size());
-+          buffer.resize(ctx.offset);
-+        }
-+        return true; // Success!
++        FastVFSLog(FVL_WARNING,
++                  "FastVFS: DownloadRange short/malformed response start=%lld len=%lld HTTP=%ld got=%zu want=%zu; discarding",
++                  (long long)start, (long long)length, response_code, ctx.offset, buffer.size());
++        return false;
 +      }
++      if (response_code == 200 && start != 0)
++      {
++        FastVFSLog(FVL_WARNING,
++                  "FastVFS: DownloadRange server ignored Range start=%lld len=%lld (HTTP 200); refusing prefix-as-block",
++                  (long long)start, (long long)length);
++        return false;
++      }
++      if (response_code == 206)
++      {
++        struct curl_header *h = nullptr;
++        int64_t cr_start = -1, cr_end = -1, cr_total = -1;
++        if (curl_easy_header(curl, "Content-Range", 0, CURLH_HEADER, -1, &h) != CURLHE_OK ||
++            !h || !h->value || !ParseContentRangeHeader(h->value, cr_start, cr_end, cr_total))
++        {
++          FastVFSLog(FVL_WARNING, "FastVFS: DownloadRange 206 missing/invalid Content-Range start=%lld len=%lld",
++                    (long long)start, (long long)length);
++          return false;
++        }
++        const int64_t known_total = m_total_size.load(std::memory_order_relaxed);
++        if (cr_start != start || cr_end != start + (int64_t)buffer.size() - 1 ||
++            (cr_total >= 0 && known_total > 0 && cr_total != known_total))
++        {
++          FastVFSLog(FVL_WARNING,
++                    "FastVFS: DownloadRange Content-Range mismatch want=%lld-%lld/all=%lld got=%lld-%lld/all=%lld; discarding",
++                    (long long)start, (long long)(start + (int64_t)buffer.size() - 1), (long long)known_total,
++                    (long long)cr_start, (long long)cr_end, (long long)cr_total);
++          return false;
++        }
++      }
++      return true; // 校验通过，完整且区间正确
 +    }
 +
-+    // 403/401 是服务端永久拒绝，重试不会改变结果，只会浪费数秒并刷屏。
++    // 403/401/416 是服务端永久拒绝/区间不可满足，重试不会改变结果，只会浪费数秒并刷屏。
 +    // 典型场景：emby 本地代理对 ISO 尾块预取返回 403（无需鉴权的探测请求）。
 +    // 直接放弃本次预取，交给上层按需下载，避免无谓重试。
-+    if (res == CURLE_OK && (response_code == 403 || response_code == 401))
++    if (res == CURLE_OK && (response_code == 403 || response_code == 401 || response_code == 416))
 +    {
 +      FastVFSLog(FVL_DEBUG, "FastVFS: DownloadRange HTTP %ld (permanent), skip retry. Range: %lld-%lld",
 +                response_code, start, start + length - 1);
@@ -2657,8 +2882,9 @@ index 0000000..70df13f
 +        m_trigger_reset.store(false, std::memory_order_release);
 +        m_abort_transfer.store(false, std::memory_order_release);
 +      }
-+      FastVFSLog(FVL_DEBUG, "FastVFS: Worker handled seek signal (Reset Triggered). Target: %lld",
-+                (long long)reset_target);
++      m_stat_resets.fetch_add(1, std::memory_order_relaxed);
++      FastVFSLog(FVL_INFO, "FastVFS: worker reset target=%lld url=%s",
++                (long long)reset_target, m_safe_url.c_str());
 +    }
 +
 +    // ---------------------------------------------------------
@@ -2767,8 +2993,26 @@ index 0000000..70df13f
 +    if (worker_status >= 400)
 +    {
 +      FastVFSLog(FVL_WARNING, "FastVFS: Worker HTTP %ld permanent error, no retry (wait for seek).", worker_status);
++      m_stat_errors.fetch_add(1, std::memory_order_relaxed);
 +      ClearEffectiveUrl();
 +
++      std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
++      m_has_error = true;
++      m_cv_reader.notify_all();
++      m_cv_writer.wait(lock, [this]
++                       { return m_trigger_reset.load() || !m_is_running.load(); });
++      continue;
++    }
++
++    // [Fix] Range 响应与请求起点不匹配（如重定向后 CDN 忽略 Range 返回 200），
++    // HandleWrite 已拒收响应体；这里标记错误并等待 Seek/关闭，不做无效重试。
++    if (m_worker_range_invalid.load(std::memory_order_relaxed))
++    {
++      FastVFSLog(FVL_WARNING,
++                "FastVFS: Worker rejected mismatched Range response (pos=%lld status=%ld); waiting for seek",
++                (long long)download_pos, worker_status);
++      m_stat_errors.fetch_add(1, std::memory_order_relaxed);
++      ClearEffectiveUrl();
 +      std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
 +      m_has_error = true;
 +      m_cv_reader.notify_all();
@@ -2795,12 +3039,21 @@ index 0000000..70df13f
 +        FastVFSLog(FVL_DEBUG, "FastVFS: [Dynamic] Runtime file size fix: 0 -> %lld (Based on EOF)", (long long)pos);
 +      }
 +
-+      // 正常结束，这通常意味着下载完了 (EOF)
-+      // 虽然我们在 Step 2 检查 EOF，但这里作为防御
++      // 正常结束：只有到达已知文件尾才算 EOF。部分 CDN 会把单个 Range 响应
++// 截到固定大小（206 正常结束但 cur_pos < total_size），此时必须继续从
++// cur_pos 发起下一个 Range 请求，不能把 m_is_eof 置 true 让 Read 误判截断。
++      const int64_t total_after = m_total_size.load(std::memory_order_relaxed);
++      const bool reached_eof = (total_after <= 0 || pos >= total_after);
 +      {
 +        std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
-+        m_is_eof = true;
++        if (reached_eof)
++          m_is_eof = true;
 +        m_cv_reader.notify_all();
++      }
++      if (!reached_eof)
++      {
++        FastVFSLog(FVL_INFO, "FastVFS: worker response ended early at %lld/%lld (capped range), continuing",
++                  (long long)pos, (long long)total_after);
 +      }
 +    }
 +    else
@@ -2814,6 +3067,24 @@ index 0000000..70df13f
 +      if (res == CURLE_WRITE_ERROR)
 +      {
 +        FastVFSLog(FVL_WARNING, "FastVFS: Worker transfer stopped by write callback (buffer/error).");
++      }
++
++      // 非 Range 流一旦中断无法安全续传：重试会再次从字节 0 返回全量，
++      // 但 m_download_position 已经前进，直接写入会造成重复/错位数据。
++      // 正确做法是标记错误并等待上层 Seek(0) 或关闭，由重置流程清空 RingBuffer。
++      if (!m_support_range.load(std::memory_order_relaxed))
++      {
++        FastVFSLog(FVL_WARNING,
++                  "FastVFS: sequential stream interrupted at %lld (no Range); waiting for seek/close instead of corrupting retry",
++                  (long long)m_download_position.load(std::memory_order_relaxed));
++        m_stat_errors.fetch_add(1, std::memory_order_relaxed);
++        ClearEffectiveUrl();
++        std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
++        m_has_error = true;
++        m_cv_reader.notify_all();
++        m_cv_writer.wait(lock, [this]
++                         { return m_trigger_reset.load() || !m_is_running.load(); });
++        continue;
 +      }
 +
 +      // [New] 针对低速/超时错误的专门处理
@@ -2864,6 +3135,7 @@ index 0000000..70df13f
 +      if (retries > m_net_max_retries)
 +      {
 +        // 出错后挂起，等待 Seek 救活它
++        m_stat_errors.fetch_add(1, std::memory_order_relaxed);
 +        std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
 +        m_has_error = true;
 +        m_cv_reader.notify_all();
@@ -3263,9 +3535,56 @@ index 0000000..70df13f
 +      {
 +        long code = std::stol(code_str);
 +        self->m_worker_http_status.store(code, std::memory_order_relaxed);
++        self->m_worker_range_start.store(-1, std::memory_order_relaxed);
++        self->m_worker_range_end.store(-1, std::memory_order_relaxed);
++        self->m_worker_range_total.store(-1, std::memory_order_relaxed);
++        self->m_worker_range_invalid.store(false, std::memory_order_relaxed);
 +      }
 +      catch (const std::exception &)
 +      {
++      }
++    }
++    return total;
++  }
++
++  const size_t colon = line.find(':');
++  if (colon != std::string::npos)
++  {
++    std::string key = line.substr(0, colon);
++    std::transform(key.begin(), key.end(), key.begin(),
++                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
++    if (key == "content-range")
++    {
++      int64_t cr_start = -1, cr_end = -1, cr_total = -1;
++      if (ParseContentRangeHeader(line.substr(colon + 1), cr_start, cr_end, cr_total))
++      {
++        self->m_worker_range_start.store(cr_start, std::memory_order_relaxed);
++        self->m_worker_range_end.store(cr_end, std::memory_order_relaxed);
++        self->m_worker_range_total.store(cr_total, std::memory_order_relaxed);
++      }
++    }
++  }
++
++  // 空行标志响应头结束：此时最终状态码与 Content-Range 均已确定，可校验 Range 起点。
++  if (line == "\r\n" || line == "\n" || line.empty())
++  {
++    const long code = self->m_worker_http_status.load(std::memory_order_relaxed);
++    if (code == 200 || code == 206)
++    {
++      const int64_t expected_start = self->m_download_position.load(std::memory_order_relaxed);
++      const int64_t cr_start = self->m_worker_range_start.load(std::memory_order_relaxed);
++      const bool range_mode = self->m_support_range.load(std::memory_order_relaxed);
++      bool invalid = false;
++      if (code == 206 && cr_start != expected_start)
++        invalid = true;
++      if (range_mode && expected_start > 0 && code != 206)
++        invalid = true;
++      self->m_worker_range_invalid.store(invalid, std::memory_order_relaxed);
++      if (invalid)
++      {
++        FastVFSLog(FVL_WARNING,
++                  "FastVFS: Worker Range response mismatch pos=%lld HTTP=%ld Content-Range-start=%lld range_mode=%d; rejecting body",
++                  (long long)expected_start, code, (long long)cr_start, static_cast<int>(range_mode));
 +      }
 +    }
 +  }
@@ -3278,6 +3597,10 @@ index 0000000..70df13f
 +
 +  // [Fix] 每次新建下载前重置 HTTP 状态, 避免沿用上一次的值
 +  m_worker_http_status.store(0, std::memory_order_relaxed);
++  m_worker_range_invalid.store(false, std::memory_order_relaxed);
++  m_worker_range_start.store(-1, std::memory_order_relaxed);
++  m_worker_range_end.store(-1, std::memory_order_relaxed);
++  m_worker_range_total.store(-1, std::memory_order_relaxed);
 +
 +  // [Fix] 挂载 header 回调, 让 HandleWrite 能识别 4xx/5xx 错误页
 +  curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, CCurlBuffer::WorkerHeaderCallback);
@@ -3320,7 +3643,8 @@ index 0000000..70df13f
 +
 +size_t CCurlBuffer::HandleWrite(const void *contents, size_t size)
 +{
-+  if (!m_is_running)
++  if (!m_is_running || m_trigger_reset.load(std::memory_order_relaxed) ||
++      m_abort_transfer.load(std::memory_order_relaxed))
 +    return 0;
 +
 +  // [Fix] 拒绝 4xx/5xx 错误响应体进入 RingBuffer。
@@ -3333,6 +3657,14 @@ index 0000000..70df13f
 +  if (http_status >= 400)
 +  {
 +    FastVFSLog(FVL_DEBUG, "FastVFS: HandleWrite rejecting HTTP %ld error body (%zu bytes), not caching", http_status, size);
++    return 0;
++  }
++
++  // [Fix] Range 响应头与请求起点不一致（典型: 服务器忽略 Range 返回 200）
++  // 时绝不能把响应体写入 RingBuffer，否则文件头会覆盖目标位置的缓存。
++  if (m_worker_range_invalid.load(std::memory_order_relaxed))
++  {
++    FastVFSLog(FVL_DEBUG, "FastVFS: HandleWrite rejecting mismatched Range body (%zu bytes), not caching", size);
 +    return 0;
 +  }
 +
@@ -3404,6 +3736,14 @@ index 0000000..70df13f
 +  const size_t max_read = static_cast<size_t>(std::numeric_limits<ssize_t>::max());
 +  if (size > max_read)
 +    size = max_read;
++  m_stat_read_calls.fetch_add(1, std::memory_order_relaxed);
++  size_t total_read = 0;
++  auto finish = [&](ssize_t ret) -> ssize_t
++  {
++    if (ret > 0)
++      m_stat_bytes_read.fetch_add(static_cast<uint64_t>(ret), std::memory_order_relaxed);
++    return ret;
++  };
 +  FastVFSLog(FVL_DEBUG, "FastVFS: Read() requested %zu bytes (Pos: %lld)", size, (long long)m_logical_position);
 +
 +  // [EOF Check]
@@ -3411,10 +3751,8 @@ index 0000000..70df13f
 +  if (total_size_at_start > 0 && m_logical_position >= total_size_at_start)
 +  {
 +    FastVFSLog(FVL_DEBUG, "FastVFS: Read() EOF Reached (Pos >= Total). Returning 0.");
-+    return 0;
++    return finish(0);
 +  }
-+
-+  size_t total_read = 0;
 +
 +  // LRU 加速准入: 视频文件启用; 非视频文件仅在 accel_non_video 开启时启用。
 +  // 未准入时强制走顺序流 (与原生 VFS 行为一致, 不影响字幕/图片/插件资源等小文件)
@@ -3432,17 +3770,17 @@ index 0000000..70df13f
 +      while (m_rb_bytes_available == 0)
 +      {
 +        if (m_is_eof)
-+          return total_read;
++          return finish(total_read);
 +        if (m_has_error)
-+          return total_read > 0 ? (ssize_t)total_read : -1;
++          return finish(total_read > 0 ? (ssize_t)total_read : -1);
 +        if (!m_is_running)
-+          return total_read > 0 ? (ssize_t)total_read : -1;
++          return finish(total_read > 0 ? (ssize_t)total_read : -1);
 +
 +        if (m_cv_reader.wait_for(rb_lock, std::chrono::seconds(60)) == std::cv_status::timeout)
 +        {
 +          FastVFSLog(FVL_ERROR, "FastVFS: Sequential stream Read timed out (60s). Returning %s.",
 +                    total_read > 0 ? "partial data" : "error (-1)");
-+          return total_read > 0 ? (ssize_t)total_read : -1;
++          return finish(total_read > 0 ? (ssize_t)total_read : -1);
 +        }
 +      }
 +
@@ -3481,6 +3819,24 @@ index 0000000..70df13f
 +      // shared_ptr 允许在锁外安全使用数据，即使其他线程驱逐了该块
 +      if (block_ptr)
 +      {
++        const int64_t lru_block = (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
++        const int64_t block_start_pos = block_num * lru_block;
++        int64_t expected_size = 0;
++        if (total_size_now > 0)
++          expected_size = std::min<int64_t>(lru_block, total_size_now - block_start_pos);
++        if (expected_size > 0 && (int64_t)block_ptr->size() < expected_size)
++        {
++          // [Fix] 旧版本短读可能把半块写入 LRU；命中时校验块长度，发现短块立即淘汰重下。
++          FastVFSLog(FVL_WARNING,
++                    "FastVFS: dropping invalid LRU Block#%lld (got=%zu expected=%lld); will refetch",
++                    (long long)block_num, block_ptr->size(), (long long)expected_size);
++          std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
++          g_lru_cache.Erase(m_file_url, m_mod_time, block_num);
++          block_ptr.reset();
++        }
++      }
++      if (block_ptr)
++      {
 +        size_t block_valid_size = block_ptr->size();
 +        if (block_offset < block_valid_size)
 +        {
@@ -3489,12 +3845,20 @@ index 0000000..70df13f
 +          memcpy(buffer + total_read, block_ptr->data() + block_offset, to_copy);
 +          total_read += to_copy;
 +          m_logical_position += to_copy;
++          m_stat_lru_hits.fetch_add(1, std::memory_order_relaxed);
++          if (!m_logged_first_lru_hit.exchange(true, std::memory_order_relaxed))
++          {
++            FastVFSLog(FVL_INFO, "FastVFS: LRU first hit block=%lld offset=%zu copy=%zu",
++                      (long long)block_num, block_offset, to_copy);
++          }
 +          FastVFSLog(FVL_DEBUG, "FastVFS: LRU hit Block#%lld, Offset: %zu, Copy: %zu", block_num, block_offset, to_copy);
 +          continue; // 处理下一块
 +        }
 +        // block_offset >= block_valid_size: 这是 EOF 处的部分块，且已经读过了
++        m_stat_lru_hits.fetch_add(1, std::memory_order_relaxed);
 +        break;
 +      }
++      m_stat_lru_misses.fetch_add(1, std::memory_order_relaxed);
 +    }
 +
 +    // ---------------------------------------------------------
@@ -3513,6 +3877,10 @@ index 0000000..70df13f
 +        {
 +          std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
 +          g_lru_cache.Put(m_file_url, m_mod_time, 0, file_data.data(), file_data.size());
++        }
++        if (!m_logged_first_lru_fill.exchange(true, std::memory_order_relaxed))
++        {
++          FastVFSLog(FVL_INFO, "FastVFS: LRU first fill block=0 bytes=%zu source=small-direct", file_data.size());
 +        }
 +        // 从刚写入的数据直接拷贝到输出
 +        if (block_offset >= file_data.size())
@@ -3574,25 +3942,43 @@ index 0000000..70df13f
 +        {
 +          int64_t last_block_start = last_block_num * (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
 +          int64_t last_block_size = total_for_prefetch - last_block_start;
++          const char *tail_mode = m_is_iso.load(std::memory_order_relaxed) ? "iso" : "mkv/video";
++          const auto tail_t0 = std::chrono::steady_clock::now();
 +
-+          FastVFSLog(FVL_DEBUG, "FastVFS: ISO first-read tail prefetch: Block#%lld (pos %lld, size %lld)",
-+                    last_block_num, last_block_start, last_block_size);
++          FastVFSLog(FVL_DEBUG, "FastVFS: tail prefetch start mode=%s Block#%lld (pos %lld, size %lld)",
++                    tail_mode, (long long)last_block_num, (long long)last_block_start, (long long)last_block_size);
 +
 +          std::vector<uint8_t> tail_data((size_t)last_block_size);
 +          CURL_HANDLE *dl_curl = GetCurlHandleFromPool();
 +          bool ok = DownloadRange(dl_curl, last_block_start, last_block_size, tail_data);
 +          ReturnCurlHandleToPool(dl_curl);
++          const auto tail_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
++                                   std::chrono::steady_clock::now() - tail_t0)
++                                   .count();
 +
-+          if (ok && !tail_data.empty())
++          if (ok && !tail_data.empty() && tail_data.size() == (size_t)last_block_size)
 +          {
-+            std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
-+            g_lru_cache.Put(m_file_url, m_mod_time, last_block_num, tail_data.data(), tail_data.size());
-+            FastVFSLog(FVL_DEBUG, "FastVFS: ISO tail prefetch succeeded, wrote LRU Block#%lld (%zu bytes)",
-+                      last_block_num, tail_data.size());
++            {
++              std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
++              g_lru_cache.Put(m_file_url, m_mod_time, last_block_num, tail_data.data(), tail_data.size());
++            }
++            m_stat_tail_prefetch_ok.fetch_add(1, std::memory_order_relaxed);
++            if (!m_logged_first_lru_fill.exchange(true, std::memory_order_relaxed))
++            {
++              FastVFSLog(FVL_INFO, "FastVFS: LRU first fill block=%lld bytes=%zu source=tail-prefetch",
++                        (long long)last_block_num, tail_data.size());
++            }
++            FastVFSLog(FVL_INFO,
++                      "FastVFS: tail prefetch ok mode=%s block=%lld bytes=%zu elapsed_ms=%lld",
++                      tail_mode, (long long)last_block_num, tail_data.size(), (long long)tail_ms);
 +          }
 +          else
 +          {
-+            FastVFSLog(FVL_WARNING, "FastVFS: ISO tail prefetch failed, will download on demand later");
++            m_stat_tail_prefetch_fail.fetch_add(1, std::memory_order_relaxed);
++            FastVFSLog(FVL_WARNING,
++                      "FastVFS: tail prefetch failed mode=%s block=%lld want=%lld got=%zu elapsed_ms=%lld; will load on demand",
++                      tail_mode, (long long)last_block_num, (long long)last_block_size, tail_data.size(),
++                      (long long)tail_ms);
 +          }
 +        }
 +      }
@@ -3619,12 +4005,24 @@ index 0000000..70df13f
 +      int64_t buf_start = download_end - (int64_t)m_rb_bytes_available;
 +      int64_t buf_end = download_end;
 +
-+      // 如果到了 EOF，调整块尾边界
++      const int64_t total_size_live = m_total_size.load(std::memory_order_relaxed);
++      // [Fix] 已知文件大小却提前 EOF：不要把截断块写进 LRU 冒充完整块。
++      if (m_is_eof.load(std::memory_order_relaxed) && total_size_live > 0 &&
++          download_end < block_end_ideal)
++      {
++        FastVFSLog(FVL_WARNING,
++                  "FastVFS: stream ended early at %lld, expected block end %lld (total %lld); not caching truncated block",
++                  (long long)download_end, (long long)block_end_ideal, (long long)total_size_live);
++        m_stat_errors.fetch_add(1, std::memory_order_relaxed);
++        block_populated = false;
++        break;
++      }
++
++      // 如果到了 EOF，调整块尾边界（仅未知大小文件允许尾块短于 LRU_BLOCK_SIZE）
 +      int64_t block_end = block_end_ideal;
 +      if (m_is_eof.load(std::memory_order_relaxed) && download_end < block_end)
 +        block_end = download_end;
 +      // 如果 total_size 在运行中被动态修正
-+      const int64_t total_size_live = m_total_size.load(std::memory_order_relaxed);
 +      if (total_size_live > 0 && block_end > total_size_live)
 +        block_end = total_size_live;
 +
@@ -3671,6 +4069,12 @@ index 0000000..70df13f
 +          std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
 +          g_lru_cache.Put(m_file_url, m_mod_time, block_num, block_data.data(), block_size);
 +        }
++        m_stat_ring_fills.fetch_add(1, std::memory_order_relaxed);
++        if (!m_logged_first_lru_fill.exchange(true, std::memory_order_relaxed))
++        {
++          FastVFSLog(FVL_INFO, "FastVFS: LRU first fill block=%lld bytes=%zu source=ring",
++                    (long long)block_num, block_size);
++        }
 +
 +        // ----- 拷贝到输出 -----
 +        // [Fix] 若请求偏移落在块有效数据之外(block_offset >= block_size), 说明这是
@@ -3683,7 +4087,7 @@ index 0000000..70df13f
 +        {
 +          FastVFSLog(FVL_DEBUG, "FastVFS: Block#%lld offset %zu >= valid size %zu, no data (short block). Returning %zu bytes.",
 +                    block_num, block_offset, block_size, total_read);
-+          return total_read;
++          return finish(total_read);
 +        }
 +
 +        size_t avail = block_size - block_offset;
@@ -3731,14 +4135,14 @@ index 0000000..70df13f
 +      // 错误状态 (非重置触发的)
 +      if (m_has_error.load(std::memory_order_relaxed) && !need_reset)
 +      {
-+        return total_read > 0 ? (ssize_t)total_read : -1;
++        return finish(total_read > 0 ? (ssize_t)total_read : -1);
 +      }
 +
 +      // EOF 且 RingBuffer 中无此块数据
 +      if (m_is_eof.load(std::memory_order_relaxed) &&
 +          block_start >= m_download_position.load(std::memory_order_relaxed))
 +      {
-+        return total_read;
++        return finish(total_read);
 +      }
 +
 +      // ----- 死锁预防: 主动释放 RingBuffer 中的旧数据为 Writer 腾出空间 -----
@@ -3757,23 +4161,23 @@ index 0000000..70df13f
 +
 +      // ----- 等待 Worker 填充数据 -----
 +      if (m_is_eof.load(std::memory_order_relaxed))
-+        return total_read;
++        return finish(total_read);
 +      if (m_has_error.load(std::memory_order_relaxed))
-+        return total_read > 0 ? (ssize_t)total_read : -1;
++        return finish(total_read > 0 ? (ssize_t)total_read : -1);
 +
 +      if (m_cv_reader.wait_for(rb_lock, std::chrono::seconds(60)) == std::cv_status::timeout)
 +      {
 +        FastVFSLog(FVL_ERROR, "FastVFS: Read timed out (60s). Returning %s.",
 +                  total_read > 0 ? "partial data" : "error (-1)");
-+        return total_read > 0 ? (ssize_t)total_read : -1;
++        return finish(total_read > 0 ? (ssize_t)total_read : -1);
 +      }
 +
 +      if (m_has_error.load(std::memory_order_relaxed))
-+        return total_read > 0 ? (ssize_t)total_read : -1;
++        return finish(total_read > 0 ? (ssize_t)total_read : -1);
 +      if (m_is_eof.load(std::memory_order_relaxed) && m_rb_bytes_available == 0)
-+        return total_read;
++        return finish(total_read);
 +      if (!m_is_running.load(std::memory_order_relaxed))
-+        return total_read > 0 ? (ssize_t)total_read : -1;
++        return finish(total_read > 0 ? (ssize_t)total_read : -1);
 +      // 继续内循环，重新检查 RingBuffer
 +    }
 +
@@ -3781,11 +4185,12 @@ index 0000000..70df13f
 +      break; // 无法获取块数据，退出外循环
 +  }
 +
-+  return total_read;
++  return finish(total_read);
 +}
 +
 +int64_t CCurlBuffer::Seek(int64_t position, int whence)
 +{
++  m_stat_seek_calls.fetch_add(1, std::memory_order_relaxed);
 +  // 针对不支持 Range (如 Emby 转码流) 的情况
 +  // 直接返回 -1 拒绝 Seek，告诉播放器不支持。
 +  // 例外：Seek 到 0 (通常是刚打开时) 需兼容
@@ -3794,7 +4199,41 @@ index 0000000..70df13f
 +    if ((whence == SEEK_SET && position == 0) ||
 +        (whence == SEEK_CUR && position == 0))
 +    {
-+      // allowed: Seek(0) 和 IoControl(IOCTRL_SEEK_POSSIBLE) 兼容
++      // [Fix] 非 Range 流若已读过数据/Worker 已开始下载，Seek(0) 必须真正重置
++      // RingBuffer 和下载起点；旧实现只把 logical_position 置 0，后续 Read 会
++      // 继续消费环尾的旧数据，造成从头播放却错位。
++      std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
++      const bool dirty = m_download_position.load(std::memory_order_relaxed) > 0 ||
++                         m_rb_bytes_available > 0 || m_is_eof.load(std::memory_order_relaxed) ||
++                         m_has_error.load(std::memory_order_relaxed);
++      m_logical_position = 0;
++      if (m_worker_thread.joinable())
++      {
++        if (dirty)
++        {
++          m_ring_buffer_head = 0;
++          m_ring_buffer_tail = 0;
++          m_rb_bytes_available = 0;
++          m_reset_target_pos.store(0, std::memory_order_relaxed);
++          m_trigger_reset.store(true, std::memory_order_release);
++          m_abort_transfer.store(true, std::memory_order_release);
++          m_has_error.store(false, std::memory_order_relaxed);
++          m_is_eof.store(false, std::memory_order_relaxed);
++          m_cv_writer.notify_all();
++          FastVFSLog(FVL_INFO, "FastVFS: sequential stream rewind -> reset worker to 0 url=%s",
++                    m_safe_url.c_str());
++        }
++      }
++      else
++      {
++        m_download_position.store(0, std::memory_order_relaxed);
++        m_rb_bytes_available = 0;
++        m_ring_buffer_head = 0;
++        m_ring_buffer_tail = 0;
++        m_has_error.store(false, std::memory_order_relaxed);
++        m_is_eof.store(false, std::memory_order_relaxed);
++      }
++      return 0;
 +    }
 +    else
 +    {
@@ -3866,7 +4305,11 @@ index 0000000..70df13f
 +        std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
 +        cached = g_lru_cache.Get(m_file_url, m_mod_time, target_block);
 +      }
-+      if (cached && target_pos % block < (int64_t)cached->size())
++      const int64_t expected = total_size > 0
++                                   ? std::min<int64_t>(block, total_size - target_block * block)
++                                   : (cached ? (int64_t)cached->size() : 0);
++      const bool cached_valid = cached && (total_size <= 0 || (int64_t)cached->size() >= expected);
++      if (cached_valid && target_pos % block < (int64_t)cached->size())
 +      {
 +        FastVFSLog(FVL_DEBUG, "FastVFS: Seek target Block#%lld already in LRU, skip worker reset",
 +                  (long long)target_block);
@@ -4104,10 +4547,9 @@ index 0000000..70df13f
 +}
 diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.h b/xbmc/filesystem/StreamFast/CurlBuffer.h
 new file mode 100644
-index 0000000..941984a
 --- /dev/null
 +++ b/xbmc/filesystem/StreamFast/CurlBuffer.h
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,262 @@
 +#pragma once
 +// Built-in FastVFS: generated from vfs.stream.fast v2.2.0 upstream source by tools/fastvfs-p2/gen_kodi_curlbuffer.py
 +
@@ -4120,6 +4562,7 @@ index 0000000..941984a
 +#include <mutex>
 +#include <condition_variable>
 +#include <atomic>
++#include <chrono>
 +
 +// ---------------------------------------------------------------------------
 +// CCurlBuffer: 核心预读引擎
@@ -4275,6 +4718,9 @@ index 0000000..941984a
 +  // 写入模式回调 (curl READFUNCTION, 向服务器上传数据)
 +  static size_t UploadReadCallback(char *buffer, size_t size, size_t nitems, void *userp);
 +
++  void ResetStats();
++  void LogSessionSummary(const char *reason);
++
 +private:
 +  // 基础信息
 +  std::string m_file_url;
@@ -4315,6 +4761,28 @@ index 0000000..941984a
 +  // [Fix] Worker 当前传输的 HTTP 状态码 (0=尚未收到状态行)。
 +  // 4xx/5xx 的响应体是错误页而非媒体数据, HandleWrite 据此拒绝其进入 RingBuffer。
 +  std::atomic<long> m_worker_http_status{0};
++  // [Fix] Worker/DownloadRange 的 Range 响应校验：206 起始偏移必须与请求一致，
++  // 非零起点若服务器返回 200(忽略 Range) 则拒绝响应体，避免把文件头当作目标块缓存。
++  std::atomic<bool> m_worker_range_invalid{false};
++  std::atomic<int64_t> m_worker_range_start{-1};
++  std::atomic<int64_t> m_worker_range_end{-1};
++  std::atomic<int64_t> m_worker_range_total{-1};
++
++  // 正常日志级别(INFO)的会话统计，避免必须打开 DEBUG 才能看到 FastVFS 行为
++  std::atomic<uint64_t> m_stat_read_calls{0};
++  std::atomic<uint64_t> m_stat_bytes_read{0};
++  std::atomic<uint64_t> m_stat_seek_calls{0};
++  std::atomic<uint64_t> m_stat_lru_hits{0};
++  std::atomic<uint64_t> m_stat_lru_misses{0};
++  std::atomic<uint64_t> m_stat_ring_fills{0};
++  std::atomic<uint64_t> m_stat_resets{0};
++  std::atomic<uint64_t> m_stat_errors{0};
++  std::atomic<uint64_t> m_stat_tail_prefetch_ok{0};
++  std::atomic<uint64_t> m_stat_tail_prefetch_fail{0};
++  std::atomic<bool> m_logged_first_lru_hit{false};
++  std::atomic<bool> m_logged_first_lru_fill{false};
++  std::chrono::steady_clock::time_point m_stat_start;
++  bool m_opened_for_read = false;
 +
 +  // 线程
 +  std::thread m_worker_thread;

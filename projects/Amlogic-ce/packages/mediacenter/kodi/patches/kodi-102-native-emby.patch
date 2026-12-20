@@ -1315,10 +1315,9 @@ index 0000000..d961851
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
 new file mode 100644
-index 0000000..0d35f80
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyFile.cpp
-@@ -0,0 +1,345 @@
+@@ -0,0 +1,348 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1522,8 +1521,11 @@ index 0000000..0d35f80
 +      CLog::Log(LOGERROR, "CEmbyFile: failed to resolve Emby playback URL for {}", itemId);
 +      return false;
 +    }
-+    CLog::Log(LOGDEBUG, "CEmbyFile: playing Emby item {} via {}", itemId,
-+              StringUtils::StartsWithNoCase(streamUrl, "emby://") ? "emby" : "http");
++    const bool viaEmby = StringUtils::StartsWithNoCase(streamUrl, "emby://");
++    // FastVFS 是否接管由随后 CFile::Open 的统一判定并输出 INFO 日志，EmbyFile
++    // 不直接依赖 FastVFS 头文件，保持两个 Kodi 补丁相互独立。
++    CLog::Log(LOGINFO, "CEmbyFile: playing Emby item {} via {}",
++              itemId, viaEmby ? "emby" : "http");
 +    if (!m_file.Open(streamUrl))
 +    {
 +      CLog::Log(LOGERROR, "CEmbyFile: failed to open resolved stream for {}", itemId);

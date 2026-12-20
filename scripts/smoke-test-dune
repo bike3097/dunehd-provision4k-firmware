@@ -4380,6 +4380,59 @@ then ok "R145 内置 FastVFS 2.2.0 源码/安全修复/全家桶接入断言全�
 else ng "R145 内置 FastVFS 补丁或全家桶接入缺失（检查 patches/tools）"
 fi
 
+echo "--- 33c. R176 FastVFS LRU/ISO/MKV 校验与正常级别日志 ---"
+if python3 -B - "$ROOT" <<'PY'
+import sys
+
+root = sys.argv[1]
+fastvfs = open(root + "/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch", encoding="utf-8").read()
+emby = open(root + "/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-102-native-emby.patch", encoding="utf-8").read()
+main = open(root + "/tools/fastvfs-harness/builtin/main.cpp", encoding="utf-8").read()
+srv = open(root + "/tools/fastvfs-harness/test_server.py", encoding="utf-8").read()
+
+for tok in (
+    "FastVFS: opened size=%lld range=%d video=%d iso=%d",
+    "FastVFS: session reused pos=0",
+    "FastVFS: worker start pos=%lld",
+    "FastVFS: LRU first hit block=%lld",
+    "FastVFS: LRU first fill block=",
+    "FastVFS: tail prefetch ok mode=%s",
+    "FastVFS: tail prefetch failed mode=%s",
+    "summary reads=%llu bytes=%llu",
+    "FastVFS: LRU config block=%zuMB",
+    "FastVFS: open failed url=%s",
+    "ParseContentRangeHeader",
+    "DownloadRange server ignored Range",
+    "DownloadRange Content-Range mismatch",
+    "DownloadRange short/malformed response",
+    "Worker Range response mismatch",
+    "m_worker_range_invalid",
+    "dropping invalid LRU Block",
+    "sequential stream interrupted at %lld (no Range)",
+    "sequential stream rewind",
+    "deferred session limit",
+    "worker response ended early at %lld/%lld (capped range), continuing",
+    "File::Open - FastVFS eligible URL bypasses Kodi CFileCache to avoid double caching\");",
+):
+    assert tok in fastvfs, f"R176: FastVFS 缺少断言: {tok}"
+for tok in (
+    "CEmbyFile: playing Emby item {} via {}",
+    "FastVFS 是否接管由随后 CFile::Open 的统一判定并输出 INFO 日志",
+):
+    assert tok in emby, f"R176: Emby 日志缺少: {tok}"
+for tok in (
+    "/liar200.iso", "/liar206.iso", "/short206.iso", "/capped.iso",
+    "check_range_guard", "CDN capped 206 跨段读取内容正确", "正常级别 INFO 可见 FastVFS opened 摘要",
+    "Range 异常响应产生正常级别 WARNING",
+):
+    assert tok in main, f"R176: harness 缺少断言: {tok}"
+for tok in ("/liar200.iso", "/liar206.iso", "/short206.iso", "/capped.iso", "Content-Range"):
+    assert tok in srv, f"R176: harness server 缺少: {tok}"
+PY
+then ok "R176 FastVFS Range 校验/短读防护/INFO 日志与 harness 回归门禁全部通过"
+else ng "R176 FastVFS 校验或 INFO 日志断言缺失"
+fi
+
 echo "--- 33b. R152 默认配置 v2 扁平格式 / 首次启动自愈 / 开机-关机时序 ---"
 if python3 -B - "$ROOT" <<'PY'
 import os, subprocess, sys, tempfile, xml.etree.ElementTree as ET

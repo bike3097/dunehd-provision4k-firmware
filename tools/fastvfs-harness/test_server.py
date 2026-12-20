@@ -70,6 +70,68 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except BrokenPipeError:
                 pass
             return
+        rng = self.headers.get("Range")
+        if path_only in ("/liar200.iso", "/liar206.iso", "/short206.iso"):
+            if rng and rng.startswith("bytes="):
+                spec = rng.split("=", 1)[1].split(",")[0]
+                parts = spec.split("-")
+                # 只对带显式结束位置的请求（DownloadRange 尾块/小文件）返回恶意响应；
+                # Worker 使用开区间 "bytes=0-" 时仍返回正确 206，避免整条流真的损坏。
+                if len(parts) > 1 and parts[1]:
+                    start = int(parts[0]) if parts[0] else 0
+                    end = min(int(parts[1]), len(body) - 1)
+                    req_len = max(1, end - start + 1)
+                    if path_only == "/liar200.iso":
+                        data = body[:req_len]
+                        self.send_response(200)
+                        self.send_header("Content-Length", str(len(data)))
+                        self.send_header("Accept-Ranges", "bytes")
+                        self.end_headers()
+                    elif path_only == "/liar206.iso":
+                        data = body[:req_len]
+                        self.send_response(206)
+                        self.send_header(
+                            "Content-Range", "bytes 0-%d/%d" % (len(data) - 1, len(body))
+                        )
+                        self.send_header("Content-Length", str(len(data)))
+                        self.send_header("Accept-Ranges", "bytes")
+                        self.end_headers()
+                    else:  # /short206.iso: 头部声明完整区间，但正文只发一半
+                        data = body[: max(1, req_len // 2)]
+                        self.send_response(206)
+                        self.send_header(
+                            "Content-Range", "bytes %d-%d/%d" % (start, end, len(body))
+                        )
+                        self.send_header("Content-Length", str(len(data)))
+                        self.send_header("Accept-Ranges", "bytes")
+                        self.end_headers()
+                    try:
+                        self.wfile.write(data)
+                    except BrokenPipeError:
+                        pass
+                    return
+        if path_only == "/capped.iso":
+            if rng and rng.startswith("bytes="):
+                spec = rng.split("=", 1)[1].split(",")[0]
+                parts = spec.split("-")
+                start = int(parts[0]) if parts[0] else 0
+                if len(parts) > 1 and parts[1]:
+                    end = min(int(parts[1]), len(body) - 1)
+                else:
+                    # Worker 开区间请求每次只返回 1MB（模拟 CDN 单次 206 上限）
+                    end = min(start + 1024 * 1024 - 1, len(body) - 1)
+                if start <= end:
+                    self._send_range(start, end, path_only)
+                    return
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Accept-Ranges", "bytes")
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except BrokenPipeError:
+                pass
+            return
         if path_only == "/slow.iso":
             rng = self.headers.get("Range")
             if rng and rng.startswith("bytes="):
