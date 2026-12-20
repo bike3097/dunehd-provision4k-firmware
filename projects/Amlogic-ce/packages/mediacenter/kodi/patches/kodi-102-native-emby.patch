@@ -3988,3 +3988,27 @@ index 42f83e3..77f885a 100644
    TiXmlElement settingElement(SETTING_XML_ELM_SETTING);
    settingElement.SetAttribute(SETTING_XML_ATTR_ID, setting->GetId());
  
+diff --git a/xbmc/application/ApplicationSkinHandling.cpp b/xbmc/application/ApplicationSkinHandling.cpp
+--- a/xbmc/application/ApplicationSkinHandling.cpp
++++ b/xbmc/application/ApplicationSkinHandling.cpp
+@@ -377,6 +377,20 @@
+               continue;
+             }
+ 
++            // [R172] A C++ window may already own this window id and load the very same skin
++            // XML (CGUIDialogEmby / WINDOW_DIALOG_EMBY = 11118 with customEmby.xml). The
++            // generic custom*.xml scan sees the file again; skip that duplicate quietly
++            // instead of logging an id collision on every startup.
++            CGUIWindow* existing = CServiceBroker::GetGUI()->GetWindowManager().GetWindow(windowId);
++            if (existing &&
++                StringUtils::EqualsNoCase(
++                    URIUtils::GetFileName(existing->GetProperty("xmlfile").asString()), skinFile))
++            {
++              CLog::Log(LOGDEBUG, "Skipping custom window {} already provided by C++ window {}",
++                        skinFile, windowId);
++              continue;
++            }
++
+             // No id specified or id already in use
+             CLog::Log(LOGERROR, "No id specified or id already in use for custom window in {}",
+                       skinFile);

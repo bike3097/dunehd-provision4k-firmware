@@ -2,6 +2,7 @@
 <!--
   customEmby.xml —— 原生 Emby 登录 / 同步 / 扫描对话框（皮肤自定义窗口 1118 → 运行时 11118，WINDOW_DIALOG_EMBY）
   CGUIDialogEmby（构造函数窗口 ID 11118，XML customEmby.xml）基于 CGUIDialogSettingsManualBase 构建：
+  R172：Kodi custom 窗口扫描会跳过已由同名 C++ 窗口（同 xmlfile）占用的 ID，不再报重复注册。
     grouplist 5 + scrollbar 60：服务器/用户名/密码 + 登录并同步/立即同步/扫描媒体库/退出登录
     模板控件 7/8/9/11/12/13/14：C++ 运行时克隆用，必须保留
     grouplist 9000 + button 28：关闭（文字与点击由 C++ 按 id 派发，不写 onclick）

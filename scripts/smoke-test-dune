@@ -1758,7 +1758,8 @@ else
   skip "设置页确认键/返回键审计(Settings.xml 缺失)"
 fi
 
-# [R168] Emby 独立菜单：设置页第 6 分类 -> customEmby.xml(1118→11118) 账号/同步/扫描 + 进度条 100/101
+# [R168/R172] Emby 独立菜单：设置页第 6 分类 -> customEmby.xml(1118→11118) 账号/同步/扫描 + 进度条 100/101
+# R172：保留 customEmby.xml 供 kdk 识别自定义窗口；Kodi 侧按同 xmlfile C++ 窗口跳过错重复窗口报错
 SKIN_EMBY="$SKIN_VARDIR/1080p/customEmby.xml"
 if [ -f "$SKIN_EMBY" ] && [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
   if python3 - "$SKIN_EMBY" "$SKIN_SET" <<'PYE' 2>/dev/null
@@ -1781,11 +1782,63 @@ l55 = re.search(r'<control type="list" id="55">(.*?)</control>', setx, re.S)
 assert b25 and "$LOCALIZE[31854]" in b25.group(1) and "SetProperty(settings.cat,emby,settings)" in b25.group(1)
 assert l55 and "ActivateWindow(1118)" in l55.group(1) and "settings.cat),emby)" in l55.group(1) and "$LOCALIZE[31855]" in l55.group(1)
 PYE
-  then ok "R168 Emby 独立菜单(customEmby 1118 控件契约 + 进度条 100/101 + 设置第 6 分类)"
-  else ng "R168 Emby 独立菜单缺失/控件契约不完整"
+  then ok "R168/R172 Emby 独立菜单(customEmby 1118 控件契约 + 进度条 100/101 + 设置第 6 分类)"
+  else ng "R168/R172 Emby 独立菜单缺失/控件契约不完整"
   fi
 else
-  skip "R168 Emby 独立菜单(customEmby.xml / Settings.xml 缺失)"
+  skip "R168/R172 Emby 独立菜单(customEmby.xml / Settings.xml 缺失)"
+fi
+
+# [R172] 真机日志问题修复：
+#   1) 保留 customEmby.xml 供 kdk 识别自定义窗口；Kodi 补丁跳过已由同名 C++ 窗口占用的 custom 窗口重复注册；
+#   2) selftest 8080 启动期有界重试；
+#   3) disp_cap 为空时 0 TTF / ProbeResolutions failed 降为 WARN（R164 待 EDID 恢复重启），有 EDID 仍 FAIL；
+#   4) selftest 新增 customEmby.xml 冲突日志 FAIL 门禁。
+R172_EMBY_SKIN="$SKIN_VARDIR/1080p/customEmby.xml"
+R172_NEW_SKIN="$SKIN_VARDIR/1080p/DialogEmby.xml"
+R172_PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-102-native-emby.patch"
+R172_SELFTEST="$ROOT/packages/addons/script/dune-features/scripts/dune-selftest.sh"
+if [ -f "$R172_EMBY_SKIN" ] && [ ! -e "$R172_NEW_SKIN" ] \
+   && grep -qF 'CGUIDialogSettingsManualBase(WINDOW_DIALOG_EMBY, "customEmby.xml")' "$R172_PATCH" 2>/dev/null \
+   && grep -qF 'already provided by C++ window' "$R172_PATCH" 2>/dev/null \
+   && grep -qF 'StringUtils::EqualsNoCase' "$R172_PATCH" 2>/dev/null \
+   && grep -qF 'URIUtils::GetFileName(existing->GetProperty("xmlfile").asString()), skinFile' "$R172_PATCH" 2>/dev/null; then
+  ok "R172 Kodi 补丁对同名 C++ 窗口的 custom*.xml 重复注册静默跳过（保留 customEmby.xml 兼容 kdk）"
+else
+  ng "R172 Kodi 补丁缺 C++ 同名 custom 窗口重复注册跳过逻辑"
+fi
+if grep -qF '_rpc_try' "$R172_SELFTEST" 2>/dev/null \
+   && grep -qF 'while [ "$_rpc_try" -lt 8 ]' "$R172_SELFTEST" 2>/dev/null \
+   && grep -qF '_EDID20H="empty"' "$R172_SELFTEST" 2>/dev/null \
+   && grep -qF 'Emby 对话框皮肤' "$R172_SELFTEST" 2>/dev/null; then
+  _ST172="$(mktemp -d)"
+  _SR172="$_ST172/report.txt"
+  mkdir -p "$_ST172/sys/class/amhdmitx/amhdmitx0" "$_ST172/storage/.kodi/temp"
+  : > "$_ST172/sys/class/amhdmitx/amhdmitx0/disp_cap"
+  cat > "$_ST172/storage/.kodi/temp/kodi.log" <<'R172LOG'
+2026-12-20 19:58:14.000 T:1 warning <general>: UpdateResolutions: ProbeResolutions failed.
+2026-12-20 19:58:31.500 T:1 info <general>: bool GUIFontManager::LoadFontsFromFile(): Loaded 0 TTF font file(s) for fontset 'Default'
+2026-12-20 19:58:31.508 T:1 error <general>: No id specified or id already in use for custom window in customEmby.xml
+R172LOG
+  sh "$R172_SELFTEST" --sysroot "$_ST172" --out "$_SR172" --no-bundle >/dev/null 2>&1 || true
+  _S172_OK=1
+  grep -qF '[WARN] Kodi 字体加载' "$_SR172" 2>/dev/null || _S172_OK=0
+  grep -qF '[WARN] Kodi 分辨率探测' "$_SR172" 2>/dev/null || _S172_OK=0
+  grep -qF '[FAIL] Emby 对话框皮肤' "$_SR172" 2>/dev/null || _S172_OK=0
+  if grep -qF '[FAIL] Kodi 字体加载' "$_SR172" 2>/dev/null \
+     || grep -qF '[FAIL] Kodi 分辨率探测' "$_SR172" 2>/dev/null; then _S172_OK=0; fi
+  echo '1080p60hz' > "$_ST172/sys/class/amhdmitx/amhdmitx0/disp_cap"
+  sh "$R172_SELFTEST" --sysroot "$_ST172" --out "$_SR172" --no-bundle >/dev/null 2>&1 || true
+  grep -qF '[FAIL] Kodi 字体加载' "$_SR172" 2>/dev/null || _S172_OK=0
+  grep -qF '[FAIL] Kodi 分辨率探测' "$_SR172" 2>/dev/null || _S172_OK=0
+  rm -rf "$_ST172"
+  if [ "$_S172_OK" -eq 1 ]; then
+    ok "R172 selftest v5.1 日志降噪: 8080 有界重试 + 无 EDID 降 WARN/有 EDID 仍 FAIL + Emby 窗口冲突门禁"
+  else
+    ng "R172 selftest 日志降噪/EDID 分类/Emby 冲突门禁回归失败"
+  fi
+else
+  ng "R172 selftest 缺 8080 重试/EDID 分类/Emby 冲突检查"
 fi
 
 # [R169] kdk 清零守卫：皮肤不得再靠 kdk-ignore-file 全文件静音；旧式无效标签与 progress 错用 slider 标签不得回流
