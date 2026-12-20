@@ -14,7 +14,7 @@ Dune Remote 是一款面向 **Dune HD Pro Vision 4K（CoreELEC / Kodi 21）** �
 - **TinyPPI 监控增强（可选）**：设置页新增「监控增强」分组与使用说明，可配置 TinyPPI Web 面板端口（默认 `8099`）与访问令牌；开启后监控页通过 TinyPPI HTTP API `/api/state` 显示 HDR 源/有效/输出、帧率、视频处理、音频、系统分组与杜比视界元数据，并把 CPU/温度/内存/缓存合并到设备负载卡片；连接失败自动回退 CoreELEC InfoLabels。
 - **原生 Emby 客户端（自研，不依赖 Kodi 插件）**：支持 Emby 服务器直连登录、加密保存凭据、媒体库/剧集/季/分集浏览、搜索、追剧式影片详情页（backdrop、评分/年份/时长/分级/题材、简介、媒体规格、文件路径、演员）、收藏、触发服务器媒体库扫描并显示进度、详情页一键让 Kodi 播放（兼容 STRM/302 直链）。界面遵循 OPPO Cinema 风格：宽屏多列海报墙 + 16:9 沉浸式详情页。
 - 中英文双语、TalkBack 语义与进度条无障碍描述；横竖屏滚动适配。
-- 日志统一走 `DuneLog`：控制台仍由 Log4j 2 输出到 Logcat，本地落盘由独立的 `LocalLogWriter` 异步追加到 `Android/data/com.dunehd.remote/files/logs/dune-remote.log`；类似 Kodi 的 `kodi.log`/`kodi.old.log`，每次启动 App 会把上一次日志归档为 `dune-remote.old.log` 并重新生成本次日志（单文件超过 2 MB 时也会滚动归档为 old，只保留一份 old），导出时同时包含当前日志与上一份 old 日志；未捕获崩溃自动写入堆栈。设置页「运行日志」可查看路径与大小，并一键分享/导出日志文件。不记录密码与敏感令牌。
+- 日志统一走 `DuneLog`：控制台仍由 Log4j 2 输出到 Logcat，本地落盘由独立的 `LocalLogWriter` 异步追加到 `Android/data/com.dunehd.remote/files/logs/dune-remote.log`；类似 Kodi 的 `kodi.log`/`kodi.old.log`，每次启动 App 会把上一次日志归档为 `dune-remote.old.log` 并重新生成本次日志（单文件超过 2 MB 时也会滚动归档为 old，只保留一份 old），导出/分享时只发送当前会话 `dune-remote.log`，上一份 old 日志保留在本地备用；未捕获崩溃自动写入堆栈。设置页「运行日志」可查看当前日志路径与大小，并一键分享/导出当前日志文件。不记录密码与敏感令牌。
 - Release 构建开启 R8 混淆、资源裁剪与签名（`keystore.properties` 本地注入，不随源码分发）。
 
 ## 快速开始
@@ -24,6 +24,11 @@ Dune Remote 是一款面向 **Dune HD Pro Vision 4K（CoreELEC / Kodi 21）** �
 3. 确保手机与播放器位于同一局域网。
 4. 安装 APK：Release 包位于 `app/build/outputs/apk/release/app-release.apk`（已签名混淆），Debug 包位于 `app/build/outputs/apk/debug/app-debug.apk`。
 5. 首次启动点击「连接设备」，填写设备 IP（例如 `192.168.1.13`）、端口 `8080` 与第 1 步设置的用户名/密码，测试并保存。
+
+### 下载与更新日志
+
+- 最新 APK 与历史版本位于 GitHub 二进制目录 [`apk/`](apk/README.md)，当前版本 `v1.3.5`。
+- 版本更新日志见 [`apk/CHANGELOG.md`](apk/CHANGELOG.md)。
 
 ### 使用原生 Emby
 
@@ -69,7 +74,7 @@ export ANDROID_HOME=/path/to/Android/Sdk
 ```bash
 ./gradlew :app:detekt                       # Detekt 静态检查
 ./gradlew :app:lintDebug                    # Android Lint（警告视为错误）
-./gradlew :app:testDebugUnitTest           # JUnit + Lincheck + BlockHound（48 项）
+./gradlew :app:testDebugUnitTest           # JUnit + Lincheck + BlockHound（58 项）
 ./gradlew :app:testDebugUnitTest --tests "com.dunehd.remote.smoke.AppSmokeTest"  # JVM 冒烟测试
 ./gradlew :app:sharkAnalyze -Pheap=app.hprof  # Shark CLI 分析真机 HPROF
 ```
@@ -79,8 +84,8 @@ Debug 包已集成 LeakCanary，可在真机自动检测 Activity/Fragment/ViewM
 ## 日志与构建缓存
 
 - 日志门面：`app/src/main/java/com/dunehd/remote/core/DuneLog.kt`；控制台输出走 Log4j 2（`log4j2.xml` 仅保留 Console Appender，Android 上进入 Logcat）。
-- 本地落盘：`app/src/main/java/com/dunehd/remote/core/LocalLogWriter.kt` 使用独立守护线程顺序追加 `dune-remote.log`（每行刷新，2 MB 滚动，保留 3 份历史）；`DuneRemoteApp.onCreate()` 初始化外部私有目录 `Android/data/com.dunehd.remote/files/logs/`，不可用时回退内部 `files/logs/`。未捕获异常由 `CrashLoggingHandler` 写入堆栈并刷盘。
-- 日志导出：设置页「运行日志」显示路径与大小，点击通过 `FileProvider` 调起系统分享面板，可选择发送或保存到本地文件；`LogExport` 同时导出历史滚动文件。
+- 本地落盘：`app/src/main/java/com/dunehd/remote/core/LocalLogWriter.kt` 使用独立守护线程顺序追加 `dune-remote.log`（每行刷新；每次启动归档上一次为 `dune-remote.old.log`，2 MB 滚动只保留一份 old）；`DuneRemoteApp.onCreate()` 初始化外部私有目录 `Android/data/com.dunehd.remote/files/logs/`，不可用时回退内部 `files/logs/`。未捕获异常由 `CrashLoggingHandler` 写入堆栈并刷盘。
+- 日志导出：设置页「运行日志」显示路径与大小，点击通过 `FileProvider` 调起系统分享面板，可选择发送或保存到本地文件；`LogExport` 只导出当前会话 `dune-remote.log`（避免把 old 当主文件）；`dune-remote.old.log` 保留在本地供排查。
 - 日志级别：`com.dunehd.remote` 为 `DEBUG`，根日志为 `WARN`；敏感信息（密码、密文、文本输入内容、MAC）不入日志。
 - Gradle 已开启构建缓存：`gradle.properties` 中 `org.gradle.caching=true`，用于 Kotlin/Java 任务输出缓存。
 - SDK/构建链基线与迁移细节见 [docs/SDK升级记录.md](docs/SDK升级记录.md)。

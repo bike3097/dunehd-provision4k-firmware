@@ -153,7 +153,7 @@ fun SettingsPage(
                 icon = Icons.Default.Info,
                 title = stringResource(R.string.settings_log_export_title),
                 subtitle = stringResource(R.string.settings_log_export_subtitle, LogExport.displayPath()),
-                trailingText = Formatter.formatShortFileSize(context, DuneLog.logSizeBytes()),
+                trailingText = Formatter.formatShortFileSize(context, DuneLog.currentLogFile()?.length() ?: 0L),
                 onClick = {
                     if (!LogExport.share(context)) {
                         Toast.makeText(context, R.string.log_export_empty, Toast.LENGTH_SHORT).show()

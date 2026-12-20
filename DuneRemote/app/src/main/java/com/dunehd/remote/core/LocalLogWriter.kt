@@ -85,13 +85,19 @@ class LocalLogWriter(
         closeQuietly()
     }
 
-    /** 导出/读取顺序：上一次会话 old 在前，当前会话 log 在后（由旧到新）。 */
+    /** 读取顺序：上一次会话 old 在前，当前会话 log 在后（由旧到新）。 */
     fun allFiles(): List<File> {
         val files = ArrayList<File>(2)
         if (oldLogFile.exists()) files.add(oldLogFile)
         if (logFile.exists()) files.add(logFile)
         return files
     }
+
+    /**
+     * 分享/导出只返回当前会话日志，避免分享面板把排在前面的 old 日志当主文件。
+     * 上一次会话仍保留在本地 `.old.log` 中供排查，不随分享发送。
+     */
+    fun currentFileForExport(): File? = logFile.takeIf { it.exists() && it.length() > 0 }
 
     fun sizeBytes(): Long = allFiles().sumOf { it.length() }
 

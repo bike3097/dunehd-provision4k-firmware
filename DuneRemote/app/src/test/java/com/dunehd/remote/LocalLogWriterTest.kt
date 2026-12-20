@@ -65,6 +65,24 @@ class LocalLogWriterTest {
     }
 
     @Test
+    fun `export picks current session log instead of old`() {
+        val first = LocalLogWriter(dir)
+        first.write("INFO", "Session", "first-session-line")
+        assertTrue(first.flush(2000))
+        first.stop()
+
+        val second = LocalLogWriter(dir)
+        second.write("INFO", "Session", "second-session-line")
+        assertTrue(second.flush(2000))
+
+        val export = second.currentFileForExport()
+        assertEquals(LocalLogWriter.LOG_NAME, export?.name)
+        assertTrue(export!!.readText().contains("second-session-line"))
+        assertFalse(export.readText().contains("first-session-line"))
+        second.stop()
+    }
+
+    @Test
     fun `startup removes legacy numbered backups and keeps only old and current`() {
         File(dir, LocalLogWriter.LOG_NAME).writeText("legacy-current-session")
         File(dir, "dune-remote.log.1").writeText("legacy-backup-1")

@@ -77,7 +77,8 @@ object DuneLog {
 
     fun currentLogFile(): File? = writer?.logFile
 
-    fun allLogFiles(): List<File> = writer?.allFiles() ?: emptyList()
+    /** 分享/导出只使用当前会话日志（非 old 日志）。 */
+    fun exportLogFile(): File? = writer?.currentFileForExport()
 
-    fun logSizeBytes(): Long = writer?.sizeBytes() ?: 0L
+    fun allLogFiles(): List<File> = writer?.allFiles() ?: emptyList()
 }
