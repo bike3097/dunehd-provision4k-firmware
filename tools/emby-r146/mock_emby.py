@@ -13,6 +13,7 @@
   uid 以 "repeat" 开头 -> 忽略 StartIndex 恒返回同一满页；uid 以 "badjson"/"notobject"/
   "huge" 开头 -> 对应容错场景。
 - POST /Items/{itemId}/PlaybackInfo: itemId "local" -> 本地 path；"remote" -> https path；
+  iso* 用户 -> 顶层 .strm + MediaSources ISO / 带 query .ISO 等 ISO 判定用例；
   其他 -> 空 MediaSources。
 - GET /*/ScheduledTasks: 路径前缀 running/items/fallback/negative/isrunning/missing/badjson/notarray
   驱动扫描进度解析场景（根数组、Items 对象、名称兜底、百分比 clamp、IsRunning、无任务、坏 JSON）。
@@ -145,6 +146,65 @@ class Handler(BaseHTTPRequestHandler):
                     },
                 ]
                 self.reply(200, json.dumps({"Items": page, "TotalRecordCount": 2}))
+            elif uid.startswith("isofields"):
+                page = [
+                    {
+                        "Id": "iso-strm-top",
+                        "Name": "iso-strm-top",
+                        "Type": "Movie",
+                        # Top-level Path/Container describe the local .strm file; only
+                        # MediaSources knows that the resolved stream is an ISO.
+                        "Path": "/media/strm/foo.strm",
+                        "Container": "strm",
+                        "MediaSources": [
+                            {
+                                "Path": "https://cdn.example.com/foo.iso?sign=abc",
+                                "Container": "iso",
+                            }
+                        ],
+                    },
+                    {
+                        "Id": "iso-query-upper",
+                        "Name": "iso-query-upper",
+                        "Type": "Movie",
+                        "Path": "https://cdn.example.com/bar.ISO?token=1",
+                        "Container": "strm",
+                    },
+                    {
+                        "Id": "iso-url-no-suffix",
+                        "Name": "iso-url-no-suffix",
+                        "Type": "Movie",
+                        "Path": "/media/strm/baz.strm",
+                        "Container": "strm",
+                        "MediaSources": [
+                            {
+                                "Path": "https://cdn.example.com/raw/12345",
+                                "Container": "iso",
+                            }
+                        ],
+                    },
+                    {
+                        "Id": "iso-local",
+                        "Name": "iso-local",
+                        "Type": "Movie",
+                        "Path": "/media/movies/local.iso",
+                        "Container": "iso",
+                    },
+                    {
+                        "Id": "not-iso",
+                        "Name": "not-iso",
+                        "Type": "Movie",
+                        "Path": "/media/strm/normal.strm",
+                        "Container": "strm",
+                        "MediaSources": [
+                            {
+                                "Path": "https://cdn.example.com/normal.mkv?sign=abc",
+                                "Container": "mkv",
+                            }
+                        ],
+                    },
+                ]
+                self.reply(200, json.dumps({"Items": page, "TotalRecordCount": len(page)}))
             elif uid.startswith("paged"):
                 if start == 0:
                     page = [item("id-%03d" % i, uid) for i in range(200)]

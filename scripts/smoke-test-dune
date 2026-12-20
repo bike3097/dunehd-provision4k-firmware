@@ -4558,6 +4558,14 @@ for _tok in ('parts.size() == 2', "NormalizeEmbyPlayItemId(itemId)",
              "ignoring non-playable Emby path"):
     assert _tok in _open_body, f"R170: CEmbyFile::Open 未拒绝非 itemId 边车路径: {_tok}"
 assert "ResolvePlaybackUrl" in _open_body and _open_body.index("NormalizeEmbyPlayItemId(itemId)") < _open_body.index("ResolvePlaybackUrl"), "R170: Open 必须在 ResolvePlaybackUrl 前校验 itemId"
+# R173: ISO 判定不能只看顶层 Path/Container（STRM 库顶层是 .strm/strm，真实 ISO 在
+# MediaSources 且签名 URL 带 ?query）；漏判会让 emby://play/<id> 缺 .iso 后缀，
+# Kodi 不进 udf/libbluray，FFmpeg 直接探测裸 ISO 报 error probing input format。
+for _tok in ("LooksLikeIsoPath(item.path)", "IsIsoContainer(item.container)",
+             "IsIsoContainer(msContainer) || LooksLikeIsoPath(msPath)",
+             "StripQueryAndDecode", "find_first_of(\"?#|\")", 'Path,Container,'):
+    assert _tok in patch, f"R173: Emby ISO 路径识别缺少: {_tok}"
+assert "containerLower == \"iso\"" not in patch, "R173: ParseItem 仍残留只认顶层 Container 的旧 ISO 判定"
 for _bad in ("ResolvePlaybackUrl", "m_file", "m_image", "CCurlFile"):
     assert _bad not in _classify_body, f"R165: ClassifyEmbyPath 混入网络调用: {_bad}"
 for i in range(39610, 39652):

@@ -128,7 +128,7 @@ EMBY_SRC_DIR=/path/to/patched/kodi EMBY_RAPIDJSON_INCLUDE=/path/to/rapidjson/inc
 `ci-local.sh` 通过 `run_step emby-r146-tests bash tools/emby-r146/run_tests.sh` 接入；
 依赖缺失时脚本 exit 3，ci-local 记作 SKIP 不阻断。
 
-### 覆盖场景（真实运行 PASS=54 FAIL=0）
+### 覆盖场景（真实运行 PASS=78 FAIL=0）
 
 登录成功取 token/userId/serverName、401 文案、登录响应缺字段；分页正常 2 页取全 205 条、
 服务端忽略 StartIndex 时仅翻 2 页即退出且重复页不落入结果（R147 `lastFirstId` + R148 丢弃保护）；

@@ -332,10 +332,10 @@ index aa6d03b..4e346e2 100644
              StreamFast/tinyxml2.h
 diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
 new file mode 100644
-index 0000000..a8c4e4d
+index 0000000..31aa4ee
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.cpp
-@@ -0,0 +1,850 @@
+@@ -0,0 +1,893 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -390,6 +390,45 @@ index 0000000..a8c4e4d
 +  std::transform(s.begin(), s.end(), s.begin(),
 +                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 +  return s;
++}
++
++// R173: ISO disc-image detection must not depend on the top-level Path/Container alone.
++// Emby .strm libraries expose a local .strm path at the item level while the actual
++// MediaSources path/container point at the remote ISO; signed URLs also append a query.
++std::string StripQueryAndDecode(std::string path)
++{
++  StringUtils::Trim(path);
++  const size_t cut = path.find_first_of("?#|");
++  if (cut != std::string::npos)
++    path.resize(cut);
++  path = CURL::Decode(path);
++  StringUtils::Trim(path);
++  return path;
++}
++
++bool LooksLikeIsoPath(const std::string& path)
++{
++  const std::string lower = ToLower(StripQueryAndDecode(path));
++  return lower.size() >= 4 && lower.compare(lower.size() - 4, 4, ".iso") == 0;
++}
++
++bool IsIsoContainer(const std::string& container)
++{
++  const std::string lower = ToLower(container);
++  size_t pos = 0;
++  while (pos <= lower.size())
++  {
++    const size_t comma = lower.find(',', pos);
++    const size_t end = comma == std::string::npos ? lower.size() : comma;
++    std::string token = lower.substr(pos, end - pos);
++    StringUtils::Trim(token);
++    if (token == "iso")
++      return true;
++    if (comma == std::string::npos)
++      break;
++    pos = comma + 1;
++  }
++  return false;
 +}
 +
 +std::string GetString(const Value& obj, const char* key)
@@ -647,6 +686,7 @@ index 0000000..a8c4e4d
 +EmbyItem ParseItem(const Value& j)
 +{
 +  EmbyItem item;
++  bool isIso = false;
 +  item.id = GetString(j, "Id");
 +  item.name = GetString(j, "Name");
 +  item.type = GetString(j, "Type");
@@ -658,6 +698,7 @@ index 0000000..a8c4e4d
 +  item.seasonId = GetString(j, "SeasonId");
 +  item.path = GetString(j, "Path");
 +  item.container = GetString(j, "Container");
++  isIso = IsIsoContainer(item.container) || LooksLikeIsoPath(item.path);
 +  item.premiereDate = GetString(j, "PremiereDate");
 +  item.dateCreated = GetString(j, "DateCreated");
 +  item.status = GetString(j, "Status");
@@ -741,20 +782,21 @@ index 0000000..a8c4e4d
 +      sources->value[0].IsObject())
 +  {
 +    const Value& ms = sources->value[0];
++    const std::string msContainer = GetString(ms, "Container");
++    const std::string msPath = GetString(ms, "Path");
++    if (IsIsoContainer(msContainer) || LooksLikeIsoPath(msPath))
++      isIso = true;
 +    if (item.container.empty())
-+      item.container = GetString(ms, "Container");
++      item.container = msContainer;
 +    if (item.path.empty())
-+      item.path = GetString(ms, "Path");
++      item.path = msPath;
 +
 +    const auto msStreams = ms.FindMember("MediaStreams");
 +    if (item.streams.empty() && msStreams != ms.MemberEnd() && msStreams->value.IsArray())
 +      ParseStreamArray(msStreams->value, item);
 +  }
 +
-+  const std::string containerLower = ToLower(item.container);
-+  const std::string pathLower = ToLower(item.path);
-+  item.isIso = (containerLower == "iso" ||
-+                (pathLower.size() >= 4 && pathLower.compare(pathLower.size() - 4, 4, ".iso") == 0));
++  item.isIso = isIso;
 +
 +  return item;
 +}
@@ -980,9 +1022,10 @@ index 0000000..a8c4e4d
 +  }
 +
 +  static const char* kFields =
-+      "Path,Genres,SortName,Studios,Writer,Taglines,OfficialRating,PremiereDate,ProductionYear,"
-+      "DateCreated,People,Overview,CommunityRating,CriticRating,ProductionLocations,ProviderIds,"
-+      "ParentId,MediaSources,PresentationUniqueKey,OriginalTitle,MediaStreams";
++      "Path,Container,Genres,SortName,Studios,Writer,Taglines,OfficialRating,PremiereDate,"
++      "ProductionYear,DateCreated,People,Overview,CommunityRating,CriticRating,"
++      "ProductionLocations,ProviderIds,ParentId,MediaSources,PresentationUniqueKey,"
++      "OriginalTitle,MediaStreams";
 +
 +  constexpr int kPageSize = 200;
 +  std::string lastFirstId;

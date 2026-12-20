@@ -310,6 +310,27 @@ int main()
     }
   }
 
+  // 12b. ISO 路径识别（R173）：顶层 .strm/Container 不能遮蔽 MediaSources 的 ISO 标记，
+  // 且带签名 query 的 URL 仍须以 .iso 结尾判定（否则 emby://play/{id} 缺 .iso 后缀，
+  // Kodi 不进入 udf/libbluray 分支，FFmpeg 直接探测裸 ISO 报 error probing input format）。
+  {
+    CEmbyClient c(Session(base, "isofields-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItems("Movie", items, error);
+    Check(ok, "isofields GetItems returns true", "true", ok ? "true" : "false");
+    CheckEq(error, "", "isofields error empty");
+    Check(items.size() == 5, "isofields item count", "5", std::to_string(items.size()));
+    if (items.size() == 5)
+    {
+      Check(items[0].isIso, "iso: strm top-level + MediaSources iso/?query detected");
+      Check(items[1].isIso, "iso: top-level URL .ISO?token detected");
+      Check(items[2].isIso, "iso: MediaSources container=iso + opaque URL detected");
+      Check(items[3].isIso, "iso: local .iso path detected");
+      Check(!items[4].isIso, "iso: plain mkv strm must not be flagged iso");
+    }
+  }
+
   // 13. ScheduledTasks 扫描任务状态解析（R168 进度条数据源）
   {
     bool found = false, running = false;
