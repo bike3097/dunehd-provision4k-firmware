@@ -7,9 +7,9 @@
 ## 一、结论（先看这里）
 
 - **CoreELEC 源码：已修复、已提交、已推送**。远端 `coreelec-21-cpm` 当前基线为 `88ed7be259`（R170）；本回执文档随后作为独立 docs 提交推送，以远端 HEAD 为准。
-- **DuneRemote App：已修复、源码已推送、Release APK 已构建**。源码在远端分支 `duneremote-app`，提交 `0abefa72c1`；版本 `1.3.3 (15)`，APK 见第三节。
+- **DuneRemote App：已修复、源码已推送、Release APK 已构建**。源码在远端分支 `duneremote-app`，提交 `e7147964d1`；版本 `1.3.4 (16)`，APK 见第三节。
 - **请 WB 执行**：拉取 `coreelec-21-cpm` 最新提交 → 清理并重新编译 beta68 固件（Kodi 补丁与 `skin.bluray` 均已更新，不能沿用 R165 的 beta68 旧镜像/旧 SHA）→ 跑完构建后门禁 → 归档产物 SHA 与原始日志 → 更新发布站点与更新日志 → 按第五节真机验收。
-- **注意**：DuneRemote APK 是独立 Android 应用，当前 CoreELEC 源码树没有把 APK 打包进固件镜像；请将 `DuneRemote-v1.3.3.apk` 作为 beta68 配套 App 在发布页/更新日志中单独挂出（或由发布流程另行并入安装包清单）。
+- **注意**：DuneRemote APK 是独立 Android 应用，当前 CoreELEC 源码树没有把 APK 打包进固件镜像；请将 `DuneRemote-v1.3.4.apk` 作为 beta68 配套 App 在发布页/更新日志中单独挂出（或由发布流程另行并入安装包清单）。
 
 ## 二、源码与提交信息
 
@@ -29,27 +29,28 @@
 ### 2.2 DuneRemote App 仓库
 
 - 仓库：同上；分支：`duneremote-app`
-- 提交：`0abefa72c1` — `Update DuneRemote v1.3.3 source (R170 quality, logging and reconnect fixes)`
-- 提交内容：`DuneRemote/` 完整源码（含 `app/libs/json-20240303.jar`、`config/detekt/detekt.yml`、全部测试与 `docs/v1.3.3-最后一次全家桶复测与修复报告.md`），不含 keystore/签名密钥/构建产物。
+- 最新提交：`e7147964d1` — `Update DuneRemote v1.3.4 (rotate session log to old log on app launch)`（包含前一条 `0abefa72c1` 的 v1.3.3 全部修复与完整源码）
+- 提交内容：`DuneRemote/` 完整源码（含 `app/libs/json-20240303.jar`、`config/detekt/detekt.yml`、全部测试与 `docs/v1.3.3-最后一次全家桶复测与修复报告.md`、`docs/v1.3.4-日志按启动归档-old修复报告.md`），不含 keystore/签名密钥/构建产物。
 - 已在干净 worktree 重新执行 `:app:testDebugUnitTest :app:detekt`：**BUILD SUCCESSFUL**，55 个测试全部通过（0 fail / 0 skip），Detekt 0 issues。
 - 本轮 App 修复摘要：
   1. `LocalLogWriter` 并发计数竞态：改为先 `pending++` 再入队、失败回滚，修复 `flush/stop` 提前返回丢日志；
   2. 主线程启动/日志阻塞：移除 `onCreate`/构造器 `mkdirs`，写线程才建目录；`write()` 只入队轻量 `LogRecord`，时间格式化/堆栈展开/落盘全部移到写线程；
   3. 补充测试：1200 条并发日志完整性、4000 个并发请求 ID 唯一连续、BlockHound 日志启动/入队与监控页流程用例。
-- App 质量门禁：单测 **55/55 PASS**；Detekt **0 issues**；LintDebug **0 issues**；Debug/Release 构建成功；v1.3.2 已有修复（`Player.Open` 60s 读超时、监控页可见时才拉 labels/TinyPPI、WebSocket 指数退避、冷启动失败自动重连）均包含在 v1.3.3。
+  4. v1.3.4 日志改为 Kodi 风格：每次进程启动把上一次 `dune-remote.log` 归档为 `dune-remote.old.log`，重新生成新的 `dune-remote.log`；运行中超过 2 MB 也滚动归档为 old（只保留一份 old）；启动时清理旧版 `dune-remote.log.1`~`.N`；导出同时包含 old + current。
+- App 质量门禁：单测 **57/57 PASS**；Detekt **0 issues**；LintDebug **0 issues**；Debug/Release 构建成功；v1.3.2 已有修复（`Player.Open` 60s 读超时、监控页可见时才拉 labels/TinyPPI、WebSocket 指数退避、冷启动失败自动重连）均包含在 v1.3.4。
 
 ## 三、WB 需要产出的 App 配套产物（已由本机产出）
 
 | 项目 | 值 |
 |---|---|
-| APK 文件 | `DuneRemote-v1.3.3.apk` |
-| 版本 | package `com.dunehd.remote`，versionCode `15`，versionName `1.3.3`，minSdk 26 / targetSdk 37 |
+| APK 文件 | `DuneRemote-v1.3.4.apk` |
+| 版本 | package `com.dunehd.remote`，versionCode `16`，versionName `1.3.4`，minSdk 26 / targetSdk 37 |
 | 大小 / 签名 | 2.2 MB；APK Signature Scheme v2 验证通过；证书 CN=Dune Remote（SHA-256 `e74864fbf5df744852fdf2b0c6f697388d0fca27bc582a944dd8e9b8b2644a19`） |
-| APK SHA-256 | `01c2b08aa8e8354a5943fa8e4ae56c396ed0b8f3a3dfe5a48c73ad0448fc47df` |
-| 源码包 | `DuneRemote-v1.3.3-source.zip`（366 KB，113 文件，SHA-256 `c5224e5b16abd95f18e23956289c26fa30dc05fe5c0a39639e3de1b2df272c2e`） |
-| App 详细报告 | `DuneRemote/docs/v1.3.3-最后一次全家桶复测与修复报告.md`（已在 `duneremote-app` 分支） |
+| APK SHA-256 | `991234287c49557fecfb3c37274c9517e4ea3585418334c7de8a76c35d71d0bf` |
+| 源码包 | `DuneRemote-v1.3.4-source.zip`（370 KB，114 文件，SHA-256 `49a202e2ebf0ac1dd7ef28d16d8b4c295fbdf98543ceef91be6d85f43a0f2f2a`） |
+| App 详细报告 | `DuneRemote/docs/v1.3.4-日志按启动归档-old修复报告.md`（含 v1.3.3 报告，均已在 `duneremote-app` 分支） |
 
-> 若 WB 自行从 `duneremote-app` 重编 App APK，请核对 versionCode 15 / versionName 1.3.3，并确认使用发布签名；本机已构建产物可直接作为发布候选。
+> 若 WB 自行从 `duneremote-app` 重编 App APK，请核对 versionCode 16 / versionName 1.3.4，并确认使用发布签名；本机已构建产物可直接作为发布候选。
 
 ## 四、WB 编译 beta68 操作清单与验收口径
 
@@ -97,7 +98,7 @@ git log -5 --oneline --decorate
 1. 归档 `target/*.tar`、`*.img.gz` 的文件大小与 SHA-256，并归档 `run` 日志、smoke 日志、kodi 编译日志。
 2. **禁止沿用 R165 的 beta68 哈希**：上次 beta68（R165 基线）产物 tar `5fef3dc12c43e87dffb5ebab2323f4852e7bdfc80dae7dc3fc24708596ae5e3b` / img.gz `d62870617d215e4e979e30270c862a364e8d70853d701bbfd4f861460188166e` 不包含 R166–R170 修复，必须重新构建并替换发布站 SHA 与下载链接。
 3. 检查镜像 SYSTEM 内 `os-release` 为 `VERSION="1.0.1R1beta68"`（或 WB 当前 beta68 版本标签），皮肤 `2.0.0~rc142`，Kodi `kodi.bin` 新符号/新字符串存在。
-4. 更新站点 `build.py`/`index.html`/更新日志：补充 beta68 相对 beta67 的 R166–R170 变更说明，并挂出配套 App v1.3.3 APK（可附 SHA-256）。
+4. 更新站点 `build.py`/`index.html`/更新日志：补充 beta68 相对 beta67 的 R166–R170 变更说明，并挂出配套 App v1.3.4 APK（可附 SHA-256）。
 5. 保留 `selftest` 版本与 SHA 一致；线上 tar 流式 SHA 与本地一致。
 
 ## 五、真机验收（WB / 用户侧）
@@ -110,12 +111,12 @@ git log -5 --oneline --decorate
 4. kdk 皮肤中文/英文字体正常，无 `Fontset not found`；slider/progress/壁纸预览等 R169 修复项样式无异常；R167 Emby/Jellyfin addon Python 功能无回归。
 5. 检查 `/storage/.kodi/temp/kodi.log` 与 `journalctl -b -u kodi` 无本次修复引入的新错误。
 
-### 5.2 DuneRemote v1.3.3 App
+### 5.2 DuneRemote v1.3.4 App
 
 1. 连接 beta68 盒子，长视频/大 ISO（>5 秒打开）不再误报 `Player.Open` 超时；`playeridle`/起播后状态正确。
 2. 切到非监控 Tab 或后台后，不再 1.5 秒持续拉 36 个 labels/TinyPPI；回到监控页恢复刷新；播放中/空闲节奏正常。
 3. 断开 9090 WebSocket 后指数退避（2→4→8→16→30 秒），仅首次 WARN；冷启动连接失败后可自动重连，重连成功关闭错误提示。
-4. 导出 `dune-remote.log`：确认日志完整（不再因 `pending` 竞态丢尾日志），连续操作/切后台/退出无卡死、无 ANR；如仍出现卡顿或进程异常退出，附带新的 `dune-remote.log` 与 logcat 反馈。
+4. 日志归档：完全退出并重新打开 App 后，`dune-remote.log` 只含本次启动日志、`dune-remote.old.log` 保存上一次启动日志，旧版 `.1`~`.3` 编号备份已清理；导出时同时包含 old + current；确认日志完整（不再因 `pending` 竞态丢尾日志），连续操作/切后台/退出无卡死、无 ANR。
 5. 真机 LeakCanary/Shark：安装 Debug 包可运行 LeakCanary 检查；需要 HPROF 堆分析时导出 Android HPROF 后执行 `./gradlew :app:sharkAnalyze -Pheap=/path/to/heap.hprof`（本环境无设备，未做运行期堆分析）。
 
 ## 六、WB 回执填写栏（编译完成后回填）
@@ -136,11 +137,11 @@ git log -5 --oneline --decorate
 | 镜像 img.gz SHA-256 / 字节数 |  |
 | `kodi.bin` 符号/字符串校验 |  |
 | 皮肤版本 `2.0.0~rc142` 校验 |  |
-| 站点/更新日志/App v1.3.3 链接更新 |  |
+| 站点/更新日志/App v1.3.4 链接更新 |  |
 | 真机验收结论与遗留问题 |  |
 
 ## 七、限制说明（不虚报）
 
 - 本机无 CoreELEC 交叉工具链与构建镜像，无法产出/验证固件镜像；本机离线结果：`lint.sh -v` FAIL=0 SKIP=1、`smoke-test-dune` PASS=285 FAIL=0 SKIP=112、`verify-kdk` errors=0 warnings=0 muted=6 PASS、`skin_button_contract.py` PASS 78 checks。
 - 本机无 Android 真机/AVD：DuneRemote 已完成 55/55 单测、Detekt 0、Lint 0、Debug/Release 构建、LeakCanary/Shark 集成校验；真机运行期验证（包括 LeakCanary 报告与 Shark HPROF 分析）由 WB/用户侧完成。
-- LitmusKt 仍为实验性 GitHub 项目、无 Maven 制品，本轮 App 并发门禁由 Lincheck 2.39 + 并发压力用例承担，详见 `DuneRemote/docs/v1.3.3-最后一次全家桶复测与修复报告.md`。
+- LitmusKt 仍为实验性 GitHub 项目、无 Maven 制品，本轮 App 并发门禁由 Lincheck 2.39 + 并发压力用例承担，详见 `DuneRemote/docs/v1.3.3-最后一次全家桶复测与修复报告.md` 与 `DuneRemote/docs/v1.3.4-日志按启动归档-old修复报告.md`。
