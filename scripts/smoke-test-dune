@@ -2797,7 +2797,7 @@ assert "Window(home).Property(home.section)" in variables
 assert "Window(home).Property(media.root)" in variables
 for f in ("addon.xml", "package.mk"):
     t = open(os.path.join(addon, f), encoding="utf-8").read()
-    assert "1.0.7" in t, "dune-control version not bumped in " + f
+    assert "1.0.8" in t, "dune-control version not bumped in " + f
 dc = open(os.path.join(addon, "default.py"), encoding="utf-8").read()
 assert "import fcntl" in dc and "fcntl.flock" in dc and "_acquire_playback_slot" in dc
 assert "DUNE_CONTROL_LOCK_DIR" in dc and "_PLAYBACK_COOLDOWNS" in dc
@@ -2808,7 +2808,7 @@ for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
     assert "2.0.0~rc142" in t, "skin version not bumped in " + f
 PY
-then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.7 跨进程锁/防抖)"
+then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.8 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
 fi
 # 29g-6 R132 dune-control AI PQ 插件 Python 路径 mock：三档菜单/勾选标签无空[]/应用失败展示输出
@@ -2826,15 +2826,15 @@ addon_dir = os.path.dirname(script_path)
 sys.path.insert(0, addon_dir)
 os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r132_")
 
-# 版本一致性：addon.xml / package.mk 同步 1.0.7
+# 版本一致性：addon.xml / package.mk 同步 1.0.8
 ax = open(addon_xml, encoding="utf-8").read()
 pm = open(pkg_mk, encoding="utf-8").read()
-assert 'version="1.0.7"' in ax and 'PKG_VERSION="1.0.7"' in pm, "dune-control version mismatch"
+assert 'version="1.0.8"' in ax and 'PKG_VERSION="1.0.8"' in pm, "dune-control version mismatch"
 
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.7" if key == "version" else addon_dir
+        return "1.0.8" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -2946,8 +2946,52 @@ FakeDialog.seq = [-1]
 FakeDialog.calls = []
 mod._pick_apply("aipq", mod.AIPQ_PRESETS, 30220)
 assert runs == [("aipq", ["--current"])], runs
+
+# R171 Vivid+ 一键增强：开（VXP vivid_max + AI PQ high）与关（standard + off）
+assert ("vivid_max", 30205) in mod.VXP_PRESETS, mod.VXP_PRESETS
+runs = []
+
+
+def fake_vivid_on(key, args, timeout=20):
+    runs.append((key, list(args)))
+    if list(args) == ["--current"]:
+        return True, "standard (persisted)"
+    return True, "ok"
+
+
+mod._run = fake_vivid_on
+FakeDialog.calls = []
+mod._toggle_vivid_plus()
+assert runs == [
+    ("vxp", ["--current"]),
+    ("vxp", ["--preset", "vivid_max", "--apply"]),
+    ("aipq", ["--preset", "high", "--apply"]),
+], runs
+notes = [c for c in FakeDialog.calls if c[0] == "notify"]
+assert notes and notes[-1][1][1] == "L30206" and notes[-1][2].get("icon") == "info", notes
+
+runs = []
+
+
+def fake_vivid_off(key, args, timeout=20):
+    runs.append((key, list(args)))
+    if list(args) == ["--current"]:
+        return True, "vivid_max (persisted)"
+    return True, "ok"
+
+
+mod._run = fake_vivid_off
+FakeDialog.calls = []
+mod._toggle_vivid_plus()
+assert runs == [
+    ("vxp", ["--current"]),
+    ("vxp", ["--preset", "standard", "--apply"]),
+    ("aipq", ["--preset", "off", "--apply"]),
+], runs
+notes = [c for c in FakeDialog.calls if c[0] == "notify"]
+assert notes and notes[-1][1][1] == "L30207" and notes[-1][2].get("icon") == "info", notes
 PY
-then ok "R132 dune-control AI PQ 插件路径 mock（三档/无空[]/失败展示输出/取消不应用/版本1.0.7）"
+then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.8）"
 else ng "R132 dune-control AI PQ 插件路径 mock 失败"
 fi
 
@@ -2971,7 +3015,7 @@ os.environ["DUNE_CONTROL_LOCK_DIR"] = tempfile.mkdtemp(prefix="dc_r124_lock_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.7" if key == "version" else addon_dir
+        return "1.0.8" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3246,6 +3290,20 @@ if SYSROOT="$VXP_TMP" sh "$ROOT/packages/addons/script/dune-features/scripts/vxp
   ok "VXP --probe 展示 di bypass_all 节点"
 else
   ng "VXP --probe 未展示 di bypass_all 节点"
+fi
+# R171 Vivid+ SDR 增强：显式 contrast/saturation/brightness/sharpness 写入
+printf '0\n' > "$VXP_TMP/sys/class/video/sharpness"
+if SYSROOT="$VXP_TMP" sh "$ROOT/packages/addons/script/dune-features/scripts/vxp-engine.sh" \
+     --preset vivid_max --apply >/dev/null 2>&1 && \
+   [ "$(cat "$VXP_TMP/sys/class/video/brightness")" = "42" ] && \
+   [ "$(cat "$VXP_TMP/sys/class/video/contrast")" = "22" ] && \
+   [ "$(cat "$VXP_TMP/sys/class/video/saturation")" = "88" ] && \
+   [ "$(cat "$VXP_TMP/sys/class/video/sharpness")" = "30" ] && \
+   [ "$(cat "$VXP_TMP/sys/module/di/parameters/bypass_all")" = "0" ] && \
+   grep -qx 'vivid_max' "$VXP_TMP/storage/.config/vxp/preset"; then
+  ok "VXP vivid_max 写入 SDR 增强参数（亮度42/对比22/饱和88/锐度30）"
+else
+  ng "VXP vivid_max 参数写入失败"
 fi
 rm -rf "$VXP_TMP"
 
@@ -3962,6 +4020,7 @@ _S49_OK=1
 if ! grep -qF "dune-selftest v$(selftest_ver "$SELFTEST_V49")" "$_SR49" 2>/dev/null; then _S49_OK=0; fi
 for _sp49 in '[PASS] 皮肤 R156 版本' '[PASS] 皮肤 R156 窗口属性' \
              '[PASS] dune-control R156 防连按' '[PASS] dune-control R156 版本' \
+             '[PASS] dune-control 增强项' '[PASS] Vivid+ SDR 增强' \
              '[PASS] SSH R157 持久化修复' '[PASS] SSH 初始化标记' \
              '[PASS] dune-rollback R157 修复' '[PASS] dv-tune R157 修复' \
              '[PASS] kodi-tmpfs-log R157 路径' '[PASS] 向导 R158 SSH/SMB 对齐' \
@@ -3978,7 +4037,7 @@ fi
 cp -a "$_ST49" "$_ST49_NEG"
 sed -i 's/2.0.0~rc142/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's/SetProperty(home.section,/Skin.SetString(home.section,/g' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
-sed -i 's/version="1.0.7"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
+sed -i 's/version="1.0.8"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
 sed -i 's/sshd.default-created/NOPE/g' "$_ST49_NEG/usr/lib/libreelec/sshd-default-on.sh"
 sed -i 's/exit \$?/exit 0/g' "$_ST49_NEG/usr/lib/coreelec/dune-rollback.sh"

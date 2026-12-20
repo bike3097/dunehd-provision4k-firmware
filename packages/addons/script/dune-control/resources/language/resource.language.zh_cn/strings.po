@@ -75,6 +75,18 @@ msgctxt "#30204"
 msgid "Off"
 msgstr "关闭"
 
+msgctxt "#30205"
+msgid "Vivid+ enhancement (SDR software approximation)"
+msgstr "Vivid+ 画质增强（SDR 软件近似）"
+
+msgctxt "#30206"
+msgid "Vivid+ enhancement enabled"
+msgstr "已开启 Vivid+ 画质增强"
+
+msgctxt "#30207"
+msgid "Vivid+ enhancement disabled"
+msgstr "已关闭 Vivid+ 画质增强"
+
 msgctxt "#30220"
 msgid "AI PQ level (software approximation)"
 msgstr "AI PQ 档位（软件近似）"

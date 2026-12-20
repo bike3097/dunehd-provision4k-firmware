@@ -76,6 +76,7 @@ VXP_PRESETS = [
     ("standard", 30210),
     ("movie", 30201),
     ("vivid", 30202),
+    ("vivid_max", 30205),
     ("game", 30203),
     ("off", 30204),
 ]
@@ -268,6 +269,32 @@ def _pick_apply(key, presets, title_id):
         _show(title_id, out)
 
 
+def _toggle_vivid_plus():
+    """一键 Vivid+（SDR 软件近似）：VXP vivid_max + AI PQ high 同时开关。"""
+    ok_cur, cur = _run("vxp", ["--current"])
+    current = (cur or "").strip() if ok_cur else ""
+    current_token = current.split()[0] if current else ""
+    turning_on = current_token != "vivid_max"
+    if turning_on:
+        ok1, out1 = _run("vxp", ["--preset", "vivid_max", "--apply"])
+        ok2, out2 = _run("aipq", ["--preset", "high", "--apply"])
+    else:
+        ok1, out1 = _run("vxp", ["--preset", "standard", "--apply"])
+        ok2, out2 = _run("aipq", ["--preset", "off", "--apply"])
+    ok = ok1 and ok2
+    LOG.info(
+        "VIVID_PLUS",
+        f"toggle {'on' if turning_on else 'off'} -> vxp={'ok' if ok1 else 'fail'}, "
+        f"aipq={'ok' if ok2 else 'fail'}",
+    )
+    if ok:
+        _notify(L(30206) if turning_on else L(30207))
+        return
+    _notify(f"{L(30205)}: {L(30004)}", error=True)
+    detail = "\n".join(x for x in ((out1 or "").strip(), (out2 or "").strip()) if x)
+    _show(30205, detail or L(30006))
+
+
 def _pick_charset():
     """[R88] 字幕编码快捷切换：Read当前值 -> 勾选列表 -> SetSettingValue。"""
     current = _charset_get()
@@ -325,7 +352,8 @@ def menu_picture():
         L(30230),
         L(30231),
         L(30500),
-    ]  # 画质档位/AI PQ/VXP探测/AI PQ探测/字幕编码
+        L(30205),
+    ]  # 画质档位/AI PQ/VXP探测/AI PQ探测/字幕编码/Vivid+一键增强
     while True:
         idx = xbmcgui.Dialog().select(L(30101), items)  # 视频
         LOG.info("NAV", f"视频菜单选择 idx={idx}")
@@ -343,6 +371,8 @@ def menu_picture():
             _show(30231, out if ok else "[aipq] " + out)
         elif idx == 4:
             _pick_charset()
+        elif idx == 5:
+            _toggle_vivid_plus()
 
 
 def _register_device():

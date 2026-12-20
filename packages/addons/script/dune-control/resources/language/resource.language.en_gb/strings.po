@@ -75,6 +75,18 @@ msgctxt "#30204"
 msgid "Off"
 msgstr "Off"
 
+msgctxt "#30205"
+msgid "Vivid+ enhancement (SDR software approximation)"
+msgstr "Vivid+ enhancement (SDR software approximation)"
+
+msgctxt "#30206"
+msgid "Vivid+ enhancement enabled"
+msgstr "Vivid+ enhancement enabled"
+
+msgctxt "#30207"
+msgid "Vivid+ enhancement disabled"
+msgstr "Vivid+ enhancement disabled"
+
 msgctxt "#30220"
 msgid "AI PQ level (software approximation)"
 msgstr "AI PQ level (software approximation)"

@@ -18,7 +18,7 @@
 #
 # 用法:
 #   sh vxp-engine.sh --probe                 # 探测可用画质节点与原厂维度支持
-#   sh vxp-engine.sh --preset standard       # 标准|电影|鲜艳|游戏|关
+#   sh vxp-engine.sh --preset standard       # 标准|电影|鲜艳|Vivid+增强|游戏|关
 #   sh vxp-engine.sh --preset movie --apply  # 应用档位到 sysfs（dry-run 默认）
 #   sh vxp-engine.sh --list                  # 列出档位及其参数
 #   sh vxp-engine.sh --current               # 显示当前档位
@@ -62,12 +62,14 @@ CANDIDATE_NODES="
 "
 
 # 档位定义：维度 = ACE / shadows / highlights / deinterlace / saturation
-# 值与原厂 vxp_* 维度语义对齐（Off..Max）
+# 可选维度（R171）：contrast / sharpness（缺省沿用旧档位语义）
+# vivid_max 为自研 SDR 增强风格（对标流媒体会员“臻彩/帧绮”观感，非官方算法/认证）。
 preset_params() {
   case "$1" in
     standard) echo "ace=1|shadows=25|highlights=25|deinterlace=auto|saturation=50" ;;
     movie)    echo "ace=1|shadows=35|highlights=15|deinterlace=auto|saturation=45" ;;
     vivid)    echo "ace=1|shadows=45|highlights=45|deinterlace=auto|saturation=70" ;;
+    vivid_max) echo "ace=1|shadows=42|highlights=55|deinterlace=auto|saturation=88|contrast=22|sharpness=30" ;;
     game)     echo "ace=0|shadows=20|highlights=20|deinterlace=off|saturation=55" ;;
     off)      echo "ace=0|shadows=0|highlights=0|deinterlace=auto|saturation=50" ;;
     *) echo "" ;;
@@ -76,7 +78,7 @@ preset_params() {
 
 list_presets() {
   log "可用档位（原厂 VXP 维度的软件近似）："
-  for p in standard movie vivid game off; do
+  for p in standard movie vivid vivid_max game off; do
     log "  ${p}: $(preset_params "$p")"
   done
   log "说明: Amlogic 无 Realtek VXP 硬件，档位为画质偏好近似，节点存在才写入。"
@@ -181,6 +183,7 @@ apply_preset() {
 
   # 解析档位 -> 维度值
   ace=0; shadows=0; highlights=0; deint="auto"; sat=50
+  contrast=""; sharpness=""
   IFS='|'
   for kv in $params; do
     key=${kv%%=*}; value=${kv#*=}
@@ -190,9 +193,13 @@ apply_preset() {
       highlights) highlights="$value" ;;
       deinterlace) deint="$value" ;;
       saturation) sat="$value" ;;
+      contrast) contrast="$value" ;;
+      sharpness) sharpness="$value" ;;
     esac
   done
   unset IFS
+  # 老档位保持原语义（ace 写对比度）；新档位显式 contrast 优先。
+  [ -z "$contrast" ] && contrast="$ace"
 
   WRITTEN=0; FAILED=0
   log "应用档位（探测到节点才写）："
@@ -201,7 +208,7 @@ apply_preset() {
     /sys/class/video/vpp_brightness \
     /sys/class/amvecm/brightness \
     /sys/class/amvideo/brightness
-  apply_dim ace "$ace" \
+  apply_dim contrast "$contrast" \
     /sys/class/video/contrast \
     /sys/class/video/vpp_contrast \
     /sys/class/amvecm/contrast \
@@ -209,6 +216,12 @@ apply_preset() {
   apply_dim saturation "$sat" \
     /sys/class/video/saturation \
     /sys/class/amvideo/saturation
+  if [ -n "$sharpness" ]; then
+    apply_dim sharpness "$sharpness" \
+      /sys/class/video/sharpness \
+      /sys/class/video/sharp \
+      /sys/class/amvideo/sharpness
+  fi
   apply_dim enhance "$ace" \
     /sys/module/amvpp/parameters/enhance_enable
   # [R75] 去隔行：Dune APK 引用、4.9-20 deinterlace.c 实锤 bypass_all 参数

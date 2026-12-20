@@ -1090,6 +1090,11 @@ if [ -f "$CTL2" ]; then
   else
     warn "dune-control 增强项" "未见 AC3 转码/字幕编码接口（请确认插件版本）"
   fi
+  if grep -q '_toggle_vivid_plus' "$CTL2" 2>/dev/null && grep -q 'vivid_max' "$CTL2" 2>/dev/null; then
+    pass "Vivid+ SDR 增强" "dune-control 已内置一键 Vivid+（VXP vivid_max + AI PQ high）"
+  else
+    warn "Vivid+ SDR 增强" "未见 Vivid+ 一键增强入口（需 dune-control 1.0.8+）"
+  fi
 else
   info "dune-control 增强项" "未发现 default.py（跳过）"
 fi
