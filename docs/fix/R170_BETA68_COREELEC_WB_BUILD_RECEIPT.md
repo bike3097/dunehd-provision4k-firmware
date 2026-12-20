@@ -122,22 +122,24 @@ git log -5 --oneline --decorate
 
 | 项 | WB 填写 |
 |---|---|
-| 构建机 / 时间 |  |
-| 拉取的 `coreelec-21-cpm` commit |  |
-| `scripts/image release` RC / `mkimage` RC |  |
-| Kodi 补丁应用（0 fuzz）/ `EmbyFile.cpp.o` 编译 |  |
-| `compile_check_all.sh` 结果 |  |
-| `lint.sh -v` 结果（FAIL/SKIP） |  |
-| `verify-kdk` 结果（errors/warnings/muted） |  |
-| `skin_button_contract.py` 结果 |  |
-| `smoke-test-dune` 结果（PASS/FAIL/SKIP 及 SKIP 原因） |  |
-| `run_tests.sh` 结果 |  |
-| 镜像 tar SHA-256 / 字节数 |  |
-| 镜像 img.gz SHA-256 / 字节数 |  |
-| `kodi.bin` 符号/字符串校验 |  |
-| 皮肤版本 `2.0.0~rc142` 校验 |  |
-| 站点/更新日志/App v1.3.3 链接更新 |  |
-| 真机验收结论与遗留问题 |  |
+| 构建机 / 时间 | WB 构建机 / 2026-12-20 13:21–13:41 CST |
+| 拉取的 `coreelec-21-cpm` commit | `5e003907f5`（含 R166–R170 全部提交） |
+| `scripts/image release` RC / `mkimage` RC | 0 / 0（327/327 DONE，0 FAILED，CCACHE_DISABLE=1） |
+| Kodi 补丁应用（0 fuzz）/ `EmbyFile.cpp.o` 编译 | 0 fuzz、无 `.rej`；`EmbyFile.cpp.o`/`EmbyService.cpp.o`/`GUIDialogEmby.cpp.o` 实际编译；R166 的 `ToLower defined but not used` 警告已消失（0 次） |
+| `compile_check_all.sh` 结果 | 19/19 通过 |
+| `lint.sh -v` 结果（FAIL/SKIP） | FAIL=0 SKIP=0 |
+| `verify-kdk` 结果（errors/warnings/muted） | errors=0 warnings=0 muted=6 PASS |
+| `skin_button_contract.py` 结果 | PASS（78 checks） |
+| `smoke-test-dune` 结果（PASS/FAIL/SKIP 及 SKIP 原因） | PASS=402 FAIL=0 SKIP=29；29 为无真机/镜像级判据（skinshortcuts bootstrap 对 bluray 合理 SKIP 等）；R168/R169/R170 断言全 PASS |
+| `run_tests.sh` 结果 | PASS=70 FAIL=0 |
+| 镜像 tar SHA-256 / 字节数 | `0266ffac6a88ca60567d0b0c7d7f694b1504dc7e4526c59f95bbf2f8f6fb8955` / 270561280 |
+| 镜像 img.gz SHA-256 / 字节数 | `079a4b081c9ac59fad240b18992b5c4f0aaa921e7d5c1c4b92b24dc098d2f35d` / 247125672 |
+| `kodi.bin` 符号/字符串校验 | ABI 门禁 PASS（PersistSettings=0x12866c0 size=2576, D2=0x12895d8 size=1328，不同址非零）；产物内 `CEmbyFile::Stat`/`CEmbyFile::Exists`/`GetLibraryScanStatus` 符号与 `ignoring non-playable Emby path` 字符串存在；MD5 `9c4361de…`（与 R165 `6f9b4e0b…` 不同） |
+| 皮肤版本 `2.0.0~rc142` 校验 | 镜像内 `addon.xml` version=`2.0.0~rc142`；`customEmby.xml` 存在；`AddonIsEnabled` 6 处；无 `System.HasAddon` 残留 |
+| 站点/更新日志/App v1.3.3 链接更新 | 站点 build.py 两个产物 SHA 已替换、index.html 已重生成、线上流式 SHA 回读一致；更新日志 beta68 段补 R166–R170 用户视角说明（Emby 菜单/进度/边车校验/皮肤兜底）；**App v1.3.3 APK 本轮按用户要求不处理** |
+| 真机验收结论与遗留问题 | 构建机无法覆盖，需用户真机按第五节验收（Emby 菜单/进度/边车日志/皮肤兜底/字体）；遗留：B3 片目 15037 probing、B4-1/2 无害告警与裸 IP 端口，见 R170 修复文档第四节 |
+
+补充门禁归档：`compile_check_dvl5.sh` 2/2、`fastvfs-harness` 36/36，原始日志见 `docs/fix/logs/R170/`（含 `release-build.log`）。
 
 ## 七、限制说明（不虚报）
 
