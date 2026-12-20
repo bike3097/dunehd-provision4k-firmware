@@ -81,7 +81,9 @@
         <param name="onclick" value="PlayerControl(Rewind)"/>
         <param name="onclick_vis" value="!VideoPlayer.Content(episodes)"/>
         <param name="onclick2" value="RunScript(script.dune-control,prev)"/>
-        <param name="onclick2_vis" value="VideoPlayer.Content(episodes)"/>
+        <param name="onclick2_vis" value="VideoPlayer.Content(episodes) + System.AddonIsEnabled(script.dune-control)"/>
+        <param name="onclick4" value="PlayerControl(Previous)"/>
+        <param name="onclick4_vis" value="VideoPlayer.Content(episodes) + !System.AddonIsEnabled(script.dune-control)"/>
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
@@ -114,7 +116,9 @@
         <param name="onclick" value="PlayerControl(Forward)"/>
         <param name="onclick_vis" value="!VideoPlayer.Content(episodes)"/>
         <param name="onclick2" value="RunScript(script.dune-control,next)"/>
-        <param name="onclick2_vis" value="VideoPlayer.Content(episodes)"/>
+        <param name="onclick2_vis" value="VideoPlayer.Content(episodes) + System.AddonIsEnabled(script.dune-control)"/>
+        <param name="onclick4" value="PlayerControl(Next)"/>
+        <param name="onclick4_vis" value="VideoPlayer.Content(episodes) + !System.AddonIsEnabled(script.dune-control)"/>
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
@@ -129,9 +133,9 @@
         <param name="texture" value="osd_subtitle.png"/>
         <param name="texture2" value="osd_subtitle.png"/>
         <param name="onclick" value="ActivateWindow(osdsubtitlesettings)"/>
-        <param name="onclick_vis" value="!System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onclick_vis" value="!System.AddonIsEnabled(plugin.video.filteredmovies)"/>
         <param name="onclick2" value="RunScript(plugin.video.filteredmovies, ?mode=select_subtitle)"/>
-        <param name="onclick2_vis" value="System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onclick2_vis" value="System.AddonIsEnabled(plugin.video.filteredmovies)"/>
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
@@ -149,11 +153,13 @@
         <param name="texture2" value="osd_playlist.png"/>
         <param name="selected" value="VideoPlayer.Content(episodes)"/>
         <param name="onclick" value="ActivateWindow(osdaudiosettings)"/>
-        <param name="onclick_vis" value="!VideoPlayer.Content(episodes) + !System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onclick_vis" value="!VideoPlayer.Content(episodes) + !System.AddonIsEnabled(plugin.video.filteredmovies)"/>
         <param name="onclick2" value="RunScript(plugin.video.filteredmovies, ?mode=select_audio)"/>
-        <param name="onclick2_vis" value="!VideoPlayer.Content(episodes) + System.HasAddon(plugin.video.filteredmovies)"/>
+        <param name="onclick2_vis" value="!VideoPlayer.Content(episodes) + System.AddonIsEnabled(plugin.video.filteredmovies)"/>
         <param name="onclick3" value="RunScript(script.dune-control,episodes)"/>
-        <param name="onclick3_vis" value="VideoPlayer.Content(episodes)"/>
+        <param name="onclick3_vis" value="VideoPlayer.Content(episodes) + System.AddonIsEnabled(script.dune-control)"/>
+        <param name="onclick4" value="ActivateWindow(videoplaylist)"/>
+        <param name="onclick4_vis" value="VideoPlayer.Content(episodes) + !System.AddonIsEnabled(script.dune-control)"/>
         <param name="onup" value="70042"/><param name="ondown" value="70002"/>
       </include>
 
@@ -206,7 +212,8 @@
           <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
           <texturenofocus></texturenofocus>
           <label>$LOCALIZE[31403]</label>
-          <onclick>RunScript(script.dune-control,stop)</onclick>
+          <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,stop)</onclick>
+          <onclick condition="!System.AddonIsEnabled(script.dune-control)">PlayerControl(Stop)</onclick>
           <onleft>70042</onleft>
         </control>
 
@@ -248,8 +255,8 @@
           <label>$LOCALIZE[31424]</label>
           <!-- rc125：插件在 → 1112 选择器（音轨 Tab）；插件不在 → Kodi 原生音轨窗。
                两条条件互斥，避免 Kodi「条件为真全执行」时开两个窗。 -->
-          <onclick condition="System.HasAddon(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, ?mode=select_audio)</onclick>
-          <onclick condition="!System.HasAddon(plugin.video.filteredmovies)">ActivateWindow(osdaudiosettings)</onclick>
+          <onclick condition="System.AddonIsEnabled(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, ?mode=select_audio)</onclick>
+          <onclick condition="!System.AddonIsEnabled(plugin.video.filteredmovies)">ActivateWindow(osdaudiosettings)</onclick>
           <onleft>70042</onleft>
         </control>
 

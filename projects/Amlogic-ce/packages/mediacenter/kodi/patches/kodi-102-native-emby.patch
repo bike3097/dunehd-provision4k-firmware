@@ -1275,7 +1275,7 @@ new file mode 100644
 index 0000000..2035b27
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyFile.cpp
-@@ -0,0 +1,324 @@
+@@ -0,0 +1,342 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1290,6 +1290,7 @@ index 0000000..2035b27
 +#include "utils/StringUtils.h"
 +#include "utils/log.h"
 +
++#include <cctype>
 +#include <cerrno>
 +#include <cstdlib>
 +#include <cstring>
@@ -1326,6 +1327,24 @@ index 0000000..2035b27
 +    pos = end + 1;
 +  }
 +  return {};
++}
++
++// Playable emby:// paths carry either a bare Emby item id or the legacy `.iso`
++// suffix. Reject sidecar names such as `14523.Vprj/.edl/.txt/.chapters.xml`
++// locally: they are probed by the playback/demux path, and resolving them as
++// item ids would send bogus PlaybackInfo requests and log HTTP 500 failures.
++bool NormalizeEmbyPlayItemId(std::string& itemId)
++{
++  if (EndsWithNoCase(itemId, ".iso"))
++    itemId.resize(itemId.size() - 4);
++  if (itemId.empty())
++    return false;
++  for (const unsigned char ch : itemId)
++  {
++    if (!std::isalnum(ch) && ch != '-' && ch != '_')
++      return false;
++  }
++  return true;
 +}
 +
 +enum class EmbyVfsKind
@@ -1371,9 +1390,7 @@ index 0000000..2035b27
 +  if (StringUtils::EqualsNoCase(parts[0], "play") && parts.size() == 2)
 +  {
 +    std::string itemId = CURL::Decode(parts[1]);
-+    if (EndsWithNoCase(itemId, ".iso"))
-+      itemId.resize(itemId.size() - 4);
-+    return itemId.empty() ? EmbyVfsKind::INVALID : EmbyVfsKind::FILE;
++    return NormalizeEmbyPlayItemId(itemId) ? EmbyVfsKind::FILE : EmbyVfsKind::INVALID;
 +  }
 +
 +  if (StringUtils::EqualsNoCase(parts[0], "image") && parts.size() == 3)
@@ -1444,13 +1461,14 @@ index 0000000..2035b27
 +  if (parts.size() < 2)
 +    return false;
 +
-+  if (StringUtils::EqualsNoCase(parts[0], "play"))
++  if (StringUtils::EqualsNoCase(parts[0], "play") && parts.size() == 2)
 +  {
 +    std::string itemId = CURL::Decode(parts[1]);
-+    if (EndsWithNoCase(itemId, ".iso"))
-+      itemId.resize(itemId.size() - 4);
-+    if (itemId.empty())
++    if (!NormalizeEmbyPlayItemId(itemId))
++    {
++      CLog::Log(LOGDEBUG, "CEmbyFile: ignoring non-playable Emby path {}", raw);
 +      return false;
++    }
 +
 +    std::string streamUrl;
 +    if (!EMBY::CEmbyService::GetInstance().ResolvePlaybackUrl(itemId, streamUrl))

@@ -910,6 +910,9 @@
     <!-- R125：第三互斥动作（如剧集槽位「选集」）；默认 vis=false 对所有旧按钮零影响。 -->
     <param name="onclick3">noop</param>
     <param name="onclick3_vis">false</param>
+    <!-- R170：第四互斥动作（dune-control 未启用时回退 Kodi 原生播放控制）；默认 false。 -->
+    <param name="onclick4">noop</param>
+    <param name="onclick4_vis">false</param>
     <!-- rc83 modal 规避前置动作：默认 noop（对其余 20 个按钮零影响）。
          播放页 OSD(12901) 是 modal dialog，内核 ActivateWindow 普通窗口(10030 设置/
          10028 播放列表)时会因 active modal dialogs 拒绝开窗。官方 Estuary 做法是先
@@ -925,17 +928,16 @@
     <param name="onup">noop</param>
     <param name="ondown">noop</param>
     <param name="onfocus">noop</param>
-    <!-- rc67 正向条件门：默认 true 对其余按钮零影响；音轨/字幕键传入
-         "System.HasAddon(plugin.video.filteredmovies)"，插件不存在时原始 RunScript
-         不再执行，根治 "Not executing non-existing script" 报错。插件存在时条件为真，
-         行为与 rc66 完全一致（CoreELEC NG21/no22 不受影响）。 -->
+    <!-- rc67/R170 正向条件门：默认 true 对其余按钮零影响；音轨/字幕键传入
+         "System.AddonIsEnabled(plugin.video.filteredmovies)"，插件不存在或已安装但未启用时
+         原始 RunScript 不再执行，根治 "Not executing non-existing script" 报错。 -->
     <param name="onup_vis">true</param>
     <param name="ondown_vis">true</param>
     <param name="onfocus_vis">true</param>
-    <!-- rc66 插件兜底：filteredmovies 缺失时，音轨/字幕键的上/下键与预取不该
+    <!-- rc66/R170 插件兜底：filteredmovies 缺失或未启用时，音轨/字幕键的上/下键与预取不该
          报 "non-existing script"。条件段排在原始段之前，命中时优先执行。
          默认 vis=false + 目标 noop → 对其余 OSD 按钮零影响。
-         传参：onup_fb_vis="!System.HasAddon(plugin.video.filteredmovies)" onup_fb="ActivateWindow(osdaudiosettings)" -->
+         传参：onup_fb_vis="!System.AddonIsEnabled(plugin.video.filteredmovies)" onup_fb="ActivateWindow(osdaudiosettings)" -->
     <param name="onup_fb_vis">false</param>
     <param name="onup_fb">noop</param>
     <param name="ondown_fb_vis">false</param>
@@ -1001,6 +1003,7 @@
         <onclick condition="$PARAM[onclick_vis]">$PARAM[onclick]</onclick>
         <onclick condition="$PARAM[onclick2_vis]">$PARAM[onclick2]</onclick>
         <onclick condition="$PARAM[onclick3_vis]">$PARAM[onclick3]</onclick>
+        <onclick condition="$PARAM[onclick4_vis]">$PARAM[onclick4]</onclick>
         <onclick condition="System.AddonIsEnabled(script.bluray.diag)">$PARAM[diag]</onclick>
         <selected>$PARAM[selected]</selected>
         <visible>$PARAM[visible]</visible>

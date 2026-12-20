@@ -99,8 +99,8 @@
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31815]</label>
-        <onclick condition="System.HasAddon(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, 0, ?mode=launch_t9)</onclick>
-        <onclick condition="!System.HasAddon(plugin.video.filteredmovies)">ActivateWindow(Videos)</onclick>
+        <onclick condition="System.AddonIsEnabled(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, 0, ?mode=launch_t9)</onclick>
+        <onclick condition="!System.AddonIsEnabled(plugin.video.filteredmovies)">ActivateWindow(Videos)</onclick>
       </control>
       <!-- 设置：30015 → ActivateWindow(Settings) -->
       <control type="button" id="303">

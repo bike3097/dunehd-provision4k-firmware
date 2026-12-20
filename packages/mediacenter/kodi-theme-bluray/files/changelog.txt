@@ -1,3 +1,9 @@
+2.0.0~rc142 (2026-12-20) R170 皮肤未启用插件兜底：
+  filteredmovies 的搜索/字幕/音轨/上键预取入口全部由 System.HasAddon 改为 System.AddonIsEnabled，
+  「已安装但未启用」不再落到报 "Not executing non-existing script" 的 RunScript；未启用时回退原生
+  字幕窗/音轨窗/影片库。script.dune-control 的 OSD 上一集/下一集/选集/停止按钮增加 AddonIsEnabled
+  条件并补 Kodi 原生 PlayerControl(Previous/Next/Stop) 与播放列表兜底，不再出现死键。
+
 2.0.0~rc141 (2026-12-20) R169 kdk 全量清零与控件契约修复：
   kdk 基线 errors=0 warnings=0 muted=531（全为文件级 kdk-ignore-file 遮蔽）；本轮逐条修完真实问题并移除
   76 个 XML 文件中的 kdk-ignore-file，仅保留 6 个被 TinyPPI overlay / CoreELEC 设置插件依赖的兼容字体的

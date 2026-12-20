@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc141" provider-name="WorkBuddy">
+<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc142" provider-name="WorkBuddy">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
   </requires>
@@ -23,7 +23,8 @@
     <description lang="zh_CN">BluRay 蓝光皮肤参考社区 OPPO Cinema 影库（第三方 alpha）界面设计：主界面为全屏壁纸加底部横向大图标栏（光盘/音乐/图片/视频/网络/设置/收藏），设置菜单为左侧分类加右侧选项的两栏布局，全简体中文显示。纯黑背景配金色高亮，一款同时兼容 CoreELEC NG 21.3 (Kodi 21) 与 CoreELEC no22 (Kodi 22)。主界面中央带 BLU-RAY 蓝光品牌标识，与固件原版一眼可辨。</description>
     <disclaimer lang="en_GB">Please set Kodi language to Simplified Chinese for full Chinese UI. Some dialogs may fall back to Estuary.</disclaimer>
     <disclaimer lang="zh_CN">请将 Kodi 语言设为简体中文以获得完整的中文界面；部分对话框可能回退到 Estuary。</disclaimer>
-    <news>v2.0.0~rc141 - 【kdk 全量清零与控件契约修复 R169】清除皮肤内全部 kdk-ignore-file 与 494 条冗余默认标签；修复 21 处非法/错用控件标签（slider/progress/image/list/Window 名等），Font.xml 移除 Kodi 21 不解析的 unicode 属性；仅保留 6 条被外部插件依赖的字体的行级兼容静音。
+    <news>v2.0.0~rc142 - 【未启用插件兜底 R170】插件入口由 System.HasAddon 改为 System.AddonIsEnabled，已装未启用不再触发 RunScript 报错；dune-control 未启用时 OSD 上一集/下一集/选集/停止回退 Kodi 原生播放控制，filteredmovies 回退原生音轨窗/影片库。
+v2.0.0~rc141 - 【kdk 全量清零与控件契约修复 R169】清除皮肤内全部 kdk-ignore-file 与 494 条冗余默认标签；修复 21 处非法/错用控件标签（slider/progress/image/list/Window 名等），Font.xml 移除 Kodi 21 不解析的 unicode 属性；仅保留 6 条被外部插件依赖的字体的行级兼容静音。
 v2.0.0~rc140 - 【Emby 独立菜单 R168】设置页新增第 6 分类「Emby」，直接打开原生登录/同步/扫描对话框并显示实时进度条；customEmby.xml(皮肤自定义窗口 1118→运行时 11118) 新增。
 v2.0.0~rc139 - 【操作快卡死 R156】主界面/设置页高频焦点联动从 Skin.SetString（每次触发同步保存 guisettings.xml）改为窗口内存属性 SetProperty；播放键返回/切集命令加跨进程锁与防抖，消除连按脚本风暴。
 v2.0.0~rc138 - 【Emby通知式同步 R144】DialogExtendedProgressBar.xml(10151) 改为右上角通知条：无遮罩、无按钮、不抢焦点；Emby 点击添加影视库后直接后台同步服务器元数据，仅以通知条显示“Emby / 添加媒体库”进度，不再出现模态对话框。

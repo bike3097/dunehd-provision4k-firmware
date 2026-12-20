@@ -2423,18 +2423,32 @@ if [ -f "$OSDX" ]; then
   # 29a. 字幕键：插件在走 select_subtitle，插件不在退回 Kodi 原生窗，两者互斥
   if grep -q 'mode=select_subtitle' "$OSDX" \
      && grep -q 'ActivateWindow(osdsubtitlesettings)' "$OSDX" \
-     && grep -q 'onclick_vis" value="!System.HasAddon(plugin.video.filteredmovies)' "$OSDX"; then
-    ok "字幕键走 select_subtitle，未装插件退回原生字幕窗(互斥条件)"
+     && grep -q 'onclick_vis" value="!System.AddonIsEnabled(plugin.video.filteredmovies)' "$OSDX"; then
+    ok "字幕键走 select_subtitle，未安装/未启用插件退回原生字幕窗(互斥条件)"
   else
     ng "字幕键未接 select_subtitle 或缺少互斥兜底"
   fi
   # 29b. 音轨行：select_audio + 原生兜底，两条 onclick 带互斥条件
   if grep -q 'mode=select_audio' "$OSDX" \
      && grep -q 'ActivateWindow(osdaudiosettings)' "$OSDX" \
-     && [ "$(grep -c 'onclick condition="[!]*System.HasAddon(plugin.video.filteredmovies)">.*select_audio\|onclick condition="[!]*System.HasAddon(plugin.video.filteredmovies)">ActivateWindow(osdaudiosettings)' "$OSDX")" -ge 2 ]; then
-    ok "音轨行走 select_audio，未装插件退回原生音轨窗(互斥条件)"
+     && [ "$(grep -c 'onclick condition="[!]*System.AddonIsEnabled(plugin.video.filteredmovies)">.*select_audio\|onclick condition="[!]*System.AddonIsEnabled(plugin.video.filteredmovies)">ActivateWindow(osdaudiosettings)' "$OSDX")" -ge 2 ]; then
+    ok "音轨行走 select_audio，未安装/未启用插件退回原生音轨窗(互斥条件)"
   else
     ng "音轨行未接 select_audio 或缺少互斥兜底"
+  fi
+  # 29b-2 R170：皮肤所有插件入口都必须用 AddonIsEnabled（已安装但未启用也不能 RunScript）
+  if grep -q 'System.HasAddon' "$SKIN_VARDIR/1080p/"*.xml "$SKIN_VARDIR/1080p/"**/*.xml 2>/dev/null; then
+    ng "皮肤仍使用 System.HasAddon（未覆盖已安装但未启用插件）"
+  elif grep -q 'System.AddonIsEnabled(script.dune-control)' "$OSDX" \
+     && grep -q 'value="PlayerControl(Previous)"' "$OSDX" \
+     && grep -q 'value="PlayerControl(Next)"' "$OSDX" \
+     && grep -q 'value="ActivateWindow(videoplaylist)"' "$OSDX" \
+     && grep -q 'onclick condition="!System.AddonIsEnabled(script.dune-control)">PlayerControl(Stop)' "$OSDX" \
+     && grep -q 'System.AddonIsEnabled(plugin.video.filteredmovies)' "$SKIN_VARDIR/1080p/DialogVideoInfo.xml" \
+     && grep -q 'onclick4_vis' "$SKIN_VARDIR/1080p/Includes.xml"; then
+    ok "R170 皮肤已切 System.AddonIsEnabled，dune-control/filteredmovies 未启用时均有原生兜底"
+  else
+    ng "R170 皮肤未启用插件兜底缺失"
   fi
   # 29c. 皮肤里不再有 populate_* 的空跑调用（那是 cpm 皮肤 80000 列表专用接口）
   if ! grep -q 'mode=populate_subtitle_list\|mode=populate_audio_list' "$SKIN_VARDIR/1080p/"*.xml; then
@@ -2792,7 +2806,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc141" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc142" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.7 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -3962,7 +3976,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc141/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc142/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's/SetProperty(home.section,/Skin.SetString(home.section,/g' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.7"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -4413,13 +4427,25 @@ _stat_body = _emby_file[_emby_file.index("int CEmbyFile::Stat("):
                         _emby_file.index("ssize_t CEmbyFile::Read(")]
 _classify_body = _emby_file[_emby_file.index("EmbyVfsKind ClassifyEmbyPath("):
                             _emby_file.index("} // namespace")]
+_play_id_helper = _emby_file[_emby_file.index("bool NormalizeEmbyPlayItemId("):
+                             _emby_file.index("enum class EmbyVfsKind")]
+_open_body = _emby_file[_emby_file.index("bool CEmbyFile::Open("):
+                        _emby_file.index("ssize_t CEmbyFile::Read(")]
 for _name, _body in (("Exists", _exists_body), ("Stat", _stat_body)):
     assert "ClassifyEmbyPath(url)" in _body, f"R165: CEmbyFile::{_name} 未走本地路径分类"
     for _bad in ("Open(", "ResolvePlaybackUrl", "GetLength(", "m_file", "m_image"):
         assert _bad not in _body, f"R165: CEmbyFile::{_name} 仍在联网/打开流: {_bad}"
 assert "S_IFDIR" in _stat_body and "S_IFREG" in _stat_body, "R165: Stat 未区分目录/文件"
-for _tok in ('"play"', '"image"', '"series"', "CURL::Decode", "EndsWithNoCase"):
+for _tok in ('"play"', '"image"', '"series"', "CURL::Decode", "NormalizeEmbyPlayItemId(itemId)"):
     assert _tok in _classify_body, f"R165: ClassifyEmbyPath 缺少路径规则: {_tok}"
+# R170: emby://play/<itemId> must not resolve sidecar names (.Vprj/.edl/.txt/.chapters.xml)
+# as item ids; otherwise playback probes emit bogus PlaybackInfo HTTP 500 errors.
+for _tok in ("EndsWithNoCase(itemId, \".iso\")", "std::isalnum(ch)", "ch != '-'", "ch != '_'", "return false"):
+    assert _tok in _play_id_helper, f"R170: NormalizeEmbyPlayItemId 缺少后缀/字符校验: {_tok}"
+for _tok in ('parts.size() == 2', "NormalizeEmbyPlayItemId(itemId)",
+             "ignoring non-playable Emby path"):
+    assert _tok in _open_body, f"R170: CEmbyFile::Open 未拒绝非 itemId 边车路径: {_tok}"
+assert "ResolvePlaybackUrl" in _open_body and _open_body.index("NormalizeEmbyPlayItemId(itemId)") < _open_body.index("ResolvePlaybackUrl"), "R170: Open 必须在 ResolvePlaybackUrl 前校验 itemId"
 for _bad in ("ResolvePlaybackUrl", "m_file", "m_image", "CCurlFile"):
     assert _bad not in _classify_body, f"R165: ClassifyEmbyPath 混入网络调用: {_bad}"
 for i in range(39610, 39652):
