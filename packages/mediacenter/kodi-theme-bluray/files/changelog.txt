@@ -1,3 +1,11 @@
+2.0.0~rc144 (2026-12-21) R178 海报墙右上角排序下拉视觉重做：
+  去掉 300×452 纯黑底板与 ±2px 边框、8 行居中纯文字按钮，改为与 OSD「更多」浮层同款的圆角卡片菜单：
+  标题卡 + 排序图标 + 「排序方式」+ 分隔线；8 行 300×44 圆角卡片、间隙 4、22px 语义图标、Small 左对齐文字。
+  焦点行 RowFocusBgVar 高亮卡 + 白色文字 + ThemeBrightVar 图标；非聚焦 ThemePanelVar 卡片 + ThemePrimaryVar 文字；
+  已选排序项通过 radiobutton selected 显示 ThemeAccentVar 亮色图标（默认添加时间/空值同样命中）。
+  保留 9101–9108 的 SetSortMethod / ui.sort 记忆 / 菜单收起 / 回焦 23 全部逻辑与上下焦点链；
+  新增 sort_title / sort_dateadded / sort_year / sort_rating / sort_runtime / sort_lastplayed / sort_playcount / sort_random.png 图标。
+
 2.0.0~rc143 (2026-12-21) R177 播放 OSD「更多」浮层视觉重做：
   去掉固定 588 高纯黑底板和纯文字行，改为「星号 + 更多 + 分隔线」标题条与一列独立圆角卡片：
   行 380×48、间隙 4、26px 功能图标、Body 左对齐文字；可见行数少时卡片自然收短，不再留空底板。

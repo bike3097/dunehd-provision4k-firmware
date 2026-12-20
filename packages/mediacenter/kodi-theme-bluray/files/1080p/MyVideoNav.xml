@@ -87,7 +87,13 @@
     </control>
     <control type="image">
       <posx>1658</posx><posy>171</posy><width>16</width><height>10</height>
+      <texture colordiffuse="$VAR[ThemeBrightVar]">sort_arrow_down.png</texture>
+      <visible>String.IsEqual(Skin.String(sortmenu),open)</visible>
+    </control>
+    <control type="image">
+      <posx>1658</posx><posy>171</posy><width>16</width><height>10</height>
       <texture colordiffuse="$VAR[ThemeSecondaryVar]">sort_arrow_down.png</texture>
+      <visible>!String.IsEqual(Skin.String(sortmenu),open)</visible>
     </control>
 
     <!-- rc63：删除原视图切换按钮 id=21（用户要求「不要一键切换」——不要海报墙/列表一键切换入口，
@@ -182,128 +188,210 @@
       <viewtype label="$LOCALIZE[536]">icon</viewtype>
     </control>
 
-    <!-- rc85：排序菜单 group 9000 移到海报墙/列表视图控件之后（XML 后者在上），
-         修复“进入海报墙排序下拉菜单被影片墙遮挡”——原位置在视图之前渲染，
-         海报墙(panel 51)/列表(list 50)晚定义者渲染在上层，把菜单盖住。
-         控件 id/导航链/onclick/可见条件零改动，仅调整渲染层级。 -->
-    <!-- ===== rc54 Emby 风格排序菜单：点击排序按钮弹出，选中即排序并记忆 =====
-         可见性由 skin bool sortmenu.open 控制（按钮 ToggleBool 原子切换，选中 ClearBool 收起）。
-         8 个排序项 id=9101..9108，垂直链焦点；每项 onclick：SetSortMethod(整数ID) + 记忆
-         Skin.String(ui.sort,方法名) + Skin.ClearBool 收起 + 焦点回按钮 23。
-         整数ID 来自 Kodi 21 SortBy 枚举：7=Title 40=DateAdded 16=Year 17=Rating
-         9=Time(片长) 41=LastPlayed 42=Playcount 45=Random。 -->
+    <!-- rc85：排序菜单 group 9000 位于海报墙/列表视图控件之后（后者先定义，菜单后定义渲染在上层），
+         避免下拉菜单被影片墙遮挡。
+         R178：与播放 OSD「更多」浮层统一视觉——去掉 300×452 纯色底板和纯文字平铺，改为
+         标题卡 + 分隔线 + 8 张 300×44 圆角卡片行（图标 22px + 左对齐 Small 文字）。
+         每行仍是独立控件，id=9101..9108、上下焦点链、SetSortMethod/记忆/收起/回焦动作全部保留；
+         已选项通过 radiobutton 的 selected 走亮色图标（非焦点 ThemeAccentVar / 焦点 ThemeBrightVar）。
+         高度 = 44 + 8×44 + 7×4 = 424，右边界 1686 与排序按钮 23 对齐，顶边距按钮 8px。 -->
     <control type="group" id="9000">
-      <posx>1386</posx><posy>210</posy><width>300</width><height>452</height>
-      <!-- rc63：visible 改用内核真实支持的 String.IsEqual(Skin.String(sortmenu),open) -->
+      <posx>1386</posx><posy>210</posy><width>300</width><height>424</height>
       <visible>String.IsEqual(Skin.String(sortmenu),open)</visible>
+      <!-- 标题卡：排序图标 + 排序方式 + 分隔线 -->
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>300</width><height>452</height>
-        <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
+        <posx>0</posx><posy>0</posy><width>300</width><height>32</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texture>
       </control>
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>300</width><height>452</height>
-        <texture border="2" colordiffuse="$VAR[ThemeAccentVar]">focus.png</texture>
+        <posx>12</posx><posy>5</posy><width>18</width><height>22</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">sort_icon.png</texture>
+        <aspectratio>keep</aspectratio>
       </control>
       <control type="label">
-        <posx>0</posx><posy>10</posy><width>300</width><height>44</height>
-        <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
-        <label>$LOCALIZE[31805]</label><align>center</align><aligny>center</aligny>
+        <posx>40</posx><posy>0</posy><width>248</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31805]</label>
       </control>
-      <!-- 9101 标题 Title=7 -->
-      <control type="button" id="9101">
-        <posx>12</posx><posy>60</posy><width>226</width><height>44</height>
-        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><label>$LOCALIZE[31806]</label>
+      <control type="image">
+        <posx>0</posx><posy>36</posy><width>300</width><height>1</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+      </control>
+
+      <!-- 9101 标题 SortBy=7：按标题 -->
+      <control type="radiobutton" id="9101">
+        <posx>0</posx><posy>44</posy><width>300</width><height>44</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+        <radiowidth>22</radiowidth><radioheight>22</radioheight>
+        <radioposx>16</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_title.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_title.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_title.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_title.png</textureradioonfocus>
+        <label>$LOCALIZE[31806]</label>
+        <selected>String.IsEqual(Skin.String(ui.sort),title)</selected>
         <onclick>Container.SetSortMethod(7)</onclick>
         <onclick>Skin.SetString(ui.sort,title)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
-        <onup>9108</onup><ondown>9102</ondown><onleft>9101</onleft><onright>9101</onright>
+        <onup>9108</onup><ondown>9102</ondown>
+        <onleft>9101</onleft><onright>9101</onright>
       </control>
-      <!-- 9102 添加时间 DateAdded=40 -->
-      <control type="button" id="9102">
-        <posx>12</posx><posy>108</posy><width>226</width><height>44</height>
-        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><label>$LOCALIZE[31802]</label>
+
+      <!-- 9102 添加时间 SortBy=40：按加入影库时间 -->
+      <control type="radiobutton" id="9102">
+        <posx>0</posx><posy>92</posy><width>300</width><height>44</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+        <radiowidth>22</radiowidth><radioheight>22</radioheight>
+        <radioposx>16</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_dateadded.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dateadded.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_dateadded.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_dateadded.png</textureradioonfocus>
+        <label>$LOCALIZE[31802]</label>
+        <selected>String.IsEqual(Skin.String(ui.sort),dateadded) | String.IsEmpty(Skin.String(ui.sort))</selected>
         <onclick>Container.SetSortMethod(40)</onclick>
         <onclick>Skin.SetString(ui.sort,dateadded)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
-        <onup>9101</onup><ondown>9103</ondown><onleft>9102</onleft><onright>9102</onright>
+        <onup>9101</onup><ondown>9103</ondown>
+        <onleft>9102</onleft><onright>9102</onright>
       </control>
-      <!-- 9103 年份 Year=16 -->
-      <control type="button" id="9103">
-        <posx>12</posx><posy>156</posy><width>226</width><height>44</height>
-        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><label>$LOCALIZE[31807]</label>
+
+      <!-- 9103 年份 SortBy=16：按影片年份 -->
+      <control type="radiobutton" id="9103">
+        <posx>0</posx><posy>140</posy><width>300</width><height>44</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+        <radiowidth>22</radiowidth><radioheight>22</radioheight>
+        <radioposx>16</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_year.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_year.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_year.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_year.png</textureradioonfocus>
+        <label>$LOCALIZE[31807]</label>
+        <selected>String.IsEqual(Skin.String(ui.sort),year)</selected>
         <onclick>Container.SetSortMethod(16)</onclick>
         <onclick>Skin.SetString(ui.sort,year)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
-        <onup>9102</onup><ondown>9104</ondown><onleft>9103</onleft><onright>9103</onright>
+        <onup>9102</onup><ondown>9104</ondown>
+        <onleft>9103</onleft><onright>9103</onright>
       </control>
-      <!-- 9104 评分 Rating=17 -->
-      <control type="button" id="9104">
-        <posx>12</posx><posy>204</posy><width>226</width><height>44</height>
-        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><label>$LOCALIZE[31808]</label>
+
+      <!-- 9104 评分 SortBy=17：按评分 -->
+      <control type="radiobutton" id="9104">
+        <posx>0</posx><posy>188</posy><width>300</width><height>44</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+        <radiowidth>22</radiowidth><radioheight>22</radioheight>
+        <radioposx>16</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_rating.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_rating.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_rating.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_rating.png</textureradioonfocus>
+        <label>$LOCALIZE[31808]</label>
+        <selected>String.IsEqual(Skin.String(ui.sort),rating)</selected>
         <onclick>Container.SetSortMethod(17)</onclick>
         <onclick>Skin.SetString(ui.sort,rating)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
-        <onup>9103</onup><ondown>9105</ondown><onleft>9104</onleft><onright>9104</onright>
+        <onup>9103</onup><ondown>9105</ondown>
+        <onleft>9104</onleft><onright>9104</onright>
       </control>
-      <!-- 9105 片长 Time=9 -->
-      <control type="button" id="9105">
-        <posx>12</posx><posy>252</posy><width>226</width><height>44</height>
-        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><label>$LOCALIZE[31809]</label>
+
+      <!-- 9105 片长 SortBy=9：按时长 -->
+      <control type="radiobutton" id="9105">
+        <posx>0</posx><posy>236</posy><width>300</width><height>44</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+        <radiowidth>22</radiowidth><radioheight>22</radioheight>
+        <radioposx>16</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_runtime.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_runtime.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_runtime.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_runtime.png</textureradioonfocus>
+        <label>$LOCALIZE[31809]</label>
+        <selected>String.IsEqual(Skin.String(ui.sort),runtime)</selected>
         <onclick>Container.SetSortMethod(9)</onclick>
         <onclick>Skin.SetString(ui.sort,runtime)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
-        <onup>9104</onup><ondown>9106</ondown><onleft>9105</onleft><onright>9105</onright>
+        <onup>9104</onup><ondown>9106</ondown>
+        <onleft>9105</onleft><onright>9105</onright>
       </control>
-      <!-- 9106 最近播放 LastPlayed=41 -->
-      <control type="button" id="9106">
-        <posx>12</posx><posy>300</posy><width>226</width><height>44</height>
-        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><label>$LOCALIZE[31810]</label>
+
+      <!-- 9106 最近播放 SortBy=41：按最近观看 -->
+      <control type="radiobutton" id="9106">
+        <posx>0</posx><posy>284</posy><width>300</width><height>44</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+        <radiowidth>22</radiowidth><radioheight>22</radioheight>
+        <radioposx>16</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_lastplayed.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_lastplayed.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_lastplayed.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_lastplayed.png</textureradioonfocus>
+        <label>$LOCALIZE[31810]</label>
+        <selected>String.IsEqual(Skin.String(ui.sort),lastplayed)</selected>
         <onclick>Container.SetSortMethod(41)</onclick>
         <onclick>Skin.SetString(ui.sort,lastplayed)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
-        <onup>9105</onup><ondown>9107</ondown><onleft>9106</onleft><onright>9106</onright>
+        <onup>9105</onup><ondown>9107</ondown>
+        <onleft>9106</onleft><onright>9106</onright>
       </control>
-      <!-- 9107 播放次数 Playcount=42 -->
-      <control type="button" id="9107">
-        <posx>12</posx><posy>348</posy><width>226</width><height>44</height>
-        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><label>$LOCALIZE[31811]</label>
+
+      <!-- 9107 播放次数 SortBy=42：按观看次数 -->
+      <control type="radiobutton" id="9107">
+        <posx>0</posx><posy>332</posy><width>300</width><height>44</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+        <radiowidth>22</radiowidth><radioheight>22</radioheight>
+        <radioposx>16</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_playcount.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_playcount.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_playcount.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_playcount.png</textureradioonfocus>
+        <label>$LOCALIZE[31811]</label>
+        <selected>String.IsEqual(Skin.String(ui.sort),playcount)</selected>
         <onclick>Container.SetSortMethod(42)</onclick>
         <onclick>Skin.SetString(ui.sort,playcount)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
-        <onup>9106</onup><ondown>9108</ondown><onleft>9107</onleft><onright>9107</onright>
+        <onup>9106</onup><ondown>9108</ondown>
+        <onleft>9107</onleft><onright>9107</onright>
       </control>
-      <!-- 9108 随机 Random=45 -->
-      <control type="button" id="9108">
-        <posx>12</posx><posy>396</posy><width>226</width><height>44</height>
-        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><label>$LOCALIZE[31812]</label>
+
+      <!-- 9108 随机 SortBy=45：随机排列 -->
+      <control type="radiobutton" id="9108">
+        <posx>0</posx><posy>380</posy><width>300</width><height>44</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+        <radiowidth>22</radiowidth><radioheight>22</radioheight>
+        <radioposx>16</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_random.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_random.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_random.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_random.png</textureradioonfocus>
+        <label>$LOCALIZE[31812]</label>
+        <selected>String.IsEqual(Skin.String(ui.sort),random)</selected>
         <onclick>Container.SetSortMethod(45)</onclick>
         <onclick>Skin.SetString(ui.sort,random)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
-        <onup>9107</onup><ondown>9101</ondown><onleft>9108</onleft><onright>9108</onright>
+        <onup>9107</onup><ondown>9101</ondown>
+        <onleft>9108</onleft><onright>9108</onright>
       </control>
     </control>
 
