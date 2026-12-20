@@ -18,7 +18,7 @@
 - 仓库：`github-dune:bike3097/dunehd-provision4k-firmware.git`（GitHub `bike3097/dunehd-provision4k-firmware`）
 - 分支：`coreelec-21-cpm`
 - 已推送基线：`88ed7be259f62e2a8bc23d96c16ba5f824c761df` — `fix(R170): Emby 边车路径校验 + 皮肤未启用插件兜底（rc142）`
-- 本回执文档提交：紧随 `88ed7be259` 的 docs 提交（`docs(R170): add beta68 CoreELEC WB build receipt`），以 `git ls-remote origin refs/heads/coreelec-21-cpm` 结果为准。
+- 相关文档提交：`5e003907f5`（新增回执）、`2b5b363e97`（更新 App v1.3.4）、`6d98652f19`（WB 回填构建结果与门禁日志）、`36948f9aed`（合并远端回执与本地更新）；当前远端 HEAD 以 `git ls-remote origin refs/heads/coreelec-21-cpm` 为准。
 - 自上次 WB beta68 构建（R165 合并后构建，基线 `96a55a4ba4` 左右）以来的源码变更：
   - `d839588442` R166：移除 `EmbyFile.cpp` 未使用的 `ToLower`，消除编译警告；
   - `aacb9055e7` R167：Emby/Jellyfin addon Python 全家桶修复并纳入门禁；
@@ -31,7 +31,7 @@
 - 仓库：同上；分支：`duneremote-app`
 - 最新提交：`e7147964d1` — `Update DuneRemote v1.3.4 (rotate session log to old log on app launch)`（包含前一条 `0abefa72c1` 的 v1.3.3 全部修复与完整源码）
 - 提交内容：`DuneRemote/` 完整源码（含 `app/libs/json-20240303.jar`、`config/detekt/detekt.yml`、全部测试与 `docs/v1.3.3-最后一次全家桶复测与修复报告.md`、`docs/v1.3.4-日志按启动归档-old修复报告.md`），不含 keystore/签名密钥/构建产物。
-- 已在干净 worktree 重新执行 `:app:testDebugUnitTest :app:detekt`：**BUILD SUCCESSFUL**，55 个测试全部通过（0 fail / 0 skip），Detekt 0 issues。
+- 已在干净 worktree（`origin/duneremote-app` @ `e7147964d1`）重新执行 `:app:testDebugUnitTest :app:detekt`：**BUILD SUCCESSFUL**，**57/57** 个测试全部通过（0 fail / 0 skip），Detekt **0 issues**。
 - 本轮 App 修复摘要：
   1. `LocalLogWriter` 并发计数竞态：改为先 `pending++` 再入队、失败回滚，修复 `flush/stop` 提前返回丢日志；
   2. 主线程启动/日志阻塞：移除 `onCreate`/构造器 `mkdirs`，写线程才建目录；`write()` 只入队轻量 `LogRecord`，时间格式化/堆栈展开/落盘全部移到写线程；
@@ -86,7 +86,7 @@ git log -5 --oneline --decorate
 
 | 命令 | 通过口径 |
 |---|---|
-| `bash tools/emby-r146/compile_check_all.sh` | 不能 0/0 假通过；按脚本输出要求全部通过（R165 为 16/16），归档原始日志 |
+| `bash tools/emby-r146/compile_check_all.sh` | 不能 0/0 假通过；按脚本输出要求全部通过（R165 为 16/16；R170 构建机实测 **19/19**），归档原始日志 |
 | `bash scripts/lint.sh -v` | 构建机（有 aarch64 工具链）期望 **FAIL=0 SKIP=0**；本机无交叉工具链时结果为 FAIL=0 SKIP=1 |
 | `bash scripts/verify-kdk` | kdk 3.4.0 / Kodi omega / skin.bluray：**errors=0 warnings=0 muted=6 PASS** |
 | `python3 scripts/skin_button_contract.py` | **PASS（78 checks）** |
@@ -124,14 +124,14 @@ git log -5 --oneline --decorate
 | 项 | WB 填写 |
 |---|---|
 | 构建机 / 时间 | WB 构建机 / 2026-12-20 13:21–13:41 CST |
-| 拉取的 `coreelec-21-cpm` commit | `5e003907f5`（含 R166–R170 全部提交） |
+| 拉取的 `coreelec-21-cpm` commit | `5e003907f5`（含 R166–R170 全部提交；与源码基线 `88ed7be259` 相比其后仅为 docs/回执提交，固件源码一致） |
 | `scripts/image release` RC / `mkimage` RC | 0 / 0（327/327 DONE，0 FAILED，CCACHE_DISABLE=1） |
 | Kodi 补丁应用（0 fuzz）/ `EmbyFile.cpp.o` 编译 | 0 fuzz、无 `.rej`；`EmbyFile.cpp.o`/`EmbyService.cpp.o`/`GUIDialogEmby.cpp.o` 实际编译；R166 的 `ToLower defined but not used` 警告已消失（0 次） |
 | `compile_check_all.sh` 结果 | 19/19 通过 |
 | `lint.sh -v` 结果（FAIL/SKIP） | FAIL=0 SKIP=0 |
 | `verify-kdk` 结果（errors/warnings/muted） | errors=0 warnings=0 muted=6 PASS |
 | `skin_button_contract.py` 结果 | PASS（78 checks） |
-| `smoke-test-dune` 结果（PASS/FAIL/SKIP 及 SKIP 原因） | PASS=402 FAIL=0 SKIP=29；29 为无真机/镜像级判据（skinshortcuts bootstrap 对 bluray 合理 SKIP 等）；R168/R169/R170 断言全 PASS |
+| `smoke-test-dune` 结果（PASS/FAIL/SKIP 及 SKIP 原因） | PASS=402 FAIL=0 SKIP=29；明细见 `docs/fix/logs/R170/smoke.log`：28 条为 bluray 皮肤不依赖 skinshortcuts/角标自带等合理 SKIP，1 条为未提供 `DUNE_FM_TARBALL` 源码包归档跳过；R168/R169/R170 断言全 PASS |
 | `run_tests.sh` 结果 | PASS=70 FAIL=0 |
 | 镜像 tar SHA-256 / 字节数 | `0266ffac6a88ca60567d0b0c7d7f694b1504dc7e4526c59f95bbf2f8f6fb8955` / 270561280 |
 | 镜像 img.gz SHA-256 / 字节数 | `079a4b081c9ac59fad240b18992b5c4f0aaa921e7d5c1c4b92b24dc098d2f35d` / 247125672 |
@@ -145,5 +145,5 @@ git log -5 --oneline --decorate
 ## 七、限制说明（不虚报）
 
 - 本机无 CoreELEC 交叉工具链与构建镜像，无法产出/验证固件镜像；本机离线结果：`lint.sh -v` FAIL=0 SKIP=1、`smoke-test-dune` PASS=285 FAIL=0 SKIP=112、`verify-kdk` errors=0 warnings=0 muted=6 PASS、`skin_button_contract.py` PASS 78 checks。
-- 本机无 Android 真机/AVD：DuneRemote 已完成 55/55 单测、Detekt 0、Lint 0、Debug/Release 构建、LeakCanary/Shark 集成校验；真机运行期验证（包括 LeakCanary 报告与 Shark HPROF 分析）由 WB/用户侧完成。
+- 本机无 Android 真机/AVD：DuneRemote 已完成 **57/57** 单测、Detekt 0、Lint 0、Debug/Release 构建、LeakCanary/Shark 集成校验；真机运行期验证（包括 LeakCanary 报告与 Shark HPROF 分析）由 WB/用户侧完成。
 - LitmusKt 仍为实验性 GitHub 项目、无 Maven 制品，本轮 App 并发门禁由 Lincheck 2.39 + 并发压力用例承担，详见 `DuneRemote/docs/v1.3.3-最后一次全家桶复测与修复报告.md` 与 `DuneRemote/docs/v1.3.4-日志按启动归档-old修复报告.md`。
