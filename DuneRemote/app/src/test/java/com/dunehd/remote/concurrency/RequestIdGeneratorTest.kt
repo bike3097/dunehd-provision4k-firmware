@@ -4,6 +4,11 @@ import com.dunehd.remote.data.remote.RequestIdGenerator
 import org.jetbrains.kotlinx.lincheck.LinChecker
 import org.jetbrains.kotlinx.lincheck.annotations.Operation
 import org.jetbrains.kotlinx.lincheck.strategy.managed.modelchecking.ModelCheckingOptions
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -25,5 +30,35 @@ class RequestIdGeneratorTest {
                 .threads(2)
                 .actorsPerThread(3)
         )
+    }
+
+    @Test
+    fun `concurrent next ids remain unique and contiguous under stress`() {
+        val threads = 8
+        val perThread = 500
+        val generator = RequestIdGenerator(start = 1)
+        val start = CountDownLatch(1)
+        val done = CountDownLatch(threads)
+        val ids = Array(threads) { IntArray(perThread) }
+        val pool = Executors.newFixedThreadPool(threads)
+        try {
+            repeat(threads) { t ->
+                pool.execute {
+                    try {
+                        start.await()
+                        repeat(perThread) { i -> ids[t][i] = generator.next() }
+                    } finally {
+                        done.countDown()
+                    }
+                }
+            }
+            start.countDown()
+            assertTrue(done.await(10, TimeUnit.SECONDS))
+        } finally {
+            pool.shutdownNow()
+        }
+        val all = ids.flatMap { it.toList() }
+        assertEquals(threads * perThread, all.toSet().size)
+        assertEquals((1..threads * perThread).toList(), all.sorted())
     }
 }

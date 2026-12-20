@@ -5,6 +5,11 @@ import androidx.annotation.StringRes
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.data.model.LibraryCategory
+import com.dunehd.remote.data.model.LibraryItem
+import com.dunehd.remote.data.model.LibraryItemType
+import com.dunehd.remote.data.model.LibraryPage
+import com.dunehd.remote.data.model.LibraryRequest
 import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
@@ -192,6 +197,128 @@ class KodiJsonRpcClient {
         Unit
     }
 
+    suspend fun fetchLibraryPage(config: DeviceConfig, request: LibraryRequest): LibraryPage = withContext(Dispatchers.IO) {
+        when (request.category) {
+            LibraryCategory.MOVIES -> fetchScopedLibraryPage(config, request, "Movies")
+            LibraryCategory.TV_SHOWS -> fetchScopedLibraryPage(config, request, "TVShows")
+            LibraryCategory.SEASONS -> fetchSeasons(config, request)
+            LibraryCategory.EPISODES -> fetchEpisodes(config, request)
+            LibraryCategory.SEARCH -> searchLibrary(config, request)
+        }
+    }
+
+    private fun fetchScopedLibraryPage(
+        config: DeviceConfig,
+        request: LibraryRequest,
+        method: String
+    ): LibraryPage {
+        val args = JSONObject()
+            .put("sort", JSONObject().put("method", "title").put("order", "ascending"))
+            .put("limits", JSONObject().put("start", request.start).put("end", request.start + request.limit))
+            .put("properties", JSONArray(listOf("art", "thumbnail", "file", "year")))
+        if (request.query.isNotBlank()) {
+            args.put("filter", buildLibraryFilter(request.query))
+        }
+        val root = call(config, "VideoLibrary.Get$method", args)
+        val result = root.optJSONObject("result") ?: JSONObject()
+        return KodiLibraryParser.parseLibraryPage(result, request.category, request.start)
+    }
+
+    private fun fetchSeasons(config: DeviceConfig, request: LibraryRequest): LibraryPage {
+        val tvShowId = request.tvShowId ?: return LibraryPage()
+        val args = JSONObject()
+            .put("tvshowid", tvShowId)
+            .put("properties", JSONArray(listOf("season", "art", "thumbnail")))
+        val root = call(config, "VideoLibrary.GetSeasons", args)
+        val result = root.optJSONObject("result") ?: JSONObject()
+        val page = KodiLibraryParser.parseLibraryPage(result, LibraryCategory.SEASONS)
+        return page.copy(items = page.items.map { it.copy(tvShowId = tvShowId) })
+    }
+
+    private fun fetchEpisodes(config: DeviceConfig, request: LibraryRequest): LibraryPage {
+        val tvShowId = request.tvShowId ?: return LibraryPage()
+        val args = JSONObject()
+            .put("tvshowid", tvShowId)
+            .put("sort", JSONObject().put("method", "episode").put("order", "ascending"))
+            .put("limits", JSONObject().put("start", request.start).put("end", request.start + request.limit))
+            .put("properties", JSONArray(listOf("art", "thumbnail", "file", "episode", "season", "showtitle")))
+        request.seasonNumber?.let { args.put("season", it) }
+        val root = call(config, "VideoLibrary.GetEpisodes", args)
+        val result = root.optJSONObject("result") ?: JSONObject()
+        val page = KodiLibraryParser.parseLibraryPage(result, LibraryCategory.EPISODES, request.start)
+        return page.copy(items = page.items.map {
+            it.copy(tvShowId = tvShowId, seasonNumber = it.seasonNumber ?: request.seasonNumber)
+        })
+    }
+
+    private fun searchLibrary(config: DeviceConfig, request: LibraryRequest): LibraryPage {
+        val query = request.query.trim()
+        if (query.isBlank()) return LibraryPage()
+        val filter = buildLibraryFilter(query)
+        val fetchEnd = request.start + request.limit
+        val limits = JSONObject().put("start", 0).put("end", fetchEnd)
+        val properties = JSONArray(listOf("art", "thumbnail", "file", "year"))
+        val moviesArgs = JSONObject()
+            .put("sort", JSONObject().put("method", "title").put("order", "ascending"))
+            .put("limits", limits)
+            .put("properties", properties)
+            .put("filter", filter)
+        val showsArgs = JSONObject()
+            .put("sort", JSONObject().put("method", "title").put("order", "ascending"))
+            .put("limits", limits)
+            .put("properties", properties)
+            .put("filter", filter)
+        val movies = KodiLibraryParser.parseLibraryPage(
+            call(config, "VideoLibrary.GetMovies", moviesArgs).optJSONObject("result") ?: JSONObject(),
+            LibraryCategory.MOVIES,
+            0
+        )
+        val shows = KodiLibraryParser.parseLibraryPage(
+            call(config, "VideoLibrary.GetTVShows", showsArgs).optJSONObject("result") ?: JSONObject(),
+            LibraryCategory.TV_SHOWS,
+            0
+        )
+        return KodiLibraryParser.mergeSearchPages(movies, shows, request.start, request.limit)
+    }
+
+    private fun buildLibraryFilter(query: String): JSONObject {
+        val terms = JSONArray()
+            .put(JSONObject().put("field", "title").put("operator", "contains").put("value", query))
+            .put(JSONObject().put("field", "actor").put("operator", "contains").put("value", query))
+        if (YEAR_REGEX.matches(query)) {
+            terms.put(JSONObject().put("field", "year").put("operator", "is").put("value", query))
+        }
+        return JSONObject().put("or", terms)
+    }
+
+    suspend fun playLibraryItem(config: DeviceConfig, item: LibraryItem) = withContext(Dispatchers.IO) {
+        val idKey = when (item.type) {
+            LibraryItemType.MOVIE -> "movieid"
+            LibraryItemType.EPISODE -> "episodeid"
+            else -> throw KodiRpcException(R.string.error_library_item_not_playable)
+        }
+        call(
+            config,
+            method = "Player.Open",
+            params = JSONObject()
+                .put("item", JSONObject().put(idKey, item.id))
+                .put("options", JSONObject().put("resume", true)),
+            readTimeoutMs = PLAYER_OPEN_READ_TIMEOUT_MS
+        )
+        Unit
+    }
+
+    suspend fun playStream(config: DeviceConfig, url: String) = withContext(Dispatchers.IO) {
+        if (url.isBlank()) throw KodiRpcException(R.string.error_library_item_not_playable)
+        call(
+            config,
+            method = "Player.Open",
+            params = JSONObject().put("item", JSONObject().put("file", url)),
+            readTimeoutMs = PLAYER_OPEN_READ_TIMEOUT_MS
+        )
+        Unit
+    }
+
     private suspend fun requireActivePlayer(config: DeviceConfig): Pair<Int, String> {
         val players = call(config, method = "Player.GetActivePlayers").optJSONArray("result")
         val player = players?.optJSONObject(0)
@@ -217,7 +344,7 @@ class KodiJsonRpcClient {
                     JSONArray(
                         listOf(
                             "title", "showtitle", "season", "episode",
-                            "artist", "album", "thumbnail", "streamdetails"
+                            "artist", "album", "thumbnail", "file", "streamdetails"
                         )
                     )
                 )
@@ -252,11 +379,17 @@ class KodiJsonRpcClient {
             elapsedSeconds = KodiMediaParser.parseKodiTime(props.optJSONObject("time")),
             totalSeconds = KodiMediaParser.parseKodiTime(props.optJSONObject("totaltime")),
             isPlaying = props.optDouble("speed", 1.0) > 0.0,
+            filePath = item?.optString("file", "").orEmpty(),
             streamInfo = KodiMediaParser.parseStreamInfo(item, props)
         )
     }
 
-    private fun call(config: DeviceConfig, method: String, params: JSONObject? = null): JSONObject {
+    private fun call(
+        config: DeviceConfig,
+        method: String,
+        params: JSONObject? = null,
+        readTimeoutMs: Int = READ_TIMEOUT_MS
+    ): JSONObject {
         val endpoint = buildEndpoint(config)
         val payload = JSONObject()
             .put("jsonrpc", JSON_RPC_VERSION)
@@ -267,7 +400,7 @@ class KodiJsonRpcClient {
         var connection: HttpURLConnection? = null
         DuneLog.d("RPC", "Request $method -> ${config.displayAddress}")
         try {
-            connection = openConnection(config, endpoint)
+            connection = openConnection(config, endpoint, readTimeoutMs)
             val body = writeAndRead(connection, payload)
             ensureHttpSuccess(connection.responseCode, body)
             val parsed = parseRpcResponse(body)
@@ -277,7 +410,7 @@ class KodiJsonRpcClient {
             DuneLog.w("RPC", "Kodi RPC failed: $method", e)
             throw e
         } catch (e: SocketTimeoutException) {
-            DuneLog.w("RPC", "Timeout: $method @ ${config.displayAddress}", e)
+            DuneLog.w("RPC", "Timeout: $method @ ${config.displayAddress} (readTimeout=${readTimeoutMs}ms)", e)
             throw KodiRpcException(R.string.error_timeout, cause = e)
         } catch (e: ConnectException) {
             DuneLog.w("RPC", "Connect failed: $method @ ${config.displayAddress}", e)
@@ -308,11 +441,11 @@ class KodiJsonRpcClient {
         return "${config.scheme}://$host:${config.port}$JSONRPC_PATH"
     }
 
-    private fun openConnection(config: DeviceConfig, endpoint: String): HttpURLConnection {
+    private fun openConnection(config: DeviceConfig, endpoint: String, readTimeoutMs: Int): HttpURLConnection {
         return (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
+            readTimeout = readTimeoutMs
             doOutput = true
             useCaches = false
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -378,11 +511,15 @@ class KodiJsonRpcClient {
         return json
     }
 
-    private companion object {
+    internal companion object {
+        val YEAR_REGEX = Regex("""[0-9]{4}""")
         const val JSON_RPC_VERSION = "2.0"
         const val JSONRPC_PATH = "/jsonrpc"
         const val CONNECT_TIMEOUT_MS = 3_000
         const val READ_TIMEOUT_MS = 5_000
+        // Player.Open 在 Kodi 主线程同步探测/打开远程片源，44GB 蓝光 ISO 实测可超过 20 秒才返回；
+        // 5 秒读超时会把已受理并成功起播的请求误报为失败。
+        const val PLAYER_OPEN_READ_TIMEOUT_MS = 60_000
         const val HTTP_UNAUTHORIZED = 401
         const val HTTP_FORBIDDEN = 403
         const val MAX_ERROR_BODY_LENGTH = 120

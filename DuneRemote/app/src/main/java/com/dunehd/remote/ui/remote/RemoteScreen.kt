@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -54,8 +56,16 @@ import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.DiscoveredDevice
 import com.dunehd.remote.data.model.RemoteAction
+import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.TinyPpiUiAction
 import com.dunehd.remote.ui.theme.DuneColors
+import com.dunehd.remote.ui.theme.LocalDuneColors
+
+private enum class MediaSection(val labelRes: Int) {
+    PLAYBACK(R.string.media_section_playback),
+    LIBRARY(R.string.media_section_library),
+    EMBY(R.string.media_section_emby)
+}
 
 private enum class RemoteTab(val labelRes: Int, val icon: ImageVector) {
     REMOTE(R.string.tab_remote, Icons.Default.Home),
@@ -99,9 +109,14 @@ fun RemoteScreen(
     onRequestPower: () -> Unit,
     onDismissPowerConfirm: () -> Unit,
     onConfirmPower: () -> Unit,
-    onTinyPpiAction: (TinyPpiUiAction) -> Unit
+    onTinyPpiAction: (TinyPpiUiAction) -> Unit,
+    onLibraryAction: (LibraryUiAction) -> Unit,
+    onEmbyAction: (EmbyUiAction) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onMonitorVisibleChanged: (Boolean) -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(RemoteTab.REMOTE) }
+    var mediaSection by rememberSaveable { mutableStateOf(MediaSection.PLAYBACK) }
     val context = LocalContext.current
     val backPressHint = stringResource(R.string.toast_back_press_again)
     var lastBackPress by remember { mutableLongStateOf(0L) }
@@ -109,27 +124,38 @@ fun RemoteScreen(
 
     LaunchedEffect(selectedTab) {
         scrollState.scrollTo(0)
+        onMonitorVisibleChanged(selectedTab == RemoteTab.MONITOR)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onMonitorVisibleChanged(false) }
     }
 
     BackHandler {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastBackPress <= DOUBLE_BACK_EXIT_WINDOW_MS) {
-            (context as? Activity)?.finish()
+        if (selectedTab == RemoteTab.MEDIA && mediaSection == MediaSection.LIBRARY && state.library.hasHistory) {
+            onLibraryAction(LibraryUiAction.Back)
+        } else if (selectedTab == RemoteTab.MEDIA && mediaSection == MediaSection.EMBY && state.emby.hasHistory) {
+            onEmbyAction(EmbyUiAction.Back)
         } else {
-            lastBackPress = now
-            Toast.makeText(context, backPressHint, Toast.LENGTH_SHORT).show()
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastBackPress <= DOUBLE_BACK_EXIT_WINDOW_MS) {
+                (context as? Activity)?.finish()
+            } else {
+                lastBackPress = now
+                Toast.makeText(context, backPressHint, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
+    val colors = LocalDuneColors.current
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        DuneColors.NightDeep,
-                        DuneColors.NightMid,
-                        DuneColors.NightDeep
+                        colors.backdropTop,
+                        colors.backdropMid,
+                        colors.backdropBottom
                     )
                 )
             )
@@ -149,7 +175,7 @@ fun RemoteScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .widthIn(max = 460.dp)
+                        .widthIn(max = 560.dp)
                 ) {
                     if (selectedTab == RemoteTab.REMOTE) {
                         RemoteHeader(
@@ -178,22 +204,47 @@ fun RemoteScreen(
                         )
 
                         RemoteTab.MEDIA -> Column {
-                            if (state.connectionStatus == ConnectionStatus.CONNECTED) {
-                                NowPlayingCard(
-                                    state = state,
-                                    onOpenSettings = { selectedTab = RemoteTab.SETTINGS },
-                                    onWake = onWakeActive,
-                                    showConnectAction = false
-                                )
-                                Spacer(Modifier.height(14.dp))
-                            }
-                            MediaToolsPanel(
-                                connected = state.connectionStatus == ConnectionStatus.CONNECTED,
-                                onOpenText = onOpenText,
-                                onOpenSubtitles = onOpenSubtitles,
-                                onOpenAudio = onOpenAudio,
-                                onOpenPlaylist = onOpenPlaylist
+                            MediaSectionTabs(
+                                selected = mediaSection,
+                                onSelect = { mediaSection = it }
                             )
+                            Spacer(Modifier.height(12.dp))
+                            when (mediaSection) {
+                                MediaSection.PLAYBACK -> {
+                                    if (state.connectionStatus == ConnectionStatus.CONNECTED) {
+                                        NowPlayingCard(
+                                            state = state,
+                                            onOpenSettings = { selectedTab = RemoteTab.SETTINGS },
+                                            onWake = onWakeActive,
+                                            showConnectAction = false
+                                        )
+                                        Spacer(Modifier.height(14.dp))
+                                    }
+                                    MediaToolsPanel(
+                                        connected = state.connectionStatus == ConnectionStatus.CONNECTED,
+                                        onOpenText = onOpenText,
+                                        onOpenSubtitles = onOpenSubtitles,
+                                        onOpenAudio = onOpenAudio,
+                                        onOpenPlaylist = onOpenPlaylist
+                                    )
+                                }
+                                MediaSection.LIBRARY -> LibraryBrowser(
+                                    state = state,
+                                    onOpenCategory = { onLibraryAction(LibraryUiAction.OpenCategory(it)) },
+                                    onOpenItem = { onLibraryAction(LibraryUiAction.OpenItem(it)) },
+                                    onBack = { onLibraryAction(LibraryUiAction.Back) },
+                                    onRefresh = { onLibraryAction(LibraryUiAction.Refresh) },
+                                    onLoadMore = { onLibraryAction(LibraryUiAction.LoadMore) },
+                                    onUpdateSearch = { onLibraryAction(LibraryUiAction.UpdateSearch(it)) },
+                                    onSubmitSearch = { onLibraryAction(LibraryUiAction.SubmitSearch) },
+                                    onLoadMoreSearch = { onLibraryAction(LibraryUiAction.LoadMoreSearch) },
+                                    onOpenSettings = { selectedTab = RemoteTab.SETTINGS }
+                                )
+                                MediaSection.EMBY -> EmbyPage(
+                                    state = state,
+                                    onAction = onEmbyAction
+                                )
+                            }
                         }
 
                         RemoteTab.MONITOR -> PlaybackMonitorPage(state = state)
@@ -207,7 +258,9 @@ fun RemoteScreen(
                                 onStartDiscovery()
                             },
                             onDisconnect = onDisconnect,
-                            onOpenTinyPpi = { onTinyPpiAction(TinyPpiUiAction.Open) }
+                            onOpenTinyPpi = { onTinyPpiAction(TinyPpiUiAction.Open) },
+                            onEmbyAction = onEmbyAction,
+                            onThemeModeChange = onThemeModeChange
                         )
                     }
                     Spacer(Modifier.height(10.dp))
@@ -268,6 +321,10 @@ fun RemoteScreen(
             TinyPpiConfigDialog(state = state, onAction = onTinyPpiAction)
         }
 
+        if (state.emby.showLoginDialog) {
+            EmbyLoginDialog(state = state.emby, onAction = onEmbyAction)
+        }
+
         if (state.showTextDialog) {
             TextInputDialog(
                 text = state.textDraft,
@@ -311,19 +368,71 @@ fun RemoteScreen(
 }
 
 @Composable
+private fun MediaSectionTabs(
+    selected: MediaSection,
+    onSelect: (MediaSection) -> Unit
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(DuneColors.Panel.copy(alpha = 0.86f))
+            .border(0.8.dp, DuneColors.Gold.copy(alpha = 0.28f), shape)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        MediaSection.entries.forEach { section ->
+            val active = section == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (active) DuneColors.Gold.copy(alpha = 0.18f) else Color.Transparent)
+                    .clickable(role = Role.Tab) { onSelect(section) }
+                    .padding(vertical = 9.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(section.labelRes),
+                    color = if (active) DuneColors.GoldLight else DuneColors.TextSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun RemoteBottomBar(
     selected: RemoteTab,
     onSelect: (RemoteTab) -> Unit
 ) {
-    val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+    val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    val colors = LocalDuneColors.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(DuneColors.NightMid.copy(alpha = 0.98f))
-            .border(1.dp, DuneColors.Gold.copy(alpha = 0.25f), shape)
+            .background(colors.navBackground.copy(alpha = 0.98f))
+            .border(1.dp, colors.gold.copy(alpha = 0.28f), shape)
             .navigationBarsPadding()
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            colors.gold.copy(alpha = 0.55f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -332,12 +441,12 @@ private fun RemoteBottomBar(
         ) {
             RemoteTab.entries.forEach { tab ->
                 val isSelected = tab == selected
-                val tint = if (isSelected) DuneColors.GoldLight else DuneColors.TextMuted
+                val tint = if (isSelected) colors.goldLight else colors.textMuted
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) DuneColors.Gold.copy(alpha = 0.12f) else DuneColors.NightDeep.copy(alpha = 0f))
+                        .background(if (isSelected) colors.gold.copy(alpha = 0.14f) else Color.Transparent)
                         .clickable(role = Role.Tab) { onSelect(tab) }
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -347,7 +456,7 @@ private fun RemoteBottomBar(
                             .height(2.dp)
                             .fillMaxWidth(if (isSelected) 0.35f else 0f)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(if (isSelected) DuneColors.Gold else DuneColors.NightDeep.copy(alpha = 0f))
+                            .background(if (isSelected) colors.gold else Color.Transparent)
                     )
                     Spacer(Modifier.height(4.dp))
                     Icon(

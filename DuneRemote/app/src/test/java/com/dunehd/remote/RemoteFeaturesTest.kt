@@ -149,24 +149,28 @@ class RemoteFeaturesTest {
     fun `poll failure triggers reconnect and restores connection`() = runTest(dispatcher) {
         val repo = FakeRemoteRepository()
         val viewModel = createViewModel(repo = repo)
-        advanceUntilIdle()
-        viewModel.saveAndConnect()
-        advanceUntilIdle()
+        try {
+            advanceUntilIdle()
+            viewModel.saveAndConnect()
+            advanceUntilIdle()
 
-        viewModel.onAppForeground()
-        runCurrent()
-        repo.failPoll = true
-        advanceTimeBy(1_500L)
-        runCurrent()
-        advanceTimeBy(1_500L)
-        runCurrent()
-        assertEquals(ConnectionStatus.RECONNECTING, viewModel.uiState.value.connectionStatus)
-        assertTrue(repo.fetchCount >= 3)
+            viewModel.onAppForeground()
+            runCurrent()
+            repo.failPoll = true
+            // 空闲态轮询间隔为 3s；连续两次失败后才进入重连。
+            advanceTimeBy(3_000L)
+            runCurrent()
+            advanceTimeBy(3_000L)
+            runCurrent()
+            assertEquals(ConnectionStatus.RECONNECTING, viewModel.uiState.value.connectionStatus)
+            assertTrue(repo.fetchCount >= 3)
 
-        repo.failPoll = false
-        advanceTimeBy(1_000L)
-        runCurrent()
-        assertEquals(ConnectionStatus.CONNECTED, viewModel.uiState.value.connectionStatus)
-        viewModel.onAppBackground()
+            repo.failPoll = false
+            advanceTimeBy(1_000L)
+            runCurrent()
+            assertEquals(ConnectionStatus.CONNECTED, viewModel.uiState.value.connectionStatus)
+        } finally {
+            viewModel.onAppBackground()
+        }
     }
 }

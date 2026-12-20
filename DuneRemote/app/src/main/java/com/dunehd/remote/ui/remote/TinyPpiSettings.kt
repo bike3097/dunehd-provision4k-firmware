@@ -81,7 +81,7 @@ fun TinyPpiConfigDialog(
                     onCheckedChange = { onAction(TinyPpiUiAction.UpdateDraft(draft.copy(enabled = it))) },
                     enabled = enabled,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = DuneColors.NightDeep,
+                        checkedThumbColor = DuneColors.OnPrimary,
                         checkedTrackColor = DuneColors.Gold,
                         uncheckedThumbColor = DuneColors.TextSecondary,
                         uncheckedTrackColor = DuneColors.PanelRaised,
@@ -167,7 +167,7 @@ fun TinyPpiConfigDialog(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = DuneColors.Gold,
-                        contentColor = DuneColors.NightDeep
+                        contentColor = DuneColors.OnPrimary
                     )
                 ) {
                     Text(stringResource(R.string.action_save_tinyppi), fontSize = 12.sp, fontWeight = FontWeight.Bold)

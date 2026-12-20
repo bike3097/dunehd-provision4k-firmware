@@ -82,6 +82,7 @@ import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.RemoteAction
 import com.dunehd.remote.data.model.ServerInfo
 import com.dunehd.remote.ui.theme.DuneColors
+import com.dunehd.remote.ui.theme.LocalDuneColors
 import java.util.Locale
 
 enum class RemoteButtonStyle {
@@ -92,20 +93,58 @@ enum class RemoteButtonStyle {
 
 @Composable
 fun DuneGridBackground(modifier: Modifier = Modifier) {
+    val colors = LocalDuneColors.current
     Canvas(modifier = modifier) {
         val glowCenter = androidx.compose.ui.geometry.Offset(size.width * 0.86f, size.height * 0.04f)
         val glowRadius = size.width * 0.9f
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(DuneColors.Gold.copy(alpha = 0.11f), Color.Transparent),
+                colors = listOf(colors.backdropGlow, Color.Transparent),
                 center = glowCenter,
                 radius = glowRadius
             ),
             radius = glowRadius,
             center = glowCenter
         )
+        // 放映机镜头光晕：极淡同心圆，呼应胶片放映主题
+        drawCircle(
+            color = colors.gold.copy(alpha = 0.06f),
+            radius = size.width * 0.30f,
+            center = glowCenter,
+            style = Stroke(width = 1.dp.toPx())
+        )
+        drawCircle(
+            color = colors.gold.copy(alpha = 0.04f),
+            radius = size.width * 0.22f,
+            center = glowCenter,
+            style = Stroke(width = 1.dp.toPx())
+        )
+        // 35mm 胶片齿孔：贴合两侧边缘的极淡圆角孔，增强影视发烧友主题识别
+        val holeWidth = 6.dp.toPx()
+        val holeHeight = 10.dp.toPx()
+        val holeGap = 28.dp.toPx()
+        val holeInset = 4.dp.toPx()
+        val holeRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
+        val holeColor = colors.gold.copy(alpha = 0.11f)
+        var holeY = holeGap / 2f
+        while (holeY < size.height) {
+            drawRoundRect(
+                color = holeColor,
+                topLeft = androidx.compose.ui.geometry.Offset(holeInset, holeY),
+                size = androidx.compose.ui.geometry.Size(holeWidth, holeHeight),
+                cornerRadius = holeRadius
+            )
+            drawRoundRect(
+                color = holeColor,
+                topLeft = androidx.compose.ui.geometry.Offset(size.width - holeInset - holeWidth, holeY),
+                size = androidx.compose.ui.geometry.Size(holeWidth, holeHeight),
+                cornerRadius = holeRadius
+            )
+            holeY += holeGap
+        }
+        // 柔和网格底纹
         val step = 34.dp.toPx()
-        val lineColor = Color.White.copy(alpha = 0.035f)
+        val lineColor = colors.backdropGrid
         var x = 0f
         while (x <= size.width) {
             drawLine(lineColor, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1f)
@@ -349,23 +388,32 @@ fun NowPlayingCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(Modifier.height(10.dp))
-            PlayerProgressBar(
-                progress = player.percentage / 100f,
-                contentDescription = stringResource(R.string.cd_playback_progress)
-            )
-            Spacer(Modifier.height(5.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            if (player.totalSeconds > 0) {
+                Spacer(Modifier.height(10.dp))
+                PlayerProgressBar(
+                    progress = player.percentage / 100f,
+                    contentDescription = stringResource(R.string.cd_playback_progress)
+                )
+                Spacer(Modifier.height(5.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = formatTime(player.elapsedSeconds),
+                        color = DuneColors.TextSecondary,
+                        fontSize = 10.sp
+                    )
+                    Text(
+                        text = formatTime(player.totalSeconds),
+                        color = DuneColors.TextSecondary,
+                        fontSize = 10.sp
+                    )
+                }
+            } else if (player.elapsedSeconds > 0) {
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = formatTime(player.elapsedSeconds),
-                    color = DuneColors.TextSecondary,
-                    fontSize = 10.sp
-                )
-                Text(
-                    text = formatTime(player.totalSeconds),
                     color = DuneColors.TextSecondary,
                     fontSize = 10.sp
                 )
@@ -425,6 +473,7 @@ fun NowPlayingCard(
 @Composable
 private fun PlayerProgressBar(progress: Float, contentDescription: String) {
     val fraction = progress.coerceIn(0f, 1f)
+    val colors = LocalDuneColors.current
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -435,12 +484,12 @@ private fun PlayerProgressBar(progress: Float, contentDescription: String) {
             }
     ) {
         drawRoundRect(
-            color = DuneColors.ProgressTrack,
+            color = colors.progressTrack,
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
         )
         if (fraction > 0f) {
             drawRoundRect(
-                brush = Brush.horizontalGradient(listOf(DuneColors.GoldDim, DuneColors.GoldLight)),
+                brush = Brush.horizontalGradient(listOf(colors.goldDim, colors.goldLight)),
                 size = androidx.compose.ui.geometry.Size(width = size.width * fraction, height = size.height),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
             )
@@ -790,6 +839,7 @@ private fun DPad(onAction: (RemoteAction) -> Unit) {
     val leftLabel = stringResource(R.string.key_direction_left)
     val rightLabel = stringResource(R.string.key_direction_right)
     val okLabel = stringResource(R.string.key_ok)
+    val colors = LocalDuneColors.current
 
     fun press(action: RemoteAction) {
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -802,27 +852,27 @@ private fun DPad(onAction: (RemoteAction) -> Unit) {
             .clip(CircleShape)
             .background(
                 Brush.radialGradient(
-                    colors = listOf(DuneColors.PanelRaised, DuneColors.Panel, DuneColors.DpadCenter)
+                    colors = listOf(colors.panelRaised, colors.panel, colors.dpadCenter)
                 )
             )
-            .border(1.dp, DuneColors.Gold.copy(alpha = 0.48f), CircleShape)
+            .border(1.dp, colors.gold.copy(alpha = 0.48f), CircleShape)
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val c = center
             val r = size.minDimension / 2f
             drawCircle(
-                color = DuneColors.DpadRing,
+                color = colors.dpadRing,
                 radius = r * 0.93f,
                 center = c,
                 style = Stroke(width = 2.dp.toPx())
             )
             drawCircle(
-                color = DuneColors.Gold.copy(alpha = 0.16f),
+                color = colors.gold.copy(alpha = 0.16f),
                 radius = r * 0.69f,
                 center = c,
                 style = Stroke(width = 1.dp.toPx())
             )
-            val arrowColor = DuneColors.GoldLight.copy(alpha = 0.88f)
+            val arrowColor = colors.goldLight.copy(alpha = 0.88f)
             val tipOffset = r * 0.82f
             val baseOffset = r * 0.69f
             val halfWidth = r * 0.085f
@@ -924,8 +974,8 @@ private fun DPad(onAction: (RemoteAction) -> Unit) {
                     scaleY = okScale
                 }
                 .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(DuneColors.GoldLight, DuneColors.Gold)))
-                .border(1.dp, DuneColors.GoldLight.copy(alpha = 0.9f), CircleShape)
+                .background(Brush.verticalGradient(listOf(colors.goldLight, colors.gold)))
+                .border(1.dp, colors.goldLight.copy(alpha = 0.9f), CircleShape)
                 .keyPress(onPressedChange = { okPressed = it }) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onAction(RemoteAction.SELECT)
@@ -943,7 +993,7 @@ private fun DPad(onAction: (RemoteAction) -> Unit) {
         ) {
             Text(
                 text = stringResource(R.string.key_ok),
-                color = DuneColors.NightDeep,
+                color = colors.onPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
@@ -979,7 +1029,7 @@ fun ConnectionDialog(
                     .fillMaxWidth()
                     .widthIn(max = 440.dp),
                 shape = RoundedCornerShape(24.dp),
-                color = DuneColors.NightMid,
+                color = DuneColors.Panel,
                 border = BorderStroke(1.dp, DuneColors.Gold.copy(alpha = 0.55f)),
                 tonalElevation = 0.dp
             ) {
@@ -1121,7 +1171,7 @@ private fun ColumnScope.ConnectionSettingsBody(
             onCheckedChange = { onUpdateDraft(draft.copy(useHttps = it)) },
             enabled = enabled,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = DuneColors.NightDeep,
+                checkedThumbColor = DuneColors.OnPrimary,
                 checkedTrackColor = DuneColors.Gold,
                 uncheckedThumbColor = DuneColors.TextSecondary,
                 uncheckedTrackColor = DuneColors.PanelRaised,
@@ -1261,9 +1311,9 @@ private fun ColumnScope.ConnectionSettingsBody(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = DuneColors.Gold,
-                contentColor = DuneColors.NightDeep,
+                contentColor = DuneColors.OnPrimary,
                 disabledContainerColor = DuneColors.Gold.copy(alpha = 0.35f),
-                disabledContentColor = DuneColors.NightDeep.copy(alpha = 0.65f)
+                disabledContentColor = DuneColors.OnPrimary.copy(alpha = 0.65f)
             ),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 13.dp, vertical = 8.dp)
         ) {
@@ -1346,7 +1396,7 @@ fun PowerConfirmDialog(
                     .fillMaxWidth()
                     .widthIn(max = 380.dp),
                 shape = RoundedCornerShape(22.dp),
-                color = DuneColors.NightMid,
+                color = DuneColors.Panel,
                 border = BorderStroke(1.dp, DuneColors.Danger.copy(alpha = 0.6f)),
                 tonalElevation = 0.dp
             ) {

@@ -29,7 +29,7 @@ fun TinyPpiMonitorCard(snapshot: TinyPpiSnapshot?, status: TinyPpiStatus) {
             badgeColor = if (connected) DuneColors.Success else DuneColors.Warning
         )
         Spacer(Modifier.height(8.dp))
-        if (!connected || snapshot == null) {
+        if (status != TinyPpiStatus.CONNECTED || snapshot == null) {
             Text(
                 text = stringResource(R.string.monitor_tinyppi_fallback_hint),
                 color = DuneColors.TextSecondary,

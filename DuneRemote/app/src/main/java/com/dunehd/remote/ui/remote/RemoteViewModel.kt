@@ -7,17 +7,21 @@ import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.DiscoveredDevice
+import com.dunehd.remote.data.model.EmbyConfig
 import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.RemoteAction
+import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.TinyPpiConfig
 import com.dunehd.remote.data.model.TinyPpiStatus
 import com.dunehd.remote.data.model.TinyPpiUiAction
 import com.dunehd.remote.data.model.TrackKind
 import com.dunehd.remote.domain.repository.DeviceDiscovery
 import com.dunehd.remote.domain.repository.DeviceWaker
+import com.dunehd.remote.domain.repository.EmbyRepository
 import com.dunehd.remote.domain.repository.RemoteRepository
 import com.dunehd.remote.domain.repository.SettingsStore
+import com.dunehd.remote.data.remote.EmbyApiClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -36,12 +40,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-@Suppress("TooGenericExceptionCaught") // UI 边界统一兜底仓库层可能抛出的网络/协议/解析异常并转为用户提示
+@Suppress("TooGenericExceptionCaught", "LargeClass", "TooManyFunctions") // UI 边界统一兜底异常；RemoteViewModel 是单一状态入口
 class RemoteViewModel(
     private val repository: RemoteRepository,
     private val settingsStore: SettingsStore,
     private val discovery: DeviceDiscovery,
-    private val waker: DeviceWaker
+    private val waker: DeviceWaker,
+    embyRepository: EmbyRepository = EmbyApiClient()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RemoteUiState())
@@ -62,6 +67,7 @@ class RemoteViewModel(
     private var failureCount = 0
     private var shouldAutoReconnect = false
     private var realtimeFailureLogged = false
+    private var monitorPageVisible = false
     private val monitorProbe = RemoteMonitorProbe(repository)
     private val tinyPpiProbe = TinyPpiMonitorProbe(repository)
     private val discoveryController = RemoteDiscoveryController(
@@ -81,6 +87,28 @@ class RemoteViewModel(
         updateState = { _uiState.update(it) },
         emitEvent = { _events.tryEmit(it) },
         refresh = { refreshSnapshotOnce() }
+    )
+    private val embyController = EmbyController(
+        repository = embyRepository,
+        playback = repository,
+        settingsStore = settingsStore,
+        scope = viewModelScope,
+        host = EmbyController.Host(
+            state = { _uiState.value },
+            update = { transform -> _uiState.update(transform) },
+            emit = { _events.tryEmit(it) },
+            ensureKodiConnected = { isConnectedOrPrompt() },
+            refreshSnapshot = { refreshSnapshotOnce() }
+        )
+    )
+    private val libraryController = LibraryController(
+        repository = repository,
+        scope = viewModelScope,
+        getState = { _uiState.value },
+        updateState = { transform -> _uiState.update(transform) },
+        emitEvent = { _events.tryEmit(it) },
+        ensureConnected = { isConnectedOrPrompt() },
+        refreshSnapshot = { refreshSnapshotOnce() }
     )
 
     init {
@@ -109,16 +137,20 @@ class RemoteViewModel(
                 DuneLog.w("ViewModel", "Load TinyPPI config failed", e)
                 TinyPpiConfig()
             }
+            val themeMode = loadThemeModeSafely(settingsStore)
+            val embyConfig = loadEmbyConfigSafely(settingsStore)
             val saved = active ?: devices.firstOrNull() ?: DeviceConfig()
             configLoaded = true
-            DuneLog.i("ViewModel", "Config loaded: devices=${devices.size}, valid=${saved.isValid}")
+            DuneLog.i("ViewModel", "Config loaded: devices=${devices.size}, valid=${saved.isValid}, theme=${themeMode.storageValue}")
             _uiState.value = RemoteUiState(
                 config = saved,
+                themeMode = themeMode,
                 savedDevices = devices,
                 draft = saved,
                 tinyPpiConfig = tinyConfig,
                 tinyPpiStatus = if (tinyConfig.enabled) TinyPpiStatus.UNAVAILABLE else TinyPpiStatus.DISABLED,
                 tinyPpiDraft = tinyConfig,
+                emby = EmbyUiState(config = embyConfig, draft = embyConfig),
                 showConnectionDialog = !saved.isValid
             )
             if (foreground && !autoConnectAttempted) {
@@ -150,6 +182,25 @@ class RemoteViewModel(
         stopPolling()
         stopRealtime()
         cancelReconnect()
+    }
+
+    /**
+     * 监控页可见时才在后台轮询 XBMC.GetInfoLabels / TinyPPI，避免遥控主页每 1.5 秒
+     * 追加 36 个 InfoLabels 请求把 Kodi 主线程和 HTTP 通道拖慢；切回监控页立即刷新一次。
+     */
+    fun setMonitorPageVisible(visible: Boolean) {
+        if (monitorPageVisible == visible) return
+        monitorPageVisible = visible
+        if (visible && foreground && _uiState.value.connectionStatus == ConnectionStatus.CONNECTED) {
+            viewModelScope.launch { refreshSnapshotOnce(includeMonitor = true) }
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        if (_uiState.value.themeMode == mode) return
+        DuneLog.i("ViewModel", "Set theme mode: ${mode.storageValue}")
+        _uiState.update { it.copy(themeMode = mode) }
+        viewModelScope.launch { persistThemeModeSafely(settingsStore, mode) }
     }
 
     fun openConnectionDialog() {
@@ -278,7 +329,8 @@ class RemoteViewModel(
                         player = PlayerSnapshot.idle(),
                         monitorInfo = MonitorInfo(),
                         tinyPpiInfo = null,
-                        tinyPpiStatus = if (it.tinyPpiConfig.enabled) TinyPpiStatus.UNAVAILABLE else TinyPpiStatus.DISABLED
+                        tinyPpiStatus = if (it.tinyPpiConfig.enabled) TinyPpiStatus.UNAVAILABLE else TinyPpiStatus.DISABLED,
+                        library = LibraryUiState()
                     )
                 }
                 failureCount = 0
@@ -310,6 +362,11 @@ class RemoteViewModel(
                         showConnectionDialog = true,
                         draft = config
                     )
+                }
+                // 冷启动自动重连（persist=false）时盒子可能还在开机/重连 Wi-Fi；
+                // 不能停在错误框等用户手动点，进入现有退避重连，恢复后自动收起对话框。
+                if (!persist && foreground) {
+                    scheduleReconnect()
                 }
             }
         }
@@ -620,6 +677,10 @@ class RemoteViewModel(
         }
     }
 
+    fun onLibraryAction(action: LibraryUiAction) = libraryController.handle(action)
+
+    fun onEmbyAction(action: EmbyUiAction) = embyController.handle(action)
+
     private suspend fun persistActive(config: DeviceConfig): DeviceConfig {
         val saved = settingsStore.saveDevice(config)
         settingsStore.setActiveDevice(saved.id)
@@ -643,9 +704,10 @@ class RemoteViewModel(
         pollJob = viewModelScope.launch {
             while (isActive) {
                 if (foreground && _uiState.value.connectionStatus == ConnectionStatus.CONNECTED) {
-                    refreshSnapshotOnce()
+                    refreshSnapshotOnce(includeMonitor = monitorPageVisible)
                 }
-                delay(POLL_INTERVAL_MS)
+                val fastPolling = _uiState.value.player.active || monitorPageVisible
+                delay(if (fastPolling) POLL_INTERVAL_MS else POLL_IDLE_INTERVAL_MS)
             }
         }
     }
@@ -658,6 +720,7 @@ class RemoteViewModel(
     private fun startRealtime(config: DeviceConfig) {
         realtimeJob?.cancel()
         realtimeJob = viewModelScope.launch {
+            var retryDelayMs = WS_RETRY_DELAY_MS
             while (isActive && foreground && _uiState.value.connectionStatus == ConnectionStatus.CONNECTED) {
                 try {
                     repository.observePlayerEvents(config).collect {
@@ -665,8 +728,10 @@ class RemoteViewModel(
                             DuneLog.i("ViewModel", "Realtime WebSocket connected")
                             realtimeFailureLogged = false
                         }
-                        refreshSnapshotOnce()
+                        retryDelayMs = WS_RETRY_DELAY_MS
+                        refreshSnapshotOnce(includeMonitor = monitorPageVisible)
                     }
+                    retryDelayMs = WS_RETRY_DELAY_MS
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -677,12 +742,11 @@ class RemoteViewModel(
                             e
                         )
                         realtimeFailureLogged = true
-                    } else {
-                        DuneLog.d("ViewModel", "Realtime WebSocket retry failed: ${e.javaClass.simpleName}")
                     }
                 }
                 if (isActive && foreground && _uiState.value.connectionStatus == ConnectionStatus.CONNECTED) {
-                    delay(WS_RETRY_DELAY_MS)
+                    delay(retryDelayMs)
+                    retryDelayMs = (retryDelayMs * WS_RETRY_BACKOFF_FACTOR).coerceAtMost(WS_RETRY_MAX_DELAY_MS)
                 }
             }
         }
@@ -694,21 +758,27 @@ class RemoteViewModel(
         realtimeFailureLogged = false
     }
 
-    private suspend fun refreshSnapshotOnce() {
+    private suspend fun refreshSnapshotOnce(includeMonitor: Boolean = true) {
         val state = _uiState.value
         if (state.connectionStatus != ConnectionStatus.CONNECTED) return
         try {
             refreshMutex.withLock {
                 val snapshot = repository.fetchPlayerSnapshot(state.config)
-                val (monitorInfo, tinyResult) = coroutineScope {
-                    val labelsTask = async { monitorProbe.fetch(state.config) }
-                    val tinyTask = async { tinyPpiProbe.fetch(state.config, state.tinyPpiConfig) }
-                    labelsTask.await() to tinyTask.await()
+                val (monitorInfo, tinyResult) = if (includeMonitor) {
+                    coroutineScope {
+                        val labelsTask = async { monitorProbe.fetch(state.config) }
+                        val tinyTask = async { tinyPpiProbe.fetch(state.config, state.tinyPpiConfig) }
+                        labelsTask.await() to tinyTask.await()
+                    }
+                } else {
+                    null to TinyPpiProbeResult()
                 }
                 failureCount = 0
                 _uiState.update { current ->
                     if (current.connectionStatus != ConnectionStatus.CONNECTED) {
                         current
+                    } else if (!includeMonitor) {
+                        current.copy(player = snapshot)
                     } else if (!current.tinyPpiConfig.enabled) {
                         current.copy(
                             player = snapshot,
@@ -772,8 +842,15 @@ class RemoteViewModel(
                     DuneLog.i("ViewModel", "Reconnected: ${info.name} ${info.version}")
                     failureCount = 0
                     shouldAutoReconnect = false
-                    _uiState.update {
-                        it.copy(connectionStatus = ConnectionStatus.CONNECTED, serverInfo = info)
+                    _uiState.update { current ->
+                        val sameDraft = current.draft.normalized() == config.normalized()
+                        current.copy(
+                            connectionStatus = ConnectionStatus.CONNECTED,
+                            serverInfo = info,
+                            showConnectionDialog = if (sameDraft) false else current.showConnectionDialog,
+                            dialogError = if (sameDraft) null else current.dialogError,
+                            isTesting = false
+                        )
                     }
                     startPolling()
                     startRealtime(config)
@@ -815,7 +892,10 @@ class RemoteViewModel(
 }
 
 private const val POLL_INTERVAL_MS = 1_500L
+private const val POLL_IDLE_INTERVAL_MS = 3_000L
 private const val WS_RETRY_DELAY_MS = 2_000L
+private const val WS_RETRY_BACKOFF_FACTOR = 2L
+private const val WS_RETRY_MAX_DELAY_MS = 30_000L
 private const val MAX_POLL_FAILURES = 2
 private const val RECONNECT_BASE_DELAY_MS = 1_000L
 private const val RECONNECT_MAX_DELAY_MS = 30_000L
@@ -830,3 +910,36 @@ private val SNAPSHOT_REFRESH_ACTIONS = setOf(
     RemoteAction.INFO,
     RemoteAction.CODEC_INFO
 )
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun loadEmbyConfigSafely(store: SettingsStore): EmbyConfig =
+    try {
+        store.loadEmbyConfig()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Load Emby config failed", e)
+        EmbyConfig()
+    }
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun loadThemeModeSafely(store: SettingsStore): ThemeMode =
+    try {
+        store.loadThemeMode()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Load theme mode failed", e)
+        ThemeMode.AUTO
+    }
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun persistThemeModeSafely(store: SettingsStore, mode: ThemeMode) {
+    try {
+        store.saveThemeMode(mode)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Save theme mode failed", e)
+    }
+}

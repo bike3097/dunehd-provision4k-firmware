@@ -12,8 +12,9 @@ Dune Remote 是一款面向 **Dune HD Pro Vision 4K（CoreELEC / Kodi 21）** �
 - 文本输入（`Input.SendText`）、音轨/字幕切换、当前播放列表选集、Wake-on-LAN 网络唤醒（需填写设备 MAC）；按键操作与工具切换后立即刷新播放快照。
 - 监控页通过 `XBMC.GetInfoLabels` 读取 CoreELEC `DialogPlayerProcessInfo` 使用的 InfoLabels（视频/音频解码器、像素格式、去隔行、实时码率、HDR/杜比视界、缓存、CPU/内存/温度/频率、队列等），并保留 `Player.GetItem(streamdetails)` 媒体信息与设备信息。
 - **TinyPPI 监控增强（可选）**：设置页新增「监控增强」分组与使用说明，可配置 TinyPPI Web 面板端口（默认 `8099`）与访问令牌；开启后监控页通过 TinyPPI HTTP API `/api/state` 显示 HDR 源/有效/输出、帧率、视频处理、音频、系统分组与杜比视界元数据，并把 CPU/温度/内存/缓存合并到设备负载卡片；连接失败自动回退 CoreELEC InfoLabels。
+- **原生 Emby 客户端（自研，不依赖 Kodi 插件）**：支持 Emby 服务器直连登录、加密保存凭据、媒体库/剧集/季/分集浏览、搜索、追剧式影片详情页（backdrop、评分/年份/时长/分级/题材、简介、媒体规格、文件路径、演员）、收藏、触发服务器媒体库扫描并显示进度、详情页一键让 Kodi 播放（兼容 STRM/302 直链）。界面遵循 OPPO Cinema 风格：宽屏多列海报墙 + 16:9 沉浸式详情页。
 - 中英文双语、TalkBack 语义与进度条无障碍描述；横竖屏滚动适配。
-- 日志统一走 Log4j 2（2.26.1，Android 兼容）：连接/按键/发现/WOL/WebSocket/RPC/凭据/设置等关键路径带模块标签输出，并异步落盘到 `Android/data/com.dunehd.remote/files/logs/dune-remote.log`（2 MB 滚动，保留 3 份备份），不记录密码。
+- 日志统一走 `DuneLog`：控制台仍由 Log4j 2 输出到 Logcat，本地落盘由独立的 `LocalLogWriter` 异步追加到 `Android/data/com.dunehd.remote/files/logs/dune-remote.log`（2 MB 滚动，保留 3 份备份），不依赖 Log4j FileAppender；未捕获崩溃自动写入堆栈。设置页「运行日志」可查看路径与大小，并一键分享/导出日志文件。不记录密码与敏感令牌。
 - Release 构建开启 R8 混淆、资源裁剪与签名（`keystore.properties` 本地注入，不随源码分发）。
 
 ## 快速开始
@@ -23,6 +24,14 @@ Dune Remote 是一款面向 **Dune HD Pro Vision 4K（CoreELEC / Kodi 21）** �
 3. 确保手机与播放器位于同一局域网。
 4. 安装 APK：Release 包位于 `app/build/outputs/apk/release/app-release.apk`（已签名混淆），Debug 包位于 `app/build/outputs/apk/debug/app-debug.apk`。
 5. 首次启动点击「连接设备」，填写设备 IP（例如 `192.168.1.13`）、端口 `8080` 与第 1 步设置的用户名/密码，测试并保存。
+
+### 使用原生 Emby
+
+1. 在 App 底部进入「媒体」→ 顶部切换到「Emby」。
+2. 首次使用点击「配置 Emby 服务器」，填写服务器地址（例如 `http://192.168.1.10:8096`，会保留 `/emby` 前缀）、用户名与密码；登录成功后凭据使用 Keystore 加密保存，`serverUrl/username/deviceId` 在登出后保留，token 与密码清空。
+3. 登录后自动加载媒体库视图；点击媒体库、剧集、季、分集逐级浏览，顶部搜索可跨库搜索。点击影片进入详情页，可「播放 / 继续播放」「收藏」「查看剧集」。
+4. 详情页播放时 App 通过 `POST /Items/{id}/PlaybackInfo` 向 Emby 获取流地址：若 MediaSource 提供 http(s) 直链（适合 STRM/302 场景）则直接下发给 Kodi `Player.Open`；否则拼接 `/Videos/{id}/stream?static=true&MediaSourceId=...`。播放前需确保手机已连接 Kodi 设备。
+5. 点击「扫描媒体库」会调用 Emby `POST /Library/Refresh`，随后每 2 秒轮询 `GET /ScheduledTasks` 的 `RefreshLibrary` 任务进度，最多 30 次；结束后自动刷新当前列表。注意这是触发**Emby 服务器端**扫描，不是手机本地扫描。
 
 ### 可选：开启 TinyPPI 监控增强
 
@@ -60,7 +69,7 @@ export ANDROID_HOME=/path/to/Android/Sdk
 ```bash
 ./gradlew :app:detekt                       # Detekt 静态检查
 ./gradlew :app:lintDebug                    # Android Lint（警告视为错误）
-./gradlew :app:testDebugUnitTest           # JUnit + Lincheck + BlockHound（29 项）
+./gradlew :app:testDebugUnitTest           # JUnit + Lincheck + BlockHound（48 项）
 ./gradlew :app:testDebugUnitTest --tests "com.dunehd.remote.smoke.AppSmokeTest"  # JVM 冒烟测试
 ./gradlew :app:sharkAnalyze -Pheap=app.hprof  # Shark CLI 分析真机 HPROF
 ```
@@ -69,10 +78,18 @@ Debug 包已集成 LeakCanary，可在真机自动检测 Activity/Fragment/ViewM
 
 ## 日志与构建缓存
 
-- 日志门面：`app/src/main/java/com/dunehd/remote/core/DuneLog.kt`，实现为 Log4j 2 `log4j-api` + `log4j-core`；配置在 `app/src/main/resources/log4j2.xml`，Console Appender 输出到 `System.out`（Android 上由 Logcat 的 `System.out` 标签接收）。
+- 日志门面：`app/src/main/java/com/dunehd/remote/core/DuneLog.kt`；控制台输出走 Log4j 2（`log4j2.xml` 仅保留 Console Appender，Android 上进入 Logcat）。
+- 本地落盘：`app/src/main/java/com/dunehd/remote/core/LocalLogWriter.kt` 使用独立守护线程顺序追加 `dune-remote.log`（每行刷新，2 MB 滚动，保留 3 份历史）；`DuneRemoteApp.onCreate()` 初始化外部私有目录 `Android/data/com.dunehd.remote/files/logs/`，不可用时回退内部 `files/logs/`。未捕获异常由 `CrashLoggingHandler` 写入堆栈并刷盘。
+- 日志导出：设置页「运行日志」显示路径与大小，点击通过 `FileProvider` 调起系统分享面板，可选择发送或保存到本地文件；`LogExport` 同时导出历史滚动文件。
 - 日志级别：`com.dunehd.remote` 为 `DEBUG`，根日志为 `WARN`；敏感信息（密码、密文、文本输入内容、MAC）不入日志。
 - Gradle 已开启构建缓存：`gradle.properties` 中 `org.gradle.caching=true`，用于 Kotlin/Java 任务输出缓存。
 - SDK/构建链基线与迁移细节见 [docs/SDK升级记录.md](docs/SDK升级记录.md)。
 - ccache 4.14.4 已安装于本机 `~/.local/bin/ccache`；本工程目前没有 C/C++/NDK 源码，因此构建过程不会实际调用 ccache。后续接入 NDK 时可把 `CMAKE_C_COMPILER_LAUNCHER=ccache`、`CMAKE_CXX_COMPILER_LAUNCHER=ccache` 加入外部原生构建参数。
 
-更多设计细节、协议映射与测试清单见 [docs/开发文档.md](docs/开发文档.md)，v1.1.0 功能实现与审查见 [docs/v1.1.0-功能实现与审查报告.md](docs/v1.1.0-功能实现与审查报告.md)，历史质量记录见 [docs/质量检查报告.md](docs/质量检查报告.md)、[docs/代码审查报告.md](docs/代码审查报告.md)。
+原生 Emby 实现说明、插件调研结论、接口清单、安全边界与测试证据见 [docs/v1.3.0-原生Emby支持报告.md](docs/v1.3.0-原生Emby支持报告.md)。更多设计细节、协议映射与测试清单见 [docs/开发文档.md](docs/开发文档.md)，v1.1.0 功能实现与审查见 [docs/v1.1.0-功能实现与审查报告.md](docs/v1.1.0-功能实现与审查报告.md)，历史质量记录见 [docs/质量检查报告.md](docs/质量检查报告.md)、[docs/代码审查报告.md](docs/代码审查报告.md)。
+
+## 主题与视觉
+
+- **影视放映厅主题**：夜间为深蓝黑 + 金色幕布，日间为暖象牙胶片 + 琥珀字；背景带 35mm 胶片齿孔与放映机光晕。
+- **自动日/夜切换**：设置 → 外观 → 主题模式支持「自动 / 日间 / 夜间」；自动模式按本地时间 06:00–18:00 显示日间胶片、18:00–06:00 切到夜间放映厅，每 30 秒校准一次并持久化选择。
+- **布局适配**：主内容最大宽度 560dp；影视库海报网格在宽屏自动切换 3 列，手机保持 2 列；监控信息行采用弹性权重避免长值挤压标签。

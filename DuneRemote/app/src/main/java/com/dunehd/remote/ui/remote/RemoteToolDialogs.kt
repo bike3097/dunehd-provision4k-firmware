@@ -78,7 +78,7 @@ internal fun DuneDialogScaffold(
                     .fillMaxWidth()
                     .widthIn(max = maxWidth),
                 shape = RoundedCornerShape(24.dp),
-                color = DuneColors.NightMid,
+                color = DuneColors.Panel,
                 border = BorderStroke(1.dp, borderColor),
                 tonalElevation = 0.dp
             ) {
@@ -142,13 +142,13 @@ fun TextInputDialog(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = DuneColors.Gold,
-                    contentColor = DuneColors.NightDeep
+                    contentColor = DuneColors.OnPrimary
                 )
             ) {
                 if (isSending) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(14.dp),
-                        color = DuneColors.NightDeep,
+                        color = DuneColors.OnPrimary,
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.width(8.dp))
@@ -481,7 +481,7 @@ private fun AddDeviceButton(onAdd: () -> Unit) {
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = DuneColors.Gold,
-            contentColor = DuneColors.NightDeep
+            contentColor = DuneColors.OnPrimary
         )
     ) {
         Text(stringResource(R.string.action_add_device), fontWeight = FontWeight.Bold)

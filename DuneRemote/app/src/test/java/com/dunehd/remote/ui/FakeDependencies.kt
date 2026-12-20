@@ -1,7 +1,20 @@
 package com.dunehd.remote.ui
 
 import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.data.model.EmbyAuthResult
+import com.dunehd.remote.data.model.EmbyConfig
+import com.dunehd.remote.data.model.EmbyItemDetail
+import com.dunehd.remote.data.model.EmbyItemsRequest
+import com.dunehd.remote.data.model.EmbyLibraryView
+import com.dunehd.remote.data.model.EmbyMediaSource
+import com.dunehd.remote.data.model.EmbyPage
+import com.dunehd.remote.data.model.EmbyScanState
+import com.dunehd.remote.data.model.EmbySession
 import com.dunehd.remote.data.model.DiscoveredDevice
+import com.dunehd.remote.data.model.EmbyItem
+import com.dunehd.remote.data.model.LibraryItem
+import com.dunehd.remote.data.model.LibraryPage
+import com.dunehd.remote.data.model.LibraryRequest
 import com.dunehd.remote.data.model.MediaTrack
 import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
@@ -10,17 +23,20 @@ import com.dunehd.remote.data.model.PlaylistItem
 import com.dunehd.remote.data.model.PlaylistSelection
 import com.dunehd.remote.data.model.RemoteAction
 import com.dunehd.remote.data.model.ServerInfo
+import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.TinyPpiConfig
 import com.dunehd.remote.data.model.TinyPpiHello
 import com.dunehd.remote.data.model.TinyPpiSnapshot
 import com.dunehd.remote.domain.repository.DeviceDiscovery
 import com.dunehd.remote.domain.repository.DeviceWaker
+import com.dunehd.remote.domain.repository.EmbyRepository
 import com.dunehd.remote.domain.repository.RemoteRepository
 import com.dunehd.remote.domain.repository.SettingsStore
 import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
 
 class FakeSettingsStore(
     var saved: DeviceConfig = DeviceConfig(),
@@ -37,6 +53,10 @@ class FakeSettingsStore(
     var saveCount = 0
     var tinyPpiConfig = TinyPpiConfig()
     var tinyPpiSaveCount = 0
+    var themeMode = ThemeMode.AUTO
+    var themeSaveCount = 0
+    var embyConfig = EmbyConfig()
+    var embySaveCount = 0
 
     init {
         if (devices.isNotEmpty()) saved = devices.first()
@@ -75,6 +95,20 @@ class FakeSettingsStore(
         tinyPpiConfig = config
     }
 
+    override suspend fun loadThemeMode(): ThemeMode = themeMode
+
+    override suspend fun saveThemeMode(mode: ThemeMode) {
+        themeSaveCount++
+        themeMode = mode
+    }
+
+    override suspend fun loadEmbyConfig(): EmbyConfig = embyConfig
+
+    override suspend fun saveEmbyConfig(config: EmbyConfig) {
+        embySaveCount++
+        embyConfig = config
+    }
+
     private companion object {
         const val DEFAULT_DEVICE_ID = "device-1"
     }
@@ -86,6 +120,8 @@ class FakeRemoteRepository(
 ) : RemoteRepository {
     val actions = mutableListOf<RemoteAction>()
     val events = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+    var eventAttempts = 0
+    var failEvents: Exception? = null
     val sentTexts = mutableListOf<String>()
     val audioStreamCalls = mutableListOf<Pair<Int, Int>>()
     val subtitleCalls = mutableListOf<Pair<Int, Int?>>()
@@ -131,6 +167,16 @@ class FakeRemoteRepository(
         playerId = 1,
         items = listOf(PlaylistItem(0, "Episode 1", "Show · S01E01"))
     )
+    val libraryCalls = mutableListOf<LibraryRequest>()
+    val playedLibraryItems = mutableListOf<LibraryItem>()
+    var libraryPage = LibraryPage(
+        items = listOf(LibraryItem(com.dunehd.remote.data.model.LibraryItemType.MOVIE, 7, "Movie A")),
+        total = 1,
+        hasMore = false
+    )
+    var failLibrary = false
+    val playedStreams = mutableListOf<String>()
+    var libraryPages: MutableMap<com.dunehd.remote.data.model.LibraryCategory, LibraryPage> = mutableMapOf()
 
     override suspend fun getServerInfo(config: DeviceConfig): ServerInfo {
         if (failConnect) throw IOException("连接被拒绝")
@@ -170,7 +216,11 @@ class FakeRemoteRepository(
         return tinyPpiHello
     }
 
-    override fun observePlayerEvents(config: DeviceConfig): Flow<Unit> = events
+    override fun observePlayerEvents(config: DeviceConfig): Flow<Unit> = flow {
+        eventAttempts++
+        failEvents?.let { throw it }
+        events.collect { emit(it) }
+    }
 
     override suspend fun sendText(config: DeviceConfig, text: String) {
         sentTexts += text
@@ -190,6 +240,159 @@ class FakeRemoteRepository(
 
     override suspend fun playPlaylistItem(config: DeviceConfig, playerId: Int, index: Int) {
         playlistCalls += playerId to index
+    }
+
+    override suspend fun fetchLibraryPage(config: DeviceConfig, request: LibraryRequest): LibraryPage {
+        libraryCalls += request
+        if (failLibrary) throw IOException("影视库加载失败")
+        return libraryPages[request.category] ?: libraryPage
+    }
+
+    override suspend fun playLibraryItem(config: DeviceConfig, item: LibraryItem) {
+        playedLibraryItems += item
+    }
+
+    override suspend fun playStream(config: DeviceConfig, url: String) {
+        playedStreams += url
+    }
+}
+
+class FakeEmbyRepository : EmbyRepository {
+    var authCount = 0
+    var failLogin: Exception? = null
+    var failViews: Exception? = null
+    var failItems: Exception? = null
+    var failDetail: Exception? = null
+    var failFavorite: Exception? = null
+    var failRefresh: Exception? = null
+    var refreshCount = 0
+    var scanState = EmbyScanState(state = "Idle")
+    var scanStateCalls = 0
+    var views = listOf(EmbyLibraryView(id = "lib1", name = "电影", collectionType = "movies"))
+    val itemRequests = mutableListOf<EmbyItemsRequest>()
+    val detailCalls = mutableListOf<String>()
+    val favoriteCalls = mutableListOf<Pair<String, Boolean>>()
+    val resolvedItems = mutableListOf<String>()
+    var streamUrl = "http://emby.test/Videos/movie1/stream?static=true"
+    var detail = EmbyItemDetail(
+        item = EmbyItem(
+            id = "movie1",
+            type = "Movie",
+            title = "测试电影",
+            originalTitle = "Test Movie",
+            year = 2026,
+            overview = "剧情简介",
+            rating = 7.8,
+            runtimeMinutes = 122,
+            genres = listOf("动作", "剧情"),
+            posterUrl = "http://emby.test/Items/movie1/Images/Primary",
+            backdropUrl = "http://emby.test/Items/movie1/Images/Backdrop",
+            favorite = false
+        ),
+        cast = listOf(com.dunehd.remote.data.model.EmbyPerson(id = "p1", name = "演员甲", role = "主角", type = "Actor")),
+        mediaSources = listOf(
+            EmbyMediaSource(
+                id = "src1",
+                name = "1080P",
+                path = "/media/movies/test.mkv",
+                container = "mkv",
+                videoCodec = "hevc",
+                videoWidth = 1920,
+                videoHeight = 1080
+            )
+        )
+    )
+    var pages: (EmbyItemsRequest) -> EmbyPage = { request ->
+        when {
+            request.searchTerm.isNotBlank() -> EmbyPage(
+                items = listOf(detail.item),
+                total = 1,
+                hasMore = false
+            )
+            request.parentId == "lib1" -> EmbyPage(
+                items = listOf(
+                    detail.item,
+                    EmbyItem(id = "series1", type = "Series", title = "测试剧集", year = 2025)
+                ),
+                total = 2,
+                hasMore = false
+            )
+            request.parentId == "series1" -> EmbyPage(
+                items = listOf(EmbyItem(id = "season1", type = "Season", title = "第 1 季", seasonNumber = 1)),
+                total = 1
+            )
+            request.parentId == "season1" || request.includeItemTypes == "Episode" -> EmbyPage(
+                items = listOf(EmbyItem(id = "ep1", type = "Episode", title = "第 1 集", episodeNumber = 1)),
+                total = 1
+            )
+            else -> EmbyPage()
+        }
+    }
+
+    override suspend fun authenticate(config: EmbyConfig): EmbyAuthResult {
+        authCount++
+        failLogin?.let { throw it }
+        val session = EmbySession(
+            accessToken = "token-123",
+            userId = "user1",
+            userName = config.username,
+            serverName = "测试 Emby",
+            serverVersion = "4.8.0",
+            deviceId = config.deviceId.ifBlank { "dev-1" }
+        )
+        return EmbyAuthResult(
+            session = session,
+            config = config.copy(
+                accessToken = session.accessToken,
+                userId = session.userId,
+                serverName = session.serverName,
+                serverVersion = session.serverVersion,
+                deviceId = session.deviceId
+            )
+        )
+    }
+
+    override suspend fun fetchViews(config: EmbyConfig): List<EmbyLibraryView> {
+        failViews?.let { throw it }
+        return views
+    }
+
+    override suspend fun fetchItems(config: EmbyConfig, request: EmbyItemsRequest): EmbyPage {
+        itemRequests += request
+        failItems?.let { throw it }
+        return pages(request)
+    }
+
+    override suspend fun fetchItemDetail(config: EmbyConfig, itemId: String): EmbyItemDetail {
+        detailCalls += itemId
+        failDetail?.let { throw it }
+        val typedItem = when (itemId) {
+            "series1" -> detail.item.copy(id = itemId, type = "Series", title = "测试剧集")
+            "season1" -> detail.item.copy(id = itemId, type = "Season", title = "第 1 季", seriesId = "series1", seriesName = "测试剧集")
+            "ep1" -> detail.item.copy(id = itemId, type = "Episode", title = "第 1 集", seriesId = "series1", seriesName = "测试剧集")
+            else -> detail.item.copy(id = itemId)
+        }
+        return detail.copy(item = typedItem)
+    }
+
+    override suspend fun setFavorite(config: EmbyConfig, itemId: String, favorite: Boolean) {
+        failFavorite?.let { throw it }
+        favoriteCalls += itemId to favorite
+    }
+
+    override suspend fun refreshLibrary(config: EmbyConfig) {
+        refreshCount++
+        failRefresh?.let { throw it }
+    }
+
+    override suspend fun fetchScanState(config: EmbyConfig): EmbyScanState {
+        scanStateCalls++
+        return scanState
+    }
+
+    override suspend fun resolveStreamUrl(config: EmbyConfig, itemId: String): String {
+        resolvedItems += itemId
+        return streamUrl
     }
 }
 

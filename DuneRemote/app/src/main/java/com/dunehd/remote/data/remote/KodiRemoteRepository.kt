@@ -1,6 +1,9 @@
 package com.dunehd.remote.data.remote
 
 import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.data.model.LibraryItem
+import com.dunehd.remote.data.model.LibraryPage
+import com.dunehd.remote.data.model.LibraryRequest
 import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
@@ -57,4 +60,13 @@ class KodiRemoteRepository(
 
     override suspend fun playPlaylistItem(config: DeviceConfig, playerId: Int, index: Int) =
         client.playPlaylistItem(config, playerId, index)
+
+    override suspend fun fetchLibraryPage(config: DeviceConfig, request: LibraryRequest): LibraryPage =
+        client.fetchLibraryPage(config, request)
+
+    override suspend fun playLibraryItem(config: DeviceConfig, item: LibraryItem) =
+        client.playLibraryItem(config, item)
+
+    override suspend fun playStream(config: DeviceConfig, url: String) =
+        client.playStream(config, url)
 }

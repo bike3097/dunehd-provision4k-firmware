@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.data.model.EmbyConfig
+import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.TinyPpiConfig
 import com.dunehd.remote.data.security.AndroidKeystoreCredentialCipher
 import com.dunehd.remote.data.security.CredentialCipher
@@ -132,6 +134,61 @@ class DeviceSettingsStore(
         }
     }
 
+    override suspend fun loadEmbyConfig(): EmbyConfig = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val decoded = EmbyConfigCodec.decode(prefs.getString(KEY_EMBY_CONFIG, "").orEmpty()) ?: EmbyConfig()
+            decoded.copy(
+                password = decryptStored(decoded.password),
+                accessToken = decryptStored(decoded.accessToken)
+            )
+        }
+    }
+
+    override suspend fun saveEmbyConfig(config: EmbyConfig) {
+        val normalized = config.copy(
+            serverUrl = EmbyConfig.normalizeServerUrl(config.serverUrl),
+            username = config.username.trim(),
+            password = config.password,
+            accessToken = config.accessToken.trim(),
+            userId = config.userId.trim(),
+            serverName = config.serverName.trim(),
+            serverVersion = config.serverVersion.trim(),
+            deviceId = config.deviceId.trim()
+        )
+        DuneLog.i(
+            "Settings",
+            "Save Emby config: server=${normalized.baseUrl.ifBlank { "(empty)" }}, " +
+                "user=${normalized.username}, loggedIn=${normalized.isLoggedIn}"
+        )
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val encrypted = normalized.copy(
+                    password = encryptPassword(normalized.password),
+                    accessToken = encryptPassword(normalized.accessToken)
+                )
+                prefs.edit { putString(KEY_EMBY_CONFIG, EmbyConfigCodec.encode(encrypted)) }
+            }
+        }
+    }
+
+    private fun decryptStored(value: String): String =
+        if (value.isBlank()) "" else cipher.decrypt(value)
+
+    override suspend fun loadThemeMode(): ThemeMode = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            ThemeMode.fromStorage(prefs.getString(KEY_THEME_MODE, ThemeMode.AUTO.storageValue))
+        }
+    }
+
+    override suspend fun saveThemeMode(mode: ThemeMode) {
+        DuneLog.i("Settings", "Save theme mode: ${mode.storageValue}")
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                prefs.edit { putString(KEY_THEME_MODE, mode.storageValue) }
+            }
+        }
+    }
+
     private fun readStoredDevices(): List<DeviceConfig> =
         DeviceCodec.decodeAll(prefs.getString(KEY_DEVICES, "").orEmpty())
 
@@ -179,5 +236,7 @@ class DeviceSettingsStore(
         const val KEY_TINYPPI_ENABLED = "tinyppi_enabled"
         const val KEY_TINYPPI_PORT = "tinyppi_port"
         const val KEY_TINYPPI_TOKEN = "tinyppi_token"
+        const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_EMBY_CONFIG = "emby_config_v1"
     }
 }

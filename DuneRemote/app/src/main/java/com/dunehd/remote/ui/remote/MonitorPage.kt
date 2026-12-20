@@ -184,6 +184,17 @@ private fun PlaybackStatusCard(player: PlayerSnapshot) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            if (player.filePath.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "${stringResource(R.string.monitor_field_path)} · ${player.filePath}",
+                    color = DuneColors.TextMuted,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Spacer(Modifier.height(12.dp))
             val fraction = (player.percentage / 100f).coerceIn(0f, 1f)
             Box(
@@ -468,7 +479,12 @@ internal fun MonitorInfoRow(label: String, value: String, showDivider: Boolean =
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = label, color = DuneColors.TextSecondary, fontSize = 12.sp)
+            Text(
+                text = label,
+                color = DuneColors.TextSecondary,
+                fontSize = 12.sp,
+                modifier = Modifier.weight(1f)
+            )
             Spacer(Modifier.width(10.dp))
             Text(
                 text = value,
@@ -477,7 +493,8 @@ internal fun MonitorInfoRow(label: String, value: String, showDivider: Boolean =
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1.4f)
             )
         }
         if (showDivider) {

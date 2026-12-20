@@ -1,27 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Configuration status="ERROR">
-    <Properties>
-        <Property name="LOG_DIR">${sys:dune.log.dir:-/tmp}</Property>
-    </Properties>
     <Appenders>
         <Console name="Console" target="SYSTEM_OUT">
             <PatternLayout pattern="%d{MM-dd HH:mm:ss.SSS} %-5level [%t] %logger{24} - %msg%n%ex"/>
         </Console>
-        <RollingFile name="File" fileName="${LOG_DIR}/dune-remote.log" filePattern="${LOG_DIR}/dune-remote.log.%i">
-            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%t] %logger{24} - %msg%n%ex"/>
-            <Policies>
-                <SizeBasedTriggeringPolicy size="2 MB"/>
-            </Policies>
-            <DefaultRolloverStrategy max="3"/>
-        </RollingFile>
-        <Async name="AsyncFile" blocking="false" bufferSize="256" includeLocation="false">
-            <AppenderRef ref="File"/>
-        </Async>
     </Appenders>
     <Loggers>
         <Logger name="com.dunehd.remote" level="debug" additivity="false">
             <AppenderRef ref="Console"/>
-            <AppenderRef ref="AsyncFile"/>
         </Logger>
         <Root level="warn">
             <AppenderRef ref="Console"/>

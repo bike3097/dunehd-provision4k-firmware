@@ -2,16 +2,21 @@ package com.dunehd.remote.ui
 
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.RemoteAction
+import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.ui.remote.RemoteViewModel
 import com.dunehd.remote.ui.remote.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import java.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,5 +133,98 @@ class RemoteViewModelTest {
 
         assertEquals(1, repo.shutdownCount)
         assertEquals(ConnectionStatus.DISCONNECTED, viewModel.uiState.value.connectionStatus)
+    }
+
+    @Test
+    fun `theme mode loads from store and persists user selection`() = runTest(dispatcher) {
+        val store = FakeSettingsStore(DeviceConfig(host = "192.168.1.13")).apply {
+            themeMode = ThemeMode.DARK
+        }
+        val viewModel = createViewModel(FakeRemoteRepository(), store)
+        advanceUntilIdle()
+
+        assertEquals(ThemeMode.DARK, viewModel.uiState.value.themeMode)
+
+        viewModel.setThemeMode(ThemeMode.LIGHT)
+        advanceUntilIdle()
+
+        assertEquals(ThemeMode.LIGHT, viewModel.uiState.value.themeMode)
+        assertEquals(ThemeMode.LIGHT, store.themeMode)
+        assertEquals(1, store.themeSaveCount)
+    }
+
+    @Test
+    fun `background polling skips monitor labels until monitor tab is visible`() = runTest(dispatcher) {
+        val repo = FakeRemoteRepository().apply {
+            snapshot = PlayerSnapshot(
+                active = true,
+                mediaType = "video",
+                title = "Movie",
+                isPlaying = true
+            )
+        }
+        val viewModel = createViewModel(repo, FakeSettingsStore(DeviceConfig(host = "192.168.1.13")))
+        advanceUntilIdle()
+        viewModel.onAppForeground()
+        runCurrent()
+        runCurrent()
+        assertEquals(ConnectionStatus.CONNECTED, viewModel.uiState.value.connectionStatus)
+        assertTrue(repo.fetchCount >= 1)
+        assertEquals(0, repo.monitorFetchCount)
+
+        viewModel.setMonitorPageVisible(true)
+        runCurrent()
+        assertTrue(repo.monitorFetchCount >= 1)
+
+        val monitorCallsWhileVisible = repo.monitorFetchCount
+        viewModel.setMonitorPageVisible(false)
+        advanceTimeBy(1_600L)
+        runCurrent()
+        assertTrue(repo.fetchCount >= 3)
+        assertEquals(monitorCallsWhileVisible, repo.monitorFetchCount)
+        viewModel.onAppBackground()
+    }
+
+    @Test
+    fun `websocket failure backs off exponentially instead of retrying every two seconds`() = runTest(dispatcher) {
+        val repo = FakeRemoteRepository().apply { failEvents = IOException("ws refused") }
+        val viewModel = createViewModel(repo, FakeSettingsStore(DeviceConfig(host = "192.168.1.13")))
+        advanceUntilIdle()
+        viewModel.onAppForeground()
+        runCurrent()
+        assertEquals(ConnectionStatus.CONNECTED, viewModel.uiState.value.connectionStatus)
+        assertEquals(1, repo.eventAttempts)
+
+        advanceTimeBy(2_000L)
+        runCurrent()
+        assertEquals(2, repo.eventAttempts)
+
+        advanceTimeBy(3_000L)
+        runCurrent()
+        assertEquals(2, repo.eventAttempts)
+
+        advanceTimeBy(1_000L)
+        runCurrent()
+        assertEquals(3, repo.eventAttempts)
+        viewModel.onAppBackground()
+    }
+
+    @Test
+    fun `auto connect failure retries with backoff and closes dialog once recovered`() = runTest(dispatcher) {
+        val repo = FakeRemoteRepository(failConnect = true)
+        val viewModel = createViewModel(repo, FakeSettingsStore(DeviceConfig(host = "192.168.1.13")))
+        advanceUntilIdle()
+        viewModel.onAppForeground()
+        runCurrent()
+        assertEquals(ConnectionStatus.RECONNECTING, viewModel.uiState.value.connectionStatus)
+        assertTrue(viewModel.uiState.value.showConnectionDialog)
+
+        repo.failConnect = false
+        advanceTimeBy(1_000L)
+        runCurrent()
+        assertEquals(ConnectionStatus.CONNECTED, viewModel.uiState.value.connectionStatus)
+        assertFalse(viewModel.uiState.value.showConnectionDialog)
+        assertEquals(null, viewModel.uiState.value.dialogError)
+        viewModel.onAppBackground()
     }
 }

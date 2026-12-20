@@ -3,6 +3,7 @@ package com.dunehd.remote.ui.remote
 import com.dunehd.remote.R
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.TinyPpiConfig
+import com.dunehd.remote.data.remote.EmbyException
 import com.dunehd.remote.data.remote.KodiRpcException
 
 internal fun validateDeviceConfig(config: DeviceConfig): UiText? = when {
@@ -48,6 +49,7 @@ internal fun DeviceConfig.normalized(): DeviceConfig {
 
 internal fun Throwable.userMessage(): UiText = when (this) {
     is KodiRpcException -> UiText.Resource(messageRes, formatArgs)
+    is EmbyException -> UiText.Resource(messageRes, formatArgs)
     else -> {
         val detail = message?.takeIf { it.isNotBlank() }
         if (detail != null) UiText.Raw(detail) else UiText.Resource(R.string.error_generic)

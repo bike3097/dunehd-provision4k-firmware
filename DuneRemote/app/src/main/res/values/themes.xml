@@ -1,9 +1,9 @@
 <resources>
     <style name="Theme.DuneRemote" parent="android:Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">@color/dune_night_deep</item>
-        <item name="android:statusBarColor">@color/dune_night_deep</item>
-        <item name="android:navigationBarColor">@color/dune_night_deep</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/dune_window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

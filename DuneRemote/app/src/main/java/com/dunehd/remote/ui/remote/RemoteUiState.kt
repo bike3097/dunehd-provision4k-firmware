@@ -3,18 +3,90 @@ package com.dunehd.remote.ui.remote
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.DiscoveredDevice
+import com.dunehd.remote.data.model.EmbyConfig
+import com.dunehd.remote.data.model.EmbyFolder
+import com.dunehd.remote.data.model.EmbyItem
+import com.dunehd.remote.data.model.EmbyItemDetail
+import com.dunehd.remote.data.model.EmbyLibraryView
+import com.dunehd.remote.data.model.LibraryFolder
+import com.dunehd.remote.data.model.LibraryItem
 import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistSelection
 import com.dunehd.remote.data.model.ServerInfo
+import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.TinyPpiConfig
 import com.dunehd.remote.data.model.TinyPpiSnapshot
 import com.dunehd.remote.data.model.TinyPpiStatus
 import com.dunehd.remote.data.model.TrackKind
 
+data class LibraryUiState(
+    val path: List<LibraryFolder> = emptyList(),
+    val items: List<LibraryItem> = emptyList(),
+    val total: Int = 0,
+    val hasMore: Boolean = false,
+    val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val error: UiText? = null,
+    val searchQuery: String = "",
+    val searchActive: Boolean = false,
+    val searchItems: List<LibraryItem> = emptyList(),
+    val searchTotal: Int = 0,
+    val searchHasMore: Boolean = false,
+    val searchLoading: Boolean = false,
+    val searchLoadingMore: Boolean = false,
+    val searchError: UiText? = null
+) {
+    val hasHistory: Boolean
+        get() = searchActive || searchQuery.isNotBlank() || path.isNotEmpty()
+}
+
+data class EmbyUiState(
+    val config: EmbyConfig = EmbyConfig(),
+    val showLoginDialog: Boolean = false,
+    val draft: EmbyConfig = EmbyConfig(),
+    val loggingIn: Boolean = false,
+    val dialogError: UiText? = null,
+    val libraries: List<EmbyLibraryView> = emptyList(),
+    val librariesLoaded: Boolean = false,
+    val librariesLoading: Boolean = false,
+    val librariesError: UiText? = null,
+    val scanRunning: Boolean = false,
+    val scanProgress: Int? = null,
+    val scanMessage: UiText? = null,
+    val path: List<EmbyFolder> = emptyList(),
+    val items: List<EmbyItem> = emptyList(),
+    val total: Int = 0,
+    val hasMore: Boolean = false,
+    val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val error: UiText? = null,
+    val searchQuery: String = "",
+    val searchActive: Boolean = false,
+    val searchItems: List<EmbyItem> = emptyList(),
+    val searchTotal: Int = 0,
+    val searchHasMore: Boolean = false,
+    val searchLoading: Boolean = false,
+    val searchLoadingMore: Boolean = false,
+    val searchError: UiText? = null,
+    val detailItemId: String = "",
+    val detail: EmbyItemDetail? = null,
+    val detailLoading: Boolean = false,
+    val detailError: UiText? = null,
+    val detailFavoriteUpdating: Boolean = false,
+    val detailPlaying: Boolean = false
+) {
+    val connected: Boolean
+        get() = config.isLoggedIn
+
+    val hasHistory: Boolean
+        get() = detail != null || detailLoading || searchActive || searchQuery.isNotBlank() || path.isNotEmpty()
+}
+
 data class RemoteUiState(
     val config: DeviceConfig = DeviceConfig(),
+    val themeMode: ThemeMode = ThemeMode.AUTO,
     val savedDevices: List<DeviceConfig> = emptyList(),
     val connectionStatus: ConnectionStatus = ConnectionStatus.DISCONNECTED,
     val serverInfo: ServerInfo? = null,
@@ -47,7 +119,9 @@ data class RemoteUiState(
     val showPlaylistDialog: Boolean = false,
     val playlist: PlaylistSelection? = null,
     val playlistLoading: Boolean = false,
-    val playlistError: UiText? = null
+    val playlistError: UiText? = null,
+    val library: LibraryUiState = LibraryUiState(),
+    val emby: EmbyUiState = EmbyUiState()
 )
 
 sealed interface RemoteUiEvent {

@@ -12,7 +12,12 @@ import com.dunehd.remote.data.model.TinyPpiHello
 import com.dunehd.remote.data.model.TinyPpiSnapshot
 import kotlinx.coroutines.flow.Flow
 
-interface RemoteRepository {
+/** 向 Kodi 发送流地址播放指令；由原生 Emby 详情页复用。 */
+interface StreamPlayback {
+    suspend fun playStream(config: DeviceConfig, url: String)
+}
+
+interface RemoteRepository : LibraryRepository, StreamPlayback {
     suspend fun getServerInfo(config: DeviceConfig): ServerInfo
     suspend fun sendAction(config: DeviceConfig, action: RemoteAction)
     suspend fun shutdown(config: DeviceConfig)

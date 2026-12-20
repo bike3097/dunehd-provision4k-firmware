@@ -69,6 +69,7 @@ data class PlayerSnapshot(
     val elapsedSeconds: Int = 0,
     val totalSeconds: Int = 0,
     val isPlaying: Boolean = false,
+    val filePath: String = "",
     val streamInfo: PlaybackStreamInfo = PlaybackStreamInfo()
 ) {
     companion object {
@@ -134,6 +135,19 @@ data class MonitorInfo(
         } else {
             ""
         }
+}
+
+
+/** 外观主题模式：AUTO 按本地时间自动切换日间胶片 / 夜间放映厅。 */
+enum class ThemeMode(val storageValue: String) {
+    AUTO("auto"),
+    LIGHT("light"),
+    DARK("dark");
+
+    companion object {
+        fun fromStorage(raw: String?): ThemeMode =
+            entries.firstOrNull { it.storageValue == raw } ?: AUTO
+    }
 }
 
 enum class ConnectionStatus {

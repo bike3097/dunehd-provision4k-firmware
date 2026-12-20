@@ -26,8 +26,8 @@ android {
         applicationId = "com.dunehd.remote"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.1.5"
+        versionCode = 15
+        versionName = "1.3.3"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -97,6 +97,7 @@ dependencies {
     debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation(files("libs/json-20240303.jar"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("org.jetbrains.kotlinx:lincheck:2.39")
     testImplementation("io.projectreactor.tools:blockhound:1.0.19.RELEASE")

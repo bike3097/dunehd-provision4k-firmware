@@ -29,7 +29,8 @@ class MainActivity : ComponentActivity() {
             container.remoteRepository,
             container.settingsStore,
             container.deviceDiscovery,
-            container.deviceWaker
+            container.deviceWaker,
+            container.embyRepository
         )
     }
 
@@ -54,8 +55,8 @@ class MainActivity : ComponentActivity() {
         )
         lifecycle.addObserver(lifecycleObserver)
         setContent {
-            DuneRemoteTheme {
-                val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            DuneRemoteTheme(themeMode = state.themeMode) {
                 val context = LocalContext.current
 
                 LaunchedEffect(viewModel) {
@@ -103,7 +104,11 @@ class MainActivity : ComponentActivity() {
                     onRequestPower = viewModel::requestPowerOff,
                     onDismissPowerConfirm = viewModel::dismissPowerConfirm,
                     onConfirmPower = viewModel::confirmPowerOff,
-                    onTinyPpiAction = viewModel::onTinyPpiAction
+                    onTinyPpiAction = viewModel::onTinyPpiAction,
+                    onLibraryAction = viewModel::onLibraryAction,
+                    onEmbyAction = viewModel::onEmbyAction,
+                    onThemeModeChange = viewModel::setThemeMode,
+                    onMonitorVisibleChanged = viewModel::setMonitorPageVisible
                 )
             }
         }

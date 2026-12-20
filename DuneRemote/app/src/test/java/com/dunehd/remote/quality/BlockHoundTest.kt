@@ -1,6 +1,10 @@
 package com.dunehd.remote.quality
 
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.LocalLogWriter
+import java.io.File
+import java.nio.file.Files
+import java.time.LocalDateTime
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.RemoteAction
@@ -38,7 +42,8 @@ class BlockHoundTest {
         @BeforeClass
         @JvmStatic
         fun installBlockHound() {
-            // 先预热 Log4j 配置加载，避免首次日志初始化被 BlockHound 误判为业务线程阻塞
+            // 先预热 Log4j/JDK 时间类加载，避免首次初始化被 BlockHound 误判为业务线程阻塞
+            LocalDateTime.now()
             DuneLog.i("Test", "Prewarm logger before BlockHound install")
             BlockHound.builder()
                 .nonBlockingThreadPredicate { predicate ->
@@ -140,11 +145,30 @@ class BlockHoundTest {
             viewModel.uiState.value.connectionStatus
         )
 
+        runBlocking(dispatcher) { viewModel.setMonitorPageVisible(true) }
         viewModel.sendAction(RemoteAction.BACK)
         viewModel.sendAction(RemoteAction.SELECT)
         Thread.sleep(300)
 
         assertEquals(listOf(RemoteAction.BACK, RemoteAction.SELECT), repo.actions)
-        viewModel.onAppBackground()
+        runBlocking(dispatcher) { viewModel.onAppBackground() }
+    }
+
+    @Test
+    fun `local log writer startup and enqueue do not block main thread`() {
+        val dir: File = Files.createTempDirectory("blockhound-log").toFile()
+        val writer = LocalLogWriter(dir)
+        try {
+            runBlocking(dispatcher) {
+                repeat(20) { index ->
+                    writer.write("INFO", "BlockHound", "non-blocking-line-$index")
+                }
+            }
+            assertTrue("log flush timed out", writer.flush(2000))
+            assertTrue(writer.readText().contains("non-blocking-line-19"))
+        } finally {
+            writer.stop()
+            dir.deleteRecursively()
+        }
     }
 }

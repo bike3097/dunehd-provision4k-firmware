@@ -1,8 +1,11 @@
 package com.dunehd.remote.ui.remote
 
+import android.text.format.Formatter
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -30,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -37,7 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dunehd.remote.BuildConfig
 import com.dunehd.remote.R
+import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.LogExport
 import com.dunehd.remote.data.model.ConnectionStatus
+import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.ui.theme.DuneColors
 
 @Composable
@@ -48,9 +56,12 @@ fun SettingsPage(
     onOpenDevices: () -> Unit,
     onStartDiscovery: () -> Unit,
     onDisconnect: () -> Unit,
-    onOpenTinyPpi: () -> Unit
+    onOpenTinyPpi: () -> Unit,
+    onEmbyAction: (EmbyUiAction) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit
 ) {
     val connected = state.connectionStatus == ConnectionStatus.CONNECTED
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SettingsGroup(title = stringResource(R.string.settings_group_connection)) {
             SettingsRow(
@@ -89,6 +100,28 @@ fun SettingsPage(
             }
         }
 
+        SettingsGroup(title = stringResource(R.string.settings_group_emby)) {
+            val emby = state.emby
+            SettingsRow(
+                icon = Icons.Default.PlayArrow,
+                title = stringResource(R.string.settings_emby_title),
+                subtitle = if (emby.connected) {
+                    stringResource(
+                        R.string.settings_emby_desc_connected,
+                        emby.config.serverName.ifBlank { emby.config.baseUrl },
+                        emby.config.username
+                    )
+                } else {
+                    stringResource(R.string.settings_emby_desc_disconnected)
+                },
+                trailingText = stringResource(
+                    if (emby.connected) R.string.settings_emby_status_connected
+                    else R.string.settings_emby_status_disconnected
+                ),
+                onClick = { onEmbyAction(EmbyUiAction.OpenLogin) }
+            )
+        }
+
         SettingsGroup(title = stringResource(R.string.settings_group_monitor)) {
             SettingsRow(
                 icon = Icons.Default.Settings,
@@ -106,6 +139,27 @@ fun SettingsPage(
             )
             SettingsDivider()
             TinyPpiUsageGuide()
+        }
+
+        SettingsGroup(title = stringResource(R.string.settings_group_appearance)) {
+            ThemeModeSelector(
+                selected = state.themeMode,
+                onSelect = onThemeModeChange
+            )
+        }
+
+        SettingsGroup(title = stringResource(R.string.settings_group_logs)) {
+            SettingsRow(
+                icon = Icons.Default.Info,
+                title = stringResource(R.string.settings_log_export_title),
+                subtitle = stringResource(R.string.settings_log_export_subtitle, LogExport.displayPath()),
+                trailingText = Formatter.formatShortFileSize(context, DuneLog.logSizeBytes()),
+                onClick = {
+                    if (!LogExport.share(context)) {
+                        Toast.makeText(context, R.string.log_export_empty, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
         }
 
         SettingsGroup(title = stringResource(R.string.settings_group_about)) {
@@ -144,6 +198,61 @@ private fun SettingsGroup(
             content()
         }
     }
+}
+
+@Composable
+private fun ThemeModeSelector(
+    selected: ThemeMode,
+    onSelect: (ThemeMode) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+        Text(
+            text = stringResource(R.string.theme_mode_title),
+            color = DuneColors.TextPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = stringResource(R.string.theme_mode_subtitle_auto),
+            color = DuneColors.TextSecondary,
+            fontSize = 11.sp,
+            lineHeight = 15.sp
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ThemeMode.entries.forEach { mode ->
+                val active = mode == selected
+                val shape = RoundedCornerShape(10.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(shape)
+                        .background(if (active) DuneColors.Gold.copy(alpha = 0.18f) else DuneColors.PanelSoft)
+                        .border(1.dp, if (active) DuneColors.Gold.copy(alpha = 0.75f) else DuneColors.Divider, shape)
+                        .selectable(selected = active, role = Role.RadioButton) { onSelect(mode) }
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(themeModeLabelRes(mode)),
+                        color = if (active) DuneColors.GoldLight else DuneColors.TextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun themeModeLabelRes(mode: ThemeMode): Int = when (mode) {
+    ThemeMode.AUTO -> R.string.theme_mode_auto
+    ThemeMode.LIGHT -> R.string.theme_mode_light
+    ThemeMode.DARK -> R.string.theme_mode_dark
 }
 
 @Composable

@@ -166,6 +166,7 @@ object KodiMediaParser {
         )
     }
 
+
     fun playlistIdFor(mediaType: String): Int = when (mediaType) {
         MediaType.VIDEO -> 1
         MediaType.AUDIO -> 0
