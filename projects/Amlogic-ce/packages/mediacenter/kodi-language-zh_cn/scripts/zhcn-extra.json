@@ -1858,5 +1858,61 @@
  "#39637": {
   "en": "Emby sync complete: {} movies, {} shows, {} episodes",
   "zh": "Emby 同步完成：{} 部电影，{} 部剧集，{} 集分集"
+ },
+ "#39638": {
+  "en": "Emby sign-in, sync and scan",
+  "zh": "Emby 登录、同步与扫描"
+ },
+ "#39639": {
+  "en": "Sync / scan progress",
+  "zh": "同步 / 扫描进度"
+ },
+ "#39640": {
+  "en": "Idle",
+  "zh": "空闲"
+ },
+ "#39641": {
+  "en": "Signing in to Emby...",
+  "zh": "正在登录 Emby…"
+ },
+ "#39642": {
+  "en": "Waiting for Emby server to start scanning...",
+  "zh": "已请求扫描，等待服务器开始…"
+ },
+ "#39643": {
+  "en": "Scanning Emby server library...",
+  "zh": "正在扫描 Emby 服务器媒体库…"
+ },
+ "#39644": {
+  "en": "Waiting for Emby server scan progress...",
+  "zh": "正在等待服务器扫描状态…"
+ },
+ "#39645": {
+  "en": "Emby server library scan complete",
+  "zh": "服务器媒体库扫描完成"
+ },
+ "#39646": {
+  "en": "Emby server accepted the scan request, but scan progress could not be queried",
+  "zh": "服务器已接受扫描请求，但无法查询扫描任务进度"
+ },
+ "#39647": {
+  "en": "Please enter the Emby server address and username",
+  "zh": "请先填写 Emby 服务器地址和用户名"
+ },
+ "#39648": {
+  "en": "Emby server library scan is still running in the background",
+  "zh": "Emby 服务器扫描仍在后台运行"
+ },
+ "#39649": {
+  "en": "Close",
+  "zh": "关闭"
+ },
+ "#39650": {
+  "en": "Emby library sync cancelled",
+  "zh": "Emby 媒体库同步已取消"
+ },
+ "#39651": {
+  "en": "Requesting Emby server library scan...",
+  "zh": "正在向 Emby 服务器发送扫描请求…"
  }
 }

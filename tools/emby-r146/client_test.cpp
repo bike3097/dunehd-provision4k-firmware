@@ -310,6 +310,82 @@ int main()
     }
   }
 
+  // 13. ScheduledTasks 扫描任务状态解析（R168 进度条数据源）
+  {
+    bool found = false, running = false;
+    int percent = -1;
+    std::string taskName, error;
+    CEmbyClient c(Session(base + "/running", ""));
+    const bool ok = c.GetLibraryScanStatus(found, running, percent, taskName, error);
+    Check(ok, "scan running returns true", "true", ok ? "true" : "false");
+    Check(found && running, "scan running state");
+    Check(percent == 42, "scan running percent truncates 42.7 -> 42", "42", std::to_string(percent));
+    CheckEq(taskName, "Scan media library", "scan running task name");
+    CheckEq(error, "", "scan running error empty");
+  }
+  {
+    bool found = false, running = false;
+    int percent = -1;
+    std::string taskName, error;
+    CEmbyClient c(Session(base + "/items", ""));
+    const bool ok = c.GetLibraryScanStatus(found, running, percent, taskName, error);
+    Check(ok && found && !running && percent == 100, "scan items object idle 100");
+  }
+  {
+    bool found = false, running = false;
+    int percent = -1;
+    std::string taskName, error;
+    CEmbyClient c(Session(base + "/fallback", ""));
+    const bool ok = c.GetLibraryScanStatus(found, running, percent, taskName, error);
+    Check(ok && found && running, "scan fallback name/Cancelling");
+    Check(percent == 100, "scan percent clamps >100 to 100", "100", std::to_string(percent));
+    CheckEq(taskName, "Scan Media Library", "scan fallback task name");
+  }
+  {
+    bool found = false, running = false;
+    int percent = -1;
+    std::string taskName, error;
+    CEmbyClient c(Session(base + "/negative", ""));
+    const bool ok = c.GetLibraryScanStatus(found, running, percent, taskName, error);
+    Check(ok && found && !running && percent == 0, "scan percent clamps negative to 0");
+  }
+  {
+    bool found = false, running = false;
+    int percent = -1;
+    std::string taskName, error;
+    CEmbyClient c(Session(base + "/isrunning", ""));
+    const bool ok = c.GetLibraryScanStatus(found, running, percent, taskName, error);
+    Check(ok && found && running && percent == 12, "scan IsRunning bool and 12.9 -> 12");
+  }
+  {
+    bool found = true, running = true;
+    int percent = 99;
+    std::string taskName = "x", error;
+    CEmbyClient c(Session(base + "/missing", ""));
+    const bool ok = c.GetLibraryScanStatus(found, running, percent, taskName, error);
+    Check(ok && !found && !running && percent == 0 && taskName.empty(),
+          "scan missing task resets outputs");
+  }
+  {
+    bool found = false, running = false;
+    int percent = -1;
+    std::string taskName, error;
+    CEmbyClient c(Session(base + "/badjson", ""));
+    const bool ok = c.GetLibraryScanStatus(found, running, percent, taskName, error);
+    Check(!ok, "scan badjson returns false", "false", ok ? "true" : "false");
+    Check(error.find("扫描任务 JSON 解析失败") != std::string::npos, "scan badjson error text",
+          "contains 扫描任务 JSON 解析失败", error);
+  }
+  {
+    bool found = false, running = false;
+    int percent = -1;
+    std::string taskName, error;
+    CEmbyClient c(Session(base + "/notarray", ""));
+    const bool ok = c.GetLibraryScanStatus(found, running, percent, taskName, error);
+    Check(!ok, "scan notarray returns false", "false", ok ? "true" : "false");
+    CheckEq(error, "Emby 扫描任务响应格式异常", "scan notarray error text");
+  }
+
   std::cout << "PASS=" << g_pass << " FAIL=" << g_fail << std::endl;
   return g_fail == 0 ? 0 : 1;
 }

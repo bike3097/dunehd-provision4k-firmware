@@ -8,9 +8,9 @@
   左右两列互相可跳转，一个功能只有一个入口。
 
   【本版实现】
-  · 左列 5 个分类按钮（播放 / 外观 / 网络与蓝牙 / 系统 / 关于），
+  · 左列 6 个分类按钮（播放 / 外观 / 网络与蓝牙 / 系统 / 关于 / Emby），
     每个按钮 <onfocus>SetProperty(settings.cat,...,settings)</onfocus>（Settings 窗口内存属性，不写盘）；
-    右列 5 个列表按 String.IsEqual(Window(settings).Property(settings.cat),...) 互斥显示，
+    右列 6 个列表按 String.IsEqual(Window(settings).Property(settings.cat),...) 互斥显示，
     因此光标一移到左列某项，右侧立刻切成对应分组 —— 与社区影库联动一致。
   · 联动状态放 Window(settings).Property(settings.cat) 而不是控件焦点：焦点在左右列之间移动时
     右侧内容不会闪回，进二级页再返回也保持原分类（社区影库同样记住上次分类）。
@@ -31,7 +31,9 @@
   · 该 include 判据参数化为 Control.HasFocus($PARAM[col])，五列各传自己的 id；
   · 左列 5 条竖条改按 Window(settings).Property(settings.cat) 判断 —— 焦点进入右列后，当前分类仍有标记；
   · 左列 onright 改条件链（按当前分类定向 + 兜底），分类与焦点不同步时不会指向隐藏列表；
-  · 底部「返回」上移改指恒可见的左列末项 24（原默认 50 可能是隐藏列）。
+  · 底部「返回」上移改指恒可见的左列末项 24（原默认 50 可能是隐藏列）；
+  · R168 新增第 6 分类「Emby」（按钮 25 / 列表 55），进入原生 Emby 登录/同步/扫描对话框（customEmby.xml 1118→11118），
+    底部返回到末项 25，原有 50-54 五列行为不变。
 
   【Kodi 架构限制】皮肤无法在菜单内直接读写 C++ 设置值，点击项仍进入 Kodi
   二级设置页改值；本页做的是社区 OPPO Cinema 影库设置主菜单的交互与视觉复刻。
@@ -63,6 +65,7 @@
   <onload condition="String.IsEqual(Window(settings).Property(settings.cat),net)">SetFocus(22)</onload>
   <onload condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">SetFocus(23)</onload>
   <onload condition="String.IsEqual(Window(settings).Property(settings.cat),about)">SetFocus(24)</onload>
+  <onload condition="String.IsEqual(Window(settings).Property(settings.cat),emby)">SetFocus(25)</onload>
   <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
   <controls>
@@ -101,12 +104,13 @@
       <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
            改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
       <onclick>Action(Right)</onclick>
-      <onup>24</onup><ondown>21</ondown><onleft>20</onleft>
+      <onup>25</onup><ondown>21</ondown><onleft>20</onleft>
       <!-- rc128：右键按当前分类定向、兜底 50；分类与焦点不同步时也不会指向隐藏列表 -->
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),look)">51</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),net)">52</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">53</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),about)">54</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),emby)">55</onright>
       <onright>50</onright>
     </control>
     <control type="image">
@@ -134,6 +138,7 @@
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),net)">52</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">53</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),about)">54</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),emby)">55</onright>
       <onright>51</onright>
     </control>
     <control type="image">
@@ -161,6 +166,7 @@
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),look)">51</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">53</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),about)">54</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),emby)">55</onright>
       <onright>52</onright>
     </control>
     <control type="image">
@@ -188,6 +194,7 @@
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),look)">51</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),net)">52</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),about)">54</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),emby)">55</onright>
       <onright>53</onright>
     </control>
     <control type="image">
@@ -210,17 +217,44 @@
       <!-- rc129 审计修复：确认键原先只是把 onfocus 已写过的分类再写一遍 = 空操作；
            改为 Action(Right)，复用已审计通过的 onright 条件链，OK 与右键同路径。 -->
       <onclick>Action(Right)</onclick>
-      <onup>23</onup><ondown>20</ondown><onleft>24</onleft>
+      <onup>23</onup><ondown>25</ondown><onleft>24</onleft>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),play)">50</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),look)">51</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),net)">52</onright>
       <onright condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">53</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),emby)">55</onright>
       <onright>54</onright>
     </control>
     <control type="image">
       <posx>150</posx><posy>616</posy><width>10</width><height>88</height>
       <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
       <visible>String.IsEqual(Window(settings).Property(settings.cat),about)</visible>
+    </control>
+
+    <control type="button" id="25">
+      <posx>150</posx><posy>720</posy><width>600</width><height>88</height>
+      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <font>Menu</font>
+      <textcolor>$VAR[ThemeTextVar]</textcolor>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <align>left</align><aligny>center</aligny>
+      <textoffsetx>28</textoffsetx>
+      <label>$LOCALIZE[31854]</label>
+      <onfocus>SetProperty(settings.cat,emby,settings)</onfocus>
+      <onclick>SetProperty(settings.cat,emby,settings)</onclick>
+      <onclick>Action(Right)</onclick>
+      <onup>24</onup><ondown>20</ondown><onleft>25</onleft>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),play)">50</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),look)">51</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),net)">52</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">53</onright>
+      <onright condition="String.IsEqual(Window(settings).Property(settings.cat),about)">54</onright>
+      <onright>55</onright>
+    </control>
+    <control type="image">
+      <posx>150</posx><posy>720</posy><width>10</width><height>88</height>
+      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),emby)</visible>
     </control>
 
     <!-- ============================================================ -->
@@ -320,6 +354,22 @@
       </content>
     </control>
 
+    <!-- 55 · Emby 原生登录 / 同步 / 扫描（弹窗内实时进度） -->
+    <control type="list" id="55">
+      <posx>840</posx><posy>200</posy><width>930</width><height>760</height>
+      <visible>String.IsEqual(Window(settings).Property(settings.cat),emby)</visible>
+      <onleft>25</onleft><onright>55</onright><onup>55</onup><ondown>9990</ondown>
+      <itemlayout width="930" height="88">
+        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+      </itemlayout>
+      <focusedlayout width="930" height="88">
+        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="55"/></include>
+      </focusedlayout>
+      <content>
+        <item><label>$LOCALIZE[31855]</label><onclick>ActivateWindow(1118)</onclick></item>
+      </content>
+    </control>
+
     <!-- ============================================================ -->
     <!-- 底部返回栏（rc129 审计后不再复用 BottomNav include）           -->
     <!-- F3：BottomNav 的 up 只能传一个静态 id，设置页传 24（关于）。    -->
@@ -354,7 +404,8 @@
       <onup condition="String.IsEqual(Window(settings).Property(settings.cat),net)">22</onup>
       <onup condition="String.IsEqual(Window(settings).Property(settings.cat),sys)">23</onup>
       <onup condition="String.IsEqual(Window(settings).Property(settings.cat),about)">24</onup>
-      <onup>24</onup>
+      <onup condition="String.IsEqual(Window(settings).Property(settings.cat),emby)">25</onup>
+      <onup>25</onup>
       <ondown>9990</ondown>
     </control>
     <control type="image">

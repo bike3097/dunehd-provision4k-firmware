@@ -1,3 +1,9 @@
+2.0.0~rc140 (2026-12-20) R168 Emby 原生独立菜单与同步/扫描进度：
+  设置页左侧新增第 6 分类「Emby」（按钮 25 / 右列表 55），进入后通过 ActivateWindow(1118) 打开
+  customEmby.xml（皮肤自定义窗口 1118 → 运行时 11118）：服务器/用户名/密码 + 登录并同步/立即同步/扫描媒体库/退出登录，
+  底部常驻进度文字（label 100）与进度条（progress 101），由 CGUIDialogEmby 每帧刷新 CEmbyService 活动状态。
+  设置页原有 5 分类的上下循环/左右联动/返回焦点链同步扩展到 6 分类；原有 50-54 导航行为不变。
+
 2.0.0~rc139 (2026-12-19) R156 快速操作卡死/无响应优化：高频 UI 状态改用窗口内存属性 + 播放命令防连按
   【根因 1｜高频 Skin.SetString 同步写盘】Kodi 21 Omega SkinBuiltins.cpp 的 SetString 在每次调用后
   无条件执行 GetSettings()->Save()，同步序列化并写回整个 guisettings.xml。主界面 Home.xml 63 个菜单项

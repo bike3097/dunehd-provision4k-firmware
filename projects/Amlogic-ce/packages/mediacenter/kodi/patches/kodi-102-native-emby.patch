@@ -1,8 +1,8 @@
 diff --git a/addons/resource.language.en_gb/resources/strings.po b/addons/resource.language.en_gb/resources/strings.po
-index 691d32c..fa7ea34 100644
+index 691d32c..88576ad 100644
 --- a/addons/resource.language.en_gb/resources/strings.po
 +++ b/addons/resource.language.en_gb/resources/strings.po
-@@ -26864,3 +26864,115 @@ msgstr ""
+@@ -26864,3 +26864,171 @@ msgstr ""
  msgctxt "#69999"
  msgid "Enable this to disable noise reduction. Requires reboot. FOR BETTER VIDEO PROCESSING LEAVE THIS SETTING ENABLED (i.e., DISABLE NOISE REDUCTION)."
  msgstr ""
@@ -118,14 +118,74 @@ index 691d32c..fa7ea34 100644
 +msgctxt "#39637"
 +msgid "Emby sync complete: {} movies, {} shows, {} episodes"
 +msgstr ""
++
++msgctxt "#39638"
++msgid "Emby sign-in, sync and scan"
++msgstr ""
++
++msgctxt "#39639"
++msgid "Sync / scan progress"
++msgstr ""
++
++msgctxt "#39640"
++msgid "Idle"
++msgstr ""
++
++msgctxt "#39641"
++msgid "Signing in to Emby..."
++msgstr ""
++
++msgctxt "#39642"
++msgid "Waiting for Emby server to start scanning..."
++msgstr ""
++
++msgctxt "#39643"
++msgid "Scanning Emby server library..."
++msgstr ""
++
++msgctxt "#39644"
++msgid "Waiting for Emby server scan progress..."
++msgstr ""
++
++msgctxt "#39645"
++msgid "Emby server library scan complete"
++msgstr ""
++
++msgctxt "#39646"
++msgid "Emby server accepted the scan request, but scan progress could not be queried"
++msgstr ""
++
++msgctxt "#39647"
++msgid "Please enter the Emby server address and username"
++msgstr ""
++
++msgctxt "#39648"
++msgid "Emby server library scan is still running in the background"
++msgstr ""
++
++msgctxt "#39649"
++msgid "Close"
++msgstr ""
++
++msgctxt "#39650"
++msgid "Emby library sync cancelled"
++msgstr ""
++
++msgctxt "#39651"
++msgid "Requesting Emby server library scan..."
++msgstr ""
 diff --git a/system/settings/settings.xml b/system/settings/settings.xml
-index 26a0514..1519f87 100755
+index 26a0514..430b193 100755
 --- a/system/settings/settings.xml
 +++ b/system/settings/settings.xml
-@@ -1672,6 +1672,54 @@
-           <control type="toggle" />
-         </setting>
+@@ -5436,4 +5436,58 @@
        </group>
+     </category>
+   </section>
++  <section id="emby" label="39610" help="39638">
++    <category id="emby" label="39638" help="39638">
++      <!-- Native Emby account / sync / scan dialog (CGUIDialogEmby) keeps these settings in
++           sync with the dedicated Settings > Emby menu entry. -->
 +      <group id="4" label="39611">
 +        <setting id="emby.server" type="string" label="39612" help="39613">
 +          <level>1</level>
@@ -174,9 +234,9 @@ index 26a0514..1519f87 100755
 +          <control type="button" format="action" />
 +        </setting>
 +      </group>
-     </category>
-     <category id="music" label="14216" help="38108">
-       <group id="1" label="39121">
++    </category>
++  </section>
+ </settings>
 diff --git a/xbmc/application/Application.cpp b/xbmc/application/Application.cpp
 index d177a96..817dfee 100644
 --- a/xbmc/application/Application.cpp
@@ -242,10 +302,10 @@ index ccda062..930c27c 100644
    bool Save(const CFileItemList& items);
  
 diff --git a/xbmc/filesystem/CMakeLists.txt b/xbmc/filesystem/CMakeLists.txt
-index aa6d03b..ab87ff9 100644
+index aa6d03b..4e346e2 100644
 --- a/xbmc/filesystem/CMakeLists.txt
 +++ b/xbmc/filesystem/CMakeLists.txt
-@@ -4,6 +4,10 @@ set(SOURCES AddonsDirectory.cpp
+@@ -4,6 +4,11 @@ set(SOURCES AddonsDirectory.cpp
              CircularCache.cpp
              CurlFile.cpp
              FastCurlFile.cpp
@@ -253,10 +313,11 @@ index aa6d03b..ab87ff9 100644
 +            Emby/EmbyFile.cpp
 +            Emby/EmbyLibrary.cpp
 +            Emby/EmbyService.cpp
++            Emby/GUIDialogEmby.cpp
              StreamFast/CurlBuffer.cpp
              StreamFast/FastVFSCompat.cpp
              StreamFast/tinyxml2.cpp
-@@ -69,6 +73,11 @@ set(HEADERS AddonsDirectory.h
+@@ -69,6 +74,12 @@ set(HEADERS AddonsDirectory.h
              CircularCache.h
              CurlFile.h
              FastCurlFile.h
@@ -264,16 +325,17 @@ index aa6d03b..ab87ff9 100644
 +            Emby/EmbyFile.h
 +            Emby/EmbyLibrary.h
 +            Emby/EmbyService.h
++            Emby/GUIDialogEmby.h
 +            Emby/EmbyTypes.h
              StreamFast/CurlBuffer.h
              StreamFast/FastVFSCompat.h
              StreamFast/tinyxml2.h
 diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
 new file mode 100644
-index 0000000..92f87e3
+index 0000000..a8c4e4d
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.cpp
-@@ -0,0 +1,760 @@
+@@ -0,0 +1,850 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1033,14 +1095,103 @@ index 0000000..92f87e3
 +  return Request("POST", "Library/Refresh", "", "{}", response, error, code);
 +}
 +
++bool CEmbyClient::GetLibraryScanStatus(bool& found,
++                                       bool& running,
++                                       int& percent,
++                                       std::string& taskName,
++                                       std::string& error) const
++{
++  found = false;
++  running = false;
++  percent = 0;
++  taskName.clear();
++  error.clear();
++
++  std::string response;
++  int code = 0;
++  if (!Request("GET", "ScheduledTasks", "", "", response, error, code))
++    return false;
++
++  Document doc;
++  doc.Parse(response.c_str(), response.size());
++  if (doc.HasParseError())
++  {
++    error = StringUtils::Format("Emby 扫描任务 JSON 解析失败（偏移 {}）",
++                                static_cast<int>(doc.GetErrorOffset()));
++    return false;
++  }
++
++  const Value* tasks = nullptr;
++  if (doc.IsArray())
++    tasks = &doc;
++  else if (doc.IsObject())
++  {
++    const auto items = doc.FindMember("Items");
++    if (items != doc.MemberEnd() && items->value.IsArray())
++      tasks = &items->value;
++  }
++  if (!tasks)
++  {
++    error = "Emby 扫描任务响应格式异常";
++    return false;
++  }
++
++  const Value* match = nullptr;
++  const Value* fallback = nullptr;
++  for (const auto& task : tasks->GetArray())
++  {
++    if (!task.IsObject())
++      continue;
++    const std::string key = GetString(task, "Key");
++    const std::string name = GetString(task, "Name");
++    if (StringUtils::EqualsNoCase(key, "RefreshLibrary"))
++    {
++      match = &task;
++      break;
++    }
++    if (!fallback)
++    {
++      const std::string lowerName = ToLower(name);
++      if (lowerName.find("scan") != std::string::npos ||
++          lowerName.find("refresh") != std::string::npos ||
++          name.find("扫描") != std::string::npos || name.find("刷新") != std::string::npos)
++        fallback = &task;
++    }
++  }
++  if (!match)
++    match = fallback;
++  if (!match)
++    return true;
++
++  found = true;
++  taskName = GetString(*match, "Name");
++  const std::string state = GetString(*match, "State");
++  if (!state.empty())
++  {
++    running = StringUtils::EqualsNoCase(state, "Running") ||
++              StringUtils::EqualsNoCase(state, "Cancelling");
++  }
++  else
++  {
++    const auto isRunning = match->FindMember("IsRunning");
++    running = isRunning != match->MemberEnd() && isRunning->value.IsBool() &&
++              isRunning->value.GetBool();
++  }
++  percent = ClampDoubleToInt(GetDouble(*match, "CurrentProgressPercentage", 0.0), 0);
++  if (percent < 0)
++    percent = 0;
++  else if (percent > 100)
++    percent = 100;
++  return true;
++}
++
 +} // namespace EMBY
-\ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyClient.h b/xbmc/filesystem/Emby/EmbyClient.h
 new file mode 100644
-index 0000000..952e6d7
+index 0000000..d961851
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.h
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,77 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1085,6 +1236,14 @@ index 0000000..952e6d7
 +
 +  bool RefreshLibrary(std::string& error) const;
 +
++  // Queries the Emby scheduled task that refreshes the media library.
++  // Returns false on transport/parse errors; returns true with found=false when no task matched.
++  bool GetLibraryScanStatus(bool& found,
++                            bool& running,
++                            int& percent,
++                            std::string& taskName,
++                            std::string& error) const;
++
 +  std::string BuildApiUrl(const std::string& path) const;
 +  std::string BuildStreamUrl(const std::string& itemId,
 +                             const std::string& mediaSourceId) const;
@@ -1113,7 +1272,7 @@ index 0000000..952e6d7
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
 new file mode 100644
-index 0000000..b26884c
+index 0000000..2035b27
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyFile.cpp
 @@ -0,0 +1,324 @@
@@ -1504,10 +1663,10 @@ index 0000000..d9d9bbc
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
 new file mode 100644
-index 0000000..c065d85
+index 0000000..d2066e5
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,657 @@
+@@ -0,0 +1,695 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1937,32 +2096,34 @@ index 0000000..c065d85
 +                        const EmbySession& session,
 +                        EmbySyncSummary& summary,
 +                        std::string& error,
-+                        const std::function<void(const std::string&)>& progress,
++                        const std::function<void(const std::string&, int)>& progress,
 +                        const std::function<bool()>& cancelled)
 +{
 +  summary = {};
 +  if (progress)
-+    progress("正在读取 Emby 电影…");
++    progress("正在读取 Emby 电影…", 4);
 +  std::vector<EmbyItem> movies;
 +  if (!client.GetItems("Movie", movies, error,
 +                       progress ? std::function<void(size_t)>([&](size_t count) {
-+                         progress(StringUtils::Format("正在同步 Emby 电影（{} 部）…", count));
++                         progress(StringUtils::Format("正在同步 Emby 电影（{} 部）…", count),
++                                  4 + std::min(10, static_cast<int>(count / 50)));
 +                       })
 +                                : std::function<void(size_t)>()))
 +    return false;
 +
 +  if (progress)
-+    progress("正在读取 Emby 剧集…");
++    progress("正在读取 Emby 剧集…", 15);
 +  std::vector<EmbyItem> series;
 +  if (!client.GetItems("Series", series, error))
 +    return false;
 +
 +  if (progress)
-+    progress("正在读取 Emby 分集…");
++    progress("正在读取 Emby 分集…", 25);
 +  std::vector<EmbyItem> episodes;
 +  if (!client.GetItems("Episode", episodes, error,
 +                       progress ? std::function<void(size_t)>([&](size_t count) {
-+                         progress(StringUtils::Format("正在读取 Emby 分集（{} 集）…", count));
++                         progress(StringUtils::Format("正在读取 Emby 分集（{} 集）…", count),
++                                  25 + std::min(17, static_cast<int>(count / 100)));
 +                       })
 +                                : std::function<void(size_t)>()))
 +    return false;
@@ -1982,6 +2143,9 @@ index 0000000..c065d85
 +                                                : 0);
 +  }
 +
++  if (progress)
++    progress("正在准备写入 Emby 媒体库…", 43);
++
 +  CVideoDatabase db;
 +  if (!db.Open())
 +  {
@@ -1995,6 +2159,8 @@ index 0000000..c065d85
 +  std::vector<FavouriteEntry> favourites;
 +
 +  int movieDone = 0;
++  if (!movies.empty() && progress)
++    progress("正在写入 Emby 电影…", 45);
 +  for (const auto& movie : movies)
 +  {
 +    if (cancelled && cancelled())
@@ -2030,11 +2196,21 @@ index 0000000..c065d85
 +        fav.thumb = it->second;
 +      favourites.push_back(std::move(fav));
 +    }
-+    if (progress && (++movieDone % 50 == 0))
-+      progress(StringUtils::Format("正在写入 Emby 电影（{}/{}）…", movieDone, movies.size()));
++    ++movieDone;
++    if (progress && (movieDone == static_cast<int>(movies.size()) ||
++                     movieDone % std::max<size_t>(1, movies.size() / 100) == 0))
++    {
++      const int pct = 45 + static_cast<int>(15LL * movieDone /
++                                            std::max<size_t>(1, movies.size()));
++      progress(StringUtils::Format("正在写入 Emby 电影（{}/{}）…", movieDone, movies.size()),
++               std::min(60, pct));
++    }
 +  }
 +
 +  std::map<std::string, int> showDbIds;
++  if (!series.empty() && progress)
++    progress("正在写入 Emby 剧集…", 60);
++  size_t showDone = 0;
 +  for (const auto& show : series)
 +  {
 +    if (cancelled && cancelled())
@@ -2084,9 +2260,19 @@ index 0000000..c065d85
 +        fav.thumb = it->second;
 +      favourites.push_back(std::move(fav));
 +    }
++    ++showDone;
++    if (progress && (showDone == series.size() || showDone % std::max<size_t>(1, series.size() / 50) == 0))
++    {
++      const int pct = 60 + static_cast<int>(10ULL * showDone /
++                                            std::max<size_t>(1, series.size()));
++      progress(StringUtils::Format("正在写入 Emby 剧集（{}/{}）…", showDone, series.size()),
++               std::min(70, pct));
++    }
 +  }
 +
 +  int episodeDone = 0;
++  if (!episodes.empty() && progress)
++    progress("正在写入 Emby 分集…", 70);
 +  for (const auto& episode : episodes)
 +  {
 +    if (cancelled && cancelled())
@@ -2131,14 +2317,25 @@ index 0000000..c065d85
 +    ApplyUserData(db, episode, path);
 +    syncedEpisodes.insert(path);
 +    ++summary.episodes;
-+    if (progress && (++episodeDone % 200 == 0))
-+      progress(StringUtils::Format("正在写入 Emby 分集（{}/{}）…", episodeDone, episodes.size()));
++    ++episodeDone;
++    if (progress && (episodeDone == static_cast<int>(episodes.size()) ||
++                     episodeDone % std::max<size_t>(1, episodes.size() / 100) == 0))
++    {
++      const int pct = 70 + static_cast<int>(25LL * episodeDone /
++                                            std::max<size_t>(1, episodes.size()));
++      progress(StringUtils::Format("正在写入 Emby 分集（{}/{}）…", episodeDone, episodes.size()),
++               std::min(95, pct));
++    }
 +  }
 +
++  if (progress)
++    progress("正在清理 Emby 媒体库缓存…", 96);
 +  CleanupStale(db, syncedMovies, syncedShows, syncedEpisodes);
 +  db.Close();
 +
 +  summary.favourites = static_cast<int>(favourites.size());
++  if (progress)
++    progress("正在同步 Emby 收藏…", 98);
 +  SyncFavourites(favourites);
 +
 +  CLog::Log(LOGINFO, "EmbyLibrary: sync complete for {} - {} movies, {} shows, {} episodes, {} favourites",
@@ -2168,7 +2365,7 @@ index 0000000..c065d85
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.h b/xbmc/filesystem/Emby/EmbyLibrary.h
 new file mode 100644
-index 0000000..0655ab7
+index 0000000..ab401e5
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.h
 @@ -0,0 +1,49 @@
@@ -2208,7 +2405,7 @@ index 0000000..0655ab7
 +                   const EmbySession& session,
 +                   EmbySyncSummary& summary,
 +                   std::string& error,
-+                   const std::function<void(const std::string&)>& progress,
++                   const std::function<void(const std::string&, int)>& progress,
 +                   const std::function<bool()>& cancelled = {});
 +
 +  // Removes every Emby-owned row (and the "[Emby] " favourites) from the native library.
@@ -2224,10 +2421,10 @@ index 0000000..0655ab7
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
 new file mode 100644
-index 0000000..cd26b15
+index 0000000..da1f2c7
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
-@@ -0,0 +1,579 @@
+@@ -0,0 +1,770 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2251,6 +2448,7 @@ index 0000000..cd26b15
 +#include "utils/StringUtils.h"
 +#include "utils/log.h"
 +
++#include <algorithm>
 +#include <atomic>
 +#include <cstdio>
 +#include <random>
@@ -2461,6 +2659,32 @@ index 0000000..cd26b15
 +  return m_session;
 +}
 +
++EmbyActivityStatus CEmbyService::GetActivityStatus() const
++{
++  std::lock_guard lock(m_activityMutex);
++  return m_activity;
++}
++
++void CEmbyService::SetActivity(EmbyActivityStatus::Kind kind,
++                               EmbyActivityStatus::State state,
++                               int progress,
++                               const std::string& message)
++{
++  progress = std::max(0, std::min(100, progress));
++  std::lock_guard lock(m_activityMutex);
++  const bool changed = m_activity.kind != kind || m_activity.state != state ||
++                       m_activity.progress != progress || m_activity.message != message;
++  m_activity.kind = kind;
++  m_activity.state = state;
++  m_activity.progress = progress;
++  m_activity.message = message;
++  if (changed)
++  {
++    CLog::Log(LOGDEBUG, "EmbyService: activity kind={} state={} progress={}% {}", static_cast<int>(kind),
++              static_cast<int>(state), progress, message);
++  }
++}
++
 +void CEmbyService::Start()
 +{
 +  {
@@ -2481,21 +2705,144 @@ index 0000000..cd26b15
 +      m_tasks.push_back(std::move(sync));
 +    }
 +  }
++  SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++              g_localizeStrings.Get(39640));
 +  m_thread = std::thread(&CEmbyService::Worker, this);
 +}
 +
 +void CEmbyService::Stop()
 +{
 +  m_stopRequested.store(true);
++  m_scanGeneration.fetch_add(1);
++  m_scanWaitCv.notify_all();
 +  {
 +    std::lock_guard lock(m_taskMutex);
-+    if (!m_running.load())
-+      return;
 +    m_running.store(false);
 +  }
 +  m_taskCv.notify_all();
 +  if (m_thread.joinable())
 +    m_thread.join();
++  StopServerScanWatcher();
++}
++
++void CEmbyService::StartServerScanWatcher(const EmbySession& session)
++{
++  std::lock_guard lock(m_scanLifecycleMutex);
++  const uint64_t generation = m_scanGeneration.fetch_add(1) + 1;
++  m_scanWatcherStop.store(true);
++  m_scanWaitCv.notify_all();
++  if (m_scanThread.joinable())
++    m_scanThread.join();
++  m_scanWatcherStop.store(false);
++  if (m_stopRequested.load())
++    return;
++  m_scanThread = std::thread(&CEmbyService::WatchServerScan, this, session, generation);
++}
++
++void CEmbyService::StopServerScanWatcher()
++{
++  std::lock_guard lock(m_scanLifecycleMutex);
++  m_scanGeneration.fetch_add(1);
++  m_scanWatcherStop.store(true);
++  m_scanWaitCv.notify_all();
++  if (m_scanThread.joinable())
++    m_scanThread.join();
++}
++
++void CEmbyService::WatchServerScan(const EmbySession& session, uint64_t generation)
++{
++  CEmbyClient client(session);
++  client.SetTimeout(6);
++  const auto started = std::chrono::steady_clock::now();
++  bool sawRunning = false;
++  int lastPercent = 5;
++  int consecutiveErrors = 0;
++
++  const auto cancelled = [this, generation] {
++    return m_stopRequested.load() || m_scanWatcherStop.load() ||
++           m_scanGeneration.load() != generation;
++  };
++
++  while (!cancelled())
++  {
++    bool found = false;
++    bool running = false;
++    int percent = 0;
++    std::string taskName;
++    std::string error;
++    const bool ok = client.GetLibraryScanStatus(found, running, percent, taskName, error);
++    const auto elapsed =
++        std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - started)
++            .count();
++    if (ok)
++    {
++      consecutiveErrors = 0;
++      if (found)
++      {
++        if (running)
++        {
++          sawRunning = true;
++          lastPercent = std::max(5, std::min(99, percent));
++          SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN,
++                      EmbyActivityStatus::State::RUNNING, lastPercent,
++                      g_localizeStrings.Get(39643));
++        }
++        else if (sawRunning || elapsed >= 12)
++        {
++          SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN,
++                      EmbyActivityStatus::State::SUCCEEDED, 100,
++                      g_localizeStrings.Get(39645));
++          NotifyInfo(g_localizeStrings.Get(39645));
++          return;
++        }
++        else
++        {
++          SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN,
++                      EmbyActivityStatus::State::RUNNING, lastPercent,
++                      g_localizeStrings.Get(39642));
++        }
++      }
++      else if (elapsed >= 20)
++      {
++        SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN, EmbyActivityStatus::State::FAILED,
++                    lastPercent, g_localizeStrings.Get(39646));
++        NotifyWarning(g_localizeStrings.Get(39646));
++        return;
++      }
++      else
++      {
++        SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN, EmbyActivityStatus::State::RUNNING,
++                    lastPercent, g_localizeStrings.Get(39642));
++      }
++    }
++    else
++    {
++      ++consecutiveErrors;
++      CLog::Log(LOGWARNING, "EmbyService: scan status query failed: {}", error);
++      if (consecutiveErrors >= 10)
++      {
++        const std::string message =
++            StringUtils::Format("{}：{}", g_localizeStrings.Get(39646), error);
++        SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN, EmbyActivityStatus::State::FAILED,
++                    lastPercent, message);
++        NotifyWarning(message);
++        return;
++      }
++      SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN, EmbyActivityStatus::State::RUNNING,
++                  lastPercent, g_localizeStrings.Get(39644));
++    }
++
++    if (elapsed >= std::chrono::minutes(30).count())
++    {
++      SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN, EmbyActivityStatus::State::FAILED,
++                  lastPercent, g_localizeStrings.Get(39648));
++      NotifyWarning(g_localizeStrings.Get(39648));
++      return;
++    }
++
++    std::unique_lock lock(m_scanWaitMutex);
++    m_scanWaitCv.wait_for(lock, std::chrono::seconds(2), cancelled);
++  }
 +}
 +
 +void CEmbyService::LoginAndSync(const std::string& server,
@@ -2578,10 +2925,14 @@ index 0000000..cd26b15
 +  {
 +    case Task::Type::LOGIN:
 +    {
++      SetActivity(EmbyActivityStatus::Kind::LOGIN, EmbyActivityStatus::State::RUNNING, 0,
++                  g_localizeStrings.Get(39641));
 +      const std::string server = CEmbyClient::NormalizeServerUrl(task.server);
 +      if (server.empty() || task.username.empty())
 +      {
-+        NotifyWarning(g_localizeStrings.Get(STR_NEED_LOGIN));
++        SetActivity(EmbyActivityStatus::Kind::LOGIN, EmbyActivityStatus::State::FAILED, 0,
++                    g_localizeStrings.Get(39647));
++        NotifyWarning(g_localizeStrings.Get(39647));
 +        return;
 +      }
 +      if (m_deviceId.empty())
@@ -2595,7 +2946,11 @@ index 0000000..cd26b15
 +      if (!client.Authenticate(task.username, task.password, authenticated, error))
 +      {
 +        CLog::Log(LOGWARNING, "EmbyService: login failed: {}", error);
-+        NotifyError(StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_LOGIN_FAILED), error));
++        const std::string message =
++            StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_LOGIN_FAILED), error);
++        SetActivity(EmbyActivityStatus::Kind::LOGIN, EmbyActivityStatus::State::FAILED, 0,
++                    message);
++        NotifyError(message);
 +        return;
 +      }
 +      authenticated.serverUrl = server;
@@ -2617,6 +2972,7 @@ index 0000000..cd26b15
 +      break;
 +    case Task::Type::LOGOUT:
 +    {
++      StopServerScanWatcher();
 +      ClearSessionFile();
 +      {
 +        std::lock_guard lock(m_sessionMutex);
@@ -2636,6 +2992,8 @@ index 0000000..cd26b15
 +      {
 +        CLog::Log(LOGWARNING, "EmbyService: failed to purge Emby library on logout: {}", error);
 +      }
++      SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++                  g_localizeStrings.Get(STR_LOGOUT_DONE));
 +      NotifyInfo(g_localizeStrings.Get(STR_LOGOUT_DONE));
 +      break;
 +    }
@@ -2644,15 +3002,30 @@ index 0000000..cd26b15
 +      const EmbySession session = GetSession();
 +      if (!session.IsAuthenticated())
 +      {
++        SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN, EmbyActivityStatus::State::FAILED, 0,
++                    g_localizeStrings.Get(STR_NEED_LOGIN));
 +        NotifyWarning(g_localizeStrings.Get(STR_NEED_LOGIN));
 +        return;
 +      }
++      SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN, EmbyActivityStatus::State::RUNNING, 2,
++                  g_localizeStrings.Get(39651));
 +      CEmbyClient client(session);
 +      std::string error;
 +      if (client.RefreshLibrary(error))
++      {
++        SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN, EmbyActivityStatus::State::RUNNING, 5,
++                    g_localizeStrings.Get(39642));
 +        NotifyInfo(g_localizeStrings.Get(STR_SERVER_SCAN_REQUESTED));
++        StartServerScanWatcher(session);
++      }
 +      else
-+        NotifyError(StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_SERVER_SCAN_FAILED), error));
++      {
++        const std::string message =
++            StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_SERVER_SCAN_FAILED), error);
++        SetActivity(EmbyActivityStatus::Kind::SERVER_SCAN, EmbyActivityStatus::State::FAILED, 0,
++                    message);
++        NotifyError(message);
++      }
 +      break;
 +    }
 +  }
@@ -2663,17 +3036,23 @@ index 0000000..cd26b15
 +  const EmbySession session = GetSession();
 +  if (!session.IsAuthenticated())
 +  {
++    SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::FAILED, 0,
++                g_localizeStrings.Get(STR_NEED_LOGIN));
 +    NotifyWarning(g_localizeStrings.Get(STR_NEED_LOGIN));
 +    return;
 +  }
 +
++  SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::RUNNING, 1,
++              g_localizeStrings.Get(39628));
 +  NotifyInfo(g_localizeStrings.Get(STR_SYNC_STARTED));
 +  m_lastProgressNotification = std::chrono::steady_clock::now() - std::chrono::seconds(10);
 +  int progressToasts = 0;
 +  // Progress is a bounded "background scan" hint: a handful of toasts, never a backlog that keeps
 +  // popping up long after the sync already finished.
 +  constexpr int kMaxProgressToasts = 6;
-+  const auto progress = [this, &progressToasts](const std::string& message) {
++  const auto progress = [this, &progressToasts](const std::string& message, int percent) {
++    SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::RUNNING, percent,
++                message);
 +    if (progressToasts >= kMaxProgressToasts)
 +      return;
 +    const auto now = std::chrono::steady_clock::now();
@@ -2693,10 +3072,15 @@ index 0000000..cd26b15
 +    if (m_stopRequested.load())
 +    {
 +      CLog::Log(LOGINFO, "EmbyService: library sync cancelled during shutdown");
++      SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::IDLE, 0,
++                  g_localizeStrings.Get(39650));
 +      return;
 +    }
 +    CLog::Log(LOGWARNING, "EmbyService: library sync failed: {}", error);
-+    NotifyError(StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_SYNC_FAILED), error));
++    const std::string message =
++        StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_SYNC_FAILED), error);
++    SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::FAILED, 0, message);
++    NotifyError(message);
 +    return;
 +  }
 +
@@ -2704,8 +3088,12 @@ index 0000000..cd26b15
 +  {
 +    CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::VideoLibrary, "OnRefresh");
 +  }
-+  NotifyInfo(StringUtils::Format(g_localizeStrings.Get(STR_SYNC_SUMMARY), summary.movies,
-+                                 summary.shows, summary.episodes));
++  const std::string summaryMessage =
++      StringUtils::Format(g_localizeStrings.Get(STR_SYNC_SUMMARY), summary.movies, summary.shows,
++                          summary.episodes);
++  SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::SUCCEEDED, 100,
++              summaryMessage);
++  NotifyInfo(summaryMessage);
 +}
 +
 +bool CEmbyService::ResolvePlaybackUrl(const std::string& itemId, std::string& outUrl)
@@ -2810,10 +3198,10 @@ index 0000000..cd26b15
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyService.h
 new file mode 100644
-index 0000000..db63643
+index 0000000..adda2db
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.h
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,156 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2827,6 +3215,7 @@ index 0000000..db63643
 +
 +#include <atomic>
 +#include <chrono>
++#include <cstdint>
 +#include <condition_variable>
 +#include <deque>
 +#include <map>
@@ -2836,6 +3225,29 @@ index 0000000..db63643
 +
 +namespace EMBY
 +{
++
++struct EmbyActivityStatus
++{
++  enum class Kind
++  {
++    NONE,
++    LOGIN,
++    SYNC,
++    SERVER_SCAN
++  };
++  enum class State
++  {
++    IDLE,
++    RUNNING,
++    SUCCEEDED,
++    FAILED
++  };
++
++  Kind kind = Kind::NONE;
++  State state = State::IDLE;
++  int progress = 0;
++  std::string message;
++};
 +
 +// Native background Emby service: login, library sync, playback source / image resolution.
 +// All user feedback uses non-modal Kodi notification toasts.
@@ -2867,6 +3279,9 @@ index 0000000..db63643
 +
 +  EmbySession GetSession() const;
 +
++  // Latest login / library sync / server scan activity for the native Emby dialog.
++  EmbyActivityStatus GetActivityStatus() const;
++
 +private:
 +  CEmbyService() = default;
 +  ~CEmbyService();
@@ -2897,6 +3312,13 @@ index 0000000..db63643
 +  void Worker();
 +  void Process(const Task& task);
 +  void DoSync();
++  void SetActivity(EmbyActivityStatus::Kind kind,
++                   EmbyActivityStatus::State state,
++                   int progress,
++                   const std::string& message);
++  void StartServerScanWatcher(const EmbySession& session);
++  void StopServerScanWatcher();
++  void WatchServerScan(const EmbySession& session, uint64_t generation);
 +  static void ClearStoredPassword();
 +  void LoadSession();
 +  void SaveSession(const EmbySession& session) const;
@@ -2915,12 +3337,23 @@ index 0000000..db63643
 +  mutable std::mutex m_cacheMutex;
 +  std::map<std::string, CachedPlayback> m_playbackCache;
 +
++  mutable std::mutex m_activityMutex;
++  EmbyActivityStatus m_activity;
++
 +  std::mutex m_taskMutex;
 +  std::condition_variable m_taskCv;
 +  std::deque<Task> m_tasks;
 +  std::atomic<bool> m_running{false};
 +  std::atomic<bool> m_stopRequested{false};
 +  std::thread m_thread;
++
++  std::mutex m_scanLifecycleMutex;
++  std::thread m_scanThread;
++  std::mutex m_scanWaitMutex;
++  std::condition_variable m_scanWaitCv;
++  std::atomic<bool> m_scanWatcherStop{false};
++  std::atomic<uint64_t> m_scanGeneration{0};
++
 +  std::chrono::steady_clock::time_point m_lastProgressNotification;
 +};
 +
@@ -3053,6 +3486,288 @@ index 0000000..294e1e2
 +
 +} // namespace EMBY
 \ No newline at end of file
+diff --git a/xbmc/filesystem/Emby/GUIDialogEmby.cpp b/xbmc/filesystem/Emby/GUIDialogEmby.cpp
+new file mode 100644
+index 0000000..d3e8101
+--- /dev/null
++++ b/xbmc/filesystem/Emby/GUIDialogEmby.cpp
+@@ -0,0 +1,219 @@
++/*
++ *  Copyright (C) 2026 Team Kodi
++ *  This file is part of Kodi - https://kodi.tv
++ *
++ *  SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#include "GUIDialogEmby.h"
++
++#include "EmbyClient.h"
++#include "ServiceBroker.h"
++#include "dialogs/GUIDialogKaiToast.h"
++#include "guilib/GUIComponent.h"
++#include "guilib/GUIProgressControl.h"
++#include "guilib/GUIWindowManager.h"
++#include "guilib/LocalizeStrings.h"
++#include "settings/Settings.h"
++#include "settings/SettingsComponent.h"
++#include "settings/lib/Setting.h"
++#include "settings/windows/GUIControlSettings.h"
++#include "utils/StringUtils.h"
++#include "utils/log.h"
++
++#define CONTROL_PROGRESS_LABEL 100
++#define CONTROL_PROGRESS_BAR 101
++
++CGUIDialogEmby::CGUIDialogEmby()
++  : CGUIDialogSettingsManualBase(WINDOW_DIALOG_EMBY, "customEmby.xml")
++{
++  m_loadType = KEEP_IN_MEMORY;
++}
++
++CGUIDialogEmby::~CGUIDialogEmby() = default;
++
++void CGUIDialogEmby::OnInitWindow()
++{
++  m_hasLastActivity = false;
++  m_lastStatusText.clear();
++  CGUIDialogSettingsManualBase::OnInitWindow();
++  UpdateProgressDisplay(true);
++}
++
++void CGUIDialogEmby::SetupView()
++{
++  CGUIDialogSettingsManualBase::SetupView();
++  SetHeading(39638);
++  SET_CONTROL_HIDDEN(CONTROL_SETTINGS_CANCEL_BUTTON);
++  SET_CONTROL_HIDDEN(CONTROL_SETTINGS_CUSTOM_BUTTON);
++  SET_CONTROL_LABEL(CONTROL_SETTINGS_OKAY_BUTTON, 39649);
++}
++
++void CGUIDialogEmby::InitializeSettings()
++{
++  CGUIDialogSettingsManualBase::InitializeSettings();
++
++  const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
++  m_server = settings ? settings->GetString(CSettings::SETTING_EMBY_SERVER) : std::string();
++  m_username = settings ? settings->GetString(CSettings::SETTING_EMBY_USERNAME) : std::string();
++  m_password.clear();
++
++  const std::shared_ptr<CSettingCategory> category = AddCategory("embysettings", -1);
++  if (category == nullptr)
++  {
++    CLog::Log(LOGERROR, "CGUIDialogEmby: unable to setup settings");
++    return;
++  }
++
++  const std::shared_ptr<CSettingGroup> accountGroup = AddGroup(category);
++  if (accountGroup == nullptr)
++  {
++    CLog::Log(LOGERROR, "CGUIDialogEmby: unable to setup account group");
++    return;
++  }
++  AddEdit(accountGroup, CSettings::SETTING_EMBY_SERVER, 39612, SettingLevel::Basic, m_server,
++          true);
++  AddEdit(accountGroup, CSettings::SETTING_EMBY_USERNAME, 39614, SettingLevel::Basic, m_username,
++          true);
++  AddEdit(accountGroup, CSettings::SETTING_EMBY_PASSWORD, 39616, SettingLevel::Basic, m_password,
++          true, true);
++
++  const std::shared_ptr<CSettingGroup> actionGroup = AddGroup(category);
++  if (actionGroup == nullptr)
++  {
++    CLog::Log(LOGERROR, "CGUIDialogEmby: unable to setup action group");
++    return;
++  }
++  AddButton(actionGroup, CSettings::SETTING_EMBY_LOGIN, 39618, SettingLevel::Basic, "", false);
++  AddButton(actionGroup, CSettings::SETTING_EMBY_SYNC, 39620, SettingLevel::Basic, "", false);
++  AddButton(actionGroup, CSettings::SETTING_EMBY_SERVER_SCAN, 39622, SettingLevel::Basic, "", false);
++  AddButton(actionGroup, CSettings::SETTING_EMBY_LOGOUT, 39624, SettingLevel::Basic, "", false);
++}
++
++void CGUIDialogEmby::ReadFields()
++{
++  const auto readString = [this](const char* id, std::string& out) {
++    const auto setting = std::static_pointer_cast<CSettingString>(GetSetting(id));
++    if (setting)
++      out = setting->GetValue();
++  };
++  readString(CSettings::SETTING_EMBY_SERVER, m_server);
++  readString(CSettings::SETTING_EMBY_USERNAME, m_username);
++  readString(CSettings::SETTING_EMBY_PASSWORD, m_password);
++}
++
++void CGUIDialogEmby::OnSettingChanged(const std::shared_ptr<const CSetting>& setting)
++{
++  if (setting == nullptr)
++    return;
++  CGUIDialogSettingsManualBase::OnSettingChanged(setting);
++  const std::string& settingId = setting->GetId();
++  if (settingId == CSettings::SETTING_EMBY_SERVER)
++    m_server = std::static_pointer_cast<const CSettingString>(setting)->GetValue();
++  else if (settingId == CSettings::SETTING_EMBY_USERNAME)
++    m_username = std::static_pointer_cast<const CSettingString>(setting)->GetValue();
++  else if (settingId == CSettings::SETTING_EMBY_PASSWORD)
++    m_password = std::static_pointer_cast<const CSettingString>(setting)->GetValue();
++}
++
++void CGUIDialogEmby::OnSettingAction(const std::shared_ptr<const CSetting>& setting)
++{
++  if (setting == nullptr)
++    return;
++  CGUIDialogSettingsManualBase::OnSettingAction(setting);
++  const std::string& settingId = setting->GetId();
++  if (settingId == CSettings::SETTING_EMBY_LOGIN)
++    OnLogin();
++  else if (settingId == CSettings::SETTING_EMBY_SYNC)
++    EMBY::CEmbyService::GetInstance().RequestSync();
++  else if (settingId == CSettings::SETTING_EMBY_SERVER_SCAN)
++    EMBY::CEmbyService::GetInstance().RequestServerScan();
++  else if (settingId == CSettings::SETTING_EMBY_LOGOUT)
++    EMBY::CEmbyService::GetInstance().Logout();
++}
++
++void CGUIDialogEmby::ClearPasswordField()
++{
++  m_password.clear();
++  const auto setting =
++      std::static_pointer_cast<CSettingString>(GetSetting(CSettings::SETTING_EMBY_PASSWORD));
++  if (setting)
++    setting->SetValue("");
++  const BaseSettingControlPtr control = GetSettingControl(CSettings::SETTING_EMBY_PASSWORD);
++  if (control && control->GetControl())
++    SET_CONTROL_LABEL2(control->GetID(), "");
++}
++
++void CGUIDialogEmby::OnLogin()
++{
++  ReadFields();
++  const std::string server = EMBY::CEmbyClient::NormalizeServerUrl(m_server);
++  if (server.empty() || m_username.empty())
++  {
++    CGUIDialogKaiToast::QueueNotification(CGUIDialogKaiToast::Warning,
++                                          g_localizeStrings.Get(39638),
++                                          g_localizeStrings.Get(39647));
++    return;
++  }
++
++  const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
++  if (settings)
++  {
++    settings->SetString(CSettings::SETTING_EMBY_SERVER, server);
++    settings->SetString(CSettings::SETTING_EMBY_USERNAME, m_username);
++    // The password is only handed to the background login task for token exchange; never store
++    // it in guisettings.xml.
++    settings->SetString(CSettings::SETTING_EMBY_PASSWORD, "");
++    settings->Save();
++  }
++  m_server = server;
++  const std::string password = m_password;
++  ClearPasswordField();
++  EMBY::CEmbyService::GetInstance().LoginAndSync(server, m_username, password);
++}
++
++void CGUIDialogEmby::UpdateProgressDisplay(bool force)
++{
++  const EMBY::EmbyActivityStatus activity = EMBY::CEmbyService::GetInstance().GetActivityStatus();
++  const bool changed = force || !m_hasLastActivity || activity.kind != m_lastActivity.kind ||
++                       activity.state != m_lastActivity.state ||
++                       activity.progress != m_lastActivity.progress ||
++                       activity.message != m_lastActivity.message;
++  if (!changed)
++    return;
++
++  m_lastActivity = activity;
++  m_hasLastActivity = true;
++
++  std::string message = activity.message;
++  if (message.empty())
++    message = g_localizeStrings.Get(39640);
++  std::string statusText;
++  if (activity.kind == EMBY::EmbyActivityStatus::Kind::NONE ||
++      activity.state == EMBY::EmbyActivityStatus::State::IDLE)
++  {
++    statusText = StringUtils::Format("{}：{}", g_localizeStrings.Get(39639), message);
++  }
++  else
++  {
++    statusText = StringUtils::Format("{}  {}%  ·  {}", g_localizeStrings.Get(39639),
++                                     activity.progress, message);
++  }
++  if (statusText != m_lastStatusText)
++  {
++    m_lastStatusText = statusText;
++    SET_CONTROL_LABEL(CONTROL_PROGRESS_LABEL, statusText);
++  }
++
++  if (CGUIProgressControl* progress =
++          dynamic_cast<CGUIProgressControl*>(GetControl(CONTROL_PROGRESS_BAR)))
++  {
++    progress->SetPercentage(static_cast<float>(activity.progress));
++  }
++}
++
++void CGUIDialogEmby::FrameMove()
++{
++  CGUIDialogSettingsManualBase::FrameMove();
++  UpdateProgressDisplay(false);
++}
+diff --git a/xbmc/filesystem/Emby/GUIDialogEmby.h b/xbmc/filesystem/Emby/GUIDialogEmby.h
+new file mode 100644
+index 0000000..2faf4e7
+--- /dev/null
++++ b/xbmc/filesystem/Emby/GUIDialogEmby.h
+@@ -0,0 +1,51 @@
++/*
++ *  Copyright (C) 2026 Team Kodi
++ *  This file is part of Kodi - https://kodi.tv
++ *
++ *  SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#pragma once
++
++#include "EmbyService.h"
++#include "settings/dialogs/GUIDialogSettingsManualBase.h"
++
++#include <string>
++
++// Native Emby account / sync / scan dialog opened from Settings > Emby.
++class CGUIDialogEmby : public CGUIDialogSettingsManualBase
++{
++public:
++  CGUIDialogEmby();
++  ~CGUIDialogEmby() override;
++
++  void FrameMove() override;
++
++protected:
++  // specialization of CGUIDialogSettingsBase
++  bool AllowResettingSettings() const override { return false; }
++  bool Save() override { return true; }
++  void OnInitWindow() override;
++  void SetupView() override;
++
++  // specialization of CGUIDialogSettingsManualBase
++  void InitializeSettings() override;
++
++  // implementations of ISettingCallback
++  void OnSettingChanged(const std::shared_ptr<const CSetting>& setting) override;
++  void OnSettingAction(const std::shared_ptr<const CSetting>& setting) override;
++
++private:
++  void ReadFields();
++  void ClearPasswordField();
++  void OnLogin();
++  void UpdateProgressDisplay(bool force);
++
++  std::string m_server;
++  std::string m_username;
++  std::string m_password;
++
++  EMBY::EmbyActivityStatus m_lastActivity;
++  bool m_hasLastActivity = false;
++  std::string m_lastStatusText;
++};
 diff --git a/xbmc/filesystem/FileFactory.cpp b/xbmc/filesystem/FileFactory.cpp
 index 2d10f94..42c3a59 100644
 --- a/xbmc/filesystem/FileFactory.cpp
@@ -3076,6 +3791,51 @@ index 2d10f94..42c3a59 100644
    if (!url.GetProtocol().empty() && CServiceBroker::IsAddonInterfaceUp())
    {
      for (const auto& vfsAddon : CServiceBroker::GetVFSAddonCache().GetAddonInstances())
+diff --git a/xbmc/guilib/GUIWindowManager.cpp b/xbmc/guilib/GUIWindowManager.cpp
+index a53bb71..67727b7 100644
+--- a/xbmc/guilib/GUIWindowManager.cpp
++++ b/xbmc/guilib/GUIWindowManager.cpp
+@@ -23,6 +23,7 @@
+ #include "application/ApplicationPlayer.h"
+ #include "events/windows/GUIWindowEventLog.h"
+ #include "favourites/GUIWindowFavourites.h"
++#include "filesystem/Emby/GUIDialogEmby.h"
+ #include "input/actions/Action.h"
+ #include "input/actions/ActionIDs.h"
+ #include "messaging/ApplicationMessenger.h"
+@@ -256,6 +257,8 @@ void CGUIWindowManager::CreateWindows()
+ 
+   Add(new CGUIDialogInfoProviderSettings);
+ 
++  Add(new CGUIDialogEmby);
++
+ #ifdef HAS_OPTICAL_DRIVE
+   Add(new CGUIDialogPlayEject);
+ #endif
+diff --git a/xbmc/guilib/WindowIDs.h b/xbmc/guilib/WindowIDs.h
+index 8e186b8..45dc1fc 100644
+--- a/xbmc/guilib/WindowIDs.h
++++ b/xbmc/guilib/WindowIDs.h
+@@ -177,6 +177,7 @@
+ #define WINDOW_DIALOG_SELECT_VIDEO_VERSION 12015
+ #define WINDOW_DIALOG_SELECT_VIDEO_EXTRA 12016
+ #define WINDOW_DIALOG_MANAGE_VIDEO_EXTRAS 12017
++#define WINDOW_DIALOG_EMBY 11118
+ 
+ #define WINDOW_DIALOG_SELECT_VIDEO_STREAM 12300
+ #define WINDOW_DIALOG_SELECT_AUDIO_STREAM 12301
+diff --git a/xbmc/input/WindowTranslator.cpp b/xbmc/input/WindowTranslator.cpp
+index 1235d69..a87f4a4 100644
+--- a/xbmc/input/WindowTranslator.cpp
++++ b/xbmc/input/WindowTranslator.cpp
+@@ -25,6 +25,7 @@
+ 
+ const CWindowTranslator::WindowMapByName CWindowTranslator::WindowMappingByName = {
+     {"home", WINDOW_HOME},
++    {"emby", WINDOW_DIALOG_EMBY},
+     {"programs", WINDOW_PROGRAMS},
+     {"pictures", WINDOW_PICTURES},
+     {"filemanager", WINDOW_FILES},
 diff --git a/xbmc/settings/MediaSettings.cpp b/xbmc/settings/MediaSettings.cpp
 index 9cbdbf7..da68274 100644
 --- a/xbmc/settings/MediaSettings.cpp

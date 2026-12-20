@@ -1054,3 +1054,11 @@ msgstr "选集"
 msgctxt "#31644"
 msgid "Arial Unicode MS"
 msgstr "Arial Unicode MS"
+
+msgctxt "#31854"
+msgid "Emby"
+msgstr "Emby"
+
+msgctxt "#31855"
+msgid "Emby sign-in, sync and scan"
+msgstr "Emby 登录、同步与扫描"

@@ -1602,7 +1602,7 @@ else
 fi
 
 # [R96] 设置页左右联动（对齐 OPPO UDP-203 Setup Menu）：
-#   左列 5 个分类按钮各自 onfocus 写 settings.cat，右列 5 个列表按该值互斥显示。
+#   左列 6 个分类按钮各自 onfocus 写 settings.cat，右列 6 个列表按该值互斥显示。
 #   两侧数量必须相等且齐全，否则会出现「点分类右侧空白」或「几个分类共用一列」。
 if [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
   # 剥注释后精确比对两侧集合：左列 onfocus 写入的 cat 值，必须与右列 visible 判定的 cat 值一一对应。
@@ -1617,10 +1617,10 @@ print("%d|%d|%s|%s" % (len(left), len(right), ",".join(sorted(left)), ",".join(s
 PYL
 )
   L_N=${LINK%%|*}; REST=${LINK#*|}; R_N=${REST%%|*}
-  if [ "$L_N" -eq 5 ] && [ "$R_N" -eq 5 ] && [ "${LINK##*|}" = "" ]; then
+  if [ "$L_N" -eq 6 ] && [ "$R_N" -eq 6 ] && [ "${LINK##*|}" = "" ]; then
     ok "设置页左右联动(分类 $L_N 个 / 联动列 $R_N 个，值一一对应)"
   else
-    ng "设置页左右联动不完整($LINK，需各 5 个且值对应)"
+    ng "设置页左右联动不完整($LINK，需各 6 个且值对应)"
   fi
   if grep -q "RunAddon(service.coreelec.settings,bluetooth)" "$SKIN_SET"; then
     ok "蓝牙直达入口(RunAddon ...,bluetooth)"
@@ -1632,11 +1632,11 @@ else
 fi
 
 # [R116] 设置页焦点可见性（rc128 缺陷回归门禁）
-#   旧版焦点 include SettingOptionItemFocusedR 被右列 5 个列表共用，却把判据写死
+#   旧版焦点 include SettingOptionItemFocusedR 被右列 6 个列表共用，却把判据写死
 #   Control.HasFocus(50)：外观/网络与蓝牙/系统/关于四列根本画不出焦点态，
 #   真机表现是「选项没办法选，方向键一操作就不见了」。三条判据锁死：
-#   25e 判据必须参数化（不得再出现字面量 50）；25f 五列传的 col 必须等于所在 list id；
-#   25g 左列每个按钮的 onright 必须够 5 条（4 条分类定向 + 1 条兜底），否则会撞隐藏列。
+#   25e 判据必须参数化（不得再出现字面量 50）；25f 六列传的 col 必须等于所在 list id；
+#   25g 左列每个按钮的 onright 必须够 6 条（5 条分类定向 + 1 条兜底），否则会撞隐藏列。
 SKIN_INC="$SKIN_VARDIR/1080p/Includes.xml"
 if [ -f "$SKIN_INC" ] && [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
   FOCUSCHK=$(python3 - "$SKIN_INC" "$SKIN_SET" <<'PYF' 2>/dev/null
@@ -1648,17 +1648,17 @@ body = m.group(1) if m else ""
 hard = 1 if re.search(r'Control\.HasFocus\(50\)', body) else 0
 param = len(re.findall(r'Control\.HasFocus\(\$PARAM\[col\]\)', body))
 mismatch = []
-for lid in ("50", "51", "52", "53", "54"):
+for lid in ("50", "51", "52", "53", "54", "55"):
     mm = re.search(r'<control type="list" id="%s">(.*?)</control>' % lid, setx, re.S)
     if not mm:
         mismatch.append(lid + ":missing"); continue
     if ('<param name="col" value="%s"/>' % lid) not in mm.group(1):
         mismatch.append(lid)
 few = []
-for bid in ("20", "21", "22", "23", "24"):
+for bid in ("20", "21", "22", "23", "24", "25"):
     mm = re.search(r'<control type="button" id="%s">(.*?)</control>' % bid, setx, re.S)
     n = len(re.findall(r'<onright', mm.group(1))) if mm else 0
-    if n < 5:
+    if n < 6:
         few.append("%s=%d" % (bid, n))
 catvis = len(re.findall(r'<visible>String\.IsEqual\(Window\(settings\)\.Property\(settings\.cat\),', setx))
 print("%d|%d|%s|%s|%d" % (hard, param, ",".join(mismatch) or "-", ",".join(few) or "-", catvis))
@@ -1676,22 +1676,22 @@ PYF
   fi
   # 25f
   if [ "$F_MIS" = "-" ]; then
-    ok "25f 五列焦点判据 id 与所在列表一一对应(50-54)"
+    ok "25f 六列焦点判据 id 与所在列表一一对应(50-55)"
   else
     ng "25f 焦点判据 id 与列表不对应($F_MIS)"
   fi
   # 25g
-  if [ "$F_FEW" = "-" ] && [ "${F_CAT:-0}" -ge 10 ]; then
-    ok "25g 左列右键条件链齐备(每按钮≥5 条)，当前分类常驻标记 $F_CAT 处"
+  if [ "$F_FEW" = "-" ] && [ "${F_CAT:-0}" -ge 12 ]; then
+    ok "25g 左列右键条件链齐备(每按钮≥6 条)，当前分类常驻标记 $F_CAT 处"
   else
-    ng "25g 左列右键条件链不全($F_FEW)，或分类常驻标记不足($F_CAT<10)"
+    ng "25g 左列右键条件链不全($F_FEW)，或分类常驻标记不足($F_CAT<12)"
   fi
 else
   skip "设置页焦点可见性(Includes.xml / Settings.xml 缺失)"
 fi
 
 # [R130] 设置页确认键 / 返回键审计（rc129）：颜色-联动-方向键之外，最容易出错的是「按了没反应」。
-#   25h 左列 5 个分类按钮的 onclick 必须能进右列（Action(Right)），否则 atoi 确认=空操作；
+#   25h 左列 6 个分类按钮的 onclick 必须能进右列（Action(Right)），否则 atoi 确认=空操作；
 #   25i 静态条目里带 condition 的 onclick 必须条件互补，单条件 = 插件未启用时死键；
 #   25j 返回键 9990 的 up 必须是按分类的条件链，且设置页不再复用 BottomNav（静态 up 会切分类）。
 if [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
@@ -1701,7 +1701,7 @@ s = re.sub(r"<!--.*?-->", "", open(sys.argv[1], encoding="utf-8").read(), flags=
 
 # 25h 左列确认键
 right = 0
-for bid in ("20", "21", "22", "23", "24"):
+for bid in ("20", "21", "22", "23", "24", "25"):
     m = re.search(r'<control type="button" id="%s">(.*?)</control>' % bid, s, re.S)
     if m and re.search(r'<onclick>\s*Action\(Right\)', m.group(1)):
         right += 1
@@ -1737,10 +1737,10 @@ PYA
   A_UPC=${REST%%|*};      REST=${REST#*|}
   A_BN=${REST%%|*};       A_UPN=${REST#*|}
   # 25h
-  if [ "${A_RIGHT:-0}" -ge 5 ]; then
-    ok "25h 左列确认键可进右列(Action(Right) $A_RIGHT/5)"
+  if [ "${A_RIGHT:-0}" -ge 6 ]; then
+    ok "25h 左列确认键可进右列(Action(Right) $A_RIGHT/6)"
   else
-    ng "25h 左列确认键是空操作(仅 $A_RIGHT/5 个按钮带 Action(Right))，按 OK 不会进右列"
+    ng "25h 左列确认键是空操作(仅 $A_RIGHT/6 个按钮带 Action(Right))，按 OK 不会进右列"
   fi
   # 25i
   if [ "$A_DEAD" = "-" ]; then
@@ -1749,13 +1749,43 @@ PYA
     ng "25i 存在单条件 onclick 死键($A_DEAD)，插件未启用时按确认无任何反应"
   fi
   # 25j
-  if [ "${A_UPC:-0}" -ge 5 ] && [ "${A_BN:-1}" = "0" ]; then
+  if [ "${A_UPC:-0}" -ge 6 ] && [ "${A_BN:-1}" = "0" ]; then
     ok "25j 返回键上移按分类定向($A_UPC 条条件 + 兜底，共 $A_UPN 条 onup)，未复用 BottomNav"
   else
-    ng "25j 返回键上移会切分类(条件 $A_UPC/5，BottomNav 残留 $A_BN)"
+    ng "25j 返回键上移会切分类(条件 $A_UPC/6，BottomNav 残留 $A_BN)"
   fi
 else
   skip "设置页确认键/返回键审计(Settings.xml 缺失)"
+fi
+
+# [R168] Emby 独立菜单：设置页第 6 分类 -> customEmby.xml(1118→11118) 账号/同步/扫描 + 进度条 100/101
+SKIN_EMBY="$SKIN_VARDIR/1080p/customEmby.xml"
+if [ -f "$SKIN_EMBY" ] && [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
+  if python3 - "$SKIN_EMBY" "$SKIN_SET" <<'PYE' 2>/dev/null
+import re, sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+assert r.tag == "window" and r.get("id") == "1118" and r.get("type") == "dialog"
+ctrls = {c.get("id"): c for c in r.iter("control") if c.get("id")}
+for cid, ctype in (("5", "grouplist"), ("60", "scrollbar"), ("7", "button"),
+                   ("8", "radiobutton"), ("9", "spincontrolex"), ("11", "image"),
+                   ("12", "edit"), ("13", "sliderex"), ("14", "label"),
+                   ("28", "button"), ("29", "button"), ("30", "button"),
+                   ("100", "label"), ("101", "progress")):
+    assert cid in ctrls and ctrls[cid].get("type") == ctype, "DialogEmby missing %s/%s" % (cid, ctype)
+for cid in ("28", "29", "30"):
+    assert ctrls[cid].find("onclick") is None, "DialogEmby button %s must not carry onclick" % cid
+assert ctrls["5"].find("pagecontrol") is not None and ctrls["5"].find("pagecontrol").text == "60"
+setx = re.sub(r"<!--.*?-->", "", open(sys.argv[2], encoding="utf-8").read(), flags=re.S)
+b25 = re.search(r'<control type="button" id="25">(.*?)</control>', setx, re.S)
+l55 = re.search(r'<control type="list" id="55">(.*?)</control>', setx, re.S)
+assert b25 and "$LOCALIZE[31854]" in b25.group(1) and "SetProperty(settings.cat,emby,settings)" in b25.group(1)
+assert l55 and "ActivateWindow(1118)" in l55.group(1) and "settings.cat),emby)" in l55.group(1) and "$LOCALIZE[31855]" in l55.group(1)
+PYE
+  then ok "R168 Emby 独立菜单(customEmby 1118 控件契约 + 进度条 100/101 + 设置第 6 分类)"
+  else ng "R168 Emby 独立菜单缺失/控件契约不完整"
+  fi
+else
+  skip "R168 Emby 独立菜单(customEmby.xml / Settings.xml 缺失)"
 fi
 
 # [R96] 设置项入口去重：同一个二级页不允许挂两个入口（203 一个功能一个位置）。
@@ -2713,7 +2743,7 @@ assert len(re.findall(r"<onfocus>SetProperty\(home\.section,[a-z]+,home\)</onfoc
 assert len(re.findall(r"<onclick>SetProperty\(media\.root,[a-z]+,home\)</onclick>", home)) >= 7
 assert "Window(home).Property(home.section)" in home
 assert "<onfocus>Skin.SetString" not in settings and "<onclick>Skin.SetString" not in settings
-assert len(re.findall(r"<onfocus>SetProperty\(settings\.cat,[a-z]+,settings\)</onfocus>", settings)) == 5
+assert len(re.findall(r"<onfocus>SetProperty\(settings\.cat,[a-z]+,settings\)</onfocus>", settings)) == 6
 assert "Skin.String(settings.cat)" not in settings
 assert "Window(settings).Property(settings.cat)" in settings
 assert "Skin.String(home.section)" not in variables and "Skin.String(media.root)" not in variables
@@ -2730,7 +2760,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc139" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc140" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.7 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -3900,7 +3930,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc139/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc140/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's/SetProperty(home.section,/Skin.SetString(home.section,/g' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.7"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -4315,6 +4345,18 @@ must = [
     ("外部签名直链不缓存", "if (!isExternal)"),
     ("播放解析短超时", "client.SetTimeout(8)"),
     ("进度通知上限", "kMaxProgressToasts"),
+    # R168: native Emby settings dialog + sync/scan progress bar.
+    ("Emby 独立设置对话框", "+++ b/xbmc/filesystem/Emby/GUIDialogEmby.cpp"),
+    ("Emby 设置对话框头", "+++ b/xbmc/filesystem/Emby/GUIDialogEmby.h"),
+    ("Emby 窗口 ID", "WINDOW_DIALOG_EMBY 11118"),
+    ("Emby 窗口注册", "Add(new CGUIDialogEmby)"),
+    ("Emby 窗口别名", '{"emby", WINDOW_DIALOG_EMBY}'),
+    ("Emby 对话框皮肤", 'CGUIDialogSettingsManualBase(WINDOW_DIALOG_EMBY, "customEmby.xml")'),
+    ("Emby 服务器扫描任务查询", "ScheduledTasks"),
+    ("Emby 扫描状态 API", "GetLibraryScanStatus"),
+    ("Emby 同步进度回调百分比", "std::function<void(const std::string&, int)>"),
+    ("Emby 进度条刷新", "SetPercentage"),
+    ("Emby 独立设置分组", 'category id="emby"'),
 ]
 for name, token in must:
     assert token in patch, f"补丁缺少 {name}: {token}"
@@ -4343,10 +4385,10 @@ for _tok in ('"play"', '"image"', '"series"', "CURL::Decode", "EndsWithNoCase"):
     assert _tok in _classify_body, f"R165: ClassifyEmbyPath 缺少路径规则: {_tok}"
 for _bad in ("ResolvePlaybackUrl", "m_file", "m_image", "CCurlFile"):
     assert _bad not in _classify_body, f"R165: ClassifyEmbyPath 混入网络调用: {_bad}"
-for i in range(39610, 39638):
+for i in range(39610, 39652):
     assert f'msgctxt "#{i}"' in patch, f"缺少英文文案 #{i}"
 zhcn = json.load(open(zhcn_path, encoding="utf-8"))
-for i in range(39610, 39638):
+for i in range(39610, 39652):
     assert f"#{i}" in zhcn and zhcn[f"#{i}"].get("zh"), f"缺少中文文案 #{i}"
 PY
 then ok "原生 Emby 补丁断言全通过（登录/同步/详情图/STRM 302/ISO/后台通知/中英文案）"

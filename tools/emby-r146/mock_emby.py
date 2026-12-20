@@ -14,6 +14,8 @@
   "huge" 开头 -> 对应容错场景。
 - POST /Items/{itemId}/PlaybackInfo: itemId "local" -> 本地 path；"remote" -> https path；
   其他 -> 空 MediaSources。
+- GET /*/ScheduledTasks: 路径前缀 running/items/fallback/negative/isrunning/missing/badjson/notarray
+  驱动扫描进度解析场景（根数组、Items 对象、名称兜底、百分比 clamp、IsRunning、无任务、坏 JSON）。
 - GET /__stats: 各 URL 的请求次数计数（JSON），用于断言分页次数。
 """
 
@@ -151,6 +153,94 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, json.dumps({"Items": page, "TotalRecordCount": 205}))
             else:
                 self.reply(200, json.dumps({"Items": [], "TotalRecordCount": 0}))
+            return
+
+        if route.endswith("/ScheduledTasks"):
+            parts = [p for p in route.split("/") if p]
+            mode = parts[-2] if len(parts) >= 2 else ""
+            if mode == "running":
+                self.reply(
+                    200,
+                    json.dumps(
+                        [
+                            {"Key": "OtherTask", "Name": "Other", "State": "Idle"},
+                            {
+                                "Key": "RefreshLibrary",
+                                "Name": "Scan media library",
+                                "State": "Running",
+                                "CurrentProgressPercentage": 42.7,
+                            },
+                        ]
+                    ),
+                )
+            elif mode == "items":
+                self.reply(
+                    200,
+                    json.dumps(
+                        {
+                            "Items": [
+                                {
+                                    "Key": "RefreshLibrary",
+                                    "Name": "Scan media library",
+                                    "State": "Idle",
+                                    "CurrentProgressPercentage": 100,
+                                },
+                            ]
+                        }
+                    ),
+                )
+            elif mode == "fallback":
+                self.reply(
+                    200,
+                    json.dumps(
+                        [
+                            {
+                                "Key": "OtherTask",
+                                "Name": "Scan Media Library",
+                                "State": "Cancelling",
+                                "CurrentProgressPercentage": 150,
+                            },
+                        ]
+                    ),
+                )
+            elif mode == "negative":
+                self.reply(
+                    200,
+                    json.dumps(
+                        [
+                            {
+                                "Key": "RefreshLibrary",
+                                "Name": "Scan media library",
+                                "State": "Idle",
+                                "CurrentProgressPercentage": -8,
+                            },
+                        ]
+                    ),
+                )
+            elif mode == "isrunning":
+                self.reply(
+                    200,
+                    json.dumps(
+                        [
+                            {
+                                "Key": "RefreshLibrary",
+                                "Name": "Refresh",
+                                "IsRunning": True,
+                                "CurrentProgressPercentage": 12.9,
+                            },
+                        ]
+                    ),
+                )
+            elif mode == "missing":
+                self.reply(
+                    200, json.dumps([{"Key": "OtherTask", "Name": "Other", "State": "Idle"}])
+                )
+            elif mode == "badjson":
+                self.reply(200, '{"Items": [')
+            elif mode == "notarray":
+                self.reply(200, '{"foo": 1}')
+            else:
+                self.reply(200, "[]")
             return
 
         self.reply(404, "{}")

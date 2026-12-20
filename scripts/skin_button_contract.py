@@ -142,6 +142,7 @@ contracts: dict[str, tuple[int, ...]] = {
     "SmartPlaylistRule.xml": (18, 19, 20),
     "DialogAddonInfo.xml": (6, 7, 8, 9, 10, 12, 13, 14),
     "DialogSettings.xml": (28, 29, 30),
+    "customEmby.xml": (28, 29, 30),
     "DialogPVRChannelManager.xml": (4, 5, 6, 9, 30, 31, 35),
     "DialogPVRGroupManager.xml": (26, 27, 28, 29, 35),
     "DialogPVRGuideSearch.xml": (25, 26, 28, 29),
