@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   MyMusicPlaylistEditor.xml —— WINDOW_MUSIC_PLAYLIST_EDITOR(10504)
   【触发】音乐 → 播放列表 → 编辑播放列表（或上下文菜单「编辑」）；缺文件即黑屏。
@@ -26,7 +25,6 @@
     <control type="label" id="12">
       <posx>70</posx><posy>180</posy><width>820</width><height>32</height>
       <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
-      <label></label>
     </control>
     <control type="list" id="50">
       <posx>70</posx><posy>214</posy><width>830</width><height>520</height>
@@ -47,17 +45,13 @@
     <control type="scrollbar" id="60">
       <posx>908</posx><posy>214</posy><width>10</width><height>520</height>
       <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
-      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
       <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
       <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
-      <showonepage>false</showonepage><orientation>vertical</orientation>
     </control>
 
     <control type="label" id="101">
       <posx>960</posx><posy>180</posy><width>890</width><height>32</height>
       <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
-      <label></label>
     </control>
     <control type="list" id="100">
       <posx>960</posx><posy>214</posy><width>890</width><height>520</height>
@@ -78,11 +72,8 @@
     <control type="scrollbar" id="61">
       <posx>1858</posx><posy>214</posy><width>10</width><height>520</height>
       <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
-      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
       <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
       <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
-      <showonepage>false</showonepage><orientation>vertical</orientation>
     </control>
 
     <control type="grouplist" id="9000">
@@ -92,22 +83,22 @@
 
       <control type="button" id="6">
         <width>260</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[502]</label>
       </control>
       <control type="button" id="7">
         <width>220</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[190]</label>
       </control>
       <control type="button" id="8">
         <width>200</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[192]</label>
       </control>

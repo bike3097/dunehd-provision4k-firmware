@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   MyPVRProviders.xml —— Kodi 22 新增窗口：WINDOW_TV_PROVIDERS(10712) / WINDOW_RADIO_PROVIDERS(10713)
   ==================================================================
@@ -34,14 +33,12 @@
     <control type="label" id="29">
       <posx>1000</posx><posy>62</posy><width>760</width><height>44</height>
       <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
-      <label></label>
     </control>
 
     <!-- 30 副标题：基类 UpdateButtons 可能写入（官方 Estuary 同位置有 30），留空占位 -->
     <control type="label" id="30">
       <posx>1000</posx><posy>108</posy><width>760</width><height>32</height>
       <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align>
-      <label></label>
     </control>
 
     <control type="list" id="50">
@@ -60,7 +57,7 @@
         </include>
         <control type="label">
           <posx>80</posx><posy>0</posy><width>900</width><height>72</height>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+          <font>Menu</font><aligny>center</aligny>
           <label>$INFO[ListItem.Label]</label>
         </control>
         <include content="RowLabel">
@@ -97,12 +94,8 @@
     <control type="scrollbar" id="60">
       <posx>1772</posx><posy>180</posy><width>12</width><height>640</height>
       <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
-      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
       <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
       <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
-      <showonepage>false</showonepage>
-      <orientation>vertical</orientation>
     </control>
 
     <!-- 空列表提示：没有安装 PVR 客户端时说明原因，而不是一片黑 -->

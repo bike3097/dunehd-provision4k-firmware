@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   SettingsCategory.xml —— Kodi 设置分类窗口 WINDOW_SETTINGS_CATEGORY (10032)。
 
@@ -34,13 +33,11 @@
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture background="true" fallback="menu_gold.png">$VAR[MenuBgTextureVar]</texture>
-      <aspectratio>stretch</aspectratio>
     </control>
     <!-- 底部压暗 -->
     <control type="image">
       <posx>0</posx><posy>720</posy><width>1920</width><height>360</height>
       <texture>overlay_bottom.png</texture>
-      <aspectratio>stretch</aspectratio>
     </control>
     <!-- 顶部压暗，保证标题与分类可读 -->
     <control type="image">
@@ -53,7 +50,7 @@
          等于用户在设置里不知道自己处在哪个分区。这里放到右栏顶部，对齐社区 OPPO Cinema 影库的分区标题。 -->
     <control type="label" id="2">
       <posx>580</posx><posy>58</posy><width>1180</width><height>62</height>
-      <font>Header</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <font>Header</font>
       <aligny>center</aligny>
     </control>
 
@@ -92,8 +89,7 @@
       <posx>60</posx><posy>940</posy><width>480</width><height>64</height>
       <label>10037</label>
       <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <align>right</align><aligny>center</aligny>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
+      <align>right</align>
       <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
       <pulseonselect>false</pulseonselect>
       <onleft>3</onleft><onright>5</onright><onup>3</onup><ondown>20</ondown>
@@ -111,12 +107,7 @@
     <!-- 右侧滚动条 id=60 -->
     <control type="scrollbar" id="60">
       <posx>1774</posx><posy>160</posy><width>30</width><height>720</height>
-      <texturesliderbackground colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
-      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
       <onleft>5</onleft><onright>3</onright>
-      <showonepage>false</showonepage>
-      <orientation>vertical</orientation>
     </control>
 
     <!-- 设置项描述 textbox id=6 -->
@@ -134,7 +125,7 @@
       <description>Default Category Button</description>
       <posx>0</posx><posy>0</posy><width>480</width><height>70</height>
       <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <align>left</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+      <align>left</align><textoffsetx>24</textoffsetx>
       <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_l.png</texturefocus>
       <texturenofocus></texturenofocus>
       <pulseonselect>false</pulseonselect>
@@ -144,7 +135,7 @@
     <control type="button" id="7">
       <description>Default Button</description>
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
-      <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
       <texturenofocus></texturenofocus>
     </control>
@@ -153,7 +144,7 @@
     <control type="radiobutton" id="8">
       <description>Default RadioButton</description>
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
-      <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
       <texturenofocus></texturenofocus>
     </control>

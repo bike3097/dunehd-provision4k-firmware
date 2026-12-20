@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!-- 插件浏览器 10040：切换皮肤后停留的窗口，LOAD_ON_GUI_INIT/KEEP_IN_MEMORY，缺失会 Failed to open file
      复用已验证组件（TopBar / SimpleListItem / BottomNav），确保切换后停留窗口正常渲染。
      列表显式声明，便于把「下」的焦点交给底部「返回主页」按钮（id 9990）。 -->

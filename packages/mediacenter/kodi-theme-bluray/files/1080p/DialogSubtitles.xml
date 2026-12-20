@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!-- 字幕选择 10153：LOAD_ON_GUI_INIT，缺失会 Failed to open file。
      rc59 C++契约重建：CPM GUIDialogSubtitles.cpp 按固定 id 绑定数据——
      CONTROL_NAMELABEL=100 / NAMELOGO=110 / SUBLIST=120 / SUBSEXIST=130 /
@@ -25,7 +24,6 @@
     <control type="label" id="100">
       <posx>300</posx><posy>262</posy><width>900</width><height>40</height>
       <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
-      <label></label>
     </control>
     <control type="image" id="110">
       <posx>1560</posx><posy>258</posy><width>56</width><height>44</height>
@@ -34,7 +32,6 @@
     <control type="label" id="140">
       <posx>300</posx><posy>860</posy><width>900</width><height>36</height>
       <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
-      <label></label>
     </control>
 
     <!-- 左侧：字幕列表 120（C++ GUI_MSG_LABEL_BIND 绑定项：label=语言名 / label2=详情） -->
@@ -73,7 +70,6 @@
     <control type="scrollbar" id="73">
       <posx>1180</posx><posy>316</posy><width>16</width><height>520</height>
       <texturesliderbackground colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
       <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
       <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
     </control>
@@ -117,8 +113,8 @@
     <!-- 手动搜索按钮 160（C++ ON CLICK 目标 CONTROL_MANUALSEARCH） -->
     <control type="button" id="160">
       <posx>300</posx><posy>850</posy><width>320</width><height>48</height>
-      <font>Menu</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Menu</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
       <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>24120</label>

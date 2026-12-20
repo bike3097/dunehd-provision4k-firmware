@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogSlider.xml —— Kodi WINDOW_DIALOG_SLIDER（音量放大 / 画面缩放 / 字幕延迟等）
   【必须存在】音量放大、画面比例微调、部分插件都会打开它；缺失时 SetID(WINDOW_INVALID) → 黑屏。
@@ -29,11 +28,11 @@
 
       <control type="label" id="10">
         <posx>40</posx><posy>26</posy><width>560</width><height>41</height>
-        <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny><label></label>
+        <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
       </control>
       <control type="label" id="12">
         <posx>600</posx><posy>26</posy><width>260</width><height>41</height>
-        <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>right</align><aligny>center</aligny><label></label>
+        <font>Menu</font><align>right</align><aligny>center</aligny>
       </control>
 
       <control type="slider" id="11">
@@ -41,7 +40,6 @@
         <!-- rc76：原暖棕烘焙贴图写死 white 不随主题；
              改用 solid.png + ThemeAccentVar/ThemeBrightVar，与全皮肤其它 slider 统一，双主题跟随。 -->
         <texturesliderbar colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturesliderbar>
-        <texturesliderbarfocus colordiffuse="$VAR[ThemeBrightVar]">solid.png</texturesliderbarfocus>
         <textureslidernib>slider_nib.png</textureslidernib>
         <textureslidernibfocus>slider_nib_focus.png</textureslidernibfocus>
         <onup>11</onup><ondown>11</ondown><onleft>11</onleft><onright>11</onright>
@@ -49,17 +47,17 @@
 
       <control type="button" id="13">
         <posx>40</posx><posy>92</posy><width>32</width><height>40</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
+        <font>Small</font><align>center</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturenofocus></texturenofocus>
         <label>$LOCALIZE[31602]</label>
         <onclick>SetFocus(11)</onclick><onclick>Left</onclick>
       </control>
       <control type="button" id="14">
         <posx>828</posx><posy>92</posy><width>32</width><height>40</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
+        <font>Small</font><align>center</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturenofocus></texturenofocus>
         <label>$LOCALIZE[31603]</label>
         <onclick>SetFocus(11)</onclick><onclick>Right</onclick>
       </control>

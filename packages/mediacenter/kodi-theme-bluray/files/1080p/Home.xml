@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   主菜单 —— 按社区 OPPO Cinema 影库（第三方）界面还原：
   上半屏全屏壁纸 + 统一顶栏(TopBar) + 底部横向 7 图标。
@@ -7,7 +6,6 @@
 -->
 <window id="10000">
   <defaultcontrol>50</defaultcontrol>
-  <allowoverlay>yes</allowoverlay>
   <coordinates><left>0</left><top>0</top></coordinates>
   <include>AnimWindowFade</include>
 
@@ -115,7 +113,7 @@
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <align>center</align><aligny>center</aligny>
+      <align>center</align>
       <textoffsety>40</textoffsety>
       <onclick>ActivateWindow(ShutdownMenu)</onclick>
       <onleft>1200</onleft><onright>1200</onright><onup>1200</onup><ondown>50</ondown>
@@ -129,7 +127,7 @@
       <posx>88</posx><posy>124</posy><width>300</width><height>36</height>
       <font>Small</font><textcolor>watermark</textcolor>
       <label>$LOCALIZE[31632]</label>
-      <align>left</align><aligny>center</aligny>
+      <aligny>center</aligny>
     </control>
 
     <!-- v1.12.0 皮肤版本诊断号：位于水印正下方(x88/y162)，与品牌/水印同列左对齐。
@@ -140,7 +138,7 @@
       <posx>88</posx><posy>162</posy><width>360</width><height>32</height>
       <font>Small</font><textcolor>watermark</textcolor>
       <label>$LOCALIZE[31652]  $INFO[System.AddonVersion(skin.bluray)]</label>
-      <align>left</align><aligny>center</aligny>
+      <aligny>center</aligny>
     </control>
 
     <!-- 底部横向图标菜单栏（v1.8.3 OPPO 化）：
@@ -150,7 +148,6 @@
     <control type="image">
       <posx>0</posx><posy>860</posy><width>1920</width><height>220</height>
       <texture>$VAR[NavBarBgVar]</texture>
-      <aspectratio>stretch</aspectratio>
     </control>
     <include content="GoldRule">
       <param name="x" value="0"/><param name="y" value="860"/>

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogVideoManager.xml —— Kodi WINDOW_DIALOG_VIDEO_MANAGER（影片版本 / 花絮管理）
   【必须存在】影片信息页的「管理版本 / 管理花絮」会打开（CGUIDialogVideoManagerVersions/Extras）；
@@ -29,7 +28,7 @@
 
       <control type="label" id="2">
         <posx>40</posx><posy>24</posy><width>1020</width><height>52</height>
-        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny><label></label>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
       </control>
       <control type="image">
         <posx>40</posx><posy>80</posy><width>1020</width><height>1</height>
@@ -64,7 +63,6 @@
 
       <control type="scrollbar" id="60">
         <posx>1068</posx><posy>96</posy><width>10</width><height>480</height>
-        <orientation>vertical</orientation>
         <onleft>50</onleft><onright>50</onright>
       </control>
 

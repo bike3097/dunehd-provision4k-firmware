@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   幻灯片窗口 SlideShow.xml —— 窗口 id=12007（WINDOW_SLIDESHOW）。
   幻灯片图像由内核 CGUIWindowSlideShow 直接渲染（源码唯一控件契约为 CONTROL_PAUSE=13），
@@ -11,7 +10,6 @@
   <controls>
     <control type="image" id="2">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
-      <aspectratio>stretch</aspectratio>
     </control>
   </controls>
 </window>

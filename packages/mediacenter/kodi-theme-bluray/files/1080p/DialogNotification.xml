@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!-- 通知提示 10107：LOAD_ON_GUI_INIT，缺失会 Failed to open file。
      rc92：对齐 Kodi 官方 Estuary 机制——标题/正文用固定控件 id 401/402 的 fadelabel，
      文字由内核 CGUIDialogNotify 直接 SetLabel 注入；旧的 Notification.Title/Text
@@ -25,7 +24,7 @@
     <!-- 内核 SetLabel 注入正文（402）：官方 fadelabel，不写 label -->
     <control type="fadelabel" id="402">
       <posx>1450</posx><posy>128</posy><width>370</width><height>90</height>
-      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <font>Small</font>
       <aligny>center</aligny><scrollout>false</scrollout><pauseatend>2000</pauseatend>
     </control>
   </controls>

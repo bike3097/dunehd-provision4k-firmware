@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   LoginScreen.xml —— Kodi WINDOW_LOGIN_SCREEN（多用户/开机登录）
   【必须存在】开启「登录屏幕」或多用户后，开机/切换用户会进入；缺失 → WINDOW_INVALID → 黑屏，
@@ -56,7 +55,6 @@
 
     <control type="scrollbar" id="60">
       <posx>1270</posx><posy>260</posy><width>10</width><height>420</height>
-      <orientation>vertical</orientation>
       <onleft>52</onleft><onright>52</onright>
     </control>
 

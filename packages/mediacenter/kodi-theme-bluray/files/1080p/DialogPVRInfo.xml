@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogPVRInfo.xml —— 同时服务两个窗口（C++ 构造函数写死同一个文件名）：
     WINDOW_DIALOG_PVR_GUIDE_INFO(10610)      GUIDialogPVRGuideInfo.cpp
@@ -49,7 +48,7 @@
 
     <control type="textbox" id="400">
       <posx>310</posx><posy>330</posy><width>1300</width><height>400</height>
-      <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+      <font>Menu</font>
       <autoscroll time="3000" delay="4000" repeat="5000">true</autoscroll>
       <label>$INFO[ListItem.Plot]</label>
     </control>
@@ -67,57 +66,57 @@
 
       <control type="button" id="4">
         <width>150</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[19003]</label>
       </control>
       <control type="button" id="5">
         <width>130</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[19165]</label>
       </control>
       <control type="button" id="6">
         <width>150</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label></label>
       </control>
       <control type="button" id="8">
         <width>150</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[208]</label>
       </control>
       <control type="button" id="10">
         <width>150</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[208]</label>
       </control>
       <control type="button" id="9">
         <width>190</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[19026]</label>
       </control>
       <control type="button" id="11">
         <width>180</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[826]</label>
       </control>
       <control type="button" id="7">
         <width>140</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[186]</label>
       </control>

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   文件管理器 FileManager.xml —— 窗口 WINDOW_FILES = 10003
   CGUIWindowFileManager 固定用两个 list：id=20（左栏）、id=21（右栏），
@@ -66,12 +65,7 @@
     </control>
     <control type="scrollbar" id="60">
       <posx>936</posx><posy>186</posy><width>16</width><height>700</height>
-      <texturesliderbackground colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
-      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
       <onleft>20</onleft><onright>21</onright>
-      <showonepage>false</showonepage>
-      <orientation>vertical</orientation>
     </control>
 
     <!-- 分隔金线 -->
@@ -95,12 +89,7 @@
     </control>
     <control type="scrollbar" id="61">
       <posx>1866</posx><posy>186</posy><width>16</width><height>700</height>
-      <texturesliderbackground colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
-      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
       <onleft>21</onleft><onright>21</onright>
-      <showonepage>false</showonepage>
-      <orientation>vertical</orientation>
     </control>
 
     <include content="BottomNav">

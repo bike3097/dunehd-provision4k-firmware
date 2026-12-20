@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   SettingsScreenCalibration.xml —— Kodi WINDOW_SETTINGS_SCREEN_CALIBRATION
   【必须存在】设置 → 系统 → 显示 → 校准（或视频校准）会激活；缺失 → WINDOW_INVALID → 黑屏。
@@ -69,15 +68,15 @@
     </control>
     <control type="label" id="2">
       <posx>0</posx><posy>80</posy><width>1920</width><height>32</height>
-      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>center</align><label></label>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>center</align>
     </control>
     <control type="label" id="3">
       <posx>0</posx><posy>116</posy><width>1920</width><height>41</height>
-      <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>center</align><label></label>
+      <font>Menu</font><align>center</align>
     </control>
     <control type="label" id="4">
       <posx>0</posx><posy>158</posy><width>1920</width><height>32</height>
-      <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor><align>center</align><label></label>
+      <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor><align>center</align>
     </control>
   </controls>
 </window>

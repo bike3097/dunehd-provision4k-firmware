@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   Includes.xml —— 皮肤唯一复用中枢（零重复原则）
   ============================================================
@@ -358,7 +357,6 @@
       <control type="list" id="$PARAM[id]">
         <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
         <width>$PARAM[w]</width><height>$PARAM[h]</height>
-        <itemgap>$PARAM[itemgap]</itemgap>
         <itemlayout width="$PARAM[itemw]" height="$PARAM[itemh]">
           <include content="SimpleListItem">
             <param name="w" value="$PARAM[labelw]"/><param name="h" value="40"/><param name="padx" value="$PARAM[padx]"/>
@@ -798,8 +796,8 @@
       <control type="progress">
         <posx>$PARAM[barx]</posx><posy>$PARAM[y]</posy><width>$PARAM[barw]</width><height>30</height>
         <info>$PARAM[info]</info>
-        <texturesliderbackground colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbackground>
-        <texturesliderbar colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturesliderbar>
+        <texturebg colordiffuse="$VAR[ThemePanelVar]">solid.png</texturebg>
+        <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
         <visible>$PARAM[visible]</visible>
       </control>
     </definition>
@@ -874,8 +872,8 @@
         <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
         <width>$PARAM[w]</width><height>8</height>
         <info>$PARAM[info]</info>
-        <texturesliderbackground colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturesliderbackground>
-        <texturesliderbar colordiffuse="$VAR[ThemeAccentVar]">solid.png</texturesliderbar>
+        <texturebg colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturebg>
+        <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
       </control>
     </definition>
   </include>

@@ -1,27 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: Fonts; Fonts - 字体集保留多套兼容字体与旧式 unicode 属性（Kodi 已忽略但保留向后兼容），未使用字体为历史集，删除有兼容风险 -->
 <!--
   字体定义 —— 全界面统一使用「思源黑体 Noto Sans CJK SC」。
   蓝光机界面（OPPO/索尼）均为现代无衬线体、笔画均匀、字重克制。
   该字体同时含中英文与数字，保证中英文风格完全一致；已按 GB2312 常用字子集化（含全部常用中文字形）。
 
-  【简体中文显示的关键 —— 请勿删除 unicode 属性】
-  Kodi 官方 Fonts 规范：字体集必须声明 unicode="true"，否则简体中文等语言显示为方块/乱码。
-  本文件提供 Default / Arial Unicode MS（兼容旧配置）/ Arial based / Arial / Noto 字体集，均带 unicode="true" 且使用同一套思源黑体，
+  【简体中文显示说明】
+  Kodi 21 不再解析 fontset 的 unicode="true" 属性（kdk 标为 obsolete），中文渲染只取决于字体文件本身是否含中文字形。
+  本文件提供 Default / Arial Unicode MS（兼容旧配置）/ Arial based / Arial / Noto 字体集，均使用同一套含常用中文字形的思源黑体（fzltdhk.ttf），
   因此无论 Kodi 当前选用哪个字体集，切换简体中文后都能正确渲染中文，且风格统一。
   这样可规避 CoreELEC NG 21.x 中「Settings > Interface > Skin > Fonts 里 Arial based 选项消失」的已知问题。
 -->
 <fonts>
-  <fontset id="Default" idloc="15109" unicode="true">
+  <fontset id="Default" idloc="15109">
     <!-- rc44 TinyPPI 兼容：官方 overlay 依赖这两个精确字体条目(name+filename+size 全匹配)。
          CoreELEC NG21.3 下 TinyPPI 的字体注入路径检测失败(Skin path not found)，
          无法自行写入；皮肤侧预置后其 ensure_fonts() 校验通过，overlay 正常显示。
          用 Kodi 自带 arial.ttf，与 TinyPPI 官方 installxml 写入值完全一致。 -->
+    <!-- kdk-ignore: Fonts; TinyPPI 插件 overlay 依赖此精确字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font23_narrow</name>
       <filename>special://xbmc/media/Fonts/arial.ttf</filename>
       <size>21</size>
     </font>
+    <!-- kdk-ignore: Fonts; TinyPPI 插件 overlay 依赖此精确字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font32</name>
       <filename>special://xbmc/media/Fonts/arial.ttf</filename>
@@ -73,21 +74,25 @@
       <filename>fzltdhk.ttf</filename>
       <size>18</size>
     </font>
+    <!-- kdk-ignore: Fonts; CoreELEC 设置插件窗口引用此外部字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font12</name>
       <filename>fzltdhk.ttf</filename>
       <size>24</size>
     </font>
+    <!-- kdk-ignore: Fonts; CoreELEC 设置插件窗口引用此外部字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font12_title</name>
       <filename>fzltdhk.ttf</filename>
       <size>24</size>
     </font>
+    <!-- kdk-ignore: Fonts; CoreELEC 设置插件窗口引用此外部字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font13_title</name>
       <filename>fzltdhk.ttf</filename>
       <size>28</size>
     </font>
+    <!-- kdk-ignore: Fonts; CoreELEC 设置插件窗口引用此外部字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font24_title</name>
       <filename>fzltdhk.ttf</filename>
@@ -97,7 +102,7 @@
 
   <!-- R126：存量用户 guisettings 里可能仍保存旧字体集名 Arial Unicode MS（旧 skin 遗留），
        补一个同字库别名，避免每次启动报 Fontset not found 并回退 Default。 -->
-  <fontset id="Arial Unicode MS" idloc="31644" unicode="true">
+  <fontset id="Arial Unicode MS" idloc="31644">
     <!-- rc44 TinyPPI 兼容：官方 overlay 依赖这两个精确字体条目(name+filename+size 全匹配)。
          CoreELEC NG21.3 下 TinyPPI 的字体注入路径检测失败(Skin path not found)，
          无法自行写入；皮肤侧预置后其 ensure_fonts() 校验通过，overlay 正常显示。
@@ -180,7 +185,7 @@
     </font>
   </fontset>
 
-  <fontset id="Arial based" idloc="15109" unicode="true">
+  <fontset id="Arial based" idloc="15109">
     <!-- rc44 TinyPPI 兼容：官方 overlay 依赖这两个精确字体条目(name+filename+size 全匹配)。
          CoreELEC NG21.3 下 TinyPPI 的字体注入路径检测失败(Skin path not found)，
          无法自行写入；皮肤侧预置后其 ensure_fonts() 校验通过，overlay 正常显示。
@@ -263,7 +268,7 @@
     </font>
   </fontset>
 
-  <fontset id="Arial" idloc="15109" unicode="true">
+  <fontset id="Arial" idloc="15109">
     <!-- rc44 TinyPPI 兼容：官方 overlay 依赖这两个精确字体条目(name+filename+size 全匹配)。
          CoreELEC NG21.3 下 TinyPPI 的字体注入路径检测失败(Skin path not found)，
          无法自行写入；皮肤侧预置后其 ensure_fonts() 校验通过，overlay 正常显示。
@@ -349,9 +354,9 @@
   <!-- Noto 字体集：吸收 CPM/明克斯等原皮肤在 guisettings.xml 里残留的 fontset=Noto 选择。
        实机日志反复出现 "Fontset with name 'Noto' was not found, defaulting to 'Default'"：
        用户机器 lookandfeel.fontset 记录为 Noto，本皮肤若无该 id 则 fallback，中文字体走默认集。
-       增加一个与 Default 完全一致的 Noto 集，确保无论记录为何值都命中 unicode=true 的中文字体，
+       增加一个与 Default 完全一致的 Noto 集，确保无论记录为何值都命中含中文字形的默认字体集，
        彻底消除 fallback 警告与潜在乱码。 -->
-  <fontset id="Noto" idloc="15109" unicode="true">
+  <fontset id="Noto" idloc="15109">
     <!-- rc44 TinyPPI 兼容：官方 overlay 依赖这两个精确字体条目(name+filename+size 全匹配)。
          CoreELEC NG21.3 下 TinyPPI 的字体注入路径检测失败(Skin path not found)，
          无法自行写入；皮肤侧预置后其 ensure_fonts() 校验通过，overlay 正常显示。

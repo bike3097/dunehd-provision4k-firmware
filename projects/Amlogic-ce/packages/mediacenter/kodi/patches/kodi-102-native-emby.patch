@@ -2421,10 +2421,10 @@ index 0000000..ab401e5
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
 new file mode 100644
-index 0000000..da1f2c7
+index 0000000..1abb55c
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
-@@ -0,0 +1,770 @@
+@@ -0,0 +1,778 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2925,6 +2925,8 @@ index 0000000..da1f2c7
 +  {
 +    case Task::Type::LOGIN:
 +    {
++      // A background server-scan watcher must not overwrite login / sync progress.
++      StopServerScanWatcher();
 +      SetActivity(EmbyActivityStatus::Kind::LOGIN, EmbyActivityStatus::State::RUNNING, 0,
 +                  g_localizeStrings.Get(39641));
 +      const std::string server = CEmbyClient::NormalizeServerUrl(task.server);
@@ -2999,6 +3001,9 @@ index 0000000..da1f2c7
 +    }
 +    case Task::Type::SERVER_SCAN:
 +    {
++      // Drop any previous watcher first so a failed refresh request cannot be overwritten by a
++      // stale scan-status thread from an earlier request.
++      StopServerScanWatcher();
 +      const EmbySession session = GetSession();
 +      if (!session.IsAuthenticated())
 +      {
@@ -3033,6 +3038,9 @@ index 0000000..da1f2c7
 +
 +void CEmbyService::DoSync()
 +{
++  // Sync progress owns the activity status while it runs; do not let an older server-scan
++  // watcher interleave its status updates.
++  StopServerScanWatcher();
 +  const EmbySession session = GetSession();
 +  if (!session.IsAuthenticated())
 +  {

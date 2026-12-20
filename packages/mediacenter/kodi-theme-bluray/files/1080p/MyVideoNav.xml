@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <window id="10025">
   <defaultcontrol>51</defaultcontrol>
   <!-- rc56：51=海报墙放首位作为默认视图（参考图进去即海报墙），50=列表；内核管理焦点/内容注入 -->
@@ -46,11 +45,10 @@
            宽度收到 220、右边界仍对齐 1686，做成小胶囊。 -->
       <posx>1466</posx><posy>150</posy><width>220</width><height>52</height>
       <font>Small</font>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
       <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
-      <padding>10</padding>
-      <align>center</align><aligny>center</aligny>
+      <align>center</align>
       <label>$VAR[SortLabelVar]</label>
       <!-- rc63 根治：rc54/55 用的 Skin.ToggleBool/BoolIsSet/ClearBool 是 Kodi 不存在的 builtin
            （CPM 内核 SkinBuiltins.cpp 0 次出现）→ 点击不置位、菜单永远不显示。
@@ -82,7 +80,7 @@
 
     <!-- rc118 对齐社区影库排序按钮：胶囊两端各一枚小箭头（左「⇅」排序键图标、右「▾」展开提示）。
          两枚都是不可聚焦 image（不占导航链），叠在 id=23 胶囊之上；文字左右各留 26px 内缩，
-         由胶囊自身 <padding>10 + 居中排版保证不与图标重叠。 -->
+         由胶囊自身居中排版 + 文字左右留白保证不与图标重叠（旧式 padding 标签已移除，Kodi 不解析）。 -->
     <control type="image">
       <posx>1478</posx><posy>165</posy><width>18</width><height>22</height>
       <texture colordiffuse="$VAR[ThemeSecondaryVar]">sort_icon.png</texture>
@@ -157,8 +155,7 @@
         <!-- 参考图焦点：亮色描边包住整张海报，比普通态醒目 -->
         <control type="image">
           <posx>6</posx><posy>0</posy><width>274</width><height>372</height>
-          <texture colordiffuse="$VAR[ThemePosterFocusVar]">focus.png</texture>
-          <border>4</border>
+          <texture border="4" colordiffuse="$VAR[ThemePosterFocusVar]">focus.png</texture>
         </control>
         <control type="image">
           <posx>12</posx><posy>6</posy><width>262</width><height>360</height>
@@ -205,8 +202,7 @@
       </control>
       <control type="image">
         <posx>0</posx><posy>0</posy><width>300</width><height>452</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">focus.png</texture>
-        <border>2</border>
+        <texture border="2" colordiffuse="$VAR[ThemeAccentVar]">focus.png</texture>
       </control>
       <control type="label">
         <posx>0</posx><posy>10</posy><width>300</width><height>44</height>
@@ -216,10 +212,10 @@
       <!-- 9101 标题 Title=7 -->
       <control type="button" id="9101">
         <posx>12</posx><posy>60</posy><width>226</width><height>44</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31806]</label>
+        <align>center</align><label>$LOCALIZE[31806]</label>
         <onclick>Container.SetSortMethod(7)</onclick>
         <onclick>Skin.SetString(ui.sort,title)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
@@ -228,10 +224,10 @@
       <!-- 9102 添加时间 DateAdded=40 -->
       <control type="button" id="9102">
         <posx>12</posx><posy>108</posy><width>226</width><height>44</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31802]</label>
+        <align>center</align><label>$LOCALIZE[31802]</label>
         <onclick>Container.SetSortMethod(40)</onclick>
         <onclick>Skin.SetString(ui.sort,dateadded)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
@@ -240,10 +236,10 @@
       <!-- 9103 年份 Year=16 -->
       <control type="button" id="9103">
         <posx>12</posx><posy>156</posy><width>226</width><height>44</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31807]</label>
+        <align>center</align><label>$LOCALIZE[31807]</label>
         <onclick>Container.SetSortMethod(16)</onclick>
         <onclick>Skin.SetString(ui.sort,year)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
@@ -252,10 +248,10 @@
       <!-- 9104 评分 Rating=17 -->
       <control type="button" id="9104">
         <posx>12</posx><posy>204</posy><width>226</width><height>44</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31808]</label>
+        <align>center</align><label>$LOCALIZE[31808]</label>
         <onclick>Container.SetSortMethod(17)</onclick>
         <onclick>Skin.SetString(ui.sort,rating)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
@@ -264,10 +260,10 @@
       <!-- 9105 片长 Time=9 -->
       <control type="button" id="9105">
         <posx>12</posx><posy>252</posy><width>226</width><height>44</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31809]</label>
+        <align>center</align><label>$LOCALIZE[31809]</label>
         <onclick>Container.SetSortMethod(9)</onclick>
         <onclick>Skin.SetString(ui.sort,runtime)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
@@ -276,10 +272,10 @@
       <!-- 9106 最近播放 LastPlayed=41 -->
       <control type="button" id="9106">
         <posx>12</posx><posy>300</posy><width>226</width><height>44</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31810]</label>
+        <align>center</align><label>$LOCALIZE[31810]</label>
         <onclick>Container.SetSortMethod(41)</onclick>
         <onclick>Skin.SetString(ui.sort,lastplayed)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
@@ -288,10 +284,10 @@
       <!-- 9107 播放次数 Playcount=42 -->
       <control type="button" id="9107">
         <posx>12</posx><posy>348</posy><width>226</width><height>44</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31811]</label>
+        <align>center</align><label>$LOCALIZE[31811]</label>
         <onclick>Container.SetSortMethod(42)</onclick>
         <onclick>Skin.SetString(ui.sort,playcount)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
@@ -300,10 +296,10 @@
       <!-- 9108 随机 Random=45 -->
       <control type="button" id="9108">
         <posx>12</posx><posy>396</posy><width>226</width><height>44</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny><label>$LOCALIZE[31812]</label>
+        <align>center</align><label>$LOCALIZE[31812]</label>
         <onclick>Container.SetSortMethod(45)</onclick>
         <onclick>Skin.SetString(ui.sort,random)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>

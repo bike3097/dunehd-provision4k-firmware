@@ -1788,6 +1788,35 @@ else
   skip "R168 Emby 独立菜单(customEmby.xml / Settings.xml 缺失)"
 fi
 
+# [R169] kdk 清零守卫：皮肤不得再靠 kdk-ignore-file 全文件静音；旧式无效标签与 progress 错用 slider 标签不得回流
+if [ -d "$SKIN_VARDIR" ] && command -v python3 >/dev/null 2>&1; then
+  if python3 - "$SKIN_VARDIR" <<'PYE' 2>/dev/null
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+xmls = sorted(root.rglob("*.xml"))
+assert xmls, "skin xml missing"
+for p in xmls:
+    text = p.read_text(encoding="utf-8")
+    assert not re.search(r"<!--\s*kdk-ignore-file", text), f"kdk-ignore-file regression: {p}"
+    for bad in ("<allowoverlay>", "<itemgapx>", "<itemgapy>", "<padding>", "<textcolor2>"):
+        assert bad not in text, f"legacy invalid tag {bad} in {p}"
+    assert not re.search(r"<border(?:\s[^>]*)?>", text), f"legacy <border> tag in {p}"
+    for m in re.finditer(r'<control type="progress"[^>]*>(.*?)</control>', text, re.S):
+        assert "texturesliderbackground" not in m.group(1) and "texturesliderbar" not in m.group(1), \
+            f"progress uses slider texture tags in {p}"
+font = (root / "1080p" / "Font.xml").read_text(encoding="utf-8")
+assert not re.search(r'<fontset[^>]*\sunicode="true"', font), "obsolete fontset unicode attr"
+ignores = sum(len(re.findall(r"<!--\s*kdk-ignore(?!-file)", p.read_text(encoding="utf-8")))
+              for p in xmls)
+assert ignores <= 6, f"unexpected kdk-ignore growth: {ignores}"
+PYE
+  then ok "R169 kdk 清零守卫(无 kdk-ignore-file / 无旧式无效标签 / progress 标签正确 / 仅保留 6 条字体兼容静音)"
+  else ng "R169 kdk 清零守卫失败(出现 kdk-ignore-file 或旧式无效标签回流)"
+  fi
+else
+  skip "R169 kdk 清零守卫(皮肤目录缺失)"
+fi
+
 # [R96] 设置项入口去重：同一个二级页不允许挂两个入口（203 一个功能一个位置）。
 #   取每个 item 的「第一个 onclick」作为该入口的目标，重复即报。
 if [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
@@ -2009,13 +2038,16 @@ else
 fi
 
 # 24e. 全局焦点底块必须统一走 RowFocusBgVar（不许再散落 ThemePanelHiVar）
+#      R169 kdk 清理后 button/togglebutton/radiobutton 的默认焦点贴图由 Defaults.xml 继承，
+#      因此同时校验 Defaults 三类默认控件，再要求显式引用不少于 40 处，防止只删不继承。
   # shellcheck disable=SC2016  # 下面是被 grep 的源码文本，故意用单引号防展开
 STRAY=$(grep -l 'texturefocus colordiffuse="\$VAR\[ThemePanelHiVar\]"' "$SKIN_VARDIR"/1080p/*.xml 2>/dev/null | wc -l)
 ROWUSE=$(grep -o 'RowFocusBgVar' "$SKIN_VARDIR"/1080p/*.xml 2>/dev/null | wc -l)
-if [ "$STRAY" -eq 0 ] && [ "$ROWUSE" -ge 100 ]; then
-  ok "全局焦点底块已统一(OPPO 蓝，$ROWUSE 处引用)"
+ROWDEF=$(awk '/<default type="(button|togglebutton|radiobutton)">/,/<\/default>/' "$SKIN_VARDIR/1080p/Defaults.xml" 2>/dev/null | grep -c 'RowFocusBgVar')
+if [ "$STRAY" -eq 0 ] && [ "$ROWDEF" -eq 3 ] && [ "$ROWUSE" -ge 40 ]; then
+  ok "全局焦点底块已统一(OPPO 蓝，Defaults 3 类 + 显式 $ROWUSE 处引用)"
 else
-  ng "焦点底块仍有散落($STRAY 个文件未统一，引用 $ROWUSE 处)"
+  ng "焦点底块仍有散落($STRAY 个文件未统一，Defaults=$ROWDEF，引用 $ROWUSE 处)"
 fi
 
 # 24f. rc118 起 OPPO 主题的「主行动色」必须是青绿，与蓝族焦点块分工（对齐 203 真机屏摄）
@@ -2418,11 +2450,11 @@ if [ -f "$OSDX" ]; then
     ng "字体表缺少 font12_title"
   fi
   # 29e-1 R126：兼容旧 guisettings 的 Arial Unicode MS 字体集别名，消除启动警告
-  if grep -q '<fontset id="Arial Unicode MS"' "$SKIN_VARDIR/1080p/Font.xml" \
-     && grep -q 'idloc="31644" unicode="true"' "$SKIN_VARDIR/1080p/Font.xml"; then
-    ok "字体表含 Arial Unicode MS 兼容别名（旧配置不再触发 Fontset not found 警告）"
+  if grep -q '<fontset id="Arial Unicode MS" idloc="31644">' "$SKIN_VARDIR/1080p/Font.xml" \
+     && ! grep -Eq '<fontset[^>]*unicode="true"' "$SKIN_VARDIR/1080p/Font.xml"; then
+    ok "字体表含 Arial Unicode MS 兼容别名（旧配置不再触发 Fontset not found；已移除过时 unicode 属性）"
   else
-    ng "字体表缺 Arial Unicode MS 兼容别名"
+    ng "字体表缺 Arial Unicode MS 兼容别名或仍带过时 unicode 属性"
   fi
   # 29d. 画质三档仍用原生 Action(vs10.*)，未引入插件依赖
   if grep -q 'Action(vs10.dv)' "$OSDX" && grep -q 'Action(vs10.hdr10)' "$OSDX" \
@@ -2760,7 +2792,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc140" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc141" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.7 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -3930,7 +3962,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc140/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc141/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's/SetProperty(home.section,/Skin.SetString(home.section,/g' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.7"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -3997,7 +4029,7 @@ else
 fi
 
 echo "--- 32. R143 进度对话框契约 + 默认值每次开机自愈 ---"
-if python3 -B - "$SKIN_VARDIR/1080p/DialogProgress.xml" "$SKIN_VARDIR/1080p/DialogExtendedProgressBar.xml" <<'PY'
+if python3 -B - "$SKIN_VARDIR/1080p/DialogProgress.xml" "$SKIN_VARDIR/1080p/DialogExtendedProgressBar.xml" "$SKIN_VARDIR/1080p/Defaults.xml" <<'PY'
 import sys, xml.etree.ElementTree as ET
 
 r = ET.parse(sys.argv[1]).getroot()
@@ -4030,7 +4062,11 @@ eids = {c.get('id'): c for c in e.iter('control') if c.get('id')}
 for cid, typ in (('30', 'label'), ('31', 'label'), ('32', 'progress')):
     assert cid in eids and eids[cid].get('type') == typ, 'ExtendedProgress missing %s id=%s' % (typ, cid)
 ep = eids['32']
-assert ep.find('texturebg') is not None and ep.find('midtexture') is not None, 'ExtendedProgress progress textures'
+defs = ET.parse(sys.argv[3]).getroot()
+dp = defs.find('./default[@type="progress"]')
+assert dp is not None and dp.find('midtexture') is not None, 'Defaults progress must provide midtexture'
+assert ep.find('texturebg') is not None, 'ExtendedProgress progress texturebg'
+assert ep.find('midtexture') is not None or dp.find('midtexture') is not None, 'ExtendedProgress progress midtexture'
 assert ep.find('texturesliderbackground') is None and ep.find('texturesliderbar') is None, 'ExtendedProgress slider tags invalid'
 # R144：Emby 添加影视库走 DialogProgressBG -> 10151，必须是右上角通知条而非模态对话框
 assert e.find('.//include') is None, 'ExtendedProgress must not include ScrimFull/遮罩'
@@ -4345,6 +4381,7 @@ must = [
     ("外部签名直链不缓存", "if (!isExternal)"),
     ("播放解析短超时", "client.SetTimeout(8)"),
     ("进度通知上限", "kMaxProgressToasts"),
+    ("R169 扫描 watcher 让位同步/登录进度", "A background server-scan watcher must not overwrite login / sync progress."),
     # R168: native Emby settings dialog + sync/scan progress bar.
     ("Emby 独立设置对话框", "+++ b/xbmc/filesystem/Emby/GUIDialogEmby.cpp"),
     ("Emby 设置对话框头", "+++ b/xbmc/filesystem/Emby/GUIDialogEmby.h"),

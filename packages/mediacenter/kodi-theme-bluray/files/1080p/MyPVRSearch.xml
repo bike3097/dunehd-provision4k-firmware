@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   MyPVRSearch.xml —— WINDOW_TV_SEARCH(10706) / WINDOW_RADIO_SEARCH(10707) 共用
   【控件契约】xbmc/pvr/windows/GUIWindowPVRSearch.cpp
@@ -23,12 +22,10 @@
     <control type="label" id="29">
       <posx>1180</posx><posy>62</posy><width>560</width><height>44</height>
       <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
-      <label></label>
     </control>
     <control type="label" id="30">
       <posx>1180</posx><posy>106</posy><width>560</width><height>32</height>
       <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align>
-      <label></label>
     </control>
 
     <control type="list" id="50">
@@ -61,12 +58,8 @@
     <control type="scrollbar" id="60">
       <posx>1858</posx><posy>180</posy><width>12</width><height>640</height>
       <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
-      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
       <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
       <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
-      <showonepage>false</showonepage>
-      <orientation>vertical</orientation>
     </control>
 
 

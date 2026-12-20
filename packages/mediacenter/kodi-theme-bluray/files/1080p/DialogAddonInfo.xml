@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogAddonInfo.xml —— Kodi WINDOW_DIALOG_ADDON_INFO（插件信息）
   【必须存在】插件浏览器里按信息 / 右键「信息」都会打开；缺失 → 整屏黑。
@@ -55,7 +54,7 @@
 
       <control type="textbox">
         <posx>196</posx><posy>136</posy><width>800</width><height>86</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>left</align>
+        <font>Small</font>
         <label>$INFO[ListItem.AddonSummary]</label>
       </control>
 
@@ -66,7 +65,7 @@
 
       <control type="textbox">
         <posx>40</posx><posy>252</posy><width>956</width><height>230</height>
-        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>left</align>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
         <autoscroll time="5000" delay="6000" repeat="7000">true</autoscroll>
         <label>$INFO[ListItem.AddonDescription]</label>
       </control>
@@ -112,24 +111,24 @@
         <!-- 9 设置 / 配置 -->
         <control type="button" id="9">
           <width>360</width><height>64</height>
-          <label>24020</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <label>24020</label><align>center</align>
+          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 12 使用 / 启动 -->
         <control type="button" id="12">
           <width>360</width><height>64</height>
-          <label>518</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <label>518</label><align>center</align>
+          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 8 更新 -->
         <control type="button" id="8">
           <width>360</width><height>64</height>
-          <label>24069</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <label>24069</label><align>center</align>
+          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
@@ -137,8 +136,7 @@
         <control type="radiobutton" id="13">
           <width>360</width><height>64</height>
           <label>21340</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
+          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturenofocus colordiffuse="$VAR[ThemePanelVar]">solid.png</texturenofocus>
           <textureradioonfocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</textureradioonfocus>
           <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</textureradioonnofocus>
@@ -146,32 +144,32 @@
         <!-- 14 版本 -->
         <control type="button" id="14">
           <width>360</width><height>64</height>
-          <label>24069</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <label>24069</label><align>center</align>
+          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 6 卸载 / 安装（C++ 按状态覆盖为"卸载"或"安装"）-->
         <control type="button" id="6">
           <width>360</width><height>64</height>
-          <label>24022</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <label>24022</label><align>center</align>
+          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 7 禁用 / 启用 -->
         <control type="button" id="7">
           <width>360</width><height>64</height>
-          <label>24021</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <label>24021</label><align>center</align>
+          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <!-- 10 依赖 -->
         <control type="button" id="10">
           <width>360</width><height>64</height>
-          <label>39024</label><align>center</align><aligny>center</aligny>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <label>39024</label><align>center</align>
+          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
@@ -180,8 +178,8 @@
       <!-- 返回按钮（独立按钮，保留 onclick 关闭）-->
       <control type="button" id="4">
         <posx>40</posx><posy>830</posy><width>200</width><height>48</height>
-        <label>$LOCALIZE[31573]</label><align>center</align><aligny>center</aligny>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <label>$LOCALIZE[31573]</label><align>center</align>
+        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <onclick>Action(close)</onclick>

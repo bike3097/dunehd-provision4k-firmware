@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogSettings.xml —— Kodi WINDOW_DIALOG_SETTINGS（window 10123）
   标题栏 "内容设置 / Contentsettings"：添加视频源成功后 Kodi 弹出的「设置此目录内容类型」对话框走的就是本窗口。
@@ -46,9 +45,8 @@
       </control>
       <control type="label">
         <posx>100</posx><posy>22</posy><width>1264</width><height>56</height>
-        <font>Title</font><align>left</align><aligny>center</aligny>
+        <font>Title</font><aligny>center</aligny>
         <textcolor>$VAR[ThemeBrightVar]</textcolor>
-        <label></label>
       </control>
       <control type="image">
         <posx>36</posx><posy>84</posy><width>1328</width><height>1</height>
@@ -73,22 +71,21 @@
       </control>
       <control type="scrollbar" id="60">
         <posx>1370</posx><posy>110</posy><width>10</width><height>512</height>
-        <orientation>vertical</orientation>
         <onleft>5</onleft><onright>9000</onright>
       </control>
 
       <!-- ===== 设置项模板控件（C++ 克隆用，勿删）===== -->
       <control type="button" id="7">
         <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
-        <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
+        <font>Menu</font><align>left</align><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturenofocus></texturenofocus>
       </control>
       <control type="radiobutton" id="8">
         <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturenofocus></texturenofocus>
         <radioposx>1240</radioposx><radioposy>20</radioposy>
         <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">solid.png</textureradioonfocus>
         <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</textureradioonnofocus>
@@ -143,22 +140,22 @@
         <onleft>5</onleft><onright>5</onright>
         <control type="button" id="28">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
-          <align>center</align><aligny>center</aligny><font>Menu</font>
-          <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <align>center</align><font>Menu</font>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <control type="button" id="29">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
-          <align>center</align><aligny>center</aligny><font>Menu</font>
-          <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <align>center</align><font>Menu</font>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <control type="button" id="30">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
-          <align>center</align><aligny>center</aligny><font>Menu</font>
-          <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <align>center</align><font>Menu</font>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>

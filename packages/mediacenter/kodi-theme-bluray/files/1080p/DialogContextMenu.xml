@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   上下文菜单（右键菜单 / WINDOW_DIALOG_CONTEXT_MENU = 10106）
 
@@ -54,8 +53,8 @@
          金色高亮沿用 bluray 焦点色，geometry 与 grouplist 宽度一致。 -->
     <control type="button" id="1000">
       <posx>1320</posx><posy>220</posy><width>520</width><height>64</height>
-      <font>Menu</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Menu</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">solid.png</texturefocus>
       <texturenofocus colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturenofocus>
     </control>

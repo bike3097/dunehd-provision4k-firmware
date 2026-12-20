@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: IDs, XML Validation; IDs - 窗口数字 ID 与语义名并存，数字 ID 在 CPM 固件与旧 Kodi 仍有效，保留以兼容旧调用 | XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   播放器进程信息页（playerprocessinfo，窗口 ID 10116）—— 全信息双 Tab 版。
   参考 forbxy/skin.cpm.estuary.search 的信息体系，覆盖显示/视频/音频/解码/性能/
   DV/HDR 元数据/VS10/队列等 40+ 项。所有行/分组/进度条统一调用 Includes 组件，零重复。
-  Tab 由 Window(10116).Property(InfoTab) 驱动（与焦点解耦，排版稳定不闪烁）。
+  Tab 由 Window(playerprocessinfo).Property(InfoTab) 驱动（与焦点解耦，排版稳定不闪烁）。
 -->
 <window id="10116" type="dialog">
   <defaultcontrol>70030</defaultcontrol>
@@ -50,7 +49,7 @@
     <!-- Tab 1：播放器信息                                             -->
     <!-- ============================================================ -->
     <control type="group" id="71000">
-      <visible>String.IsEqual(Window(10116).Property(InfoTab),70030)</visible>
+      <visible>String.IsEqual(Window(playerprocessinfo).Property(InfoTab),70030)</visible>
 
       <!-- 左栏：显示与输出 -->
       <include content="InfoSectionTitle">
@@ -183,7 +182,7 @@
     <!-- Tab 2：HDR / 杜比视界                                          -->
     <!-- ============================================================ -->
     <control type="group" id="71001">
-      <visible>String.IsEqual(Window(10116).Property(InfoTab),70031)</visible>
+      <visible>String.IsEqual(Window(playerprocessinfo).Property(InfoTab),70031)</visible>
 
       <!-- 左栏：Dolby Vision 配置 -->
       <include content="InfoSectionTitle">

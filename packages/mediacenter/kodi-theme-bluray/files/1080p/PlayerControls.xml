@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   PlayerControls.xml —— Kodi WINDOW_DIALOG_PLAYER_CONTROLS
   【必须存在】部分遥控器的「播放控制」键、keymap 的 PlayerControls 动作会直接激活；

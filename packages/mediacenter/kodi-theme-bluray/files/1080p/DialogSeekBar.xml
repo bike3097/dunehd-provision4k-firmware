@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <window id="10115" type="dialog">
   <coordinates><left>0</left><top>0</top></coordinates>
   <controls>
@@ -13,7 +12,7 @@
     </include>
     <control type="label">
       <posx>56</posx><posy>990</posy><width>300</width><height>32</height>
-      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><label>$INFO[Player.Time]</label>
+      <font>Small</font><label>$INFO[Player.Time]</label>
     </control>
     <!-- rc107：对齐社区 OPPO Cinema 影库的进度条——社区影库拖动时在时间轴正中显示「第 N / 共 M 章」。
          章节信息归 Player 分类（VideoPlayer.Chapter* 内核不存在）；无章节时 ChapterVar 为 —，
@@ -26,7 +25,7 @@
     </control>
     <control type="label">
       <posx>1564</posx><posy>990</posy><width>300</width><height>32</height>
-      <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>right</align><label>$INFO[Player.Duration]</label>
+      <font>Small</font><align>right</align><label>$INFO[Player.Duration]</label>
     </control>
   </controls>
 </window>

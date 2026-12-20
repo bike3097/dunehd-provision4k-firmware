@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   Defaults.xml —— Kodi 控件默认样式定义（皮肤基础文件）
   缺失此文件会导致 Kodi 皮肤加载时控件无默认外观，是皮肤回退/显示异常的高发原因。
@@ -78,11 +77,12 @@
     <texturedowndisabled colordiffuse="$VAR[ThemeMutedVar]">focus.png</texturedowndisabled>
   </default>
   <default type="slider">
-    <texturebg colordiffuse="$VAR[ThemePanelVar]">solid.png</texturebg>
-    <lefttexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</lefttexture>
-    <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
-    <righttexture colordiffuse="$VAR[ThemePanelVar]">solid.png</righttexture>
-    <thumbtexture colordiffuse="$VAR[ThemeBrightVar]">focus.png</thumbtexture>
+    <texturesliderbar colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbar>
+    <texturesliderbardisabled colordiffuse="$VAR[ThemePanelVar]">solid.png</texturesliderbardisabled>
+    <textureslidernib colordiffuse="$VAR[ThemeBrightVar]">solid.png</textureslidernib>
+    <textureslidernibfocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</textureslidernibfocus>
+    <textureslidernibdisabled colordiffuse="$VAR[ThemeMutedVar]">solid.png</textureslidernibdisabled>
+    <orientation>horizontal</orientation>
   </default>
   <!-- rc101：滚动条滑块彻底中性化——rc100 虽改用官方 texturesliderbar 标签，但滑块色用了
        ThemeBrightVar，而 OPPO 主题下它本身就是橙色，实机橙蓝方块依旧（取色 C37020 印证）。

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: IDs, XML Validation; IDs - 窗口数字 ID 与语义名并存，数字 ID 在 CPM 固件与旧 Kodi 仍有效，保留以兼容旧调用 | XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   播放 OSD（WINDOW_VIDEO_OSD = 12901）—— rc124 按社区 OPPO Cinema 影库播放页参考重做
 
@@ -56,7 +55,7 @@
     </include>
     <control type="label">
       <posx>1570</posx><posy>812</posy><width>110</width><height>32</height>
-      <font>Small</font><align>left</align><aligny>center</aligny>
+      <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
       <label>$INFO[Player.Duration]</label>
     </control>
@@ -289,7 +288,7 @@
           <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
           <texturenofocus></texturenofocus>
           <label>$LOCALIZE[31413]</label>
-          <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(10000).Property(TinyPPI.Service),1)</visible>
+          <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)</visible>
           <onclick>Dialog.Close(all,true)</onclick>
           <onclick>RunScript(script.tinyppi)</onclick>
           <onleft>70042</onleft>
@@ -302,7 +301,7 @@
           <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
           <texturenofocus></texturenofocus>
           <label>$LOCALIZE[31413]</label>
-          <visible>!System.AddonIsEnabled(script.tinyppi) + !String.IsEqual(Window(10000).Property(TinyPPI.Service),1)</visible>
+          <visible>!System.AddonIsEnabled(script.tinyppi) + !String.IsEqual(Window(home).Property(TinyPPI.Service),1)</visible>
           <onclick>Dialog.Close(all,true)</onclick>
           <onclick>ActivateWindow(playerprocessinfo)</onclick>
           <onleft>70042</onleft>
@@ -356,7 +355,7 @@
           <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
           <texturenofocus></texturenofocus>
           <label>$LOCALIZE[31198]</label>
-          <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(10000).Property(TinyPPI.Service),1)</visible>
+          <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)</visible>
           <onclick>RunScript(script.tinyppi,dialog)</onclick>
           <onleft>70042</onleft>
         </control>

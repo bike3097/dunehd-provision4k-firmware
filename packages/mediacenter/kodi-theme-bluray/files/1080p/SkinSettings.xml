@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   皮肤设置窗口（id=10035 / WINDOW_SKIN_SETTINGS）—— rc58 左右两列联动分组版
 
@@ -268,7 +267,6 @@
       </control>
       <control type="textbox">
         <posx>24</posx><posy>64</posy><width>652</width><height>72</height>
-        <font>Body</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <label>$LOCALIZE[31307]</label>
       </control>
     </control>
@@ -278,7 +276,8 @@
       <posx>1290</posx><posy>200</posy><width>560</width><height>315</height>
       <texture background="true" fallback="bg_main.jpg">$VAR[BgTextureVar]</texture>
       <aspectratio>scale</aspectratio>
-      <border thickness="2">$VAR[ThemeAccentDimVar]</border>
+      <bordersize>2</bordersize>
+      <bordertexture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</bordertexture>
     </control>
     <control type="label">
       <posx>1290</posx><posy>530</posy><width>560</width><height>36</height>
@@ -301,7 +300,6 @@
       <posx>1290</posx><posy>660</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31501]  ›  $VAR[navSlotName1]</label>
@@ -323,7 +321,6 @@
       <posx>1290</posx><posy>700</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31502]  ›  $VAR[navSlotName2]</label>
@@ -345,7 +342,6 @@
       <posx>1290</posx><posy>740</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31503]  ›  $VAR[navSlotName3]</label>
@@ -367,7 +363,6 @@
       <posx>1290</posx><posy>780</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31504]  ›  $VAR[navSlotName4]</label>
@@ -389,7 +384,6 @@
       <posx>1290</posx><posy>820</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31505]  ›  $VAR[navSlotName5]</label>
@@ -411,7 +405,6 @@
       <posx>1290</posx><posy>860</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31506]  ›  $VAR[navSlotName6]</label>
@@ -433,7 +426,6 @@
       <posx>1290</posx><posy>900</posy><width>560</width><height>40</height>
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31507]  ›  $VAR[navSlotName7]</label>

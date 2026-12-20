@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogColorPicker.xml —— WINDOW_DIALOG_COLOR_PICKER(10104)
   【触发】设置 → 界面 → 皮肤 → 颜色（Kodi 21 起颜色选择改为独立对话框）；缺文件即黑屏。
@@ -33,7 +32,6 @@
     <control type="label" id="2">
       <posx>1260</posx><posy>182</posy><width>310</width><height>40</height>
       <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
-      <label></label>
     </control>
 
     <control type="panel" id="6">
@@ -42,15 +40,14 @@
       <orientation>vertical</orientation>
       <pagecontrol>60</pagecontrol>
       <viewtype label="$LOCALIZE[21483]">icon</viewtype>
-      <itemgapx>6</itemgapx><itemgapy>6</itemgapy>
-      <itemlayout width="240" height="80">
+            <itemlayout width="240" height="80">
         <control type="image">
           <posx>0</posx><posy>0</posy><width>240</width><height>80</height>
           <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
         </control>
         <control type="label">
           <posx>12</posx><posy>10</posy><width>216</width><height>34</height>
-          <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+          <font>Small</font>
           <label>$INFO[ListItem.Label]</label>
         </control>
         <control type="label">
@@ -88,17 +85,14 @@
     <control type="scrollbar" id="60">
       <posx>1584</posx><posy>240</posy><width>10</width><height>600</height>
       <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
-      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
       <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
       <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
-      <showonepage>false</showonepage><orientation>vertical</orientation>
     </control>
 
     <control type="button" id="7">
       <posx>1400</posx><posy>856</posy><width>190</width><height>56</height>
-      <font>Small</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Small</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>$LOCALIZE[222]</label>
     </control>

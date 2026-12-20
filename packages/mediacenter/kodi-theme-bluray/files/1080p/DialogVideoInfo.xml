@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   影片 / 剧集信息页（DialogVideoInfo，窗口 12003，type=dialog）
   rc53：按社区 OPPO Cinema 影库参考布局重构 —— 全屏剧照 + 左侧信息区
@@ -70,8 +69,8 @@
       <!-- 首页：30814 → ActivateWindow(Home) -->
       <control type="button" id="300">
         <width>80</width><height>52</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31814]</label>
@@ -80,8 +79,8 @@
       <!-- 收藏：30016 → ActivateWindow(FavouritesBrowser) -->
       <control type="button" id="301">
         <width>80</width><height>52</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31016]</label>
@@ -95,8 +94,8 @@
            双主题胶囊样式不变。 -->
       <control type="button" id="302">
         <width>80</width><height>52</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31815]</label>
@@ -106,8 +105,8 @@
       <!-- 设置：30015 → ActivateWindow(Settings) -->
       <control type="button" id="303">
         <width>80</width><height>52</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31015]</label>
@@ -159,7 +158,6 @@
     <!-- rc57 剧情（id=4，C++ 写入）：参考图简介直接铺在剧照上，无小标题 -->
     <control type="textbox" id="4">
       <posx>80</posx><posy>396</posy><width>1080</width><height>150</height>
-      <font>Body</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
       <label>$INFO[ListItem.Plot]</label>
     </control>
 
@@ -215,7 +213,7 @@
       <!-- 参考图主行动：亮色圆角胶囊播放按钮（button_capsule.png 预着白色，$VAR 上色） -->
       <control type="button" id="8">
         <width>200</width><height>68</height>
-        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <font>Menu</font><align>center</align>
         <textcolor>bg_deep</textcolor><focusedcolor>bg_deep</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemePlayButtonVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_capsule.png</texturenofocus>
@@ -223,8 +221,8 @@
       </control>
       <control type="button" id="9">
         <width>150</width><height>68</height>
-        <font>Menu</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <font>Menu</font><align>center</align>
+        <focusedcolor>bg_deep</focusedcolor>
         <disabledcolor>disabled_white</disabledcolor>
         <texturefocus colordiffuse="$VAR[ThemeEdgeVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
@@ -234,8 +232,8 @@
       <!-- 选集观看：仅剧集显示，跳季列表（Kodi 原生 videodb 路径，零依赖） -->
       <control type="button" id="60">
         <width>150</width><height>68</height>
-        <font>Menu</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <font>Menu</font><align>center</align>
+        <focusedcolor>bg_deep</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeEdgeVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31635]</label>
@@ -245,8 +243,8 @@
       </control>
       <control type="button" id="11">
         <width>150</width><height>68</height>
-        <font>Menu</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <font>Menu</font><align>center</align>
+        <focusedcolor>bg_deep</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeEdgeVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[20410]</label>
@@ -254,8 +252,8 @@
       </control>
       <control type="button" id="13">
         <width>150</width><height>68</height>
-        <font>Menu</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>bg_deep</focusedcolor>
+        <font>Menu</font><align>center</align>
+        <focusedcolor>bg_deep</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeEdgeVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[20348]</label>
@@ -306,7 +304,7 @@
 
     <control type="label">
       <posx>1500</posx><posy>392</posy><width>380</width><height>32</height>
-      <font>Small</font><textcolor>$VAR[ThemeAccentDimVar]</textcolor><align>left</align>
+      <font>Small</font><textcolor>$VAR[ThemeAccentDimVar]</textcolor>
       <label>$LOCALIZE[206]</label>
     </control>
     <control type="list" id="50">
@@ -320,7 +318,7 @@
         </control>
         <control type="label">
           <posx>72</posx><posy>6</posy><width>300</width><height>30</height>
-          <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+          <font>Small</font>
           <label>$INFO[ListItem.Label]</label>
         </control>
         <control type="label">

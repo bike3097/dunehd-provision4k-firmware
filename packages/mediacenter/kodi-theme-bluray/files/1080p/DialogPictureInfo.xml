@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogPictureInfo.xml —— Kodi WINDOW_DIALOG_PICTURE_INFO（图片信息键）
   【必须存在】MyPics 里按信息键 / 幻灯片按信息键都会打开；缺失 → WINDOW_INVALID → 黑屏。
@@ -45,7 +44,7 @@
           </control>
           <control type="label">
             <posx>400</posx><posy>0</posy><width>428</width><height>46</height>
-            <font>Small</font><aligny>center</aligny><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+            <font>Small</font><aligny>center</aligny>
             <label>$INFO[ListItem.Label2]</label>
           </control>
         </itemlayout>
@@ -69,7 +68,6 @@
 
       <control type="scrollbar" id="60">
         <posx>890</posx><posy>96</posy><width>10</width><height>570</height>
-        <orientation>vertical</orientation>
         <onleft>5</onleft><onright>5</onright>
       </control>
     </control>

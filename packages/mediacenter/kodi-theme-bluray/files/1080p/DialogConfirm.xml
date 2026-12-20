@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogConfirm.xml —— Kodi WINDOW_DIALOG_YES_NO (10100)，同时被 CGUIDialogOK / CGUIDialogProgress / CGUIDialogGamepad 复用。
 
@@ -43,8 +42,7 @@
     <control type="label" id="1">
       <posx>505</posx><posy>366</posy><width>910</width><height>46</height>
       <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
-      <align>left</align><aligny>center</aligny>
-      <label></label>
+      <aligny>center</aligny>
     </control>
     <control type="image">
       <posx>505</posx><posy>416</posy><width>910</width><height>1</height>
@@ -54,7 +52,6 @@
     <!-- 9 正文：Kodi 向 id=9 写入提示文字 -->
     <control type="textbox" id="9">
       <posx>505</posx><posy>428</posy><width>910</width><height>150</height>
-      <font>Body</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
       <align>center</align><aligny>center</aligny>
       <autoscroll time="3000" delay="4000" repeat="5000">true</autoscroll>
     </control>
@@ -64,7 +61,6 @@
       <posx>505</posx><posy>592</posy><width>910</width><height>18</height>
       <info>System.Progressbar</info>
       <texturebg colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturebg>
-      <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
     </control>
 
     <!-- 按钮组：11=是/确定，10=否/取消，12=自定义；视觉顺序 是 在左、否 在右，与 Kodi 默认习惯一致 -->
@@ -76,8 +72,8 @@
       <control type="button" id="11">
         <width>280</width><height>56</height>
         <label>$LOCALIZE[107]</label>
-        <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <align>center</align><aligny>center</aligny>
+        <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <align>center</align>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
@@ -85,8 +81,8 @@
       <control type="button" id="10">
         <width>280</width><height>56</height>
         <label>$LOCALIZE[106]</label>
-        <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <align>center</align><aligny>center</aligny>
+        <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <align>center</align>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
@@ -94,8 +90,8 @@
       <control type="button" id="12">
         <width>280</width><height>56</height>
         <label></label>
-        <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <align>center</align><aligny>center</aligny>
+        <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <align>center</align>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <pulseonselect>false</pulseonselect>

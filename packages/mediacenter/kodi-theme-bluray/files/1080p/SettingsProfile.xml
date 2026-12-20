@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!-- 用户配置 / 配置文件窗口 SettingsProfile.xml
      Kodi 21：WINDOW_SETTINGS_PROFILES = 10034，由 CGUIWindowSettingsProfile 加载本文件。
      硬编码控件：list 9000（常规设置/配置文件 两个入口）、grouplist 9001（常规设置项）、
@@ -48,18 +47,14 @@
       <control type="radiobutton" id="4">
         <width>1150</width><height>64</height>
         <font>Menu</font>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
         <texturenofocus></texturenofocus>
         <label>$LOCALIZE[20096]</label>
       </control>
       <control type="button" id="5">
         <width>1150</width><height>64</height>
         <font>Menu</font>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
         <texturenofocus></texturenofocus>
         <label>$LOCALIZE[33084]</label>
         <label2>$INFO[System.ProfileAutoLogin]</label2>

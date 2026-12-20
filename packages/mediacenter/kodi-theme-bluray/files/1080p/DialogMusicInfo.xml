@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogMusicInfo.xml —— Kodi WINDOW_DIALOG_MUSIC_INFO（歌手/专辑/歌曲信息）
   【必须存在】音乐库/正在播放里按信息键会激活 CGUIDialogMusicInfo；缺失 → WINDOW_INVALID → 黑屏。
@@ -48,8 +47,7 @@
       <!-- 简介（C++ 写入 400） -->
       <control type="label" id="400">
         <posx>290</posx><posy>136</posy><width>900</width><height>110</height>
-        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>left</align>
-        <label></label>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
       </control>
 
       <!-- 图片区（C++ 绑定 50） -->
@@ -113,7 +111,6 @@
 
       <control type="scrollbar" id="60">
         <posx>1210</posx><posy>440</posy><width>10</width><height>320</height>
-        <orientation>vertical</orientation>
         <onleft>41</onleft><onright>41</onright>
       </control>
 

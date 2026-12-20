@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogPVRChannelManager.xml —— WINDOW_DIALOG_PVR_CHANNEL_MANAGER(10613)
   【触发】设置 → 电视 → 频道管理；缺文件即黑屏。
@@ -50,7 +49,7 @@
         </control>
         <control type="label">
           <posx>146</posx><posy>0</posy><width>740</width><height>60</height>
-          <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><aligny>center</aligny>
+          <font>Menu</font><aligny>center</aligny>
           <label>$INFO[ListItem.Label]</label>
         </control>
       </itemlayout>
@@ -82,12 +81,8 @@
     <control type="scrollbar" id="60">
       <posx>1058</posx><posy>200</posy><width>12</width><height>580</height>
       <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
-      <texturesliderbar colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</texturesliderbar>
-      <texturesliderbarfocus colordiffuse="$VAR[ThemePrimaryVar]">solid.png</texturesliderbarfocus>
       <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
       <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
-      <showonepage>false</showonepage>
-      <orientation>vertical</orientation>
     </control>
 
     <!-- 右侧编辑区 -->
@@ -117,20 +112,20 @@
     <control type="image" id="10">
       <posx>1130</posx><posy>354</posy><width>90</width><height>90</height>
       <!-- Kodi 中空纹理须留空值；'-' 会被当成名为 '-' 的图片去加载 -->
-      <texture></texture><aspectratio>keep</aspectratio>
+      <aspectratio>keep</aspectratio>
       <bordertexture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</bordertexture><bordersize>1</bordersize>
     </control>
     <control type="button" id="9">
       <posx>1240</posx><posy>354</posy><width>280</width><height>56</height>
-      <font>Small</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Small</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>$LOCALIZE[1024]</label>
     </control>
     <control type="button" id="35">
       <posx>1240</posx><posy>418</posy><width>280</width><height>52</height>
-      <font>Small</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Small</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>$LOCALIZE[19041]</label>
     </control>
@@ -139,7 +134,7 @@
       <posx>1130</posx><posy>470</posy><width>200</width><height>50</height>
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <texturenofocus></texturenofocus>
       <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>52</textoffsetx>
       <label>$LOCALIZE[19050]</label>
     </control>
@@ -147,7 +142,7 @@
       <posx>1340</posx><posy>470</posy><width>220</width><height>50</height>
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <texturenofocus></texturenofocus>
       <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>52</textoffsetx>
       <label>$LOCALIZE[19200]</label>
     </control>
@@ -155,7 +150,7 @@
       <posx>1570</posx><posy>470</posy><width>180</width><height>50</height>
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <texturenofocus></texturenofocus>
       <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>52</textoffsetx>
       <label>$LOCALIZE[19015]</label>
     </control>
@@ -170,15 +165,15 @@
 
     <control type="button" id="30">
       <posx>1130</posx><posy>610</posy><width>290</width><height>56</height>
-      <font>Small</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Small</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>$LOCALIZE[19048]</label>
     </control>
     <control type="button" id="31">
       <posx>1440</posx><posy>610</posy><width>310</width><height>56</height>
-      <font>Small</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Small</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>$LOCALIZE[19046]</label>
     </control>
@@ -187,7 +182,7 @@
       <posx>1130</posx><posy>690</posy><width>620</width><height>50</height>
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <texturenofocus></texturenofocus>
       <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>52</textoffsetx>
       <label>$LOCALIZE[19021]</label>
     </control>
@@ -199,22 +194,22 @@
 
       <control type="button" id="4">
         <width>170</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[186]</label>
       </control>
       <control type="button" id="5">
         <width>170</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[190]</label>
       </control>
       <control type="button" id="6">
         <width>170</width><height>56</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>Small</font><align>center</align>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <label>$LOCALIZE[222]</label>
       </control>

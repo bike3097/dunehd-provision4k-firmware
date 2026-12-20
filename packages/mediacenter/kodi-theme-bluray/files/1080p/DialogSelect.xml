@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogSelect.xml —— 通用「选择」对话框（Kodi 21 与 22 共用同一个 XML）
   ==================================================================
@@ -26,7 +25,6 @@
     <control type="label" id="1">
       <posx>510</posx><posy>272</posy><width>760</width><height>52</height>
       <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
-      <label></label>
     </control>
 
     <!-- 2 条目数：由 C++ 写入 -->
@@ -34,7 +32,6 @@
       <posx>1090</posx><posy>278</posy><width>320</width><height>32</height>
       <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
       <align>right</align><aligny>center</aligny>
-      <label></label>
     </control>
 
     <!-- 3 简表：单行文字，绝大多数选择框走这个视图 -->
@@ -69,7 +66,7 @@
       <itemlayout width="900" height="56">
         <control type="label">
           <posx>16</posx><posy>8</posy><width>520</width><height>40</height>
-          <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+          <font>Menu</font><aligny>center</aligny>
           <label>$INFO[ListItem.Label]</label>
         </control>
         <control type="label">
@@ -100,8 +97,8 @@
     <!-- 8 额外按钮2：插件 EnableButton2 时显示，默认隐藏由 C++ 控制 -->
     <control type="button" id="8">
       <posx>834</posx><posy>762</posy><width>180</width><height>56</height>
-      <font>Menu</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Menu</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
       <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label></label>
@@ -116,8 +113,8 @@
     <!-- 7 取消：列表底 740，按钮 762..818，落在面板（240..840）内 -->
     <control type="button" id="7">
       <posx>1032</posx><posy>762</posy><width>180</width><height>56</height>
-      <font>Menu</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Menu</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
       <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>$LOCALIZE[222]</label>
@@ -136,8 +133,8 @@
          单选时 C++ 自动隐藏，仅保留右侧取消。 -->
     <control type="button" id="5">
       <posx>1230</posx><posy>762</posy><width>180</width><height>56</height>
-      <font>Menu</font><align>center</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <font>Menu</font><align>center</align>
+      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
       <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
       <label>$LOCALIZE[186]</label>

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   系统信息 SettingsSystemInfo.xml —— 窗口 WINDOW_SYSTEM_INFORMATION = 10007
   注意文件名：CGUIWindowSystemInfo 构造函数固定加载 "SettingsSystemInfo.xml"
@@ -36,55 +35,55 @@
       <control type="button" id="95">
         <width>190</width><height>48</height>
         <font>Small</font>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny>
+        <align>center</align>
         <label>$LOCALIZE[31517]</label>
       </control>
       <control type="button" id="94">
         <width>190</width><height>48</height>
         <font>Small</font>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny>
+        <align>center</align>
         <label>$LOCALIZE[31518]</label>
       </control>
       <control type="button" id="96">
         <width>190</width><height>48</height>
         <font>Small</font>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny>
+        <align>center</align>
         <label>$LOCALIZE[31519]</label>
       </control>
       <control type="button" id="97">
         <width>190</width><height>48</height>
         <font>Small</font>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny>
+        <align>center</align>
         <label>$LOCALIZE[31520]</label>
       </control>
       <control type="button" id="98">
         <width>190</width><height>48</height>
         <font>Small</font>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny>
+        <align>center</align>
         <label>$LOCALIZE[31521]</label>
       </control>
       <control type="button" id="99">
         <width>190</width><height>48</height>
         <font>Small</font>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <align>center</align><aligny>center</aligny>
+        <align>center</align>
         <label>$LOCALIZE[31522]</label>
       </control>
     </control>
@@ -93,30 +92,28 @@
     <control type="label" id="52">
       <posx>70</posx><posy>216</posy><width>1780</width><height>41</height>
       <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
-      <label></label>
     </control>
     <control type="label" id="53">
       <posx>70</posx><posy>257</posy><width>1780</width><height>30</height>
       <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
-      <label></label>
     </control>
 
     <!-- 12 行信息：id 2..13 由 C++ 逐行填充 -->
-    <control type="label" id="2"><posx>70</posx><posy>300</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="3"><posx>70</posx><posy>336</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="4"><posx>70</posx><posy>372</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="5"><posx>70</posx><posy>408</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="6"><posx>70</posx><posy>444</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="7"><posx>70</posx><posy>480</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="8"><posx>70</posx><posy>516</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="9"><posx>70</posx><posy>552</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="10"><posx>70</posx><posy>588</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="11"><posx>70</posx><posy>624</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="12"><posx>70</posx><posy>660</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
-    <control type="label" id="13"><posx>70</posx><posy>696</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><label></label></control>
+    <control type="label" id="2"><posx>70</posx><posy>300</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="3"><posx>70</posx><posy>336</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="4"><posx>70</posx><posy>372</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="5"><posx>70</posx><posy>408</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="6"><posx>70</posx><posy>444</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="7"><posx>70</posx><posy>480</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="8"><posx>70</posx><posy>516</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="9"><posx>70</posx><posy>552</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="10"><posx>70</posx><posy>588</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="11"><posx>70</posx><posy>624</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="12"><posx>70</posx><posy>660</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
+    <control type="label" id="13"><posx>70</posx><posy>696</posy><width>1780</width><height>34</height><font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor></control>
 
     <!-- 策略提示占位（源码会 SET_CONTROL_HIDDEN(30)） -->
-    <control type="label" id="30"><visible>false</visible><posx>70</posx><posy>740</posy><width>1780</width><height>24</height><label></label></control>
+    <control type="label" id="30"><visible>false</visible><posx>70</posx><posy>740</posy><width>1780</width><height>24</height></control>
 
     <!-- 源码可能 SET_CONTROL_HIDDEN 的占位控件：101 捐赠按钮 / 102 捐赠组 / 103 捐赠图 / 104 状态栏组 -->
     <control type="button" id="101"><visible>false</visible><width>1</width><height>1</height><label></label></control>

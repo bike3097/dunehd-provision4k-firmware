@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   MyPlaylist.xml —— video/music 共用播放列表窗口（WINDOW_VIDEO_PLAYLIST / WINDOW_MUSIC_PLAYLIST）
   【必须存在】OSD 的「播放列表」按钮 onclick=ActivateWindow(videoplaylist)。
@@ -60,7 +59,6 @@
 
     <control type="scrollbar" id="60">
       <posx>1826</posx><posy>160</posy><width>12</width><height>700</height>
-      <orientation>vertical</orientation>
       <onleft>55</onleft><onright>55</onright>
     </control>
 
@@ -86,7 +84,7 @@
         <posx>0</posx><posy>0</posy><width>200</width><height>56</height>
         <font>Menu</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturenofocus></texturenofocus>
         <label>$LOCALIZE[31568]</label>
       </control>
       <include content="DlgActionButton">

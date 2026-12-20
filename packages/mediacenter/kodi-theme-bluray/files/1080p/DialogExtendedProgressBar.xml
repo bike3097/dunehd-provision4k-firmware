@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!-- 扩展进度条 / 后台任务通知 10151（CGUIDialogExtendedProgressBar，MODELESS）：
   Kodi 的 xbmcgui.DialogProgressBG() 与 CVideoInfoScanner::Process() 都走这个窗口。
   Emby Next Gen 的“添加媒体库/查询内容变更/同步更新”调用 create_ProgressBar()
@@ -37,21 +36,18 @@
       <control type="label" id="30">
         <posx>30</posx><posy>14</posy><width>464</width><height>40</height>
         <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
-        <align>left</align><aligny>center</aligny>
-        <label></label>
+        <aligny>center</aligny>
       </control>
       <!-- 31：当前任务/正文（如 添加媒体库 / 查询内容变更） -->
       <control type="label" id="31">
         <posx>30</posx><posy>52</posy><width>464</width><height>34</height>
-        <font>Small</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
-        <align>left</align><aligny>center</aligny>
-        <label></label>
+        <font>Small</font>
+        <aligny>center</aligny>
       </control>
       <!-- 32：细进度条 -->
       <control type="progress" id="32">
         <posx>30</posx><posy>98</posy><width>464</width><height>8</height>
         <texturebg colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturebg>
-        <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
       </control>
     </control>
   </controls>

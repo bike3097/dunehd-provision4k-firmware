@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   customEmby.xml —— 原生 Emby 登录 / 同步 / 扫描对话框（皮肤自定义窗口 1118 → 运行时 11118，WINDOW_DIALOG_EMBY）
   CGUIDialogEmby（构造函数窗口 ID 11118，XML customEmby.xml）基于 CGUIDialogSettingsManualBase 构建：
@@ -39,9 +38,8 @@
       </control>
       <control type="label">
         <posx>100</posx><posy>22</posy><width>1264</width><height>56</height>
-        <font>Title</font><align>left</align><aligny>center</aligny>
+        <font>Title</font><aligny>center</aligny>
         <textcolor>$VAR[ThemeBrightVar]</textcolor>
-        <label></label>
       </control>
       <control type="image">
         <posx>36</posx><posy>84</posy><width>1328</width><height>1</height>
@@ -65,22 +63,21 @@
       </control>
       <control type="scrollbar" id="60">
         <posx>1370</posx><posy>104</posy><width>10</width><height>532</height>
-        <orientation>vertical</orientation>
         <onleft>5</onleft><onright>9000</onright>
       </control>
 
       <!-- ===== 设置项模板控件（C++ 克隆用，勿删）===== -->
       <control type="button" id="7">
         <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
-        <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
+        <font>Menu</font><align>left</align><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturenofocus></texturenofocus>
       </control>
       <control type="radiobutton" id="8">
         <posx>0</posx><posy>0</posy><width>1300</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturenofocus></texturenofocus>
         <radioposx>1240</radioposx><radioposy>20</radioposy>
         <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">solid.png</textureradioonfocus>
         <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</textureradioonnofocus>
@@ -126,14 +123,10 @@
       </control>
       <control type="label" id="100">
         <posx>60</posx><posy>664</posy><width>1280</width><height>34</height>
-        <font>Small</font><align>left</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor>
-        <label></label>
+        <font>Small</font><aligny>center</aligny>
       </control>
       <control type="progress" id="101">
         <posx>60</posx><posy>712</posy><width>1280</width><height>8</height>
-        <texturebg colordiffuse="$VAR[ThemePanelVar]">solid.png</texturebg>
-        <midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>
       </control>
 
       <!-- 底部按钮分区：仅显示 28（关闭），29/30 由 C++ 隐藏；不写 onclick，交回 C++ 按 id 派发 -->
@@ -151,22 +144,22 @@
         <onleft>5</onleft><onright>5</onright><onup>5</onup><ondown>5</ondown>
         <control type="button" id="28">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
-          <align>center</align><aligny>center</aligny><font>Menu</font>
-          <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <align>center</align><font>Menu</font>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <control type="button" id="29">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
-          <align>center</align><aligny>center</aligny><font>Menu</font>
-          <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <align>center</align><font>Menu</font>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>
         <control type="button" id="30">
           <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
-          <align>center</align><aligny>center</aligny><font>Menu</font>
-          <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <align>center</align><font>Menu</font>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
           <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
           <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         </control>

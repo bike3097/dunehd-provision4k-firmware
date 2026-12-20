@@ -1,3 +1,17 @@
+2.0.0~rc141 (2026-12-20) R169 kdk 全量清零与控件契约修复：
+  kdk 基线 errors=0 warnings=0 muted=531（全为文件级 kdk-ignore-file 遮蔽）；本轮逐条修完真实问题并移除
+  76 个 XML 文件中的 kdk-ignore-file，仅保留 6 个被 TinyPPI overlay / CoreELEC 设置插件依赖的兼容字体的
+  行级 kdk-ignore。删除 494 条与 Defaults.xml 同值的冗余标签（button/label/progress/radiobutton 等）；
+  修复 21 处非法/错用标签：Defaults slider 改用 texturesliderbar/bardisabled/nib/nibfocus/nibdisabled +
+  orientation；Includes progress 改用 texturebg/midtexture、list 移除仅 grouplist 支持的 itemgap；
+  DialogColorPicker 移除 panel 的 itemgapx/y；DialogMediaSource edit 移除 textcolor2/bordersize/bordertexture；
+  DialogSlider 移除 slider 不支持的 texturesliderbarfocus；Home 移除 allowoverlay；MyVideoNav 移除 button
+  无效 padding、image 无效 border 改为合法 texture border/colordiffuse；SkinSettings 壁纸预览 border 改为
+  bordersize + bordertexture；DialogPlayerProcessInfo 与 VideoOSD 的 Window(数字) 改为 Window(playerprocessinfo)
+  / Window(home)；Font.xml 移除 Kodi 21 不解析的 fontset unicode="true"。
+  验证：scripts/verify-kdk errors=0 warnings=0 muted=6；skin_button_contract.py PASS 78 checks；
+  scripts/lint.sh -v FAIL=0 SKIP=0；smoke-test-dune 全量通过。
+
 2.0.0~rc140 (2026-12-20) R168 Emby 原生独立菜单与同步/扫描进度：
   设置页左侧新增第 6 分类「Emby」（按钮 25 / 右列表 55），进入后通过 ActivateWindow(1118) 打开
   customEmby.xml（皮肤自定义窗口 1118 → 运行时 11118）：服务器/用户名/密码 + 登录并同步/立即同步/扫描媒体库/退出登录，

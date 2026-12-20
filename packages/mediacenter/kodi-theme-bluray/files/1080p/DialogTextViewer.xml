@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogTextViewer.xml —— Kodi WINDOW_DIALOG_TEXT_VIEWER（插件更新说明 / 长文本查看）
   【必须存在】插件信息页的「更新说明」、部分插件直接用 ActivateWindow(TextViewer)；
@@ -29,7 +28,7 @@
 
       <control type="label" id="1">
         <posx>40</posx><posy>24</posy><width>1160</width><height>52</height>
-        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny><label></label>
+        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
       </control>
       <control type="image">
         <posx>40</posx><posy>80</posy><width>1160</width><height>1</height>
@@ -38,14 +37,13 @@
 
       <control type="textbox" id="5">
         <posx>40</posx><posy>96</posy><width>1140</width><height>650</height>
-        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>left</align>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
         <pagecontrol>3000</pagecontrol>
         <autoscroll time="4000" delay="6000" repeat="6000">true</autoscroll>
       </control>
 
       <control type="scrollbar" id="3000">
         <posx>1190</posx><posy>96</posy><width>10</width><height>650</height>
-        <orientation>vertical</orientation>
         <onleft>5</onleft><onright>5</onright>
       </control>
 

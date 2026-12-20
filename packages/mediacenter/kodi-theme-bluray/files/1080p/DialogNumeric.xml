@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogNumeric.xml —— Kodi WINDOW_DIALOG_NUMERIC（跳转时间 / 输入数字）
   【必须存在】遥控器数字键、片长跳转都会打开；缺失 → WINDOW_INVALID → 黑屏。
@@ -31,23 +30,22 @@
 
       <control type="label" id="1">
         <posx>30</posx><posy>18</posy><width>400</width><height>41</height>
-        <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny><label></label>
+        <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
       </control>
 
       <!-- 退格 -->
       <control type="button" id="23">
         <posx>470</posx><posy>16</posy><width>120</width><height>38</height>
-        <font>Small</font><align>center</align><aligny>center</aligny>
+        <font>Small</font><align>center</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturenofocus></texturenofocus>
         <label>$LOCALIZE[31601]</label>
         <onup>23</onup><ondown>13</ondown><onleft>23</onleft><onright>23</onright>
       </control>
 
       <control type="label" id="4">
         <posx>30</posx><posy>66</posy><width>560</width><height>96</height>
-        <font>Title</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><align>center</align><aligny>center</aligny>
-        <label></label>
+        <font>Title</font><align>center</align><aligny>center</aligny>
       </control>
 
       <control type="image">

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   虚拟键盘（id=10103 / CGUIDialogKeyboardGeneric）—— R127 重建导航与补全列键。
   Kodi 21 Omega 源码契约（GUIDialogKeyboardGeneric.cpp）：

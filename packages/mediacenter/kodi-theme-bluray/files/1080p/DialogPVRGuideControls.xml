@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   DialogPVRGuideControls.xml —— WINDOW_DIALOG_PVR_GUIDE_CONTROLS(10616)，KEEP_IN_MEMORY
   【为什么必须有】CGUIDialogPVRGuideControls 构造时即指定本文件，且 KEEP_IN_MEMORY，
@@ -14,7 +13,6 @@
     <control type="label" id="1">
       <visible>false</visible>
       <posx>0</posx><posy>0</posy><width>1</width><height>1</height>
-      <label></label>
     </control>
     <control type="image" id="2">
       <visible>false</visible>

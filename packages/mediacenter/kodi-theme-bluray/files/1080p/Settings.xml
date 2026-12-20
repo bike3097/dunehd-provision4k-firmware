@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- kdk-ignore-file: XML Validation; XML Validation - 旧式兼容写法/显式冗余：width,height 置于 coordinates、itemgap、控件显式重复 default 同值等，Kodi 运行时容忍且为多版本兼容所需；kdk 严格规则报 warning，非缺陷 -->
 <!--
   设置菜单 10004 —— v3.3.0 按社区 OPPO Cinema 影库「Setup Menu」的左右联动重做。
 
@@ -96,7 +95,7 @@
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <align>left</align><aligny>center</aligny>
+      <align>left</align>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31849]</label>
       <onfocus>SetProperty(settings.cat,play,settings)</onfocus>
@@ -125,7 +124,7 @@
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <align>left</align><aligny>center</aligny>
+      <align>left</align>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31840]</label>
       <onfocus>SetProperty(settings.cat,look,settings)</onfocus>
@@ -153,7 +152,7 @@
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <align>left</align><aligny>center</aligny>
+      <align>left</align>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31841]</label>
       <onfocus>SetProperty(settings.cat,net,settings)</onfocus>
@@ -181,7 +180,7 @@
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <align>left</align><aligny>center</aligny>
+      <align>left</align>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31213]</label>
       <onfocus>SetProperty(settings.cat,sys,settings)</onfocus>
@@ -209,7 +208,7 @@
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <align>left</align><aligny>center</aligny>
+      <align>left</align>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31845]</label>
       <onfocus>SetProperty(settings.cat,about,settings)</onfocus>
@@ -237,7 +236,7 @@
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <align>left</align><aligny>center</aligny>
+      <align>left</align>
       <textoffsetx>28</textoffsetx>
       <label>$LOCALIZE[31854]</label>
       <onfocus>SetProperty(settings.cat,emby,settings)</onfocus>
@@ -391,10 +390,9 @@
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <texturenofocus></texturenofocus>
       <textoffsetx>56</textoffsetx>
-      <align>left</align><aligny>center</aligny>
+      <align>left</align>
       <label>$LOCALIZE[31001]</label>
       <onclick>Back</onclick>
       <onleft>9990</onleft>
