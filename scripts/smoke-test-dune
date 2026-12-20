@@ -2405,21 +2405,28 @@ PYEOF
   else
     ng "底栏左右焦点环仍指向已移走的旧键"
   fi
-  # 27c. 更多浮层：星号焦点驱动、行高 52、最多 11 行高度 588
+  # 27c. R177 更多浮层：星号焦点驱动、圆角卡片行（380×48/间隙4）、图标+左对齐、无固定588底板
   if grep -q 'Control.HasFocus(70042)' "$OSDX" \
+     && [ -f "$SKIN_VARDIR/media/osd_menu_row.png" ] \
+     && [ -f "$SKIN_VARDIR/media/osd_menu_row_focus.png" ] \
      && python3 - "$OSDX" <<'PYEOF'
 import re,sys
 t=open(sys.argv[1],encoding="utf-8").read()
 g=t.index('<control type="group" id="70102">'); e=t.index("\n    </control>", g)
 b=t[g:e]
-ok=('<orientation>vertical</orientation>' in b and '<height>52</height>' in b
-    and '<height>588</height>' in b and b.count('<control type="radiobutton"')>=12)
+ok=('<orientation>vertical</orientation>' in b and '<itemgap>4</itemgap>' in b
+    and '<height>48</height>' in b and '<width>380</width><height>48</height>' in b
+    and '<height>588</height>' not in b
+    and b.count('<control type="radiobutton"')>=15
+    and b.count('osd_menu_row.png')==16 and b.count('osd_menu_row_focus.png')==15
+    and '<radiowidth>26</radiowidth><radioheight>26</radioheight>' in b
+    and 'textoffsetx>58</textoffsetx' in b)
 print("OK" if ok else "BAD")
 PYEOF
   then
-    ok "更多浮层为竖直文字菜单(星号上方、行高 52、11 行)"
+    ok "更多浮层为圆角卡片图标菜单(星号上方、380×48/间隙4、无固定底板)"
   else
-    ng "更多浮层结构不对(非竖直/高度或行高不对)"
+    ng "更多浮层结构不对(非卡片/无图标/行高或间隙不对)"
   fi
   # 27d. 画质三档挂在浮层右侧，三档齐全
   if python3 - "$OSDX" <<'PYEOF'
@@ -2427,11 +2434,12 @@ import re,sys
 t=open(sys.argv[1],encoding="utf-8").read()
 g=t.index('<control type="group" id="70104">'); e=t.index("\n    </control>", g)
 b=t[g:e]
-ids=re.findall(r'<param name="id" value="(700\d\d)"', b)
+ids=re.findall(r'<control type="radiobutton" id="(700\d\d)"', b)
 posx=int(re.search(r'<posx>(\d+)</posx>', b).group(1))
 acts=["Action(vs10.dv)","Action(vs10.hdr10)","Action(vs10.sdr)"]
 ok=(ids==["70031","70032","70033"] and posx>1450
-    and all(a in b for a in acts) and 'Control.HasFocus(70013)' in b)
+    and all(a in b for a in acts) and 'Control.HasFocus(70013)' in b
+    and b.count('osd_menu_row.png')==4 and b.count('osd_menu_row_focus.png')==3)
 print("OK" if ok else "BAD")
 PYEOF
   then
@@ -2859,7 +2867,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc142" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc143" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.8 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -4088,7 +4096,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc142/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc143/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's/SetProperty(home.section,/Skin.SetString(home.section,/g' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.8"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"

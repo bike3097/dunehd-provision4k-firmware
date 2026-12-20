@@ -1,3 +1,10 @@
+2.0.0~rc143 (2026-12-21) R177 播放 OSD「更多」浮层视觉重做：
+  去掉固定 588 高纯黑底板和纯文字行，改为「星号 + 更多 + 分隔线」标题条与一列独立圆角卡片：
+  行 380×48、间隙 4、26px 功能图标、Body 左对齐文字；可见行数少时卡片自然收短，不再留空底板。
+  修复 radiobutton 未指定 radiowidth/radioheight 时 Kodi 自动在右侧渲染 label2「关」的问题；
+  焦点行切 RowFocusBgVar 高亮卡 + 白色文字 + 主题亮色图标，未聚焦行 ThemePanelVar 半透卡片。
+  新增 osd_menu_row.png / osd_menu_row_focus.png；画质三档子菜单同步改为 172×72 圆角卡片。
+
 2.0.0~rc142 (2026-12-20) R170 皮肤未启用插件兜底：
   filteredmovies 的搜索/字幕/音轨/上键预取入口全部由 System.HasAddon 改为 System.AddonIsEnabled，
   「已安装但未启用」不再落到报 "Not executing non-existing script" 的 RunScript；未启用时回退原生

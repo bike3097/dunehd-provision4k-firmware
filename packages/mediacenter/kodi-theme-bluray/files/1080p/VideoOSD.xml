@@ -13,7 +13,9 @@
 
   其余功能（停止 / 静音 / 播放列表 / 音轨 / 视频设置 / 画质 / 播放信息 / 书签 / 碟片菜单 /
   播放器设置 / TinyPPI / 直播三键）全部收进「更多」浮层：星号获得焦点时从图标栏上方升起
-  一列文字行，焦点离开即收起。R129 按类型分组排序：播放控制→音画→信息与导航→设置→直播；
+  一列圆角卡片图标菜单，焦点离开即收起。R177 重做视觉：每行独立圆角卡片 + 图标 + 左对齐文字，
+  焦点行换成皮肤 RowFocusBgVar 高亮卡；不再用固定高度纯黑底板和无图标文字行。
+  按类型分组排序：播放控制→音画→信息与导航→设置→直播；
   「停止」放第一行，电影/连续剧统一显示（走 dune-control stop 停播并回对应媒体库）。
   画质三档（转 DV / 转 HDR10 / 转 SDR）是「画质」行右侧的第二层浮层，同样焦点驱动。
 
@@ -178,39 +180,54 @@
       </include>
     </control>
 
-    <!-- ================= 二级：更多浮层（星号上方的竖直文字菜单） =================
-         尺寸：宽 380、行高 52、最多 11 行（播放信息 70021/70028 互补只显一个，直播换三键）
-         → 8 + 11×52 + 8 = 588 高，底边贴图标栏（880）上方 16px，向上生长到 y=276。
-         显隐：焦点在星号或浮层内任一行时出现，焦点离开即收起（纯 XML 唯一稳定的“弹出”）。 -->
+    <!-- ================= 二级：更多浮层（星号上方的竖直卡片菜单） =================
+         R177：每行独立 380×48 圆角卡片（行间隙 4，图标 26 + 左对齐 Body 文字），
+         标题区 44 高（星号 + 更多 + 分隔线），最多 11 行 → 总高 44 + 11×48 + 10×4 = 612，
+         顶 y=260 / 底 y=872，贴图标栏（880）上方 8px；可见行数变少时卡片自然收短，不留空底板。
+         显隐：焦点在星号或浮层内任一行时出现，焦点离开即收起。 -->
     <control type="group" id="70102">
-      <posx>1070</posx><posy>276</posy><width>380</width><height>588</height>
+      <posx>1100</posx><posy>260</posy><width>380</width><height>612</height>
       <visible>Control.HasFocus(70042) | Control.HasFocus(70046) | Control.HasFocus(70010) | Control.HasFocus(70027) | Control.HasFocus(70021) | Control.HasFocus(70028) | Control.HasFocus(70018) | Control.HasFocus(70012) | Control.HasFocus(70041) | Control.HasFocus(70019) | Control.HasFocus(70020) | Control.HasFocus(70013) | Control.HasFocus(70023) | Control.HasFocus(70024) | Control.HasFocus(70025) | Control.HasFocus(70026)</visible>
+      <!-- 标题条：独立圆角标题卡 + 星号 + 更多 + 细分隔线，沿用皮肤 ThemeBrightVar / ThemeDividerVar -->
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>380</width><height>588</height>
-        <texture colordiffuse="E6000000">solid.png</texture>
+        <posx>0</posx><posy>0</posy><width>380</width><height>32</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texture>
       </control>
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>380</width><height>2</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        <posx>8</posx><posy>4</posy><width>24</width><height>24</height>
+        <texture colordiffuse="$VAR[ThemeAccentVar]">osd_star.png</texture>
+        <aspectratio>keep</aspectratio>
+      </control>
+      <control type="label">
+        <posx>40</posx><posy>0</posy><width>330</width><height>32</height>
+        <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31437]</label>
       </control>
       <control type="image">
-        <posx>0</posx><posy>586</posy><width>380</width><height>2</height>
-        <texture colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</texture>
+        <posx>0</posx><posy>36</posy><width>380</width><height>1</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
       </control>
+      <!-- 每行一张独立圆角卡片：数量随可见项自适应，不再有固定 588 面板的底部空白 -->
       <control type="grouplist" id="70103">
-        <left>8</left><top>8</top><width>364</width><height>572</height>
-        <orientation>vertical</orientation><itemgap>0</itemgap>
+        <left>0</left><top>44</top><width>380</width><height>568</height>
+        <orientation>vertical</orientation><itemgap>4</itemgap>
         <onup>70046</onup><ondown>70042</ondown>
 
         <!-- ===== 1 播放控制 ===== -->
 
         <!-- 停止：电影/连续剧统一显示，走 dune-control 停播后回对应媒体库 -->
         <control type="radiobutton" id="70046">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_stop.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_stop.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_stop.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_stop.png</textureradioonfocus>
           <label>$LOCALIZE[31403]</label>
           <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,stop)</onclick>
           <onclick condition="!System.AddonIsEnabled(script.dune-control)">PlayerControl(Stop)</onclick>
@@ -218,11 +235,17 @@
         </control>
 
         <control type="radiobutton" id="70041">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_speaker_mute.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_speaker_mute.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_speaker_mute.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_speaker_mute.png</textureradioonfocus>
           <label>$LOCALIZE[31406]</label>
           <visible>!VideoPlayer.Content(LiveTV)</visible>
           <onclick>Mute</onclick>
@@ -230,11 +253,17 @@
         </control>
 
         <control type="radiobutton" id="70018">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_playlist.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_playlist.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_playlist.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_playlist.png</textureradioonfocus>
           <label>$LOCALIZE[31410]</label>
           <visible>Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)</visible>
           <onclick>Dialog.Close(all,true)</onclick>
@@ -247,11 +276,17 @@
 
         <!-- 音轨 -->
         <control type="radiobutton" id="70010">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_audio.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_audio.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_audio.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_audio.png</textureradioonfocus>
           <label>$LOCALIZE[31424]</label>
           <!-- rc125：插件在 → 1112 选择器（音轨 Tab）；插件不在 → Kodi 原生音轨窗。
                两条条件互斥，避免 Kodi「条件为真全执行」时开两个窗。 -->
@@ -261,11 +296,17 @@
         </control>
 
         <control type="radiobutton" id="70027">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_settings.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_settings.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_settings.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_settings.png</textureradioonfocus>
           <label>$LOCALIZE[31423]</label>
           <onclick>ActivateWindow(OSDVideoSettings)</onclick>
           <visible>!VideoPlayer.Content(LiveTV)</visible>
@@ -273,11 +314,17 @@
         </control>
 
         <control type="radiobutton" id="70013">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_vs10_dialog.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_vs10_dialog.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_vs10_dialog.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_vs10_dialog.png</textureradioonfocus>
           <label>$LOCALIZE[31434]</label>
           <onclick>noop</onclick>
           <onright>70032</onright>
@@ -289,11 +336,17 @@
 
         <!-- 播放信息：TinyPPI 优先，未装插件时同槽位兜底 Kodi 原生页 -->
         <control type="radiobutton" id="70021">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_info.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_info.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_info.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_info.png</textureradioonfocus>
           <label>$LOCALIZE[31413]</label>
           <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)</visible>
           <onclick>Dialog.Close(all,true)</onclick>
@@ -302,11 +355,17 @@
         </control>
 
         <control type="radiobutton" id="70028">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_info.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_info.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_info.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_info.png</textureradioonfocus>
           <label>$LOCALIZE[31413]</label>
           <visible>!System.AddonIsEnabled(script.tinyppi) + !String.IsEqual(Window(home).Property(TinyPPI.Service),1)</visible>
           <onclick>Dialog.Close(all,true)</onclick>
@@ -315,11 +374,17 @@
         </control>
 
         <control type="radiobutton" id="70012">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_bookmark.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_bookmark.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_bookmark.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_bookmark.png</textureradioonfocus>
           <label>$LOCALIZE[31408]</label>
           <visible>!VideoPlayer.Content(LiveTV)</visible>
           <onclick>Dialog.Close(all,true)</onclick>
@@ -328,11 +393,17 @@
         </control>
 
         <control type="radiobutton" id="70019">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_menu.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_menu.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_menu.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_menu.png</textureradioonfocus>
           <label>$LOCALIZE[31411]</label>
           <visible>VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)</visible>
           <onclick>PlayerControl(ShowVideoMenu)</onclick>
@@ -344,11 +415,17 @@
 
         <!-- 播放器设置 -->
         <control type="radiobutton" id="70020">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_settings.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_settings.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">icon_settings.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">icon_settings.png</textureradioonfocus>
           <label>$LOCALIZE[31412]</label>
           <onclick>Dialog.Close(all,true)</onclick>
           <onclick>ActivateWindow(playersettings)</onclick>
@@ -356,11 +433,17 @@
         </control>
 
         <control type="radiobutton" id="70023">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_tinyppi.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_tinyppi.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_tinyppi.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_tinyppi.png</textureradioonfocus>
           <label>$LOCALIZE[31198]</label>
           <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)</visible>
           <onclick>RunScript(script.tinyppi,dialog)</onclick>
@@ -372,11 +455,17 @@
 
         <!-- 直播三键：录制 / 频道 / 指南 -->
         <control type="radiobutton" id="70024">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr_rec.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr_rec.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">icon_pvr_rec.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">icon_pvr_rec.png</textureradioonfocus>
           <label>$LOCALIZE[31420]</label>
           <visible>VideoPlayer.Content(LiveTV)</visible>
           <onclick>PVR.ToggleRecordPlayingChannel</onclick>
@@ -384,11 +473,17 @@
         </control>
 
         <control type="radiobutton" id="70025">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">icon_pvr.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">icon_pvr.png</textureradioonfocus>
           <label>$LOCALIZE[31421]</label>
           <visible>VideoPlayer.Content(LiveTV)</visible>
           <onclick>ActivateWindow(PVROSDChannels)</onclick>
@@ -396,11 +491,17 @@
         </control>
 
         <control type="radiobutton" id="70026">
-          <posx>0</posx><posy>0</posy><width>364</width><height>52</height>
-          <font>Small</font><align>center</align>
-          <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeBrightVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">focus.png</texturefocus>
-          <texturenofocus></texturenofocus>
+          <posx>0</posx><posy>0</posy><width>380</width><height>48</height>
+          <align>left</align><aligny>center</aligny><textoffsetx>58</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>26</radiowidth><radioheight>26</radioheight>
+          <radioposx>18</radioposx><radioposy>11</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_guide.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_guide.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_guide.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_guide.png</textureradioonfocus>
           <label>$LOCALIZE[31422]</label>
           <visible>VideoPlayer.Content(LiveTV)</visible>
           <onclick>ActivateWindow(PVRChannelGuide)</onclick>
@@ -409,67 +510,82 @@
       </control>
     </control>
 
-    <!-- ================= 三级：画质三档（「画质」行右侧，172×268） =================
+    <!-- ================= 三级：画质三档（「画质」行右侧，172×266 卡片） =================
+         R177：与主菜单同款圆角卡片（172×72、图标 + 文字），去掉固定底板与两侧竖线。
          只列三档转换；「自动」不占位 —— 默认就是自动，行上按 OK 无动作。
          焦点在「画质」行或三档内任一项时出现，离开即收。 -->
     <control type="group" id="70104">
-      <posx>1462</posx><posy>372</posy><width>172</width><height>268</height>
+      <posx>1492</posx><posy>403</posy><width>172</width><height>266</height>
       <visible>Control.HasFocus(70013) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
+      <!-- 三级：画质三档，和主菜单同一套圆角卡片语言；标题卡 + 分隔线，无固定底板、无左右竖线 -->
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>172</width><height>268</height>
-        <texture colordiffuse="E6000000">solid.png</texture>
+        <posx>0</posx><posy>0</posy><width>172</width><height>32</height>
+        <texture colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texture>
+      </control>
+      <control type="label">
+        <posx>12</posx><posy>0</posy><width>148</width><height>32</height>
+        <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <label>$LOCALIZE[31434]</label>
       </control>
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>2</width><height>268</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-      </control>
-      <control type="image">
-        <posx>170</posx><posy>0</posy><width>2</width><height>268</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        <posx>12</posx><posy>34</posy><width>148</width><height>1</height>
+        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
       </control>
       <control type="grouplist" id="70105">
-        <left>6</left><top>6</top><width>160</width><height>256</height>
-        <orientation>vertical</orientation><itemgap>2</itemgap>
+        <left>0</left><top>42</top><width>172</width><height>224</height>
+        <orientation>vertical</orientation><itemgap>4</itemgap>
         <onup>70031</onup><ondown>70033</ondown>
-        <include content="OSDIconButton">
-          <param name="id" value="70031"/>
-          <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="160"/><param name="h" value="84"/>
-          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
-          <param name="textoffsety" value="48"/>
-          <param name="texture" value="vs10_dv.png"/>
-          <param name="texture2" value="vs10_dv.png"/>
-          <param name="label" value="$LOCALIZE[31415]"/>
-          <param name="onclick" value="Action(vs10.dv)"/>
-          <param name="selected" value="[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + ![String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]"/>
-          <param name="onleft" value="70013"/>
-        </include>
-        <include content="OSDIconButton">
-          <param name="id" value="70032"/>
-          <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="160"/><param name="h" value="84"/>
-          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
-          <param name="textoffsety" value="48"/>
-          <param name="texture" value="vs10_hdr10.png"/>
-          <param name="texture2" value="vs10_hdr10.png"/>
-          <param name="label" value="$LOCALIZE[31416]"/>
-          <param name="onclick" value="Action(vs10.hdr10)"/>
-          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)"/>
-          <param name="onleft" value="70013"/>
-        </include>
-        <include content="OSDIconButton">
-          <param name="id" value="70033"/>
-          <param name="x" value="0"/><param name="y" value="0"/>
-          <param name="w" value="160"/><param name="h" value="84"/>
-          <param name="radiosize" value="40"/><param name="radioposx" value="60"/><param name="radioposy" value="4"/>
-          <param name="textoffsety" value="48"/>
-          <param name="texture" value="vs10_sdr.png"/>
-          <param name="texture2" value="vs10_sdr.png"/>
-          <param name="label" value="$LOCALIZE[31417]"/>
-          <param name="onclick" value="Action(vs10.sdr)"/>
-          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)"/>
-          <param name="onleft" value="70013"/>
-        </include>
+        <control type="radiobutton" id="70031">
+          <posx>0</posx><posy>0</posy><width>172</width><height>72</height>
+          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>54</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>28</radiowidth><radioheight>28</radioheight>
+          <radioposx>16</radioposx><radioposy>22</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">vs10_dv.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">vs10_dv.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeSecondaryVar]">vs10_dv.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">vs10_dv.png</textureradioonfocus>
+          <label>$LOCALIZE[31415]</label>
+          <onclick>Action(vs10.dv)</onclick>
+          <selected>[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + ![String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]</selected>
+          <onleft>70013</onleft>
+        </control>
+        <control type="radiobutton" id="70032">
+          <posx>0</posx><posy>0</posy><width>172</width><height>72</height>
+          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>54</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>28</radiowidth><radioheight>28</radioheight>
+          <radioposx>16</radioposx><radioposy>22</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">vs10_hdr10.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">vs10_hdr10.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeSecondaryVar]">vs10_hdr10.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">vs10_hdr10.png</textureradioonfocus>
+          <label>$LOCALIZE[31416]</label>
+          <onclick>Action(vs10.hdr10)</onclick>
+          <selected>Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)</selected>
+          <onleft>70013</onleft>
+        </control>
+        <control type="radiobutton" id="70033">
+          <posx>0</posx><posy>0</posy><width>172</width><height>72</height>
+          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>54</textoffsetx>
+          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
+          <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
+          <radiowidth>28</radiowidth><radioheight>28</radioheight>
+          <radioposx>16</radioposx><radioposy>22</radioposy>
+          <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">vs10_sdr.png</textureradiooffnofocus>
+          <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">vs10_sdr.png</textureradioonnofocus>
+          <textureradioofffocus colordiffuse="$VAR[ThemeSecondaryVar]">vs10_sdr.png</textureradioofffocus>
+          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">vs10_sdr.png</textureradioonfocus>
+          <label>$LOCALIZE[31417]</label>
+          <onclick>Action(vs10.sdr)</onclick>
+          <selected>Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)</selected>
+          <onleft>70013</onleft>
+        </control>
       </control>
     </control>
   </controls>
