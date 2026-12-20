@@ -4115,10 +4115,9 @@ index 42f83e3..77f885a 100644
 diff --git a/xbmc/application/ApplicationSkinHandling.cpp b/xbmc/application/ApplicationSkinHandling.cpp
 --- a/xbmc/application/ApplicationSkinHandling.cpp
 +++ b/xbmc/application/ApplicationSkinHandling.cpp
-@@ -377,6 +377,20 @@
-               continue;
-             }
- 
+@@ -324,5 +324,19 @@
+               CServiceBroker::GetGUI()->GetWindowManager().GetWindow(windowId))
+           {
 +            // [R172] A C++ window may already own this window id and load the very same skin
 +            // XML (CGUIDialogEmby / WINDOW_DIALOG_EMBY = 11118 with customEmby.xml). The
 +            // generic custom*.xml scan sees the file again; skip that duplicate quietly
@@ -4139,7 +4138,7 @@ diff --git a/xbmc/application/ApplicationSkinHandling.cpp b/xbmc/application/App
 diff --git a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
 --- a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
-@@ -450,9 +450,9 @@
+@@ -456,9 +456,9 @@
        else
        {
          if (iformat->name)

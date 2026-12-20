@@ -1,0 +1,197 @@
+== 干净基线零 fuzz 应用两个内置补丁 ==
+patching file xbmc/filesystem/CMakeLists.txt
+patching file xbmc/filesystem/FastCurlFile.cpp
+patching file xbmc/filesystem/FastCurlFile.h
+patching file xbmc/filesystem/File.cpp
+patching file xbmc/filesystem/FileFactory.cpp
+patching file xbmc/filesystem/StreamFast/CurlBuffer.cpp
+patching file xbmc/filesystem/StreamFast/CurlBuffer.h
+patching file xbmc/filesystem/StreamFast/FastVFSCompat.cpp
+patching file xbmc/filesystem/StreamFast/FastVFSCompat.h
+patching file xbmc/filesystem/StreamFast/tinyxml2.cpp
+patching file xbmc/filesystem/StreamFast/tinyxml2.h
+patching file addons/resource.language.en_gb/resources/strings.po
+patching file system/settings/settings.xml
+patching file xbmc/application/Application.cpp
+patching file xbmc/favourites/FavouritesService.cpp
+patching file xbmc/favourites/FavouritesService.h
+patching file xbmc/filesystem/CMakeLists.txt
+patching file xbmc/filesystem/Emby/EmbyClient.cpp
+patching file xbmc/filesystem/Emby/EmbyClient.h
+patching file xbmc/filesystem/Emby/EmbyFile.cpp
+patching file xbmc/filesystem/Emby/EmbyFile.h
+patching file xbmc/filesystem/Emby/EmbyLibrary.cpp
+patching file xbmc/filesystem/Emby/EmbyLibrary.h
+patching file xbmc/filesystem/Emby/EmbyService.cpp
+patching file xbmc/filesystem/Emby/EmbyService.h
+patching file xbmc/filesystem/Emby/EmbyTypes.h
+patching file xbmc/filesystem/Emby/GUIDialogEmby.cpp
+patching file xbmc/filesystem/Emby/GUIDialogEmby.h
+patching file xbmc/filesystem/FileFactory.cpp
+patching file xbmc/guilib/GUIWindowManager.cpp
+patching file xbmc/guilib/WindowIDs.h
+patching file xbmc/input/WindowTranslator.cpp
+patching file xbmc/settings/MediaSettings.cpp
+patching file xbmc/settings/Settings.cpp
+patching file xbmc/settings/Settings.h
+patching file xbmc/settings/SettingsValueFlatJsonSerializer.cpp
+patching file xbmc/settings/SettingsValueXmlSerializer.cpp
+patching file xbmc/application/ApplicationSkinHandling.cpp
+patching file xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
+== 双补丁全量编译检查（fresh 源码 + 真实交叉 flags） ==
+受检树与构建树源码根不同，改写 include 前缀: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1 -> /tmp/tmp.D9BougSkin/xbmc-e0614d7a6713369bbcfe42152223f1cdaec3dbf1
+Kodi 源码目录 : /tmp/tmp.D9BougSkin/xbmc-e0614d7a6713369bbcfe42152223f1cdaec3dbf1
+编译模板来源 : /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/.armv8a-libreelec-linux-gnueabihf/compile_commands.json（1541 条）
+受检文件来源 : 补丁 projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch, projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-102-native-emby.patch（39 个）
+目标文件目录 : /tmp/tmp.D9BougSkin/obj
+
+=== 跳过 xbmc/filesystem/CMakeLists.txt ===
+  原因: 构建描述/清单文件，由 cmake 处理而非编译
+
+=== 编译 xbmc/filesystem/FastCurlFile.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/FastCurlFile.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_FastCurlFile.cpp.o
+
+=== 跳过 xbmc/filesystem/FastCurlFile.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/filesystem/File.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/File.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_File.cpp.o
+
+=== 编译 xbmc/filesystem/FileFactory.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/FileFactory.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_FileFactory.cpp.o
+
+=== 编译 xbmc/filesystem/StreamFast/CurlBuffer.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/StreamFast/CurlBuffer.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_StreamFast_CurlBuffer.cpp.o
+
+=== 跳过 xbmc/filesystem/StreamFast/CurlBuffer.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/filesystem/StreamFast/FastVFSCompat.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/StreamFast/FastVFSCompat.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_StreamFast_FastVFSCompat.cpp.o
+
+=== 跳过 xbmc/filesystem/StreamFast/FastVFSCompat.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/filesystem/StreamFast/tinyxml2.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/StreamFast/tinyxml2.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_StreamFast_tinyxml2.cpp.o
+
+=== 跳过 xbmc/filesystem/StreamFast/tinyxml2.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 跳过 addons/resource.language.en_gb/resources/strings.po ===
+  原因: 翻译资源文件，需 msgfmt 而非编译
+
+=== 跳过 system/settings/settings.xml ===
+  原因: Kodi 设置描述文件，运行时才解析，不参与编译
+
+=== 编译 xbmc/application/Application.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/application/Application.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_application_Application.cpp.o
+
+=== 编译 xbmc/favourites/FavouritesService.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/favourites/FavouritesService.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_favourites_FavouritesService.cpp.o
+
+=== 跳过 xbmc/favourites/FavouritesService.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/filesystem/Emby/EmbyClient.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/EmbyClient.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_Emby_EmbyClient.cpp.o
+
+=== 跳过 xbmc/filesystem/Emby/EmbyClient.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/filesystem/Emby/EmbyFile.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/EmbyFile.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_Emby_EmbyFile.cpp.o
+
+=== 跳过 xbmc/filesystem/Emby/EmbyFile.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/filesystem/Emby/EmbyLibrary.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/EmbyLibrary.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_Emby_EmbyLibrary.cpp.o
+
+=== 跳过 xbmc/filesystem/Emby/EmbyLibrary.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/filesystem/Emby/EmbyService.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/EmbyService.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_Emby_EmbyService.cpp.o
+
+=== 跳过 xbmc/filesystem/Emby/EmbyService.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 跳过 xbmc/filesystem/Emby/EmbyTypes.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/filesystem/Emby/GUIDialogEmby.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/GUIDialogEmby.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_filesystem_Emby_GUIDialogEmby.cpp.o
+
+=== 跳过 xbmc/filesystem/Emby/GUIDialogEmby.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/guilib/GUIWindowManager.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/guilib/GUIWindowManager.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_guilib_GUIWindowManager.cpp.o
+
+=== 跳过 xbmc/guilib/WindowIDs.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/input/WindowTranslator.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/input/WindowTranslator.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_input_WindowTranslator.cpp.o
+
+=== 编译 xbmc/settings/MediaSettings.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/settings/MediaSettings.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_settings_MediaSettings.cpp.o
+
+=== 编译 xbmc/settings/Settings.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/settings/Settings.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_settings_Settings.cpp.o
+
+=== 跳过 xbmc/settings/Settings.h ===
+  原因: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+
+=== 编译 xbmc/settings/SettingsValueFlatJsonSerializer.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/settings/SettingsValueFlatJsonSerializer.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_settings_SettingsValueFlatJsonSerializer.cpp.o
+
+=== 编译 xbmc/settings/SettingsValueXmlSerializer.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/settings/SettingsValueXmlSerializer.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_settings_SettingsValueXmlSerializer.cpp.o
+
+=== 编译 xbmc/application/ApplicationSkinHandling.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/application/ApplicationSkinHandling.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_application_ApplicationSkinHandling.cpp.o
+
+=== 编译 xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp ===
+  模板: /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp（compile_commands.json 同文件条目）
+  OK -> /tmp/tmp.D9BougSkin/obj/xbmc_cores_VideoPlayer_DVDDemuxers_DVDDemuxFFmpeg.cpp.o
+
+===== 编译检查: 21/21 通过 =====
+----- 跳过非 C/C++ 受检文件 16 个 -----
+  xbmc/filesystem/CMakeLists.txt: 构建描述/清单文件，由 cmake 处理而非编译
+  xbmc/filesystem/FastCurlFile.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/filesystem/StreamFast/CurlBuffer.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/filesystem/StreamFast/FastVFSCompat.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/filesystem/StreamFast/tinyxml2.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  addons/resource.language.en_gb/resources/strings.po: 翻译资源文件，需 msgfmt 而非编译
+  system/settings/settings.xml: Kodi 设置描述文件，运行时才解析，不参与编译
+  xbmc/favourites/FavouritesService.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/filesystem/Emby/EmbyClient.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/filesystem/Emby/EmbyFile.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/filesystem/Emby/EmbyLibrary.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/filesystem/Emby/EmbyService.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/filesystem/Emby/EmbyTypes.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/filesystem/Emby/GUIDialogEmby.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/guilib/WindowIDs.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
+  xbmc/settings/Settings.h: 头文件，无独立编译单元；由引用它的 .cpp 传递覆盖
