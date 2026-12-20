@@ -19,33 +19,37 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 本地日志落盘器：不依赖 Log4j2 的 FileAppender 在 Android 上的可用性，
- * 直接以单一守护线程顺序追加到 `dir/dune-remote.log`，单文件 2 MB 滚动，保留 3 份历史。
+ * 直接以单一守护线程顺序追加到 `dir/dune-remote.log`。
  *
- * - 主线程只入队，不做磁盘 IO；队列满时丢弃新日志，绝不阻塞业务线程。
+ * 日志策略类似 Kodi：
+ * - 每次进程启动（[DuneLog.init] 创建本 writer）时，写线程先把上一次的 `dune-remote.log`
+ *   归档为 `dune-remote.old.log`，再重新生成空的 `dune-remote.log`；
+ * - 本次运行日志超过 2 MB 时同样把当前日志滚动为 `dune-remote.old.log`（只保留一份 old）；
+ * - 启动时清理旧版本遗留的 `dune-remote.log.1`~`.N` 编号备份；
+ * - 主线程只入队，不做磁盘 IO；队列满时丢弃新日志，绝不阻塞业务线程；
  * - flush() 会等待队列写完，用于进程退出/导出日志/崩溃记录。
  */
 class LocalLogWriter(
     private val dir: File,
     private val maxBytes: Long = MAX_BYTES,
-    private val maxBackups: Int = MAX_BACKUPS
+    private val rotateOnStart: Boolean = true
 ) {
     init {
         require(maxBytes > 0) { "maxBytes must be positive" }
-        require(maxBackups >= 0) { "maxBackups must not be negative" }
-        // 目录创建延迟到写线程 appendBatch 中，避免主线程启动时执行磁盘 IO
+        // 目录创建/旧日志归档均延迟到写线程，避免主线程启动时执行磁盘 IO
     }
 
     val logFile: File = File(dir, LOG_NAME)
+    val oldLogFile: File = File(dir, OLD_LOG_NAME)
 
     private val queue = LinkedBlockingQueue<LogRecord>(QUEUE_CAPACITY)
     private val pending = AtomicInteger(0)
     private val running = AtomicBoolean(true)
+    private var output: BufferedWriter? = null
     private val worker = Thread(::runLoop, "DuneLogWriter").apply {
         isDaemon = true
         start()
     }
-
-    private var output: BufferedWriter? = null
 
     /** 入队一条日志；不阻塞调用线程，时间格式化/堆栈展开/落盘全部在写线程完成。 */
     fun write(level: String, tag: String, message: String, throwable: Throwable? = null) {
@@ -81,12 +85,10 @@ class LocalLogWriter(
         closeQuietly()
     }
 
+    /** 导出/读取顺序：上一次会话 old 在前，当前会话 log 在后（由旧到新）。 */
     fun allFiles(): List<File> {
-        val files = ArrayList<File>()
-        for (index in maxBackups downTo 1) {
-            val backup = File(dir, "$LOG_NAME.$index")
-            if (backup.exists()) files.add(backup)
-        }
+        val files = ArrayList<File>(2)
+        if (oldLogFile.exists()) files.add(oldLogFile)
         if (logFile.exists()) files.add(logFile)
         return files
     }
@@ -98,6 +100,13 @@ class LocalLogWriter(
     }
 
     private fun runLoop() {
+        if (rotateOnStart) {
+            try {
+                prepareSession()
+            } catch (_: Exception) {
+                // 归档失败不能影响本次继续写日志；后续 appendBatch 会再次尝试创建目录
+            }
+        }
         while (running.get()) {
             val first = try {
                 queue.poll(500, TimeUnit.MILLISECONDS)
@@ -125,6 +134,37 @@ class LocalLogWriter(
             } catch (_: IOException) {
                 closeQuietly()
             }
+        }
+    }
+
+    /** 写线程启动时执行：建目录、清理旧版 `.1`~`.N` 备份、把上一次日志归档为 `.old.log`。 */
+    private fun prepareSession() {
+        if (!dir.exists()) dir.mkdirs()
+        dir.listFiles()?.forEach { file ->
+            if (isLegacyNumberedBackup(file)) file.delete()
+        }
+        rotateToOld()
+    }
+
+    private fun isLegacyNumberedBackup(file: File): Boolean {
+        val name = file.name
+        if (!name.startsWith("$LOG_NAME.")) return false
+        return name.removePrefix("$LOG_NAME.").toIntOrNull() != null
+    }
+
+    /** 把当前 `dune-remote.log` 滚动为 `dune-remote.old.log`（覆盖上一份 old），随后新日志重新开始。 */
+    private fun rotateToOld() {
+        if (oldLogFile.exists()) oldLogFile.delete()
+        if (!logFile.exists()) return
+        if (!logFile.renameTo(oldLogFile)) {
+            // 极端文件系统不支持 rename 时尽力复制保留现场，再清空当前日志
+            try {
+                logFile.copyTo(oldLogFile, overwrite = true)
+            } catch (_: IOException) {
+                // 保留当前日志，下一次写入继续追加，至少不丢当前会话日志
+                return
+            }
+            logFile.delete()
         }
     }
 
@@ -157,16 +197,7 @@ class LocalLogWriter(
 
     private fun rotate() {
         closeQuietly()
-        if (maxBackups > 0) {
-            File(dir, "$LOG_NAME.$maxBackups").delete()
-            for (index in maxBackups - 1 downTo 1) {
-                val source = File(dir, "$LOG_NAME.$index")
-                if (source.exists()) source.renameTo(File(dir, "$LOG_NAME.${index + 1}"))
-            }
-            if (logFile.exists()) logFile.renameTo(File(dir, "$LOG_NAME.1"))
-        } else {
-            logFile.delete()
-        }
+        rotateToOld()
     }
 
     private fun closeQuietly() {
@@ -202,8 +233,8 @@ class LocalLogWriter(
 
     companion object {
         const val LOG_NAME = "dune-remote.log"
+        const val OLD_LOG_NAME = "dune-remote.old.log"
         const val MAX_BYTES = 2L * 1024 * 1024
-        const val MAX_BACKUPS = 3
         private const val QUEUE_CAPACITY = 2048
         private const val BUFFER_SIZE = 8192
         private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")

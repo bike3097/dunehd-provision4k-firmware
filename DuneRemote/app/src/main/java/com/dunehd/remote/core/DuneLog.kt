@@ -30,10 +30,10 @@ object DuneLog {
     @Synchronized
     fun init(dir: File) {
         val previous = writer
+        previous?.stop()
         val created = LocalLogWriter(dir)
         writer = created
         logDirectory = dir
-        previous?.stop()
         created.write(
             "INFO",
             "AppLog",

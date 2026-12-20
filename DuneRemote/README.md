@@ -14,7 +14,7 @@ Dune Remote 是一款面向 **Dune HD Pro Vision 4K（CoreELEC / Kodi 21）** �
 - **TinyPPI 监控增强（可选）**：设置页新增「监控增强」分组与使用说明，可配置 TinyPPI Web 面板端口（默认 `8099`）与访问令牌；开启后监控页通过 TinyPPI HTTP API `/api/state` 显示 HDR 源/有效/输出、帧率、视频处理、音频、系统分组与杜比视界元数据，并把 CPU/温度/内存/缓存合并到设备负载卡片；连接失败自动回退 CoreELEC InfoLabels。
 - **原生 Emby 客户端（自研，不依赖 Kodi 插件）**：支持 Emby 服务器直连登录、加密保存凭据、媒体库/剧集/季/分集浏览、搜索、追剧式影片详情页（backdrop、评分/年份/时长/分级/题材、简介、媒体规格、文件路径、演员）、收藏、触发服务器媒体库扫描并显示进度、详情页一键让 Kodi 播放（兼容 STRM/302 直链）。界面遵循 OPPO Cinema 风格：宽屏多列海报墙 + 16:9 沉浸式详情页。
 - 中英文双语、TalkBack 语义与进度条无障碍描述；横竖屏滚动适配。
-- 日志统一走 `DuneLog`：控制台仍由 Log4j 2 输出到 Logcat，本地落盘由独立的 `LocalLogWriter` 异步追加到 `Android/data/com.dunehd.remote/files/logs/dune-remote.log`（2 MB 滚动，保留 3 份备份），不依赖 Log4j FileAppender；未捕获崩溃自动写入堆栈。设置页「运行日志」可查看路径与大小，并一键分享/导出日志文件。不记录密码与敏感令牌。
+- 日志统一走 `DuneLog`：控制台仍由 Log4j 2 输出到 Logcat，本地落盘由独立的 `LocalLogWriter` 异步追加到 `Android/data/com.dunehd.remote/files/logs/dune-remote.log`；类似 Kodi 的 `kodi.log`/`kodi.old.log`，每次启动 App 会把上一次日志归档为 `dune-remote.old.log` 并重新生成本次日志（单文件超过 2 MB 时也会滚动归档为 old，只保留一份 old），导出时同时包含当前日志与上一份 old 日志；未捕获崩溃自动写入堆栈。设置页「运行日志」可查看路径与大小，并一键分享/导出日志文件。不记录密码与敏感令牌。
 - Release 构建开启 R8 混淆、资源裁剪与签名（`keystore.properties` 本地注入，不随源码分发）。
 
 ## 快速开始

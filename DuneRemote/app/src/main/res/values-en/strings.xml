@@ -164,7 +164,7 @@
     <string name="settings_group_connection">Device &amp; connection</string>
     <string name="settings_group_logs">Runtime logs</string>
     <string name="settings_log_export_title">Export runtime logs</string>
-    <string name="settings_log_export_subtitle">Saved locally: %1$s (tap to share or save)</string>
+    <string name="settings_log_export_subtitle">Saved locally: %1$s (previous session kept as .old.log; tap to share or save)</string>
     <string name="log_export_subject">DuneRemote runtime logs</string>
     <string name="log_export_chooser_title">Share DuneRemote logs</string>
     <string name="log_export_empty">No log file to export yet</string>
