@@ -1730,7 +1730,7 @@ new file mode 100644
 index 0000000..1a0dd2b
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,700 @@
+@@ -0,0 +1,790 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2084,25 +2084,95 @@ index 0000000..1a0dd2b
 +  service.Save(updated);
 +}
 +
++// R175: R173 changed ISO library paths from emby://play/<id> to emby://play/<id>.iso.
++// SetDetailsForMovie()/SetDetailsForEpisode() look up rows by the exact path, so writing the
++// new path before deleting the legacy row leaves two identical movies in the library (and the
++// legacy row still fails with "error probing input format"). Replace the old path row first so
++// every scan is self-healing, even if it is cancelled before the final stale sweep.
++void RemoveConflictingMoviePaths(CVideoDatabase& db,
++                                 const std::string& itemId,
++                                 const std::string& desiredPath,
++                                 int& replaced)
++{
++  if (itemId.empty())
++    return;
++  const std::string base = "emby://play/" + itemId;
++  const std::string candidates[] = {base, base + ".iso"};
++  for (const auto& candidate : candidates)
++  {
++    if (candidate == desiredPath)
++      continue;
++    const int oldId = db.GetMovieId(candidate);
++    if (oldId < 0)
++      continue;
++    CLog::Log(LOGINFO,
++              "EmbyLibrary: replacing legacy movie path {} (idMovie={}) with {}",
++              candidate, oldId, desiredPath);
++    db.DeleteMovie(oldId);
++    ++replaced;
++  }
++}
++
++void RemoveConflictingEpisodePaths(CVideoDatabase& db,
++                                   const std::string& itemId,
++                                   const std::string& desiredPath)
++{
++  if (itemId.empty())
++    return;
++  const std::string base = "emby://play/" + itemId;
++  const std::string candidates[] = {base, base + ".iso"};
++  for (const auto& candidate : candidates)
++  {
++    if (candidate == desiredPath)
++      continue;
++    const int oldId = db.GetEpisodeId(candidate);
++    if (oldId < 0)
++      continue;
++    CLog::Log(LOGINFO,
++              "EmbyLibrary: replacing legacy episode path {} (idEpisode={}) with {}",
++              candidate, oldId, desiredPath);
++    db.DeleteEpisode(oldId);
++  }
++}
++
 +void CleanupStale(CVideoDatabase& db,
 +                  const std::set<std::string>& syncedMovies,
 +                  const std::set<std::string>& syncedShows,
 +                  const std::set<std::string>& syncedEpisodes)
 +{
++  int movieRows = 0;
++  int removedMovies = 0;
++  int removedEpisodes = 0;
++  std::set<std::string> seenMoviePaths;
 +  CFileItemList movies;
 +  if (db.GetMoviesNav("videodb://movies/titles/", movies))
 +  {
++    movieRows = static_cast<int>(movies.Size());
 +    for (const auto& item : movies)
 +    {
 +      if (!item || !item->HasVideoInfoTag())
 +        continue;
 +      const CVideoInfoTag* tag = item->GetVideoInfoTag();
 +      const std::string path = item->GetDynPath().empty() ? tag->GetPath() : item->GetDynPath();
-+      if (IsEmbyPath(path) && syncedMovies.find(path) == syncedMovies.end() && tag->m_iDbId >= 0)
++      if (!IsEmbyPath(path))
++        continue;
++      const bool duplicate = !seenMoviePaths.insert(path).second;
++      const bool stale = syncedMovies.find(path) == syncedMovies.end();
++      if ((duplicate || stale) && tag->m_iDbId >= 0)
++      {
++        CLog::Log(LOGINFO, "EmbyLibrary: removing {} movie row {} (idMovie={})",
++                  duplicate ? "duplicate" : "stale", path, tag->m_iDbId);
 +        db.DeleteMovie(tag->m_iDbId);
++        ++removedMovies;
++      }
 +    }
 +  }
++  else
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to enumerate movies for stale cleanup");
++  }
 +
++  std::set<std::string> seenEpisodePaths;
 +  CFileItemList shows;
 +  if (db.GetTvShowsNav("videodb://tvshows/titles/", shows))
 +  {
@@ -2134,13 +2204,28 @@ index 0000000..1a0dd2b
 +          const CVideoInfoTag* epTag = episode->GetVideoInfoTag();
 +          const std::string epPath =
 +              episode->GetDynPath().empty() ? epTag->GetPath() : episode->GetDynPath();
-+          if (IsEmbyPath(epPath) && syncedEpisodes.find(epPath) == syncedEpisodes.end() &&
-+              epTag->m_iDbId >= 0)
++          if (!IsEmbyPath(epPath))
++            continue;
++          const bool duplicate = !seenEpisodePaths.insert(epPath).second;
++          const bool stale = syncedEpisodes.find(epPath) == syncedEpisodes.end();
++          if ((duplicate || stale) && epTag->m_iDbId >= 0)
++          {
++            CLog::Log(LOGINFO, "EmbyLibrary: removing {} episode row {} (idEpisode={})",
++                      duplicate ? "duplicate" : "stale", epPath, epTag->m_iDbId);
 +            db.DeleteEpisode(epTag->m_iDbId);
++            ++removedEpisodes;
++          }
 +        }
 +      }
 +    }
 +  }
++  else
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to enumerate shows for stale cleanup");
++  }
++  CLog::Log(LOGINFO,
++            "EmbyLibrary: cleanup scanned {} movie rows, removed {} stale/duplicate movie rows and {} stale/duplicate episode rows",
++            movieRows, removedMovies, removedEpisodes);
 +}
 +} // namespace
 +
@@ -2223,6 +2308,7 @@ index 0000000..1a0dd2b
 +  std::vector<FavouriteEntry> favourites;
 +
 +  int movieDone = 0;
++  int replacedMoviePaths = 0;
 +  if (!movies.empty() && progress)
 +    progress("正在写入 Emby 电影…", 45);
 +  for (const auto& movie : movies)
@@ -2235,6 +2321,7 @@ index 0000000..1a0dd2b
 +    if (movie.id.empty())
 +      continue;
 +    const std::string path = PlayPath(movie);
++    RemoveConflictingMoviePaths(db, movie.id, path, replacedMoviePaths);
 +    CVideoInfoTag details;
 +    details.m_type = "movie";
 +    FillCommonDetails(details, movie, path);
@@ -2357,6 +2444,7 @@ index 0000000..1a0dd2b
 +    }
 +
 +    const std::string path = PlayPath(episode);
++    RemoveConflictingEpisodePaths(db, episode.id, path);
 +    CVideoInfoTag details;
 +    details.m_type = "episode";
 +    FillCommonDetails(details, episode, path);
@@ -2410,6 +2498,8 @@ index 0000000..1a0dd2b
 +            "EmbyLibrary: sync complete for {} - {} movies ({} ISO), {} shows, {} episodes, {} favourites",
 +            session.serverName, summary.movies, summary.isos, summary.shows, summary.episodes,
 +            summary.favourites);
++  CLog::Log(LOGINFO, "EmbyLibrary: legacy path migration replaced {} movie rows",
++            replacedMoviePaths);
 +  return true;
 +}
 +

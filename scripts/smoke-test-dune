@@ -4576,6 +4576,23 @@ for _tok in (
     '+++ b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp',
 ):
     assert _tok in patch, f"R174: 播放格式日志缺少: {_tok}"
+# R175: R173 的 .iso 路径变更必须逐条替换旧 emby://play/<id> 行，扫描末尾仍兜底清理
+# 残留/重复行并输出计数；否则重扫时新旧路径各成一行，旧行仍报 error probing input format。
+for _tok in (
+    "RemoveConflictingMoviePaths(db, movie.id, path, replacedMoviePaths)",
+    "RemoveConflictingEpisodePaths(db, episode.id, path)",
+    "const std::string candidates[] = {base, base + \".iso\"}",
+    "db.GetMovieId(candidate)",
+    "db.DeleteMovie(oldId)",
+    "seenMoviePaths.insert(path).second",
+    "EmbyLibrary: cleanup scanned {} movie rows, removed {} stale/duplicate movie rows and {} stale/duplicate episode rows",
+    "EmbyLibrary: legacy path migration replaced {} movie rows",
+):
+    assert _tok in patch, f"R175: Emby 重复影片/旧路径清理缺少: {_tok}"
+assert patch.index("RemoveConflictingMoviePaths(db, movie.id, path, replacedMoviePaths)") < patch.index("const int idMovie = db.SetDetailsForMovie(details, art)"), \
+    "R175: 必须先替换旧电影路径再写入新 .iso 路径"
+assert patch.index("RemoveConflictingEpisodePaths(db, episode.id, path)") < patch.index("const int idEpisode = db.SetDetailsForEpisode(details, art, showIt->second, -1)"), \
+    "R175: 必须先替换旧分集路径再写入新 .iso 路径"
 for _bad in ("ResolvePlaybackUrl", "m_file", "m_image", "CCurlFile"):
     assert _bad not in _classify_body, f"R165: ClassifyEmbyPath 混入网络调用: {_bad}"
 for i in range(39610, 39652):
