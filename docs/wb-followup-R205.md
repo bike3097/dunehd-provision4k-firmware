@@ -1,5 +1,7 @@
 # WB 交接与构建回执：beta72 合入 R205（直播电视设置分类 + 底部导航槽位选择面板）
 
+> **更新（R206 / rc162 / dune-control 1.0.12）**：设置 → 系统新增「备份与恢复」入口；`script.dune-control` 升至 `1.0.12`，新增 `settings_backup.py` 与 `dune-settings-restore.service`（Kodi 启动前应用 pending 恢复），皮肤升至 `2.0.0~rc162`。构建/回执请以 `docs/fix/R206_settings_backup_restore.md` 与 `docs/wb-followup-R206.md` 为准。
+
 日期：2026-12-22  
 移交对象：WB（构建机 + 真机/发布侧）  
 移交方：当前开发/审计环境（无交叉工具链、无 Kodi 正式构建树、无真机）  

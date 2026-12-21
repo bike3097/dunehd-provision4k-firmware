@@ -1,5 +1,7 @@
 # R205 设置直播电视分类 + 底部导航槽位选择面板 修复报告
 
+> **更新（R206 / rc162 / dune-control 1.0.12）**：设置 → 系统新增「备份与恢复」入口；`script.dune-control` 升至 `1.0.12`，新增 `settings_backup.py` 与 `dune-settings-restore.service`（Kodi 启动前应用 pending 恢复），皮肤升至 `2.0.0~rc162`。构建/回执请以 `docs/fix/R206_settings_backup_restore.md` 与 `docs/wb-followup-R206.md` 为准。
+
 日期：2026-12-22  
 源码提交：`4c2746cb6f`（R205 源码；docs 提交在其后）  
 目标版本：固件 `1.0.1R1beta72`、皮肤 `2.0.0~rc161`、dune-control `1.0.11`、插件 `plugin.video.filteredmovies 1.6.7`（不变）、dune-selftest `v5.2`  
