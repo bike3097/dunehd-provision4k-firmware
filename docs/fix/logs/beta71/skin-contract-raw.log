@@ -1,0 +1,13 @@
+# ===== R191 原始门禁日志（完整 stdout+stderr）=====
+# cmd=python3 scripts/skin_button_contract.py
+# exit=0
+# time_local=2026-12-21 16:32:53 +0800
+# time_utc=2026-12-21 08:32:53 +0000
+# head=fb1172e457ecd23f4baf52b440b993871eb8bbb4
+# kodi_bin=build.DuneHD-Amlogic-ng.arm-21/image/system/usr/lib/kodi/kodi.bin
+# kodi_sha256=076ecb3323762a252c9627ae08eb9e3eed9bcf05ab60657ea2305c9cfb569af3
+# img_tar_sha256=29961637a5ac52a5e76b188164707d8edbdacbb61094c96d0cf99e43ac6e479e
+# img_gz_sha256=8682182ed05190829d4899a19ce13abd1bb8fbc78731b2b4e220468c7bf3db90
+# ===== raw output below =====
+SKIN BUTTON CONTRACT: PASS (78 checks)
+# ===== raw output end (exit=0) =====

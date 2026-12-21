@@ -24,6 +24,27 @@ R191 审计发现原文件名 `release.log` / `mkimage.log` 实际是**升级 be
 | `verify-kdk.log` | 独立 kdk 校验输出（kdk 3.4.0 errors=0 warnings=0 muted=0）。 |
 | `verify-skin-clean.log` | 皮肤清理门禁摘要，1 行（summary-only）。 |
 
-## 待 WB 补充
+## R191 补齐的原始日志（WB 已补，2026-12-21）
 
-标注 **summary-only** 的日志缺少完整命令输出；站点发布结果不在仓库内。补归档要求见 `docs/wb-followup-beta71-R191.md`。
+远端 `docs/wb-followup-beta71-R191.md` 指出上表 7 组日志为摘要/人工汇总，无法独立复核。WB 已在构建机按方案 A 对当前 beta71 源码与产物重跑，完整 stdout+stderr 落盘为下列 `*-raw.log`，每份头部含 `cmd / exit / time(本地+UTC) / head / kodi.bin SHA / 镜像 tar+img.gz SHA`，原有摘要文件保留不覆盖：
+
+| 原始日志 | 对应摘要 | 命令 | 退出码/结果 |
+|---|---|---|---|
+| `asan-r1-raw.log` | `asan-r1.log` | `bash scripts/asan-aarch64.sh` | 0 / PASS 8 组参数 |
+| `asan-r2-raw.log` | `asan-r2.log` | `bash scripts/asan-aarch64.sh` | 0 / PASS 8 组参数 |
+| `lint-r1-raw.log` | `lint-r1.log` | `bash scripts/lint.sh -v` | 0 / FAIL=0 SKIP=0 |
+| `lint-r2-raw.log` | `lint-r2.log` | `bash scripts/lint.sh -v` | 0 / FAIL=0 SKIP=0 |
+| `abi-gate-raw.log` | `abi-gate.log` | `verify-kodi-bin.py kodi.bin` | 0 / ABI PASS（PersistSettings=0x1287a28） |
+| `skin-contract-raw.log` | `skin-contract.log` | `skin_button_contract.py` | 0 / PASS 78 checks |
+| `verify-skin-clean-raw.log` | `verify-skin-clean.log` | `verify-skin-clean.py` | 0 / PASS（include 55 / media 110） |
+
+被测基线：`head=fb1172e457`（R191）、`kodi.bin SHA=076ecb3323762a252c9627ae08eb9e3eed9bcf05ab60657ea2305c9cfb569af3`、镜像 tar `29961637...e479e` / img.gz `8682182e...db90`。
+
+## 站点发布校验证据（WB 已补，2026-12-21）
+
+- `site-verify.log`：站点关键文件 SHA-256、build.py beta71 引用行、index.html beta71 计数 9 / beta70 旧下载链接 0、新 selftest SHA 位置、旧 SHA 残留 0、版本徽章/日志段。
+- `site-beta71-diff.txt` 及 `.gz`：build.py beta71 相关行、index.html/log-paths.html beta71 片段、页面 HTML 快照 SHA-256。站点目录位于 `/workspace` 仓库（0 提交、无独立提交号），按 `wb-followup-beta71-R191.md` §二 第二项以快照+SHA 归档。
+
+站点实测：`build.py` SHA `61c5c3b5...23fb7`、`index.html` SHA `86996db8...9863f`、`log-paths.html` SHA `58e15d56...5032a`、`dune-selftest.txt` SHA `e6497994...0760a`；beta71 产物 tar `29961637...e479e` / img.gz `8682182e...db90`，与固件仓库一致。
+
+至此 `docs/wb-followup-beta71-R191.md` §一、§二 的 WB 补齐项均已关闭；§三无需修改项已由远端完成。真机 19 条验收仍由用户侧执行。

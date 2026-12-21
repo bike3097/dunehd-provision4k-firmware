@@ -99,3 +99,11 @@ smoke 较 beta70（410）新增 4 条，为 R183–R190 界面/补丁断言。
 
 - 已重命名易误读的日志：`release.log` → `release-cleanbuild-before-beta71-tag.log`（升版本号前 clean build，目标名仍为 beta70）；`release-beta71.log` → `release-incremental-beta71.log`；`mkimage.log` → `mkimage-before-beta71-tag.log`；`mkimage-beta71.log` → `mkimage-final-beta71.log`。详见 `docs/fix/logs/beta71/README.md`。
 - 本回执中 summary-only 门禁日志（ASan 两轮、lint 两轮、ABI、按钮契约、皮肤清理）的原始输出，以及仓库外 `/workspace/firmware-site/` 的站点发布校验证据，本机无法核实；补齐要求见 `docs/wb-followup-beta71-R191.md`，请 WB 按该文档处理。
+
+## 十二、R191 证据补齐补注（WB 已执行，2026-12-21）
+
+> 仅追加，不改写 §一–§十一 的历史结论。
+
+- **§一 原始门禁日志（方案 A 已执行）**：对当前 beta71 源码/产物（`head=fb1172e457`、`kodi.bin SHA=076ecb33...af3`、镜像 tar `29961637...e479e` / img.gz `8682182e...db90`）重跑 7 组门禁，完整 stdout+stderr 落盘为 `docs/fix/logs/beta71/*-raw.log`，每份头部含命令/退出码/本地+UTC 时间/HEAD/产物 SHA，原摘要文件保留。结果全通过：ASan 两轮 PASS 8 组、lint 两轮 FAIL=0 SKIP=0、ABI PASS（PersistSettings=0x1287a28）、按钮契约 PASS 78、皮肤清理 PASS（include 55 / media 110）。
+- **§二 站点发布校验证据（已归档）**：`site-verify.log` + `site-beta71-diff.txt`（及 `.gz`）。站点实测 build.py SHA `61c5c3b5...23fb7`、index.html SHA `86996db8...9863f`、log-paths.html SHA `58e15d56...5032a`、dune-selftest.txt SHA `e6497994...0760a`；beta71 产物与固件仓库一致；index.html beta71 计数 9、beta70 旧下载链接 0、旧 selftest SHA 残留 0。站点目录位于 `/workspace` 仓库（0 提交、无独立提交号），按文档 §二 第二项以快照+SHA 方式归档。
+- **结论**：`docs/wb-followup-beta71-R191.md` §一、§二 的 WB 补齐项均已关闭，未发现旧链接残留或站点未同步问题；§三无需修改项已由远端完成。无固件代码改动、未重新构建镜像。真机 19 条验收仍由用户侧执行（不属本仓库修改项）。

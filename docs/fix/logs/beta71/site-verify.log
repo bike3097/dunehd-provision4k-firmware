@@ -1,0 +1,46 @@
+===== R191 站点发布校验证据（beta71）=====
+time_local=2026-12-21 16:31:05 +0800
+time_utc=2026-12-21 08:31:05 +0000
+head=fb1172e457ecd23f4baf52b440b993871eb8bbb4
+site_dir=/workspace/firmware-site
+===== 1. 站点关键文件 SHA-256 =====
+61c5c3b574059953230bc1c5c91abb6c11bc146a60a3190187972e36d1023fb7  /workspace/firmware-site/build.py
+86996db88b204a0472d7bffc04bb18b74b587c68a9d1ab6e0b5fc9de4989863f  /workspace/firmware-site/index.html
+58e15d5659b5fde5973c5f13d86017edc6580a68438144ff9f41f0ce4b45032a  /workspace/firmware-site/log-paths.html
+e64979946e369041ebdf23e1ef03d215347ff555453cb9654a5b4a0c9ff0760a  /workspace/firmware-site/dune-selftest.txt
+===== 2. beta71 固件产物 SHA-256 =====
+29961637a5ac52a5e76b188164707d8edbdacbb61094c96d0cf99e43ac6e479e  /workspace/firmware-site/Dune-HD-Pro-Vision-4K_1.0.1R1beta71.tar
+8682182ed05190829d4899a19ce13abd1bb8fbc78731b2b4e220468c7bf3db90  /workspace/firmware-site/Dune-HD-Pro-Vision-4K_1.0.1R1beta71-Generic.img.gz
+===== 3. build.py 中 beta71 引用（前40行）=====
+127:    ("⑨ 新功能状态与配置", "beta52~beta71 新增", [
+134:    ("⑩ 新增服务与调试路径", "beta71 源码核对", [
+140:        ("/storage/dune-selftest.txt", "脚本", "真机一键自检脚本本体（v5.1，对齐 beta71/R190 源码，站点用 .txt 分发，真机 sh 执行、跟扩展名无关）。默认输出 /storage/dune-selftest-v5.1-<时间戳>.txt，第 25 节打包 /storage/dune-logs-v5.1-<时间戳>.tar.gz。"),
+318:    <a class="dl" href="{BASE}/Dune-HD-Pro-Vision-4K_1.0.1R1beta71.tar{SC}" target="_blank" rel="noopener">
+320:      <div class="name">Dune-HD-Pro-Vision-4K_1.0.1R1beta71.tar</div>
+325:    <a class="dl" href="{BASE}/Dune-HD-Pro-Vision-4K_1.0.1R1beta71-Generic.img.gz{SC}" target="_blank" rel="noopener">
+327:      <div class="name">Dune-HD-Pro-Vision-4K_1.0.1R1beta71-Generic.img.gz</div>
+371:    <div class="foot">以下路径按 1.0.1R1beta71 源码逐条核对；对外版本只认 <code>1.0.1R1beta71</code>。<br>
+382:<title>Dune HD Pro Vision 4K 固件 1.0.1R1beta71</title>
+390:    <span class="ver">版本 1.0.1R1beta71</span>
+445:    <span class="ver">适用于 1.0.1R1beta71 及之后</span>
+446:    <span class="ver beta">随 beta71 发布</span>
+463:    <div class="foot">路径按 1.0.1R1beta71 源码核对；对外版本只认 <code>1.0.1R1beta71</code>。</div>
+===== 4. index.html 中 beta71 出现次数 =====
+9
+===== 5. index.html 中 beta70 旧下载链接（应为0，历史归档不算）=====
+0
+0
+===== 6. 新 selftest SHA 出现位置 =====
+/workspace/firmware-site/index.html:178:    <div class="st-sha">SHA256: e64979946e369041ebdf23e1ef03d215347ff555453cb9654a5b4a0c9ff0760a</div>
+/workspace/firmware-site/index.html:1448:<li>第 12 条用的是发布页下载的 <code>dune-selftest.txt</code>（v5.1，SHA256 <code>e64979946e369041ebdf23e1ef03d215347ff555453cb9654a5b4a0c9ff0760a</code>；含第 17 节 FEL 验收卡、第 18-25 节新增检测，以及 20e 原生 Emby/FastVFS、20f v2 配置/自愈/开关机时序核验、20g R156-R159 修复上线核验，以及 20h R164 beta68 向导焦点/字体/分辨率/按键稳定性/崩溃处理上线核验，与第 16 条对应；beta70 的 v5.1 同步了 R181 皮肤公用类适配，beta71 的 v5.1 又同步了 R183–R190 的皮肤与 Emby 检查适配，20g 皮肤检查项对 rc153 生效；v5.1 把 8080 探测改成有界重试，避开 Kodi 启动期误报）。脚本独立分发，真机直接 <code>sh /storage/dune-selftest.txt</code> 运行；报告与日志包文件名自带 v5.1。</li>
+===== 7. 旧 selftest SHA 残留（应为0）=====
+/workspace/firmware-site/index.html:0
+/workspace/firmware-site/log-paths.html:0
+0
+===== 8. 版本徽章/标题/日志段 =====
+2
+1
+===== 9. 站点 git 状态 =====
+site_git_root=/workspace
+site_git_commits=0
+===== END =====
