@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-# [Aurora4Pro R64/R72/R143/R152] 国内操作习惯默认值迁移 + 每次开机未改动项自愈
+# [Aurora4Pro R64/R72/R143/R152/R195] 国内操作习惯默认值迁移 + 每次开机未改动项自愈
 #
 # 背景：编译期 /usr/share/kodi/config/guisettings.xml 的默认值只对全新 /storage 生效；
 #       老用户 /storage/.kodi/userdata/guisettings.xml 里已经写死了旧值（例如
@@ -41,8 +41,13 @@
 #     - 用户若仍想全局关闭 Kodi 缓存，可自行把 filecache.buffermode 改成 3，
 #       后续开机按 default-only 自愈会保留该手动值；
 #     - OTA 旧设备曾被 R145 强制写成 3，R151 首次启动一次性迁回 4，之后不再强制。
+#   [R195] 蓝光碟片播放模式迁移：v5.1 真机 guisettings 保留 disc.playback=1（BD-J 菜单），
+#     在 PCM-only TV 下走 BD-J 菜单选到无音轨 playlist / 占焦点导致 OSD 异常；新模板
+#     默认 2（直接播放主电影）。本版对存量值 1 做一次性迁移到 2，并持续补缺失节点为 2；
+#     用户手动选的 0（简单菜单）/1（菜单）在迁移后会被保留。
 #   依据见 docs/fix/R64_CN_UX_DEFAULTS.md、R72_CN_LANGUAGE_DEFAULT.md、
-#   R143_DIALOG_PROGRESS_AND_DEFAULTS.md、R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md
+#   R143_DIALOG_PROGRESS_AND_DEFAULTS.md、R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md、
+#   docs/fix/R195_logv51_review_and_fixes.md
 
 from __future__ import annotations
 
@@ -65,6 +70,8 @@ MARKER_R72 = "/storage/.config/.cn-defaults-r72-language-applied"
 MARKER_SELFHEAL_V2 = "/storage/.config/.cn-defaults-r143-selfheal-v2"
 # R151 一次性迁移标记：把 R145 强制写入的 filecache.buffermode=3 迁回 4；之后尊重用户手改。
 MARKER_R151_CACHE_DEFAULT = "/storage/.config/.cn-defaults-r151-cache-default"
+# R195 一次性迁移标记：把旧版 disc.playback=1 迁移为 2（直接播放主电影）；之后尊重用户手改。
+MARKER_R195_DISC_PLAYBACK = "/storage/.config/.cn-defaults-r195-disc-playback"
 
 # 与 webserver-selfheal.py 保持同一批目标文件（含 kodi-data RAM 盘持久化副本）
 TARGETS = [
@@ -185,6 +192,45 @@ def _migrate_old_forced_filecache() -> bool:
     return ok
 
 
+def _migrate_disc_playback_file(path: str, legacy_one_to_two: bool) -> tuple[bool, bool]:
+    """[R195] disc.playback 缺失补 2；一次性把旧值 1(BD-J 菜单) 迁到 2(主电影)。"""
+    if not os.path.isfile(path):
+        return True, False
+    try:
+        _tree, root = gsv2.parse_file(path)
+        changed = gsv2.normalize_root(root)
+    except (OSError, ET.ParseError, ValueError):
+        return False, False
+
+    cur = gsv2.get_text(root, "disc.playback")
+    target = None
+    if cur is None:
+        target = "2"
+    elif legacy_one_to_two and cur == "1":
+        target = "2"
+    if target is not None and gsv2.set_setting(
+        root, "disc.playback", target, only_if_default=False
+    ):
+        changed = True
+
+    if not changed:
+        return True, False
+    try:
+        gsv2.save_settings(path, root, ".cn-defaults-heal.bak")
+        os.sync()
+    except (OSError, ValueError):
+        return False, False
+    return True, True
+
+
+def _apply_disc_playback(legacy_one_to_two: bool) -> bool:
+    ok = True
+    for target in TARGETS:
+        t_ok, _ = _migrate_disc_playback_file(_root_path(target), legacy_one_to_two)
+        ok = ok and t_ok
+    return ok
+
+
 def _write_marker(marker: str, text: str) -> bool:
     try:
         marker = _root_path(marker)
@@ -235,6 +281,20 @@ def main() -> int:
             "R151 Kodi 缓存默认值迁回 4；FastVFS 命中 URL 在 File::Open 自动旁路 CFileCache",
         ):
             return 1
+
+    # R195：旧用户 disc.playback=1（BD-J 菜单）一次性迁到 2（主电影）；之后用户手改 0/1 保留。
+    # 每次启动仍会把缺失节点补为 2，避免 Kodi 回落旧默认 0（简单菜单）。
+    disc_marker = _root_path(MARKER_R195_DISC_PLAYBACK)
+    if not os.path.exists(disc_marker):
+        if not _apply_disc_playback(legacy_one_to_two=True):
+            return 1
+        if not _write_marker(
+            MARKER_R195_DISC_PLAYBACK,
+            "R195 disc.playback=1 -> 2（主电影）；后续尊重用户手改 0/1，缺失节点补 2",
+        ):
+            return 1
+    elif not _apply_disc_playback(legacy_one_to_two=False):
+        return 1
 
     if first_run:
         return 0

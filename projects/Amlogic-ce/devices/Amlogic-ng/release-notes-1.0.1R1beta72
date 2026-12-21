@@ -1,6 +1,6 @@
-DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta72（皮肤 2.0.0~rc155，dune-control 1.0.10，dune-selftest v5.1）
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta72（皮肤 2.0.0~rc155，dune-control 1.0.10，dune-selftest v5.2）
 
-一、本版重点：ISO 播放修复 + OSD/详情页显示修复（R192–R194）
+一、本版重点：ISO 播放修复 + OSD/详情页显示修复 + v5.1 日志复查修复（R192–R195）
 
 beta71 之后这一版继续修播放和界面细节，beta71 及之前的修复全部保留。
 
@@ -9,11 +9,12 @@ beta71 之后这一版继续修播放和界面细节，beta71 及之前的修复
   - 影片详情页长简介看得全：简介超过三行时 2.5 秒后自动平滑向上滚动（1.2 秒/行），循环显示完整剧情，不再被底部裁掉。
   - 详情页右上「搜索」正常进检索页：修复内置 Filtered Movies 插件被当成未启用的问题，点搜索直接进入 A-Z 检索，不再退回海报墙；OSD 字幕/音轨选择器同步恢复插件面板。
   - DuneRemote 播放监控页 ISO 补齐视频参数：视频编码、分辨率、帧率在 Kodi 媒体流信息缺失时，自动从当前视频流和 CoreELEC 播放信息取值，不再显示「—」。
+  - v5.1 日志复查修复（R195）：升级后的发布说明只弹一次，不再每次重启 Kodi 都弹出窗口抢占焦点；存量设备的蓝光碟片模式 disc.playback=1 自动迁移为直接播放主电影（之后手改 0/1 仍会保留）；修复开机文件维护服务 kodi-fs-maintain-boot 启动失败；自检脚本升级 v5.2，修正停止键误报并新增维护脚本与单元检查。
 
 二、验证情况
   - 皮肤 kdk：0 error / 0 warning / 0 muted；皮肤清理门禁 111 个贴图全部被引用、透明贴图误用 0、公用类契约通过；按钮契约 78 项通过；全量冒烟与静态门禁已复跑。
   - DuneRemote：单元测试 63/63 通过；Detekt 0 issues、Android Lint 0 issues（No issues found）、Release 构建与 v2 签名校验通过；v1.3.7 APK SHA-256 `eff1e1667812fbe1720ed15f72b6e554c0afe311d7a88973d0ea07ed63a41596`。
-  - 固件镜像未在云主机编译，需 WB 按 docs/wb-followup-R193.md 合入 R192 Kodi 补丁并重编 beta72 后刷机验证。
+  - 固件镜像未在云主机编译，需 WB 按 docs/wb-followup-R193.md、docs/wb-followup-R195.md 合入 R192 Kodi 补丁并重编 beta72 后刷机验证。
 
 三、仍需真机确认
   - 播放 OSD「更多/画质」浮层深色底与白细框、详情页长简介自动上滚、详情页搜索进检索页、监控页三项视频信息显示。

@@ -46,7 +46,12 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="5.1"
+SELFTEST_VER="5.2"
+# [R195/v5.2] v5.1 日志 vs 当前 rc155 皮肤对齐：
+#   - 停止键 70046 改为同时识别 OsdMenuRow 公共类的 <param name="id" value="70046"/> 传参
+#     （原仅查 id="70046" 导致 rc155 误报 WARN）；
+#   - 新增文件维护服务检查：/usr/bin/kodi-fs-maintain 存在/可执行/语法通过 + service/timer 存在，
+#     直接对应 beta71 真机 kodi-fs-maintain-boot.service 203/EXEC 失败。
 # [R136/v4.5] 新增 20d 皮肤按钮样式诊断：确认框标题 id1 / 新按钮纹理 / 确认与选择框无 onclick 注入。
 # [R142/v4.7][R137 口径恢复] 8080 Web 服务恢复默认开启 kodi/kodi 诊断口径（配置/认证缺失提示 + 在线探测）。
 # [R142/v4.7] Kodi 启动失败闭环：kodi.bin 不存在且 kodi.service 处于 failed/activating 或已自动重启
@@ -1016,6 +1021,22 @@ if [ -z "$MISS_UNITS" ]; then
 else
   warn "systemd 单元缺失" "$MISS_UNITS"
 fi
+_FS_MAINT_BIN="${ROOT}/usr/bin/kodi-fs-maintain"
+_FS_MAINT_SVC="${ROOT}/usr/lib/systemd/system/kodi-fs-maintain-boot.service"
+_FS_MAINT_TMR="${ROOT}/usr/lib/systemd/system/kodi-fs-maintain-boot.timer"
+_FS_MAINT_BAD=""
+[ -r "$_FS_MAINT_BIN" ] || _FS_MAINT_BAD="$_FS_MAINT_BAD 脚本缺失"
+[ -r "$_FS_MAINT_BIN" ] && [ ! -x "$_FS_MAINT_BIN" ] && _FS_MAINT_BAD="$_FS_MAINT_BAD 不可执行"
+if [ -r "$_FS_MAINT_BIN" ] && ! sh -n "$_FS_MAINT_BIN" 2>/dev/null; then
+  _FS_MAINT_BAD="$_FS_MAINT_BAD 语法错误"
+fi
+[ -r "$_FS_MAINT_SVC" ] || _FS_MAINT_BAD="$_FS_MAINT_BAD service缺失"
+[ -r "$_FS_MAINT_TMR" ] || _FS_MAINT_BAD="$_FS_MAINT_BAD timer缺失"
+if [ -z "$_FS_MAINT_BAD" ]; then
+  pass "文件维护服务" "/usr/bin/kodi-fs-maintain 可执行/语法OK，service+timer 齐全（R195）"
+else
+  warn "文件维护服务" "kodi-fs-maintain-boot 203/EXEC 风险:${_FS_MAINT_BAD}（需 R195 beta72+）"
+fi
 if [ -z "$SYSROOT" ] && has systemctl; then
   # [R122] systemctl 失败行首列是状态符号 “●”，旧 awk 打印 $1 只得到 ●，看不到真实单元名。
   #   改为提取行内首个 *.service/*.mount/... 单元名，确保告警可定位。
@@ -1265,10 +1286,11 @@ if [ -d "$SKD" ]; then
     '') pass "皮肤按钮样式" "圆角描边胶囊纹理、确认框标题齐全、动作按钮无 onclick 注入（R136/rc137）" ;;
     *)  warn "皮肤按钮样式" "缺少:${_btn_fix}（需 rc137+ 修复）" ;;
   esac
-  if [ -f "$SKD/1080p/VideoOSD.xml" ] \
-     && xml_has "$SKD/1080p/VideoOSD.xml" 'id="70046"' \
-     && xml_has "$SKD/1080p/VideoOSD.xml" 'dune-control,stop'; then
-    pass "皮肤播放页停止键" "更多浮层已含停止键 70046（电影/连续剧统一，R129/rc135）"
+  if [ -f "$SKD/1080p/VideoOSD.xml" ] && xml_has "$SKD/1080p/VideoOSD.xml" 'dune-control,stop' \
+     && { xml_has "$SKD/1080p/VideoOSD.xml" 'id="70046"' \
+          || { xml_has "$SKD/1080p/VideoOSD.xml" 'content="OsdMenuRow"' \
+               && xml_has "$SKD/1080p/VideoOSD.xml" 'name="id" value="70046"'; }; }; then
+    pass "皮肤播放页停止键" "更多浮层已含停止键 70046（电影/连续剧统一，R129/rc135/R195 公共类兼容）"
   else
     warn "皮肤播放页停止键" "更多浮层缺停止键（需 rc135+，电影/连续剧统一）"
   fi

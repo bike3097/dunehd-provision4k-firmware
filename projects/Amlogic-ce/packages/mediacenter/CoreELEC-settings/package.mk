@@ -63,6 +63,14 @@ post_patch() {
     python3 ${PKG_DIR}/scripts/patch-r159-upstream-audit.py "${PKG_BUILD}/src" || \
       echo "[R159][WARN] upstream audit patch failed" >&2
   fi
+
+  # [R195] v5.1 日志：boot.hint 升级后长期保持 UPDATE，每次 Kodi 启动都会
+  # 重复弹 DialogTextViewer 发布说明抢焦点（R192 真机已观察到 OSD 导航被占用）。
+  # 在 service.py 展示发布说明前把 boot.hint 消费为 OK，只弹一次。
+  if [ -f "${PKG_BUILD}/src/service.py" ]; then
+    python3 ${PKG_DIR}/scripts/patch-r195-release-hint.py "${PKG_BUILD}/src/service.py" || \
+      echo "[R195][WARN] release-hint patch failed" >&2
+  fi
 }
 
 if [ "${DISPLAYSERVER}" = "x11" ]; then

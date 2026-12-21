@@ -1217,6 +1217,18 @@ fi
 [ -e "$IMG_OLDLINK" ] && \
   ng "镜像残留旧 multi-user.target.wants 链接(依赖环源)" || \
   ok "镜像无旧 multi-user.target.wants 链接"
+# [R195] beta71 真机 kodi-fs-maintain-boot.service 203/EXEC：显式 /bin/sh 执行 + 安装双保险 + 镜像脚本断言
+grep -q '^ExecStart=/bin/sh /usr/bin/kodi-fs-maintain boot' "$FS_SVC" 2>/dev/null && \
+  ok "R195 kodi-fs-maintain service 显式经 /bin/sh 执行" || ng "R195 kodi-fs-maintain service 未显式经 /bin/sh 执行"
+_fs_cp_n="$(grep -c 'kodi-fs-maintain.sh' "$FS_DIR/package.mk" 2>/dev/null | tr -d ' \r\n')"
+[ "${_fs_cp_n:-0}" -ge 2 ] 2>/dev/null && \
+  ok "R195 kodi-fs-maintain 安装阶段双重拷贝/赋权" || ng "R195 kodi-fs-maintain package.mk 缺 post_install 兜底拷贝"
+IMG_FS_SCRIPT="$IMG/system/usr/bin/kodi-fs-maintain"
+if [ -f "$IMG_FS_SCRIPT" ] && [ -x "$IMG_FS_SCRIPT" ] && sh -n "$IMG_FS_SCRIPT" 2>/dev/null; then
+  ok "镜像含可执行且语法正常的 /usr/bin/kodi-fs-maintain"
+else
+  bng "镜像缺 /usr/bin/kodi-fs-maintain 或不可执行/语法异常（203/EXEC 根因）"
+fi
 
 # ---------- 14. R42 承接修复(beta6随包) ----------
 echo "--- 14. R42 承接修复(音频/WiFi国家码/8080自检) ---"
@@ -3862,7 +3874,7 @@ printf '<window><control type="button" id="5"/><control type="button" id="7"/></
   printf '<include content="KeyboardKeyCell"/>\n'
 } > "$STK/DialogKeyboard.xml"
 printf '<window><depth>DepthDialog+</depth></window>\n' > "$STK/DialogConfirm.xml"
-printf '<window><control id="70046"><onclick>RunScript(script.dune-control,stop)</onclick></control></window>\n' > "$STK/VideoOSD.xml"
+printf '<window><include content="OsdMenuRow"><param name="id" value="70046"/><param name="label" value="停止"/><param name="act1" value="RunScript(script.dune-control,stop)"/></include></window>\n' > "$STK/VideoOSD.xml"
 printf '<window><onclick>Skin.SetString(theme.switch,oppo)</onclick></window>\n' > "$STK/SkinSettings.xml"
 printf '<window><onload>Skin.SetBool(theme.sync.v1)</onload></window>\n' > "$STK/Startup.xml"
 printf '<window><variable name="MenuBgTextureVar"><value condition="String.IsEqual(Skin.String(ui.theme),1)">menu_blue.png</value></variable></window>\n' > "$STK/Variables.xml"
@@ -3873,6 +3885,11 @@ if grep -q '\[PASS\] 主题背景同步' "$ST_REP" 2>/dev/null && ! grep -q '\[W
   ok "R133 selftest 最新补丁留空主题项由兜底跟随，不误报 WARN"
 else
   ng "R133 selftest 最新补丁留空主题项误报 WARN"
+fi
+if grep -q '\[PASS\] 皮肤播放页停止键' "$ST_REP" 2>/dev/null && ! grep -q '\[WARN\] 皮肤播放页停止键' "$ST_REP" 2>/dev/null; then
+  ok "R195 selftest 识别 OsdMenuRow 公共类停止键 70046，不再误报 WARN"
+else
+  ng "R195 selftest 对 OsdMenuRow 公共类停止键仍误报"
 fi
 printf '<window><!-- <depth>DepthDialog+</depth> out of <control type="group"> --></window>\n' > "$STK/DialogConfirm.xml"
 sh "$SELFTEST_R133" --sysroot "$ST_TMP" --out "$ST_REP" --no-bundle >/dev/null 2>&1 || true
@@ -4537,9 +4554,38 @@ run_heal(base2)
 vals2 = vals_of(gs2)
 assert vals2['filecache.buffermode'] == '3', 'R151 user manual buffermode=3 overwritten after migration'
 assert vals2['bluray.playerregion'] == '4', 'invalid playerregion=3 must be corrected even in default-only mode'
+
+# R195 disc.playback migration: 旧值 1(BD-J 菜单) 首次升级一次迁到 2(主电影)；
+# 之后用户手改 0 必须保留；缺失节点每次补齐 2；首次运行也不会覆盖用户已有 0。
+base3 = tempfile.mkdtemp(prefix='cn-heal-r195-')
+cfg3 = os.path.join(base3, 'storage', '.config')
+ud3 = os.path.join(base3, 'storage', '.kodi', 'userdata')
+os.makedirs(cfg3); os.makedirs(ud3)
+gs3 = os.path.join(ud3, 'guisettings.xml')
+open(gs3, 'w', encoding='utf-8').write(
+    '<settings version="2"><setting id="disc.playback">1</setting></settings>')
+run_heal(base3)
+assert vals_of(gs3)['disc.playback'] == '2', 'R195 legacy disc.playback=1 not migrated to 2'
+assert os.path.exists(os.path.join(cfg3, '.cn-defaults-r195-disc-playback')), 'R195 marker not written'
+open(gs3, 'w', encoding='utf-8').write(
+    '<settings version="2"><setting id="disc.playback">0</setting></settings>')
+run_heal(base3)
+assert vals_of(gs3)['disc.playback'] == '0', 'R195 user manual disc.playback=0 overwritten after migration'
+open(gs3, 'w', encoding='utf-8').write('<settings version="2"></settings>')
+run_heal(base3)
+assert vals_of(gs3)['disc.playback'] == '2', 'R195 missing disc.playback not filled with 2'
+base4 = tempfile.mkdtemp(prefix='cn-heal-r195-zero-')
+cfg4 = os.path.join(base4, 'storage', '.config')
+ud4 = os.path.join(base4, 'storage', '.kodi', 'userdata')
+os.makedirs(cfg4); os.makedirs(ud4)
+gs4 = os.path.join(ud4, 'guisettings.xml')
+open(gs4, 'w', encoding='utf-8').write(
+    '<settings version="2"><setting id="disc.playback">0</setting></settings>')
+run_heal(base4)
+assert vals_of(gs4)['disc.playback'] == '0', 'R195 simple-menu 0 was overwritten on first upgrade'
 PY
-then ok "R143/R151/R152 cn-defaults-heal: 旧标记不再阻塞、无目标不烧 marker、重刷默认值自愈、v2 扁平格式、playerregion=4/旧3纠正、buffermode 默认4/旧3一次性迁回4/后续尊重用户手改"
-else ng "R143/R151/R152 cn-defaults-heal 旧标记/自愈/格式/playerregion/buffermode 迁移逻辑失败"
+then ok "R143/R151/R152/R195 cn-defaults-heal: 旧标记不再阻塞、无目标不烧 marker、重刷默认值自愈、v2 扁平格式、playerregion=4/旧3纠正、buffermode 默认4/旧3一次性迁回4、disc.playback 旧1迁2/缺失补2/0保留"
+else ng "R143/R151/R152/R195 cn-defaults-heal 旧标记/自愈/格式/playerregion/buffermode/disc.playback 迁移逻辑失败"
 fi
 
 echo "--- 33. R145 内置 FastVFS（vfs.stream.fast 2.2.0 原生移植）---"
@@ -5124,6 +5170,38 @@ else
   R159_OK=0; R159_MSG="补丁脚本缺失或 package.mk 未调用"
 fi
 if [ "$R159_OK" -eq 1 ]; then ok "R159 上游 CoreELEC-settings reply 形参与无效转义修复幂等且编译无告警"; else ng "R159 上游源码审计修复失败: $R159_MSG"; fi
+
+echo "--- 34e-2. R195 CoreELEC-settings 发布说明 boot.hint 只消费一次 ---"
+R195_SH="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r195-release-hint.py"
+R195_MK="$ROOT/projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/package.mk"
+R195_OK=1; R195_MSG=""
+if [ -f "$R195_SH" ] && grep -q 'patch-r195-release-hint.py' "$R195_MK" 2>/dev/null; then
+  R195_TMP=$(mktemp -d)
+  cat > "$R195_TMP/service.py" <<'EOF'
+class service_thread:
+    def run(self):
+        try:
+            if self.oe.read_setting('coreelec', 'wizard_completed') == None:
+                threading.Thread(target=self.oe.openWizard).start()
+            elif self.oe.BOOT_HINT == 'UPDATE' and self.oe.HAS_RNOTES:
+                threading.Thread(target=self.oe.openReleaseNotes).start()
+        except Exception:
+            pass
+EOF
+  cp "$R195_TMP/service.py" "$R195_TMP/service.before"
+  python3 "$R195_SH" "$R195_TMP/service.py" >/dev/null 2>&1 || { R195_OK=0; R195_MSG="首次执行失败"; }
+  cp "$R195_TMP/service.py" "$R195_TMP/service.once"
+  python3 "$R195_SH" "$R195_TMP/service.py" >/dev/null 2>&1 || { R195_OK=0; R195_MSG="二次执行失败/非幂等"; }
+  cmp -s "$R195_TMP/service.once" "$R195_TMP/service.py" || { R195_OK=0; R195_MSG="二次执行重复改动/非幂等"; }
+  grep -q "R195_RELEASE_HINT_CLEAR" "$R195_TMP/service.py" || { R195_OK=0; R195_MSG="缺少 R195 标记"; }
+  grep -q "boot.hint', 'w'" "$R195_TMP/service.py" || { R195_OK=0; R195_MSG="未写回 boot.hint"; }
+  grep -q "_hint.write('OK'" "$R195_TMP/service.py" || { R195_OK=0; R195_MSG="未写入 OK"; }
+  python3 -W error -m py_compile "$R195_TMP/service.py" 2>/dev/null || { R195_OK=0; R195_MSG="py_compile -W error 未通过"; }
+  rm -rf "$R195_TMP"
+else
+  R195_OK=0; R195_MSG="补丁脚本缺失或 package.mk 未调用"
+fi
+if [ "$R195_OK" -eq 1 ]; then ok "R195 CoreELEC-settings 发布说明展示后消费 boot.hint（幂等/可编译）"; else ng "R195 发布说明 boot.hint 修复失败: $R195_MSG"; fi
 
 echo "--- 34f. R161 全仓源码审计回归（check-logging-convention 未设源码目录 + download-cleaner 测试条件）---"
 R161_CLOG="$ROOT/scripts/check-logging-convention.sh"

@@ -11,7 +11,9 @@ Description=Kodi filesystem maintenance (post-boot, timer-driven)
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/kodi-fs-maintain boot
+# [R195] v5.1 日志 beta71 真机报 203/EXEC；显式经 /bin/sh 解释执行，避免脚本
+# 可执行位/ shebang 在异常打包链路中导致启动失败（安装阶段仍保持 0755）。
+ExecStart=/bin/sh /usr/bin/kodi-fs-maintain boot
 # 即使维护失败也不影响系统（best effort）
 TimeoutStartSec=600
 Nice=19
