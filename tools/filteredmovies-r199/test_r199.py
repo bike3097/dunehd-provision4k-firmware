@@ -1,3 +1,5 @@
+# mypy: disable-error-code="attr-defined"
+# pylint: disable=import-error, wrong-import-position
 import os
 import pathlib
 import shutil
@@ -11,7 +13,7 @@ tmp_root = pathlib.Path(tempfile.mkdtemp(prefix="fm-r199-test-"))
 
 
 class FakeMonitor:
-    def waitForAbort(self, timeout=None):
+    def waitForAbort(self, _timeout=None):
         return False
 
     def abortRequested(self):
@@ -46,13 +48,13 @@ xbmcaddon = types.ModuleType("xbmcaddon")
 
 
 class FakeAddon:
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *_args, **_kwargs):
         pass
 
-    def getSetting(self, key):
+    def getSetting(self, _key):
         return ""
 
-    def getAddonInfo(self, key):
+    def getAddonInfo(self, _key):
         return str(root)
 
 
@@ -69,7 +71,7 @@ sys.modules.update(
 )
 sys.path.insert(0, str(root))
 
-from lib import video_library  # noqa: E402
+from lib import video_library  # noqa: E402  pylint: disable=import-error
 
 
 class FakeSQLite:
@@ -212,6 +214,26 @@ def test_sqlite_mtime_invalidates_cache():
     assert counter["episodes"] == 2
 
 
+def test_sqlite_wal_invalidates_cache():
+    db_path = tmp_root / "wal-video.db"
+    db_path.write_bytes(b"v1")
+    wal_path = pathlib.Path(f"{db_path}-wal")
+    wal_path.write_bytes(b"w1")
+    access = FakeAccess("wal", FakeSQLite(str(db_path)))
+    counter = {"episodes": 0}
+    read = make_mixed_reader(counter)
+    video_library.get_mixed_items(read, {}, 10, access=access)
+    video_library.get_mixed_items(read, {}, 10, access=access)
+    assert counter["episodes"] == 1
+    future = time.time() + 5
+    os.utime(wal_path, (future, future))
+    video_library.get_mixed_items(read, {}, 10, access=access)
+    assert counter["episodes"] == 2, "WAL sidecar mtime change must invalidate cache"
+    wal_path.write_bytes(b"w2-larger")
+    video_library.get_mixed_items(read, {}, 10, access=access)
+    assert counter["episodes"] == 3, "WAL sidecar size change must invalidate cache"
+
+
 def test_set_progress_cache():
     counter = {"set_movies": 0}
 
@@ -262,6 +284,7 @@ try:
     test_rating_ranges()
     test_mixed_and_documentary_progress_cache()
     test_sqlite_mtime_invalidates_cache()
+    test_sqlite_wal_invalidates_cache()
     test_set_progress_cache()
     print(
         "PASS R199 library tests: rating ranges/no-overlap, mixed/documentary progress, query cache + invalidation"

@@ -33,6 +33,9 @@ py: tools/emby-r146/mock_emby.py
 py: packages/addons/service/emby4/source/default.py
 py: packages/addons/service/jellyfin/source/default.py
 py: tools/filteredmovies-r199/check_plugin.py
+py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r195-release-hint.py
+py: tools/filteredmovies-r198/test_filter_window.py
+py: tools/filteredmovies-r199/test_r199.py
 # --- Shell ---
 sh: scripts/ci-local.sh
 sh: scripts/lint.sh

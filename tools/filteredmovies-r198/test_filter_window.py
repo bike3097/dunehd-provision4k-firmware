@@ -1,15 +1,21 @@
-import base64, json, sys, types, pathlib
+# mypy: disable-error-code="attr-defined"
+# pylint: disable=import-error, wrong-import-position
+import base64
+import json
+import pathlib
+import sys
+import types
 
 root = pathlib.Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(root))
 
-home_props = {}
-skin_strings = {}
-state = {"skin": "skin.bluray", "ui_theme": "1"}
+home_props: dict[str, str] = {}
+skin_strings: dict[str, str] = {}
+state: dict[str, str] = {"skin": "skin.bluray", "ui_theme": "1"}
 
 
 class FakeWindow:
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *_args, **_kwargs):
         self._props = home_props
         self.closed = False
 
@@ -29,7 +35,7 @@ xbmc.LOGWARNING = 2
 xbmc.LOGERROR = 3
 
 
-def _log(msg, level=1):
+def _log(_msg, _level=1):
     pass
 
 
@@ -63,7 +69,7 @@ xbmcgui = types.ModuleType("xbmcgui")
 
 
 class WindowXML:
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *_args, **_kwargs):
         self.closed = False
 
     def close(self):
@@ -107,17 +113,16 @@ xbmcaddon = types.ModuleType("xbmcaddon")
 
 
 class Addon:
-    def __init__(self, *a, **k):
+    def __init__(self, *_args, **_kwargs):
         pass
 
-    def getSetting(self, k):
+    def getSetting(self, _key):
         return ""
 
-    def getAddonInfo(self, k):
+    def getAddonInfo(self, _key):
         return str(root)
 
 
-xbmcaddon.Addon = Addon
 xbmcaddon.Addon = Addon
 xbmcplugin = types.ModuleType("xbmcplugin")
 sys.modules.update(
@@ -130,7 +135,7 @@ sys.modules.update(
     }
 )
 
-from lib.window_handler import FilterWindow, FILTER_MAP
+from lib.window_handler import FilterWindow  # noqa: E402  pylint: disable=import-error
 
 w = FilterWindow("Custom_5111_MovieFilter.xml", str(root), "Default", "1080i")
 w.onInit()
@@ -179,7 +184,7 @@ assert saved["filter.genre"]["id"] == 2005 and saved["filter.mediatype"]["id"] =
 # reset resets all
 old_reload = home_props.get("MFG.ReloadID")
 w.onClick(6999)
-assert w.filter_state == w._default_state()
+assert w.filter_state == w._default_state()  # pylint: disable=protected-access
 assert home_props["MFG.FilterColor.2005"] == "FFFFFFFF"
 assert home_props["MFG.FilterColor.2001"] == "FF7FB4E0"
 assert home_props["MFG.FilterColor.1011"] == "FF7FB4E0"

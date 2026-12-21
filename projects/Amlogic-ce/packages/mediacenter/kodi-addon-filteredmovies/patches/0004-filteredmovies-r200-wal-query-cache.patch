@@ -1,0 +1,74 @@
+diff --git a/addon.xml b/addon.xml
+index 01b3d47..efccc61 100644
+--- a/addon.xml
++++ b/addon.xml
+@@ -1,6 +1,6 @@
+ <addon id="plugin.video.filteredmovies"
+        name="Filtered Movies"
+-       version="1.6.4"
++       version="1.6.5"
+        provider-name="forbxy">
+ 
+     <requires>
+@@ -50,7 +50,8 @@ Key features include:
+ 6. Set movie fanart as the global Kodi background.
+ 7. System-level actions to restart Kodi, switch VS10 mode, or reboot to Android; bind them to keys with controller switcher.</description>
+         <license>GPL-2.0-only</license>
+-        <news>1.6.4: full Python/XML cleanup; shared OSD selector styling; filter result count and reset hint; faster cached progress queries; safer mixed/documentary TV progress and rating ranges.</news>
++        <news>1.6.5: invalidate progress query cache on SQLite WAL commits; unique cache temp files for concurrent refreshes.
++1.6.4: full Python/XML cleanup; shared OSD selector styling; filter result count and reset hint; faster cached progress queries; safer mixed/documentary TV progress and rating ranges.</news>
+         <platform>all</platform>
+         <assets>
+             <icon>icon.png</icon>
+diff --git a/lib/query_cache.py b/lib/query_cache.py
+index aa700a0..aea0af4 100644
+--- a/lib/query_cache.py
++++ b/lib/query_cache.py
+@@ -11,6 +11,7 @@ import hashlib
+ import json
+ import os
+ from pathlib import Path
++import threading
+ import time
+ 
+ import xbmc
+@@ -36,11 +37,19 @@ def _signature(access):
+                 parts.extend(["sqlite", str(stat.st_mtime_ns), str(stat.st_size)])
+             except OSError:
+                 parts.append("sqlite-unavailable")
++            # Kodi may keep the database in WAL mode; commits can land in the
++            # -wal sidecar without touching the main database file until the
++            # next checkpoint, so include the sidecar state in the signature.
++            try:
++                stat = os.stat(f"{sqlite_path}-wal")
++                parts.extend(["sqlite-wal", str(stat.st_mtime_ns), str(stat.st_size)])
++            except OSError:
++                parts.append("sqlite-wal-none")
+     return "|".join(parts)
+ 
+ 
+-def _cache_path(name, access):
+-    digest = hashlib.sha1(f"{name}|{_signature(access)}".encode("utf-8")).hexdigest()[:16]
++def _cache_path(name, signature):
++    digest = hashlib.sha1(f"{name}|{signature}".encode("utf-8")).hexdigest()[:16]
+     safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in name)
+     return _CACHE_DIR / f"{safe_name}-{digest}.json"
+ 
+@@ -61,7 +70,7 @@ def _prune():
+ 
+ def get_or_build(name, access, builder, *args, ttl=_DEFAULT_TTL):
+     signature = _signature(access)
+-    path = _cache_path(name, access)
++    path = _cache_path(name, signature)
+     now = time.time()
+     try:
+         with path.open(encoding="utf-8") as stream:
+@@ -81,7 +90,7 @@ def get_or_build(name, access, builder, *args, ttl=_DEFAULT_TTL):
+     if value is None:
+         return value
+ 
+-    temporary = path.with_suffix(".tmp")
++    temporary = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+     try:
+         _CACHE_DIR.mkdir(parents=True, exist_ok=True)
+         _prune()

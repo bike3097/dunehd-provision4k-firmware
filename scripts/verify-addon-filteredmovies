@@ -107,8 +107,8 @@ py_dep = [e.get("version") for e in root.iter("import") if e.get("addon") == "xb
 if not py_dep:
     fail.append("addon.xml 没有声明 xbmc.python 依赖")
 print(f"PASS addon.xml  id={root.get('id')}  version={ver}  xbmc.python>={py_dep[0] if py_dep else '?'}")
-if ver != "1.6.4":
-    fail.append(f"addon.xml version={ver} 期望 R199 后的 1.6.4")
+if ver != "1.6.5":
+    fail.append(f"addon.xml version={ver} 期望 R200 后的 1.6.5")
 
 # 3. 运行期契约（皮肤调用的接口 + 选择器窗口）
 need = ["default.py", "service.py",
@@ -259,7 +259,7 @@ if patch_applied >= 3:
         if not os.path.exists(os.path.join(src, rel)):
             r199_errors.append(f"R199 缺少文件: {rel}")
     addon_xml = open(os.path.join(src, "addon.xml"), encoding="utf-8", errors="replace").read()
-    for token in ('version="1.6.4"', "<license>GPL-2.0-only</license>", "<news>"):
+    for token in ("<license>GPL-2.0-only</license>", "<news>"):
         if token not in addon_xml:
             r199_errors.append(f"addon.xml 缺少 {token}")
     if addon_xml.count("fanart") < 2:
@@ -315,6 +315,24 @@ if patch_applied >= 3:
         fail.extend(r199_errors)
     else:
         print("PASS R199 全家桶清理/进度缓存/评分区间/选择器背景统一/结果计数与重置高亮断言")
+
+# 4.8 R200：WAL 提交缓存失效 + 并发刷新临时文件隔离
+if patch_applied >= 4:
+    r200_errors = []
+    addon_xml = open(os.path.join(src, "addon.xml"), encoding="utf-8", errors="replace").read()
+    for token in ('version="1.6.5"', "1.6.5: invalidate progress query cache on SQLite WAL"):
+        if token not in addon_xml:
+            r200_errors.append(f"addon.xml 缺少 R200 标记 {token}")
+    qc = open(os.path.join(src, "lib/query_cache.py"), encoding="utf-8", errors="replace").read()
+    for token in ('f"{sqlite_path}-wal"', '"sqlite-wal"', "threading.get_ident()", "_cache_path(name, signature)"):
+        if token not in qc:
+            r200_errors.append(f"lib/query_cache.py 缺少 {token}")
+    if 'path.with_suffix(".tmp")' in qc:
+        r200_errors.append("lib/query_cache.py 仍使用固定 .tmp 临时文件")
+    if r200_errors:
+        fail.extend(r200_errors)
+    else:
+        print("PASS R200 SQLite WAL 缓存失效与并发临时文件隔离断言")
 
 # 5. 可安装性：目录结构必须是 addon_id/addon.xml
 if fail:
