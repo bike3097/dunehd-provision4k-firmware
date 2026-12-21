@@ -16,13 +16,11 @@
          CoreELEC NG21.3 下 TinyPPI 的字体注入路径检测失败(Skin path not found)，
          无法自行写入；皮肤侧预置后其 ensure_fonts() 校验通过，overlay 正常显示。
          用 Kodi 自带 arial.ttf，与 TinyPPI 官方 installxml 写入值完全一致。 -->
-    <!-- kdk-ignore: Fonts; TinyPPI 插件 overlay 依赖此精确字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font23_narrow</name>
       <filename>special://xbmc/media/Fonts/arial.ttf</filename>
       <size>21</size>
     </font>
-    <!-- kdk-ignore: Fonts; TinyPPI 插件 overlay 依赖此精确字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font32</name>
       <filename>special://xbmc/media/Fonts/arial.ttf</filename>
@@ -74,25 +72,21 @@
       <filename>fzltdhk.ttf</filename>
       <size>18</size>
     </font>
-    <!-- kdk-ignore: Fonts; CoreELEC 设置插件窗口引用此外部字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font12</name>
       <filename>fzltdhk.ttf</filename>
       <size>24</size>
     </font>
-    <!-- kdk-ignore: Fonts; CoreELEC 设置插件窗口引用此外部字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font12_title</name>
       <filename>fzltdhk.ttf</filename>
       <size>24</size>
     </font>
-    <!-- kdk-ignore: Fonts; CoreELEC 设置插件窗口引用此外部字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font13_title</name>
       <filename>fzltdhk.ttf</filename>
       <size>28</size>
     </font>
-    <!-- kdk-ignore: Fonts; CoreELEC 设置插件窗口引用此外部字体名（皮肤自身不直接引用），保留兼容 -->
     <font>
       <name>font24_title</name>
       <filename>fzltdhk.ttf</filename>

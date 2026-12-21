@@ -105,27 +105,21 @@
         <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19022]</label>
       </control>
-      <control type="button" id="26">
-        <width>170</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[15019]</label>
-      </control>
-      <control type="button" id="27">
-        <width>170</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[21435]</label>
-      </control>
-      <control type="button" id="28">
-        <width>170</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[1210]</label>
-      </control>
+      <include content="DlgActionButton">
+        <param name="id" value="26"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[15019]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
+      <include content="DlgActionButton">
+        <param name="id" value="27"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[21435]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
+      <include content="DlgActionButton">
+        <param name="id" value="28"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[1210]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
       <control type="radiobutton" id="34">
         <width>190</width><height>56</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
@@ -134,20 +128,16 @@
         <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19021]</label>
       </control>
-      <control type="button" id="35">
-        <width>250</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[19167]</label>
-      </control>
-      <control type="button" id="29">
-        <width>170</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[186]</label>
-      </control>
+      <include content="DlgActionButton">
+        <param name="id" value="35"/><param name="w" value="250"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[19167]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
+      <include content="DlgActionButton">
+        <param name="id" value="29"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[186]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
     </control>
   </controls>
 </window>

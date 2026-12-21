@@ -26,6 +26,8 @@
          但 $PARAM 是 include 展开期替换，展开后是普通文件名，可正常加载。
          主题色由 colordiffuse=$VAR[NavFocusColorVar] 运行时染色实现即时切换。 -->
     <include name="NavFocusStyle">
+      <param name="key">movies</param>
+      <definition>
         <width>260</width><height>220</height>
         <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_$PARAM[key]_f_neutral.png</texturefocus>
         <texturenofocus>nav_$PARAM[key]_n.png</texturenofocus>
@@ -34,7 +36,36 @@
         <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
         <align>center</align><aligny>top</aligny>
         <textoffsety>150</textoffsety>
+      </definition>
     </include>
+
+  <!-- R181 首页底部导航按钮公用类：Home.xml 原来 63 个按钮每个都重复 inline NavFocusStyle +
+       label/onfocus/onup/双槽 onclick；现在按钮壳与事件槽全部收口到这里，Home 仅传每槽差异参数。
+       两槽 onclick 用条件门（act1/cond1 必执行，act2/cond2 默认关闭的 noop），
+       覆盖单动作(音乐/图片/设置/收藏/电视)、双动作(影视/视频)与网络条件双动作三种形态。 -->
+  <include name="HomeNavButton">
+    <param name="id">1101</param>
+    <param name="visible">true</param>
+    <param name="key">movies</param>
+    <param name="label"></param>
+    <param name="act1">noop</param>
+    <param name="cond1">true</param>
+    <param name="act2">noop</param>
+    <param name="cond2">false</param>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <visible>$PARAM[visible]</visible>
+        <include content="NavFocusStyle">
+          <param name="key" value="$PARAM[key]"/>
+        </include>
+        <label>$PARAM[label]</label>
+        <onfocus>SetProperty(home.section,$PARAM[key],home)</onfocus>
+        <onup>1200</onup>
+        <onclick condition="$PARAM[cond1]">$PARAM[act1]</onclick>
+        <onclick condition="$PARAM[cond2]">$PARAM[act2]</onclick>
+      </control>
+    </definition>
+  </include>
 
   <!-- 只 include 根元素为 <includes> 的文件。Font.xml/Colors.xml 由 Kodi 自动单独加载，
        若在此 include 会报 "Root element <includes> required"（见 Kodi GUIIncludes.cpp::Load_Internal）。 -->
@@ -201,7 +232,6 @@
   <include name="HighlightBox">
     <param name="w">520</param>
     <param name="h">80</param>
-    <param name="edge">$VAR[ThemeAccentVar]</param>
     <param name="fill">$VAR[ThemePanelHiVar]</param>
     <definition>
       <!-- rc102 焦点样式统一图五：仅淡底渐显 + 公用竖条，去掉原整框描边（两端橙块根因） -->
@@ -249,13 +279,19 @@
     <!-- rc59：补 visible 参数。VideoOSDBookmarks 传入 Control.IsEnabled(4) 但原组件未定义，
          参数被静默丢弃 → 该按钮显隐条件失效。默认 true 不影响其余调用。 -->
     <param name="visible">true</param>
+    <!-- R181：全皮肤按钮收口到公用类。本轮把 19 个窗口 81 处内联的同一段
+         button_action_focus/button_action + Menu/Small 样式；这里补 font/align/textcolor
+         参数后统一调用，外观/行为与原内联块一致，杜绝重复定义。 -->
+    <param name="font">Menu</param>
+    <param name="align">center</param>
+    <param name="textcolor">$VAR[ThemePrimaryVar]</param>
     <definition>
       <control type="button" id="$PARAM[id]">
         <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
         <width>$PARAM[w]</width><height>$PARAM[h]</height>
         <label>$PARAM[label]</label>
-        <font>Menu</font><align>center</align><aligny>center</aligny>
-        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <font>$PARAM[font]</font><align>$PARAM[align]</align><aligny>center</aligny>
+        <textcolor>$PARAM[textcolor]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <visible>$PARAM[visible]</visible>
@@ -270,12 +306,13 @@
     <param name="w">200</param><param name="h">56</param>
     <param name="label"></param>
     <param name="visible">true</param>
+    <param name="font">Menu</param>
     <definition>
       <control type="button" id="$PARAM[id]">
         <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
         <width>$PARAM[w]</width><height>$PARAM[h]</height>
         <label>$PARAM[label]</label>
-        <font>Menu</font><align>center</align><aligny>center</aligny>
+        <font>$PARAM[font]</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
@@ -352,7 +389,6 @@
     <param name="labelw">868</param>
     <param name="itemh">56</param>
     <param name="padx">16</param>
-    <param name="itemgap">2</param>
     <definition>
       <control type="list" id="$PARAM[id]">
         <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
@@ -514,7 +550,6 @@
   </include>
 
   <include name="SettingOptionItem">
-    <param name="w">1160</param>
     <param name="tw">1104</param>
     <definition>
       <control type="label">
@@ -529,7 +564,6 @@
        （黑金=纯白 / OPPO=橙金），加左侧 10px 焦点竖条；失焦列退回正文色，避免左右两列各亮一个。
        用 Control.HasFocus(列id) 写死判断。黑金旧焦点色与正文色字面完全相同，导致看不出选中项。 -->
   <include name="SettingOptionItemFocusedR">
-    <param name="w">1160</param>
     <param name="tw">1104</param>
     <param name="col">50</param>
     <definition>
@@ -859,6 +893,153 @@
 
 
 
+  <!-- R181：OSD 浮层公用类 —— 统一 R179/R180 的 OPPO 玻璃列表，消除 VideoOSD / 排序下拉重复内联。 -->
+
+  <!-- OSD 玻璃面板底 + 1px 细边框（参数：宽、高、边框贴图） -->
+  <include name="OsdGlassSurface">
+    <param name="w">380</param>
+    <param name="h">416</param>
+    <param name="border">osd_menu_border_416.png</param>
+    <definition>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <texture>$PARAM[border]</texture>
+      </control>
+    </definition>
+  </include>
+
+  <!-- OSD 玻璃面板标题行（48 高）：20px 图标 + Body 27px 左对齐文字 -->
+  <include name="OsdGlassTitle">
+    <param name="icon">osd_star.png</param>
+    <param name="iconcolor">$VAR[ThemeAccentVar]</param>
+    <param name="label">$LOCALIZE[31437]</param>
+    <param name="w">310</param>
+    <definition>
+      <control type="image">
+        <posx>20</posx><posy>14</posy><width>20</width><height>20</height>
+        <texture colordiffuse="$PARAM[iconcolor]">$PARAM[icon]</texture>
+      </control>
+      <control type="label">
+        <posx>48</posx><posy>0</posy><width>$PARAM[w]</width><height>48</height>
+        <aligny>center</aligny>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- OSD「更多」列表行：380×46 / Small 23 / 图标 24 / row_focus_l 扁平焦点条。
+       onclick 两个槽位用条件门控制（默认关闭的 noop），所有行统一走本类。 -->
+  <include name="OsdMenuRow">
+    <param name="id">70046</param>
+    <param name="icon">osd_stop.png</param>
+    <param name="label"></param>
+    <param name="visible">true</param>
+    <param name="act1">noop</param>
+    <param name="cond1">false</param>
+    <param name="act2">noop</param>
+    <param name="cond2">false</param>
+    <param name="onright">noop</param>
+    <definition>
+      <control type="radiobutton" id="$PARAM[id]">
+        <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>24</radiowidth><radioheight>24</radioheight>
+        <radioposx>20</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">$PARAM[icon]</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">$PARAM[icon]</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">$PARAM[icon]</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">$PARAM[icon]</textureradioonfocus>
+        <label>$PARAM[label]</label>
+        <visible>$PARAM[visible]</visible>
+        <onclick condition="$PARAM[cond1]">$PARAM[act1]</onclick>
+        <onclick condition="$PARAM[cond2]">$PARAM[act2]</onclick>
+        <onleft>70042</onleft>
+        <onright>$PARAM[onright]</onright>
+      </control>
+    </definition>
+  </include>
+
+  <!-- OSD 画质三档行：220×46 / Small 23 / 四态图标色（未选 muted、选中 accent、焦点 bright/secondary）。 -->
+  <include name="OsdQualityRow">
+    <param name="id">70031</param>
+    <param name="icon">vs10_dv.png</param>
+    <param name="label"></param>
+    <param name="act">noop</param>
+    <param name="selected">false</param>
+    <definition>
+      <control type="radiobutton" id="$PARAM[id]">
+        <posx>0</posx><posy>0</posy><width>220</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>24</radiowidth><radioheight>24</radioheight>
+        <radioposx>20</radioposx><radioposy>11</radioposy>
+        <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">$PARAM[icon]</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">$PARAM[icon]</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="$VAR[ThemeSecondaryVar]">$PARAM[icon]</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">$PARAM[icon]</textureradioonfocus>
+        <label>$PARAM[label]</label>
+        <onclick>$PARAM[act]</onclick>
+        <selected>$PARAM[selected]</selected>
+        <onleft>70013</onleft>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 玻璃列表组内 1px 分隔线：海报墙排序面板的标题线/6 条行间线原为 7 段重复 image，统一调用。 -->
+  <include name="GlassDivider">
+    <param name="x">16</param>
+    <param name="y">94</param>
+    <param name="w">308</param>
+    <param name="color">1FFFFFFF</param>
+    <definition>
+      <control type="image">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>$PARAM[w]</width><height>1</height>
+        <texture colordiffuse="$PARAM[color]">solid.png</texture>
+      </control>
+    </definition>
+  </include>
+
+  <!-- 海报墙排序面板行（R179 OPPO 玻璃列表）：340×46 / Small 23 / 8px 选中圆点 / 扁平焦点条。
+       id/y/label/选中条件/排序方法/记忆键/上下邻接全部参数化，MyVideoNav 只写调用与参数。 -->
+  <include name="PosterSortRow">
+    <param name="id">9101</param>
+    <param name="y">48</param>
+    <param name="label"></param>
+    <param name="selected">false</param>
+    <param name="method">7</param>
+    <param name="key">title</param>
+    <param name="up">9108</param>
+    <param name="down">9102</param>
+    <definition>
+      <control type="radiobutton" id="$PARAM[id]">
+        <posx>0</posx><posy>$PARAM[y]</posy><width>340</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
+        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>8</radiowidth><radioheight>8</radioheight>
+        <radioposx>20</radioposx><radioposy>19</radioposy>
+        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
+        <label>$PARAM[label]</label>
+        <selected>$PARAM[selected]</selected>
+        <onclick>Container.SetSortMethod($PARAM[method])</onclick>
+        <onclick>Skin.SetString(ui.sort,$PARAM[key])</onclick>
+        <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
+        <onup>$PARAM[up]</onup><ondown>$PARAM[down]</ondown>
+        <onleft>23</onleft><onright>23</onright>
+      </control>
+    </definition>
+  </include>
+
   <!-- ==================== 播放器控件组件 ==================== -->
 
   <!-- 播放进度条：位置/宽度/info 参数化，纹理统一 -->
@@ -999,6 +1180,7 @@
         <radiowidth>$PARAM[radiosize]</radiowidth><radioheight>$PARAM[radiosize]</radioheight>
         <radioposx>$PARAM[radioposx]</radioposx><radioposy>$PARAM[radioposy]</radioposy>
         <include>AnimFocusZoom</include>
+        <label>$PARAM[label]</label>
         <onclick>$PARAM[onclick_pre]</onclick>
         <onclick condition="$PARAM[onclick_vis]">$PARAM[onclick]</onclick>
         <onclick condition="$PARAM[onclick2_vis]">$PARAM[onclick2]</onclick>

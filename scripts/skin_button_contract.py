@@ -12,6 +12,8 @@
 """
 
 from pathlib import Path
+import copy
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -26,8 +28,70 @@ def ok(_msg):
     stats["checks"] += 1
 
 
+def _load_include_defs():
+    root = ET.parse(SKIN / "Includes.xml").getroot()
+    return {i.get("name"): i for i in root.iter("include") if i.get("name")}
+
+
+_INCLUDE_DEFS = _load_include_defs()
+_PARAM_RE = re.compile(r"\$PARAM\[([^\]]+)\]")
+
+
+def _sub_params(node, params):
+    for elem in node.iter():
+        for attr, val in list(elem.attrib.items()):
+            if "$PARAM[" in val:
+                elem.set(attr, _PARAM_RE.sub(lambda m: params.get(m.group(1), m.group(0)), val))
+        if elem.text and "$PARAM[" in elem.text:
+            elem.text = _PARAM_RE.sub(lambda m: params.get(m.group(1), m.group(0)), elem.text)
+        if elem.tail and "$PARAM[" in elem.tail:
+            elem.tail = _PARAM_RE.sub(lambda m: params.get(m.group(1), m.group(0)), elem.tail)
+    return node
+
+
+def _expand_node(parent):
+    out = []
+    for child in list(parent):
+        if child.tag == "include" and child.get("name") is None and child.get("file") is None:
+            name = child.get("content") or (child.text or "").strip()
+            inc_def = _INCLUDE_DEFS.get(name)
+            if inc_def is None:
+                out.append(child)
+                continue
+            defaults = {p.get("name"): (p.text or "").strip() for p in inc_def.findall("param")}
+            overrides = {p.get("name"): p.get("value", "") for p in child.findall("param")}
+            params = {**defaults, **overrides}
+            definition = inc_def.find("definition")
+            src = definition if definition is not None else inc_def
+            for d in list(src):
+                if d.tag == "param":
+                    continue
+                clone = _sub_params(copy.deepcopy(d), params)
+                if clone.tag == "include" and clone.get("name") is None:
+                    holder = ET.Element("holder")
+                    holder.append(clone)
+                    _expand_node(holder)
+                    out.extend(list(holder))
+                    continue
+                if len(clone):
+                    _expand_node(clone)
+                out.append(clone)
+        else:
+            if child.get("name") is None:
+                _expand_node(child)
+            out.append(child)
+    for c in list(parent):
+        parent.remove(c)
+    for c in out:
+        parent.append(c)
+    return parent
+
+
 def tree(name):
-    return ET.parse(SKIN / name).getroot()
+    root = ET.parse(SKIN / name).getroot()
+    if name != "Includes.xml":
+        _expand_node(root)
+    return root
 
 
 def ctrl(root, control_id, ctype=None):
@@ -160,7 +224,7 @@ for fn in (
     "EventLog.xml",
     "VideoOSDBookmarks.xml",
 ):
-    r = tree(fn)
+    r = ET.parse(SKIN / fn).getroot()
     for i in r.iter("include"):
         if i.get("content") == "DlgActionButton":
             if i.find("param[@name='onclick']") is not None:
@@ -170,12 +234,7 @@ for fn in (
 
 # 5) 键盘 300 完成 / 301 取消走 KeyboardKeyCell（不写 onclick，由 C++ 处理）
 r = tree("DialogKeyboard.xml")
-seen = set()
-for i in r.iter("include"):
-    if i.get("content") == "KeyboardKeyCell":
-        for p in i.findall("param"):
-            if p.get("name") == "id":
-                seen.add(p.get("value"))
+seen = {n.get("id") for n in r.iter("control") if n.get("id")}
 for key_id in ("300", "301"):
     if key_id not in seen:
         errors.append(f"DialogKeyboard: 缺少 KeyboardKeyCell id={key_id}")

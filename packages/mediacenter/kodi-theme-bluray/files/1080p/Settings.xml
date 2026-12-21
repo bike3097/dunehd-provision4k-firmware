@@ -267,10 +267,10 @@
       <visible>String.IsEqual(Window(settings).Property(settings.cat),play)</visible>
       <onleft>20</onleft><onright>50</onright><onup>50</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
-        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItem"><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="50"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="tw" value="874"/><param name="col" value="50"/></include>
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31206]</label><onclick>ActivateWindow(PlayerSettings)</onclick></item>
@@ -284,10 +284,10 @@
       <visible>String.IsEqual(Window(settings).Property(settings.cat),look)</visible>
       <onleft>21</onleft><onright>51</onright><onup>51</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
-        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItem"><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="51"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="tw" value="874"/><param name="col" value="51"/></include>
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31510]</label><onclick>ActivateWindow(InterfaceSettings,lookandfeel.skin)</onclick></item>
@@ -302,10 +302,10 @@
       <visible>String.IsEqual(Window(settings).Property(settings.cat),net)</visible>
       <onleft>22</onleft><onright>52</onright><onup>52</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
-        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItem"><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="52"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="tw" value="874"/><param name="col" value="52"/></include>
       </focusedlayout>
       <content>
         <!-- connman = 网络页（有线/无线接口、IP、WiFi 使能）；connman:netlist = 「连接」AP 列表 -->
@@ -321,10 +321,10 @@
       <visible>String.IsEqual(Window(settings).Property(settings.cat),sys)</visible>
       <onleft>23</onleft><onright>53</onright><onup>53</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
-        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItem"><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="53"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="tw" value="874"/><param name="col" value="53"/></include>
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31844]</label><onclick>ActivateWindow(SystemSettings)</onclick></item>
@@ -341,10 +341,10 @@
       <visible>String.IsEqual(Window(settings).Property(settings.cat),about)</visible>
       <onleft>24</onleft><onright>54</onright><onup>54</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
-        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItem"><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="54"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="tw" value="874"/><param name="col" value="54"/></include>
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31513]</label><onclick>ActivateWindow(SystemInfo)</onclick></item>
@@ -359,10 +359,10 @@
       <visible>String.IsEqual(Window(settings).Property(settings.cat),emby)</visible>
       <onleft>25</onleft><onright>55</onright><onup>55</onup><ondown>9990</ondown>
       <itemlayout width="930" height="88">
-        <include content="SettingOptionItem"><param name="w" value="930"/><param name="tw" value="874"/></include>
+        <include content="SettingOptionItem"><param name="tw" value="874"/></include>
       </itemlayout>
       <focusedlayout width="930" height="88">
-        <include content="SettingOptionItemFocusedR"><param name="w" value="930"/><param name="tw" value="874"/><param name="col" value="55"/></include>
+        <include content="SettingOptionItemFocusedR"><param name="tw" value="874"/><param name="col" value="55"/></include>
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31855]</label><onclick>ActivateWindow(1118)</onclick></item>

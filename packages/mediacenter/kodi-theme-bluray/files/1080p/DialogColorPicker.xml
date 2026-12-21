@@ -89,12 +89,10 @@
       <textureslidernibfocus colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernibfocus>
     </control>
 
-    <control type="button" id="7">
-      <posx>1400</posx><posy>856</posy><width>190</width><height>56</height>
-      <font>Small</font><align>center</align>
-      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-      <label>$LOCALIZE[222]</label>
-    </control>
+    <include content="DlgActionButton">
+      <param name="id" value="7"/><param name="x" value="1400"/><param name="y" value="856"/>
+      <param name="w" value="190"/><param name="h" value="56"/><param name="label" value="$LOCALIZE[222]"/>
+      <param name="font" value="Small"/><param name="align" value="center"/>
+    </include>
   </controls>
 </window>

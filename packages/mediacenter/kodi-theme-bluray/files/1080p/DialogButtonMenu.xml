@@ -29,7 +29,7 @@
 
       <control type="label">
         <posx>30</posx><posy>24</posy><width>560</width><height>52</height>
-        <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <font>font24_title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
         <label>$LOCALIZE[31550]</label>
       </control>
       <control type="image">

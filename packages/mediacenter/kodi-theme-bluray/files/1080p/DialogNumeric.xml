@@ -30,7 +30,7 @@
 
       <control type="label" id="1">
         <posx>30</posx><posy>18</posy><width>400</width><height>41</height>
-        <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <font>font13_title</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
       </control>
 
       <!-- 退格 -->
@@ -45,7 +45,7 @@
 
       <control type="label" id="4">
         <posx>30</posx><posy>66</posy><width>560</width><height>96</height>
-        <font>Title</font><align>center</align><aligny>center</aligny>
+        <font>font32</font><align>center</align><aligny>center</aligny>
       </control>
 
       <control type="image">

@@ -1,3 +1,16 @@
+2.0.0~rc147 (2026-12-21) R181 皮肤公用类收口、零重复/零警告/零错误与死代码清理：
+  - 公用类：新增 HomeNavButton（63 个首页导航按钮收口，嵌套 NavFocusStyle）、OsdGlassSurface/OsdGlassTitle/
+    OsdMenuRow/OsdQualityRow（VideoOSD 更多/画质全部行与面板）、PosterSortRow（8 个排序行）、GlassDivider（8 条分隔线）；
+    DlgActionButton 扩展 font/align/textcolor 参数后，19 个窗口 81 处内联动作按钮 + AddonInfo 关闭按钮统一调用；
+    同步更新 scripts/skin_button_contract.py 支持 include 展开回归。
+  - 清理死代码/死文件：删除 nav_*_f_oppo.png×9（rc128 后已无引用）、icon_game/osd_home/osd_speaker/osd_processinfo/vs10_auto
+    共 14 个死图标；删除 HighlightBox edge、SimpleList itemgap、SettingOptionItem/FocusedR w 死参数及 Settings.xml
+    12 处多余传参；清理 Includes/VideoOSD 过期重复注释；OSDIconButton 补回遗漏的 <label> 修复底栏图标文字不显示。
+  - 字体清零：6 个兼容字体名由真实控件引用（DialogSeekBar 时间/章节、VideoOSD 时间、DialogNumeric 标题/输入、
+    DialogButtonMenu 标题），删除 Font.xml 全部 6 条 kdk-ignore 注释；新增 scripts/skin_xml_expand.py、
+    scripts/verify-skin-clean.py（公用类/死资源/死参数/重复定义门禁，接入 smoke）。
+  - 门禁：kdk errors=0 warnings=0 muted=0（连续复测 2 次）；skin_button_contract 78 项通过；lint FAIL=0；
+    smoke 全量通过（通过新 scripts/skin_xml_expand.py 校验解析后的控件树）。
 2.0.0~rc146 (2026-12-21) R180 前两轮皮肤功能复测与修复（OSD 更多 R177/R180 + 排序下拉 R179）：
   一、OSD「更多」浮层由圆角卡片改为 R179 同款 OPPO 官方玻璃列表：
   380 宽面板 + 1px 白色 alpha38% 细边框；标题 48 高（20px 星号 + Body 27px「更多」左对齐）；

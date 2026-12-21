@@ -138,27 +138,18 @@
              按钮 28/29/30 不写任何 onleft/onright/onup/ondown——交回内核
              grouplist 默认横向导航，遥控器可在 确定28/取消29/设置30 间移动。 -->
         <onleft>5</onleft><onright>5</onright>
-        <control type="button" id="28">
-          <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
-          <align>center</align><font>Menu</font>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
-        <control type="button" id="29">
-          <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
-          <align>center</align><font>Menu</font>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
-        <control type="button" id="30">
-          <posx>0</posx><posy>0</posy><width>280</width><height>60</height>
-          <align>center</align><font>Menu</font>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
+        <include content="DlgActionButton">
+          <param name="id" value="28"/><param name="x" value="0"/><param name="y" value="0"/>
+          <param name="w" value="280"/><param name="h" value="60"/><param name="align" value="center"/>
+        </include>
+        <include content="DlgActionButton">
+          <param name="id" value="29"/><param name="x" value="0"/><param name="y" value="0"/>
+          <param name="w" value="280"/><param name="h" value="60"/><param name="align" value="center"/>
+        </include>
+        <include content="DlgActionButton">
+          <param name="id" value="30"/><param name="x" value="0"/><param name="y" value="0"/>
+          <param name="w" value="280"/><param name="h" value="60"/><param name="align" value="center"/>
+        </include>
       </control>
     </control>
   </controls>

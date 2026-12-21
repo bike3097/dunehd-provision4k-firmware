@@ -147,27 +147,21 @@
       <orientation>horizontal</orientation><itemgap>10</itemgap>
       <onup>10</onup><ondown>9990</ondown><onleft>20</onleft><onright>20</onright>
 
-      <control type="button" id="28">
-        <width>260</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[19042]</label>
-      </control>
-      <control type="button" id="3">
-        <width>170</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[31590]</label>
-      </control>
-      <control type="button" id="2">
-        <width>170</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[457]</label>
-      </control>
+      <include content="DlgActionButton">
+        <param name="id" value="28"/><param name="w" value="260"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[19042]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
+      <include content="DlgActionButton">
+        <param name="id" value="3"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[31590]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
+      <include content="DlgActionButton">
+        <param name="id" value="2"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[457]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
     </control>
 
     <include content="BottomNav">

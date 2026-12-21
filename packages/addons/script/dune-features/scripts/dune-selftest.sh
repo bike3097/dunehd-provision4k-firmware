@@ -1783,8 +1783,25 @@ if [ -d "$_SKD20G" ]; then
   if [ -f "$_SKD20G/1080p/Home.xml" ]; then
     xml_clean "$_SKD20G/1080p/Home.xml" | grep -qF 'Skin.SetString(home.section' && _r156_bad="$_r156_bad Home:home.section仍写Skin.SetString"
     xml_clean "$_SKD20G/1080p/Home.xml" | grep -qF 'Skin.SetString(media.root' && _r156_bad="$_r156_bad Home:media.root仍写Skin.SetString"
-    xml_has "$_SKD20G/1080p/Home.xml" 'SetProperty(home.section,' || _r156_bad="$_r156_bad Home:缺home.section窗口属性"
-    xml_has "$_SKD20G/1080p/Home.xml" 'SetProperty(media.root,' || _r156_bad="$_r156_bad Home:缺media.root窗口属性"
+    # R181：按钮壳与事件槽收口到 Includes.xml 公用类 HomeNavButton，Home.xml 只调用该类
+    if xml_has "$_SKD20G/1080p/Home.xml" 'SetProperty(home.section,'; then
+      :
+    elif xml_has "$_SKD20G/1080p/Home.xml" 'content="HomeNavButton"' \
+      && [ -f "$_SKD20G/1080p/Includes.xml" ] \
+      && xml_has "$_SKD20G/1080p/Includes.xml" 'SetProperty(home.section,'; then
+      :
+    else
+      _r156_bad="$_r156_bad Home:缺home.section窗口属性"
+    fi
+    if xml_has "$_SKD20G/1080p/Home.xml" 'SetProperty(media.root,'; then
+      :
+    elif xml_has "$_SKD20G/1080p/Home.xml" 'content="HomeNavButton"' \
+      && [ -f "$_SKD20G/1080p/Includes.xml" ] \
+      && xml_has "$_SKD20G/1080p/Includes.xml" 'SetProperty(media.root,'; then
+      :
+    else
+      _r156_bad="$_r156_bad Home:缺media.root窗口属性"
+    fi
   else
     _r156_bad="$_r156_bad 缺Home.xml"
   fi

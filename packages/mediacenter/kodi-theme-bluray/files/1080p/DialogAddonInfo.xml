@@ -109,29 +109,20 @@
         <onup>9000</onup><ondown>9000</ondown><onleft>50</onleft><onright>9000</onright>
 
         <!-- 9 设置 / 配置 -->
-        <control type="button" id="9">
-          <width>360</width><height>64</height>
-          <label>24020</label><align>center</align>
-          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
+        <include content="DlgActionButton">
+          <param name="id" value="9"/><param name="w" value="360"/><param name="h" value="64"/>
+          <param name="label" value="24020"/><param name="align" value="center"/>
+        </include>
         <!-- 12 使用 / 启动 -->
-        <control type="button" id="12">
-          <width>360</width><height>64</height>
-          <label>518</label><align>center</align>
-          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
+        <include content="DlgActionButton">
+          <param name="id" value="12"/><param name="w" value="360"/><param name="h" value="64"/>
+          <param name="label" value="518"/><param name="align" value="center"/>
+        </include>
         <!-- 8 更新 -->
-        <control type="button" id="8">
-          <width>360</width><height>64</height>
-          <label>24069</label><align>center</align>
-          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
+        <include content="DlgActionButton">
+          <param name="id" value="8"/><param name="w" value="360"/><param name="h" value="64"/>
+          <param name="label" value="24069"/><param name="align" value="center"/>
+        </include>
         <!-- 13 自动更新 -->
         <control type="radiobutton" id="13">
           <width>360</width><height>64</height>
@@ -142,48 +133,33 @@
           <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">solid.png</textureradioonnofocus>
         </control>
         <!-- 14 版本 -->
-        <control type="button" id="14">
-          <width>360</width><height>64</height>
-          <label>24069</label><align>center</align>
-          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
+        <include content="DlgActionButton">
+          <param name="id" value="14"/><param name="w" value="360"/><param name="h" value="64"/>
+          <param name="label" value="24069"/><param name="align" value="center"/>
+        </include>
         <!-- 6 卸载 / 安装（C++ 按状态覆盖为"卸载"或"安装"）-->
-        <control type="button" id="6">
-          <width>360</width><height>64</height>
-          <label>24022</label><align>center</align>
-          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
+        <include content="DlgActionButton">
+          <param name="id" value="6"/><param name="w" value="360"/><param name="h" value="64"/>
+          <param name="label" value="24022"/><param name="align" value="center"/>
+        </include>
         <!-- 7 禁用 / 启用 -->
-        <control type="button" id="7">
-          <width>360</width><height>64</height>
-          <label>24021</label><align>center</align>
-          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
+        <include content="DlgActionButton">
+          <param name="id" value="7"/><param name="w" value="360"/><param name="h" value="64"/>
+          <param name="label" value="24021"/><param name="align" value="center"/>
+        </include>
         <!-- 10 依赖 -->
-        <control type="button" id="10">
-          <width>360</width><height>64</height>
-          <label>39024</label><align>center</align>
-          <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-          <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        </control>
+        <include content="DlgActionButton">
+          <param name="id" value="10"/><param name="w" value="360"/><param name="h" value="64"/>
+          <param name="label" value="39024"/><param name="align" value="center"/>
+        </include>
       </control>
 
       <!-- 返回按钮（独立按钮，保留 onclick 关闭）-->
-      <control type="button" id="4">
-        <posx>40</posx><posy>830</posy><width>200</width><height>48</height>
-        <label>$LOCALIZE[31573]</label><align>center</align>
-        <font>Small</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <onclick>Action(close)</onclick>
-      </control>
+      <include content="DlgCloseButton">
+        <param name="id" value="4"/><param name="x" value="40"/><param name="y" value="830"/>
+        <param name="w" value="200"/><param name="h" value="48"/><param name="label" value="$LOCALIZE[31573]"/>
+        <param name="font" value="Small"/>
+      </include>
     </control>
   </controls>
 </window>

@@ -47,7 +47,7 @@
          图标 56px、文字在图标下，纵向 880~984，落在底部渐变上。 -->
     <control type="label">
       <posx>240</posx><posy>812</posy><width>110</width><height>32</height>
-      <font>Small</font><align>right</align><aligny>center</aligny>
+      <font>font12</font><align>right</align><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
       <label>$INFO[Player.Time]</label>
     </control>
@@ -58,7 +58,7 @@
     </include>
     <control type="label">
       <posx>1570</posx><posy>812</posy><width>110</width><height>32</height>
-      <font>Small</font><aligny>center</aligny>
+      <font>font12</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
       <label>$INFO[Player.Duration]</label>
     </control>
@@ -181,498 +181,180 @@
       </include>
     </control>
 
-    <!-- ================= 二级：更多浮层（星号上方的竖直卡片菜单） =================
-         R177：每行独立 380×48 圆角卡片（行间隙 4，图标 26 + 左对齐 Body 文字），
-         标题区 44 高（星号 + 更多 + 分隔线），最多 11 行 → 总高 44 + 11×48 + 10×4 = 612，
-         顶 y=260 / 底 y=872，贴图标栏（880）上方 8px；可见行数变少时卡片自然收短，不留空底板。
-         显隐：焦点在星号或浮层内任一行时出现，焦点离开即收起。 -->
-    <!-- ================= 二级：更多浮层（星号上方的 OPPO 官方玻璃列表） =================
-         R180：按 R179 排序下拉同一套 OPPO 官方菜单视觉重做，替换 R177 圆角卡片：
-         380 宽玻璃面板 + 1px 白色 alpha38% 细边框；标题 48 高（星号 + 更多），
-         行 380×46 平铺无卡片无间隙，Small 23px 文字 / 24px 图标，行间 1px 细分隔线；
-         焦点行 row_focus_l.png × RowFocusBgVar 扁平高亮条。
-         高度自适应可见行数（8..11 行）：面板底/边框/分隔线按 416/462/508/554 四档条件切换，
-         条件只取 3 个可选行（70018 播放列表 / 70019 碟片菜单 / 70023 TinyPPI）的 Control.IsVisible，
-         基础 8 行 = 停止/静音/音轨/视频设置/画质/播放信息/书签/播放器设置，LiveTV 下同样成立。
-         顶 y=318，最大底 y=872，仍贴图标栏（880）上方 8px；可见行少时向下收短，不留空底板。
-         显隐：焦点在星号或浮层内任一行（含 70031..70033 画质子菜单）时出现，焦点离开即收起。 -->
+    <!-- ================= 二级：更多浮层（OPPO 官方玻璃列表） =================
+         R181：面板/标题/列表行全部调用 Includes.xml 公用类 OsdGlassSurface / OsdGlassTitle /
+         OsdMenuRow，不在窗口内重复控件定义。380 宽 / 标题 48 高（Body 27px）/ 行 380×46
+         （Small 23px、图标 24、row_focus_l 扁平焦点条）；8 个互斥条件组按播放列表(70018)/
+         碟片菜单(70019)/TinyPPI(70023) 显隐切 416/462/508/554 四档高度。
+         顶层 y=318，最大底 872 贴图标栏上方 8px；焦点在星号、菜单行或三档子项时显示。
+         行序与动作保持 R180：停止/静音/播放列表/音轨/视频设置/画质/播放信息/书签/
+         碟片菜单/播放器设置/TinyPPI/录制/频道/指南/静音(直播隐藏)。 -->
     <control type="group" id="70102">
       <posx>1100</posx><posy>318</posy><width>380</width><height>554</height>
       <visible>Control.HasFocus(70042) | Control.HasFocus(70046) | Control.HasFocus(70010) | Control.HasFocus(70027) | Control.HasFocus(70021) | Control.HasFocus(70028) | Control.HasFocus(70018) | Control.HasFocus(70012) | Control.HasFocus(70041) | Control.HasFocus(70019) | Control.HasFocus(70020) | Control.HasFocus(70013) | Control.HasFocus(70023) | Control.HasFocus(70024) | Control.HasFocus(70025) | Control.HasFocus(70026) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
-      <!-- 玻璃面板背景四档高度（416/462/508/554），按 3 个可选行是否可见互斥切换 -->
       <control type="group">
         <visible>!Control.IsVisible(70018) + !Control.IsVisible(70019) + !Control.IsVisible(70023)</visible>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>416</height>
-          <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
-        </control>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>416</height>
-          <texture>osd_menu_border_416.png</texture>
-        </control>
+        <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="416"/><param name="border" value="osd_menu_border_416.png"/></include>
       </control>
       <control type="group">
         <visible>Control.IsVisible(70023) + !Control.IsVisible(70018) + !Control.IsVisible(70019)</visible>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>462</height>
-          <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
-        </control>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>462</height>
-          <texture>osd_menu_border_462.png</texture>
-        </control>
+        <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="462"/><param name="border" value="osd_menu_border_462.png"/></include>
       </control>
       <control type="group">
         <visible>Control.IsVisible(70018) + !Control.IsVisible(70019) + !Control.IsVisible(70023)</visible>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>462</height>
-          <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
-        </control>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>462</height>
-          <texture>osd_menu_border_462.png</texture>
-        </control>
+        <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="462"/><param name="border" value="osd_menu_border_462.png"/></include>
       </control>
       <control type="group">
         <visible>Control.IsVisible(70019) + !Control.IsVisible(70018) + !Control.IsVisible(70023)</visible>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>462</height>
-          <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
-        </control>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>462</height>
-          <texture>osd_menu_border_462.png</texture>
-        </control>
+        <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="462"/><param name="border" value="osd_menu_border_462.png"/></include>
       </control>
       <control type="group">
         <visible>Control.IsVisible(70018) + Control.IsVisible(70023) + !Control.IsVisible(70019)</visible>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>508</height>
-          <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
-        </control>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>508</height>
-          <texture>osd_menu_border_508.png</texture>
-        </control>
+        <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="508"/><param name="border" value="osd_menu_border_508.png"/></include>
       </control>
       <control type="group">
         <visible>Control.IsVisible(70019) + Control.IsVisible(70023) + !Control.IsVisible(70018)</visible>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>508</height>
-          <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
-        </control>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>508</height>
-          <texture>osd_menu_border_508.png</texture>
-        </control>
+        <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="508"/><param name="border" value="osd_menu_border_508.png"/></include>
       </control>
       <control type="group">
         <visible>Control.IsVisible(70018) + Control.IsVisible(70019) + !Control.IsVisible(70023)</visible>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>508</height>
-          <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
-        </control>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>508</height>
-          <texture>osd_menu_border_508.png</texture>
-        </control>
+        <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="508"/><param name="border" value="osd_menu_border_508.png"/></include>
       </control>
       <control type="group">
         <visible>Control.IsVisible(70018) + Control.IsVisible(70019) + Control.IsVisible(70023)</visible>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>554</height>
-          <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
-        </control>
-        <control type="image">
-          <posx>0</posx><posy>0</posy><width>380</width><height>554</height>
-          <texture>osd_menu_border_554.png</texture>
-        </control>
+        <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="554"/><param name="border" value="osd_menu_border_554.png"/></include>
       </control>
-      <!-- 标题行（48 高）：星号 20×20 + 「更多」Body 27px 左对齐，与 R179 标题行同规格 -->
-      <control type="image">
-        <posx>20</posx><posy>14</posy><width>20</width><height>20</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">osd_star.png</texture>
-      </control>
-      <control type="label">
-        <posx>48</posx><posy>0</posy><width>310</width><height>48</height>
-        <aligny>center</aligny>
-        <label>$LOCALIZE[31437]</label>
-      </control>
+      <include content="OsdGlassTitle">
+        <param name="icon" value="osd_star.png"/><param name="iconcolor" value="$VAR[ThemeAccentVar]"/>
+        <param name="label" value="$LOCALIZE[31437]"/><param name="w" value="310"/>
+      </include>
       <control type="grouplist" id="70103">
         <left>0</left><top>48</top><width>380</width><height>506</height>
         <orientation>vertical</orientation>
         <onup>70046</onup><ondown>70042</ondown>
 
-        <!-- ===== 1 播放控制 ===== -->
+        <!-- 播放控制 -->
+        <include content="OsdMenuRow">
+          <param name="id" value="70046"/><param name="icon" value="osd_stop.png"/><param name="label" value="$LOCALIZE[31403]"/>
+          <param name="act1" value="RunScript(script.dune-control,stop)"/><param name="cond1" value="System.AddonIsEnabled(script.dune-control)"/>
+          <param name="act2" value="PlayerControl(Stop)"/><param name="cond2" value="!System.AddonIsEnabled(script.dune-control)"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70041"/><param name="icon" value="osd_speaker_mute.png"/><param name="label" value="$LOCALIZE[31406]"/>
+          <param name="visible" value="!VideoPlayer.Content(LiveTV)"/><param name="act1" value="Mute"/><param name="cond1" value="true"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70018"/><param name="icon" value="osd_playlist.png"/><param name="label" value="$LOCALIZE[31410]"/>
+          <param name="visible" value="Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)"/>
+          <param name="act1" value="Dialog.Close(all,true)"/><param name="cond1" value="true"/>
+          <param name="act2" value="ActivateWindow(videoplaylist)"/><param name="cond2" value="true"/>
+        </include>
 
-        <!-- 停止：电影/连续剧统一显示，走 dune-control 停播后回对应媒体库 -->
-        <control type="radiobutton" id="70046">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_stop.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_stop.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_stop.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_stop.png</textureradioonfocus>
-          <label>$LOCALIZE[31403]</label>
-          <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,stop)</onclick>
-          <onclick condition="!System.AddonIsEnabled(script.dune-control)">PlayerControl(Stop)</onclick>
-          <onleft>70042</onleft>
-        </control>
+        <!-- 音画 -->
+        <include content="OsdMenuRow">
+          <param name="id" value="70010"/><param name="icon" value="osd_audio.png"/><param name="label" value="$LOCALIZE[31424]"/>
+          <param name="act1" value="RunScript(plugin.video.filteredmovies, ?mode=select_audio)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.filteredmovies)"/>
+          <param name="act2" value="ActivateWindow(osdaudiosettings)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.filteredmovies)"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70027"/><param name="icon" value="osd_settings.png"/><param name="label" value="$LOCALIZE[31423]"/>
+          <param name="visible" value="!VideoPlayer.Content(LiveTV)"/><param name="act1" value="ActivateWindow(OSDVideoSettings)"/><param name="cond1" value="true"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70013"/><param name="icon" value="osd_vs10_dialog.png"/><param name="label" value="$LOCALIZE[31434]"/>
+          <param name="act1" value="noop"/><param name="cond1" value="true"/><param name="onright" value="70032"/>
+        </include>
 
-        <control type="radiobutton" id="70041">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_speaker_mute.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_speaker_mute.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_speaker_mute.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_speaker_mute.png</textureradioonfocus>
-          <label>$LOCALIZE[31406]</label>
-          <visible>!VideoPlayer.Content(LiveTV)</visible>
-          <onclick>Mute</onclick>
-          <onleft>70042</onleft>
-        </control>
+        <!-- 信息与导航 -->
+        <include content="OsdMenuRow">
+          <param name="id" value="70021"/><param name="icon" value="osd_info.png"/><param name="label" value="$LOCALIZE[31413]"/>
+          <param name="visible" value="System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)"/>
+          <param name="act1" value="Dialog.Close(all,true)"/><param name="cond1" value="true"/>
+          <param name="act2" value="RunScript(script.tinyppi)"/><param name="cond2" value="true"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70028"/><param name="icon" value="osd_info.png"/><param name="label" value="$LOCALIZE[31413]"/>
+          <param name="visible" value="!System.AddonIsEnabled(script.tinyppi) + !String.IsEqual(Window(home).Property(TinyPPI.Service),1)"/>
+          <param name="act1" value="Dialog.Close(all,true)"/><param name="cond1" value="true"/>
+          <param name="act2" value="ActivateWindow(playerprocessinfo)"/><param name="cond2" value="true"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70012"/><param name="icon" value="osd_bookmark.png"/><param name="label" value="$LOCALIZE[31408]"/>
+          <param name="visible" value="!VideoPlayer.Content(LiveTV)"/>
+          <param name="act1" value="Dialog.Close(all,true)"/><param name="cond1" value="true"/>
+          <param name="act2" value="ActivateWindow(videobookmarks)"/><param name="cond2" value="true"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70019"/><param name="icon" value="osd_menu.png"/><param name="label" value="$LOCALIZE[31411]"/>
+          <param name="visible" value="VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)"/><param name="act1" value="PlayerControl(ShowVideoMenu)"/><param name="cond1" value="true"/>
+        </include>
 
-        <control type="radiobutton" id="70018">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_playlist.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_playlist.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_playlist.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_playlist.png</textureradioonfocus>
-          <label>$LOCALIZE[31410]</label>
-          <visible>Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)</visible>
-          <onclick>Dialog.Close(all,true)</onclick>
-          <onclick>ActivateWindow(videoplaylist)</onclick>
-          <onleft>70042</onleft>
-        </control>
+        <!-- 设置 -->
+        <include content="OsdMenuRow">
+          <param name="id" value="70020"/><param name="icon" value="icon_settings.png"/><param name="label" value="$LOCALIZE[31412]"/>
+          <param name="act1" value="Dialog.Close(all,true)"/><param name="cond1" value="true"/>
+          <param name="act2" value="ActivateWindow(playersettings)"/><param name="cond2" value="true"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70023"/><param name="icon" value="osd_tinyppi.png"/><param name="label" value="$LOCALIZE[31198]"/>
+          <param name="visible" value="System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)"/>
+          <param name="act1" value="RunScript(script.tinyppi,dialog)"/><param name="cond1" value="true"/>
+        </include>
 
-
-        <!-- ===== 2 音画 ===== -->
-
-        <!-- 音轨 -->
-        <control type="radiobutton" id="70010">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_audio.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_audio.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_audio.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_audio.png</textureradioonfocus>
-          <label>$LOCALIZE[31424]</label>
-          <!-- rc125：插件在 → 1112 选择器（音轨 Tab）；插件不在 → Kodi 原生音轨窗。
-               两条条件互斥，避免 Kodi「条件为真全执行」时开两个窗。 -->
-          <onclick condition="System.AddonIsEnabled(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, ?mode=select_audio)</onclick>
-          <onclick condition="!System.AddonIsEnabled(plugin.video.filteredmovies)">ActivateWindow(osdaudiosettings)</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-        <control type="radiobutton" id="70027">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_settings.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_settings.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_settings.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_settings.png</textureradioonfocus>
-          <label>$LOCALIZE[31423]</label>
-          <onclick>ActivateWindow(OSDVideoSettings)</onclick>
-          <visible>!VideoPlayer.Content(LiveTV)</visible>
-          <onleft>70042</onleft>
-        </control>
-
-        <control type="radiobutton" id="70013">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_vs10_dialog.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_vs10_dialog.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_vs10_dialog.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_vs10_dialog.png</textureradioonfocus>
-          <label>$LOCALIZE[31434]</label>
-          <onclick>noop</onclick>
-          <onright>70032</onright>
-          <onleft>70042</onleft>
-        </control>
-
-
-        <!-- ===== 3 信息与导航 ===== -->
-
-        <!-- 播放信息：TinyPPI 优先，未装插件时同槽位兜底 Kodi 原生页 -->
-        <control type="radiobutton" id="70021">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_info.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_info.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_info.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_info.png</textureradioonfocus>
-          <label>$LOCALIZE[31413]</label>
-          <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)</visible>
-          <onclick>Dialog.Close(all,true)</onclick>
-          <onclick>RunScript(script.tinyppi)</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-        <control type="radiobutton" id="70028">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_info.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_info.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_info.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_info.png</textureradioonfocus>
-          <label>$LOCALIZE[31413]</label>
-          <visible>!System.AddonIsEnabled(script.tinyppi) + !String.IsEqual(Window(home).Property(TinyPPI.Service),1)</visible>
-          <onclick>Dialog.Close(all,true)</onclick>
-          <onclick>ActivateWindow(playerprocessinfo)</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-        <control type="radiobutton" id="70012">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_bookmark.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_bookmark.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_bookmark.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_bookmark.png</textureradioonfocus>
-          <label>$LOCALIZE[31408]</label>
-          <visible>!VideoPlayer.Content(LiveTV)</visible>
-          <onclick>Dialog.Close(all,true)</onclick>
-          <onclick>ActivateWindow(videobookmarks)</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-        <control type="radiobutton" id="70019">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_menu.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_menu.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_menu.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_menu.png</textureradioonfocus>
-          <label>$LOCALIZE[31411]</label>
-          <visible>VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)</visible>
-          <onclick>PlayerControl(ShowVideoMenu)</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-
-        <!-- ===== 4 设置 ===== -->
-
-        <!-- 播放器设置 -->
-        <control type="radiobutton" id="70020">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_settings.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_settings.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">icon_settings.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">icon_settings.png</textureradioonfocus>
-          <label>$LOCALIZE[31412]</label>
-          <onclick>Dialog.Close(all,true)</onclick>
-          <onclick>ActivateWindow(playersettings)</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-        <control type="radiobutton" id="70023">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_tinyppi.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_tinyppi.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_tinyppi.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_tinyppi.png</textureradioonfocus>
-          <label>$LOCALIZE[31198]</label>
-          <visible>System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)</visible>
-          <onclick>RunScript(script.tinyppi,dialog)</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-
-        <!-- ===== 5 直播 ===== -->
-
-        <!-- 直播三键：录制 / 频道 / 指南 -->
-        <control type="radiobutton" id="70024">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr_rec.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr_rec.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">icon_pvr_rec.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">icon_pvr_rec.png</textureradioonfocus>
-          <label>$LOCALIZE[31420]</label>
-          <visible>VideoPlayer.Content(LiveTV)</visible>
-          <onclick>PVR.ToggleRecordPlayingChannel</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-        <control type="radiobutton" id="70025">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">icon_pvr.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">icon_pvr.png</textureradioonfocus>
-          <label>$LOCALIZE[31421]</label>
-          <visible>VideoPlayer.Content(LiveTV)</visible>
-          <onclick>ActivateWindow(PVROSDChannels)</onclick>
-          <onleft>70042</onleft>
-        </control>
-
-        <control type="radiobutton" id="70026">
-          <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_guide.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeSecondaryVar]">osd_guide.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">osd_guide.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">osd_guide.png</textureradioonfocus>
-          <label>$LOCALIZE[31422]</label>
-          <visible>VideoPlayer.Content(LiveTV)</visible>
-          <onclick>ActivateWindow(PVRChannelGuide)</onclick>
-          <onleft>70042</onleft>
-        </control>
+        <!-- 直播三键 -->
+        <include content="OsdMenuRow">
+          <param name="id" value="70024"/><param name="icon" value="icon_pvr_rec.png"/><param name="label" value="$LOCALIZE[31420]"/>
+          <param name="visible" value="VideoPlayer.Content(LiveTV)"/><param name="act1" value="PVR.ToggleRecordPlayingChannel"/><param name="cond1" value="true"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70025"/><param name="icon" value="icon_pvr.png"/><param name="label" value="$LOCALIZE[31421]"/>
+          <param name="visible" value="VideoPlayer.Content(LiveTV)"/><param name="act1" value="ActivateWindow(PVROSDChannels)"/><param name="cond1" value="true"/>
+        </include>
+        <include content="OsdMenuRow">
+          <param name="id" value="70026"/><param name="icon" value="osd_guide.png"/><param name="label" value="$LOCALIZE[31422]"/>
+          <param name="visible" value="VideoPlayer.Content(LiveTV)"/><param name="act1" value="ActivateWindow(PVRChannelGuide)"/><param name="cond1" value="true"/>
+        </include>
       </control>
     </control>
 
-    <!-- ================= 三级：画质三档（「画质」行右侧，172×266 卡片） =================
-         R177：与主菜单同款圆角卡片（172×72、图标 + 文字），去掉固定底板与两侧竖线。
-         只列三档转换；「自动」不占位 —— 默认就是自动，行上按 OK 无动作。
-         焦点在「画质」行或三档内任一项时出现，离开即收。 -->
-    <!-- ================= 三级：画质三档（「画质」行右侧的 OPPO 玻璃子面板） =================
-         R180：与「更多」主菜单/R179 排序下拉同一套 OPPO 玻璃语言：220×186 玻璃面板 +
-         1px 白色细边框；48 高标题（VS10 图标 + 「画质」Body 27px）+ 3 行 220×46 平铺，
-         Small 23px / 24px 图标，行间 1px 细分隔线，焦点行 row_focus_l.png 扁平高亮条。
-         只列三档转换；「自动」不占位 —— 默认就是自动，行上按 OK 无动作。
-         x=1492 与主面板间距 12；y 基准 480（无播放列表电影，正好与画质行中心 573 对齐），
-         再用两条 0ms 条件 slide 动画跟随行位：LiveTV（画质行第 3 项）上移 92 → 388，
-         有播放列表（画质行第 6 项）下移 46 → 526；画质行与三档内焦点时显示，离开即收。 -->
+    <!-- ================= 三级：画质三档（OPPO 玻璃子面板） =================
+         R181：背景/标题/三行全部调用公用类 OsdGlassSurface / OsdGlassTitle / OsdQualityRow。
+         220×186 / 标题 48（Body 27px）/ 行 220×46（Small 23、图标 24）；x=1492 与主面板距 12，
+         y 默认 480 对齐无播放列表电影第 5 项中心 573；LiveTV 条件 -92 → 388 对齐第 3 项中心 481，
+         播放列表可见 +46 → 526 对齐第 6 项中心 619。焦点在画质行或三档内显示，离开即收。 -->
     <control type="group" id="70104">
       <posx>1492</posx><posy>480</posy><width>220</width><height>186</height>
       <visible>Control.HasFocus(70013) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
       <animation effect="slide" start="0,-92" end="0,-92" time="0" condition="VideoPlayer.Content(LiveTV)">conditional</animation>
       <animation effect="slide" start="0,46" end="0,46" time="0" condition="!VideoPlayer.Content(LiveTV) + Control.IsVisible(70018)">conditional</animation>
-      <control type="image">
-        <posx>0</posx><posy>0</posy><width>220</width><height>186</height>
-        <texture colordiffuse="$VAR[OsdMenuGlassVar]">solid.png</texture>
-      </control>
-      <control type="image">
-        <posx>0</posx><posy>0</posy><width>220</width><height>186</height>
-        <texture>osd_quality_border_186.png</texture>
-      </control>
-      <!-- 标题行：VS10 图标 20×20 + 「画质」Body 27px 左对齐 -->
-      <control type="image">
-        <posx>20</posx><posy>14</posy><width>20</width><height>20</height>
-        <texture colordiffuse="$VAR[ThemeSecondaryVar]">osd_vs10_dialog.png</texture>
-      </control>
-      <control type="label">
-        <posx>48</posx><posy>0</posy><width>156</width><height>48</height>
-        <aligny>center</aligny>
-        <label>$LOCALIZE[31434]</label>
-      </control>
+      <include content="OsdGlassSurface">
+        <param name="w" value="220"/><param name="h" value="186"/><param name="border" value="osd_quality_border_186.png"/>
+      </include>
+      <include content="OsdGlassTitle">
+        <param name="icon" value="osd_vs10_dialog.png"/><param name="iconcolor" value="$VAR[ThemeSecondaryVar]"/>
+        <param name="label" value="$LOCALIZE[31434]"/><param name="w" value="156"/>
+      </include>
       <control type="grouplist" id="70105">
         <left>0</left><top>48</top><width>220</width><height>138</height>
         <orientation>vertical</orientation>
         <onup>70031</onup><ondown>70033</ondown>
-        <control type="radiobutton" id="70031">
-          <posx>0</posx><posy>0</posy><width>220</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">vs10_dv.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">vs10_dv.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeSecondaryVar]">vs10_dv.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">vs10_dv.png</textureradioonfocus>
-          <label>$LOCALIZE[31415]</label>
-          <onclick>Action(vs10.dv)</onclick>
-          <selected>[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + ![String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]</selected>
-          <onleft>70013</onleft>
-        </control>
-        <control type="radiobutton" id="70032">
-          <posx>0</posx><posy>0</posy><width>220</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">vs10_hdr10.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">vs10_hdr10.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeSecondaryVar]">vs10_hdr10.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">vs10_hdr10.png</textureradioonfocus>
-          <label>$LOCALIZE[31416]</label>
-          <onclick>Action(vs10.hdr10)</onclick>
-          <selected>Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)</selected>
-          <onleft>70013</onleft>
-        </control>
-        <control type="radiobutton" id="70033">
-          <posx>0</posx><posy>0</posy><width>220</width><height>46</height>
-          <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
-          <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
-          <radiowidth>24</radiowidth><radioheight>24</radioheight>
-          <radioposx>20</radioposx><radioposy>11</radioposy>
-          <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">vs10_sdr.png</textureradiooffnofocus>
-          <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">vs10_sdr.png</textureradioonnofocus>
-          <textureradioofffocus colordiffuse="$VAR[ThemeSecondaryVar]">vs10_sdr.png</textureradioofffocus>
-          <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">vs10_sdr.png</textureradioonfocus>
-          <label>$LOCALIZE[31417]</label>
-          <onclick>Action(vs10.sdr)</onclick>
-          <selected>Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)</selected>
-          <onleft>70013</onleft>
-        </control>
+        <include content="OsdQualityRow">
+          <param name="id" value="70031"/><param name="icon" value="vs10_dv.png"/><param name="label" value="$LOCALIZE[31415]"/>
+          <param name="act" value="Action(vs10.dv)"/>
+          <param name="selected" value="[Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),0) | Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),1)] + ![String.Contains(Player.Process(video.source.hdr.type),Dolby) | String.Contains(Player.Process(video.hdr.type),Dolby)]"/>
+        </include>
+        <include content="OsdQualityRow">
+          <param name="id" value="70032"/><param name="icon" value="vs10_hdr10.png"/><param name="label" value="$LOCALIZE[31416]"/>
+          <param name="act" value="Action(vs10.hdr10)"/>
+          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),2)"/>
+        </include>
+        <include content="OsdQualityRow">
+          <param name="id" value="70033"/><param name="icon" value="vs10_sdr.png"/><param name="label" value="$LOCALIZE[31417]"/>
+          <param name="act" value="Action(vs10.sdr)"/>
+          <param name="selected" value="Integer.IsEqual(Player.Process(amlogic.vs10.mode.raw),3)"/>
+        </include>
       </control>
     </control>
+
   </controls>
 </window>

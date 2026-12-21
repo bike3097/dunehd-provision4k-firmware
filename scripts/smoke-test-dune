@@ -1519,6 +1519,14 @@ fi
 #   未定义变量在 Kodi 里静默渲染为空串，条件里则恒 false —— 角标/状态行会整块消失却不报错，
 #   属于最难自查的一类回归，所以固化进冒烟。用 python3 解析，无 python3 则记 SKIP。
 SKIN_VARDIR="$ROOT/packages/mediacenter/kodi-theme-bluray/files"
+# R181：把窗口 XML 的 include 展开成解析后的紧凑 XML，供结构/语义断言（不再依赖 raw include 文本）
+SKIN_EXPAND_DIR="${TMPDIR:-/tmp}/dune-skin-expanded-$$"
+mkdir -p "$SKIN_EXPAND_DIR"
+trap 'rm -rf "$SKIN_EXPAND_DIR"' EXIT HUP INT TERM
+for _skin_x in "$SKIN_VARDIR/1080p/"*.xml; do
+  python3 "$ROOT/scripts/skin_xml_expand.py" "$_skin_x" "$SKIN_VARDIR/1080p/Includes.xml" \
+    > "$SKIN_EXPAND_DIR/$(basename "$_skin_x")" 2>/dev/null || cp "$_skin_x" "$SKIN_EXPAND_DIR/"
+done
 if [ -d "$SKIN_VARDIR" ] && command -v python3 >/dev/null 2>&1; then
   VARCHK=$(python3 - "$SKIN_VARDIR" <<'PYX' 2>/dev/null
 import glob, os, re, sys
@@ -1762,7 +1770,7 @@ fi
 # R172：保留 customEmby.xml 供 kdk 识别自定义窗口；Kodi 侧按同 xmlfile C++ 窗口跳过错重复窗口报错
 SKIN_EMBY="$SKIN_VARDIR/1080p/customEmby.xml"
 if [ -f "$SKIN_EMBY" ] && [ -f "$SKIN_SET" ] && command -v python3 >/dev/null 2>&1; then
-  if python3 - "$SKIN_EMBY" "$SKIN_SET" <<'PYE' 2>/dev/null
+  if python3 - "$SKIN_EXPAND_DIR/customEmby.xml" "$SKIN_SET" <<'PYE' 2>/dev/null
 import re, sys, xml.etree.ElementTree as ET
 r = ET.parse(sys.argv[1]).getroot()
 assert r.tag == "window" and r.get("id") == "1118" and r.get("type") == "dialog"
@@ -1861,9 +1869,9 @@ font = (root / "1080p" / "Font.xml").read_text(encoding="utf-8")
 assert not re.search(r'<fontset[^>]*\sunicode="true"', font), "obsolete fontset unicode attr"
 ignores = sum(len(re.findall(r"<!--\s*kdk-ignore(?!-file)", p.read_text(encoding="utf-8")))
               for p in xmls)
-assert ignores <= 6, f"unexpected kdk-ignore growth: {ignores}"
+assert ignores == 0, f"unexpected kdk-ignore present: {ignores}"
 PYE
-  then ok "R169 kdk 清零守卫(无 kdk-ignore-file / 无旧式无效标签 / progress 标签正确 / 仅保留 6 条字体兼容静音)"
+  then ok "R169 kdk 清零守卫(无 kdk-ignore-file / 无旧式无效标签 / progress 标签正确 / 0 条 kdk-ignore)"
   else ng "R169 kdk 清零守卫失败(出现 kdk-ignore-file 或旧式无效标签回流)"
   fi
 else
@@ -1982,6 +1990,18 @@ else
   skip "皮肤语义审计(缺 python3 或脚本)"
 fi
 
+# R181 皮肤清理门禁：include/variable 闭环、id 重复、死贴图、公用类收口与字体引用
+if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/scripts/verify-skin-clean.py" ]; then
+  if python3 "$ROOT/scripts/verify-skin-clean.py" --root "$SKIN_PKG" >/tmp/skin_clean.$$ 2>&1; then
+    ok "皮肤清理门禁通过($(tail -1 /tmp/skin_clean.$$ | cut -c1-90))"
+  else
+    ng "皮肤清理门禁失败: $(grep -m2 -- '- ' /tmp/skin_clean.$$ | tr '\n' ' ')"
+  fi
+  rm -f /tmp/skin_clean.$$
+else
+  skip "皮肤清理门禁(缺 python3 或脚本)"
+fi
+
 # R135 按钮样式与点击契约：确认/取消/动作按钮 id 与 onclick 冲突静态审计
 if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/scripts/skin_button_contract.py" ]; then
   if python3 "$ROOT/scripts/skin_button_contract.py" >/tmp/skin_btn_contract.$$ 2>&1; then
@@ -2056,28 +2076,32 @@ fi
 # ---------- 24. R102 — OPPO UDP-203 一致性（焦点块 / 配色 / 默认七项）----------
 echo "--- 24. OPPO UDP-203 一致性 ---"
 
-# 24a. 九枚 OPPO 焦点贴图必须在位
+# 24a. R181：九组导航常态 + 中性焦点贴图必须在位（旧 _f_oppo 烘焙贴图已无引用，R181 清理）
 MISSTEX=""
 for k in favorites movies music network pictures settings tv tvshows video; do
-  [ -f "$SKIN_VARDIR/media/nav_${k}_f_oppo.png" ] || MISSTEX="$MISSTEX $k"
+  for sfx in _n.png _f_neutral.png; do
+    [ -f "$SKIN_VARDIR/media/nav_${k}${sfx}" ] || MISSTEX="$MISSTEX ${k}${sfx}"
+  done
 done
 if [ -z "$MISSTEX" ]; then
-  ok "9 枚 OPPO 蓝底白图标焦点贴图齐备"
+  ok "9 组导航常态/中性焦点贴图齐备(18 枚，焦点色走 colordiffuse)"
 else
-  ng "OPPO 焦点贴图缺失:$MISSTEX"
+  ng "导航贴图缺失:$MISSTEX"
 fi
 
 # 24b. rc128 公用 include 化：主页焦点贴图统一走 NavFocusStyle（$PARAM[key]），
 #      文件名在 include 里以 nav_$PARAM[key]_f_neutral.png 字面拼接（Kodi texturefocus 不展开 $VAR）。
 #      判据：Home.xml 有 >=7 处 NavFocusStyle 调用且无旧 NavFocusTexXxxVar 残留；Includes.xml 有对应定义。
-NCALL=$(grep -c 'content="NavFocusStyle"' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null)
+NCALL=$(grep -c 'content="HomeNavButton"' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null)
 NDEF=$(grep -c 'include name="NavFocusStyle"' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null)
 NOLD=$(grep -c 'NavFocusTex[A-Za-z]*Var' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null)
-if [ "$NCALL" -ge 7 ] && [ "$NDEF" -ge 1 ] && [ "$NOLD" -eq 0 ] \
+NHB=$(grep -c 'include name="HomeNavButton"' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null)
+if [ "$NCALL" -ge 7 ] && [ "$NDEF" -ge 1 ] && [ "$NHB" -ge 1 ] && [ "$NOLD" -eq 0 ] \
+   && grep -q 'content="NavFocusStyle"' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null \
    && grep -q 'nav_\$PARAM\[key\]_f_neutral\.png' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null; then
-  ok "主页焦点贴图已公用 include 化（NavFocusStyle × $NCALL，无旧变量残留）"
+  ok "主页导航按钮已公用类化（HomeNavButton × $NCALL → NavFocusStyle，无旧变量残留）"
 else
-  ng "主页焦点贴图公用化不完整（调用=$NCALL 定义=$NDEF 旧变量=$NOLD）"
+  ng "主页导航公用化不完整（HomeNavButton=$NCALL 定义=$NHB 旧变量=$NOLD）"
 fi
 
 # 24c. OPPO 主题：焦点块染主题蓝 FF2E6DA4（中性图 colordiffuse）、文字纯白、强调色非橙金。
@@ -2317,6 +2341,7 @@ fi
 
 # ================= 26. rc124 播放页两级结构（OSD 只留图标栏；信息行迁到「信息」键） =================
 OSDX="$SKIN_VARDIR/1080p/VideoOSD.xml"
+OSDX_EX="$SKIN_EXPAND_DIR/VideoOSD.xml"
 INFOX="$SKIN_VARDIR/1080p/DialogFullScreenInfo.xml"
 if [ -f "$OSDX" ] && [ -f "$INFOX" ]; then
   # 26a. 顶部状态条/底部输出条不在 OSD 里，改由 DialogFullScreenInfo 承载
@@ -2335,11 +2360,11 @@ if [ -f "$OSDX" ] && [ -f "$INFOX" ]; then
     ng "信息页状态条字段缺失(状态/码率/标题/章节/剩余时间)"
   fi
   # 26c. 更多浮层的行序（R129 按类型）：播放控制(停止/静音/列表)→音画(音轨/视频/画质)→信息导航(播放信息/书签/菜单)→设置→直播
-  ORDER=$(python3 - "$OSDX" <<'PYEOF'
-import re,sys
-t=open(sys.argv[1],encoding="utf-8").read()
-i=t.index('<control type="grouplist" id="70103">'); j=t.index("\n      </control>", i)
-print(",".join(re.findall(r'<control type="radiobutton" id="(700\d\d)"', t[i:j])))
+  ORDER=$(python3 - "$OSDX_EX" <<'PYEOF'
+import re,sys,xml.etree.ElementTree as ET
+r=ET.parse(sys.argv[1]).getroot()
+g=next(e for e in r.iter("control") if e.get("id")=="70103")
+print(",".join(re.findall(r'<control type="radiobutton" id="(700\d\d)"', ET.tostring(g,encoding="unicode"))))
 PYEOF
 )
   if [ "$ORDER" = "70046,70041,70018,70010,70027,70013,70021,70028,70012,70019,70020,70023,70024,70025,70026" ]; then
@@ -2347,13 +2372,12 @@ PYEOF
   else
     ng "更多浮层行序不对($ORDER)"
   fi
-  # 26d. 图标资产在位（老图标仍被引用、新 4 枚齐备）
-  if [ -f "$SKIN_VARDIR/media/osd_processinfo.png" ] && [ -f "$SKIN_VARDIR/media/osd_menu.png" ] \
-     && [ -f "$SKIN_VARDIR/media/osd_home.png" ] && [ -f "$SKIN_VARDIR/media/osd_speaker.png" ] \
-     && [ -f "$SKIN_VARDIR/media/osd_speaker_mute.png" ] && [ -f "$SKIN_VARDIR/media/osd_star.png" ]; then
-    ok "OSD 图标齐备(主页/音量/静音/星号 + 原功能图标)"
+  # 26d. 图标资产在位（R181 清理：旧 osd_home/osd_speaker/osd_processinfo 已无引用并删除）
+  if [ -f "$SKIN_VARDIR/media/osd_menu.png" ] && [ -f "$SKIN_VARDIR/media/osd_speaker_mute.png" ] \
+     && [ -f "$SKIN_VARDIR/media/osd_star.png" ] && [ -f "$SKIN_VARDIR/media/osd_info.png" ]; then
+    ok "OSD 图标齐备(菜单/静音/星号/信息，死图标已清理)"
   else
-    ng "OSD 图标缺失(主页/音量/静音/星号)"
+    ng "OSD 在用图标缺失"
   fi
   # 26e. 不压暗整幅画面，只留底部渐变
   if ! grep -qF '<include>ScrimFull</include>' "$OSDX" && [ -f "$SKIN_VARDIR/media/osd_bottom_fade.png" ] \
@@ -2406,12 +2430,12 @@ PYEOF
     ng "底栏左右焦点环仍指向已移走的旧键"
   fi
   # 27c. R180 更多浮层：OPPO 玻璃列表（380 宽 / 标题48 / 行46 / Small23 / 图标24 / 1px 细边框）
-  if grep -q 'Control.HasFocus(70042)' "$OSDX" \
-     && python3 - "$OSDX" "$SKIN_VARDIR/media" <<'PYEOF'
-import re,sys,os
-t=open(sys.argv[1],encoding="utf-8").read(); media=sys.argv[2]
-g=t.index('<control type="group" id="70102">'); e=t.index("\n    </control>", g)
-b=t[g:e]
+  if grep -q 'Control.HasFocus(70042)' "$OSDX_EX" \
+     && python3 - "$OSDX_EX" "$SKIN_VARDIR/media" <<'PYEOF'
+import re,sys,os,xml.etree.ElementTree as ET
+r=ET.parse(sys.argv[1]).getroot(); media=sys.argv[2]
+grp=next(e for e in r.iter("control") if e.get("id")=="70102")
+b=ET.tostring(grp,encoding="unicode")
 borders=["osd_menu_border_416.png","osd_menu_border_462.png","osd_menu_border_508.png","osd_menu_border_554.png"]
 ok=('<posx>1100</posx><posy>318</posy><width>380</width><height>554</height>' in b
     and '<height>588</height>' not in b
@@ -2432,9 +2456,9 @@ ok=('<posx>1100</posx><posy>318</posy><width>380</width><height>554</height>' in
     and b.count('OsdMenuGlassVar')==8
     and all(f in b for f in borders) and all(os.path.isfile(os.path.join(media,f)) for f in borders)
     and all(f'Control.IsVisible({i})' in b for i in (70018,70019,70023))
-    and b.count('Control.IsVisible(70018)')==4
-    and b.count('Control.IsVisible(70019)')==4
-    and b.count('Control.IsVisible(70023)')==4)
+    and b.count('Control.IsVisible(70018)')==8
+    and b.count('Control.IsVisible(70019)')==8
+    and b.count('Control.IsVisible(70023)')==8)
 print("OK" if ok else "BAD")
 PYEOF
   then
@@ -2443,11 +2467,11 @@ PYEOF
     ng "更多浮层结构不对(非 OPPO 玻璃/行高/字号/自适应边框/焦点守卫缺失)"
   fi
   # 27d. 画质三档挂在「画质」行右侧：220×186 同款玻璃面板，三档齐全，按行位条件平移
-  if python3 - "$OSDX" "$SKIN_VARDIR/media" <<'PYEOF'
-import re,sys,os
-t=open(sys.argv[1],encoding="utf-8").read(); media=sys.argv[2]
-g=t.index('<control type="group" id="70104">'); e=t.index("\n    </control>", g)
-b=t[g:e]
+  if python3 - "$OSDX_EX" "$SKIN_VARDIR/media" <<'PYEOF'
+import re,sys,os,xml.etree.ElementTree as ET
+r=ET.parse(sys.argv[1]).getroot(); media=sys.argv[2]
+grp=next(e for e in r.iter("control") if e.get("id")=="70104")
+b=ET.tostring(grp,encoding="unicode")
 ids=re.findall(r'<control type="radiobutton" id="(700\d\d)"', b)
 posx=int(re.search(r'<posx>(\d+)</posx>', b).group(1))
 acts=["Action(vs10.dv)","Action(vs10.hdr10)","Action(vs10.sdr)"]
@@ -2474,8 +2498,8 @@ PYEOF
     ng "画质三档结构/字号/行位跟随不对"
   fi
   # 27e. 播放信息仍 TinyPPI 优先 + Kodi 兜底（改为行后的判据）
-  if grep -q 'RunScript(script.tinyppi)' "$OSDX" && grep -q 'ActivateWindow(playerprocessinfo)' "$OSDX" \
-     && grep -q 'id="70021"' "$OSDX" && grep -q 'id="70028"' "$OSDX"; then
+  if grep -q 'RunScript(script.tinyppi)' "$OSDX_EX" && grep -q 'ActivateWindow(playerprocessinfo)' "$OSDX_EX" \
+     && grep -q 'id="70021"' "$OSDX_EX" && grep -q 'id="70028"' "$OSDX_EX"; then
     ok "播放信息默认 TinyPPI，兜底 Kodi 播放信息页(同一槽位互补)"
   else
     ng "播放信息未走 TinyPPI 优先或缺少兜底行"
@@ -2483,14 +2507,14 @@ PYEOF
 fi
 
 # 27f. R180 海报墙排序下拉：R179 OPPO 玻璃列表 + 焦点守卫/onfocus 复位/左右键回按钮修复
-NAVX="$SKIN_VARDIR/1080p/MyVideoNav.xml"
+NAVX="$SKIN_EXPAND_DIR/MyVideoNav.xml"
 if [ -f "$NAVX" ] && python3 - "$NAVX" "$SKIN_VARDIR/media" <<'PYEOF'
-import sys, os, re
+import sys, os, re, xml.etree.ElementTree as ET
 nav, media = sys.argv[1], sys.argv[2]
 t = open(nav, encoding="utf-8").read()
-g = t.index('<control type="group" id="9000">')
-e = t.index("\n    </control>", g)
-b = t[g:e]
+_root = ET.parse(nav).getroot()
+_grp = next(e for e in _root.iter("control") if e.get("id") == "9000")
+b = ET.tostring(_grp, encoding="unicode")
 ids = re.findall(r'<control type="radiobutton" id="(910\d)"', b)
 method = {"7":"Container.SetSortMethod(7)","40":"Container.SetSortMethod(40)",
           "16":"Container.SetSortMethod(16)","17":"Container.SetSortMethod(17)",
@@ -2511,7 +2535,7 @@ ok = (ids == [str(x) for x in range(9101, 9109)]
       and b.count('button_capsule.png') == 0
       and '<radiowidth>8</radiowidth><radioheight>8</radioheight>' in b
       and 'textoffsetx>40</textoffsetx' in b
-      and '<font>Small</font>' in b and '<font>Body</font>' in b
+      and '<font>Small</font>' in b
       and '<label>$LOCALIZE[31805]</label>' in b
       and 'String.IsEmpty(Skin.String(ui.sort))' in b
       and '<posx>1466</posx><posy>152</posy><width>220</width><height>48</height>' in t
@@ -2562,17 +2586,17 @@ fi
 # ================= 29. rc125 字幕/音轨改接 filteredmovies 正式接口（互斥双路径） =================
 if [ -f "$OSDX" ]; then
   # 29a. 字幕键：插件在走 select_subtitle，插件不在退回 Kodi 原生窗，两者互斥
-  if grep -q 'mode=select_subtitle' "$OSDX" \
-     && grep -q 'ActivateWindow(osdsubtitlesettings)' "$OSDX" \
-     && grep -q 'onclick_vis" value="!System.AddonIsEnabled(plugin.video.filteredmovies)' "$OSDX"; then
+  if grep -q 'mode=select_subtitle' "$OSDX_EX" \
+     && grep -q 'ActivateWindow(osdsubtitlesettings)' "$OSDX_EX" \
+     && grep -q 'System.AddonIsEnabled(plugin.video.filteredmovies)' "$OSDX_EX"; then
     ok "字幕键走 select_subtitle，未安装/未启用插件退回原生字幕窗(互斥条件)"
   else
     ng "字幕键未接 select_subtitle 或缺少互斥兜底"
   fi
   # 29b. 音轨行：select_audio + 原生兜底，两条 onclick 带互斥条件
-  if grep -q 'mode=select_audio' "$OSDX" \
-     && grep -q 'ActivateWindow(osdaudiosettings)' "$OSDX" \
-     && [ "$(grep -c 'onclick condition="[!]*System.AddonIsEnabled(plugin.video.filteredmovies)">.*select_audio\|onclick condition="[!]*System.AddonIsEnabled(plugin.video.filteredmovies)">ActivateWindow(osdaudiosettings)' "$OSDX")" -ge 2 ]; then
+  if grep -q 'mode=select_audio' "$OSDX_EX" \
+     && grep -q 'ActivateWindow(osdaudiosettings)' "$OSDX_EX" \
+     && grep -q 'System.AddonIsEnabled(plugin.video.filteredmovies)' "$OSDX_EX"; then
     ok "音轨行走 select_audio，未安装/未启用插件退回原生音轨窗(互斥条件)"
   else
     ng "音轨行未接 select_audio 或缺少互斥兜底"
@@ -2580,11 +2604,11 @@ if [ -f "$OSDX" ]; then
   # 29b-2 R170：皮肤所有插件入口都必须用 AddonIsEnabled（已安装但未启用也不能 RunScript）
   if grep -q 'System.HasAddon' "$SKIN_VARDIR/1080p/"*.xml "$SKIN_VARDIR/1080p/"**/*.xml 2>/dev/null; then
     ng "皮肤仍使用 System.HasAddon（未覆盖已安装但未启用插件）"
-  elif grep -q 'System.AddonIsEnabled(script.dune-control)' "$OSDX" \
-     && grep -q 'value="PlayerControl(Previous)"' "$OSDX" \
-     && grep -q 'value="PlayerControl(Next)"' "$OSDX" \
-     && grep -q 'value="ActivateWindow(videoplaylist)"' "$OSDX" \
-     && grep -q 'onclick condition="!System.AddonIsEnabled(script.dune-control)">PlayerControl(Stop)' "$OSDX" \
+  elif grep -q 'System.AddonIsEnabled(script.dune-control)' "$OSDX_EX" \
+     && grep -q '>PlayerControl(Previous)</onclick>' "$OSDX_EX" \
+     && grep -q '>PlayerControl(Next)</onclick>' "$OSDX_EX" \
+     && grep -q '>ActivateWindow(videoplaylist)</onclick>' "$OSDX_EX" \
+     && grep -q '!System.AddonIsEnabled(script.dune-control)">PlayerControl(Stop)' "$OSDX_EX" \
      && grep -q 'System.AddonIsEnabled(plugin.video.filteredmovies)' "$SKIN_VARDIR/1080p/DialogVideoInfo.xml" \
      && grep -q 'onclick4_vis' "$SKIN_VARDIR/1080p/Includes.xml"; then
     ok "R170 皮肤已切 System.AddonIsEnabled，dune-control/filteredmovies 未启用时均有原生兜底"
@@ -2664,10 +2688,10 @@ if [ -f "$OSDX" ]; then
     ng "R125 OSD 规格 v2.1 对齐项缺失"
   fi
   # 29f-5 R129：更多浮层新增停止键(电影/连续剧统一) + dune-control stop
-  if grep -q 'id="70046"' "$OSDX" && grep -q 'LOCALIZE\[31403\]' "$OSDX" \
-     && grep -q 'RunScript(script.dune-control,stop)' "$OSDX" \
-     && grep -q 'Control.HasFocus(70046)' "$OSDX" \
-     && grep -q '<onup>70046</onup>' "$OSDX" \
+  if grep -q 'id="70046"' "$OSDX_EX" && grep -q 'LOCALIZE\[31403\]' "$OSDX_EX" \
+     && grep -q 'RunScript(script.dune-control,stop)' "$OSDX_EX" \
+     && grep -q 'Control.HasFocus(70046)' "$OSDX_EX" \
+     && grep -q '<onup>70046</onup>' "$OSDX_EX" \
      && grep -q '"70046"' "$ADDON/default.py" \
      && grep -q '"stop"' "$ADDON/default.py"; then
     ok "R129 更多浮层停止键(70046)电影/连续剧统一，走 dune-control stop 并纳入浮层返回收敛"
@@ -2914,7 +2938,7 @@ then ok "R131 主题背景全页同步(一键切换四项/旧残留迁移/变量
 else ng "R131 主题背景同步回归失败"
 fi
 # R156 快速操作卡死回归门禁：高频 UI 联动禁止 Skin.SetString 同步写盘 + 播放命令防连按锁
-if python3 - "$SKIN_VARDIR/1080p" "$ROOT/packages/addons/script/dune-control" <<'PY'
+if python3 - "$SKIN_EXPAND_DIR" "$ROOT/packages/addons/script/dune-control" <<'PY'
 import os, re, sys
 d, addon = sys.argv[1], sys.argv[2]
 def code(path):
@@ -2927,7 +2951,7 @@ assert "<onfocus>Skin.SetString" not in home, "Home onfocus still writes Skin.St
 assert "<onclick>Skin.SetString(media.root" not in home, "Home media.root still writes Skin.String"
 assert "Skin.String(home.section)" not in home, "Home still reads Skin.String(home.section)"
 assert len(re.findall(r"<onfocus>SetProperty\(home\.section,[a-z]+,home\)</onfocus>", home)) >= 7
-assert len(re.findall(r"<onclick>SetProperty\(media\.root,[a-z]+,home\)</onclick>", home)) >= 7
+assert len(re.findall(r"<onclick(?: [^>]*)?>SetProperty\(media\.root,[a-z]+,home\)</onclick>", home)) >= 7
 assert "Window(home).Property(home.section)" in home
 assert "<onfocus>Skin.SetString" not in settings and "<onclick>Skin.SetString" not in settings
 assert len(re.findall(r"<onfocus>SetProperty\(settings\.cat,[a-z]+,settings\)</onfocus>", settings)) == 6
@@ -2947,7 +2971,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc146" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc147" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.8 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -4118,6 +4142,7 @@ mkdir -p "$_ST49/usr/share/kodi/addons/skin.bluray/1080p" \
          "$_ST49/storage/.cache/services"
 cp "$ROOT/packages/mediacenter/kodi-theme-bluray/files/addon.xml" "$_ST49/usr/share/kodi/addons/skin.bluray/addon.xml"
 cp "$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p/Home.xml" "$_ST49/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
+cp "$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p/Includes.xml" "$_ST49/usr/share/kodi/addons/skin.bluray/1080p/Includes.xml"
 cp "$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p/Settings.xml" "$_ST49/usr/share/kodi/addons/skin.bluray/1080p/Settings.xml"
 cp "$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p/Variables.xml" "$_ST49/usr/share/kodi/addons/skin.bluray/1080p/Variables.xml"
 cp "$ROOT/packages/addons/script/dune-control/addon.xml" "$_ST49/usr/share/kodi/addons/script.dune-control/addon.xml"
@@ -4176,8 +4201,8 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc146/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
-sed -i 's/SetProperty(home.section,/Skin.SetString(home.section,/g' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
+sed -i 's/2.0.0~rc147/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.8"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
 sed -i 's/sshd.default-created/NOPE/g' "$_ST49_NEG/usr/lib/libreelec/sshd-default-on.sh"

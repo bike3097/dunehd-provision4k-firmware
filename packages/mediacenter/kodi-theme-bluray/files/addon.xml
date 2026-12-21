@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc146" provider-name="WorkBuddy">
+<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc147" provider-name="WorkBuddy">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
   </requires>
@@ -24,6 +24,7 @@
     <disclaimer lang="en_GB">Please set Kodi language to Simplified Chinese for full Chinese UI. Some dialogs may fall back to Estuary.</disclaimer>
     <disclaimer lang="zh_CN">请将 Kodi 语言设为简体中文以获得完整的中文界面；部分对话框可能回退到 Estuary。</disclaimer>
     <news>
+v2.0.0~rc147 - 【R181 皮肤公用类/清零】导航/OSD行/排序行/对话框按钮统一调用 Includes 公用类；清理14个死图标和4个死参数；6个兼容字体改由真实控件引用，kdk 0错0警0静音；修复OSD底栏图标文字不显示。
 v2.0.0~rc146 - 【R180 皮肤复测修复】OSD「更多」/「画质」统一为 OPPO 玻璃列表（标题48/行46/Small23/图标24、1px 细边框按 8–11 行自适应）；修画质子菜单进入后主菜单消失与行位错位；修排序下拉离开焦点仍挂屏、左右键可回按钮。
 v2.0.0~rc145 - 【排序下拉 OPPO 官方样式 R179】去掉圆角卡片与 8 张排序图标，改为半透明深色玻璃面板 + 1px 白色细边框 + 左对齐标题行；8 行平铺无卡片、1px 细分隔线、Small 23px 文字、当前项 8px 圆点标记、焦点行扁平高亮条。
 v2.0.0~rc144 - 【海报墙排序下拉 R178】右上角排序菜单改为圆角卡片图标布局：标题卡 + 8 行 300×44 卡片、22px 图标、左对齐；焦点行高亮、已选项图标亮色；新增 8 张排序图标。

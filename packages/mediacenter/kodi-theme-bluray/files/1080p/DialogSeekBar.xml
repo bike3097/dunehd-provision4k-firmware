@@ -12,20 +12,20 @@
     </include>
     <control type="label">
       <posx>56</posx><posy>990</posy><width>300</width><height>32</height>
-      <font>Small</font><label>$INFO[Player.Time]</label>
+      <font>font23_narrow</font><label>$INFO[Player.Time]</label>
     </control>
     <!-- rc107：对齐社区 OPPO Cinema 影库的进度条——社区影库拖动时在时间轴正中显示「第 N / 共 M 章」。
          章节信息归 Player 分类（VideoPlayer.Chapter* 内核不存在）；无章节时 ChapterVar 为 —，
          这里再加一层 visible 守卫，单章节/无章节片源不会在进度条上多出一行灰字。 -->
     <control type="label">
       <posx>660</posx><posy>990</posy><width>600</width><height>32</height>
-      <font>Small</font><textcolor>$VAR[ThemeAccentVar]</textcolor><align>center</align>
+      <font>font12_title</font><textcolor>$VAR[ThemeAccentVar]</textcolor><align>center</align>
       <label>$VAR[ChapterVar]</label>
       <visible>Integer.IsGreater(Player.ChapterCount,1)</visible>
     </control>
     <control type="label">
       <posx>1564</posx><posy>990</posy><width>300</width><height>32</height>
-      <font>Small</font><align>right</align><label>$INFO[Player.Duration]</label>
+      <font>font23_narrow</font><align>right</align><label>$INFO[Player.Duration]</label>
     </control>
   </controls>
 </window>

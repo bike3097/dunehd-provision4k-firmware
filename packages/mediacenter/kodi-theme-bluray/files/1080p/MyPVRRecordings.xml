@@ -102,13 +102,11 @@
       <orientation>horizontal</orientation><itemgap>10</itemgap>
       <onup>50</onup><ondown>9990</ondown><onleft>20</onleft><onright>20</onright>
 
-      <control type="button" id="10">
-        <width>260</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[19017]</label>
-      </control>
+      <include content="DlgActionButton">
+        <param name="id" value="10"/><param name="w" value="260"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[19017]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
       <control type="radiobutton" id="5">
         <width>220</width><height>56</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
@@ -125,27 +123,21 @@
         <radioposx>18</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19168]</label>
       </control>
-      <control type="button" id="3">
-        <width>170</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[31590]</label>
-      </control>
-      <control type="button" id="2">
-        <width>170</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[457]</label>
-      </control>
-      <control type="button" id="4">
-        <width>150</width><height>56</height>
-        <font>Small</font><align>center</align>
-        <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus><texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
-        <label>$LOCALIZE[584]</label>
-      </control>
+      <include content="DlgActionButton">
+        <param name="id" value="3"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[31590]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
+      <include content="DlgActionButton">
+        <param name="id" value="2"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[457]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
+      <include content="DlgActionButton">
+        <param name="id" value="4"/><param name="w" value="150"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[584]"/><param name="font" value="Small"/>
+        <param name="align" value="center"/>
+      </include>
     </control>
 
     <include content="BottomNav">
