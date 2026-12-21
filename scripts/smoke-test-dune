@@ -2456,7 +2456,7 @@ PYEOF
   fi
 fi
 
-# 27f. R178 海报墙右上角排序下拉：标题卡 + 8 张圆角卡片 + 语义图标，排序逻辑/焦点链不变
+# 27f. R179 海报墙右上角排序下拉：OPPO 官方选项列表样式（1px 细边框玻璃面板 + 平铺行 + 圆点标记）
 NAVX="$SKIN_VARDIR/1080p/MyVideoNav.xml"
 if [ -f "$NAVX" ] && python3 - "$NAVX" "$SKIN_VARDIR/media" <<'PYEOF'
 import sys, os, re
@@ -2466,35 +2466,42 @@ g = t.index('<control type="group" id="9000">')
 e = t.index("\n    </control>", g)
 b = t[g:e]
 ids = re.findall(r'<control type="radiobutton" id="(910\d)"', b)
-icons = ["sort_title.png","sort_dateadded.png","sort_year.png","sort_rating.png",
-         "sort_runtime.png","sort_lastplayed.png","sort_playcount.png","sort_random.png"]
 method = {"7":"Container.SetSortMethod(7)","40":"Container.SetSortMethod(40)",
           "16":"Container.SetSortMethod(16)","17":"Container.SetSortMethod(17)",
           "9":"Container.SetSortMethod(9)","41":"Container.SetSortMethod(41)",
           "42":"Container.SetSortMethod(42)","45":"Container.SetSortMethod(45)"}
 keys = ["title","dateadded","year","rating","runtime","lastplayed","playcount","random"]
+old_icons = ["sort_title.png","sort_dateadded.png","sort_year.png","sort_rating.png",
+             "sort_runtime.png","sort_lastplayed.png","sort_playcount.png","sort_random.png"]
 ok = (ids == [str(x) for x in range(9101, 9109)]
-      and '<width>300</width><height>424</height>' in b
-      and '<width>300</width><height>44</height>' in b
-      and '<height>452</height>' not in b
-      and b.count('osd_menu_row.png') == 9
-      and b.count('osd_menu_row_focus.png') == 8
-      and '<radiowidth>22</radiowidth><radioheight>22</radioheight>' in b
-      and 'textoffsetx>52</textoffsetx' in b
-      and all(f in b for f in icons)
-      and all(os.path.isfile(os.path.join(media, f)) for f in icons)
+      and '<width>340</width><height>416</height>' in b
+      and b.count('<width>340</width><height>46</height>') == 8
+      and b.count('row_focus_l.png') == 8
+      and b.count('sort_dot.png') == 16
+      and b.count('sort_dot.png') == b.count('textureradioon')
+      and '<texture>sort_panel_border.png</texture>' in b
+      and b.count('sort_panel_border.png') == 1
+      and b.count('osd_menu_row') == 0
+      and b.count('button_capsule.png') == 0
+      and '<radiowidth>8</radiowidth><radioheight>8</radioheight>' in b
+      and 'textoffsetx>40</textoffsetx' in b
+      and '<font>Small</font>' in b and '<font>Body</font>' in b
+      and '<label>$LOCALIZE[31805]</label>' in b
+      and 'String.IsEmpty(Skin.String(ui.sort))' in b
+      and '<posx>1466</posx><posy>152</posy><width>220</width><height>48</height>' in t
+      and '<textoffsetx>46</textoffsetx>' in t
+      and all(os.path.isfile(os.path.join(media, f)) for f in ["sort_panel_border.png","sort_dot.png","row_focus_l.png","sort_icon.png"])
+      and not any(os.path.isfile(os.path.join(media, f)) for f in old_icons)
       and all(v in b for v in method.values())
       and all(f'Skin.SetString(ui.sort,{k})' in b for k in keys)
       and b.count('Skin.SetString(sortmenu,close)') == 8
-      and b.count('SetFocus(23)') == 8
-      and '<label>$LOCALIZE[31805]</label>' in b
-      and 'String.IsEmpty(Skin.String(ui.sort))' in b)
+      and b.count('SetFocus(23)') == 8)
 print("OK" if ok else "BAD")
 PYEOF
 then
-  ok "海报墙排序下拉为圆角卡片图标菜单(标题卡+8行300×44、已选项亮色、排序逻辑不变)"
+  ok "海报墙排序下拉为 OPPO 式玻璃列表(340×416 细边框+8行340×46平铺+8px圆点，排序逻辑不变)"
 else
-  ng "海报墙排序下拉结构/图标/排序逻辑不完整"
+  ng "海报墙排序下拉结构/资源/排序逻辑不完整"
 fi
 
 # ================= 28. rc123 起播加载页对齐 203（整屏蓝底 + oppo 字标 + 白环） =================
@@ -2908,7 +2915,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc144" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc145" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.8 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -4137,7 +4144,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc144/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc145/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's/SetProperty(home.section,/Skin.SetString(home.section,/g' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.8"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"

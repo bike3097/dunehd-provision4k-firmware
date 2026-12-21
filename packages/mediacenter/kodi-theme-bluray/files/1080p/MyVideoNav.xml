@@ -43,12 +43,14 @@
            宽度 230→300 容纳「排序: 最近添加」等较长文案不再截断。 -->
       <!-- rc90：参考图右上只写当前排序名（「添加时间」），无「排序:」前缀；
            宽度收到 220、右边界仍对齐 1686，做成小胶囊。 -->
-      <posx>1466</posx><posy>150</posy><width>220</width><height>52</height>
+      <!-- R179：由胶囊改为 OPPO 官方式扁平框（48 高、无描边，焦点/非焦点仅换底块色），
+           文字左对齐、左侧排序图标、右侧箭头；右边界仍 1686 与下拉面板对齐。 -->
+      <posx>1466</posx><posy>152</posy><width>220</width><height>48</height>
       <font>Small</font>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
-      <texturenofocus colordiffuse="$VAR[ThemePanelVar]">button_capsule.png</texturenofocus>
-      <align>center</align>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+      <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">row_focus_l.png</texturenofocus>
+      <align>left</align><textoffsetx>46</textoffsetx>
       <label>$VAR[SortLabelVar]</label>
       <!-- rc63 根治：rc54/55 用的 Skin.ToggleBool/BoolIsSet/ClearBool 是 Kodi 不存在的 builtin
            （CPM 内核 SkinBuiltins.cpp 0 次出现）→ 点击不置位、菜单永远不显示。
@@ -82,16 +84,16 @@
          两枚都是不可聚焦 image（不占导航链），叠在 id=23 胶囊之上；文字左右各留 26px 内缩，
          由胶囊自身居中排版 + 文字左右留白保证不与图标重叠（旧式 padding 标签已移除，Kodi 不解析）。 -->
     <control type="image">
-      <posx>1478</posx><posy>165</posy><width>18</width><height>22</height>
+      <posx>1484</posx><posy>165</posy><width>18</width><height>22</height>
       <texture colordiffuse="$VAR[ThemeSecondaryVar]">sort_icon.png</texture>
     </control>
     <control type="image">
-      <posx>1658</posx><posy>171</posy><width>16</width><height>10</height>
+      <posx>1652</posx><posy>171</posy><width>16</width><height>10</height>
       <texture colordiffuse="$VAR[ThemeBrightVar]">sort_arrow_down.png</texture>
       <visible>String.IsEqual(Skin.String(sortmenu),open)</visible>
     </control>
     <control type="image">
-      <posx>1658</posx><posy>171</posy><width>16</width><height>10</height>
+      <posx>1652</posx><posy>171</posy><width>16</width><height>10</height>
       <texture colordiffuse="$VAR[ThemeSecondaryVar]">sort_arrow_down.png</texture>
       <visible>!String.IsEqual(Skin.String(sortmenu),open)</visible>
     </control>
@@ -190,47 +192,80 @@
 
     <!-- rc85：排序菜单 group 9000 位于海报墙/列表视图控件之后（后者先定义，菜单后定义渲染在上层），
          避免下拉菜单被影片墙遮挡。
-         R178：与播放 OSD「更多」浮层统一视觉——去掉 300×452 纯色底板和纯文字平铺，改为
-         标题卡 + 分隔线 + 8 张 300×44 圆角卡片行（图标 22px + 左对齐 Small 文字）。
-         每行仍是独立控件，id=9101..9108、上下焦点链、SetSortMethod/记忆/收起/回焦动作全部保留；
-         已选项通过 radiobutton 的 selected 走亮色图标（非焦点 ThemeAccentVar / 焦点 ThemeBrightVar）。
-         高度 = 44 + 8×44 + 7×4 = 424，右边界 1686 与排序按钮 23 对齐，顶边距按钮 8px。 -->
+         R179：按 OPPO UDP-203 官方选项菜单布局重做——半透明深色玻璃面板 + 1px 白色细边框，
+         标题左对齐（排序图标 + 排序方式）+ 1px 分隔线，8 行平铺无卡片/无圆角底块，
+         行间 1px 细分隔线；每行 Small 23px 左对齐文字，当前排序项左侧 8px 圆点标记
+         （非焦点 ThemeAccentVar / 焦点 ThemeFocusVar），焦点行沿用皮肤 row_focus_l 扁平高亮条。
+         行控件仍为 id=9101..9108，SetSortMethod / ui.sort 记忆 / 菜单收起 / 回焦 23 与上下链全部保留。
+         几何：340×416，x=1346 与按钮 23 右边界 1686 对齐；高度 = 标题 48 + 8×46。 -->
     <control type="group" id="9000">
-      <posx>1386</posx><posy>210</posy><width>300</width><height>424</height>
+      <posx>1346</posx><posy>210</posy><width>340</width><height>416</height>
       <visible>String.IsEqual(Skin.String(sortmenu),open)</visible>
-      <!-- 标题卡：排序图标 + 排序方式 + 分隔线 -->
+      <!-- OPPO 式半透明玻璃底板：主题暗色 80% + 30% 冷黑压底，亮海报上仍可读 -->
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>300</width><height>32</height>
-        <texture colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texture>
+        <posx>0</posx><posy>0</posy><width>340</width><height>416</height>
+        <texture colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texture>
       </control>
       <control type="image">
-        <posx>12</posx><posy>5</posy><width>18</width><height>22</height>
-        <texture colordiffuse="$VAR[ThemeAccentVar]">sort_icon.png</texture>
+        <posx>0</posx><posy>0</posy><width>340</width><height>416</height>
+        <texture colordiffuse="4D000000">solid.png</texture>
+      </control>
+      <!-- 标题行：排序图标 + 排序方式（OPPO 设置菜单式左对齐，不用独立标题卡） -->
+      <control type="image">
+        <posx>20</posx><posy>13</posy><width>18</width><height>22</height>
+        <texture colordiffuse="$VAR[ThemeSecondaryVar]">sort_icon.png</texture>
         <aspectratio>keep</aspectratio>
       </control>
       <control type="label">
-        <posx>40</posx><posy>0</posy><width>248</width><height>32</height>
-        <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
+        <posx>48</posx><posy>0</posy><width>272</width><height>48</height>
+        <aligny>center</aligny>
         <label>$LOCALIZE[31805]</label>
       </control>
       <control type="image">
-        <posx>0</posx><posy>36</posy><width>300</width><height>1</height>
-        <texture colordiffuse="$VAR[ThemeDividerVar]">solid.png</texture>
+        <posx>0</posx><posy>47</posy><width>340</width><height>1</height>
+        <texture colordiffuse="40FFFFFF">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>16</posx><posy>94</posy><width>308</width><height>1</height>
+        <texture colordiffuse="1FFFFFFF">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>16</posx><posy>140</posy><width>308</width><height>1</height>
+        <texture colordiffuse="1FFFFFFF">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>16</posx><posy>186</posy><width>308</width><height>1</height>
+        <texture colordiffuse="1FFFFFFF">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>16</posx><posy>232</posy><width>308</width><height>1</height>
+        <texture colordiffuse="1FFFFFFF">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>16</posx><posy>278</posy><width>308</width><height>1</height>
+        <texture colordiffuse="1FFFFFFF">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>16</posx><posy>324</posy><width>308</width><height>1</height>
+        <texture colordiffuse="1FFFFFFF">solid.png</texture>
+      </control>
+      <control type="image">
+        <posx>16</posx><posy>370</posy><width>308</width><height>1</height>
+        <texture colordiffuse="1FFFFFFF">solid.png</texture>
       </control>
 
       <!-- 9101 标题 SortBy=7：按标题 -->
       <control type="radiobutton" id="9101">
-        <posx>0</posx><posy>44</posy><width>300</width><height>44</height>
-        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <posx>0</posx><posy>48</posy><width>340</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
-        <radiowidth>22</radiowidth><radioheight>22</radioheight>
-        <radioposx>16</radioposx><radioposy>11</radioposy>
-        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_title.png</textureradiooffnofocus>
-        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_title.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_title.png</textureradioofffocus>
-        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_title.png</textureradioonfocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>8</radiowidth><radioheight>8</radioheight>
+        <radioposx>20</radioposx><radioposy>19</radioposy>
+        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
         <label>$LOCALIZE[31806]</label>
         <selected>String.IsEqual(Skin.String(ui.sort),title)</selected>
         <onclick>Container.SetSortMethod(7)</onclick>
@@ -240,19 +275,18 @@
         <onleft>9101</onleft><onright>9101</onright>
       </control>
 
-      <!-- 9102 添加时间 SortBy=40：按加入影库时间 -->
+      <!-- 9102 添加时间 SortBy=40：按加入影库时间（默认） -->
       <control type="radiobutton" id="9102">
-        <posx>0</posx><posy>92</posy><width>300</width><height>44</height>
-        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <posx>0</posx><posy>94</posy><width>340</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
-        <radiowidth>22</radiowidth><radioheight>22</radioheight>
-        <radioposx>16</radioposx><radioposy>11</radioposy>
-        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_dateadded.png</textureradiooffnofocus>
-        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dateadded.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_dateadded.png</textureradioofffocus>
-        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_dateadded.png</textureradioonfocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>8</radiowidth><radioheight>8</radioheight>
+        <radioposx>20</radioposx><radioposy>19</radioposy>
+        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
         <label>$LOCALIZE[31802]</label>
         <selected>String.IsEqual(Skin.String(ui.sort),dateadded) | String.IsEmpty(Skin.String(ui.sort))</selected>
         <onclick>Container.SetSortMethod(40)</onclick>
@@ -264,17 +298,16 @@
 
       <!-- 9103 年份 SortBy=16：按影片年份 -->
       <control type="radiobutton" id="9103">
-        <posx>0</posx><posy>140</posy><width>300</width><height>44</height>
-        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <posx>0</posx><posy>140</posy><width>340</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
-        <radiowidth>22</radiowidth><radioheight>22</radioheight>
-        <radioposx>16</radioposx><radioposy>11</radioposy>
-        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_year.png</textureradiooffnofocus>
-        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_year.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_year.png</textureradioofffocus>
-        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_year.png</textureradioonfocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>8</radiowidth><radioheight>8</radioheight>
+        <radioposx>20</radioposx><radioposy>19</radioposy>
+        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
         <label>$LOCALIZE[31807]</label>
         <selected>String.IsEqual(Skin.String(ui.sort),year)</selected>
         <onclick>Container.SetSortMethod(16)</onclick>
@@ -286,17 +319,16 @@
 
       <!-- 9104 评分 SortBy=17：按评分 -->
       <control type="radiobutton" id="9104">
-        <posx>0</posx><posy>188</posy><width>300</width><height>44</height>
-        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <posx>0</posx><posy>186</posy><width>340</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
-        <radiowidth>22</radiowidth><radioheight>22</radioheight>
-        <radioposx>16</radioposx><radioposy>11</radioposy>
-        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_rating.png</textureradiooffnofocus>
-        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_rating.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_rating.png</textureradioofffocus>
-        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_rating.png</textureradioonfocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>8</radiowidth><radioheight>8</radioheight>
+        <radioposx>20</radioposx><radioposy>19</radioposy>
+        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
         <label>$LOCALIZE[31808]</label>
         <selected>String.IsEqual(Skin.String(ui.sort),rating)</selected>
         <onclick>Container.SetSortMethod(17)</onclick>
@@ -308,17 +340,16 @@
 
       <!-- 9105 片长 SortBy=9：按时长 -->
       <control type="radiobutton" id="9105">
-        <posx>0</posx><posy>236</posy><width>300</width><height>44</height>
-        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <posx>0</posx><posy>232</posy><width>340</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
-        <radiowidth>22</radiowidth><radioheight>22</radioheight>
-        <radioposx>16</radioposx><radioposy>11</radioposy>
-        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_runtime.png</textureradiooffnofocus>
-        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_runtime.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_runtime.png</textureradioofffocus>
-        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_runtime.png</textureradioonfocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>8</radiowidth><radioheight>8</radioheight>
+        <radioposx>20</radioposx><radioposy>19</radioposy>
+        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
         <label>$LOCALIZE[31809]</label>
         <selected>String.IsEqual(Skin.String(ui.sort),runtime)</selected>
         <onclick>Container.SetSortMethod(9)</onclick>
@@ -330,17 +361,16 @@
 
       <!-- 9106 最近播放 SortBy=41：按最近观看 -->
       <control type="radiobutton" id="9106">
-        <posx>0</posx><posy>284</posy><width>300</width><height>44</height>
-        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <posx>0</posx><posy>278</posy><width>340</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
-        <radiowidth>22</radiowidth><radioheight>22</radioheight>
-        <radioposx>16</radioposx><radioposy>11</radioposy>
-        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_lastplayed.png</textureradiooffnofocus>
-        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_lastplayed.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_lastplayed.png</textureradioofffocus>
-        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_lastplayed.png</textureradioonfocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>8</radiowidth><radioheight>8</radioheight>
+        <radioposx>20</radioposx><radioposy>19</radioposy>
+        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
         <label>$LOCALIZE[31810]</label>
         <selected>String.IsEqual(Skin.String(ui.sort),lastplayed)</selected>
         <onclick>Container.SetSortMethod(41)</onclick>
@@ -352,17 +382,16 @@
 
       <!-- 9107 播放次数 SortBy=42：按观看次数 -->
       <control type="radiobutton" id="9107">
-        <posx>0</posx><posy>332</posy><width>300</width><height>44</height>
-        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <posx>0</posx><posy>324</posy><width>340</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
-        <radiowidth>22</radiowidth><radioheight>22</radioheight>
-        <radioposx>16</radioposx><radioposy>11</radioposy>
-        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_playcount.png</textureradiooffnofocus>
-        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_playcount.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_playcount.png</textureradioofffocus>
-        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_playcount.png</textureradioonfocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>8</radiowidth><radioheight>8</radioheight>
+        <radioposx>20</radioposx><radioposy>19</radioposy>
+        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
         <label>$LOCALIZE[31811]</label>
         <selected>String.IsEqual(Skin.String(ui.sort),playcount)</selected>
         <onclick>Container.SetSortMethod(42)</onclick>
@@ -374,17 +403,16 @@
 
       <!-- 9108 随机 SortBy=45：随机排列 -->
       <control type="radiobutton" id="9108">
-        <posx>0</posx><posy>380</posy><width>300</width><height>44</height>
-        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>52</textoffsetx>
+        <posx>0</posx><posy>370</posy><width>340</width><height>46</height>
+        <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">osd_menu_row_focus.png</texturefocus>
-        <texturenofocus colordiffuse="$VAR[ThemePanelVar]">osd_menu_row.png</texturenofocus>
-        <radiowidth>22</radiowidth><radioheight>22</radioheight>
-        <radioposx>16</radioposx><radioposy>11</radioposy>
-        <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">sort_random.png</textureradiooffnofocus>
-        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_random.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="$VAR[ThemeBrightVar]">sort_random.png</textureradioofffocus>
-        <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">sort_random.png</textureradioonfocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <radiowidth>8</radiowidth><radioheight>8</radioheight>
+        <radioposx>20</radioposx><radioposy>19</radioposy>
+        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
+        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
         <label>$LOCALIZE[31812]</label>
         <selected>String.IsEqual(Skin.String(ui.sort),random)</selected>
         <onclick>Container.SetSortMethod(45)</onclick>
@@ -392,6 +420,12 @@
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
         <onup>9107</onup><ondown>9101</ondown>
         <onleft>9108</onleft><onright>9108</onright>
+      </control>
+
+      <!-- 1px 细边框放最上层，保证任何焦点行都不盖住面板边缘 -->
+      <control type="image">
+        <posx>0</posx><posy>0</posy><width>340</width><height>416</height>
+        <texture>sort_panel_border.png</texture>
       </control>
     </control>
 
