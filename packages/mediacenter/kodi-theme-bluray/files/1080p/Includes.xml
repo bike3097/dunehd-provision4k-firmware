@@ -10,7 +10,7 @@
     调用：<include content="X"><param name="k" value="值"/></include>
 
   组件清单：
-    基础：SolidRect / ScrimFull / GoldRule / DialogBase / DialogTitle
+    基础：SolidRect / ScrimFull / GoldRule / DialogBase / DialogTitle / OppoWordmark
     列表：SimpleListItem / SimpleListItemFocused / MediaListItemContent / MediaListItem / MediaListItemFocused
     页头：PageHeader（功能窗口统一页头：图标+标题+金线）
     控件：SeekProgress / OSDIconButton（全部 OSD 按钮统一调用）
@@ -19,6 +19,25 @@
     布局：TopBar / BottomNav / KeyHintBar / GlobalBackground
 -->
 <includes>
+    <!-- ===== R189 公共 OPPO 字标：全皮肤所有页统一调用同一张 192×30 官方比例白字标 =====
+         位置/着色/显隐由调用方传入；固定 192×30 + aspectratio keep，避免各页写死旧尺寸。
+         使用页：Home.xml（80,60）、DialogBusy.xml（居中 864,430）、
+         DialogVideoInfo.xml（80,54 品牌行，右侧另接 CINEMA 标签）。 -->
+    <include name="OppoWordmark">
+      <param name="x">80</param>
+      <param name="y">60</param>
+      <param name="color">FFFFFFFF</param>
+      <param name="visible">true</param>
+      <definition>
+        <control type="image">
+          <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy><width>192</width><height>30</height>
+          <texture colordiffuse="$PARAM[color]">oppo_wordmark.png</texture>
+          <aspectratio>keep</aspectratio>
+          <visible>$PARAM[visible]</visible>
+        </control>
+      </definition>
+    </include>
+
     <!-- ===== R187 导航焦点样式（真实 OPPO UDP-203 布局）=====
          结构：Home.xml 在按钮下层放 260×300 抬升底块（home_focus_tile.png，白色渐变，
          由 NavFocusColorVar 运行时染主题色）；按钮自身只画白色线条图标（nav_<key>_f.png），

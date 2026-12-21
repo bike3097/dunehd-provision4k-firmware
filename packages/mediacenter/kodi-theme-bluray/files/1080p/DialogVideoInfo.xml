@@ -47,11 +47,17 @@
       <texture>detail_scrim_bottom.png</texture>
     </control>
 
-    <!-- ===== 左上角品牌：oppo CINEMA（参考图白字标；原版误用本地化「蓝光」） ===== -->
-    <control type="image">
-      <posx>80</posx><posy>54</posy><width>260</width><height>64</height>
-      <texture colordiffuse="$VAR[ThemePrimaryVar]">detail_brand_oppo_cinema.png</texture>
-      <aspectratio>keep</aspectratio>
+    <!-- ===== 左上角品牌：oppo CINEMA（R189：共用 OppoWordmark 官方比例字标 + CINEMA 文字） ===== -->
+    <include content="OppoWordmark">
+      <param name="x" value="80"/>
+      <param name="y" value="54"/>
+      <param name="color" value="$VAR[ThemePrimaryVar]"/>
+    </include>
+    <control type="label">
+      <posx>292</posx><posy>54</posy><width>120</width><height>30</height>
+      <font>font10</font>
+      <label>$LOCALIZE[31856]</label>
+      <aligny>center</aligny>
     </control>
 
     <!-- ===== 右上角导航：首页 / 收藏 / 搜索 / 设置，圆角矩形玻璃底 ===== -->

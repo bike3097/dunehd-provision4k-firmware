@@ -1059,3 +1059,7 @@ msgstr "Emby"
 msgctxt "#31855"
 msgid "Emby sign-in, sync and scan"
 msgstr "Emby sign-in, sync and scan"
+
+msgctxt "#31856"
+msgid "CINEMA"
+msgstr "CINEMA"

@@ -20,11 +20,11 @@
       <texture colordiffuse="FF0E2F57">solid.png</texture>
       <visible>Window.IsActive(fullscreenvideo) | Player.HasVideo</visible>
     </control>
-    <control type="image">
-      <posx>814</posx><posy>430</posy><width>291</width><height>81</height>
-      <texture>oppo_wordmark.png</texture>
-      <visible>Window.IsActive(fullscreenvideo) | Player.HasVideo</visible>
-    </control>
+    <include content="OppoWordmark">
+      <param name="x" value="864"/>
+      <param name="y" value="430"/>
+      <param name="visible" value="Window.IsActive(fullscreenvideo) | Player.HasVideo"/>
+    </include>
     <control type="image">
       <posx>896</posx><posy>556</posy><width>128</width><height>128</height>
       <texture>osd_spinner.png</texture>

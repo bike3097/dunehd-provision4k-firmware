@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc151" provider-name="WorkBuddy">
+<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc152" provider-name="WorkBuddy">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
   </requires>
@@ -24,6 +24,7 @@
     <disclaimer lang="en_GB">Please set Kodi language to Simplified Chinese for full Chinese UI. Some dialogs may fall back to Estuary.</disclaimer>
     <disclaimer lang="zh_CN">请将 Kodi 语言设为简体中文以获得完整的中文界面；部分对话框可能回退到 Estuary。</disclaimer>
     <news>
+v2.0.0~rc152 - 【R189 OPPO 字标全页统一】新增公共类 OppoWordmark（192×30 官方比例字标），主页、起播加载页、影片详情页统一调用；起播页改居中 192×30，详情页改为公共字标 + CINEMA 标签，删除旧烘焙字标 detail_brand_oppo_cinema.png。
 v2.0.0~rc151 - 【R188 oppo 字标官方尺寸】左上 oppo_wordmark.png 按 UDP-203 官方主页实测比例重绘为 192×30、位置 (80,60)，字标字形与比例对齐官方截图；旧 160×45 通用字体字标替换。
 v2.0.0~rc150 - 【R187 主界面真实布局】左上仅白色 oppo 字标，移除旧品牌/水印/版本字与顶部暗幕；右上时间日期弱化并换 64×64 圆形玻璃电源（失焦细白环 / 聚焦蓝渐变发光）；半透明玻璃底栏 + 260×300 主题色抬升焦点块、白图标白字；删旧 _f_neutral 焦点图与金边电源贴图。
 v2.0.0~rc149 - 【R186 详情页优化】参考 OPPO CINEMA 重做全屏详情页：oppo CINEMA 品牌、柔和渐变遮罩、评分/年份/类型元信息行、ISO 优先格式徽标、完整文件路径；播放/续播/选集/心形/返回/预告/导演重排并修复模态窗口拦截导致的导航死键；心形接入 dune-control 1.0.10 真实切换收藏；移除参考图没有的小海报与右侧演员栏。
@@ -33,7 +34,6 @@ v2.0.0~rc146 - 【R180 皮肤复测修复】OSD「更多」/「画质」统一�
 v2.0.0~rc145 - 【排序下拉 OPPO 官方样式 R179】去掉圆角卡片与 8 张排序图标，改为半透明深色玻璃面板 + 1px 白色细边框 + 左对齐标题行；8 行平铺无卡片、1px 细分隔线、Small 23px 文字、当前项 8px 圆点标记、焦点行扁平高亮条。
 v2.0.0~rc144 - 【海报墙排序下拉 R178】右上角排序菜单改为圆角卡片图标布局：标题卡 + 8 行 300×44 卡片、22px 图标、左对齐；焦点行高亮、已选项图标亮色；新增 8 张排序图标。
 v2.0.0~rc143 - 【播放 OSD 更多浮层重做 R177】去掉固定 588 纯黑底板与纯文字行，改为标题条 + 圆角卡片图标行（380×48、间隙4、左对齐），焦点行用 RowFocusBgVar 高亮；修复 radiobutton 缺 radiowidth/radioheight 时自动显示右侧「关」；画质三档子菜单同步改圆角卡片。
-v2.0.0~rc142 - 【未启用插件兜底 R170】插件入口由 System.HasAddon 改为 System.AddonIsEnabled，已装未启用不再触发 RunScript 报错；dune-control 未启用时 OSD 上一集/下一集/选集/停止回退 Kodi 原生播放控制，filteredmovies 回退原生音轨窗/影片库。
 </news>
   </extension>
 </addon>

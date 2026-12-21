@@ -81,11 +81,10 @@
     </control>
     <!-- R187 左上角：真实 OPPO UDP-203 主页只保留白色 oppo 字标，
          不再叠加旧版「蓝光」金条品牌、宣传水印与皮肤版本调试字样，中央保持纯壁纸。 -->
-    <control type="image">
-      <posx>80</posx><posy>60</posy><width>192</width><height>30</height>
-      <texture>oppo_wordmark.png</texture>
-      <aspectratio>keep</aspectratio>
-    </control>
+    <include content="OppoWordmark">
+      <param name="x" value="80"/>
+      <param name="y" value="60"/>
+    </include>
 
     <!-- 右上角：时间 / 日期（弱化到菜单字体，右对齐，不抢壁纸） -->
     <control type="label">

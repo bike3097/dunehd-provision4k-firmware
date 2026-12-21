@@ -2614,7 +2614,8 @@ fi
 BUSYX="$SKIN_VARDIR/1080p/DialogBusy.xml"
 if [ -f "$BUSYX" ]; then
   # 28a. 播片场景是 203 式蓝底 + 字标 + 白环
-  if grep -q 'FF0E2F57' "$BUSYX" && grep -q 'oppo_wordmark.png' "$BUSYX" \
+  if grep -q 'FF0E2F57' "$BUSYX" && grep -q 'content="OppoWordmark"' "$BUSYX" \
+     && grep -q 'oppo_wordmark.png' "$SKIN_VARDIR/1080p/Includes.xml" \
      && grep -q 'osd_spinner.png' "$BUSYX" \
      && [ -f "$SKIN_VARDIR/media/oppo_wordmark.png" ] && [ -f "$SKIN_VARDIR/media/osd_spinner.png" ] \
      && grep -q 'rotate' "$BUSYX"; then
@@ -3033,7 +3034,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc151" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc152" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.10 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -4271,7 +4272,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc151/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc152/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.10"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -5569,7 +5570,7 @@ assert not any("▷" in (x.text or "") for x in r.iter()), "旧版 ▷ 缺字字
 assert "VideoInfoPathVar" in open(xml_path, encoding="utf-8").read()
 assert "VideoInfoFormatVar" in open(xml_path, encoding="utf-8").read()
 assert "VideoInfoMetaVar" in open(xml_path, encoding="utf-8").read()
-for name in ("detail_brand_oppo_cinema.png", "detail_btn_fav.png", "detail_btn_fav_focus.png",
+for name in ("detail_btn_fav.png", "detail_btn_fav_focus.png",
              "detail_btn_back.png", "detail_btn_back_focus.png", "detail_chip.png",
              "detail_nav_button.png", "detail_scrim_left.png", "detail_scrim_top.png",
              "detail_scrim_bottom.png"):
@@ -5577,6 +5578,7 @@ for name in ("detail_brand_oppo_cinema.png", "detail_btn_fav.png", "detail_btn_f
     assert os.path.isfile(p) and os.path.getsize(p) > 50, f"missing asset {name}"
     assert name in open(xml_path, encoding="utf-8").read(), f"unreferenced asset {name}"
 
+assert not os.path.exists(os.path.join(skin, "media", "detail_brand_oppo_cinema.png")), "旧烘焙品牌图未清理"
 vt = open(var_path, encoding="utf-8").read()
 assert 'variable name="ListItemPosterVar"' not in vt, "dead ListItemPosterVar must be removed"
 for v in ("VideoInfoMetaVar", "VideoInfoFormatVar", "VideoInfoPathVar", "ThemePlayButtonDimVar", "ThemeBadgeVar"):
@@ -5718,15 +5720,22 @@ r = ET.parse(xml_path).getroot()
 ctrls = {e.get("id"): e for e in r.iter("control") if e.get("id")}
 
 # 1) 顶栏：白色 oppo 字标替代蓝光品牌/水印/版本字；移除 TopBar/顶部暗幕
-assert "oppo_wordmark.png" in home_text
+assert 'content="OppoWordmark"' in home_text, "主页未调用公共 OppoWordmark"
 assert "$LOCALIZE[31632]" not in home_text and "$LOCALIZE[31652]" not in home_text, "旧水印/版本调试文字仍在主页"
 assert "$LOCALIZE[31000]" not in home_text, "旧蓝光品牌文字仍在主页"
 assert "<include>TopBar</include>" not in home_text
 assert "value=\"scrim\"" not in home_text and "SolidRect" not in home_text
-logo = [e for e in r.iter("control") if e.find("texture") is not None and "oppo_wordmark.png" in (e.findtext("texture") or "")]
-assert logo, "主页缺 oppo 字标控件"
-lg = logo[0]
-assert (int(lg.findtext("posx")), int(lg.findtext("posy")), int(lg.findtext("width")), int(lg.findtext("height"))) == (80, 60, 192, 30), "logo 位置不符"
+h_inc = [e for e in r.iter("include") if e.get("content") == "OppoWordmark"]
+assert len(h_inc) == 1, f"主页应仅调用 1 个公共字标: {len(h_inc)}"
+hp = {e.get("name"): e.get("value") for e in h_inc[0].findall("param")}
+assert hp.get("x") == "80" and hp.get("y") == "60", f"主页 logo 坐标不符: {hp}"
+ir = ET.parse(inc_path).getroot()
+ow = [e for e in ir.iter("include") if e.get("name") == "OppoWordmark"]
+assert len(ow) == 1, "缺公共 OppoWordmark include"
+owc = ow[0].find("definition").find("control")
+assert owc.findtext("width") == "192" and owc.findtext("height") == "30", "公共字标尺寸不符"
+assert (owc.findtext("texture") or "").strip() == "oppo_wordmark.png"
+assert owc.findtext("aspectratio") == "keep"
 
 # 2) 右上角时间/日期 + 新圆形玻璃电源 64x64
 labels = [(e.findtext("font"), (e.findtext("label") or "").strip(), e.findtext("align")) for e in r.iter("control") if e.tag == "label" or True]
@@ -5790,6 +5799,71 @@ then
   ok "R187 主界面真实布局：oppo 字标/无旧品牌水印/圆形玻璃电源/玻璃底栏/7 抬升焦点块/资源清理全部通过"
 else
   ng "R187 主界面布局/电源断言失败"
+fi
+
+echo "--- 34r189. R189 OPPO 字标全页统一调用（OppoWordmark：主页/加载页/详情页）---"
+if python3 -B - "$ROOT" <<'PYEOF'
+import glob, os, sys, xml.etree.ElementTree as ET
+root = sys.argv[1]
+skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files")
+dirp = os.path.join(skin, "1080p")
+inc_text = open(os.path.join(dirp, "Includes.xml"), encoding="utf-8").read()
+busy = ET.parse(os.path.join(dirp, "DialogBusy.xml")).getroot()
+info = ET.parse(os.path.join(dirp, "DialogVideoInfo.xml")).getroot()
+home = ET.parse(os.path.join(dirp, "Home.xml")).getroot()
+
+def ow_calls(r):
+    return [e for e in r.iter("include") if e.get("content") == "OppoWordmark"]
+def params(e):
+    return {p.get("name"): p.get("value") for p in e.findall("param")}
+
+# 公共 include 只定义一次，固定官方 192×30
+incs = [e for e in ET.parse(os.path.join(dirp, "Includes.xml")).getroot().iter("include") if e.get("name") == "OppoWordmark"]
+assert len(incs) == 1, len(incs)
+c = incs[0].find("definition").find("control")
+assert (c.findtext("posx"), c.findtext("posy"), c.findtext("width"), c.findtext("height")) == ("$PARAM[x]", "$PARAM[y]", "192", "30")
+assert (c.findtext("texture") or "").strip() == "oppo_wordmark.png" and c.findtext("aspectratio") == "keep"
+
+# 主页 / 加载页 / 详情页三处均调用，且不直接内联贴图
+for name, r, exp in (
+    ("Home", home, {"x": "80", "y": "60"}),
+    ("DialogBusy", busy, {"x": "864", "y": "430"}),
+    ("DialogVideoInfo", info, {"x": "80", "y": "54", "color": "$VAR[ThemePrimaryVar]"}),
+):
+    calls = ow_calls(r)
+    assert len(calls) == 1, (name, len(calls))
+    pr = params(calls[0])
+    for k, v in exp.items():
+        assert pr.get(k) == v, (name, k, pr.get(k), v)
+assert params(ow_calls(busy)[0]).get("visible") == "Window.IsActive(fullscreenvideo) | Player.HasVideo"
+# 详情页 CINEMA 文本替代旧烘焙字标（本地化 #31856，无硬编码/未翻译告警）
+cin = [e for e in info.iter("control") if (e.findtext("label") or "").strip() == "$LOCALIZE[31856]"]
+assert len(cin) == 1, len(cin)
+cl = cin[0]
+assert cl.findtext("font") == "font10"
+assert (int(cl.findtext("posx")), int(cl.findtext("posy")), int(cl.findtext("width")), int(cl.findtext("height"))) == (292, 54, 120, 30)
+for lang in ("zh_cn", "en_gb"):
+    po = open(os.path.join(skin, f"language/resource.language.{lang}/strings.po"), encoding="utf-8").read()
+    assert 'msgctxt "#31856"' in po and 'msgid "CINEMA"' in po, lang
+# 全皮肤仅 Includes 中定义贴图节点（各页只调用 include，注释/文档不算）
+refs = []
+for fp in glob.glob(os.path.join(dirp, "*.xml")):
+    rr = ET.parse(fp).getroot()
+    if any((tx.text or "").strip() == "oppo_wordmark.png" for tx in rr.iter("texture")):
+        refs.append(os.path.basename(fp))
+assert refs == ["Includes.xml"], refs
+assert not os.path.exists(os.path.join(skin, "media", "detail_brand_oppo_cinema.png")), "旧烘焙品牌图未清理"
+for fp in glob.glob(os.path.join(dirp, "*.xml")):
+    assert "detail_brand_oppo_cinema.png" not in open(fp, encoding="utf-8").read(), f"旧品牌图仍有引用: {fp}"
+import struct
+with open(os.path.join(skin, "media", "oppo_wordmark.png"), "rb") as f:
+    d = f.read(24)
+assert struct.unpack(">II", d[16:24]) == (192, 30)
+PYEOF
+then
+  ok "R189 OPPO 字标全页统一：公共 OppoWordmark 三页调用/加载页居中/详情页 CINEMA/旧图清理全部通过"
+else
+  ng "R189 OPPO 字标全页统一断言失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
