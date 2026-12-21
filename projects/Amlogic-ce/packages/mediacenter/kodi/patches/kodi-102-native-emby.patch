@@ -1729,10 +1729,10 @@ index 0000000..d9d9bbc
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
 new file mode 100644
-index 0000000..1a0dd2b
+index 0000000..e8e5956
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,790 @@
+@@ -0,0 +1,801 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2144,6 +2144,8 @@ index 0000000..1a0dd2b
 +{
 +  int movieRows = 0;
 +  int removedMovies = 0;
++  int showRows = 0;
++  int removedShows = 0;
 +  int removedEpisodes = 0;
 +  std::set<std::string> seenMoviePaths;
 +  CFileItemList movies;
@@ -2174,10 +2176,12 @@ index 0000000..1a0dd2b
 +    CLog::Log(LOGWARNING, "EmbyLibrary: failed to enumerate movies for stale cleanup");
 +  }
 +
++  std::set<std::string> seenShowPaths;
 +  std::set<std::string> seenEpisodePaths;
 +  CFileItemList shows;
 +  if (db.GetTvShowsNav("videodb://tvshows/titles/", shows))
 +  {
++    showRows = static_cast<int>(shows.Size());
 +    for (const auto& show : shows)
 +    {
 +      if (!show || !show->HasVideoInfoTag())
@@ -2186,10 +2190,14 @@ index 0000000..1a0dd2b
 +      const std::string showPath = showTag->GetPath().empty() ? show->GetDynPath() : showTag->GetPath();
 +      if (!IsEmbyPath(showPath))
 +        continue;
-+      if (syncedShows.find(showPath) == syncedShows.end())
++      const bool duplicate = !seenShowPaths.insert(showPath).second;
++      const bool stale = syncedShows.find(showPath) == syncedShows.end();
++      if ((duplicate || stale) && showTag->m_iDbId >= 0)
 +      {
-+        if (showTag->m_iDbId >= 0)
-+          db.DeleteTvShow(showTag->m_iDbId);
++        CLog::Log(LOGINFO, "EmbyLibrary: removing {} TV show row {} (idShow={})",
++                  duplicate ? "duplicate" : "stale", showPath, showTag->m_iDbId);
++        db.DeleteTvShow(showTag->m_iDbId);
++        ++removedShows;
 +        continue;
 +      }
 +      if (showTag->m_iDbId < 0)
@@ -2225,6 +2233,9 @@ index 0000000..1a0dd2b
 +  {
 +    CLog::Log(LOGWARNING, "EmbyLibrary: failed to enumerate shows for stale cleanup");
 +  }
++  CLog::Log(LOGINFO,
++            "EmbyLibrary: cleanup scanned {} TV show rows, removed {} stale/duplicate TV show rows",
++            showRows, removedShows);
 +  CLog::Log(LOGINFO,
 +            "EmbyLibrary: cleanup scanned {} movie rows, removed {} stale/duplicate movie rows and {} stale/duplicate episode rows",
 +            movieRows, removedMovies, removedEpisodes);

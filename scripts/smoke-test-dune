@@ -4828,6 +4828,17 @@ assert patch.index("RemoveConflictingMoviePaths(db, movie.id, path, replacedMovi
     "R175: 必须先替换旧电影路径再写入新 .iso 路径"
 assert patch.index("RemoveConflictingEpisodePaths(db, episode.id, path)") < patch.index("const int idEpisode = db.SetDetailsForEpisode(details, art, showIt->second, -1)"), \
     "R175: 必须先替换旧分集路径再写入新 .iso 路径"
+# R183: 清理阶段同样覆盖剧集：重复/失效 TV show 行逐条记录并删除，且输出剧集扫描/清理汇总，
+# 避免重复剧集行在 Kodi 海报墙里长期残留且日志无任何清理记录。
+for _tok in (
+    "std::set<std::string> seenShowPaths;",
+    "const bool duplicate = !seenShowPaths.insert(showPath).second;",
+    "EmbyLibrary: removing {} TV show row {} (idShow={})",
+    "EmbyLibrary: cleanup scanned {} TV show rows, removed {} stale/duplicate TV show rows",
+):
+    assert _tok in patch, f"R183: Emby TV show 重复/失效清理缺少: {_tok}"
+assert patch.index("seenShowPaths.insert(showPath)") < patch.index("db.GetEpisodesNav(\"videodb://tvshows/titles/\""), \
+    "R183: 必须先判定并删除重复/失效剧集行，再枚举该剧集分集"
 for _bad in ("ResolvePlaybackUrl", "m_file", "m_image", "CCurlFile"):
     assert _bad not in _classify_body, f"R165: ClassifyEmbyPath 混入网络调用: {_bad}"
 for i in range(39610, 39652):
