@@ -25,6 +25,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_HEAD(self):
         path = self.path.split("?", 1)[0]
+        if path == "/expired-redirect.iso":
+            # Stat 只拿到旧的带签名直链；Worker 首次 GET 会命中 /signed/1.iso 的 403。
+            self.send_response(302)
+            self.send_header("Location", "http://127.0.0.1:%d/signed/1.iso" % PORT)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         body = self._body(path)
         if path in ("/norange.iso", "/slow.iso"):
             self.send_response(200)
@@ -52,6 +59,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path_only = self.path.split("?", 1)[0]
+        if path_only == "/expired-redirect.iso":
+            # 清除旧签名缓存后重新访问原始 URL，应 302 到新鲜的 /signed/2.iso。
+            self.send_response(302)
+            self.send_header("Location", "http://127.0.0.1:%d/signed/2.iso" % PORT)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if path_only in ("/signed/1.iso", "/always-403.iso"):
+            body = b"403 Forbidden - signed url expired"
+            self.send_response(403)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except BrokenPipeError:
+                pass
+            return
         if path_only == "/redirect.iso":
             self.send_response(302)
             self.send_header("Location", "http://127.0.0.1:%d/final.iso" % PORT)

@@ -186,6 +186,39 @@ static void test_concurrent_seek() {
   buf.Close();
 }
 
+// 场景8：302 签名直链过期 403 -> 清缓存回原始 URL 换新签名重试
+static void test_expired_redirect_403() {
+  printf("\n=== 场景8: 302 签名直链 403 刷新重试 (expired-redirect.iso) ===\n");
+  CCurlBuffer buf;
+  kodi::addon::VFSUrl url(base() + "/expired-redirect.iso");
+  CHECK(buf.Open(url), "Open(expired-redirect.iso) 成功（Stat 缓存的是旧签名直链）");
+  auto exp = expected();
+  std::vector<uint8_t> out(65536);
+  ssize_t n = buf.Read(out.data(), out.size());
+  bool ok = (n == (ssize_t)out.size());
+  for (ssize_t i = 0; ok && i < n; ++i) if (out[i] != exp[i]) ok = false;
+  CHECK(ok, "旧签名 403 后回原始 URL 重试并读出正确数据 (n=%zd)", n);
+  int64_t target = 2u * 1024u * 1024u;
+  CHECK(buf.Seek(target, SEEK_SET) == target, "刷新后 Seek 2MB 成功");
+  n = buf.Read(out.data(), out.size());
+  ok = (n == (ssize_t)out.size());
+  for (ssize_t i = 0; ok && i < n; ++i) if (out[i] != exp[target + i]) ok = false;
+  CHECK(ok, "刷新后的新签名地址可继续 Seek 读取");
+  buf.Close();
+}
+
+// 场景9：原始 URL 也持续 403 -> 有界重试后返回错误而非永久挂起
+static void test_always_403() {
+  printf("\n=== 场景9: 持续 403 有界重试 (always-403.iso) ===\n");
+  CCurlBuffer buf;
+  kodi::addon::VFSUrl url(base() + "/always-403.iso");
+  CHECK(buf.Open(url), "Open(always-403.iso) 成功（HEAD 可用）");
+  std::vector<uint8_t> out(4096);
+  ssize_t n = buf.Read(out.data(), out.size());
+  CHECK(n < 0, "持续 403 达重试上限后 Read 返回错误（不挂起）: n=%zd", n);
+  buf.Close();
+}
+
 int main() {
   printf("========== FastVFS P1 harness ==========\n");
   test_range();
@@ -195,6 +228,8 @@ int main() {
   test_small();
   test_bounds_and_reopen();
   test_concurrent_seek();
+  test_expired_redirect_403();
+  test_always_403();
   printf("\n========== 结果: PASS=%d FAIL=%d ==========\n", g_pass, g_fail);
   return g_fail == 0 ? 0 : 1;
 }

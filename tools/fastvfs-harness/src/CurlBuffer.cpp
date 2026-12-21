@@ -2164,12 +2164,38 @@ void CCurlBuffer::WorkerThread()
     }
 
     // [Fix] HTTP 4xx/5xx: 响应体是错误页 (如 115 直链偶发 403), HandleWrite 已拒收。
-    // 这类错误重试无意义 (签名/权限类永久错误), 直接标记错误并挂起等待 Seek 救活,
-    // 避免刷屏重试和把错误页写进缓存。401/403/404/410 尤其典型。
+    // 4xx 不一定是永久错误：302 到带时效签名的 CDN 直链后，m_effective_url 缓存的是
+    // 旧签名地址；签名过期会返回 401/403/404/410。此时必须清掉缓存地址并回到原始
+    // URL 重新获取新签名（LitePan /api/strm 会重新 302），而不是永久挂起等 Seek。
     const long worker_status = m_worker_http_status.load(std::memory_order_relaxed);
     if (worker_status >= 400)
     {
-      kodi::Log(ADDON_LOG_WARNING, "FastVFS: Worker HTTP %ld permanent error, no retry (wait for seek).", worker_status);
+      const bool retryable_status =
+          (worker_status == 401 || worker_status == 403 || worker_status == 404 ||
+           worker_status == 408 || worker_status == 410 || worker_status == 429 ||
+           worker_status >= 500);
+      if (retryable_status && retries < m_net_max_retries)
+      {
+        kodi::Log(ADDON_LOG_WARNING,
+                  "FastVFS: Worker HTTP %ld, refreshing original URL and retrying (%d/%d).",
+                  worker_status, retries + 1, m_net_max_retries);
+        ClearEffectiveUrl();
+        {
+          std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);
+          m_has_error = false;
+          m_cv_writer.wait_for(lock, std::chrono::milliseconds(250), [this]
+                               { return m_trigger_reset.load() || !m_is_running.load(); });
+        }
+        if (m_trigger_reset.load(std::memory_order_acquire) ||
+            !m_is_running.load(std::memory_order_acquire))
+          continue;
+        retries++;
+        continue;
+      }
+
+      kodi::Log(ADDON_LOG_WARNING,
+                "FastVFS: Worker HTTP %ld %s (wait for seek).", worker_status,
+                retryable_status ? "retry limit reached" : "permanent error");
       ClearEffectiveUrl();
 
       std::unique_lock<std::mutex> lock(m_ring_buffer_mutex);

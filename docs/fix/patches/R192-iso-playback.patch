@@ -1,0 +1,148 @@
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+@@ -2955,43 +2955,33 @@
+ 
+ void CDVDInputStreamBluray::ApplyAudioCapability() const
+ {
+-  const AMLHdmiAudioCaps caps = aml_get_hdmi_audio_caps();
+-  if (!caps.valid)
+-  {
+-    logM(LOGINFO,
+-         "CDVDInputStreamBluray: audio capability PSR15 - no aud_cap node, keeping libbluray default");
+-    return;
+-  }
+-  auto pick = [](int ch, uint32_t surroundBit, uint32_t stereoBit) -> uint32_t {
+-    if (ch == 0)
+-      return 0;
+-    return (ch > 2 || ch < 0) ? surroundBit : stereoBit;
+-  };
+-  auto combine = [](int a, int b) -> int {
+-    if (a == 0)
+-      return b;
+-    if (b == 0)
+-      return a;
+-    if (a < 0 || b < 0)
+-      return -1;
+-    return a > b ? a : b;
+-  };
+-  uint32_t acap = 0;
+-  acap |= pick(caps.pcm_ch != 0 ? caps.pcm_ch : -1, BLURAY_ACAP_LPCM_48_96_SURROUND,
+-               BLURAY_ACAP_LPCM_48_96_STEREO_ONLY);
+-  if (caps.pcm_192k)
+-    acap |= pick(caps.pcm_ch, BLURAY_ACAP_LPCM_192_SURROUND, BLURAY_ACAP_LPCM_192_STEREO_ONLY);
+-  acap |= pick(caps.truehd_ch, BLURAY_ACAP_MLP_SURROUND, BLURAY_ACAP_MLP_STEREO_ONLY);
+-  acap |= pick(caps.ddp_ch, BLURAY_ACAP_DDPLUS_SURROUND, BLURAY_ACAP_DDPLUS_STEREO_ONLY);
+-  if (caps.ddp_atmos)
+-    acap |= pick(caps.ddp_ch, BLURAY_ACAP_DDPLUS_DEP_SURROUND,
+-                 BLURAY_ACAP_DDPLUS_DEP_STEREO_ONLY);
+-  acap |= pick(caps.ac3_ch, BLURAY_ACAP_DD_SURROUND, BLURAY_ACAP_DD_STEREO_ONLY);
+-  acap |= pick(combine(caps.dtshd_ch, caps.dts_ch), BLURAY_ACAP_DTSHD_CORE_SURROUND,
+-               BLURAY_ACAP_DTSHD_CORE_STEREO_ONLY);
+-  acap |= pick(caps.dtshd_ch, BLURAY_ACAP_DTSHD_EXT_SURROUND,
+-               BLURAY_ACAP_DTSHD_EXT_STEREO_ONLY);
+-  logM(LOGINFO, "CDVDInputStreamBluray: audio capability PSR15 0x{:04x} from HDMI sink", acap);
++  // PSR15 声明的是播放器自身可解码的蓝光音频能力，不是 HDMI 接收端的透传能力。
++  // 电视只报 PCM 2ch 时 aml_get_hdmi_audio_caps() 只给出 0x0001，旧实现直接把
++  // PSR15 设成 0x0001，BD-J 会认为播放器不支持 AC3/TrueHD/DTS-HD，从而选不到
++  // 主音轨（StreamNotAvailableException）或落到无音轨 playlist。
++  // Kodi/FFmpeg 在没有透传或透传不兼容时会自行解码为 PCM，因此 PSR15 固定声明
++  // Kodi 支持的完整蓝光音频解码集合，不能由接收端 EDID 决定。
++  const AMLHdmiAudioCaps sinkCaps = aml_get_hdmi_audio_caps();
++  const uint32_t acap =
++      BLURAY_ACAP_LPCM_48_96_STEREO_ONLY |
++      BLURAY_ACAP_LPCM_48_96_SURROUND |
++      BLURAY_ACAP_LPCM_192_STEREO_ONLY |
++      BLURAY_ACAP_LPCM_192_SURROUND |
++      BLURAY_ACAP_MLP_STEREO_ONLY |
++      BLURAY_ACAP_MLP_SURROUND |
++      BLURAY_ACAP_DDPLUS_STEREO_ONLY |
++      BLURAY_ACAP_DDPLUS_SURROUND |
++      BLURAY_ACAP_DDPLUS_DEP_STEREO_ONLY |
++      BLURAY_ACAP_DDPLUS_DEP_SURROUND |
++      BLURAY_ACAP_DD_STEREO_ONLY |
++      BLURAY_ACAP_DD_SURROUND |
++      BLURAY_ACAP_DTSHD_CORE_STEREO_ONLY |
++      BLURAY_ACAP_DTSHD_CORE_SURROUND |
++      BLURAY_ACAP_DTSHD_EXT_STEREO_ONLY |
++      BLURAY_ACAP_DTSHD_EXT_SURROUND;
++  logM(LOGINFO,
++       "CDVDInputStreamBluray: audio capability PSR15 0x{:04x} (full decoder set; HDMI sink aud_cap valid={})",
++       acap, sinkCaps.valid);
+   bd_set_player_setting(m_bd, BLURAY_PLAYER_SETTING_AUDIO_CAP, acap);
+ }
+ 
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
+@@ -247,6 +247,18 @@
+     return out;
+   }
+ 
++  // ISO/IMG（含 udf:// 包装的 Emby ISO）禁止走 UDF 全盘扫描：扫描线程会新建一条
++  // FastVFS 会话，按 5%~88% 多个采样点对整盘发远距 Range 请求，91GB ISO 会触发
++  // 数十次 worker reset 并抢占播放带宽，导致正片读超时/卡死。黑边检测交给 L5
++  // 与手动比例机制，这里直接跳过（不打开 udf://，不占额外并发会话）。
++  if (URIUtils::HasExtension(filePath, ".iso|.img") ||
++      filePath.compare(0, 6, "udf://") == 0)
++  {
++    logM(LOGINFO, "skipping ISO/UDF active-area scan: {}", filePath);
++    out.reason = "unsupported-iso";
++    return out;
++  }
++
+   std::string scanPath = filePath;
+   if (filePath.compare(0, 9, "bluray://") == 0)
+   {
+@@ -259,19 +271,6 @@
+     }
+     logM(LOGDEBUG, "bluray source resolved to {}", scanPath);
+   }
+-  else if (URIUtils::HasExtension(filePath, ".iso|.img"))
+-  {
+-    CURL udfUrl("udf://");
+-    udfUrl.SetHostName(filePath);
+-    scanPath = ResolveMainClipUnder(udfUrl.Get());
+-    if (scanPath.empty())
+-    {
+-      logM(LOGWARNING, "no scannable .m2ts under {}", filePath);
+-      out.reason = "no-iso-clip";
+-      return out;
+-    }
+-    logM(LOGDEBUG, "iso source resolved to {}", scanPath);
+-  }
+ 
+   AVFormatContext* fmtCtx = nullptr;
+   AVCodecContext* codecCtx = nullptr;
+@@ -1003,6 +1002,13 @@
+                 m_l5Available.load(std::memory_order_acquire), result.reason);
+   if (!result.valid)
+   {
++    if (std::strcmp(result.reason, "unsupported-iso") == 0)
++    {
++      // ISO 永久跳过：直接进入最长退避，避免每秒重试刷日志
++      m_consecFailedScans = 20;
++      m_periodicEnabled.store(false, std::memory_order_release);
++      return false;
++    }
+     m_scanRetryOffset = (m_scanRetryOffset + 5) % 90;
+     m_consecFailedScans++;
+     return false;
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp
+@@ -34,6 +34,7 @@
+ #include "utils/AMLUtils.h"
+ #include "utils/StreamDetails.h"
+ #include "utils/StringUtils.h"
++#include "utils/URIUtils.h"
+ #include "utils/XTimeUtils.h"
+ #include "utils/log.h"
+ #include "utils/LogThrottle.h"
+@@ -390,7 +391,8 @@
+           m_picture.stereoMode == "top_bottom" || m_picture.stereoMode == "bottom_top" ||
+           m_picture.stereoMode == "block_lr" || m_picture.stereoMode == "block_rl";
+       const std::string filePath = g_application.CurrentFileItem().GetDynPath();
+-      const bool discSource = StringUtils::StartsWith(filePath, "bluray://");
++      const bool discSource = StringUtils::StartsWith(filePath, "bluray://") ||
++                              URIUtils::HasExtension(filePath, ".iso|.img");
+       m_activeAreaStartPending = false;
+       if (!filePath.empty() && !stereoscopic)
+         m_activeAreaDetector.Start(filePath, true, discSource);

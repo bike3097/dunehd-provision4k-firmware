@@ -118,9 +118,40 @@ int main() {
     fc.Close();
   }
 
+  // 302 签名直链过期 403：必须清掉缓存的旧 effective URL，回原始 URL 重新 302 刷新签名。
+  {
+    CFastCurlFile fe;
+    CURL curl(base() + "/expired-redirect.iso");
+    CHECK(fe.Open(curl), "过期签名直链 Open 成功");
+    std::vector<uint8_t> ebuf(65536);
+    ssize_t en = fe.Read(ebuf.data(), ebuf.size());
+    bool eok = en == (ssize_t)ebuf.size();
+    for (ssize_t i = 0; eok && i < en; ++i)
+      if (ebuf[i] != exp[i]) eok = false;
+    CHECK(eok, "旧签名 403 后刷新原始 URL 重试并读出正确数据");
+    CHECK(fe.Seek(3 * 1024 * 1024, SEEK_SET) == 3 * 1024 * 1024, "过期刷新后 Seek 3MB");
+    en = fe.Read(ebuf.data(), ebuf.size());
+    eok = en == (ssize_t)ebuf.size();
+    for (ssize_t i = 0; eok && i < en; ++i)
+      if (ebuf[i] != exp[3 * 1024 * 1024 + i]) eok = false;
+    CHECK(eok, "刷新后的新签名地址可继续 Seek 读取");
+    fe.Close();
+  }
+  {
+    CFastCurlFile f403;
+    CURL curl(base() + "/always-403.iso");
+    CHECK(f403.Open(curl), "持续 403 端点 Open 成功");
+    std::vector<uint8_t> b403(4096);
+    ssize_t n403 = f403.Read(b403.data(), b403.size());
+    CHECK(n403 < 0, "持续 403 达重试上限后 Read 返回错误（不挂起）: n=%zd", n403);
+    f403.Close();
+  }
+
   usleep(1700000); // 等 DeferredSessions 过期，收集各会话 close summary
   bool info_opened = false, info_lru = false, info_tail = false, info_summary = false;
   bool warn_range_guard = false;
+  bool warn_403_retry = false;
+  bool warn_403_limit = false;
   for (const auto& kv : fvtest::Snapshot()) {
     const std::string& m = kv.second;
     if (kv.first == LOGINFO) {
@@ -134,12 +165,18 @@ int main() {
          m.find("DownloadRange Content-Range mismatch") != std::string::npos ||
          m.find("DownloadRange short/malformed response") != std::string::npos))
       warn_range_guard = true;
+    if (kv.first == LOGWARNING && m.find("refreshing original URL and retrying") != std::string::npos)
+      warn_403_retry = true;
+    if (kv.first == LOGWARNING && m.find("retry limit reached (wait for seek)") != std::string::npos)
+      warn_403_limit = true;
   }
   CHECK(info_opened, "正常级别 INFO 可见 FastVFS opened 摘要");
   CHECK(info_lru, "正常级别 INFO 可见 LRU 首次命中");
   CHECK(info_tail, "正常级别 INFO 可见 ISO/MKV 尾块预取结果");
   CHECK(info_summary, "正常级别 INFO 可见关闭会话统计");
   CHECK(warn_range_guard, "Range 异常响应产生正常级别 WARNING");
+  CHECK(warn_403_retry, "403 刷新原始 URL 重试产生正常级别 WARNING");
+  CHECK(warn_403_limit, "持续 403 达到重试上限产生正常级别 WARNING");
 
   // 日志脱敏测试
   fvtest::Clear();

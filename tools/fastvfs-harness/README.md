@@ -60,6 +60,8 @@ chmod +x build_and_run.sh
 | 小文件 LRU | `/small.iso` | 256KB 文件走 LRU 路径，首读与 Seek 后内容正确 |
 | 边界与重开 | `/final.iso` | 空 URL 拒绝、`Read(nullptr,N)`、非法 whence、Seek 溢出钳制、只读 Write/Truncate、Close 后同对象重开 |
 | Seek/Read 压力 | `/final.iso` | 48 次随机 Seek+Read，覆盖 reset 信号并发路径，内容一致且不死锁 |
+| 过期签名 403 刷新 | `/expired-redirect.iso` → `/signed/1.iso`(403) → 原始 URL → `/signed/2.iso` | 清缓存回原始 URL 重新 302 换签名，读取与 Seek 数据正确 |
+| 持续 403 有界失败 | `/always-403.iso` | 重试达到上限后 Read 返回错误，不永久挂起 |
 
 ## 内置层原生测试（VFS 原生支持）
 
@@ -74,16 +76,17 @@ chmod +x build_and_run.sh
   命中 FastVFS 的 HTTP/HTTPS/DAV 视频在 `CFile::Open` 自动旁路 `CFileCache`，见
   `docs/fix/R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md`
 
-## 当前结果（2026-12-18，本机 g++ 11.4 + 静态 libcurl 8.6.0）
+## 当前结果（2026-12-21，本机 g++ 11.4 + 静态 libcurl 8.6.0）
 
 ```
-引擎层:  ========== 结果: PASS=36 FAIL=0 ==========
-内置层:  RESULT PASS=26 FAIL=0
+引擎层:  ========== 结果: PASS=42 FAIL=0 ==========
+内置层:  RESULT PASS=55 FAIL=0
 ```
 
-宿主与 aarch64（gcc 11.4 + qemu-aarch64）ASan+UBSan 下上述引擎层/内置层均为 PASS=36 / PASS=26，
-无 sanitizer 报告。日志侧确认引擎真实执行了 `Stat Success`、`DownloadRange 发送 Range`、
-`Accept-Ranges` 探测、302 `Effective URL` 更新等路径，非空跑。
+本轮新增 302 签名直链过期 403 刷新重试、持续 403 有界失败（不挂起）回归用例；引擎层与内置层
+在宿主 ASan+UBSan 下同样通过。此前 2026-12-18 在宿主与 aarch64（gcc 11.4 + qemu-aarch64）
+ASan+UBSan 下基线 PASS=36 / PASS=26。日志侧确认引擎真实执行了 `Stat Success`、
+`DownloadRange 发送 Range`、`Accept-Ranges` 探测、302 `Effective URL` 更新等路径，非空跑。
 
 ## 上游版本
 

@@ -32,6 +32,11 @@
        Kodi 21 settings.xml 的合法选项只有 1(A)/2(B)/4(C)，没有 3；
        旧值 3 会导致 FromString 失败并回落默认 A 区，正确值必须是 4（C 区）。 -->
   <setting id="bluray.playerregion">4</setting>
+  <!-- [R192] ISO 默认直接播放主电影（disc.playback=2）：BD-J 菜单模式在 PCM-only HDMI
+       接收端（PSR15 仅 0x0001）下会选不到主音轨（无声/StreamNotAvailableException），
+       且菜单态会干扰 OSD 导航；直接播主电影可稳定选到 TrueHD 主音轨并正常呼出 OSD。
+       用户仍可在「设置→播放器→光盘」中改回「显示蓝光菜单」。 -->
+  <setting id="disc.playback">2</setting>
   <!-- [R142/beta62][R137 口径恢复] 8080 Web 服务默认开启，方便 DuneRemote/浏览器首次连接：
        端口 8080 / 认证=true / 用户名 kodi / 默认密码 kodi（Kodi 原生认证）。
        默认凭据仅用于局域网便捷接入；设备处于不可信网络时，请在
