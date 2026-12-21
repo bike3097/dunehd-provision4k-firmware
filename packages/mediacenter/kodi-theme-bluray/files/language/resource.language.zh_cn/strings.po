@@ -1096,3 +1096,13 @@ msgstr "Emby 登录、同步与扫描"
 msgctxt "#31856"
 msgid "CINEMA"
 msgstr "CINEMA"
+
+# --- R206 设置备份/恢复入口 ---
+
+msgctxt "#31630"
+msgid "Backup & restore"
+msgstr "备份与恢复"
+
+msgctxt "#31631"
+msgid "DuneHD Enhancements add-on is not enabled"
+msgstr "DuneHD 增强功能插件未启用"

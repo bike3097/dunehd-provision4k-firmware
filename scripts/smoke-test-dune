@@ -3037,7 +3037,7 @@ assert "Window(home).Property(home.section)" in variables
 assert "Window(home).Property(media.root)" in variables
 for f in ("addon.xml", "package.mk"):
     t = open(os.path.join(addon, f), encoding="utf-8").read()
-    assert "1.0.11" in t, "dune-control version not bumped in " + f
+    assert "1.0.12" in t, "dune-control version not bumped in " + f
 dc = open(os.path.join(addon, "default.py"), encoding="utf-8").read()
 assert "import fcntl" in dc and "fcntl.flock" in dc and "_acquire_playback_slot" in dc
 assert "DUNE_CONTROL_LOCK_DIR" in dc and "_PLAYBACK_COOLDOWNS" in dc
@@ -3046,9 +3046,9 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc161" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc162" in t, "skin version not bumped in " + f
 PY
-then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.11 跨进程锁/防抖)"
+then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.12 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
 fi
 # 29g-6 R132 dune-control AI PQ 插件 Python 路径 mock：三档菜单/勾选标签无空[]/应用失败展示输出
@@ -3066,15 +3066,15 @@ addon_dir = os.path.dirname(script_path)
 sys.path.insert(0, addon_dir)
 os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r132_")
 
-# 版本一致性：addon.xml / package.mk 同步 1.0.11
+# 版本一致性：addon.xml / package.mk 同步 1.0.12
 ax = open(addon_xml, encoding="utf-8").read()
 pm = open(pkg_mk, encoding="utf-8").read()
-assert 'version="1.0.11"' in ax and 'PKG_VERSION="1.0.11"' in pm, "dune-control version mismatch"
+assert 'version="1.0.12"' in ax and 'PKG_VERSION="1.0.12"' in pm, "dune-control version mismatch"
 
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.11" if key == "version" else addon_dir
+        return "1.0.12" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3231,7 +3231,7 @@ assert runs == [
 notes = [c for c in FakeDialog.calls if c[0] == "notify"]
 assert notes and notes[-1][1][1] == "L30207" and notes[-1][2].get("icon") == "info", notes
 PY
-then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.11）"
+then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.12）"
 else ng "R132 dune-control AI PQ 插件路径 mock 失败"
 fi
 
@@ -3255,7 +3255,7 @@ os.environ["DUNE_CONTROL_LOCK_DIR"] = tempfile.mkdtemp(prefix="dc_r124_lock_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.11" if key == "version" else addon_dir
+        return "1.0.12" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3637,7 +3637,7 @@ else
   ng "R203/R204 音乐会 musicvideo 补丁、音乐页去入口或电视直播槽位/字符串缺项"
 fi
 
-# 30o. R205：设置直播电视分类 + 底部导航槽位原生选择面板（skin rc161 + dune-control 1.0.11）
+# 30o. R205：设置直播电视分类 + 底部导航槽位原生选择面板（skin rc161 + dune-control 1.0.12）
 SKIN_ROOT_R205="$ROOT/packages/mediacenter/kodi-theme-bluray"
 if python3 -B - "$SKIN_ROOT_R205/files/1080p/Settings.xml" \
      "$SKIN_ROOT_R205/files/1080p/SkinSettings.xml" \
@@ -3693,7 +3693,7 @@ os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r205_")
 commands = []
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.11" if key == "version" else addon_dir
+        return "1.0.12" if key == "version" else addon_dir
     def getLocalizedString(self, sid):
         return "L%d" % sid
 
@@ -3756,6 +3756,489 @@ then
   ok "R205 直播电视设置分类（9 入口 + 回退）+ 底部导航选择面板（7 槽位调用/兜底/取消/当前项 mock）"
 else
   ng "R205 直播电视分类、槽位选择面板或 dune-control slot mock 失败"
+fi
+
+# 30p. R206：设置备份/恢复（skin rc162 + dune-control 1.0.12）
+SKIN_ROOT_R206="$ROOT/packages/mediacenter/kodi-theme-bluray"
+if python3 -B - "$SKIN_ROOT_R206/files/1080p/Settings.xml" \
+     "$SKIN_ROOT_R206/files/addon.xml" \
+     "$SKIN_ROOT_R206/files/language/resource.language.zh_cn/strings.po" \
+     "$SKIN_ROOT_R206/files/language/resource.language.en_gb/strings.po" \
+     "$ROOT/packages/addons/script/dune-control/default.py" \
+     "$ROOT/packages/addons/script/dune-control/settings_backup.py" \
+     "$ROOT/packages/addons/script/dune-control/addon.xml" \
+     "$ROOT/packages/addons/script/dune-control/package.mk" \
+     "$ROOT/packages/addons/script/dune-control/system.d/dune-settings-restore.service" \
+     "$ROOT/packages/addons/script/dune-control/resources/language/resource.language.zh_cn/strings.po" \
+     "$ROOT/packages/addons/script/dune-control/resources/language/resource.language.en_gb/strings.po" <<'PYR206'
+import copy
+import fcntl
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import types
+import zipfile
+
+(
+    set_path,
+    skin_addon,
+    skin_zh,
+    skin_en,
+    dc_path,
+    sb_path,
+    dc_addon,
+    dc_pkg,
+    dc_service,
+    dc_zh,
+    dc_en,
+) = sys.argv[1:12]
+
+# --- 静态契约 ---
+setx = re.sub(r"<!--.*?-->", "", open(set_path, encoding="utf-8").read(), flags=re.S)
+l53 = re.search(r'<control type="list" id="53">(.*?)</control>', setx, re.S)
+assert l53, "system list 53 missing"
+body53 = l53.group(1)
+assert "$LOCALIZE[31630]" in body53, "backup entry label missing"
+assert "RunScript(script.dune-control,backup)" in body53, "backup command missing"
+assert 'condition="System.AddonIsEnabled(script.dune-control)"' in body53
+assert 'condition="!System.AddonIsEnabled(script.dune-control)"' in body53
+assert "Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)" in body53
+for po in (skin_zh, skin_en):
+    t = open(po, encoding="utf-8").read()
+    for sid in (31630, 31631):
+        assert ('msgctxt "#%d"' % sid) in t, "skin po missing #%d" % sid
+for po in (dc_zh, dc_en):
+    t = open(po, encoding="utf-8").read()
+    ids = list(range(30660, 30679)) + [30680]
+    for sid in ids:
+        assert ('msgctxt "#%d"' % sid) in t, "dune-control po missing #%d" % sid
+    for sid, token in ((30665, "{path}"), (30667, "{name}"), (30672, "{count}"),
+                       (30672, "{snapshot}"), (30677, "{size}")):
+        m = re.search(r'msgctxt "#%d"\n(?:.*\n)*?msgstr "(.*?)"\n' % sid, t)
+        assert m and token in m.group(1), "placeholder %s missing in #%d" % (token, sid)
+assert 'version="2.0.0~rc162"' in open(skin_addon, encoding="utf-8").read()
+assert 'version="1.0.12"' in open(dc_addon, encoding="utf-8").read()
+pkg = open(dc_pkg, encoding="utf-8").read()
+assert 'PKG_VERSION="1.0.12"' in pkg and "settings_backup.py" in pkg
+assert "dune-settings-restore.service" in pkg and "enable_service dune-settings-restore.service" in pkg
+svc = open(dc_service, encoding="utf-8").read()
+for token in ("Before=kodi.service", "After=local-fs.target", "ConditionPathExists=/storage/.dune-settings-restore/pending.zip", "WantedBy=kodi.service", "ExecStart=-/usr/bin/python3 /usr/share/kodi/addons/script.dune-control/settings_backup.py --apply-pending"):
+    assert token in svc, token
+dc_src = open(dc_path, encoding="utf-8").read()
+assert 'BACKUP_COMMAND = "backup"' in dc_src and "cmd == BACKUP_COMMAND" in dc_src
+assert "RunScript(script.dune-control,backup)" not in dc_src
+
+# --- 模块级：备份 / 恢复 / 安全 / 保留策略 ---
+addon_dir = os.path.dirname(dc_path)
+assert os.path.dirname(sb_path) == addon_dir
+sys.path.insert(0, addon_dir)
+import settings_backup as sb  # noqa: E402
+
+
+def write_file(path, text, mode=0o644):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.chmod(path, mode)
+
+
+def build_zip(path, manifest, members):
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("manifest.json", json.dumps(manifest).encode("utf-8"))
+        for arc, data in members.items():
+            zf.writestr(arc, data)
+
+
+with tempfile.TemporaryDirectory(prefix="dc_r206_") as td:
+    root = os.path.join(td, "storage")
+    userdata = os.path.join(root, ".kodi", "userdata")
+    config = os.path.join(root, ".config")
+    write_file(os.path.join(userdata, "guisettings.xml"), "<settings><lang>zh</lang></settings>")
+    write_file(os.path.join(userdata, "sources.xml"), "<sources/>")
+    write_file(os.path.join(userdata, "keymaps", "custom.xml"), "<keymap><a/></keymap>")
+    write_file(os.path.join(userdata, "keymaps", "sub", "remote.xml"), "<keymap><b/></keymap>")
+    write_file(os.path.join(userdata, "addon_data", "skin.bluray", "settings.xml"), "<settings><slot1>movies</slot1></settings>")
+    write_file(os.path.join(userdata, "addon_data", "plugin.video.filteredmovies", "settings.xml"), "<settings><mode>all</mode></settings>")
+    write_file(os.path.join(userdata, "addon_data", "script.dune-control", "settings.xml"), "<settings/>")
+    write_file(os.path.join(userdata, "emby_session.json"), '{"token":"secret-not-backed-up"}')
+    write_file(os.path.join(userdata, "Database", "MyVideos.db"), "SQLITE-DB")
+    write_file(os.path.join(userdata, "Thumbnails", "x.jpg"), "THUMB")
+    write_file(os.path.join(config, "pppoe", "pppoe.conf"), "PPPOE_USER=u\nPPPOE_PASSWORD=secret\n", 0o600)
+    write_file(os.path.join(config, "aipq", "preset"), "high\n")
+    write_file(os.path.join(config, "vxp", "preset"), "movie\n")
+    write_file(os.path.join(config, "dovi5.conf"), "ENABLE=yes\n")
+    write_file(os.path.join(config, "dune-settings", "dv-tune"), "mode=1\n")
+    outside = os.path.join(td, "outside_secret.txt")
+    write_file(outside, "OUTSIDE-SECRET", 0o600)
+    os.makedirs(os.path.join(userdata, "addon_data", "evil"), exist_ok=True)
+    os.symlink(outside, os.path.join(userdata, "addon_data", "evil", "settings.xml"))
+
+    mgr = sb.SettingsBackup(root)
+    res = mgr.create_backup(app_version="1.0.12", kodi_version="21.3")
+    assert res["files"] == 12, res
+    assert oct(os.stat(res["path"]).st_mode & 0o777) == "0o600"
+    assert oct(os.stat(mgr.backup_dir).st_mode & 0o777) == "0o700"
+    with zipfile.ZipFile(res["path"]) as zf:
+        names = set(zf.namelist())
+        manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+    assert manifest["format"] == "dune-settings-backup" and manifest["format_version"] == 1
+    assert manifest["app_version"] == "1.0.12" and manifest["kodi_version"] == "21.3"
+    for expected in (
+        "files/userdata/guisettings.xml",
+        "files/userdata/sources.xml",
+        "files/userdata/keymaps/custom.xml",
+        "files/userdata/keymaps/sub/remote.xml",
+        "files/userdata/addon_data/skin.bluray/settings.xml",
+        "files/userdata/addon_data/plugin.video.filteredmovies/settings.xml",
+        "files/userdata/addon_data/script.dune-control/settings.xml",
+        "files/config/pppoe/pppoe.conf",
+        "files/config/aipq/preset",
+        "files/config/vxp/preset",
+        "files/config/dovi5.conf",
+        "files/config/dune-settings/dv-tune",
+    ):
+        assert expected in names, expected
+    for forbidden in ("emby_session.json", "MyVideos.db", "x.jpg", "evil"):
+        assert not any(forbidden in n for n in names), forbidden
+    for meta in manifest["files"]:
+        assert len(meta["sha256"]) == 64 and meta["size"] > 0
+
+    orig_zip = res["path"]
+    with zipfile.ZipFile(orig_zip) as zf:
+        original_members = {i.filename: zf.read(i) for i in zf.infolist()}
+
+    # 修改/删除/新增文件后恢复
+    write_file(os.path.join(userdata, "guisettings.xml"), "<settings><lang>en</lang></settings>")
+    os.unlink(os.path.join(userdata, "sources.xml"))
+    write_file(os.path.join(userdata, "keymaps", "extra.xml"), "<extra/>")
+    write_file(os.path.join(config, "pppoe", "pppoe.conf"), "PPPOE_USER=changed\n", 0o600)
+    rr = mgr.restore_backup(orig_zip, app_version="1.0.12", kodi_version="21.3")
+    assert rr["restored"] == 12 and rr["safety_backup"].startswith("pre-restore-")
+    assert open(os.path.join(userdata, "guisettings.xml"), encoding="utf-8").read() == "<settings><lang>zh</lang></settings>"
+    assert open(os.path.join(userdata, "sources.xml"), encoding="utf-8").read() == "<sources/>"
+    assert open(os.path.join(userdata, "keymaps", "extra.xml"), encoding="utf-8").read() == "<extra/>"
+    assert open(os.path.join(userdata, "Database", "MyVideos.db"), encoding="utf-8").read() == "SQLITE-DB"
+    assert open(os.path.join(userdata, "Thumbnails", "x.jpg"), encoding="utf-8").read() == "THUMB"
+    assert open(os.path.join(userdata, "emby_session.json"), encoding="utf-8").read() == '{"token":"secret-not-backed-up"}'
+    assert oct(os.stat(os.path.join(config, "pppoe", "pppoe.conf")).st_mode & 0o777) == "0o600"
+    pre_path = os.path.join(mgr.backup_dir, rr["safety_backup"])
+    with zipfile.ZipFile(pre_path) as zf:
+        assert b"changed" in zf.read("files/config/pppoe/pppoe.conf")
+    listed = mgr.list_backups()
+    assert any(x["pre_restore"] and x["name"] == rr["safety_backup"] for x in listed)
+    assert any((not x["pre_restore"]) and x["name"] == os.path.basename(orig_zip) for x in listed)
+    # 运行期恢复同时落 pending：模拟 Kodi 退出把运行期设置写回后，启动前再次应用应还原
+    pending_zip = os.path.join(mgr.pending_dir, "pending.zip")
+    pending_json = os.path.join(mgr.pending_dir, "pending.json")
+    assert rr["pending_staged"] is True and os.path.isfile(pending_zip)
+    assert oct(os.stat(pending_zip).st_mode & 0o777) == "0o600"
+    assert oct(os.stat(mgr.pending_dir).st_mode & 0o777) == "0o700"
+    assert os.path.isfile(pending_json)
+    write_file(os.path.join(userdata, "guisettings.xml"), "<settings><lang>kodi-overwrite</lang></settings>")
+    boot_res = mgr.apply_pending_restore()
+    assert boot_res and boot_res["restored"] == 12, boot_res
+    assert open(os.path.join(userdata, "guisettings.xml"), encoding="utf-8").read() == "<settings><lang>zh</lang></settings>"
+    assert not os.path.exists(pending_zip) and not os.path.exists(pending_json)
+    assert mgr.apply_pending_restore() is None
+
+    # CLI --apply-pending（systemd ExecStartPre 调用路径）
+    mgr.restore_backup(orig_zip)
+    write_file(os.path.join(userdata, "guisettings.xml"), "<settings><lang>overwrite2</lang></settings>")
+    boot_log = os.path.join(td, "restore-boot.log")
+    env = dict(os.environ, DUNE_RESTORE_LOG=boot_log)
+    cp = subprocess.run(
+        [sys.executable, sb_path, "--apply-pending", "--storage-root", root,
+         "--pending-dir", str(mgr.pending_dir)],
+        env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
+    )
+    assert cp.returncode == 0, cp.stdout
+    assert open(os.path.join(userdata, "guisettings.xml"), encoding="utf-8").read() == "<settings><lang>zh</lang></settings>"
+    assert not os.path.exists(pending_zip)
+    assert "applied files=12" in open(boot_log, encoding="utf-8").read()
+
+    # 无效 pending 会被隔离且不会反复阻断启动
+    write_file(pending_zip, "not a zip")
+    try:
+        mgr.apply_pending_restore()
+        raise AssertionError("invalid pending accepted")
+    except sb.BackupError:
+        pass
+    assert not os.path.exists(pending_zip)
+    assert os.path.exists(os.path.join(mgr.pending_dir, "pending.failed.zip"))
+    assert mgr.apply_pending_restore() is None
+
+    # 篡改 member 内容 -> checksum_mismatch，且不写任何配置
+    bad_members = dict(original_members)
+    bad_members["files/userdata/guisettings.xml"] = original_members["files/userdata/guisettings.xml"].replace(b"zh", b"ev")
+    tampered = os.path.join(mgr.backup_dir, "dune-settings-20990101-000000.zip")
+    build_zip(tampered, manifest, {k: v for k, v in bad_members.items() if k != "manifest.json"})
+    before_current = open(os.path.join(userdata, "guisettings.xml"), encoding="utf-8").read()
+    before_list = len(mgr.list_backups())
+    try:
+        mgr.restore_backup(tampered)
+        raise AssertionError("tampered backup accepted")
+    except sb.BackupError as exc:
+        assert exc.code == "checksum_mismatch", exc.code
+    assert open(os.path.join(userdata, "guisettings.xml"), encoding="utf-8").read() == before_current
+    assert len(mgr.list_backups()) == before_list
+    os.unlink(tampered)
+
+    # 不支持格式版本
+    m_badver = copy.deepcopy(manifest)
+    m_badver["format_version"] = 99
+    badver = os.path.join(mgr.backup_dir, "dune-settings-20990101-000001.zip")
+    build_zip(badver, m_badver, {k: v for k, v in original_members.items() if k != "manifest.json"})
+    try:
+        mgr.restore_backup(badver)
+        raise AssertionError("unsupported version accepted")
+    except sb.BackupError as exc:
+        assert exc.code == "unsupported_format", exc.code
+    os.unlink(badver)
+
+    # 未列入 manifest 的额外文件
+    extra_zip = os.path.join(mgr.backup_dir, "dune-settings-20990101-000002.zip")
+    extra_members = {k: v for k, v in original_members.items() if k != "manifest.json"}
+    extra_members["files/userdata/evil.xml"] = b"<evil/>"
+    build_zip(extra_zip, manifest, extra_members)
+    try:
+        mgr.restore_backup(extra_zip)
+        raise AssertionError("extra member accepted")
+    except sb.BackupError as exc:
+        assert exc.code == "invalid_manifest", exc.code
+    os.unlink(extra_zip)
+
+    # 路径穿越恶意备份
+    evil_rel = "files/userdata/../evil.xml"
+    evil_data = b"<evil/>"
+    m_evil = copy.deepcopy(manifest)
+    m_evil["files"] = [{
+        "archive_path": evil_rel,
+        "original_path": "../evil.xml",
+        "size": len(evil_data),
+        "sha256": hashlib.sha256(evil_data).hexdigest(),
+        "mode": 0o600,
+    }]
+    evil_zip = os.path.join(mgr.backup_dir, "dune-settings-20990101-000003.zip")
+    build_zip(evil_zip, m_evil, {evil_rel: evil_data})
+    try:
+        mgr.restore_backup(evil_zip)
+        raise AssertionError("traversal backup accepted")
+    except sb.BackupError as exc:
+        assert exc.code == "unsafe_path", exc.code
+    assert not os.path.exists(os.path.join(userdata, "..", "evil.xml"))
+    os.unlink(evil_zip)
+
+    # 目标目录被替换为符号链接 -> 拒绝写入
+    outside_dir = os.path.join(td, "outside_dir")
+    os.makedirs(outside_dir)
+    shutil.rmtree(os.path.join(userdata, "keymaps"))
+    os.symlink(outside_dir, os.path.join(userdata, "keymaps"))
+    before_current = open(os.path.join(userdata, "guisettings.xml"), encoding="utf-8").read()
+    try:
+        mgr.restore_backup(orig_zip)
+        raise AssertionError("symlink destination accepted")
+    except sb.BackupError as exc:
+        assert exc.code == "unsafe_path", exc.code
+    assert not os.path.exists(os.path.join(outside_dir, "custom.xml"))
+    assert open(os.path.join(userdata, "guisettings.xml"), encoding="utf-8").read() == before_current
+
+    # 跨进程锁：已有操作时立即返回 busy
+    lock_fd = os.open(os.path.join(mgr.backup_dir, ".backup.lock"), os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        try:
+            mgr.create_backup()
+            raise AssertionError("busy lock not respected")
+        except sb.BackupError as exc:
+            assert exc.code == "busy", exc.code
+    finally:
+        fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        os.close(lock_fd)
+
+    # 保留策略：最新 10 份常规备份
+    ret_root = os.path.join(td, "retention")
+    write_file(os.path.join(ret_root, ".kodi", "userdata", "guisettings.xml"), "<settings/>")
+    ret_mgr = sb.SettingsBackup(ret_root)
+    os.makedirs(ret_mgr.backup_dir, mode=0o700, exist_ok=True)
+    for i in range(12):
+        dummy = ret_mgr.backup_dir / ("dune-settings-20000101-0000%02d.zip" % i)
+        dummy.write_bytes(b"x")
+        os.utime(dummy, (1000 + i, 1000 + i))
+    ret_mgr.create_backup()
+    kept = sorted(p.name for p in ret_mgr.backup_dir.glob("dune-settings-*.zip"))
+    assert len(kept) == 10, kept
+    assert "dune-settings-20000101-000000.zip" not in kept
+    assert "dune-settings-20000101-000011.zip" in kept
+
+# 写入中途失败：回滚已写文件并清理 pending
+with tempfile.TemporaryDirectory(prefix="dc_r206_rollback_") as rtd:
+    rroot = os.path.join(rtd, "storage")
+    write_file(os.path.join(rroot, ".kodi", "userdata", "guisettings.xml"), "A1")
+    write_file(os.path.join(rroot, ".kodi", "userdata", "sources.xml"), "B1")
+    rmgr = sb.SettingsBackup(rroot)
+    rzip = rmgr.create_backup()["path"]
+    write_file(os.path.join(rroot, ".kodi", "userdata", "guisettings.xml"), "A2")
+    write_file(os.path.join(rroot, ".kodi", "userdata", "sources.xml"), "B2")
+    orig_write = rmgr._atomic_write
+    calls = {"n": 0}
+    def flaky_write(dest, data, mode):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise sb.BackupError("io_error", "simulated write failure")
+        return orig_write(dest, data, mode)
+    rmgr._atomic_write = flaky_write
+    try:
+        rmgr.restore_backup(rzip)
+        raise AssertionError("simulated write failure did not raise")
+    except sb.BackupError as exc:
+        assert exc.code == "io_error", exc.code
+    assert open(os.path.join(rroot, ".kodi", "userdata", "guisettings.xml"), encoding="utf-8").read() == "A2"
+    assert open(os.path.join(rroot, ".kodi", "userdata", "sources.xml"), encoding="utf-8").read() == "B2"
+    assert not os.path.exists(os.path.join(rmgr.pending_dir, "pending.zip"))
+
+# --- UI 路径 mock：菜单入口 / 确认取消 / 备份恢复 / 错误提示 ---
+menu_root = tempfile.mkdtemp(prefix="dc_r206_ui_")
+ui_ud = os.path.join(menu_root, ".kodi", "userdata")
+ui_backup = os.path.join(menu_root, "backups", "dune-settings")
+write_file(os.path.join(ui_ud, "guisettings.xml"), "<settings><ui>1</ui></settings>")
+write_file(os.path.join(ui_ud, "sources.xml"), "<sources/>")
+os.environ["DUNE_STORAGE_ROOT"] = menu_root
+os.environ["DUNE_BACKUP_DIR"] = ui_backup
+os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r206_log_")
+
+class FakeAddon:
+    def getAddonInfo(self, key):
+        return "1.0.12" if key == "version" else addon_dir
+    def getLocalizedString(self, sid):
+        return "L%d" % sid
+
+class FakeDialog:
+    select_queue = []
+    yesno_queue = []
+    select_calls = []
+    notify_calls = []
+    def select(self, heading, items, *a, **kw):
+        self.select_calls.append((heading, list(items), kw))
+        return self.select_queue.pop(0) if self.select_queue else -1
+    def yesno(self, heading, message):
+        self.select_calls.append(("yesno", heading, message))
+        return self.yesno_queue.pop(0) if self.yesno_queue else False
+    def notification(self, *a, **kw):
+        self.notify_calls.append((a, kw))
+    def textviewer(self, *a, **kw):
+        pass
+
+fake_xbmc = types.ModuleType("xbmc")
+fake_xbmc.LOGDEBUG = 0
+fake_xbmc.LOGINFO = 1
+fake_xbmc.LOGWARNING = 2
+fake_xbmc.LOGERROR = 3
+fake_xbmc.log = lambda *a, **kw: None
+fake_xbmc.executebuiltin = lambda cmd: None
+fake_xbmc.executeJSONRPC = lambda req: '{"result": {}}'
+fake_xbmc.getInfoLabel = lambda label: "21.3"
+sys.modules["xbmc"] = fake_xbmc
+fa = types.ModuleType("xbmcaddon")
+fa.Addon = lambda: FakeAddon()
+sys.modules["xbmcaddon"] = fa
+fg = types.ModuleType("xbmcgui")
+fg.NOTIFICATION_INFO = "info"
+fg.NOTIFICATION_ERROR = "error"
+fg.Dialog = FakeDialog
+sys.modules["xbmcgui"] = fg
+
+spec = importlib.util.spec_from_file_location("dc_r206", dc_path)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+shows = []
+notices = []
+mod._show = lambda title_id, text: shows.append((title_id, text))
+mod._notify = lambda msg, error=False: notices.append((msg, error))
+
+# 系统菜单 index 6 路由 + 末尾包含备份入口
+routed = []
+orig_menu_backup = mod.menu_backup
+mod.menu_backup = lambda: routed.append(1)
+FakeDialog.select_queue = [6, -1]
+mod.menu_system()
+assert routed == [1]
+assert FakeDialog.select_calls[-2][1][-1] == "L30660"
+mod.menu_backup = orig_menu_backup
+
+# 命令行 backup 路由
+called = []
+mod.menu_backup = lambda: called.append(1)
+old_argv = sys.argv
+sys.argv = ["plugin://script.dune-control/", "backup"]
+mod.main()
+sys.argv = old_argv
+assert called == [1]
+mod.menu_backup = orig_menu_backup
+
+# 备份确认取消：不产生文件
+FakeDialog.select_queue = [0, -1]
+FakeDialog.yesno_queue = [False]
+mod.menu_backup()
+assert not os.path.isdir(ui_backup) or not list(
+    p for p in os.listdir(ui_backup) if p.startswith("dune-settings-") and p.endswith(".zip")
+)
+
+# 备份成功：显示摘要 + 通知
+FakeDialog.select_queue = [0, -1]
+FakeDialog.yesno_queue = [True]
+mod.menu_backup()
+assert shows[-1] == (30660, "L30677"), shows
+assert notices[-1] == ("L30668", False), notices
+zips = [p for p in os.listdir(ui_backup) if p.startswith("dune-settings-") and p.endswith(".zip")]
+assert len(zips) == 1, zips
+
+# 修改后通过菜单恢复：选择列表 + 确认 -> 恢复完成提示
+write_file(os.path.join(ui_ud, "guisettings.xml"), "<settings><ui>2</ui></settings>")
+FakeDialog.select_queue = [1, 0, -1]
+FakeDialog.yesno_queue = [True]
+mod.menu_backup()
+assert shows[-1] == (30670, "L30672"), shows
+assert notices[-1] == ("L30670", False), notices
+assert open(os.path.join(ui_ud, "guisettings.xml"), encoding="utf-8").read() == "<settings><ui>1</ui></settings>"
+assert os.path.isfile(os.path.join(menu_root, ".dune-settings-restore", "pending.zip"))
+
+# 恢复确认取消：不改文件
+write_file(os.path.join(ui_ud, "guisettings.xml"), "<settings><ui>3</ui></settings>")
+FakeDialog.select_queue = [1, 0, -1]
+FakeDialog.yesno_queue = [False]
+mod.menu_backup()
+assert open(os.path.join(ui_ud, "guisettings.xml"), encoding="utf-8").read() == "<settings><ui>3</ui></settings>"
+
+# 暂无备份提示
+empty_dir = os.path.join(menu_root, "empty-backups")
+os.environ["DUNE_BACKUP_DIR"] = empty_dir
+FakeDialog.select_queue = [1, -1]
+mod.menu_backup()
+assert shows[-1] == (30660, "L30673"), shows
+
+# 无可备份文件 -> 错误提示（不产生空备份）
+empty_root = os.path.join(menu_root, "empty-storage")
+os.makedirs(empty_root)
+os.environ["DUNE_STORAGE_ROOT"] = empty_root
+os.environ["DUNE_BACKUP_DIR"] = os.path.join(empty_root, "backups")
+FakeDialog.select_queue = [0, -1]
+FakeDialog.yesno_queue = [True]
+mod.menu_backup()
+assert shows[-1] == (30669, "L30675"), shows
+assert notices[-1] == ("L30669", True), notices
+print("R206 settings backup/restore module + UI mock OK")
+PYR206
+then
+  ok "R206 设置备份/恢复：系统入口 + 取消/校验/路径白名单/恢复前快照/锁定/保留策略/UI mock 全通过"
+else
+  ng "R206 设置备份/恢复静态或 mock 校验失败"
 fi
 
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
@@ -4559,9 +5042,9 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc161/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc162/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
-sed -i 's/version="1.0.11"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
+sed -i 's/version="1.0.12"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
 sed -i 's/sshd.default-created/NOPE/g' "$_ST49_NEG/usr/lib/libreelec/sshd-default-on.sh"
 sed -i 's/exit \$?/exit 0/g' "$_ST49_NEG/usr/lib/coreelec/dune-rollback.sh"
@@ -6034,7 +6517,7 @@ xbmc = types.ModuleType("xbmc")
 class FakeAddon:
     def getLocalizedString(self, i): return f"L{i}"
     def getAddonInfo(self, k):
-        return "1.0.11" if k == "version" else os.path.dirname(dc_path)
+        return "1.0.12" if k == "version" else os.path.dirname(dc_path)
 addon = FakeAddon()
 xbmcaddon = types.ModuleType("xbmcaddon"); xbmcaddon.Addon = lambda: addon
 xbmcgui = types.ModuleType("xbmcgui")

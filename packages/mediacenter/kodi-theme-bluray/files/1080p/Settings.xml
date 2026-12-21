@@ -358,6 +358,8 @@
         <item><label>$LOCALIZE[31512]</label><onclick>ActivateWindow(FileManager)</onclick></item>
         <item><label>$LOCALIZE[31211]</label><onclick>ActivateWindow(AddonBrowser)</onclick></item>
         <item><label>$LOCALIZE[31210]</label><onclick>ActivateWindow(Profiles)</onclick></item>
+        <!-- R206：备份/恢复入口；dune-control 未启用时给提示，避免确认键死键 -->
+        <item><label>$LOCALIZE[31630]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,backup)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
       </content>
     </control>
 

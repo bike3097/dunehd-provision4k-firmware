@@ -616,8 +616,8 @@ def menu_pppoe():
 
 
 def menu_system():
-    """系统 → 设备指纹 / 绑定状态 / 注册设备 / 清除注册 / 安卓分区特性 / PPPoE 备用拨号。"""
-    items = [L(30300), L(30301), L(30302), L(30306), L(30309), L(30600)]
+    """系统 → 指纹/绑定/注册/安卓特性/PPPoE 备用拨号/设置备份与恢复。"""
+    items = [L(30300), L(30301), L(30302), L(30306), L(30309), L(30600), L(30660)]
     while True:
         idx = xbmcgui.Dialog().select(L(30102), items)  # 系统
         LOG.info("NAV", f"系统菜单选择 idx={idx}")
@@ -638,6 +638,145 @@ def menu_system():
             _android_super_features()
         elif idx == 5:
             menu_pppoe()
+        elif idx == 6:
+            menu_backup()
+
+
+# [R206] 设置备份/恢复：皮肤设置页/系统菜单调用；纯标准库模块，文件校验+恢复前快照+回滚。
+BACKUP_COMMAND = "backup"
+_BACKUP_ERROR_IDS = {
+    "busy": 30674,
+    "no_files": 30675,
+    "invalid_archive": 30676,
+    "invalid_manifest": 30676,
+    "unsupported_format": 30676,
+    "checksum_mismatch": 30676,
+    "unsafe_path": 30676,
+    "too_large": 30676,
+    "too_many": 30676,
+    "io_error": 30680,
+}
+
+
+def _backup_module():
+    """延迟导入，避免旧测试 mock 未把插件目录加入 sys.path 时受牵连。"""
+    import settings_backup  # pylint: disable=import-error,import-outside-toplevel
+
+    return settings_backup
+
+
+def _backup_manager():
+    root = os.environ.get("DUNE_STORAGE_ROOT") or "/storage"
+    backup_dir = os.environ.get("DUNE_BACKUP_DIR") or None
+    return _backup_module().SettingsBackup(root, backup_dir)
+
+
+def _backup_versions():
+    try:
+        app_version = _addon.getAddonInfo("version") or ""
+    except Exception:  # noqa: BLE001 - 元数据读取失败不阻断备份
+        app_version = ""
+    try:
+        kodi_version = xbmc.getInfoLabel("System.BuildVersion") or ""
+    except Exception:  # noqa: BLE001 - 旧 mock/无 GUI 环境下元数据可缺省
+        kodi_version = ""
+    return str(app_version), str(kodi_version)
+
+
+def _format_size(size):
+    value = float(size or 0)
+    if value >= 1024 * 1024:
+        return f"{value / (1024 * 1024):.1f} MB"
+    if value >= 1024:
+        return f"{value / 1024:.1f} KB"
+    return f"{int(value)} B"
+
+
+def _backup_err_text(exc):
+    sid = _BACKUP_ERROR_IDS.get(getattr(exc, "code", ""), 30680)
+    return L(sid)
+
+
+def _backup_now(manager, error_cls):
+    if not xbmcgui.Dialog().yesno(L(30664), L(30665).format(path=str(manager.backup_dir))):
+        LOG.info("BACKUP", "user cancelled backup")
+        return
+    app_version, kodi_version = _backup_versions()
+    try:
+        result = manager.create_backup(app_version=app_version, kodi_version=kodi_version)
+    except error_cls as exc:
+        LOG.warn("BACKUP", f"create failed code={getattr(exc, 'code', '')} detail={exc.detail}")
+        _show(30669, _backup_err_text(exc))
+        _notify(L(30669), error=True)
+        return
+    LOG.info(
+        "BACKUP",
+        f"created name={result['name']} files={result['files']} size={result['size']}",
+    )
+    text = L(30677).format(
+        name=result["name"],
+        count=result["files"],
+        size=_format_size(result["size"]),
+        path=result["path"],
+    )
+    _show(30660, text)
+    _notify(L(30668))
+
+
+def _restore_from_backup(manager, error_cls):
+    backups = manager.list_backups()
+    if not backups:
+        LOG.info("BACKUP", "restore skipped: no backups")
+        _show(30660, L(30673))
+        return
+    labels = []
+    for item in backups:
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(item["mtime"]))
+        label = f"{stamp} · {_format_size(item['size'])}"
+        if item.get("pre_restore"):
+            label += f" · {L(30678)}"
+        labels.append(label)
+    idx = xbmcgui.Dialog().select(L(30663), labels)
+    if idx < 0 or idx >= len(backups):
+        LOG.info("BACKUP", "user cancelled restore selection")
+        return
+    chosen = backups[idx]
+    if not xbmcgui.Dialog().yesno(L(30666), L(30667).format(name=chosen["name"])):
+        LOG.info("BACKUP", "user cancelled restore confirm")
+        return
+    app_version, kodi_version = _backup_versions()
+    try:
+        result = manager.restore_backup(
+            chosen["path"], app_version=app_version, kodi_version=kodi_version
+        )
+    except error_cls as exc:
+        LOG.warn("BACKUP", f"restore failed code={getattr(exc, 'code', '')} detail={exc.detail}")
+        _show(30671, _backup_err_text(exc))
+        _notify(L(30671), error=True)
+        return
+    snapshot = result.get("safety_backup") or "-"
+    LOG.info(
+        "BACKUP",
+        f"restored source={chosen['name']} files={result['restored']} snapshot={snapshot}",
+    )
+    _show(30670, L(30672).format(count=result["restored"], snapshot=snapshot))
+    _notify(L(30670))
+
+
+def menu_backup():
+    """设置备份与恢复菜单：立即备份 / 选择备份恢复。"""
+    error_cls = _backup_module().BackupError
+    manager = _backup_manager()
+    items = [L(30661), L(30662)]
+    while True:
+        idx = xbmcgui.Dialog().select(L(30660), items)
+        LOG.info("NAV", f"备份菜单选择 idx={idx}")
+        if idx < 0:
+            return
+        if idx == 0:
+            _backup_now(manager, error_cls)
+        elif idx == 1:
+            _restore_from_backup(manager, error_cls)
 
 
 def menu_advanced():
@@ -1244,6 +1383,9 @@ def main():
     cmd = sys.argv[1].strip().lower() if len(sys.argv) > 1 else ""
     if cmd == SLOT_COMMAND:
         handle_slot_command(sys.argv[2:])
+        return
+    if cmd == BACKUP_COMMAND:
+        menu_backup()
         return
     if cmd in PLAYBACK_COMMANDS:
         handle_playback_command(cmd)

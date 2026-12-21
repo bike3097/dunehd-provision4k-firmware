@@ -1,0 +1,17 @@
+# R206: Kodi 启动前应用待生效的设置恢复包（在 kodi-config 自愈之前）。
+# ConditionPathExists 无 pending 时直接跳过，不增加正常启动耗时；
+# ExecStart 前缀 '-' 保证脚本异常也不阻断 Kodi 启动（脚本内部始终返回 0 并写日志）。
+[Unit]
+Description=Dune settings restore before Kodi
+DefaultDependencies=no
+After=local-fs.target
+Before=kodi.service
+ConditionPathExists=/storage/.dune-settings-restore/pending.zip
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/python3 /usr/share/kodi/addons/script.dune-control/settings_backup.py --apply-pending
+TimeoutStartSec=60
+
+[Install]
+WantedBy=kodi.service

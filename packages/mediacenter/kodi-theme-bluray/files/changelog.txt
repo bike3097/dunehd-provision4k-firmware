@@ -1,3 +1,10 @@
+2.0.0~rc162 (2026-12-22) R206 设置备份与恢复入口：
+  1) Settings.xml「系统」右列新增「备份与恢复」（#31630），调用
+     script.dune-control backup；插件未启用时弹出 #31631 提示，避免确认键死键。
+  2) 配套 dune-control 1.0.12：新增 settings_backup.py，支持立即备份/选择恢复，
+     备份 Kodi 核心设置、皮肤/插件 settings.xml、键位映射与 Dune 增强配置；
+     含 manifest sha256/路径白名单校验、恢复前自动快照、原子写入与失败回滚；
+     并通过 dune-settings-restore.service 在 Kodi 启动前再次应用待生效恢复。
 2.0.0~rc161 (2026-12-22) R205 直播电视设置分类 + 底部导航选择面板：
   1) Settings.xml 新增第 7 分类「直播电视」（按钮 26 / 列表 56）：打开电视直播、
      IPTV 源设置（pvr.iptvsimple，未启用回退插件浏览器）、直播电视设置、

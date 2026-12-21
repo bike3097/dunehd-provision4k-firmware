@@ -345,3 +345,85 @@ msgstr "Favorites"
 msgctxt "#30650"
 msgid "Empty"
 msgstr "Empty"
+
+# --- R206 设置备份/恢复 ---
+
+msgctxt "#30660"
+msgid "Settings backup & restore"
+msgstr "Settings backup & restore"
+
+msgctxt "#30661"
+msgid "Back up settings now"
+msgstr "Back up settings now"
+
+msgctxt "#30662"
+msgid "Restore settings from backup"
+msgstr "Restore settings from backup"
+
+msgctxt "#30663"
+msgid "Select a backup to restore"
+msgstr "Select a backup to restore"
+
+msgctxt "#30664"
+msgid "Back up current settings?"
+msgstr "Back up current settings?"
+
+msgctxt "#30665"
+msgid "Backup includes Kodi, skin, add-on settings, keymaps and Dune enhancements. It contains accounts/passwords — keep it safe.\nDestination: {path}\nContinue?"
+msgstr "Backup includes Kodi, skin, add-on settings, keymaps and Dune enhancements. It contains accounts/passwords — keep it safe.\nDestination: {path}\nContinue?"
+
+msgctxt "#30666"
+msgid "Restore this backup?"
+msgstr "Restore this backup?"
+
+msgctxt "#30667"
+msgid "Restoring overwrites current settings (a snapshot is saved first). Media library, thumbnails and play history are untouched. Restart Kodi after restoring.\n{name}\nContinue?"
+msgstr "Restoring overwrites current settings (a snapshot is saved first). Media library, thumbnails and play history are untouched. Restart Kodi after restoring.\n{name}\nContinue?"
+
+msgctxt "#30668"
+msgid "Backup created"
+msgstr "Backup created"
+
+msgctxt "#30669"
+msgid "Backup failed"
+msgstr "Backup failed"
+
+msgctxt "#30670"
+msgid "Restore completed"
+msgstr "Restore completed"
+
+msgctxt "#30671"
+msgid "Restore failed"
+msgstr "Restore failed"
+
+msgctxt "#30672"
+msgid "Restored {count} files.\nPre-restore snapshot: {snapshot}\nRestore will be re-applied before Kodi starts; restart the device to apply settings."
+msgstr "Restored {count} files.\nPre-restore snapshot: {snapshot}\nRestore will be re-applied before Kodi starts; restart the device to apply settings."
+
+msgctxt "#30673"
+msgid "No backups available"
+msgstr "No backups available"
+
+msgctxt "#30674"
+msgid "Backup or restore already in progress"
+msgstr "Backup or restore already in progress"
+
+msgctxt "#30675"
+msgid "No settings files found"
+msgstr "No settings files found"
+
+msgctxt "#30676"
+msgid "Invalid or unsupported backup file"
+msgstr "Invalid or unsupported backup file"
+
+msgctxt "#30677"
+msgid "Backup file: {name}\nFiles: {count}\nSize: {size}\nSaved to: {path}"
+msgstr "Backup file: {name}\nFiles: {count}\nSize: {size}\nSaved to: {path}"
+
+msgctxt "#30678"
+msgid "Automatic pre-restore snapshot"
+msgstr "Automatic pre-restore snapshot"
+
+msgctxt "#30680"
+msgid "Failed to read or write settings files"
+msgstr "Failed to read or write settings files"

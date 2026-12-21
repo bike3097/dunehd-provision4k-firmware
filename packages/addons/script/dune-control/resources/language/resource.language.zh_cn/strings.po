@@ -345,3 +345,85 @@ msgstr "收藏"
 msgctxt "#30650"
 msgid "Empty"
 msgstr "留空"
+
+# --- R206 设置备份/恢复 ---
+
+msgctxt "#30660"
+msgid "Settings backup & restore"
+msgstr "设置备份与恢复"
+
+msgctxt "#30661"
+msgid "Back up settings now"
+msgstr "立即备份设置"
+
+msgctxt "#30662"
+msgid "Restore settings from backup"
+msgstr "从备份恢复设置"
+
+msgctxt "#30663"
+msgid "Select a backup to restore"
+msgstr "选择要恢复的备份"
+
+msgctxt "#30664"
+msgid "Back up current settings?"
+msgstr "备份当前设置？"
+
+msgctxt "#30665"
+msgid "Backup includes Kodi, skin, add-on settings, keymaps and Dune enhancements. It contains accounts/passwords — keep it safe.\nDestination: {path}\nContinue?"
+msgstr "备份包含 Kodi、皮肤、插件设置、键位映射与 Dune 增强设置，内含账号/密码等敏感信息，请妥善保管。\n保存位置：{path}\n是否继续？"
+
+msgctxt "#30666"
+msgid "Restore this backup?"
+msgstr "恢复此备份？"
+
+msgctxt "#30667"
+msgid "Restoring overwrites current settings (a snapshot is saved first). Media library, thumbnails and play history are untouched. Restart Kodi after restoring.\n{name}\nContinue?"
+msgstr "恢复会覆盖当前设置（恢复前会先自动保存快照）；媒体库、缩略图与播放记录不会改动。恢复后需重启 Kodi。\n{name}\n是否继续？"
+
+msgctxt "#30668"
+msgid "Backup created"
+msgstr "备份已创建"
+
+msgctxt "#30669"
+msgid "Backup failed"
+msgstr "备份失败"
+
+msgctxt "#30670"
+msgid "Restore completed"
+msgstr "恢复完成"
+
+msgctxt "#30671"
+msgid "Restore failed"
+msgstr "恢复失败"
+
+msgctxt "#30672"
+msgid "Restored {count} files.\nPre-restore snapshot: {snapshot}\nRestore will be re-applied before Kodi starts; restart the device to apply settings."
+msgstr "已恢复 {count} 个设置文件。\n恢复前自动快照：{snapshot}\nKodi 下次启动前会自动再次应用恢复，请重启设备使设置生效。"
+
+msgctxt "#30673"
+msgid "No backups available"
+msgstr "暂无可用备份"
+
+msgctxt "#30674"
+msgid "Backup or restore already in progress"
+msgstr "已有备份或恢复操作正在进行"
+
+msgctxt "#30675"
+msgid "No settings files found"
+msgstr "未找到可备份的设置文件"
+
+msgctxt "#30676"
+msgid "Invalid or unsupported backup file"
+msgstr "备份文件无效或格式不支持"
+
+msgctxt "#30677"
+msgid "Backup file: {name}\nFiles: {count}\nSize: {size}\nSaved to: {path}"
+msgstr "备份文件：{name}\n文件数量：{count}\n备份大小：{size}\n保存位置：{path}"
+
+msgctxt "#30678"
+msgid "Automatic pre-restore snapshot"
+msgstr "恢复前自动快照"
+
+msgctxt "#30680"
+msgid "Failed to read or write settings files"
+msgstr "读写设置文件失败"

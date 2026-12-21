@@ -20,7 +20,7 @@
 # 打包范式同 skin-deps：makeinstall_target 直接装 /usr/share/kodi/addons/。
 
 PKG_NAME="dune-control"
-PKG_VERSION="1.0.11"
+PKG_VERSION="1.0.12"
 PKG_ARCH="any"
 PKG_LICENSE="GPL-2.0-or-later"
 PKG_SITE="https://github.com/CoreELEC/CoreELEC"
@@ -35,6 +35,17 @@ makeinstall_target() {
   local DEST="${INSTALL}/usr/share/kodi/addons/script.dune-control"
   mkdir -p "${DEST}"
   cp -a "${PKG_DIR}/addon.xml" "${PKG_DIR}/default.py" \
-        "${PKG_DIR}/dune_menu_log.py" "${PKG_DIR}/resources" "${DEST}/"
+        "${PKG_DIR}/dune_menu_log.py" "${PKG_DIR}/settings_backup.py" \
+        "${PKG_DIR}/resources" "${DEST}/"
   find "${DEST}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+
+  # [R206] Kodi 启动前应用 pending 恢复包：防止运行期恢复的 guisettings/皮肤设置被
+  # Kodi 退出写回覆盖；无 pending 时 ConditionPathExists 直接跳过，不影响 Kodi 启动。
+  mkdir -p "${INSTALL}/usr/lib/systemd/system"
+  cp "${PKG_DIR}/system.d/dune-settings-restore.service" \
+     "${INSTALL}/usr/lib/systemd/system/"
+}
+
+post_install() {
+  enable_service dune-settings-restore.service
 }
