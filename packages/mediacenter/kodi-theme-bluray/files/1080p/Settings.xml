@@ -91,7 +91,7 @@
     <!-- ============================================================ -->
     <control type="button" id="20">
       <posx>150</posx><posy>200</posy><width>600</width><height>88</height>
-      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <texturefocus></texturefocus>
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
@@ -120,7 +120,7 @@
 
     <control type="button" id="21">
       <posx>150</posx><posy>304</posy><width>600</width><height>88</height>
-      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <texturefocus></texturefocus>
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
@@ -148,7 +148,7 @@
 
     <control type="button" id="22">
       <posx>150</posx><posy>408</posy><width>600</width><height>88</height>
-      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <texturefocus></texturefocus>
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
@@ -176,7 +176,7 @@
 
     <control type="button" id="23">
       <posx>150</posx><posy>512</posy><width>600</width><height>88</height>
-      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <texturefocus></texturefocus>
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
@@ -204,7 +204,7 @@
 
     <control type="button" id="24">
       <posx>150</posx><posy>616</posy><width>600</width><height>88</height>
-      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <texturefocus></texturefocus>
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
@@ -232,7 +232,7 @@
 
     <control type="button" id="25">
       <posx>150</posx><posy>720</posy><width>600</width><height>88</height>
-      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <texturefocus></texturefocus>
       <font>Menu</font>
       <textcolor>$VAR[ThemeTextVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
@@ -390,7 +390,6 @@
       <font>Small</font>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
       <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturenofocus></texturenofocus>
       <textoffsetx>56</textoffsetx>
       <align>left</align>
       <label>$LOCALIZE[31001]</label>

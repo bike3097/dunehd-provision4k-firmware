@@ -36,7 +36,6 @@
         <width>900</width><height>56</height>
         <font>Menu</font><align>left</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <textoffsetx>16</textoffsetx>
         <label></label>
       </control>
@@ -44,7 +43,6 @@
         <width>900</width><height>56</height>
         <font>Menu</font><align>left</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <textoffsetx>16</textoffsetx>
         <label></label>
       </control>
@@ -54,7 +52,7 @@
         <control type="edit" id="17">
           <width>690</width><height>56</height>
           <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+          <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
           <textoffsetx>14</textoffsetx><aligny>center</aligny>
         </control>
         <include content="DlgActionButton">

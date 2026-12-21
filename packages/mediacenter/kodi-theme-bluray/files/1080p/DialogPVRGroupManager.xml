@@ -101,7 +101,6 @@
         <width>160</width><height>56</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19022]</label>
       </control>
@@ -124,7 +123,6 @@
         <width>190</width><height>56</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19021]</label>
       </control>

@@ -982,7 +982,6 @@
         <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus border="2" colordiffuse="$VAR[ThemeFocusVar]">osd_row_focus.png</texturefocus>
-        <texturenofocus></texturenofocus>
         <radiowidth>24</radiowidth><radioheight>24</radioheight>
         <radioposx>20</radioposx><radioposy>11</radioposy>
         <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">$PARAM[icon]</textureradiooffnofocus>
@@ -1013,7 +1012,6 @@
         <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus border="2" colordiffuse="$VAR[ThemeFocusVar]">osd_row_focus.png</texturefocus>
-        <texturenofocus></texturenofocus>
         <radiowidth>24</radiowidth><radioheight>24</radioheight>
         <radioposx>20</radioposx><radioposy>11</radioposy>
         <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">$PARAM[icon]</textureradiooffnofocus>
@@ -1060,12 +1058,12 @@
         <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus border="2" colordiffuse="$VAR[ThemeFocusVar]">osd_row_focus.png</texturefocus>
-        <texturenofocus></texturenofocus>
         <radiowidth>8</radiowidth><radioheight>8</radioheight>
         <radioposx>20</radioposx><radioposy>19</radioposy>
-        <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>
+        <!-- R194：未选中态不画圆点；不用 transparent+white.png（Kodi 会将全 0 色回退为白实块）。 -->
+        <textureradiooffnofocus></textureradiooffnofocus>
         <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">sort_dot.png</textureradioonnofocus>
-        <textureradioofffocus colordiffuse="transparent">white.png</textureradioofffocus>
+        <textureradioofffocus></textureradioofffocus>
         <textureradioonfocus colordiffuse="$VAR[ThemeFocusVar]">sort_dot.png</textureradioonfocus>
         <label>$PARAM[label]</label>
         <selected>$PARAM[selected]</selected>
@@ -1214,7 +1212,6 @@
         <!-- R125：对齐 OPPO 播放页规格 v2.1——选中态为 1.5px 白色细框（透明底），
              不再用蓝色粗底块；focus_thin.png 64×64 单像素白描边，按槽位缩放约 1.6px。 -->
         <texturefocus colordiffuse="FFFFFFFF">focus_thin.png</texturefocus>
-        <texturenofocus></texturenofocus>
         <radiowidth>$PARAM[radiosize]</radiowidth><radioheight>$PARAM[radiosize]</radioheight>
         <radioposx>$PARAM[radioposx]</radioposx><radioposy>$PARAM[radioposy]</radioposy>
         <include>AnimFocusZoom</include>
@@ -1294,7 +1291,6 @@
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-        <texturenofocus></texturenofocus>
         <textoffsetx>56</textoffsetx>
         <align>left</align><aligny>center</aligny>
         <label>$LOCALIZE[31001]</label>

@@ -72,7 +72,7 @@
     <!-- 全屏点击层：按 OK 呼出 OSD（同时关闭本对话框） -->
     <control type="button" id="999">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
-      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <texturefocus></texturefocus>
       <onright>StepForward</onright><onleft>StepBack</onleft>
       <onup>ChapterOrBigStepForward</onup><ondown>ChapterOrBigStepBack</ondown>
       <onclick>OSD</onclick>

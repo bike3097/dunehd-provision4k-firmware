@@ -18,7 +18,7 @@
     <!-- 点击面板外区域关闭 -->
     <control type="button">
       <posx>0</posx><posy>0</posy><width>1920</width><height>560</height>
-      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <texturefocus></texturefocus>
       <onclick>Action(close)</onclick>
     </control>
 

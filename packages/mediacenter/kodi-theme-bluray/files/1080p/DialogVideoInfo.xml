@@ -154,10 +154,11 @@
       <label>$VAR[VideoInfoMetaVar]</label>
     </control>
 
-    <!-- 剧情（id=4，C++ 写入）：参考图三行简介铺在剧照暗部 -->
+    <!-- 剧情（id=4，C++ 写入）：参考图三行简介铺在剧照暗部；
+         R194：长剧情 2.5s 后按 1.2s/行平滑上滚，滚到底停留 4s 后淡出重播。 -->
     <control type="textbox" id="4">
       <posx>80</posx><posy>446</posy><width>780</width><height>136</height>
-      <autoscroll time="3000" delay="4000" repeat="5000">true</autoscroll>
+      <autoscroll time="1200" delay="2500" repeat="4000">true</autoscroll>
       <label>$INFO[ListItem.Plot]</label>
     </control>
 

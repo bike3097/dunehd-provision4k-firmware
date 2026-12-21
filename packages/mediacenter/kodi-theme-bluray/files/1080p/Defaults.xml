@@ -31,9 +31,12 @@
     <textcolor>$VAR[ThemePrimaryVar]</textcolor>
     <disabledcolor>$VAR[ThemeMutedVar]</disabledcolor>
   </default>
+  <!-- R194：Kodi CGUIInfoColor 把全 0 色当「未设置」，透明色名 transparent
+       配 solid.png 会回退成控件默认白 FFFFFFFF，导致未选中行/按钮整块白底。
+       透明一律用空贴图标签（CTextureInfo 空文件名不绘制），不要写 transparent。 -->
   <default type="button">
     <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-    <texturenofocus colordiffuse="transparent">solid.png</texturenofocus>
+    <texturenofocus></texturenofocus>
     <font>Body</font>
     <textcolor>$VAR[ThemePrimaryVar]</textcolor>
     <disabledcolor>$VAR[ThemeMutedVar]</disabledcolor>
@@ -43,9 +46,9 @@
   </default>
   <default type="togglebutton">
     <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-    <texturenofocus colordiffuse="transparent">solid.png</texturenofocus>
+    <texturenofocus></texturenofocus>
     <alttexturefocus colordiffuse="$VAR[ThemeAccentDimVar]">solid.png</alttexturefocus>
-    <alttexturenofocus colordiffuse="transparent">solid.png</alttexturenofocus>
+    <alttexturenofocus></alttexturenofocus>
     <textcolor>$VAR[ThemePrimaryVar]</textcolor>
     <font>Body</font>
     <disabledcolor>$VAR[ThemeMutedVar]</disabledcolor>
@@ -65,7 +68,7 @@
   </default>
   <default type="radiobutton">
     <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
-    <texturenofocus colordiffuse="transparent">solid.png</texturenofocus>
+    <texturenofocus></texturenofocus>
     <font>Body</font>
     <textcolor>$VAR[ThemePrimaryVar]</textcolor>
     <disabledcolor>$VAR[ThemeMutedVar]</disabledcolor>

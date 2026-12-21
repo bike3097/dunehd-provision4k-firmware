@@ -48,14 +48,12 @@
         <width>1150</width><height>64</height>
         <font>Menu</font>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <label>$LOCALIZE[20096]</label>
       </control>
       <control type="button" id="5">
         <width>1150</width><height>64</height>
         <font>Menu</font>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <label>$LOCALIZE[33084]</label>
         <label2>$INFO[System.ProfileAutoLogin]</label2>
         <enable>!System.HasLoginScreen</enable>

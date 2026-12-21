@@ -104,7 +104,6 @@
         <width>300</width><height>56</height>
         <font>Small</font><align>center</align><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <radioposx>18</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight>
         <label>$LOCALIZE[19057]</label>
       </control>

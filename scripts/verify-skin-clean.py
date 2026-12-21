@@ -254,6 +254,22 @@ def check_fonts(files_dir: Path, raw: dict[str, str], expanded_texts: dict[str, 
     return errs
 
 
+def check_transparent_texture(xml_files: dict[str, ET.Element]) -> list[str]:
+    """R194：Kodi CGUIInfoColor 把 0x00000000 当未设置，实贴图会回退白色；
+    透明底必须留空贴图标签，禁止 colordiffuse=transparent/00000000 + 非空贴图。"""
+    errs: list[str] = []
+    for fn, root in xml_files.items():
+        for elem in root.iter():
+            diffuse = (elem.get("colordiffuse") or "").strip().lower()
+            filename = (elem.text or "").strip()
+            if diffuse in {"transparent", "00000000"} and filename:
+                errs.append(
+                    f"{fn} <{elem.tag}> 透明误用 colordiffuse={diffuse} + {filename}"
+                    "（Kodi 会渲染成白色实块，应改为空贴图标签）"
+                )
+    return errs
+
+
 def check_version(pkg: Path) -> list[str]:
     """版本一致 + news 长度。"""
     errs: list[str] = []
@@ -307,6 +323,7 @@ def main() -> int:
         expanded_roots[f"1080p/{rel}"] = root
     errs += check_include_contracts(xml_files, defs)
     errs += check_variables(xml_files, raw)
+    errs += check_transparent_texture(xml_files)
     errs += check_duplicate_ids(expanded_roots)
     errs += check_media(files_dir, expanded_texts)
     errs += check_shared_classes(raw)
@@ -319,7 +336,7 @@ def main() -> int:
         return 1
     print(
         "皮肤清理门禁 PASS: include %d 个全部被使用且参数契约完整；variable 无死项；"
-        "控件 id 无重复；media %d 个全部被引用；公用类收口达标；内联可收口按钮 0；"
+        "控件 id 无重复；media %d 个全部被引用；透明误用 0；公用类收口达标；内联可收口按钮 0；"
         "kdk-ignore 0；字体引用完整；版本一致"
         % (len(defs), len({p.name for p in (files_dir / "media").rglob("*") if p.is_file()}))
     )

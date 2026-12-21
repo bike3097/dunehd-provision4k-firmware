@@ -99,7 +99,7 @@
     <control type="edit" id="8">
       <posx>1130</posx><posy>248</posy><width>620</width><height>56</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <textoffsetx>14</textoffsetx>
       <aligny>center</aligny>
     </control>
@@ -130,7 +130,6 @@
       <posx>1130</posx><posy>470</posy><width>200</width><height>50</height>
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturenofocus></texturenofocus>
       <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>52</textoffsetx>
       <label>$LOCALIZE[19050]</label>
     </control>
@@ -138,7 +137,6 @@
       <posx>1340</posx><posy>470</posy><width>220</width><height>50</height>
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturenofocus></texturenofocus>
       <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>52</textoffsetx>
       <label>$LOCALIZE[19200]</label>
     </control>
@@ -146,7 +144,6 @@
       <posx>1570</posx><posy>470</posy><width>180</width><height>50</height>
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturenofocus></texturenofocus>
       <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>52</textoffsetx>
       <label>$LOCALIZE[19015]</label>
     </control>
@@ -154,7 +151,7 @@
     <control type="spincontrolex" id="13">
       <posx>1130</posx><posy>534</posy><width>620</width><height>56</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <align>left</align><aligny>center</aligny><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[19200]</label>
     </control>
@@ -174,7 +171,6 @@
       <posx>1130</posx><posy>690</posy><width>620</width><height>50</height>
       <font>Small</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-      <texturenofocus></texturenofocus>
       <radioposx>14</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>52</textoffsetx>
       <label>$LOCALIZE[19021]</label>
     </control>

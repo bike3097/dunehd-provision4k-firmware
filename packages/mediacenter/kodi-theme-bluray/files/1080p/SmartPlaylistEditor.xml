@@ -40,7 +40,6 @@
         <width>660</width><height>56</height>
         <font>Menu</font><align>left</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <textoffsetx>16</textoffsetx>
         <label>$LOCALIZE[467]</label>
       </control>
@@ -48,7 +47,6 @@
         <width>660</width><height>56</height>
         <font>Menu</font><align>left</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <textoffsetx>16</textoffsetx>
         <label>$LOCALIZE[21433]</label>
       </control>
@@ -56,7 +54,6 @@
         <width>660</width><height>56</height>
         <font>Menu</font><align>left</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <textoffsetx>16</textoffsetx>
         <label>$LOCALIZE[21424]</label>
       </control>
@@ -64,7 +61,6 @@
         <width>660</width><height>56</height>
         <font>Menu</font><align>left</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <textoffsetx>16</textoffsetx>
         <label>$LOCALIZE[21427]</label>
       </control>
@@ -72,7 +68,6 @@
         <width>660</width><height>56</height>
         <font>Menu</font><align>left</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <textoffsetx>16</textoffsetx>
         <label>$LOCALIZE[21429]</label>
       </control>
@@ -80,7 +75,6 @@
         <width>660</width><height>56</height>
         <font>Menu</font><align>left</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <textoffsetx>16</textoffsetx>
         <label>$LOCALIZE[584] / $LOCALIZE[585]</label>
       </control>
@@ -88,7 +82,6 @@
         <width>660</width><height>56</height>
         <font>Menu</font><align>left</align>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <textoffsetx>16</textoffsetx>
         <label>$LOCALIZE[21458]</label>
       </control>
@@ -96,7 +89,6 @@
         <width>660</width><height>56</height>
         <font>Menu</font><aligny>center</aligny>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <radioposx>16</radioposx><radiowidth>24</radiowidth><radioheight>24</radioheight><textoffsetx>56</textoffsetx>
         <label>$LOCALIZE[467]: $LOCALIZE[21459]</label>
       </control>

@@ -40,7 +40,6 @@
         <posx>29</posx><posy>80</posy><width>390</width><height>76</height>
         <font>Menu</font><align>left</align><textoffsetx>20</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
       </control>
 
       <!-- 右：设置项容器 -->
@@ -71,13 +70,11 @@
         <posx>0</posx><posy>0</posy><width>1020</width><height>72</height>
         <font>Menu</font><align>left</align><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
       </control>
       <control type="radiobutton" id="8">
         <posx>0</posx><posy>0</posy><width>1020</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <radioposx>960</radioposx><radioposy>20</radioposy>
         <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">solid.png</textureradioonfocus>
         <textureradioonnofocus colordiffuse="$VAR[ThemeAccentVar]">solid.png</textureradioonnofocus>
@@ -89,7 +86,7 @@
         <posx>0</posx><posy>0</posy><width>1020</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       </control>
       <control type="image" id="11">
         <posx>0</posx><posy>0</posy><width>1020</width><height>2</height>
@@ -99,13 +96,13 @@
         <posx>0</posx><posy>0</posy><width>1020</width><height>72</height>
         <font>Menu</font><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       </control>
       <control type="sliderex" id="13">
         <posx>0</posx><posy>0</posy><width>1020</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       </control>
       <control type="label" id="14">
         <posx>0</posx><posy>0</posy><width>1020</width><height>60</height>
@@ -115,7 +112,7 @@
         <posx>0</posx><posy>0</posy><width>1020</width><height>72</height>
         <font>Menu</font><align>left</align><aligny>center</aligny><textoffsetx>16</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       </control>
 
       <!-- 右：确定 / 取消 / 默认（文案由 C++ 写） -->
@@ -142,7 +139,6 @@
         <posx>29</posx><posy>700</posy><width>390</width><height>76</height>
         <font>Menu</font><aligny>center</aligny><textoffsetx>56</textoffsetx>
         <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturenofocus></texturenofocus>
         <radioposx>16</radioposx><radioposy>22</radioposy>
         <radiowidth>24</radiowidth><radioheight>32</radioheight>
         <textureradioonfocus colordiffuse="$VAR[ThemeBrightVar]">solid.png</textureradioonfocus>

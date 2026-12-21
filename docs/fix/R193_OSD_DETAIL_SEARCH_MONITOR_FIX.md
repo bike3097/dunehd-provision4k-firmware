@@ -2,7 +2,8 @@
 
 日期：2026-12-21  
 基线：`5e6e5316b9`（R192）  
-目标版本：固件 `1.0.1R1beta72`、皮肤 `2.0.0~rc154`、DuneRemote `v1.3.7 (versionCode 19)`
+目标版本：固件 `1.0.1R1beta72`、皮肤 `2.0.0~rc154`（R194 复核补丁后 rc155）、DuneRemote `v1.3.7 (versionCode 19)`
+复核补充：R194 发现并修正 `Defaults.xml` 的 `transparent + solid.png` 根因（见 `docs/fix/R194_osd_default_white_rootfix.md`）。
 
 ## 一、用户反馈与修复
 
@@ -15,7 +16,7 @@
 
 ## 二、版本与发布资料
 
-- 皮肤 `2.0.0~rc153 → rc154`：`package.mk`、`files/addon.xml`（version + news 增 rc154、删最旧 rc144 保持长度）、`files/changelog.txt`。
+- 皮肤 `2.0.0~rc153 → rc154`（R194 再升至 rc155）：`package.mk`、`files/addon.xml`（version + news 增 rc154、删最旧 rc144 保持长度）、`files/changelog.txt`。
 - 固件 `options`：`DUNE_RELEASE_TAG="1.0.1R1beta72"`；新增 `release-notes-1.0.1R1beta72`。
 - `scripts/smoke-test-dune`：版本断言与负向 fixture 更新为 rc154，新增 R193 三条断言。
 - DuneRemote：`apk/DuneRemote-v1.3.7.apk`（2,259,940 字节，SHA-256 `eff1e1667812fbe1720ed15f72b6e554c0afe311d7a88973d0ea07ed63a41596`，v2 签名证书 `CN=Dune Remote` SHA-256 `e74864fbf5df744852fdf2b0c6f697388d0fca27bc582a944dd8e9b8b2644a19`）、`apk/CHANGELOG.md`、`apk/README.md`、`docs/v1.3.7-ISO播放监控媒体信息补齐修复报告.md`。

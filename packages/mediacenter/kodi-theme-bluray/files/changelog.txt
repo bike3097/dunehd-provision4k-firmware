@@ -1,3 +1,13 @@
+2.0.0~rc155 (2026-12-21) R194 OSD 白底根因修复与简介滚动节奏优化：
+  1) Defaults.xml 的 button / togglebutton / radiobutton 未选中底由
+     colordiffuse="transparent">solid.png 改为空 <texturenofocus> 贴图。
+     Kodi CGUITexture::Render 把全 0 色视为未设置并回退控件默认白色，
+     导致依赖默认样式的非焦点行/按钮仍出现白底白字；留空贴图才是不绘制。
+  2) Includes.xml PosterSortRow 未选中圆点 transparent+white.png 同步改空贴图。
+  3) DialogVideoInfo.xml 简介 autoscroll 调整为 delay=2500 / time=1200 /
+     repeat=4000，长剧情更快进入平滑上滚，阅读节奏更自然。
+  4) verify-skin-clean.py 新增透明贴图误用门禁（禁止 transparent/00000000
+     + 非空贴图），防止回归。
 2.0.0~rc154 (2026-12-21) R193 OSD「更多」白底与详情页简介显示修复：
   1) Includes.xml 公共行类 OsdMenuRow / OsdQualityRow / PosterSortRow：
      显式 <texturenofocus></texturenofocus>，修复 Kodi 缺省回退 solid.png 导致

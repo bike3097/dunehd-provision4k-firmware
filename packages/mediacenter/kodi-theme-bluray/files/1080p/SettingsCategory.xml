@@ -127,7 +127,6 @@
       <font>Menu</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>left</align><textoffsetx>24</textoffsetx>
       <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_l.png</texturefocus>
-      <texturenofocus></texturenofocus>
       <pulseonselect>false</pulseonselect>
     </control>
 
@@ -137,7 +136,6 @@
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
-      <texturenofocus></texturenofocus>
     </control>
 
     <!-- id=8：Default RadioButton -->
@@ -146,7 +144,6 @@
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
-      <texturenofocus></texturenofocus>
     </control>
 
     <!-- id=9：Default SpinControlex -->
@@ -155,7 +152,6 @@
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
-      <texturenofocus></texturenofocus>
       <aligny>center</aligny><reverse>yes</reverse>
     </control>
 
@@ -165,7 +161,6 @@
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
-      <texturenofocus></texturenofocus>
       <aligny>center</aligny>
     </control>
 
@@ -175,7 +170,6 @@
       <posx>0</posx><posy>0</posy><width>1180</width><height>64</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <texturefocus colordiffuse="$VAR[SettingsFocusBgVar]">row_focus_r.png</texturefocus>
-      <texturenofocus></texturenofocus>
       <aligny>center</aligny>
     </control>
 

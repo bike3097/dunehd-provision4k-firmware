@@ -31,7 +31,7 @@
     <!-- 全屏透明按钮：点击菜单外区域关闭（Estuary 同款做法） -->
     <control type="button">
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
-      <texturefocus/><texturenofocus/>
+      <texturefocus/>
       <onclick>Action(close)</onclick>
     </control>
 

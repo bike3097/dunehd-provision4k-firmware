@@ -40,7 +40,7 @@
       <posx>186</posx><posy>306</posy><width>1548</width><height>58</height>
       <font>Menu</font><align>center</align><aligny>center</aligny>
       <textcolor>$VAR[ThemePrimaryVar]</textcolor>
-      <texturefocus></texturefocus><texturenofocus></texturenofocus>
+      <texturefocus></texturefocus>
     </control>
     <control type="label" id="313">
       <posx>170</posx><posy>380</posy><width>1580</width><height>32</height>

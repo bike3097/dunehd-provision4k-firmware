@@ -30,7 +30,7 @@
     <control type="spincontrolex" id="21">
       <posx>310</posx><posy>250</posy><width>520</width><height>56</height>
       <font>Menu</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
-      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus><texturenofocus></texturenofocus>
+      <texturefocus colordiffuse="$VAR[RowFocusBgVar]">solid.png</texturefocus>
       <textoffsetx>14</textoffsetx><aligny>center</aligny>
     </control>
 
