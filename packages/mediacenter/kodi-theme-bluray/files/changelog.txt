@@ -1,3 +1,22 @@
+2.0.0~rc149 (2026-12-21) R186 影片详情页 UI/按键/按钮布局优化（参考 OPPO CINEMA 截图）：
+  1) 视觉重构：对照参考图重排 1920×1080 全屏剧照详情页——左上 oppo CINEMA 品牌字标
+     （替换本地化“蓝光”），三边柔和渐变遮罩（替换硬切黑矩形），左侧信息区下移留白，
+     评分/年份/类型元信息行（缺项自动收敛），剧情 780×136 三行版式，圆角格式/分级徽标，
+     底部细分隔线 + 分段进度条；移除参考图没有的右上小海报与右侧演员栏。
+  2) 按钮与布局：右上导航改为 4 枚 112×52 圆角矩形玻璃胶囊（首页/收藏/搜索/设置），
+     操作行按「播放 → 续播 → 选集 → 心形收藏 → 返回 → 预告 → 导演」排布；播放 228×72
+     青绿胶囊（失焦用压暗青绿而非深蓝），心形/返回改为 72×72 深色玻璃圆角图标按钮
+     （新心形与左箭头贴图），fzltdhk 无 U+25B7 的 ▷ 缺字改为字体自带 →，全部按钮
+     textoffsetx=0 修正文字偏移。
+  3) 功能修复：详情页是模态窗口，旧版导航 300-303 与收藏 61 直接 ActivateWindow 被
+     Kodi 拒绝（死键）；全部改为先 Dialog.Close(all,true) 再激活目标窗口。心形 61 接入
+     dune-control 1.0.10 的 favorite 命令（按 DBType/DBID 解析真实文件或 videodb 路径，
+     JSON-RPC Favourites.AddFavourite 切换收藏并通知，带防连按锁；插件不可用回退收藏夹）。
+  4) 数据与样式：新增 VideoInfoMetaVar / VideoInfoFormatVar（扩展名优先 ISO/MKV/MP4…再编码）/
+     VideoInfoPathVar（FilenameAndPath 完整路径）/ ThemePlayButtonDimVar / ThemeBadgeVar；
+     删除死变量 ListItemPosterVar；新增 detail_*.png 共 10 个皮肤资源（无死文件）。
+  5) 门禁：更新 smoke 版本断言与 R186 回归（UI/按键/模态关闭顺序/favorite mock），
+     kdk/ant validate/audit/lint/Python/Shell/smoke 全量复测后提交推送。
 2.0.0~rc148 (2026-12-21) R182 DeepSeek 界面评审复测修复（OSD 安全距/返回层级/OPPO 亮背景对比度）：
   依据分享文档《界面如何》逐项核对并修复可落地问题：
   1) OSD「更多」浮层 R180 顶 y=318、最高 554 时底到 872，压住进度条(y=828..836) 44px；

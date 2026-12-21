@@ -2140,8 +2140,9 @@ fi
 # 24g. 排序按钮两端箭头图标 + 详情页片源格式徽标（rc118 对齐真机新增元素）
 if [ -f "$SKIN_VARDIR/media/sort_icon.png" ] && [ -f "$SKIN_VARDIR/media/sort_arrow_down.png" ] \
    && grep -q 'sort_icon.png' "$SKIN_VARDIR/1080p/MyVideoNav.xml" \
-   && grep -q 'ListItem.VideoCodec' "$SKIN_VARDIR/1080p/DialogVideoInfo.xml" \
-   && grep -q 'ListItem.FileExtension' "$SKIN_VARDIR/1080p/DialogVideoInfo.xml"; then
+   && grep -q 'VideoInfoFormatVar' "$SKIN_VARDIR/1080p/DialogVideoInfo.xml" \
+   && grep -q 'ListItem.VideoCodec' "$SKIN_VARDIR/1080p/Variables.xml" \
+   && grep -q 'ListItem.FileExtension' "$SKIN_VARDIR/1080p/Variables.xml"; then
   ok "排序按钮箭头图标 + 详情页片源格式徽标已就位"
 else
   ng "rc118 新元素缺失(排序箭头图标/格式徽标)"
@@ -3023,7 +3024,7 @@ assert "Window(home).Property(home.section)" in variables
 assert "Window(home).Property(media.root)" in variables
 for f in ("addon.xml", "package.mk"):
     t = open(os.path.join(addon, f), encoding="utf-8").read()
-    assert "1.0.9" in t, "dune-control version not bumped in " + f
+    assert "1.0.10" in t, "dune-control version not bumped in " + f
 dc = open(os.path.join(addon, "default.py"), encoding="utf-8").read()
 assert "import fcntl" in dc and "fcntl.flock" in dc and "_acquire_playback_slot" in dc
 assert "DUNE_CONTROL_LOCK_DIR" in dc and "_PLAYBACK_COOLDOWNS" in dc
@@ -3032,9 +3033,9 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc148" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc149" in t, "skin version not bumped in " + f
 PY
-then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.9 跨进程锁/防抖)"
+then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.10 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
 fi
 # 29g-6 R132 dune-control AI PQ 插件 Python 路径 mock：三档菜单/勾选标签无空[]/应用失败展示输出
@@ -3052,15 +3053,15 @@ addon_dir = os.path.dirname(script_path)
 sys.path.insert(0, addon_dir)
 os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r132_")
 
-# 版本一致性：addon.xml / package.mk 同步 1.0.9
+# 版本一致性：addon.xml / package.mk 同步 1.0.10
 ax = open(addon_xml, encoding="utf-8").read()
 pm = open(pkg_mk, encoding="utf-8").read()
-assert 'version="1.0.9"' in ax and 'PKG_VERSION="1.0.9"' in pm, "dune-control version mismatch"
+assert 'version="1.0.10"' in ax and 'PKG_VERSION="1.0.10"' in pm, "dune-control version mismatch"
 
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.9" if key == "version" else addon_dir
+        return "1.0.10" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3217,7 +3218,7 @@ assert runs == [
 notes = [c for c in FakeDialog.calls if c[0] == "notify"]
 assert notes and notes[-1][1][1] == "L30207" and notes[-1][2].get("icon") == "info", notes
 PY
-then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.9）"
+then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.10）"
 else ng "R132 dune-control AI PQ 插件路径 mock 失败"
 fi
 
@@ -3241,7 +3242,7 @@ os.environ["DUNE_CONTROL_LOCK_DIR"] = tempfile.mkdtemp(prefix="dc_r124_lock_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.9" if key == "version" else addon_dir
+        return "1.0.10" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -4270,9 +4271,9 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc148/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc149/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
-sed -i 's/version="1.0.9"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
+sed -i 's/version="1.0.10"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
 sed -i 's/sshd.default-created/NOPE/g' "$_ST49_NEG/usr/lib/libreelec/sshd-default-on.sh"
 sed -i 's/exit \$?/exit 0/g' "$_ST49_NEG/usr/lib/coreelec/dune-rollback.sh"
@@ -5504,6 +5505,200 @@ then
   ok "R185 详情页根因修复：普通 list/panel 容器执行 onclick clickActions，Action(Info) 进 12003 详情页"
 else
   ng "R185 详情页点击修复补丁/皮肤断言失败"
+fi
+
+echo "--- 34r186. R186 详情页 UI/按键/收藏回归（模态关闭顺序/favorite 命令/Variables/资源）---"
+if python3 -B - "$ROOT" <<'PYEOF'
+import os, sys, types, importlib.util, xml.etree.ElementTree as ET
+root = sys.argv[1]
+skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files")
+xml_path = os.path.join(skin, "1080p/DialogVideoInfo.xml")
+var_path = os.path.join(skin, "1080p/Variables.xml")
+dc_path = os.path.join(root, "packages/addons/script/dune-control/default.py")
+for path in (xml_path, var_path, dc_path):
+    assert os.path.isfile(path), path
+
+r = ET.parse(xml_path).getroot()
+assert r.get("id") == "12003" and r.get("type") == "dialog", "DialogVideoInfo window contract"
+dc_el = r.find("defaultcontrol")
+assert dc_el is not None and dc_el.text.strip() == "8", "defaultcontrol must be play 8"
+ctrls = {}
+for el in r.iter("control"):
+    cid = el.get("id")
+    if cid:
+        ctrls[cid] = el
+for cid in ("4", "8", "9", "11", "13", "60", "61", "62", "300", "301", "302", "303"):
+    assert cid in ctrls, f"missing control {cid}"
+for cid in ("3", "5", "50"):
+    assert cid not in ctrls, f"R186 按参考图不得放 control {cid}"
+
+def acts(cid):
+    return [(x.get("condition"), (x.text or "").strip()) for x in ctrls[cid].findall("onclick") if (x.text or "").strip()]
+
+def must_close_then(cid, targets):
+    a = acts(cid)
+    assert a and a[0] == (None, "Dialog.Close(all,true)"), f"control {cid} must close modal first: {a}"
+    seq = [cmd for _, cmd in a[1:]]
+    for t in targets:
+        assert any(t in x for x in seq), f"control {cid} missing {t}: {a}"
+
+# 模态窗口内所有窗口跳转必须先 Dialog.Close(all,true)，否则被 Kodi 拒绝（旧版死键根因）
+must_close_then("300", ["ActivateWindow(Home)"])
+must_close_then("301", ["ActivateWindow(FavouritesBrowser)"])
+must_close_then("302", ["RunScript(plugin.video.filteredmovies", "ActivateWindow(Videos)"])
+must_close_then("303", ["ActivateWindow(Settings)"])
+must_close_then("60", ["ActivateWindow(Videos,$VAR[VideoInfoEpisodesPathVar],return)"])
+assert acts("62") == [(None, "Dialog.Close(all,true)")], acts("62")
+# 播放/续播/预告/导演由 C++ 处理：不得自行加 onclick 抢动作
+for cid in ("8", "9", "11", "13"):
+    assert not acts(cid), f"native C++ button {cid} must not define onclick"
+# 心形 61：dune-control favorite 命令 6 参，带防连按；不可用时回退收藏夹且先关模态
+a61 = acts("61")
+cmd61 = [c for cond, c in a61 if cond and "AddonIsEnabled(script.dune-control)" in cond and not cond.startswith("!")]
+assert len(cmd61) == 1, a61
+for token in ("RunScript(script.dune-control,favorite,",
+              "$ESCINFO[ListItem.DBType]", "$ESCINFO[ListItem.DBID]",
+              "$ESCINFO[ListItem.TVShowDBID]", "$ESCINFO[ListItem.Season]",
+              "$ESCINFO[ListItem.FilenameAndPath]", "$ESCINFO[ListItem.Label]"):
+    assert token in cmd61[0], f"favorite onclick missing {token}: {cmd61[0]}"
+fb = [(cond, c) for cond, c in a61 if cond and cond.startswith("!")]
+assert fb and fb[0][1] == "Dialog.Close(all,true)" and any("ActivateWindow(FavouritesBrowser)" in c for _, c in fb[1:]), fb
+# 视觉契约：播放胶囊青绿失焦压暗、路径完整、格式徽标变量、旧 ▷ 缺字移除、新资源在位
+assert "ThemePlayButtonDimVar" in ET.tostring(ctrls["8"], encoding="unicode")
+assert not any("▷" in (x.text or "") for x in r.iter()), "旧版 ▷ 缺字字符不得出现在可见文本"
+assert "VideoInfoPathVar" in open(xml_path, encoding="utf-8").read()
+assert "VideoInfoFormatVar" in open(xml_path, encoding="utf-8").read()
+assert "VideoInfoMetaVar" in open(xml_path, encoding="utf-8").read()
+for name in ("detail_brand_oppo_cinema.png", "detail_btn_fav.png", "detail_btn_fav_focus.png",
+             "detail_btn_back.png", "detail_btn_back_focus.png", "detail_chip.png",
+             "detail_nav_button.png", "detail_scrim_left.png", "detail_scrim_top.png",
+             "detail_scrim_bottom.png"):
+    p = os.path.join(skin, "media", name)
+    assert os.path.isfile(p) and os.path.getsize(p) > 50, f"missing asset {name}"
+    assert name in open(xml_path, encoding="utf-8").read(), f"unreferenced asset {name}"
+
+vt = open(var_path, encoding="utf-8").read()
+assert 'variable name="ListItemPosterVar"' not in vt, "dead ListItemPosterVar must be removed"
+for v in ("VideoInfoMetaVar", "VideoInfoFormatVar", "VideoInfoPathVar", "ThemePlayButtonDimVar", "ThemeBadgeVar"):
+    assert f'variable name="{v}"' in vt, f"missing variable {v}"
+for ext in ("iso", "mkv", "mp4", "m2ts", "ts", "avi", "mov", "m4v", "vob", "bdmv", "webm"):
+    assert f'String.IsEqual(ListItem.FileExtension,{ext})' in vt, f"VideoInfoFormatVar missing {ext}"
+assert "ListItem.FilenameAndPath" in vt and "ListItem.PercentPlayed" not in vt
+assert "ListItem.VideoCodec" in vt
+
+# ---- dune-control favorite mock（真实执行 _toggle_video_favorite）----
+class FakeLog:
+    def __getattr__(self, n):
+        return lambda *a, **k: None
+sys.modules["dune_menu_log"] = FakeLog()
+xbmc = types.ModuleType("xbmc")
+class FakeAddon:
+    def getLocalizedString(self, i): return f"L{i}"
+    def getAddonInfo(self, k):
+        return "1.0.10" if k == "version" else os.path.dirname(dc_path)
+addon = FakeAddon()
+xbmcaddon = types.ModuleType("xbmcaddon"); xbmcaddon.Addon = lambda: addon
+xbmcgui = types.ModuleType("xbmcgui")
+class FakeDialog:
+    def notification(self, *a, **k): pass
+xbmcgui.Dialog = FakeDialog
+sys.modules["xbmc"] = xbmc; sys.modules["xbmcaddon"] = xbmcaddon; sys.modules["xbmcgui"] = xbmcgui
+spec = importlib.util.spec_from_file_location("dc_r186", dc_path)
+mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+assert mod._PLAYBACK_COOLDOWNS.get("favorite") and mod.FAVORITE_COMMAND == "favorite"
+
+notes = []
+mod._notify = lambda msg, error=False: notes.append((msg, error))
+rpc_log = []
+state = {"movie": {"file": "/media/F1.iso", "title": "F1 电影", "art": {"poster": "image://p.jpg"}},
+         "ep": {"file": "smb://nas/show/e01.mkv", "title": "Pilot", "art": {"thumb": "image://t.jpg"}},
+         "show": {"title": "My Show", "art": {"poster": "image://show.jpg"}},
+         "favs": [], "add_ok": True}
+
+def fake_rpc(method, params):
+    rpc_log.append((method, dict(params)))
+    if method == "VideoLibrary.GetMovieDetails":
+        return {"result": {"moviedetails": dict(state["movie"])}}
+    if method == "VideoLibrary.GetEpisodeDetails":
+        return {"result": {"episodedetails": dict(state["ep"])}}
+    if method == "VideoLibrary.GetTVShowDetails":
+        return {"result": {"tvshowdetails": dict(state["show"])}}
+    if method == "Favourites.GetFavourites":
+        return {"result": {"favourites": list(state["favs"])}}
+    if method == "Favourites.AddFavourite":
+        if not state["add_ok"]:
+            return {"error": {"code": -1, "message": "fail"}}
+        return {"result": "OK"}
+    raise AssertionError(method)
+mod._rpc = fake_rpc
+
+# 电影：DB 真实路径优先 + media 收藏 + 未收藏 -> 已加入通知
+notes.clear(); rpc_log.clear(); state["favs"] = []
+ok = mod._toggle_video_favorite(["movie", "7", "-1", "-1", "emby://stale", "stale label"])
+assert ok is True, ok
+add = [p for m, p in rpc_log if m == "Favourites.AddFavourite"][0]
+assert add["type"] == "media" and add["path"] == "/media/F1.iso" and add["title"] == "F1 电影", add
+assert add.get("thumbnail") == "image://p.jpg" and "window" not in add and "windowparameter" not in add, add
+assert notes[-1] == ("L30630", False), notes
+
+# 已收藏 -> 切换移除通知
+notes.clear(); state["favs"] = [{"type": "media", "path": "/media/F1.iso"}]
+assert mod._toggle_video_favorite(["movie", "7", "-1", "-1", "", ""]) is True
+assert notes[-1] == ("L30631", False), notes
+
+# 单集：media 路径 + 标题/缩略图
+notes.clear(); rpc_log.clear(); state["favs"] = []
+assert mod._toggle_video_favorite(["episode", "9", "3", "1", "", "raw"]) is True
+add = [p for m, p in rpc_log if m == "Favourites.AddFavourite"][0]
+assert add["type"] == "media" and add["path"] == "smb://nas/show/e01.mkv" and add["title"] == "Pilot", add
+assert add.get("thumbnail") == "image://t.jpg", add
+
+# 剧集：window=videos + videodb 路径 + poster 缩略图
+notes.clear(); rpc_log.clear(); state["favs"] = []
+assert mod._toggle_video_favorite(["tvshow", "12", "12", "-1", "", "raw"]) is True
+add = [p for m, p in rpc_log if m == "Favourites.AddFavourite"][0]
+assert add["type"] == "window" and add["window"] == "videos", add
+assert add["windowparameter"] == "videodb://tvshows/titles/12/?tvshowid=12", add
+assert add["title"] == "My Show" and add.get("thumbnail") == "image://show.jpg", add
+assert notes[-1] == ("L30630", False), notes
+
+# 季：videodb 季路径 + "Show S02" 标题；已收藏按 window+windowparameter 命中
+notes.clear(); rpc_log.clear()
+state["favs"] = [{"type": "window", "window": "videos",
+                  "windowparameter": "videodb://tvshows/titles/12/2/?tvshowid=12"}]
+assert mod._toggle_video_favorite(["season", "-1", "12", "2", "", "ignored"]) is True
+add = [p for m, p in rpc_log if m == "Favourites.AddFavourite"][0]
+assert add["type"] == "window" and add["windowparameter"] == "videodb://tvshows/titles/12/2/?tvshowid=12", add
+assert add["title"] == "My Show S02", add
+assert notes[-1] == ("L30631", False), notes
+
+# 无法解析路径 -> 拒绝并错误通知，不得误调 AddFavourite
+notes.clear(); rpc_log.clear(); state["favs"] = []
+assert mod._toggle_video_favorite(["unknown", "-1", "-1", "-1", "", ""]) is False
+assert not [m for m, _ in rpc_log if m == "Favourites.AddFavourite"], rpc_log
+assert notes[-1] == ("L30632", True), notes
+
+# RPC 失败 -> 错误通知
+notes.clear(); state["favs"] = []; state["add_ok"] = False
+assert mod._toggle_video_favorite(["movie", "7", "-1", "-1", "", ""]) is False
+assert notes[-1] == ("L30632", True), notes
+
+# GetFavourites 失败时如实通知“状态已切换”而不谎报加入/移出
+notes.clear(); state["favs"] = []; state["add_ok"] = True
+orig_rpc = mod._rpc
+def fail_get(method, params):
+    if method == "Favourites.GetFavourites":
+        return {"error": {"code": -1}}
+    return fake_rpc(method, params)
+mod._rpc = fail_get
+assert mod._toggle_video_favorite(["movie", "7", "-1", "-1", "", ""]) is True
+assert notes[-1] == ("L30633", False), notes
+mod._rpc = orig_rpc
+PYEOF
+then
+  ok "R186 详情页 UI/按键/收藏回归：模态关闭顺序/favorite mock/变量/10 资源全部通过"
+else
+  ng "R186 详情页回归断言失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

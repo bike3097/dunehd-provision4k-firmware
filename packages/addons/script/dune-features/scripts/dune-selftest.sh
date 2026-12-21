@@ -1842,7 +1842,7 @@ if [ -f "$_CTL20G" ]; then
     warn "dune-control R156 防连按" "缺少:${_r156ctl_bad}（需 1.0.7+，否则快速连按仍可能脚本风暴）"
   fi
   case "$_dcver20g" in
-    1.0.7|1.0.[8-9]*|1.[1-9].*) pass "dune-control R156 版本" "addon.xml version=${_dcver20g}" ;;
+    1.0.[7-9]|1.0.[1-9][0-9]*|1.[1-9].*) pass "dune-control R156 版本" "addon.xml version=${_dcver20g}" ;;
     *) warn "dune-control R156 版本" "addon.xml version=${_dcver20g:-未知}（期望 1.0.7+）" ;;
   esac
 else

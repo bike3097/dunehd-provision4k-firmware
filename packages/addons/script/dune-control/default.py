@@ -663,6 +663,7 @@ _PLAYBACK_COOLDOWNS = {
     "stop": 0.30,
     "osdback": 0.25,
     "episodes": 0.30,
+    "favorite": 0.35,
 }
 HOME_WINDOW_ID = 10000
 # 更多浮层/画质二级浮层内的控件 ID（R125）：这些控件有焦点时按返回只收浮层，不关 OSD。
@@ -940,6 +941,166 @@ def _playback_episodes():
     return True
 
 
+FAVORITE_COMMAND = "favorite"
+
+
+def _favorite_thumb(art):
+    if not isinstance(art, dict):
+        return ""
+    return art.get("poster") or art.get("fanart") or art.get("thumb") or ""
+
+
+def _favorite_video_details(dbtype, dbid):
+    """按 DBType/DBID 取真实文件路径、标题与海报；失败返回空字典。"""
+    if dbid < 0:
+        return {}
+    if dbtype == "movie":
+        method, params, key = "VideoLibrary.GetMovieDetails", {"movieid": dbid}, "moviedetails"
+    elif dbtype == "episode":
+        method, params, key = (
+            "VideoLibrary.GetEpisodeDetails",
+            {"episodeid": dbid},
+            "episodedetails",
+        )
+    else:
+        return {}
+    params["properties"] = ["file", "title", "art"]
+    data = _rpc(method, params)
+    return (data.get("result") or {}).get(key) or {}
+
+
+def _resolve_favorite_target(args):
+    """把详情页传入的 InfoLabel 解析成 Favourites.AddFavourite 的目标。
+
+    args: dbtype, dbid, tvshowid, season, filenameandpath, label
+    - 电影/单集：用视频库真实文件路径，按 media 收藏（与原生右键收藏一致，点击即播）；
+    - 剧集/季：用 videodb 路径，按 window(videos) 收藏（点击打开对应列表）；
+    - 插件项/缺库信息：回退文件名路径或 videodb 路径，仍不可用则拒绝。
+    """
+    dbtype = (args[0] if len(args) > 0 else "").strip().lower()
+    dbid = _safe_int(args[1] if len(args) > 1 else "")
+    tvshowid = _safe_int(args[2] if len(args) > 2 else "")
+    season = _safe_int(args[3] if len(args) > 3 else "")
+    path = (args[4] if len(args) > 4 else "").strip()
+    label = (args[5] if len(args) > 5 else "").strip()
+    thumb = ""
+
+    details = _favorite_video_details(dbtype, dbid)
+    if details:
+        path = (details.get("file") or path).strip()
+        label = (details.get("title") or label).strip()
+        thumb = _favorite_thumb(details.get("art") or {})
+
+    if dbtype in ("tvshow", "season"):
+        target_path = ""
+        show = {}
+        if dbtype == "tvshow" and dbid >= 0:
+            target_path = f"videodb://tvshows/titles/{dbid}/?tvshowid={dbid}"
+            data = _rpc(
+                "VideoLibrary.GetTVShowDetails", {"tvshowid": dbid, "properties": ["title", "art"]}
+            )
+            show = (data.get("result") or {}).get("tvshowdetails") or {}
+            label = (show.get("title") or label).strip()
+        elif tvshowid >= 0 and season >= 0:
+            target_path = f"videodb://tvshows/titles/{tvshowid}/{season}/?tvshowid={tvshowid}"
+            data = _rpc(
+                "VideoLibrary.GetTVShowDetails",
+                {"tvshowid": tvshowid, "properties": ["title", "art"]},
+            )
+            show = (data.get("result") or {}).get("tvshowdetails") or {}
+            show_title = (show.get("title") or label).strip()
+            label = f"{show_title} S{season:02d}" if show_title else f"S{season:02d}"
+        if target_path:
+            thumb = _favorite_thumb(show.get("art") or {})
+            return {
+                "type": "window",
+                "window": "videos",
+                "path": target_path,
+                "title": label or target_path,
+                "thumbnail": thumb,
+            }
+
+    if path:
+        if path.startswith("videodb://"):
+            return {
+                "type": "window",
+                "window": "videos",
+                "path": path,
+                "title": label or path,
+                "thumbnail": thumb,
+            }
+        title = label or os.path.basename(path.rstrip("/")) or path
+        return {"type": "media", "path": path, "title": title, "thumbnail": thumb}
+    return None
+
+
+def _favorite_exists(target):
+    """探测目标是否已在收藏夹：True/False；RPC 失败返回 None（不谎报状态）。"""
+    data = _rpc(
+        "Favourites.GetFavourites",
+        {"type": target["type"], "properties": ["path", "window", "windowparameter"]},
+    )
+    result = data.get("result")
+    if "error" in data or not isinstance(result, dict):
+        return None
+    for fav in result.get("favourites") or []:
+        if target["type"] == "media":
+            if fav.get("path") == target["path"]:
+                return True
+        else:
+            if (fav.get("window") or "").lower() == target["window"].lower() and fav.get(
+                "windowparameter"
+            ) == target["path"]:
+                return True
+    return False
+
+
+def _toggle_video_favorite(args):
+    """R186：详情页心形按钮 -> 真正加入/移出 Kodi 收藏夹，并给出结果通知。"""
+    target = _resolve_favorite_target(args)
+    if not target:
+        LOG.warn("FAVORITE", f"无法解析收藏目标 args={list(args)}")
+        _notify(L(30632), error=True)
+        return False
+    existed = _favorite_exists(target)
+    params = {"type": target["type"], "title": target["title"]}
+    if target["thumbnail"]:
+        params["thumbnail"] = target["thumbnail"]
+    if target["type"] == "media":
+        params["path"] = target["path"]
+    else:
+        params["window"] = target["window"]
+        params["windowparameter"] = target["path"]
+    LOG.info(
+        "FAVORITE",
+        f"toggle type={target['type']} title={target['title']!r} "
+        f"path={target['path']!r} existed={existed}",
+    )
+    data = _rpc("Favourites.AddFavourite", params)
+    if "error" in data or data.get("result") != "OK":
+        LOG.warn("FAVORITE", f"AddFavourite failed: {data}")
+        _notify(L(30632), error=True)
+        return False
+    if existed is True:
+        _notify(L(30631))
+    elif existed is False:
+        _notify(L(30630))
+    else:
+        _notify(L(30633))
+    return True
+
+
+def handle_favorite_command(args):
+    """详情页收藏按钮命令入口：沿用播放命令的跨进程锁，防止连按重复切换。"""
+    slot = _acquire_playback_slot(FAVORITE_COMMAND)
+    if slot is None:
+        return True
+    try:
+        return _toggle_video_favorite(args)
+    finally:
+        _release_playback_slot(slot)
+
+
 def _acquire_playback_slot(cmd):
     """获取跨进程播放命令槽位；并发/连按返回 None（丢弃本次）。
 
@@ -1026,6 +1187,9 @@ def main():
     cmd = sys.argv[1].strip().lower() if len(sys.argv) > 1 else ""
     if cmd in PLAYBACK_COMMANDS:
         handle_playback_command(cmd)
+        return
+    if cmd == FAVORITE_COMMAND:
+        handle_favorite_command(sys.argv[2:])
         return
     version = _addon.getAddonInfo("version")
     LOG.banner(version, extra=f"language={_addon.getLocalizedString(30000)!r}")

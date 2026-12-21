@@ -311,16 +311,6 @@
     <value condition="!String.IsEmpty(ListItem.Duration)">$INFO[ListItem.Duration]</value>
   </variable>
 
-  <!-- 影片列表右侧海报：优先取当前项 poster/thumb，取不到由 texture fallback 兜底占位图。
-       对齐明克斯 PosterThumb 的多 art 回退链；用 Container(50).ListItem 指向右侧主列表当前项。 -->
-  <!-- 影片信息页左侧海报：ListItem 上下文中按 poster→thumb→icon 回退 -->
-  <variable name="ListItemPosterVar">
-    <value condition="!String.IsEmpty(ListItem.Art(poster))">$INFO[ListItem.Art(poster)]</value>
-    <value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
-    <value condition="!String.IsEmpty(ListItem.Thumb)">$INFO[ListItem.Thumb]</value>
-    <value condition="!String.IsEmpty(ListItem.Icon)">$INFO[ListItem.Icon]</value>
-  </variable>
-
   <!-- 影片信息页 fanart 背景：优先用影片 fanart，没有则用用户选择的背景图 -->
   <variable name="InfoFanartVar">
     <value condition="!String.IsEmpty(ListItem.Art(fanart))">$INFO[ListItem.Art(fanart)]</value>
@@ -512,6 +502,44 @@
     <value>$LOCALIZE[31633]</value>
   </variable>
 
+  <!-- R186 详情页元信息行（参考图：评分 年份 · 类型）：缺项不留空分隔符，全部缺失回退介质类型。 -->
+  <variable name="VideoInfoMetaVar">
+    <value condition="!String.IsEmpty(ListItem.Rating) + !String.IsEmpty(ListItem.Year) + !String.IsEmpty(ListItem.Genre)">★ $INFO[ListItem.Rating]    $INFO[ListItem.Year]  ·  $INFO[ListItem.Genre]</value>
+    <value condition="!String.IsEmpty(ListItem.Rating) + !String.IsEmpty(ListItem.Year)">★ $INFO[ListItem.Rating]    $INFO[ListItem.Year]</value>
+    <value condition="!String.IsEmpty(ListItem.Rating) + !String.IsEmpty(ListItem.Genre)">★ $INFO[ListItem.Rating]    $INFO[ListItem.Genre]</value>
+    <value condition="!String.IsEmpty(ListItem.Year) + !String.IsEmpty(ListItem.Genre)">$INFO[ListItem.Year]  ·  $INFO[ListItem.Genre]</value>
+    <value condition="!String.IsEmpty(ListItem.Rating)">★ $INFO[ListItem.Rating]</value>
+    <value condition="!String.IsEmpty(ListItem.Year)">$INFO[ListItem.Year]</value>
+    <value condition="!String.IsEmpty(ListItem.Genre)">$INFO[ListItem.Genre]</value>
+    <value>$VAR[VideoInfoTypeVar]</value>
+  </variable>
+
+  <!-- R186 片源格式徽标（参考图 ISO）：优先真实文件扩展名（大写映射常见格式），
+       无扩展名才回退视频编码，最后回退介质类型。修复 rc118 把编码置于 ISO 之前导致徽标不显示 ISO。 -->
+  <variable name="VideoInfoFormatVar">
+    <value condition="String.IsEqual(ListItem.FileExtension,iso) | String.IsEqual(ListItem.FileExtension,ISO)">ISO</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,mkv) | String.IsEqual(ListItem.FileExtension,MKV)">MKV</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,mp4) | String.IsEqual(ListItem.FileExtension,MP4)">MP4</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,m2ts) | String.IsEqual(ListItem.FileExtension,M2TS)">M2TS</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,ts) | String.IsEqual(ListItem.FileExtension,TS)">TS</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,avi) | String.IsEqual(ListItem.FileExtension,AVI)">AVI</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,mov) | String.IsEqual(ListItem.FileExtension,MOV)">MOV</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,m4v) | String.IsEqual(ListItem.FileExtension,M4V)">M4V</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,vob) | String.IsEqual(ListItem.FileExtension,VOB)">VOB</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,bdmv) | String.IsEqual(ListItem.FileExtension,BDMV)">BDMV</value>
+    <value condition="String.IsEqual(ListItem.FileExtension,webm) | String.IsEqual(ListItem.FileExtension,WEBM)">WEBM</value>
+    <value condition="!String.IsEmpty(ListItem.FileExtension)">$INFO[ListItem.FileExtension]</value>
+    <value condition="!String.IsEmpty(ListItem.VideoCodec)">$INFO[ListItem.VideoCodec]</value>
+    <value>$VAR[VideoInfoTypeVar]</value>
+  </variable>
+
+  <!-- R186 文件路径值：优先完整文件名路径（Kodi VideoGUIInfo 从视频库解析真实文件），
+       空时回退目录路径；修复旧版 ListItem.Path 仅显示父目录的问题。 -->
+  <variable name="VideoInfoPathVar">
+    <value condition="!String.IsEmpty(ListItem.FilenameAndPath)">$INFO[ListItem.FilenameAndPath]</value>
+    <value>$INFO[ListItem.Path]</value>
+  </variable>
+
   <!-- v1.9.0 剧集层级副标题：季号/集号。电影兜底分支不放空值（检测器禁止空分支），
        电影详情页由 label 的 visible 条件隐藏整行，故此兜底不会被看到。 -->
   <variable name="VideoInfoEpisodeInfoVar">
@@ -576,6 +604,11 @@
          与蓝族焦点块本就是两套语义色（蓝=导航/焦点块，青绿=主行动），rc117 收敛成亮蓝是误判。 -->
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF27C08A</value>
     <value>FFC8A85C</value>
+  </variable>
+  <!-- R186 播放按钮失焦底色：保持主行动青绿/暖金语义，只压暗一档，配深字仍清晰。 -->
+  <variable name="ThemePlayButtonDimVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">CC1F9E73</value>
+    <value>CCA58B4B</value>
   </variable>
   <!-- rc53 海报墙焦点描边：OPPO=青绿 / 黑金=亮金，比普通强调更亮，一眼定位焦点海报 -->
   <variable name="ThemePosterFocusVar">
@@ -664,6 +697,11 @@
   <variable name="ThemePanelAccentVar">
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">CC1A304E</value>
     <value>CC1E1A10</value>
+  </variable>
+  <!-- R186 详情页格式/分级圆角徽标底色（参考图蓝底白字，黑金主题用暖棕底保持同系）。 -->
+  <variable name="ThemeBadgeVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">CC2E6DA4</value>
+    <value>CC8A6E36</value>
   </variable>
   <variable name="ThemeDividerVar">
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF3A4A63</value>
