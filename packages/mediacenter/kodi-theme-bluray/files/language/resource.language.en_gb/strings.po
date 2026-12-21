@@ -777,12 +777,6 @@ msgctxt "#31620"
 msgid "Cancel"
 msgstr "Cancel"
 
-msgctxt "#31621"
-msgid "Concerts"
-msgstr "Concerts"
-
-
-
 msgctxt "#31632"
 msgid "OPPO"
 msgstr "OPPO"

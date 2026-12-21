@@ -5,6 +5,8 @@
 目标版本：固件 `1.0.1R1beta72`、皮肤 `2.0.0~rc159`、插件 `plugin.video.filteredmovies 1.6.7`（不变）  
 关联：`docs/fix/R202_filteredmovies_sqlite_genre_tvplaycount.md`、`docs/wb-followup-R202.md`、`docs/wb-followup-R203.md`
 
+> **更新（R204 / rc160）**：按用户反馈已撤销 `MyMusicNav.xml` 的「音乐会」侧栏入口与 `#31621` 字符串；保留 Kodi 106 补丁（Emby 音乐会/演唱会写入音乐视频库、不再进连续剧）。底部导航槽位新提供「电视直播」入口并前移到「音乐」后一位。构建/验收请以 `docs/fix/R204_tv_live_entry.md` 与 `docs/wb-followup-R204.md` 为准。
+
 ## 一、结论
 
 用户反馈主界面「连续剧」里混入音乐会影片，期望归到主界面「音乐」或「音乐会」。定位确认这是 **Emby 原生同步 + 主界面媒体分类** 问题，不是 FilteredMovies 筛选页问题：

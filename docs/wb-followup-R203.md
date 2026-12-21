@@ -8,6 +8,8 @@
 关联：`docs/wb-followup-R202.md`、`docs/fix/R203_concert_musicvideo.md`  
 说明：本单为最新交接单，**皮肤由 rc158 更新为 rc159，Kodi 新增 106 补丁**；插件保持 `filteredmovies 1.6.7`（R202 已编可复用）。R198–R202 其余验收项继续有效。
 
+> **注意：本单的皮肤部分已被 R204 / rc160 取代**：`MyMusicNav.xml` 的「音乐会」入口与 `#31621` 已撤销，皮肤版本改为 `2.0.0~rc160`，底部导航槽位提供「电视直播」并前移至「音乐」之后；Kodi 106 补丁与插件 1.6.7 要求继续有效。请合并按 `docs/wb-followup-R204.md` 执行构建与验收。
+
 ## 一、WB 需要做的事
 
 1. 拉取 `coreelec-21-cpm` 最新 HEAD（含 R203 `564cbd10e2` 及其后 docs 提交）。

@@ -28,7 +28,6 @@
         <item><label>$LOCALIZE[31036]</label><onclick>Container.Update(library://music/albums/)</onclick></item>
         <item><label>$LOCALIZE[31037]</label><onclick>Container.Update(library://music/songs/)</onclick></item>
         <item><label>$LOCALIZE[31038]</label><onclick>Container.Update(library://music/genres/)</onclick></item>
-        <item><label>$LOCALIZE[31621]</label><onclick>ActivateWindow(Videos,videodb://musicvideos/titles/,return)</onclick></item>
         <item><label>$LOCALIZE[31033]</label><onclick>Container.Update(library://music/recentlyadded/)</onclick></item>
       </content>
     </control>

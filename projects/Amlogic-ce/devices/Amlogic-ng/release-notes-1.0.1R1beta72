@@ -1,6 +1,6 @@
-DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta72（皮肤 2.0.0~rc159，dune-control 1.0.10，dune-selftest v5.2）
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta72（皮肤 2.0.0~rc160，dune-control 1.0.10，dune-selftest v5.2）
 
-一、本版重点：ISO 播放修复 + OSD/详情页显示修复 + v5.1/后续日志复查修复（R192–R203）
+一、本版重点：ISO 播放修复 + OSD/详情页显示修复 + v5.1/后续日志复查修复（R192–R204）
 
 beta71 之后这一版继续修播放和界面细节，beta71 及之前的修复全部保留。
 
@@ -17,12 +17,13 @@ beta71 之后这一版继续修播放和界面细节，beta71 及之前的修复
   - FilteredMovies R200 复查补丁（插件版本 1.6.5）：进度查询缓存改为同时跟踪 SQLite WAL 侧车文件，WAL 模式提交在未 checkpoint 时也能立即刷新；缓存临时文件按进程/线程隔离，避免并发刷新互相覆盖；自研 Python 测试脚本补齐 lint 并通过全量 lint-scope 登记。
   - FilteredMovies R201 全局背景与主界面壁纸适配（插件 1.6.6、皮肤 2.0.0~rc158，需随两者重编生效）：「设为全局背景」上下文菜单在宿主皮肤 skin.bluray 正常显示；选择后把当前影片背景图写入 userdata/bluray_custom.jpg 与 bluray_menu_bg.jpg，并切换主界面与菜单为自定义背景，重置时恢复当前 OPPO/黑金主题默认背景；主界面新增自定义壁纸覆盖层，选择自定义背景后不再被七张板块联动图覆盖。
   - FilteredMovies R202 SQLite 直读与排序补全（插件 1.6.7，需随插件重编生效）：默认 SQLite 直读模式补齐 genre 属性，修复「演唱会」筛选页因缺少类型列表而始终为空；「全部」「纪录片」查询的电视剧属性补齐 playcount，使本地排序与播放次数信息完整；新增真实 SQLite 曲库与混合/纪录片播放次数单测。
-  - 主界面音乐新增「音乐会」入口与 Emby 音乐会归类（R203，需随 Kodi 补丁 106 与皮肤 rc159 重编生效）：Emby 中以 Series/Episode 存在的音乐会/演唱会（类型或标题含音乐会/演唱会/演奏会/concert，或仅一个「音乐」类型）改写入 Kodi 音乐视频库并删除旧连续剧/分集行，主界面「连续剧」不再混入；主界面「音乐」左侧新增「音乐会」，点击直接打开音乐视频列表。已有设备因同步状态版本升级为 2，首次启动自动全量迁移一次。
+  - Emby 音乐会归类（R203，需随 Kodi 补丁 106 与皮肤 rc160 及以上重编生效）：Emby 中以 Series/Episode 存在的音乐会/演唱会（类型或标题含音乐会/演唱会/演奏会/concert，或仅一个「音乐」类型）改写入 Kodi 音乐视频库并删除旧连续剧/分集行，主界面「连续剧」不再混入。已有设备因同步状态版本升级为 2，首次启动自动全量迁移一次。
+  - 电视直播入口与撤销音乐页音乐会入口（R204，皮肤 rc160）：按反馈删除主界面「音乐」左侧「音乐会」入口与对应字符串；底部导航槽位「电视」更名为「电视直播」，并把循环顺序前移到「音乐」之后（影片→连续剧→音乐→电视直播→视频→图片→网络→设置→收藏→无），在皮肤设置里点一次「音乐」槽位即可切成「电视直播」，点击进入 IPTV 频道列表。
 
 二、验证情况
   - 皮肤 kdk：0 error / 0 warning / 0 muted；皮肤清理门禁 111 个贴图全部被引用、透明贴图误用 0、公用类契约通过；按钮契约 78 项通过；全量冒烟与静态门禁已复跑。
   - DuneRemote：单元测试 63/63 通过；Detekt 0 issues、Android Lint 0 issues（No issues found）、Release 构建与 v2 签名校验通过；v1.3.7 APK SHA-256 `eff1e1667812fbe1720ed15f72b6e554c0afe311d7a88973d0ea07ed63a41596`。
-  - 固件镜像未在云主机编译，需 WB 按 docs/wb-followup-R193.md、docs/wb-followup-R195.md、docs/wb-followup-R196.md、docs/wb-followup-R197.md、docs/wb-followup-R198.md、docs/wb-followup-R199.md、docs/wb-followup-R200.md、docs/wb-followup-R201.md、docs/wb-followup-R202.md、docs/wb-followup-R203.md 合入 R192/R203 Kodi 补丁、重编 beta72，并在真机删除 /storage/.kodi/addons/plugin.video.filteredmovies 残留 overlay 后验证（最新需 clean 重编 kodi-addon-filteredmovies 1.6.7、Kodi 含 106 补丁与 skin.bluray rc159）。
+  - 固件镜像未在云主机编译，需 WB 按 docs/wb-followup-R193.md、docs/wb-followup-R195.md、docs/wb-followup-R196.md、docs/wb-followup-R197.md、docs/wb-followup-R198.md、docs/wb-followup-R199.md、docs/wb-followup-R200.md、docs/wb-followup-R201.md、docs/wb-followup-R202.md、docs/wb-followup-R203.md、docs/wb-followup-R204.md 合入 R192/R203 Kodi 补丁、重编 beta72，并在真机删除 /storage/.kodi/addons/plugin.video.filteredmovies 残留 overlay 后验证（最新需 clean 重编 kodi-addon-filteredmovies 1.6.7、Kodi 含 106 补丁与 skin.bluray rc160）。
 
 三、仍需真机确认
   - 播放 OSD「更多/画质」浮层深色底与白细框、详情页长简介自动上滚、监控页三项视频信息显示。
@@ -30,6 +31,6 @@ beta71 之后这一版继续修播放和界面细节，beta71 及之前的修复
   - ISO 有声/不卡顿需 WB 重编后复测。
   - Emby 开机无变化不再全量同步、后台 WebSocket 变化推送及手动全量重建需 WB 重编后在真机复测。
   - 影片详情页/上下文菜单「设为全局背景」在 skin.bluray 显示与落盘、主界面自定义壁纸不再被七图联动覆盖、重置回复默认主题背景需 WB 重编 skin.bluray rc158 与插件 1.6.6 后真机确认；R202 SQLite 演唱会筛选与混合/纪录片电视剧热度排序需随插件 1.6.7 重编后真机复核。
-  - R203 主界面「音乐」→「音乐会」显示 Emby 音乐会/演唱会且「连续剧」不再出现、首次启动迁移旧 tvshow/episode 行与音乐视频播放/有声需 WB 重编 Kodi 106 补丁与 skin.bluray rc159 后真机复核。
+  - R203/R204 Emby 音乐会/演唱会不再出现在「连续剧」、首次启动迁移旧 tvshow/episode 行与音乐视频播放/有声需 WB 重编 Kodi 106 补丁与 skin.bluray rc160 后真机复核；主界面底部导航进入皮肤设置把「音乐」槽位点一次切到「电视直播」，确认显示「电视直播」按钮且点击可打开 IPTV 频道列表。
 
 > beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

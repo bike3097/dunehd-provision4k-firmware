@@ -780,12 +780,6 @@ msgctxt "#31620"
 msgid "Cancel"
 msgstr "取消"
 
-msgctxt "#31621"
-msgid "Concerts"
-msgstr "音乐会"
-
-
-
 msgctxt "#31632"
 msgid "OPPO"
 msgstr "OPPO"
@@ -1005,7 +999,7 @@ msgstr "天气数据："
 
 msgctxt "#31852"
 msgid "Live TV"
-msgstr "电视"
+msgstr "电视直播"
 
 msgctxt "#31430"
 msgid "标题"
