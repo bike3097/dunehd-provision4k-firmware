@@ -300,3 +300,48 @@ msgstr "收藏操作失败"
 msgctxt "#30633"
 msgid "Favourite updated"
 msgstr "收藏状态已切换"
+
+# --- R205 底部导航入口选择 ---
+msgctxt "#30640"
+msgid "Bottom navigation slot"
+msgstr "底部导航入口"
+
+msgctxt "#30641"
+msgid "Movies"
+msgstr "影片"
+
+msgctxt "#30642"
+msgid "TV Shows"
+msgstr "连续剧"
+
+msgctxt "#30643"
+msgid "Music"
+msgstr "音乐"
+
+msgctxt "#30644"
+msgid "Live TV"
+msgstr "电视直播"
+
+msgctxt "#30645"
+msgid "Video"
+msgstr "视频"
+
+msgctxt "#30646"
+msgid "Pictures"
+msgstr "图片"
+
+msgctxt "#30647"
+msgid "Network"
+msgstr "网络"
+
+msgctxt "#30648"
+msgid "Settings"
+msgstr "设置"
+
+msgctxt "#30649"
+msgid "Favorites"
+msgstr "收藏"
+
+msgctxt "#30650"
+msgid "Empty"
+msgstr "留空"

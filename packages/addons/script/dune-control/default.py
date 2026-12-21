@@ -89,6 +89,22 @@ AIPQ_PRESETS = [
     ("high", 30213),
 ]
 
+# [R205] 底部导航入口选择：替代皮肤设置里逐次盲点循环。
+# 顺序与皮肤 SkinSettings/Home 槽位语义一致；none 表示该槽位留空。
+SLOT_COMMAND = "slot"
+SLOT_OPTIONS = [
+    ("movies", 30641),
+    ("tvshows", 30642),
+    ("music", 30643),
+    ("tv", 30644),
+    ("video", 30645),
+    ("pictures", 30646),
+    ("network", 30647),
+    ("settings", 30648),
+    ("favorites", 30649),
+    ("none", 30650),
+]
+
 
 def _script_path(key):
     """优先系统脚本，其次插件内置（离线/未安装 dune-features 时）。"""
@@ -1182,9 +1198,53 @@ def handle_playback_command(command):
         _release_playback_slot(slot)
 
 
+def _slot_current_index(slot):
+    """返回当前槽位值在 SLOT_OPTIONS 中的序号；未知/为空返回 -1。"""
+    cond = getattr(xbmc, "getCondVisibility", None)
+    if not callable(cond):
+        return -1
+    for idx, (value, _label_id) in enumerate(SLOT_OPTIONS):
+        try:
+            if cond(f"String.IsEqual(Skin.String(home.slot{slot}),{value})"):
+                return idx
+        except Exception:  # noqa: BLE001 - 条件接口异常时按未选中处理
+            return -1
+    return -1
+
+
+def handle_slot_command(args):
+    """皮肤设置调用：弹出原生选择框替换指定底部导航槽位（1..7）。"""
+    try:
+        slot = int(args[0]) if args else 0
+    except (TypeError, ValueError):
+        slot = 0
+    if slot < 1 or slot > 7:
+        LOG.warn("SLOT", f"invalid slot args={args!r}")
+        return False
+    current = _slot_current_index(slot)
+    items = []
+    for idx, (_value, label_id) in enumerate(SLOT_OPTIONS):
+        label = L(label_id)
+        if idx == current:
+            label = f"{label} {L(30005)}"
+        items.append(label)
+    heading = f"{L(30640)} {slot}"
+    idx = xbmcgui.Dialog().select(heading, items, preselect=current)
+    if idx < 0 or idx >= len(SLOT_OPTIONS):
+        LOG.info("SLOT", f"slot={slot} cancelled")
+        return True
+    value = SLOT_OPTIONS[idx][0]
+    xbmc.executebuiltin(f"Skin.SetString(home.slot{slot},{value})")
+    LOG.info("SLOT", f"slot={slot} selected={value} prev={current}")
+    return True
+
+
 def main():
     # 非交互命令（OSD 上一集/下一集、全屏返回 keymap）不弹主菜单。
     cmd = sys.argv[1].strip().lower() if len(sys.argv) > 1 else ""
+    if cmd == SLOT_COMMAND:
+        handle_slot_command(sys.argv[2:])
+        return
     if cmd in PLAYBACK_COMMANDS:
         handle_playback_command(cmd)
         return

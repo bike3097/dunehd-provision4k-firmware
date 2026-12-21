@@ -20,7 +20,7 @@
 # 打包范式同 skin-deps：makeinstall_target 直接装 /usr/share/kodi/addons/。
 
 PKG_NAME="dune-control"
-PKG_VERSION="1.0.10"
+PKG_VERSION="1.0.11"
 PKG_ARCH="any"
 PKG_LICENSE="GPL-2.0-or-later"
 PKG_SITE="https://github.com/CoreELEC/CoreELEC"

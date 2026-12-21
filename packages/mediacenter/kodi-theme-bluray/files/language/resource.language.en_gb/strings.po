@@ -1050,6 +1050,38 @@ msgctxt "#31644"
 msgid "Arial Unicode MS"
 msgstr "Arial Unicode MS"
 
+msgctxt "#31622"
+msgid "IPTV source settings"
+msgstr "IPTV source settings"
+
+msgctxt "#31623"
+msgid "Live TV settings"
+msgstr "Live TV settings"
+
+msgctxt "#31624"
+msgid "Channel manager"
+msgstr "Channel manager"
+
+msgctxt "#31625"
+msgid "Channel groups"
+msgstr "Channel groups"
+
+msgctxt "#31626"
+msgid "TV guide"
+msgstr "TV guide"
+
+msgctxt "#31627"
+msgid "Recordings"
+msgstr "Recordings"
+
+msgctxt "#31628"
+msgid "Timers"
+msgstr "Timers"
+
+msgctxt "#31629"
+msgid "Open Live TV"
+msgstr "Open Live TV"
+
 msgctxt "#31854"
 msgid "Emby"
 msgstr "Emby"

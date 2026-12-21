@@ -300,3 +300,48 @@ msgstr "Failed to update favourite"
 msgctxt "#30633"
 msgid "Favourite updated"
 msgstr "Favourite updated"
+
+# --- R205 bottom navigation slot picker ---
+msgctxt "#30640"
+msgid "Bottom navigation slot"
+msgstr "Bottom navigation slot"
+
+msgctxt "#30641"
+msgid "Movies"
+msgstr "Movies"
+
+msgctxt "#30642"
+msgid "TV Shows"
+msgstr "TV Shows"
+
+msgctxt "#30643"
+msgid "Music"
+msgstr "Music"
+
+msgctxt "#30644"
+msgid "Live TV"
+msgstr "Live TV"
+
+msgctxt "#30645"
+msgid "Video"
+msgstr "Video"
+
+msgctxt "#30646"
+msgid "Pictures"
+msgstr "Pictures"
+
+msgctxt "#30647"
+msgid "Network"
+msgstr "Network"
+
+msgctxt "#30648"
+msgid "Settings"
+msgstr "Settings"
+
+msgctxt "#30649"
+msgid "Favorites"
+msgstr "Favorites"
+
+msgctxt "#30650"
+msgid "Empty"
+msgstr "Empty"

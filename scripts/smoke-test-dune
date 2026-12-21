@@ -1637,10 +1637,10 @@ print("%d|%d|%s|%s" % (len(left), len(right), ",".join(sorted(left)), ",".join(s
 PYL
 )
   L_N=${LINK%%|*}; REST=${LINK#*|}; R_N=${REST%%|*}
-  if [ "$L_N" -eq 6 ] && [ "$R_N" -eq 6 ] && [ "${LINK##*|}" = "" ]; then
+  if [ "$L_N" -eq 7 ] && [ "$R_N" -eq 7 ] && [ "${LINK##*|}" = "" ]; then
     ok "设置页左右联动(分类 $L_N 个 / 联动列 $R_N 个，值一一对应)"
   else
-    ng "设置页左右联动不完整($LINK，需各 6 个且值对应)"
+    ng "设置页左右联动不完整($LINK，需各 7 个且值对应)"
   fi
   if grep -q "RunAddon(service.coreelec.settings,bluetooth)" "$SKIN_SET"; then
     ok "蓝牙直达入口(RunAddon ...,bluetooth)"
@@ -1668,17 +1668,17 @@ body = m.group(1) if m else ""
 hard = 1 if re.search(r'Control\.HasFocus\(50\)', body) else 0
 param = len(re.findall(r'Control\.HasFocus\(\$PARAM\[col\]\)', body))
 mismatch = []
-for lid in ("50", "51", "52", "53", "54", "55"):
+for lid in ("50", "51", "52", "53", "54", "55", "56"):
     mm = re.search(r'<control type="list" id="%s">(.*?)</control>' % lid, setx, re.S)
     if not mm:
         mismatch.append(lid + ":missing"); continue
     if ('<param name="col" value="%s"/>' % lid) not in mm.group(1):
         mismatch.append(lid)
 few = []
-for bid in ("20", "21", "22", "23", "24", "25"):
+for bid in ("20", "21", "22", "23", "24", "25", "26"):
     mm = re.search(r'<control type="button" id="%s">(.*?)</control>' % bid, setx, re.S)
     n = len(re.findall(r'<onright', mm.group(1))) if mm else 0
-    if n < 6:
+    if n < 7:
         few.append("%s=%d" % (bid, n))
 catvis = len(re.findall(r'<visible>String\.IsEqual\(Window\(settings\)\.Property\(settings\.cat\),', setx))
 print("%d|%d|%s|%s|%d" % (hard, param, ",".join(mismatch) or "-", ",".join(few) or "-", catvis))
@@ -1696,15 +1696,15 @@ PYF
   fi
   # 25f
   if [ "$F_MIS" = "-" ]; then
-    ok "25f 六列焦点判据 id 与所在列表一一对应(50-55)"
+    ok "25f 七列焦点判据 id 与所在列表一一对应(50-56)"
   else
     ng "25f 焦点判据 id 与列表不对应($F_MIS)"
   fi
   # 25g
-  if [ "$F_FEW" = "-" ] && [ "${F_CAT:-0}" -ge 12 ]; then
-    ok "25g 左列右键条件链齐备(每按钮≥6 条)，当前分类常驻标记 $F_CAT 处"
+  if [ "$F_FEW" = "-" ] && [ "${F_CAT:-0}" -ge 14 ]; then
+    ok "25g 左列右键条件链齐备(每按钮≥7 条)，当前分类常驻标记 $F_CAT 处"
   else
-    ng "25g 左列右键条件链不全($F_FEW)，或分类常驻标记不足($F_CAT<12)"
+    ng "25g 左列右键条件链不全($F_FEW)，或分类常驻标记不足($F_CAT<14)"
   fi
 else
   skip "设置页焦点可见性(Includes.xml / Settings.xml 缺失)"
@@ -1721,7 +1721,7 @@ s = re.sub(r"<!--.*?-->", "", open(sys.argv[1], encoding="utf-8").read(), flags=
 
 # 25h 左列确认键
 right = 0
-for bid in ("20", "21", "22", "23", "24", "25"):
+for bid in ("20", "21", "22", "23", "24", "25", "26"):
     m = re.search(r'<control type="button" id="%s">(.*?)</control>' % bid, s, re.S)
     if m and re.search(r'<onclick>\s*Action\(Right\)', m.group(1)):
         right += 1
@@ -1757,10 +1757,10 @@ PYA
   A_UPC=${REST%%|*};      REST=${REST#*|}
   A_BN=${REST%%|*};       A_UPN=${REST#*|}
   # 25h
-  if [ "${A_RIGHT:-0}" -ge 6 ]; then
-    ok "25h 左列确认键可进右列(Action(Right) $A_RIGHT/6)"
+  if [ "${A_RIGHT:-0}" -ge 7 ]; then
+    ok "25h 左列确认键可进右列(Action(Right) $A_RIGHT/7)"
   else
-    ng "25h 左列确认键是空操作(仅 $A_RIGHT/6 个按钮带 Action(Right))，按 OK 不会进右列"
+    ng "25h 左列确认键是空操作(仅 $A_RIGHT/7 个按钮带 Action(Right))，按 OK 不会进右列"
   fi
   # 25i
   if [ "$A_DEAD" = "-" ]; then
@@ -1769,10 +1769,10 @@ PYA
     ng "25i 存在单条件 onclick 死键($A_DEAD)，插件未启用时按确认无任何反应"
   fi
   # 25j
-  if [ "${A_UPC:-0}" -ge 6 ] && [ "${A_BN:-1}" = "0" ]; then
+  if [ "${A_UPC:-0}" -ge 7 ] && [ "${A_BN:-1}" = "0" ]; then
     ok "25j 返回键上移按分类定向($A_UPC 条条件 + 兜底，共 $A_UPN 条 onup)，未复用 BottomNav"
   else
-    ng "25j 返回键上移会切分类(条件 $A_UPC/6，BottomNav 残留 $A_BN)"
+    ng "25j 返回键上移会切分类(条件 $A_UPC/7，BottomNav 残留 $A_BN)"
   fi
 else
   skip "设置页确认键/返回键审计(Settings.xml 缺失)"
@@ -3029,7 +3029,7 @@ assert len(re.findall(r"<onfocus>SetProperty\(home\.section,[a-z]+,home\)</onfoc
 assert len(re.findall(r"<onclick(?: [^>]*)?>SetProperty\(media\.root,[a-z]+,home\)</onclick>", home)) >= 7
 assert "Window(home).Property(home.section)" in home
 assert "<onfocus>Skin.SetString" not in settings and "<onclick>Skin.SetString" not in settings
-assert len(re.findall(r"<onfocus>SetProperty\(settings\.cat,[a-z]+,settings\)</onfocus>", settings)) == 6
+assert len(re.findall(r"<onfocus>SetProperty\(settings\.cat,[a-z]+,settings\)</onfocus>", settings)) == 7
 assert "Skin.String(settings.cat)" not in settings
 assert "Window(settings).Property(settings.cat)" in settings
 assert "Skin.String(home.section)" not in variables and "Skin.String(media.root)" not in variables
@@ -3037,7 +3037,7 @@ assert "Window(home).Property(home.section)" in variables
 assert "Window(home).Property(media.root)" in variables
 for f in ("addon.xml", "package.mk"):
     t = open(os.path.join(addon, f), encoding="utf-8").read()
-    assert "1.0.10" in t, "dune-control version not bumped in " + f
+    assert "1.0.11" in t, "dune-control version not bumped in " + f
 dc = open(os.path.join(addon, "default.py"), encoding="utf-8").read()
 assert "import fcntl" in dc and "fcntl.flock" in dc and "_acquire_playback_slot" in dc
 assert "DUNE_CONTROL_LOCK_DIR" in dc and "_PLAYBACK_COOLDOWNS" in dc
@@ -3046,9 +3046,9 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc160" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc161" in t, "skin version not bumped in " + f
 PY
-then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.10 跨进程锁/防抖)"
+then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.11 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
 fi
 # 29g-6 R132 dune-control AI PQ 插件 Python 路径 mock：三档菜单/勾选标签无空[]/应用失败展示输出
@@ -3066,15 +3066,15 @@ addon_dir = os.path.dirname(script_path)
 sys.path.insert(0, addon_dir)
 os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r132_")
 
-# 版本一致性：addon.xml / package.mk 同步 1.0.10
+# 版本一致性：addon.xml / package.mk 同步 1.0.11
 ax = open(addon_xml, encoding="utf-8").read()
 pm = open(pkg_mk, encoding="utf-8").read()
-assert 'version="1.0.10"' in ax and 'PKG_VERSION="1.0.10"' in pm, "dune-control version mismatch"
+assert 'version="1.0.11"' in ax and 'PKG_VERSION="1.0.11"' in pm, "dune-control version mismatch"
 
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.10" if key == "version" else addon_dir
+        return "1.0.11" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3231,7 +3231,7 @@ assert runs == [
 notes = [c for c in FakeDialog.calls if c[0] == "notify"]
 assert notes and notes[-1][1][1] == "L30207" and notes[-1][2].get("icon") == "info", notes
 PY
-then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.10）"
+then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.11）"
 else ng "R132 dune-control AI PQ 插件路径 mock 失败"
 fi
 
@@ -3255,7 +3255,7 @@ os.environ["DUNE_CONTROL_LOCK_DIR"] = tempfile.mkdtemp(prefix="dc_r124_lock_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.10" if key == "version" else addon_dir
+        return "1.0.11" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3635,6 +3635,127 @@ if [ -f "$KODI_PATCH106" ] \
   ok "R203/R204 连续剧音乐会迁入音乐视频、音乐页无音乐会入口、底部导航电视直播选项就位"
 else
   ng "R203/R204 音乐会 musicvideo 补丁、音乐页去入口或电视直播槽位/字符串缺项"
+fi
+
+# 30o. R205：设置直播电视分类 + 底部导航槽位原生选择面板（skin rc161 + dune-control 1.0.11）
+SKIN_ROOT_R205="$ROOT/packages/mediacenter/kodi-theme-bluray"
+if python3 -B - "$SKIN_ROOT_R205/files/1080p/Settings.xml" \
+     "$SKIN_ROOT_R205/files/1080p/SkinSettings.xml" \
+     "$SKIN_ROOT_R205/files/language/resource.language.zh_cn/strings.po" \
+     "$SKIN_ROOT_R205/files/language/resource.language.en_gb/strings.po" \
+     "$ROOT/packages/addons/script/dune-control/resources/language/resource.language.zh_cn/strings.po" \
+     "$ROOT/packages/addons/script/dune-control/resources/language/resource.language.en_gb/strings.po" \
+     "$ROOT/packages/addons/script/dune-control/default.py" <<'PYR205'
+import importlib.util
+import os
+import re
+import sys
+import tempfile
+import types
+import xml.etree.ElementTree as ET
+
+set_path, skinset_path, zh_po, en_po, dc_zh_po, dc_en_po, dc_path = sys.argv[1:8]
+setx = re.sub(r"<!--.*?-->", "", open(set_path, encoding="utf-8").read(), flags=re.S)
+b26 = re.search(r'<control type="button" id="26">(.*?)</control>', setx, re.S)
+l56 = re.search(r'<control type="list" id="56">(.*?)</control>', setx, re.S)
+assert b26 and "$LOCALIZE[31852]" in b26.group(1) and "SetProperty(settings.cat,live,settings)" in b26.group(1), "live category button missing"
+assert l56 and "settings.cat),live)" in l56.group(1), "live list missing"
+for action in ("ActivateWindow(TVChannels)", "Addon.OpenSettings(pvr.iptvsimple)",
+               "ActivateWindow(AddonBrowser)", "ActivateWindow(PvrSettings)",
+               "ActivateWindow(PVRChannelManager)", "ActivateWindow(PVRGroupManager)",
+               "ActivateWindow(TVGuide)", "ActivateWindow(TVRecordings)", "ActivateWindow(TVTIMERS)"):
+    assert action in l56.group(1), "live list missing action " + action
+assert 'condition="System.AddonIsEnabled(pvr.iptvsimple)"' in l56.group(1)
+assert 'condition="!System.AddonIsEnabled(pvr.iptvsimple)"' in l56.group(1)
+
+skx = re.sub(r"<!--.*?-->", "", open(skinset_path, encoding="utf-8").read(), flags=re.S)
+for n in range(1, 8):
+    m = re.search(r'<control type="button" id="%d">(.*?)</control>' % (29 + n), skx, re.S)
+    assert m, "slot button missing %d" % n
+    body = m.group(1)
+    assert ('RunScript(script.dune-control,slot,%d)' % n) in body, "slot picker command missing %d" % n
+    assert ('condition="System.AddonIsEnabled(script.dune-control)"' in body), "slot addon guard missing %d" % n
+    assert ('condition="!System.AddonIsEnabled(script.dune-control) + ' in body), "slot fallback guard missing %d" % n
+
+for po in (zh_po, en_po):
+    t = open(po, encoding="utf-8").read()
+    for sid in range(31622, 31630):
+        assert ('msgctxt "#%d"' % sid) in t, "skin po missing #%d in %s" % (sid, po)
+for po in (dc_zh_po, dc_en_po):
+    t = open(po, encoding="utf-8").read()
+    for sid in range(30640, 30651):
+        assert ('msgctxt "#%d"' % sid) in t, "dune-control po missing #%d in %s" % (sid, po)
+
+addon_dir = os.path.dirname(dc_path)
+sys.path.insert(0, addon_dir)
+os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r205_")
+
+commands = []
+class FakeAddon:
+    def getAddonInfo(self, key):
+        return "1.0.11" if key == "version" else addon_dir
+    def getLocalizedString(self, sid):
+        return "L%d" % sid
+
+class FakeDialog:
+    seq = []
+    calls = []
+    def select(self, heading, items, *a, **kw):
+        self.calls.append((heading, list(items), kw))
+        return self.seq.pop(0) if self.seq else -1
+    def notification(self, *a, **kw):
+        pass
+    def textviewer(self, *a, **kw):
+        pass
+
+fake_xbmc = types.ModuleType("xbmc")
+fake_xbmc.LOGDEBUG = 0
+fake_xbmc.LOGINFO = 1
+fake_xbmc.LOGWARNING = 2
+fake_xbmc.LOGERROR = 3
+fake_xbmc.log = lambda *a, **kw: None
+fake_xbmc.executebuiltin = lambda cmd: commands.append(cmd)
+fake_xbmc.executeJSONRPC = lambda req: '{"result": {}}'
+fake_xbmc.getCondVisibility = lambda cond: cond == "String.IsEqual(Skin.String(home.slot3),music)"
+sys.modules["xbmc"] = fake_xbmc
+fa = types.ModuleType("xbmcaddon")
+fa.Addon = lambda: FakeAddon()
+sys.modules["xbmcaddon"] = fa
+fg = types.ModuleType("xbmcgui")
+fg.NOTIFICATION_INFO = "info"
+fg.NOTIFICATION_ERROR = "error"
+fg.Dialog = FakeDialog
+sys.modules["xbmcgui"] = fg
+
+spec = importlib.util.spec_from_file_location("dc_r205", dc_path)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+# choose Live TV (index 3) for slot 3; current music index 2 should be preselected/marked
+FakeDialog.seq = [3]
+assert mod.handle_slot_command(["3"]) is True
+assert commands[-1] == "Skin.SetString(home.slot3,tv)", commands
+heading, items, kw = FakeDialog.calls[-1]
+assert heading == "L30640 3", heading
+assert len(items) == 10 and items[2].endswith("L30005"), items
+assert kw.get("preselect") == 2, kw
+# cancel leaves value untouched
+before = len(commands)
+FakeDialog.seq = [-1]
+assert mod.handle_slot_command(["3"]) is True
+assert len(commands) == before, "cancel must not write slot"
+# invalid slot ignored without dialog
+calls_before = len(FakeDialog.calls)
+assert mod.handle_slot_command(["0"]) is False
+assert mod.handle_slot_command(["8"]) is False
+assert mod.handle_slot_command(["x"]) is False
+assert len(FakeDialog.calls) == calls_before
+print("R205 settings live TV + slot picker + dune-control slot mock OK")
+PYR205
+then
+  ok "R205 直播电视设置分类（9 入口 + 回退）+ 底部导航选择面板（7 槽位调用/兜底/取消/当前项 mock）"
+else
+  ng "R205 直播电视分类、槽位选择面板或 dune-control slot mock 失败"
 fi
 
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
@@ -4438,9 +4559,9 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc160/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc161/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
-sed -i 's/version="1.0.10"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
+sed -i 's/version="1.0.11"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
 sed -i 's/sshd.default-created/NOPE/g' "$_ST49_NEG/usr/lib/libreelec/sshd-default-on.sh"
 sed -i 's/exit \$?/exit 0/g' "$_ST49_NEG/usr/lib/coreelec/dune-rollback.sh"
@@ -5913,7 +6034,7 @@ xbmc = types.ModuleType("xbmc")
 class FakeAddon:
     def getLocalizedString(self, i): return f"L{i}"
     def getAddonInfo(self, k):
-        return "1.0.10" if k == "version" else os.path.dirname(dc_path)
+        return "1.0.11" if k == "version" else os.path.dirname(dc_path)
 addon = FakeAddon()
 xbmcaddon = types.ModuleType("xbmcaddon"); xbmcaddon.Addon = lambda: addon
 xbmcgui = types.ModuleType("xbmcgui")

@@ -1053,6 +1053,38 @@ msgctxt "#31644"
 msgid "Arial Unicode MS"
 msgstr "Arial Unicode MS"
 
+msgctxt "#31622"
+msgid "IPTV source settings"
+msgstr "IPTV 源设置"
+
+msgctxt "#31623"
+msgid "Live TV settings"
+msgstr "直播电视设置"
+
+msgctxt "#31624"
+msgid "Channel manager"
+msgstr "频道管理"
+
+msgctxt "#31625"
+msgid "Channel groups"
+msgstr "频道分组"
+
+msgctxt "#31626"
+msgid "TV guide"
+msgstr "电视节目单"
+
+msgctxt "#31627"
+msgid "Recordings"
+msgstr "录制列表"
+
+msgctxt "#31628"
+msgid "Timers"
+msgstr "定时录制"
+
+msgctxt "#31629"
+msgid "Open Live TV"
+msgstr "打开电视直播"
+
 msgctxt "#31854"
 msgid "Emby"
 msgstr "Emby"

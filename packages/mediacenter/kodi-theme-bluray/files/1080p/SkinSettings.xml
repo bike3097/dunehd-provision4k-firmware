@@ -290,7 +290,9 @@
       <label>$VAR[BgStyleLabelVar]</label>
     </control>
 
-    <!-- ===== 底部导航配置：7 个槽位，点一次循环到下一个入口 ===== -->
+    <!-- ===== 底部导航配置：7 个槽位，点击弹出原生选择面板（R205） =====
+         dune-control 可用时：RunScript(script.dune-control,slot,N) 弹出 10 项选择框并高亮当前项；
+         插件未启用时：保留原「点一次循环到下一个入口」兜底，绝不死键。 -->
     <control type="label">
       <posx>1290</posx><posy>616</posy><width>560</width><height>41</height>
       <font>Menu</font><textcolor>$VAR[ThemeAccentVar]</textcolor>
@@ -302,17 +304,18 @@
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31501]  ›  $VAR[navSlotName1]</label>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),movies)">Skin.SetString(home.slot1,tvshows)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),tvshows)">Skin.SetString(home.slot1,music)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),music)">Skin.SetString(home.slot1,tv)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),tv)">Skin.SetString(home.slot1,video)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),video)">Skin.SetString(home.slot1,pictures)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),pictures)">Skin.SetString(home.slot1,network)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),network)">Skin.SetString(home.slot1,settings)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),settings)">Skin.SetString(home.slot1,favorites)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),favorites)">Skin.SetString(home.slot1,none)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot1),none)">Skin.SetString(home.slot1,movies)</onclick>
-      <onclick condition="![String.IsEqual(Skin.String(home.slot1),movies) | String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),tv) | String.IsEqual(Skin.String(home.slot1),none)]">Skin.SetString(home.slot1,tvshows)</onclick>
+      <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,slot,1)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),movies)">Skin.SetString(home.slot1,tvshows)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),tvshows)">Skin.SetString(home.slot1,music)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),music)">Skin.SetString(home.slot1,tv)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),tv)">Skin.SetString(home.slot1,video)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),video)">Skin.SetString(home.slot1,pictures)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),pictures)">Skin.SetString(home.slot1,network)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),network)">Skin.SetString(home.slot1,settings)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),settings)">Skin.SetString(home.slot1,favorites)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),favorites)">Skin.SetString(home.slot1,none)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot1),none)">Skin.SetString(home.slot1,movies)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + ![String.IsEqual(Skin.String(home.slot1),movies) | String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),tv) | String.IsEqual(Skin.String(home.slot1),none)]">Skin.SetString(home.slot1,tvshows)</onclick>
       <onup>20</onup><ondown>31</ondown>
       <onleft>20</onleft><onright>30</onright>
     </control>
@@ -322,17 +325,18 @@
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31502]  ›  $VAR[navSlotName2]</label>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),movies)">Skin.SetString(home.slot2,tvshows)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),tvshows)">Skin.SetString(home.slot2,music)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),music)">Skin.SetString(home.slot2,tv)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),tv)">Skin.SetString(home.slot2,video)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),video)">Skin.SetString(home.slot2,pictures)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),pictures)">Skin.SetString(home.slot2,network)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),network)">Skin.SetString(home.slot2,settings)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),settings)">Skin.SetString(home.slot2,favorites)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),favorites)">Skin.SetString(home.slot2,none)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot2),none)">Skin.SetString(home.slot2,movies)</onclick>
-      <onclick condition="![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),tvshows) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),tv) | String.IsEqual(Skin.String(home.slot2),none)]">Skin.SetString(home.slot2,music)</onclick>
+      <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,slot,2)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),movies)">Skin.SetString(home.slot2,tvshows)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),tvshows)">Skin.SetString(home.slot2,music)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),music)">Skin.SetString(home.slot2,tv)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),tv)">Skin.SetString(home.slot2,video)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),video)">Skin.SetString(home.slot2,pictures)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),pictures)">Skin.SetString(home.slot2,network)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),network)">Skin.SetString(home.slot2,settings)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),settings)">Skin.SetString(home.slot2,favorites)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),favorites)">Skin.SetString(home.slot2,none)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot2),none)">Skin.SetString(home.slot2,movies)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + ![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),tvshows) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),tv) | String.IsEqual(Skin.String(home.slot2),none)]">Skin.SetString(home.slot2,music)</onclick>
       <onup>30</onup><ondown>32</ondown>
       <onleft>20</onleft><onright>30</onright>
     </control>
@@ -342,17 +346,18 @@
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31503]  ›  $VAR[navSlotName3]</label>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),movies)">Skin.SetString(home.slot3,tvshows)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),tvshows)">Skin.SetString(home.slot3,music)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),music)">Skin.SetString(home.slot3,tv)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),tv)">Skin.SetString(home.slot3,video)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),video)">Skin.SetString(home.slot3,pictures)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),pictures)">Skin.SetString(home.slot3,network)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),network)">Skin.SetString(home.slot3,settings)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),settings)">Skin.SetString(home.slot3,favorites)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),favorites)">Skin.SetString(home.slot3,none)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot3),none)">Skin.SetString(home.slot3,movies)</onclick>
-      <onclick condition="![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),music) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),tv) | String.IsEqual(Skin.String(home.slot3),none)]">Skin.SetString(home.slot3,pictures)</onclick>
+      <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,slot,3)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),movies)">Skin.SetString(home.slot3,tvshows)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),tvshows)">Skin.SetString(home.slot3,music)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),music)">Skin.SetString(home.slot3,tv)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),tv)">Skin.SetString(home.slot3,video)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),video)">Skin.SetString(home.slot3,pictures)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),pictures)">Skin.SetString(home.slot3,network)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),network)">Skin.SetString(home.slot3,settings)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),settings)">Skin.SetString(home.slot3,favorites)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),favorites)">Skin.SetString(home.slot3,none)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot3),none)">Skin.SetString(home.slot3,movies)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + ![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),music) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),tv) | String.IsEqual(Skin.String(home.slot3),none)]">Skin.SetString(home.slot3,pictures)</onclick>
       <onup>31</onup><ondown>33</ondown>
       <onleft>20</onleft><onright>30</onright>
     </control>
@@ -362,17 +367,18 @@
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31504]  ›  $VAR[navSlotName4]</label>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),movies)">Skin.SetString(home.slot4,tvshows)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),tvshows)">Skin.SetString(home.slot4,music)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),music)">Skin.SetString(home.slot4,tv)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),tv)">Skin.SetString(home.slot4,video)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),video)">Skin.SetString(home.slot4,pictures)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),pictures)">Skin.SetString(home.slot4,network)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),network)">Skin.SetString(home.slot4,settings)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),settings)">Skin.SetString(home.slot4,favorites)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),favorites)">Skin.SetString(home.slot4,none)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot4),none)">Skin.SetString(home.slot4,movies)</onclick>
-      <onclick condition="![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),network) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),tv) | String.IsEqual(Skin.String(home.slot4),none)]">Skin.SetString(home.slot4,settings)</onclick>
+      <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,slot,4)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),movies)">Skin.SetString(home.slot4,tvshows)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),tvshows)">Skin.SetString(home.slot4,music)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),music)">Skin.SetString(home.slot4,tv)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),tv)">Skin.SetString(home.slot4,video)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),video)">Skin.SetString(home.slot4,pictures)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),pictures)">Skin.SetString(home.slot4,network)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),network)">Skin.SetString(home.slot4,settings)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),settings)">Skin.SetString(home.slot4,favorites)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),favorites)">Skin.SetString(home.slot4,none)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot4),none)">Skin.SetString(home.slot4,movies)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + ![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),network) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),tv) | String.IsEqual(Skin.String(home.slot4),none)]">Skin.SetString(home.slot4,settings)</onclick>
       <onup>32</onup><ondown>34</ondown>
       <onleft>20</onleft><onright>30</onright>
     </control>
@@ -382,17 +388,18 @@
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31505]  ›  $VAR[navSlotName5]</label>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),movies)">Skin.SetString(home.slot5,tvshows)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),tvshows)">Skin.SetString(home.slot5,music)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),music)">Skin.SetString(home.slot5,tv)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),tv)">Skin.SetString(home.slot5,video)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),video)">Skin.SetString(home.slot5,pictures)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),pictures)">Skin.SetString(home.slot5,network)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),network)">Skin.SetString(home.slot5,settings)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),settings)">Skin.SetString(home.slot5,favorites)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),favorites)">Skin.SetString(home.slot5,none)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot5),none)">Skin.SetString(home.slot5,movies)</onclick>
-      <onclick condition="![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),settings) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),tv) | String.IsEqual(Skin.String(home.slot5),none)]">Skin.SetString(home.slot5,favorites)</onclick>
+      <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,slot,5)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),movies)">Skin.SetString(home.slot5,tvshows)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),tvshows)">Skin.SetString(home.slot5,music)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),music)">Skin.SetString(home.slot5,tv)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),tv)">Skin.SetString(home.slot5,video)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),video)">Skin.SetString(home.slot5,pictures)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),pictures)">Skin.SetString(home.slot5,network)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),network)">Skin.SetString(home.slot5,settings)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),settings)">Skin.SetString(home.slot5,favorites)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),favorites)">Skin.SetString(home.slot5,none)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot5),none)">Skin.SetString(home.slot5,movies)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + ![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),settings) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),tv) | String.IsEqual(Skin.String(home.slot5),none)]">Skin.SetString(home.slot5,favorites)</onclick>
       <onup>33</onup><ondown>35</ondown>
       <onleft>20</onleft><onright>30</onright>
     </control>
@@ -402,17 +409,18 @@
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31506]  ›  $VAR[navSlotName6]</label>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),movies)">Skin.SetString(home.slot6,tvshows)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),tvshows)">Skin.SetString(home.slot6,music)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),music)">Skin.SetString(home.slot6,tv)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),tv)">Skin.SetString(home.slot6,video)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),video)">Skin.SetString(home.slot6,pictures)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),pictures)">Skin.SetString(home.slot6,network)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),network)">Skin.SetString(home.slot6,settings)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),settings)">Skin.SetString(home.slot6,favorites)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),favorites)">Skin.SetString(home.slot6,none)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot6),none)">Skin.SetString(home.slot6,movies)</onclick>
-      <onclick condition="![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),favorites) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),tv) | String.IsEqual(Skin.String(home.slot6),none)]">Skin.SetString(home.slot6,video)</onclick>
+      <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,slot,6)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),movies)">Skin.SetString(home.slot6,tvshows)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),tvshows)">Skin.SetString(home.slot6,music)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),music)">Skin.SetString(home.slot6,tv)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),tv)">Skin.SetString(home.slot6,video)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),video)">Skin.SetString(home.slot6,pictures)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),pictures)">Skin.SetString(home.slot6,network)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),network)">Skin.SetString(home.slot6,settings)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),settings)">Skin.SetString(home.slot6,favorites)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),favorites)">Skin.SetString(home.slot6,none)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot6),none)">Skin.SetString(home.slot6,movies)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + ![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),favorites) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),tv) | String.IsEqual(Skin.String(home.slot6),none)]">Skin.SetString(home.slot6,video)</onclick>
       <onup>34</onup><ondown>36</ondown>
       <onleft>20</onleft><onright>30</onright>
     </control>
@@ -422,17 +430,18 @@
       <textcolor>$VAR[ThemeSecondaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
       <align>left</align><textoffsetx>14</textoffsetx>
       <label>$LOCALIZE[31507]  ›  $VAR[navSlotName7]</label>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),movies)">Skin.SetString(home.slot7,tvshows)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),tvshows)">Skin.SetString(home.slot7,music)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),music)">Skin.SetString(home.slot7,tv)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),tv)">Skin.SetString(home.slot7,video)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),video)">Skin.SetString(home.slot7,pictures)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),pictures)">Skin.SetString(home.slot7,network)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),network)">Skin.SetString(home.slot7,settings)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),settings)">Skin.SetString(home.slot7,favorites)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),favorites)">Skin.SetString(home.slot7,none)</onclick>
-      <onclick condition="String.IsEqual(Skin.String(home.slot7),none)">Skin.SetString(home.slot7,movies)</onclick>
-      <onclick condition="![String.IsEqual(Skin.String(home.slot7),movies) | String.IsEqual(Skin.String(home.slot7),tvshows) | String.IsEqual(Skin.String(home.slot7),music) | String.IsEqual(Skin.String(home.slot7),pictures) | String.IsEqual(Skin.String(home.slot7),network) | String.IsEqual(Skin.String(home.slot7),settings) | String.IsEqual(Skin.String(home.slot7),favorites) | String.IsEqual(Skin.String(home.slot7),video) | String.IsEqual(Skin.String(home.slot7),tv) | String.IsEqual(Skin.String(home.slot7),none)]">Skin.SetString(home.slot7,movies)</onclick>
+      <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,slot,7)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),movies)">Skin.SetString(home.slot7,tvshows)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),tvshows)">Skin.SetString(home.slot7,music)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),music)">Skin.SetString(home.slot7,tv)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),tv)">Skin.SetString(home.slot7,video)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),video)">Skin.SetString(home.slot7,pictures)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),pictures)">Skin.SetString(home.slot7,network)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),network)">Skin.SetString(home.slot7,settings)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),settings)">Skin.SetString(home.slot7,favorites)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),favorites)">Skin.SetString(home.slot7,none)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + String.IsEqual(Skin.String(home.slot7),none)">Skin.SetString(home.slot7,movies)</onclick>
+      <onclick condition="!System.AddonIsEnabled(script.dune-control) + ![String.IsEqual(Skin.String(home.slot7),movies) | String.IsEqual(Skin.String(home.slot7),tvshows) | String.IsEqual(Skin.String(home.slot7),music) | String.IsEqual(Skin.String(home.slot7),pictures) | String.IsEqual(Skin.String(home.slot7),network) | String.IsEqual(Skin.String(home.slot7),settings) | String.IsEqual(Skin.String(home.slot7),favorites) | String.IsEqual(Skin.String(home.slot7),video) | String.IsEqual(Skin.String(home.slot7),tv) | String.IsEqual(Skin.String(home.slot7),none)]">Skin.SetString(home.slot7,movies)</onclick>
       <onup>35</onup><ondown>9990</ondown>
       <onleft>20</onleft><onright>30</onright>
     </control>
