@@ -24,6 +24,12 @@
 
 见 `docs/wb-followup-beta71-R191.md`：
 
-- 5 组 summary-only 日志（ASan 两轮、lint 两轮、ABI、skin contract、verify-skin-clean）需补原始 stdout/exit code/时间戳/提交号/产物 SHA，或由 WB 书面确认接受摘要。
+- 7 组 summary-only 日志（5 类：ASan 两轮、lint 两轮、ABI、skin contract、verify-skin-clean）需补原始 stdout/exit code/时间戳/提交号/产物 SHA，或由 WB 书面确认接受摘要。
 - 站点 `/workspace/firmware-site/` 的 beta71 发布结果不在 Git 仓库，需归档站点 diff/校验清单与下载链接核对结果。
 - 真机 19 条验收仍由用户侧执行（不属 WB 仓库修改项，继续跟踪）。
+
+## 后续闭环（`a2ce07383b`）
+
+- WB 已补齐 7 组原始 stdout 日志（`*-raw.log`，均带命令/退出码/时间/`head=fb1172e457`/`kodi.bin` 与镜像 SHA），并归档 `site-verify.log`、`site-beta71-diff.txt(.gz)`。
+- 本机复核：`kodi.bin` 与镜像 SHA 与回执一致；7 组日志退出码 0；`.gz` 与 `.txt` 字节一致；`f9d0bb71d6..fb1172e457` 仅 docs 变更、`fb1172e457..a2ce07383b` 仅 docs/logs 变更，均无固件源码差异；站点证据中旧下载链接与旧 selftest SHA 均为 0。
+- 结论：R191 提出的两项文档证据缺口已关闭；真机 19 条验收仍由用户侧执行。遗留建议（非阻断）：站点归档当前为关键片段 + SHA-256，不是完整 HTML 快照；后续版本可将生成后的站点目录整体打包归档，便于独立复跑校验。

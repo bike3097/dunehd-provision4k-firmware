@@ -5,6 +5,8 @@
 源码基线：`f9d0bb71d6` + R191 文档提交
 说明：以下两项在构建机/站点侧，本机 VM 无构建树、无固件产物、无 `/workspace/firmware-site/`，无法核实或生成原始证据，请 WB 补齐。**不涉及固件代码修改，不需要重新构建镜像。**
 
+> **状态：已关闭（2026-12-21，WB 提交 `a2ce07383b`）**。§一已补 7 份 `*-raw.log`，§二已补 `site-verify.log` 与 `site-beta71-diff.txt(.gz)`；关闭记录见文末 §五。以下原文保留作历史要求。
+
 ## 一、补归档原始门禁日志（P1，不改代码）
 
 当前 `docs/fix/logs/beta71/` 中以下文件只有摘要，无法独立复核：
@@ -77,3 +79,11 @@ OUT=docs/fix/logs/beta71/site-verify.log
 - 补完日志与站点证据后提交一个 docs commit（`R191: 补充 beta71 原始门禁与站点发布校验证据`），不要改写 `docs/fix/BETA71_WB_BUILD_RECEIPT.md` 中的历史结论，只在末尾追加补注。
 - 若选择方案 B 或站点证据无法补齐，请在回执补注中明确原因与影响范围。
 - 完成后回传：补归档文件列表、站点 diff/提交号、是否仍有未关闭的证据缺口。
+
+## 五、关闭记录（WB 已执行）
+
+- 提交：`a2ce07383b`（`R191: 补充 beta71 原始门禁与站点发布校验证据`），仅 docs/logs 变更，无固件代码修改。
+- §一：7 组门禁对 beta71 产物重跑并落盘 `docs/fix/logs/beta71/*-raw.log`，结果全通过（ASan 两轮 8 组 PASS、lint 两轮 FAIL=0 SKIP=0、ABI PASS `0x1287a28`、按钮契约 78、皮肤清理 PASS）。
+- §二：`site-verify.log` + `site-beta71-diff.txt(.gz)` 已归档；站点 `build.py`/`index.html`/`log-paths.html`/`dune-selftest.txt` SHA 已记录，beta71 产物 SHA 与仓库回执一致，beta70 旧下载链接 0、旧 selftest SHA 残留 0。
+- 本机复核：`.gz` 与 `.txt` 一致；`head=fb1172e457` 相对发布提交 `f9d0bb71d6` 仅 docs 变更；全部日志头部记录的 `kodi.bin`/镜像 SHA 与回执一致。
+- 遗留建议（非阻断）：站点证据目前为关键片段+页面 SHA，而非完整 HTML 快照；后续版本建议归档生成后的站点目录压缩包或完整 HTML，便于独立复核。

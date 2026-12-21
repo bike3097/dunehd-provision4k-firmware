@@ -1,6 +1,6 @@
 # beta71 构建日志说明（R191 整理）
 
-本目录共 18 个日志，来自 `docs/fix/BETA71_WB_BUILD_RECEIPT.md` 所述 beta71 构建流程。
+本目录含初始归档 18 个日志 + WB 于 R191 补齐的 7 个 `*-raw.log`（共 25 个门禁日志），以及 `site-verify.log`、`site-beta71-diff.txt`/`.gz` 和本说明，来自 `docs/fix/BETA71_WB_BUILD_RECEIPT.md` 所述 beta71 构建流程。
 R191 审计发现原文件名 `release.log` / `mkimage.log` 实际是**升级 beta71 版本号之前的中间构建**，镜像名仍为 `1.0.1R1beta70`，容易误判，已重命名并在此说明。
 
 ## 最终 beta71 产物链路
@@ -38,7 +38,7 @@ R191 审计发现原文件名 `release.log` / `mkimage.log` 实际是**升级 be
 | `skin-contract-raw.log` | `skin-contract.log` | `skin_button_contract.py` | 0 / PASS 78 checks |
 | `verify-skin-clean-raw.log` | `verify-skin-clean.log` | `verify-skin-clean.py` | 0 / PASS（include 55 / media 110） |
 
-被测基线：`head=fb1172e457`（R191）、`kodi.bin SHA=076ecb3323762a252c9627ae08eb9e3eed9bcf05ab60657ea2305c9cfb569af3`、镜像 tar `29961637...e479e` / img.gz `8682182e...db90`。
+被测基线：`head=fb1172e457`（R191 文档提交；与 beta71 发布提交 `f9d0bb71d6` 之间仅改动 docs 日志/文档，无固件代码差异）、`kodi.bin SHA=076ecb3323762a252c9627ae08eb9e3eed9bcf05ab60657ea2305c9cfb569af3`、镜像 tar `29961637...e479e` / img.gz `8682182e...db90`。
 
 ## 站点发布校验证据（WB 已补，2026-12-21）
 
