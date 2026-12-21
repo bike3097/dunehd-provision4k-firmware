@@ -67,6 +67,26 @@ R178 的“标题卡 + 8 张 300×44 圆角卡片 + 22px 图标 + 4px 卡片间�
 | 按钮 | 220×52 胶囊、居中 | 220×48 扁平块、左对齐（46px 缩进） | 与面板行高/边距统一 |
 | 面板宽度 | 300 | 340（右边界对齐 1686） | 行文字不挤，与按钮同右边界 |
 
+## 3.1 双主题一致性核验
+
+结论：**统一**。排序下拉与按钮没有写死任何 OPPO 蓝/黑金金，全部随 `ui.theme` 走主题变量；且焦点块、面板底、文字色与仓库既有 `SettingsCategory.xml` / `Defaults.xml` 的同一套变量一致。
+
+| 部件 | 使用变量 | OPPO 主题（ui.theme=1） | 黑金主题（ui.theme=0） |
+|---|---|---|---|
+| 面板玻璃底 | `ThemePanelNoFocusVar` | `CC1A2B40` | `CC16161A` |
+| 面板压底 | 中性黑 `4D000000` | 30% 黑 | 30% 黑 |
+| 排序按钮非焦点底 | `ThemePanelNoFocusVar` | 半透明深蓝 | 半透明暖黑 |
+| 排序按钮焦点底 / 行焦点条 | `RowFocusBgVar`（与 `Defaults.xml` button/radiobutton 默认焦点、与 `SettingsFocusBgVar` 当前同值） | `FF2E6DA4` | `FF243B57` |
+| 标题/正文/按钮文字 | `ThemePrimaryVar`；焦点文字 `ThemeFocusVar` | 白色 | 暖白 `F2EFE6` / 焦点纯白 |
+| 排序图标、副标题 | `ThemeSecondaryVar` | 浅蓝灰 `D6DEE8` | 暖灰 `9C9A93` |
+| 按钮箭头 | `ThemeBrightVar` | 亮蓝 `7FB4E0` | 亮金 `F0D696` |
+| 当前排序圆点 | `ThemeAccentVar`（焦点白 `ThemeFocusVar`） | 蓝 `5C93C8` | 金 `C8A85C` |
+| 1px 边框、分隔线 | 中性白 alpha 38% / 25% / 12% | 同 | 同（中性细线，不抢主题色） |
+
+- 与既有 OPPO 风格实现对照：`SettingsCategory.xml` 左栏同样用 `ThemePanelNoFocusVar` 做玻璃底，列表焦点同样用 `row_focus_l.png` 蒙版着色；R179 只是把该语言应用到 340×416 的排序下拉，并补上 OPPO 官方截图中的 1px 细边框与选中圆点。
+- 黑金主题下焦点条仍是皮肤全局的深蓝 `FF243B57`（与设置页/默认按钮焦点一致，不是本页写死）；面板、标题、箭头、圆点则切回暖金/暖灰，视觉与黑金主题统一。
+- 黑金合成预览 `R179-Poster-Sort-Preview-Gold.png`、双主题并排对照 `R179-Theme-Consistency.png`（均按 rc145 资源合成，非真机截图）。
+
 ## 4. 验证结果
 
 | 项目 | 结果 |
