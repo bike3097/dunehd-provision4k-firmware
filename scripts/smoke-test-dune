@@ -3600,6 +3600,21 @@ else
   ng "R201 FilteredMovies 全局背景适配/主界面壁纸补丁、测试或门禁缺项"
 fi
 
+# 30m. R202：FilteredMovies SQLite 直读 genre（演唱会页）+ 混合/纪录片电视剧 playcount
+FMPATCH6="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/patches/0006-filteredmovies-r202-sqlite-genre-tvplaycount.patch"
+if [ -f "$FMPATCH6" ] \
+   && grep -qF 'version="1.6.7"' "$FMPATCH6" \
+   && grep -qF '_add_genre_names' "$FMPATCH6" \
+   && grep -qF 'JOIN genre target' "$FMPATCH6" \
+   && grep -qF '"playcount"' "$FMPATCH6" \
+   && grep -qF 'test_sqlite_concert_genre_filter' "$ROOT/tools/filteredmovies-r199/test_r199.py" \
+   && grep -qF 'test_mixed_and_documentary_tvshow_playcount' "$ROOT/tools/filteredmovies-r199/test_r199.py" \
+   && grep -qF 'R202' "$ROOT/scripts/verify-addon-filteredmovies"; then
+  ok "R202 FilteredMovies SQLite genre（演唱会页）与混合/纪录片电视剧 playcount 修复到位"
+else
+  ng "R202 FilteredMovies SQLite genre/电视剧 playcount 补丁、测试或门禁缺项"
+fi
+
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
 GENERIC_KODIPKG="$ROOT/packages/mediacenter/kodi/package.mk"
 if grep -q '^PKG_VERSION="21.3-Omega"$' "$GENERIC_KODIPKG" \

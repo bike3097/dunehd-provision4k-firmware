@@ -1,0 +1,80 @@
+diff --git a/addon.xml b/addon.xml
+index f0a0d5b..ba9cb3a 100644
+--- a/addon.xml
++++ b/addon.xml
+@@ -1,6 +1,6 @@
+ <addon id="plugin.video.filteredmovies"
+        name="Filtered Movies"
+-       version="1.6.6"
++       version="1.6.7"
+        provider-name="forbxy">
+ 
+     <requires>
+@@ -50,7 +50,8 @@ Key features include:
+ 6. Set movie fanart as the global Kodi background.
+ 7. System-level actions to restart Kodi, switch VS10 mode, or reboot to Android; bind them to keys with controller switcher.</description>
+         <license>GPL-2.0-only</license>
+-        <news>1.6.6: show the fanart global-background menu on skin.bluray and save it as the skin.bluray custom wallpaper/global menu backdrop.
++        <news>1.6.7: fetch genre names in direct SQLite mode so the concert tab works; include TV show playcount in mixed/documentary sorting.
++1.6.6: show the fanart global-background menu on skin.bluray and save it as the skin.bluray custom wallpaper/global menu backdrop.
+ 1.6.5: invalidate progress query cache on SQLite WAL commits; unique cache temp files for concurrent refreshes.
+ 1.6.4: full Python/XML cleanup; shared OSD selector styling; filter result count and reset hint; faster cached progress queries; safer mixed/documentary TV progress and rating ranges.</news>
+         <platform>all</platform>
+diff --git a/lib/sqlite_library.py b/lib/sqlite_library.py
+index 3e58cd7..c87a9dd 100644
+--- a/lib/sqlite_library.py
++++ b/lib/sqlite_library.py
+@@ -217,6 +217,24 @@ def _add_art(db, media, items, id_key, schema):
+                 art[media_id][art_type] = _art_url(url, schema)
+ 
+ 
++def _add_genre_names(db, media, items, id_key):
++    """Populate the JSON-RPC ``genre`` array property for movie/tvshow rows."""
++    for start in range(0, len(items), 500):
++        batch = items[start : start + 500]
++        genres = {item[id_key]: item.setdefault("genre", []) for item in batch}
++        placeholders = ",".join("?" for _ in genres)
++        rows = db.execute(
++            "SELECT link.media_id, target.name FROM genre_link link "
++            "JOIN genre target ON target.genre_id = link.genre_id "
++            f"WHERE link.media_type = ? AND link.media_id IN ({placeholders}) "
++            "ORDER BY target.name COLLATE NOCASE",
++            (media, *genres),
++        )
++        for media_id, name in rows:
++            if name:
++                genres[media_id].append(name)
++
++
+ def _select_items(db, media, params, schema):
+     table, id_column, id_key = _TABLES[media]
+     props = params.get("properties", [])
+@@ -277,6 +295,8 @@ def _select_items(db, media, params, schema):
+             item["resume"] = {"position": item.pop("position"), "total": item.pop("total")}
+     if "art" in props:
+         _add_art(db, media, items, id_key, schema)
++    if "genre" in props and media in ("movie", "tvshow") and items:
++        _add_genre_names(db, media, items, id_key)
+     return items
+ 
+ 
+diff --git a/lib/video_library.py b/lib/video_library.py
+index b55c6e8..9fa0a56 100644
+--- a/lib/video_library.py
++++ b/lib/video_library.py
+@@ -757,6 +757,7 @@ def get_documentary_items(read, filters, limit, access=None):
+         "year",
+         "episode",
+         "watchedepisodes",
++        "playcount",
+         "file",
+         "lastplayed",
+     ]
+@@ -835,6 +836,7 @@ def get_mixed_items(read, filters, limit, access=None):
+         "year",
+         "episode",
+         "watchedepisodes",
++        "playcount",
+         "file",
+         "lastplayed",
+     ]

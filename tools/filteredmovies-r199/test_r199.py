@@ -3,6 +3,7 @@
 import os
 import pathlib
 import shutil
+import sqlite3
 import sys
 import tempfile
 import time
@@ -321,6 +322,111 @@ def test_set_progress_cache():
     assert counter["set_movies"] == 2
 
 
+def test_sqlite_concert_genre_filter():
+    from lib import sqlite_library
+
+    db_path = tmp_root / "videodb-concert.sqlite"
+    conn = sqlite3.connect(db_path)
+    conn.executescript("""
+        CREATE TABLE version (idVersion INTEGER);
+        INSERT INTO version VALUES (131);
+        CREATE TABLE movie_view (
+            idMovie INTEGER PRIMARY KEY,
+            c00 TEXT,
+            strPath TEXT DEFAULT '/videos/',
+            strFileName TEXT DEFAULT 'movie.mkv',
+            playCount INTEGER DEFAULT 0,
+            lastPlayed TEXT DEFAULT '',
+            dateAdded TEXT DEFAULT '2026-01-01 00:00:00',
+            resumeTimeInSeconds INTEGER DEFAULT 0,
+            totalTimeInSeconds INTEGER DEFAULT 0,
+            rating REAL DEFAULT 0.0,
+            premiered TEXT DEFAULT '2020-01-01',
+            c11 INTEGER DEFAULT 0,
+            isDefaultVersion INTEGER DEFAULT 1,
+            idSet INTEGER DEFAULT NULL,
+            strSet TEXT DEFAULT ''
+        );
+        CREATE TABLE genre (genre_id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE genre_link (genre_id INTEGER, media_id INTEGER, media_type TEXT);
+        CREATE TABLE art (
+            art_id INTEGER PRIMARY KEY, media_id INTEGER, media_type TEXT,
+            type TEXT, url TEXT
+        );
+        INSERT INTO movie_view (idMovie, c00) VALUES
+            (1, 'Concert One'), (2, 'Mixed Genre'), (3, 'Drama Movie');
+        INSERT INTO genre VALUES (1, '音乐'), (2, '剧情');
+        INSERT INTO genre_link VALUES
+            (1, 1, 'movie'), (1, 2, 'movie'), (2, 2, 'movie'), (2, 3, 'movie');
+        """)
+    conn.commit()
+    conn.close()
+    access = sqlite_library.SQLiteLibrary(db_path, 131)
+    items = video_library.get_concert_items(access.read, {}, 50)
+    assert [item["title"] for item in items] == ["Concert One"], items
+
+
+def test_mixed_and_documentary_tvshow_playcount():
+    seen = []
+
+    def read(payload):
+        if isinstance(payload, dict):
+            return {"episodes": []}
+        seen.extend(payload)
+        results = []
+        for req in payload:
+            if req["id"] == "movies":
+                results.append(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": "movies",
+                        "result": {
+                            "movies": [
+                                {
+                                    "movieid": 10,
+                                    "title": "Movie",
+                                    "year": 2020,
+                                    "dateadded": "2024-01-01",
+                                    "playcount": 2,
+                                }
+                            ]
+                        },
+                    }
+                )
+            else:
+                results.append(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": "tvshows",
+                        "result": {
+                            "tvshows": [
+                                {
+                                    "tvshowid": 20,
+                                    "title": "Show",
+                                    "year": 2020,
+                                    "dateadded": "2024-01-01",
+                                    "episode": 10,
+                                    "watchedepisodes": 10,
+                                    "playcount": 9,
+                                }
+                            ]
+                        },
+                    }
+                )
+        return results
+
+    mixed = video_library.get_mixed_items(read, {}, 10, access=FakeAccess("mixed"))
+    assert mixed and mixed[0]["media_type"] == "tvshow", mixed
+    assert mixed[0]["playcount"] == 9
+    tv_requests = [r for r in seen if r["method"] == "VideoLibrary.GetTVShows"]
+    assert tv_requests and "playcount" in tv_requests[0]["params"]["properties"]
+    seen.clear()
+    doc = video_library.get_documentary_items(read, {}, 10, access=FakeAccess("doc"))
+    assert doc and doc[0]["media_type"] == "tvshow", doc
+    tv_requests = [r for r in seen if r["method"] == "VideoLibrary.GetTVShows"]
+    assert tv_requests and "playcount" in tv_requests[0]["params"]["properties"]
+
+
 try:
     test_rating_ranges()
     test_mixed_and_documentary_progress_cache()
@@ -328,8 +434,10 @@ try:
     test_sqlite_wal_invalidates_cache()
     test_set_progress_cache()
     test_bluray_home_background()
+    test_sqlite_concert_genre_filter()
+    test_mixed_and_documentary_tvshow_playcount()
     print(
-        "PASS R199/R201 library tests: rating ranges, progress, query cache + WAL invalidation, background"
+        "PASS R199/R202 library tests: rating ranges, progress, cache/WAL, background, SQLite concert genre, TV playcount"
     )
 finally:
     shutil.rmtree(tmp_root, ignore_errors=True)
