@@ -89,8 +89,13 @@ smoke 较 beta70（410）新增 4 条，为 R183–R190 界面/补丁断言。
 
 ## 九、日志归档
 
-原始日志缓存在 `cache/cleanbuild-beta71-20261221-143920/`（按用户要求缓存在项目 cache），关键日志同时归档到 `docs/fix/logs/beta71/`（18 个文件）。
+原始日志缓存在 `cache/cleanbuild-beta71-20261221-143920/`（按用户要求缓存在项目 cache），关键日志同时归档到 `docs/fix/logs/beta71/`（18 个日志；各文件角色、升级前后日志区分见该目录 `README.md`）。
 
 ## 十、第三方告警说明
 
 历史第三方告警（tinyxml2 `_pool`/printf portability、上游 addon Python/Shell 告警等）不属本轮新增，lint 汇总 FAIL=0（这些属仓库既有提交项，不阻断），沿用 `docs/wb-full-sweep-handoff.md` / `docs/wb-handoff-consolidated-R159.md` 处理口径，本轮接受、不阻塞 beta71。
+
+## 十一、R191 审计补注（文档整理，不涉及固件代码）
+
+- 已重命名易误读的日志：`release.log` → `release-cleanbuild-before-beta71-tag.log`（升版本号前 clean build，目标名仍为 beta70）；`release-beta71.log` → `release-incremental-beta71.log`；`mkimage.log` → `mkimage-before-beta71-tag.log`；`mkimage-beta71.log` → `mkimage-final-beta71.log`。详见 `docs/fix/logs/beta71/README.md`。
+- 本回执中 summary-only 门禁日志（ASan 两轮、lint 两轮、ABI、按钮契约、皮肤清理）的原始输出，以及仓库外 `/workspace/firmware-site/` 的站点发布校验证据，本机无法核实；补齐要求见 `docs/wb-followup-beta71-R191.md`，请 WB 按该文档处理。
