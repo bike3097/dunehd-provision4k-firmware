@@ -230,23 +230,37 @@ def remap_include_paths(
         return parts
     old = str(build_kodi_src)
     new = str(kodi_src)
+
+    def remap_path(value: str) -> str:
+        if not value.startswith(old):
+            return value
+        suffix = value[len(old) :]
+        # 构建产物目录（如 <src>/.armv8a-libreelec-linux-gnueabihf/build）放的是
+        # cmake 生成的头文件（DllPaths_generated.h 等），受检树里没有这些文件。
+        # 这类路径必须保留在构建树，否则改写后指向不存在的目录，依赖生成头的
+        # 源文件（VideoPlayer.cpp 等）会误报 "No such file or directory"。
+        # 判据：相对 build_kodi_src 的首段以 ".armv8a" 开头（CMake 交叉构建目录）。
+        first_seg = suffix.lstrip("/").split("/", 1)[0]
+        if first_seg.startswith(".armv8a"):
+            return value
+        return new + suffix
+
     out: List[str] = []
-    for token in parts:
-        if token.startswith("-I") and len(token) > 2 and token[2:].startswith(old):
-            suffix = token[2 + len(old) :]
-            # 构建产物目录（如 <src>/.armv8a-libreelec-linux-gnueabihf/build）放的是
-            # cmake 生成的头文件（DllPaths_generated.h 等），受检树里没有这些文件。
-            # 这类 -I 必须保留在构建树，否则改写后指向不存在的目录，依赖生成头的
-            # 源文件（VideoPlayer.cpp 等）会误报 "No such file or directory"。
-            # 判据：相对 build_kodi_src 的首段以 ".armv8a" 开头（CMake 交叉构建目录）。
-            first_seg = suffix.lstrip("/").split("/", 1)[0]
-            if first_seg.startswith(".armv8a"):
-                out.append(token)
-                continue
-            token = "-I" + new + suffix
-        elif token == "-I" or token == "-isystem":
-            pass
-        out.append(token)
+    i = 0
+    while i < len(parts):
+        token = parts[i]
+        if token in ("-I", "-isystem") and i + 1 < len(parts):
+            out.append(token)
+            out.append(remap_path(parts[i + 1]))
+            i += 2
+            continue
+        if token.startswith("-I") and len(token) > 2:
+            out.append("-I" + remap_path(token[2:]))
+        elif token.startswith("-isystem") and len(token) > len("-isystem"):
+            out.append("-isystem" + remap_path(token[len("-isystem") :]))
+        else:
+            out.append(token)
+        i += 1
     return out
 
 

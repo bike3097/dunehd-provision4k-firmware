@@ -4839,6 +4839,36 @@ for _tok in (
     assert _tok in patch, f"R183: Emby TV show 重复/失效清理缺少: {_tok}"
 assert patch.index("seenShowPaths.insert(showPath)") < patch.index("db.GetEpisodesNav(\"videodb://tvshows/titles/\""), \
     "R183: 必须先判定并删除重复/失效剧集行，再枚举该剧集分集"
+# R184: 清理播放 URL 缓存 + 视频库孤儿 Emby 文件/路径缓存，避免旧链接被缓存后长期残留、
+# 重扫重复或切到新链接播放失效。
+for _tok in (
+    "bool CEmbyService::InvalidatePlaybackCache(const std::string& itemId)",
+    "int CEmbyService::ClearPlaybackCache(const std::string& reason)",
+    'ClearPlaybackCache("sync-start")',
+    'ClearPlaybackCache("sync-complete")',
+    'ClearPlaybackCache("sync-failed")',
+    'ClearPlaybackCache("sync-cancelled")',
+    "CEmbyFile: reopened Emby item {} after playback cache invalidation",
+    "CEmbyService::GetInstance().InvalidatePlaybackCache(itemId)",
+    "void CVideoDatabase::PurgeOrphanedEmbyPaths(int& removedFiles, int& removedPaths)",
+    "DELETE FROM files WHERE idFile IN (",
+    "DELETE FROM path WHERE strPath LIKE 'emby://%'",
+    "db.PurgeOrphanedEmbyPaths(orphanFiles, orphanPaths)",
+    "EmbyLibrary: cache cleanup removed {} orphaned Emby files and {} empty paths",
+):
+    assert _tok in patch, f"R184: Emby 缓存清理机制缺少: {_tok}"
+assert patch.index("CleanupStale(db, syncedMovies, syncedShows, syncedEpisodes)") < patch.index("db.PurgeOrphanedEmbyPaths(orphanFiles, orphanPaths)"), \
+    "R184: 必须先清理失效/重复媒体行，再回收孤儿 Emby 文件/路径缓存"
+_emby_svc = patch[patch.index("diff --git a/xbmc/filesystem/Emby/EmbyService.cpp"):patch.index("diff --git a/xbmc/filesystem/Emby/EmbyService.h")]
+_start_pos = _emby_svc.index('ClearPlaybackCache("sync-start")')
+assert _start_pos < _emby_svc.index("CEmbyLibrary::Sync(client, session, summary, error, progress,", _start_pos), \
+    "R184: 同步开始前必须清空旧播放 URL 缓存"
+_complete_pos = _emby_svc.index('ClearPlaybackCache("sync-complete")')
+assert _complete_pos < _emby_svc.index('AnnouncementManager()->Announce(ANNOUNCEMENT::VideoLibrary, "OnRefresh")', _complete_pos), \
+    "R184: 同步完成后刷新媒体库前必须再次清空播放 URL 缓存"
+_emby_lib = patch[patch.index("diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp"):patch.index("diff --git a/xbmc/filesystem/Emby/EmbyLibrary.h")]
+assert _emby_lib.index("CleanupStale(db, syncedMovies, syncedShows, syncedEpisodes)") < _emby_lib.index("db.PurgeOrphanedEmbyPaths(orphanFiles, orphanPaths)"), \
+    "R184: 必须先清理失效/重复媒体行，再回收孤儿 Emby 文件/路径缓存"
 for _bad in ("ResolvePlaybackUrl", "m_file", "m_image", "CCurlFile"):
     assert _bad not in _classify_body, f"R165: ClassifyEmbyPath 混入网络调用: {_bad}"
 for i in range(39610, 39652):
@@ -4859,7 +4889,9 @@ checker = sys.argv[1]
 with tempfile.TemporaryDirectory() as td:
     src = os.path.join(td, "xbmc-src")
     os.makedirs(os.path.join(src, "xbmc"))
-    open(os.path.join(src, "xbmc", "dummy.cpp"), "w", encoding="utf-8").write("int dummy_value;\n")
+    open(os.path.join(src, "xbmc", "dummy.cpp"), "w", encoding="utf-8").write(
+        "#include <dummy.h>\n#if DUMMY_VALUE != 2\n#error wrong header tree\n#endif\nint dummy_value;\n")
+    open(os.path.join(src, "xbmc", "dummy.h"), "w", encoding="utf-8").write("#define DUMMY_VALUE 2\n")
     build_kodi = os.path.join(td, "build.T", "build", "kodi-mock")
     bdir = os.path.join(build_kodi, ".armv8a-test")
     os.makedirs(os.path.join(build_kodi, "xbmc"))
@@ -4867,9 +4899,10 @@ with tempfile.TemporaryDirectory() as td:
     json.dump([{
         "directory": bdir,
         "file": os.path.join(build_kodi, "xbmc", "dummy.cpp"),
-        "command": f"g++ -std=c++17 -I{build_kodi} -I{build_kodi}/xbmc -c {build_kodi}/xbmc/dummy.cpp -o {bdir}/dummy.o",
+        "command": f"g++ -std=c++17 -I{build_kodi} -isystem {build_kodi}/xbmc -c {build_kodi}/xbmc/dummy.cpp -o {bdir}/dummy.o",
     }], open(os.path.join(bdir, "compile_commands.json"), "w", encoding="utf-8"))
     open(os.path.join(build_kodi, "xbmc", "dummy.cpp"), "w", encoding="utf-8").write("int dummy_value;\n")
+    open(os.path.join(build_kodi, "xbmc", "dummy.h"), "w", encoding="utf-8").write("#define DUMMY_VALUE 1\n")
 
     def run_case(patch_text, outdir):
         p = os.path.join(td, "case.patch")
@@ -4889,7 +4922,7 @@ with tempfile.TemporaryDirectory() as td:
     assert r2.returncode == 0, f"valid compile failed rc={r2.returncode}\n{r2.stdout[-1200:]}\n{r2.stderr[-1200:]}"
     assert "1/1 通过" in r2.stdout, r2.stdout[-800:]
 PY
-then ok "R155 compile_check: 源码缺失/0 编译被拒绝（不再 0/0 假通过），正常 1/1 编译通过"
+then ok "R155/R184 compile_check: 源码缺失/0 编译被拒绝（不再 0/0 假通过），-isystem 重写到受检树，正常 1/1 编译通过"
 else ng "R155 compile_check 0/0 假通过或正常编译回归"
 fi
 

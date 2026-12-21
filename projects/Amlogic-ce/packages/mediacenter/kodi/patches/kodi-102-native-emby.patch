@@ -1315,9 +1315,10 @@ index 0000000..d961851
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
 new file mode 100644
+index 0000000..61c5054
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyFile.cpp
-@@ -0,0 +1,348 @@
+@@ -0,0 +1,364 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1528,8 +1529,24 @@ new file mode 100644
 +              itemId, viaEmby ? "emby" : "http");
 +    if (!m_file.Open(streamUrl))
 +    {
-+      CLog::Log(LOGERROR, "CEmbyFile: failed to open resolved stream for {}", itemId);
-+      return false;
++      // A cached PlaybackInfo URL can outlive a server-side link change (old/new path or token).
++      // Drop only this item's cache entry, resolve once more and retry; a fresh URL that still
++      // fails is reported as a real playback error.
++      const bool hadCached = EMBY::CEmbyService::GetInstance().InvalidatePlaybackCache(itemId);
++      if (!hadCached)
++      {
++        CLog::Log(LOGERROR, "CEmbyFile: failed to open resolved stream for {}", itemId);
++        return false;
++      }
++      m_file.Close();
++      if (!EMBY::CEmbyService::GetInstance().ResolvePlaybackUrl(itemId, streamUrl) ||
++          !m_file.Open(streamUrl))
++      {
++        CLog::Log(LOGERROR, "CEmbyFile: failed to open refreshed stream for {} after cache invalidation",
++                  itemId);
++        return false;
++      }
++      CLog::Log(LOGINFO, "CEmbyFile: reopened Emby item {} after playback cache invalidation", itemId);
 +    }
 +    m_mode = Mode::PLAYBACK;
 +    return true;
@@ -1729,10 +1746,10 @@ index 0000000..d9d9bbc
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
 new file mode 100644
-index 0000000..e8e5956
+index 0000000..f935610
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,801 @@
+@@ -0,0 +1,813 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2500,6 +2517,12 @@ index 0000000..e8e5956
 +  if (progress)
 +    progress("正在清理 Emby 媒体库缓存…", 96);
 +  CleanupStale(db, syncedMovies, syncedShows, syncedEpisodes);
++  int orphanFiles = 0;
++  int orphanPaths = 0;
++  db.PurgeOrphanedEmbyPaths(orphanFiles, orphanPaths);
++  CLog::Log(LOGINFO,
++            "EmbyLibrary: cache cleanup removed {} orphaned Emby files and {} empty paths",
++            orphanFiles, orphanPaths);
 +  db.Close();
 +
 +  summary.favourites = static_cast<int>(favourites.size());
@@ -2527,6 +2550,12 @@ index 0000000..e8e5956
 +
 +  // Empty "still present" sets make the stale sweep drop every emby:// owned row.
 +  CleanupStale(db, {}, {}, {});
++  int orphanFiles = 0;
++  int orphanPaths = 0;
++  db.PurgeOrphanedEmbyPaths(orphanFiles, orphanPaths);
++  CLog::Log(LOGINFO,
++            "EmbyLibrary: cache cleanup removed {} orphaned Emby files and {} empty paths",
++            orphanFiles, orphanPaths);
 +  db.Close();
 +  SyncFavourites({});
 +  CLog::Log(LOGINFO, "EmbyLibrary: purged Emby entries from the native video library");
@@ -2537,7 +2566,7 @@ index 0000000..e8e5956
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.h b/xbmc/filesystem/Emby/EmbyLibrary.h
 new file mode 100644
-index 0000000..f644fce
+index 0000000..8966d85
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.h
 @@ -0,0 +1,50 @@
@@ -2594,10 +2623,10 @@ index 0000000..f644fce
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
 new file mode 100644
-index 0000000..abb118b
+index 0000000..30bb4ee
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
-@@ -0,0 +1,845 @@
+@@ -0,0 +1,869 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2870,10 +2899,27 @@ index 0000000..abb118b
 +  XFILE::CFile::Delete(SessionFilePath());
 +}
 +
-+void CEmbyService::ClearPlaybackCache()
++int CEmbyService::ClearPlaybackCache(const std::string& reason)
 +{
++  size_t count = 0;
++  {
++    std::lock_guard lock(m_cacheMutex);
++    count = m_playbackCache.size();
++    m_playbackCache.clear();
++  }
++  CLog::Log(LOGINFO, "EmbyService: playback cache cleared ({} entries, reason={})", count, reason);
++  return static_cast<int>(count);
++}
++
++bool CEmbyService::InvalidatePlaybackCache(const std::string& itemId)
++{
++  if (itemId.empty())
++    return false;
 +  std::lock_guard lock(m_cacheMutex);
-+  m_playbackCache.clear();
++  const bool removed = m_playbackCache.erase(itemId) > 0;
++  if (removed)
++    CLog::Log(LOGINFO, "EmbyService: playback cache invalidated for {}", itemId);
++  return removed;
 +}
 +
 +EmbySession CEmbyService::GetSession() const
@@ -3185,7 +3231,7 @@ index 0000000..abb118b
 +        std::lock_guard lock(m_sessionMutex);
 +        m_session = authenticated;
 +      }
-+      ClearPlaybackCache();
++      ClearPlaybackCache("login");
 +      const std::string serverName =
 +          authenticated.serverName.empty() ? server : authenticated.serverName;
 +      NotifyInfo(StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_LOGIN_OK), serverName));
@@ -3204,7 +3250,7 @@ index 0000000..abb118b
 +        m_session = EmbySession();
 +        m_session.deviceId = m_deviceId;
 +      }
-+      ClearPlaybackCache();
++      ClearPlaybackCache("logout");
 +      // The library cannot serve emby:// paths any more, so drop the entries instead of leaving
 +      // unplayable ghosts behind in "Movies" / "TV shows".
 +      std::string error;
@@ -3273,6 +3319,9 @@ index 0000000..abb118b
 +    return;
 +  }
 +
++  // Old/new stream links may survive a server-side path or token change; never let a previous
++  // PlaybackInfo result be reused after a library sync starts or finishes.
++  ClearPlaybackCache("sync-start");
 +  SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::RUNNING, 1,
 +              g_localizeStrings.Get(39628));
 +  NotifyInfo(g_localizeStrings.Get(STR_SYNC_STARTED));
@@ -3303,11 +3352,13 @@ index 0000000..abb118b
 +    if (m_stopRequested.load())
 +    {
 +      CLog::Log(LOGINFO, "EmbyService: library sync cancelled during shutdown");
++      ClearPlaybackCache("sync-cancelled");
 +      SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::IDLE, 0,
 +                  g_localizeStrings.Get(39650));
 +      return;
 +    }
 +    CLog::Log(LOGWARNING, "EmbyService: library sync failed: {}", error);
++    ClearPlaybackCache("sync-failed");
 +    const std::string message =
 +        StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_SYNC_FAILED), error);
 +    SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::FAILED, 0, message);
@@ -3315,6 +3366,8 @@ index 0000000..abb118b
 +    return;
 +  }
 +
++  // A playback may have populated the cache with the previous link while the sync was running.
++  ClearPlaybackCache("sync-complete");
 +  if (CServiceBroker::IsAddonInterfaceUp())
 +  {
 +    CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::VideoLibrary, "OnRefresh");
@@ -3446,10 +3499,10 @@ index 0000000..abb118b
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyService.h
 new file mode 100644
-index 0000000..e78de0d
+index 0000000..76b5d9e
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.h
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,164 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -3517,6 +3570,9 @@ index 0000000..e78de0d
 +  // Resolves emby://play/{id} to a playable HTTP(S) URL (STRM 302 / direct stream).
 +  bool ResolvePlaybackUrl(const std::string& itemId, std::string& outUrl);
 +
++  // Drops one cached playback URL, used when a cached link fails to open.
++  bool InvalidatePlaybackCache(const std::string& itemId);
++
 +  // Builds an Emby image URL (and auth token for request header).
 +  bool BuildImageRequest(const std::string& itemId,
 +                         const std::string& type,
@@ -3576,7 +3632,7 @@ index 0000000..e78de0d
 +  void LoadSession();
 +  void SaveSession(const EmbySession& session) const;
 +  static void ClearSessionFile();
-+  void ClearPlaybackCache();
++  int ClearPlaybackCache(const std::string& reason);
 +  static std::string SessionFilePath();
 +  static std::string NewDeviceId();
 +  static void NotifyInfo(const std::string& message);
@@ -4253,3 +4309,108 @@ diff --git a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp b/xbmc/cores/
        }
      }
  
+diff --git a/xbmc/video/VideoDatabase.h b/xbmc/video/VideoDatabase.h
+--- a/xbmc/video/VideoDatabase.h
++++ b/xbmc/video/VideoDatabase.h
+@@ -859,6 +859,10 @@
+
+   void CleanDatabase(CGUIDialogProgressBarHandle* handle = nullptr, const std::set<int>& paths = std::set<int>(), bool showProgress = true);
+
++  // Remove orphaned files/path rows left behind by deleted Emby library entries and invalidate
++  // their path-hash cache so old emby:// links cannot survive a rescan.
++  void PurgeOrphanedEmbyPaths(int& removedFiles, int& removedPaths);
++
+   /*! \brief Add a file to the database, if necessary
+    If the file is already in the database, we simply return its id.
+    \param url - full path of the file to add.
+diff --git a/xbmc/video/VideoDatabase.cpp b/xbmc/video/VideoDatabase.cpp
+--- a/xbmc/video/VideoDatabase.cpp
++++ b/xbmc/video/VideoDatabase.cpp
+@@ -10022,6 +10022,87 @@
+   }
+ }
+
++void CVideoDatabase::PurgeOrphanedEmbyPaths(int& removedFiles, int& removedPaths)
++{
++  removedFiles = 0;
++  removedPaths = 0;
++  try
++  {
++    if (nullptr == m_pDB || nullptr == m_pDS || nullptr == m_pDS2)
++      return;
++
++    std::set<std::string> orphanPaths;
++    std::string fileIds;
++    int fileCount = 0;
++    m_pDS2->query(
++        "SELECT files.idFile, path.strPath FROM files "
++        "JOIN path ON path.idPath=files.idPath "
++        "LEFT JOIN movie ON movie.idFile=files.idFile "
++        "LEFT JOIN episode ON episode.idFile=files.idFile "
++        "LEFT JOIN musicvideo ON musicvideo.idFile=files.idFile "
++        "WHERE path.strPath LIKE 'emby://%' AND movie.idMovie IS NULL "
++        "AND episode.idEpisode IS NULL AND musicvideo.idMVideo IS NULL");
++    while (!m_pDS2->eof())
++    {
++      fileIds += m_pDS2->fv(0).get_asString() + ",";
++      orphanPaths.insert(m_pDS2->fv(1).get_asString());
++      ++fileCount;
++      m_pDS2->next();
++    }
++    m_pDS2->close();
++
++    if (!fileIds.empty())
++    {
++      StringUtils::TrimRight(fileIds, ",");
++      BeginTransaction();
++      m_pDS->exec("DELETE FROM files WHERE idFile IN (" + fileIds + ")");
++      CommitTransaction();
++      for (const auto& path : orphanPaths)
++        InvalidatePathHash(path);
++      removedFiles = fileCount;
++    }
++
++    // Remove empty Emby path rows bottom-up: a parent path can only become empty after its child
++    // path rows are gone, so repeat the leaf-only sweep until nothing else is removable.
++    std::set<std::string> emptyPaths;
++    for (int pass = 0; pass < 8; ++pass)
++    {
++      std::set<std::string> passPaths;
++      m_pDS2->query(
++          "SELECT path.strPath FROM path WHERE path.strPath LIKE 'emby://%' "
++          "AND NOT EXISTS (SELECT 1 FROM files WHERE files.idPath=path.idPath) "
++          "AND NOT EXISTS (SELECT 1 FROM tvshowlinkpath WHERE tvshowlinkpath.idPath=path.idPath) "
++          "AND NOT EXISTS (SELECT 1 FROM path child WHERE child.idParentPath=path.idPath)");
++      while (!m_pDS2->eof())
++      {
++        passPaths.insert(m_pDS2->fv(0).get_asString());
++        m_pDS2->next();
++      }
++      m_pDS2->close();
++      if (passPaths.empty())
++        break;
++      BeginTransaction();
++      m_pDS->exec(
++          "DELETE FROM path WHERE strPath LIKE 'emby://%' "
++          "AND NOT EXISTS (SELECT 1 FROM files WHERE files.idPath=path.idPath) "
++          "AND NOT EXISTS (SELECT 1 FROM tvshowlinkpath WHERE tvshowlinkpath.idPath=path.idPath) "
++          "AND NOT EXISTS (SELECT 1 FROM path child WHERE child.idParentPath=path.idPath)");
++      CommitTransaction();
++      for (const auto& path : passPaths)
++      {
++        emptyPaths.insert(path);
++        InvalidatePathHash(path);
++      }
++    }
++    removedPaths = static_cast<int>(emptyPaths.size());
++  }
++  catch (...)
++  {
++    RollbackTransaction();
++    CLog::Log(LOGERROR, "{} failed", __FUNCTION__);
++  }
++}
++
+ void CVideoDatabase::CleanDatabase(CGUIDialogProgressBarHandle* handle,
+                                    const std::set<int>& paths,
+                                    bool showProgress)
