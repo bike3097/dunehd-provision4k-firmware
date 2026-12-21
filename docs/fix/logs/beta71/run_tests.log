@@ -1,0 +1,106 @@
+[1/4] 定位 EmbyClient.cpp + rapidjson 头文件...
+      EmbyClient.cpp=/workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/EmbyClient.cpp
+      rapidjson=/workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/rapidjson-1.1.0/include
+[2/4] 编译（宿主 g++ + stub 头 + 真实 EmbyClient.cpp）...
+In file included from /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/EmbyClient.cpp:27:
+/workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/rapidjson-1.1.0/include/rapidjson/document.h:102:19: warning: ‘template<class _Category, class _Tp, class _Distance, class _Pointer, class _Reference> struct std::iterator’ is deprecated [-Wdeprecated-declarations]
+  102 |     : public std::iterator<std::random_access_iterator_tag
+      |                   ^~~~~~~~
+In file included from /usr/include/c++/13/bits/stl_algobase.h:65,
+                 from /usr/include/c++/13/bits/stl_tree.h:63,
+                 from /usr/include/c++/13/map:62,
+                 from /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/EmbyTypes.h:11,
+                 from /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/EmbyClient.h:10,
+                 from /workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1/xbmc/filesystem/Emby/EmbyClient.cpp:8:
+/usr/include/c++/13/bits/stl_iterator_base_types.h:127:34: note: declared here
+  127 |     struct _GLIBCXX17_DEPRECATED iterator
+      |                                  ^~~~~~~~
+/workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/build/rapidjson-1.1.0/include/rapidjson/document.h:110:18: warning: ‘template<class _Category, class _Tp, class _Distance, class _Pointer, class _Reference> struct std::iterator’ is deprecated [-Wdeprecated-declarations]
+  110 |     typedef std::iterator<std::random_access_iterator_tag,ValueType> BaseType;
+      |                  ^~~~~~~~
+/usr/include/c++/13/bits/stl_iterator_base_types.h:127:34: note: declared here
+  127 |     struct _GLIBCXX17_DEPRECATED iterator
+      |                                  ^~~~~~~~
+[3/4] 启动 mock 服务...
+      port=40433
+[4/4] 运行断言...
+PASS auth success returns true
+PASS auth success error empty
+PASS auth token
+PASS auth userId
+PASS auth serverName (GetPublicInfo)
+PASS auth 401 returns false
+PASS auth 401 error text
+PASS auth missing-fields returns false
+PASS auth missing-fields error
+PASS paged GetItems returns true
+PASS paged GetItems error empty
+PASS paged items count
+PASS paged first id
+PASS paged last id
+PASS repeat GetItems returns true
+PASS repeat GetItems error empty
+PASS repeat stops after 2nd page (R147 guard)
+PASS repeat duplicate page is dropped before push (R148 guard)
+PASS noid GetItems returns true
+PASS noid page has no items
+PASS noid stops after 1 page
+PASS playback local returns true
+PASS playback local http code
+PASS playback local source count
+PASS playback local path
+PASS playback local protocol
+PASS playback local directplay
+PASS playback remote returns true
+PASS playback remote source count
+PASS playback remote path
+PASS playback remote protocol
+PASS playback remote directplay false
+PASS badjson returns false
+PASS badjson error text
+PASS notobject returns false
+PASS notobject error text
+PASS huge returns false
+PASS huge error text
+PASS missing-fields GetItems returns true
+PASS missing-fields error empty
+PASS types GetItems returns true
+PASS types item count
+PASS types IsFavorite 1.0 is true
+PASS types UserData.Played 1.0 is true
+PASS types numeric string playback ticks
+PASS types huge int clamped to INT_MAX
+PASS types huge parent index clamped to INT_MAX
+PASS types huge ticks clamped to INT64_MAX
+PASS types numeric string rating
+PASS types IsFavorite 0.0 is false
+PASS types UserData.Played 0.0 is false
+PASS types numeric string year
+PASS types invalid string uses default (-1)
+PASS types string overflow clamped to INT64_MAX
+PASS isofields GetItems returns true
+PASS isofields error empty
+PASS isofields item count
+PASS iso: strm top-level + MediaSources iso/?query detected
+PASS iso: top-level URL .ISO?token detected
+PASS iso: MediaSources container=iso + opaque URL detected
+PASS iso: local .iso path detected
+PASS iso: plain mkv strm must not be flagged iso
+PASS scan running returns true
+PASS scan running state
+PASS scan running percent truncates 42.7 -> 42
+PASS scan running task name
+PASS scan running error empty
+PASS scan items object idle 100
+PASS scan fallback name/Cancelling
+PASS scan percent clamps >100 to 100
+PASS scan fallback task name
+PASS scan percent clamps negative to 0
+PASS scan IsRunning bool and 12.9 -> 12
+PASS scan missing task resets outputs
+PASS scan badjson returns false
+PASS scan badjson error text
+PASS scan notarray returns false
+PASS scan notarray error text
+PASS=78 FAIL=0
+== emby-r146 client_test rc=0 ==
