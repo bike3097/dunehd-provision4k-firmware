@@ -3034,7 +3034,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc152" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc153" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.10 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -4272,7 +4272,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc152/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc153/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.10"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -4553,7 +4553,8 @@ assert "run_step compile-check-all" in ci, "ci-local 未接入 compile-check-all
 assert "tools/emby-r146/compile_check_all.sh" in scope, "全家桶 lint-scope 未包含 compile_check_all.sh"
 assert "patch -p1 --fuzz=0 --batch" in compile_all_src, "compile_check_all 未强制零 fuzz 批量打补丁"
 assert '.rej' in compile_all_src and '*.orig' in compile_all_src, "compile_check_all 未校验 .rej/.orig"
-assert '--patch "$P_FAST" --patch "$P_EMBY"' in compile_all_src, "compile_check_all 未把两个内置补丁都传给编译检查"
+assert '--patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV"' in compile_all_src, "compile_check_all 未把三个内置补丁都传给编译检查"
+assert "kodi-105-video-nav-info-click.patch" in compile_all_src, "compile_check_all 未纳入 R185 容器点击补丁"
 assert '--outdir "$TMP/obj"' in compile_all_src, "compile_check_all 未把编译产物隔离到临时目录"
 assert "CURLOPT_VERBOSE, 0L" in hsrc, "harness 副本未关闭 VERBOSE"
 assert "2.2.0" in hsrc, "harness 副本不是 2.2.0 基线"
@@ -5725,6 +5726,7 @@ assert "$LOCALIZE[31632]" not in home_text and "$LOCALIZE[31652]" not in home_te
 assert "$LOCALIZE[31000]" not in home_text, "旧蓝光品牌文字仍在主页"
 assert "<include>TopBar</include>" not in home_text
 assert "value=\"scrim\"" not in home_text and "SolidRect" not in home_text
+assert "$LOCALIZE[31000]" not in inc_text, "TopBar 仍保留 Home 不可达的旧蓝光品牌控件"
 h_inc = [e for e in r.iter("include") if e.get("content") == "OppoWordmark"]
 assert len(h_inc) == 1, f"主页应仅调用 1 个公共字标: {len(h_inc)}"
 hp = {e.get("name"): e.get("value") for e in h_inc[0].findall("param")}

@@ -1241,23 +1241,9 @@
 
   <!-- ==================== 布局组件 ==================== -->
 
-  <!-- 顶部品牌栏（时钟 + 日期），Home/媒体库共用。
-       与 PageHeader 统一：左边距 70、强调色 gold_bright、标题 y=56 基线。 -->
+  <!-- 二级页面公共顶栏（时钟 + 日期）；主界面 Home 自绘 oppo 字标/时间/电源，
+       不调用本 include（R187 移除 Home 的 TopBar，R190 清理本 include 内永不可见的旧品牌控件）。 -->
   <include name="TopBar">
-    <!-- 品牌只在主界面显示：二级页面左上角是 PageHeader 的页面标题（x=156 起），
-         两者同时出现会叠字（标题压在「蓝光」上）。 -->
-    <control type="image">
-      <visible>String.IsEqual(System.CurrentWindow,Home)</visible>
-      <posx>70</posx><posy>54</posy><width>2</width><height>34</height>
-      <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
-    </control>
-    <control type="label">
-      <visible>String.IsEqual(System.CurrentWindow,Home)</visible>
-      <posx>88</posx><posy>56</posy><width>420</width><height>64</height>
-      <font>Title</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
-      <label>$LOCALIZE[31000]</label>
-      <aligny>center</aligny>
-    </control>
     <!-- rc19 电源/时钟防重叠：旧版时钟、日期用 align=right 贴右缘 x=1864，
          英文环境 "12:00 PM"(62号字宽309) 与长日期 "Wednesday, November 25, 2026"(宽396)
          会向左延伸到 x≈1468/1555，压在 x=1370~1466 的电源按钮上（实机截图确认）。

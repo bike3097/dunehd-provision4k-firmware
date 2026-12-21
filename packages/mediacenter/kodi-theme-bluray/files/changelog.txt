@@ -1,3 +1,11 @@
+2.0.0~rc153 (2026-12-21) R190 审计清理与文档/门禁同步：
+  1) 移除 Includes.xml 的 TopBar 内旧「蓝光」品牌竖条与文字控件（Home 自 R187 不再调用
+     TopBar，该两控件永不可见，属死代码）；TopBar 仅保留二级页面时钟/日期。
+  2) 更新 addon.xml 中英文描述：移除已不存在的「主界面中央 BLU-RAY 蓝光品牌标识」旧口径，
+     改为当前 oppo 字标/圆形电源/玻璃导航栏/详情页/双主题真实布局。
+  3) tools/emby-r146/compile_check_all.sh 纳入 kodi-105-video-nav-info-click.patch，
+     干净基线三补丁零 fuzz 应用并编译检查 GUIBaseContainer.cpp。
+  4) 同步 smoke 断言（rc153、TopBar 死代码、三补丁编译门禁）。
 2.0.0~rc152 (2026-12-21) R189 OPPO 字标全页统一调用：
   新增公用类 OppoWordmark（固定 192×30 官方比例 oppo_wordmark.png，位置/着色/显隐参数化）：
   Home.xml（80,60）、DialogBusy.xml 起播加载页（居中 864,430，替换旧 291×81 拉伸调用）、

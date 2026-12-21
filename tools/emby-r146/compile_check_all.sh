@@ -1,6 +1,6 @@
 #!/bin/bash
 # 构建后门禁：在干净 Kodi 基线上零 fuzz 应用全部内置补丁，再用真实交叉编译
-# flags 检查补丁改到的每一个 cpp（Emby + 内置 FastVFS）。
+# flags 检查补丁改到的每一个 cpp（Emby + 内置 FastVFS + R185 容器点击修复）。
 #
 # 为什么单独解包+打补丁而不直接查 build 树：build 树的源码可能是更早轮次的
 # 补丁状态，直接查会对“当前补丁”产生误导；本脚本保证受检树 = 权威基线 + 当前补丁。
@@ -27,7 +27,8 @@ fi
 PATCH_DIR="projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 P_FAST="$PATCH_DIR/kodi-101.50-builtin-fastvfs.patch"
 P_EMBY="$PATCH_DIR/kodi-102-native-emby.patch"
-for p in "$P_FAST" "$P_EMBY"; do
+P_NAV="$PATCH_DIR/kodi-105-video-nav-info-click.patch"
+for p in "$P_FAST" "$P_EMBY" "$P_NAV"; do
   [ -f "$p" ] || { echo "FAIL: 补丁不存在 $p"; exit 1; }
 done
 
@@ -38,15 +39,16 @@ tar -xzf "$TAR" -C "$TMP" || { echo "FAIL: 解包权威基线失败"; exit 1; }
 SRC=$(find "$TMP" -maxdepth 1 -type d -name 'xbmc-*' | head -1)
 [ -n "$SRC" ] || { echo "FAIL: 解包后找不到 xbmc 源码目录"; exit 1; }
 
-echo "== 干净基线零 fuzz 应用两个内置补丁 =="
+echo "== 干净基线零 fuzz 应用三个内置补丁 =="
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_FAST") || { echo "FAIL: FastVFS 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_EMBY") || { echo "FAIL: Emby 补丁应用失败"; exit 1; }
+(cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_NAV") || { echo "FAIL: R185 容器点击补丁应用失败"; exit 1; }
 REJ=$(find "$SRC" \( -name '*.rej' -o -name '*.orig' \) | wc -l)
 [ "$REJ" -eq 0 ] || { echo "FAIL: 检测到 $REJ 个 .rej/.orig"; exit 1; }
 
-echo "== 双补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
+echo "== 三补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
 python3 tools/emby-r146/compile_check.py \
   --build-dir "$BUILD_DIR" --kodi-src "$SRC" \
   --outdir "$TMP/obj" \
-  --patch "$P_FAST" --patch "$P_EMBY"
+  --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV"
 exit $?
