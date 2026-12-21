@@ -608,7 +608,7 @@ diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamF
 new file mode 100644
 --- /dev/null
 +++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
-@@ -0,0 +1,3962 @@
+@@ -0,0 +1,3973 @@
 +// Built-in FastVFS: generated from vfs.stream.fast v2.2.0 upstream source by tools/fastvfs-p2/gen_kodi_curlbuffer.py
 +// Harness copy of upstream vfs.stream.fast v2.2.0 (CURLOPT_VERBOSE disabled)
 +#include "FastVFSCompat.h"
@@ -2685,6 +2685,16 @@ new file mode 100644
 +  long response_code = 0;
 +  CacheContext ctx;
 +  char errbuf[CURL_ERROR_SIZE];
++  size_t last_received = 0;
++  auto fail = [&buffer, &last_received]()
++  {
++    // R196: callers log buffer.size() as "got"; shrink the preallocated buffer
++    // to the bytes actually received so 403/timeout/short-read diagnostics are
++    // truthful instead of reporting the requested tail size as received.
++    if (last_received < buffer.size())
++      buffer.resize(last_received);
++    return false;
++  };
 +
 +  while (retries < m_net_max_retries)
 +  {
@@ -2722,6 +2732,7 @@ new file mode 100644
 +
 +    CURLcode res = curl_easy_perform(curl);
 +
++    last_received = ctx.offset;
 +    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response_code);
 +
 +    if (res == CURLE_OK && (response_code == 200 || response_code == 206))
@@ -2742,14 +2753,14 @@ new file mode 100644
 +        FastVFSLog(FVL_WARNING,
 +                  "FastVFS: DownloadRange short/malformed response start=%lld len=%lld HTTP=%ld got=%zu want=%zu; discarding",
 +                  (long long)start, (long long)length, response_code, ctx.offset, buffer.size());
-+        return false;
++        return fail();
 +      }
 +      if (response_code == 200 && start != 0)
 +      {
 +        FastVFSLog(FVL_WARNING,
 +                  "FastVFS: DownloadRange server ignored Range start=%lld len=%lld (HTTP 200); refusing prefix-as-block",
 +                  (long long)start, (long long)length);
-+        return false;
++        return fail();
 +      }
 +      if (response_code == 206)
 +      {
@@ -2760,7 +2771,7 @@ new file mode 100644
 +        {
 +          FastVFSLog(FVL_WARNING, "FastVFS: DownloadRange 206 missing/invalid Content-Range start=%lld len=%lld",
 +                    (long long)start, (long long)length);
-+          return false;
++          return fail();
 +        }
 +        const int64_t known_total = m_total_size.load(std::memory_order_relaxed);
 +        if (cr_start != start || cr_end != start + (int64_t)buffer.size() - 1 ||
@@ -2770,7 +2781,7 @@ new file mode 100644
 +                    "FastVFS: DownloadRange Content-Range mismatch want=%lld-%lld/all=%lld got=%lld-%lld/all=%lld; discarding",
 +                    (long long)start, (long long)(start + (int64_t)buffer.size() - 1), (long long)known_total,
 +                    (long long)cr_start, (long long)cr_end, (long long)cr_total);
-+          return false;
++          return fail();
 +        }
 +      }
 +      return true; // 校验通过，完整且区间正确
@@ -2783,7 +2794,7 @@ new file mode 100644
 +    {
 +      FastVFSLog(FVL_DEBUG, "FastVFS: DownloadRange HTTP %ld (permanent), skip retry. Range: %lld-%lld",
 +                response_code, start, start + length - 1);
-+      return false;
++      return fail();
 +    }
 +
 +    // Error handling for Retry
@@ -2806,7 +2817,7 @@ new file mode 100644
 +    }
 +  }
 +
-+  return false;
++  return fail();
 +}
 +
 +// -----------------------------------------------------------------------------------------

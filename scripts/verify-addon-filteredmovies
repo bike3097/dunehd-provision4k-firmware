@@ -65,9 +65,26 @@ tar xzf "$TARBALL" -C "$TMPD"
 SRC=$(find "$TMPD" -maxdepth 1 -mindepth 1 -type d | head -1)
 [ -n "$SRC" ] || { echo "FAIL: 归档里没有顶层目录"; exit 1; }
 
-python3 - "$SRC" "$ADDON_ID" <<'PY'
+# 2.5 打包期补丁（CoreELEC scripts/unpack 会对 patches/*.patch 执行 patch -p1）
+PATCH_DIR="$(dirname "$PKGMK")/patches"
+PATCH_APPLIED=0
+if [ -d "$PATCH_DIR" ]; then
+  for p in "$PATCH_DIR"/*.patch; do
+    [ -f "$p" ] || continue
+    if ! patch -d "$SRC" -p1 --dry-run -s < "$p"; then
+      echo "FAIL: 补丁无法应用: $p"
+      exit 1
+    fi
+    patch -d "$SRC" -p1 -s < "$p" || { echo "FAIL: 补丁应用失败: $p"; exit 1; }
+    PATCH_APPLIED=$((PATCH_APPLIED + 1))
+    echo "PASS 已应用补丁 $(basename "$p")"
+  done
+fi
+
+python3 - "$SRC" "$ADDON_ID" "$PATCH_APPLIED" <<'PY'
 import sys, os, ast, pathlib, xml.etree.ElementTree as ET
 src, want_id = sys.argv[1], sys.argv[2]
+patch_applied = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 fail = []
 
 # 2. addon.xml
@@ -108,6 +125,22 @@ for p in pathlib.Path(src).rglob("*.py"):
 if bad:
     fail.extend(bad)
 print(f"PASS Python 3.11 语法（{len(list(pathlib.Path(src).rglob('*.py')))} 个 py 文件）")
+
+# 4.5 R196：SQLite 视频库锁重试 + JSON-RPC 回退（须由打包期补丁带入）
+if patch_applied:
+    sq = open(os.path.join(src, "lib/sqlite_library.py"), encoding="utf-8", errors="replace").read()
+    la = open(os.path.join(src, "lib/library_access.py"), encoding="utf-8", errors="replace").read()
+    if "_TRANSACTION_ATTEMPTS = 5" not in sq or "def _read_once" not in sq \
+       or "if not _is_busy_error(error)" not in sq:
+        fail.append("sqlite_library.py 缺少 R196 锁重试（_TRANSACTION_ATTEMPTS/_read_once/_is_busy_error）")
+    if "_SQLITE_TIMEOUT" not in sq or "timeout=_SQLITE_TIMEOUT" not in sq:
+        fail.append("sqlite_library.py 缺少 R196 短超时配置")
+    if "fallback = jsonrpc_request(payload)" not in la \
+       or "served request via JSON-RPC fallback" not in la:
+        fail.append("library_access.py 缺少 R196 SQLite 锁 JSON-RPC 回退")
+    if "Empty library page" not in sq and "blank the poster wall" not in la:
+        fail.append("R196 补丁注释标记缺失")
+    print("PASS R196 SQLite 锁重试与 JSON-RPC 回退补丁已生效")
 
 # 5. 可安装性：目录结构必须是 addon_id/addon.xml
 if fail:

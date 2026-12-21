@@ -42,6 +42,10 @@ SHARED_USAGE = {
     "1080p/VideoOSD.xml": {"OsdMenuRow": 15, "OsdQualityRow": 3, "OsdGlassTitle": 2},
     "1080p/MyVideoNav.xml": {"PosterSortRow": 8, "GlassDivider": 8},
 }
+# 外部插件窗口也会按宿主皮肤 Includes.xml 解析 include（R196）：
+# plugin.video.filteredmovies/resources/skins/Default/1080i/Custom_5111_MovieFilter.xml
+# 第 14 行固定引用 DefaultBackground。
+EXTERNAL_PLUGIN_INCLUDES = {"DefaultBackground"}
 EXCEPTION_BUTTON_FILES = {
     "1080p/DialogConfirm.xml": 3,
     "1080p/DialogProgress.xml": 1,
@@ -107,6 +111,11 @@ def check_include_contracts(
         undeclared = sorted(x for x in overrides if x not in params)
         if undeclared:
             errs.append(f"include {name} 收到未声明参数 {undeclared}（{fn}）")
+    for name in sorted(EXTERNAL_PLUGIN_INCLUDES):
+        if name not in defs:
+            errs.append(f"外部插件依赖 include 未定义: {name}")
+        else:
+            reachable.add(name)
     for name, elem in defs.items():
         if name not in reachable:
             errs.append(f"include 定义未使用（死代码）: {name}")

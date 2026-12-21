@@ -1,3 +1,10 @@
+2.0.0~rc156 (2026-12-21) R196 DefaultBackground 宿主皮肤 include 补齐（日志复查）：
+  1) Includes.xml 在 GlobalBackground 之后补上 DefaultBackground 的真正定义：
+     1920×1080 solid.png + colordiffuse=E6000000（90% 黑），与 OSD 玻璃深色底统一；
+     修复 FilteredMovies 的 Custom_5111_MovieFilter.xml:14 在窗口加载时反复报
+     Skin has invalid include: DefaultBackground 的问题。
+  2) verify-skin-clean.py 将 DefaultBackground 登记为外部插件依赖 include：
+     必须存在且不按死代码处理；R196 smoke 断言同步覆盖。
 2.0.0~rc155 (2026-12-21) R194 OSD 白底根因修复与简介滚动节奏优化：
   1) Defaults.xml 的 button / togglebutton / radiobutton 未选中底由
      colordiffuse="transparent">solid.png 改为空 <texturenofocus> 贴图。

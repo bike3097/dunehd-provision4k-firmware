@@ -1395,6 +1395,9 @@
        从根本上避免浅色壁纸压住文字看不清。黑金/OPPO蓝/自定义三色系可在皮肤设置切换。
        渐变图自带“上浅下深”，底部再叠 overlay_bottom.png 保证底部导航文字可读。 -->
   <include name="GlobalBackground">
+    <!-- R196：底层先铺 DefaultBackground（外部插件窗口共用；此处被全屏不透明壁纸完全覆盖，无视觉变化），
+         同时让 kdk 识别该公共 include 被宿主皮肤引用。 -->
+    <include>DefaultBackground</include>
     <control type="image">
       <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
       <texture fallback="menu_gold.png">$VAR[MenuBgTextureVar]</texture>
@@ -1461,5 +1464,14 @@
        插件自带的 resources/skins/Default 目录里并没有 Includes.xml，所以插件里那行
        <include>DefaultBackground</include> 原先在本皮肤下是未解析状态（日志报
        "Unresolved include"）。这里补一个等价全屏暗底：90% 黑，压住下层内容又留一点
-       空间感，不引入任何新素材。 -->
+       空间感，不引入任何新素材。
+       R196：补齐真正定义（此前只有注释没有 include，日志仍报
+       Skin has invalid include: DefaultBackground ... at line 14）。 -->
+  <include name="DefaultBackground">
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="E6000000">solid.png</texture>
+      <aspectratio>stretch</aspectratio>
+    </control>
+  </include>
 </includes>

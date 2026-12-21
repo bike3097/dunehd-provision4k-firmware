@@ -1,0 +1,103 @@
+diff -ruN -x __pycache__ a/lib/library_access.py b/lib/library_access.py
+--- a/lib/library_access.py	2026-12-15 18:16:24.000000000 +0800
++++ b/lib/library_access.py	2026-12-21 22:12:03.677874044 +0800
+@@ -103,6 +103,14 @@
+             try:
+                 return self.sqlite.read(payload)
+             except SQLiteLibraryError as error:
++                # A transient SQLite lock must not blank the poster wall. The same
++                # JSON-RPC payload shape is accepted by Kodi's video library; fall back
++                # to it before reporting a library warning.
++                fallback = jsonrpc_request(payload)
++                if fallback is not None:
++                    log(f'SQLite video library busy ({error}); served request via JSON-RPC fallback',
++                        xbmc.LOGINFO)
++                    return fallback
+                 _report(32045, str(error))
+         return None
+ 
+diff -ruN -x __pycache__ a/lib/sqlite_library.py b/lib/sqlite_library.py
+--- a/lib/sqlite_library.py	2026-12-15 18:16:24.000000000 +0800
++++ b/lib/sqlite_library.py	2026-12-21 22:12:03.677874044 +0800
+@@ -1,6 +1,7 @@
+ from contextlib import closing, contextmanager
+ from pathlib import Path
+ import re
++import time
+ from urllib.parse import quote, unquote, unquote_plus
+ 
+ try:
+@@ -292,6 +293,16 @@
+     return {key: _select_items(db, media, params, schema)}
+ 
+ 
++_SQLITE_TIMEOUT = 1.5
++_TRANSACTION_ATTEMPTS = 5
++_RETRY_DELAYS = (0.05, 0.1, 0.2, 0.4)
++
++
++def _is_busy_error(error):
++    message = str(error).lower()
++    return 'locked' in message or 'busy' in message
++
++
+ class SQLiteLibrary:
+     def __init__(self, path, schema):
+         if sqlite3 is None:
+@@ -303,7 +314,8 @@
+     def _transaction(self, write=False):
+         mode = 'rw' if write else 'ro'
+         try:
+-            with closing(sqlite3.connect(f'{self.path.as_uri()}?mode={mode}', uri=True, timeout=2)) as db:
++            with closing(sqlite3.connect(f'{self.path.as_uri()}?mode={mode}', uri=True,
++                                         timeout=_SQLITE_TIMEOUT)) as db:
+                 db.row_factory = sqlite3.Row
+                 with db:
+                     db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
+@@ -315,19 +327,41 @@
+         except sqlite3.Error as error:
+             raise SQLiteLibraryError(str(error)) from error
+ 
+-    def read(self, payload):
++    @staticmethod
++    def _retry_delay(attempt):
++        return _RETRY_DELAYS[min(attempt, len(_RETRY_DELAYS) - 1)]
++
++    def _read_once(self, payload):
+         with self._transaction() as db:
+             if isinstance(payload, list):
+                 return [{'jsonrpc': '2.0', 'id': request['id'], 'result': _read_request(db, request, self.schema)}
+                         for request in payload]
+             return _read_request(db, payload, self.schema)
+ 
++    def read(self, payload):
++        # Kodi/Emby sync commits many small writes; a single 2s busy timeout can fail
++        # during that window. Retry locked/busy snapshots with short backoff
++        # instead of surfacing an empty library page.
++        for attempt in range(_TRANSACTION_ATTEMPTS):
++            try:
++                return self._read_once(payload)
++            except SQLiteLibraryError as error:
++                if not _is_busy_error(error) or attempt == _TRANSACTION_ATTEMPTS - 1:
++                    raise
++                time.sleep(self._retry_delay(attempt))
++
+     def write_index(self, media, updates):
+         table, id_column, title_column, field = _INDEX_FIELDS[media]
+         # 只更新查询时看到的版本，避免覆盖随后由 Kodi 或同步插件写入的标题/索引。
+         sql = (f'UPDATE {table} SET {field} = ? WHERE {id_column} = ? AND {title_column} = ? '
+                f"AND COALESCE({field}, '') = ?")
+-        with self._transaction(write=True) as db:
+-            cursor = db.executemany(sql, ((item['value'], item['id'], item['title'], item['previous'])
+-                                         for item in updates))
+-            return cursor.rowcount
++        for attempt in range(_TRANSACTION_ATTEMPTS):
++            try:
++                with self._transaction(write=True) as db:
++                    cursor = db.executemany(sql, ((item['value'], item['id'], item['title'], item['previous'])
++                                                 for item in updates))
++                    return cursor.rowcount
++            except SQLiteLibraryError as error:
++                if not _is_busy_error(error) or attempt == _TRANSACTION_ATTEMPTS - 1:
++                    raise
++                time.sleep(self._retry_delay(attempt))

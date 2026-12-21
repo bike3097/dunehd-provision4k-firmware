@@ -3046,7 +3046,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc155" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc156" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.10 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -3520,6 +3520,19 @@ if [ "$(grep -cF '<texturenofocus></texturenofocus>' "$R194_DEF" 2>/dev/null || 
   ok "R194 默认透明底改用空贴图（无 transparent+solid.png 白底回归），简介平滑滚动参数到位"
 else
   ng "R194 默认透明底/简介滚动参数回归"
+fi
+
+# 30h. R196：FilteredMovies DefaultBackground include + SQLite 锁重试/JSON-RPC 回退补丁
+FMPATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/patches/0001-filteredmovies-sqlite-lock-resilience.patch"
+if grep -qF '<include name="DefaultBackground">' "$R193_INC" \
+   && grep -qF '<texture colordiffuse="E6000000">solid.png</texture>' "$R193_INC" \
+   && [ -f "$FMPATCH" ] \
+   && grep -qF '_TRANSACTION_ATTEMPTS = 5' "$FMPATCH" \
+   && grep -qF 'fallback = jsonrpc_request(payload)' "$FMPATCH" \
+   && grep -qF '_is_busy_error(error)' "$FMPATCH"; then
+  ok "R196 DefaultBackground 宿主皮肤 include 已定义；FilteredMovies SQLite 锁重试/JSON-RPC 回退补丁就位"
+else
+  ng "R196 DefaultBackground 或 FilteredMovies SQLite 锁补丁缺失"
 fi
 
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
@@ -4323,7 +4336,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc155/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc156/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.10"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -4670,6 +4683,9 @@ for tok in (
     "DownloadRange server ignored Range",
     "DownloadRange Content-Range mismatch",
     "DownloadRange short/malformed response",
+    "auto fail = [&buffer, &last_received]()",
+    "last_received = ctx.offset;",
+    "buffer.resize(last_received);",
     "Worker Range response mismatch",
     "m_worker_range_invalid",
     "dropping invalid LRU Block",
@@ -4920,8 +4936,24 @@ for _tok in (
     "EmbyLibrary: cleanup scanned {} TV show rows, removed {} stale/duplicate TV show rows",
 ):
     assert _tok in patch, f"R183: Emby TV show 重复/失效清理缺少: {_tok}"
-assert patch.index("seenShowPaths.insert(showPath)") < patch.index("db.GetEpisodesNav(\"videodb://tvshows/titles/\""), \
-    "R183: 必须先判定并删除重复/失效剧集行，再枚举该剧集分集"
+assert patch.index("seenShowPaths.insert(showPath)") < patch.index("videodb://tvshows/titles/{}/-1/"), \
+    "R183/R196: 必须先判定并删除重复/失效剧集行，再按剧集路径枚举分集"
+# R196: GetEpisodesNav base "videodb://tvshows/titles/" parses as item type tvshows,
+# ignoring tvshowid -> every show enumerated all 192 episodes and CleanupStale deleted
+# the only rows as "duplicate" on each sync. Must use canonical show/season path.
+for _tok in (
+    'StringUtils::Format("videodb://tvshows/titles/{}/-1/", showTag->m_iDbId)',
+    "if (db.GetEpisodesNav(episodesPath, episodes))",
+    "int episodeRows = 0;",
+    "++episodeRows;",
+    "EmbyLibrary: cleanup scanned {} episode rows, removed {} stale/duplicate episode rows",
+):
+    assert _tok in patch, f"R196: Emby 分集清理范围修复缺少: {_tok}"
+assert 'db.GetEpisodesNav("videodb://tvshows/titles/", episodes' not in patch, \
+    "R196: 残留未限定剧集/all-season 的 GetEpisodesNav 调用"
+_emby_lib_r196 = patch[patch.index("diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp"):patch.index("diff --git a/xbmc/filesystem/Emby/EmbyLibrary.h")]
+assert _emby_lib_r196.index("cleanup scanned {} episode rows") < _emby_lib_r196.index("cleanup scanned {} movie rows"), \
+    "R196: 分集扫描汇总日志顺序异常"
 # R184: 清理播放 URL 缓存 + 视频库孤儿 Emby 文件/路径缓存，避免旧链接被缓存后长期残留、
 # 重扫重复或切到新链接播放失效。
 for _tok in (

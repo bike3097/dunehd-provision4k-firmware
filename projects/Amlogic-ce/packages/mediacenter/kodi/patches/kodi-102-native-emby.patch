@@ -1749,7 +1749,7 @@ new file mode 100644
 index 0000000..f935610
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,813 @@
+@@ -0,0 +1,825 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2163,6 +2163,7 @@ index 0000000..f935610
 +  int removedMovies = 0;
 +  int showRows = 0;
 +  int removedShows = 0;
++  int episodeRows = 0;
 +  int removedEpisodes = 0;
 +  std::set<std::string> seenMoviePaths;
 +  CFileItemList movies;
@@ -2220,9 +2221,16 @@ index 0000000..f935610
 +      if (showTag->m_iDbId < 0)
 +        continue;
 +
++      // R196: GetEpisodesNav() only applies tvshowid when the URL item type is
++      // "episodes"; the old base "videodb://tvshows/titles/" parsed as item type
++      // "tvshows", so the tvshowid option was ignored and every show returned all
++      // episodes. Cleanup then saw each episode again under the next show and deleted
++      // the only 192 episode rows on every Emby sync. Use the canonical show/season
++      // path so the query is scoped to episode_view.idShow = current show.
 +      CFileItemList episodes;
-+      if (db.GetEpisodesNav("videodb://tvshows/titles/", episodes, -1, -1, -1, -1,
-+                            showTag->m_iDbId))
++      const std::string episodesPath =
++          StringUtils::Format("videodb://tvshows/titles/{}/-1/", showTag->m_iDbId);
++      if (db.GetEpisodesNav(episodesPath, episodes))
 +      {
 +        for (const auto& episode : episodes)
 +        {
@@ -2233,6 +2241,7 @@ index 0000000..f935610
 +              episode->GetDynPath().empty() ? epTag->GetPath() : episode->GetDynPath();
 +          if (!IsEmbyPath(epPath))
 +            continue;
++          ++episodeRows;
 +          const bool duplicate = !seenEpisodePaths.insert(epPath).second;
 +          const bool stale = syncedEpisodes.find(epPath) == syncedEpisodes.end();
 +          if ((duplicate || stale) && epTag->m_iDbId >= 0)
@@ -2253,6 +2262,9 @@ index 0000000..f935610
 +  CLog::Log(LOGINFO,
 +            "EmbyLibrary: cleanup scanned {} TV show rows, removed {} stale/duplicate TV show rows",
 +            showRows, removedShows);
++  CLog::Log(LOGINFO,
++            "EmbyLibrary: cleanup scanned {} episode rows, removed {} stale/duplicate episode rows",
++            episodeRows, removedEpisodes);
 +  CLog::Log(LOGINFO,
 +            "EmbyLibrary: cleanup scanned {} movie rows, removed {} stale/duplicate movie rows and {} stale/duplicate episode rows",
 +            movieRows, removedMovies, removedEpisodes);
