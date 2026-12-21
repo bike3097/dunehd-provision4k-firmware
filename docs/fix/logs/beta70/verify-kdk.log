@@ -1,0 +1,4 @@
+kdk 3.4.0 · Kodi omega · 皮肤 skin.bluray
+  errors=0  warnings=0  muted=0（被文件内 kdk-ignore 注释静音）
+
+结论: PASS（errors 为 0；warnings 属仓库提交项，不阻断）
