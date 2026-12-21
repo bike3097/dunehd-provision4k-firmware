@@ -644,6 +644,13 @@
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">CC1A2B40</value>
     <value>CC16161A</value>
   </variable>
+  <!-- R180：OSD「更多」/「画质」浮层 OPPO 玻璃底。等效 R179 的 ThemePanelNoFocusVar(80%)
+       + 30% 冷黑叠层的合成结果（约 86% 不透明），单层 solid.png 直接着色，
+       不随可见行数变化而叠层，保证行背景与面板无缝一致。 -->
+  <variable name="OsdMenuGlassVar">
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">DB18283C</value>
+    <value>DB151518</value>
+  </variable>
   <variable name="ThemePanelAccentVar">
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">CC1A304E</value>
     <value>CC1E1A10</value>

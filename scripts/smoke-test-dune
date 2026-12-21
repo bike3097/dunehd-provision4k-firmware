@@ -2405,47 +2405,73 @@ PYEOF
   else
     ng "底栏左右焦点环仍指向已移走的旧键"
   fi
-  # 27c. R177 更多浮层：星号焦点驱动、圆角卡片行（380×48/间隙4）、图标+左对齐、无固定588底板
+  # 27c. R180 更多浮层：OPPO 玻璃列表（380 宽 / 标题48 / 行46 / Small23 / 图标24 / 1px 细边框）
   if grep -q 'Control.HasFocus(70042)' "$OSDX" \
-     && [ -f "$SKIN_VARDIR/media/osd_menu_row.png" ] \
-     && [ -f "$SKIN_VARDIR/media/osd_menu_row_focus.png" ] \
-     && python3 - "$OSDX" <<'PYEOF'
-import re,sys
-t=open(sys.argv[1],encoding="utf-8").read()
+     && python3 - "$OSDX" "$SKIN_VARDIR/media" <<'PYEOF'
+import re,sys,os
+t=open(sys.argv[1],encoding="utf-8").read(); media=sys.argv[2]
 g=t.index('<control type="group" id="70102">'); e=t.index("\n    </control>", g)
 b=t[g:e]
-ok=('<orientation>vertical</orientation>' in b and '<itemgap>4</itemgap>' in b
-    and '<height>48</height>' in b and '<width>380</width><height>48</height>' in b
+borders=["osd_menu_border_416.png","osd_menu_border_462.png","osd_menu_border_508.png","osd_menu_border_554.png"]
+ok=('<posx>1100</posx><posy>318</posy><width>380</width><height>554</height>' in b
     and '<height>588</height>' not in b
-    and b.count('<control type="radiobutton"')>=15
-    and b.count('osd_menu_row.png')==16 and b.count('osd_menu_row_focus.png')==15
-    and '<radiowidth>26</radiowidth><radioheight>26</radioheight>' in b
-    and 'textoffsetx>58</textoffsetx' in b)
+    and '<width>380</width><height>46</height>' in b
+    and b.count('<width>380</width><height>46</height>')==15
+    and b.count('<control type="radiobutton"')==15
+    and b.count('<font>Small</font>')==15
+    and b.count('textoffsetx>56</textoffsetx>')==15
+    and b.count('<radiowidth>24</radiowidth><radioheight>24</radioheight>')==15
+    and b.count('<radioposx>20</radioposx><radioposy>11</radioposy>')==15
+    and b.count('row_focus_l.png')==15
+    and b.count('osd_menu_row')==0 and b.count('button_capsule.png')==0
+    and '<itemgap>4</itemgap>' not in b
+    and '<font>Menu</font>' not in b
+    and '<width>20</width><height>20</height>' in b
+    and '<posx>48</posx><posy>0</posy><width>310</width><height>48</height>' in b
+    and 'Control.HasFocus(70031)' in b and 'Control.HasFocus(70032)' in b and 'Control.HasFocus(70033)' in b
+    and b.count('OsdMenuGlassVar')==8
+    and all(f in b for f in borders) and all(os.path.isfile(os.path.join(media,f)) for f in borders)
+    and all(f'Control.IsVisible({i})' in b for i in (70018,70019,70023))
+    and b.count('Control.IsVisible(70018)')==4
+    and b.count('Control.IsVisible(70019)')==4
+    and b.count('Control.IsVisible(70023)')==4)
 print("OK" if ok else "BAD")
 PYEOF
   then
-    ok "更多浮层为圆角卡片图标菜单(星号上方、380×48/间隙4、无固定底板)"
+    ok "更多浮层为 OPPO 玻璃列表(380宽/标题48/行46/Small23/图标24/四档自适应边框)"
   else
-    ng "更多浮层结构不对(非卡片/无图标/行高或间隙不对)"
+    ng "更多浮层结构不对(非 OPPO 玻璃/行高/字号/自适应边框/焦点守卫缺失)"
   fi
-  # 27d. 画质三档挂在浮层右侧，三档齐全
-  if python3 - "$OSDX" <<'PYEOF'
-import re,sys
-t=open(sys.argv[1],encoding="utf-8").read()
+  # 27d. 画质三档挂在「画质」行右侧：220×186 同款玻璃面板，三档齐全，按行位条件平移
+  if python3 - "$OSDX" "$SKIN_VARDIR/media" <<'PYEOF'
+import re,sys,os
+t=open(sys.argv[1],encoding="utf-8").read(); media=sys.argv[2]
 g=t.index('<control type="group" id="70104">'); e=t.index("\n    </control>", g)
 b=t[g:e]
 ids=re.findall(r'<control type="radiobutton" id="(700\d\d)"', b)
 posx=int(re.search(r'<posx>(\d+)</posx>', b).group(1))
 acts=["Action(vs10.dv)","Action(vs10.hdr10)","Action(vs10.sdr)"]
-ok=(ids==["70031","70032","70033"] and posx>1450
+ok=(ids==["70031","70032","70033"] and posx==1492
+    and '<posy>480</posy><width>220</width><height>186</height>' in b
     and all(a in b for a in acts) and 'Control.HasFocus(70013)' in b
-    and b.count('osd_menu_row.png')==4 and b.count('osd_menu_row_focus.png')==3)
+    and b.count('<width>220</width><height>46</height>')==3
+    and b.count('<font>Small</font>')==3
+    and b.count('textoffsetx>56</textoffsetx>')==3
+    and b.count('row_focus_l.png')==3
+    and b.count('osd_menu_row')==0
+    and b.count('OsdMenuGlassVar')==1
+    and os.path.isfile(os.path.join(media,"osd_quality_border_186.png"))
+    and 'osd_quality_border_186.png' in b
+    and 'effect="slide" start="0,-92" end="0,-92" time="0"' in b
+    and 'condition="VideoPlayer.Content(LiveTV)"' in b
+    and 'effect="slide" start="0,46" end="0,46" time="0"' in b
+    and '!VideoPlayer.Content(LiveTV) + Control.IsVisible(70018)' in b)
 print("OK" if ok else "BAD")
 PYEOF
   then
-    ok "画质三档在「画质」行右侧浮出(转DV/转HDR10/转SDR)"
+    ok "画质三档为 220×186 OPPO 玻璃子面板(Small23/行46/LiveTV与播放列表行位跟随)"
   else
-    ng "画质三档缺失或位置不对"
+    ng "画质三档结构/字号/行位跟随不对"
   fi
   # 27e. 播放信息仍 TinyPPI 优先 + Kodi 兜底（改为行后的判据）
   if grep -q 'RunScript(script.tinyppi)' "$OSDX" && grep -q 'ActivateWindow(playerprocessinfo)' "$OSDX" \
@@ -2456,7 +2482,7 @@ PYEOF
   fi
 fi
 
-# 27f. R179 海报墙右上角排序下拉：OPPO 官方选项列表样式（1px 细边框玻璃面板 + 平铺行 + 圆点标记）
+# 27f. R180 海报墙排序下拉：R179 OPPO 玻璃列表 + 焦点守卫/onfocus 复位/左右键回按钮修复
 NAVX="$SKIN_VARDIR/1080p/MyVideoNav.xml"
 if [ -f "$NAVX" ] && python3 - "$NAVX" "$SKIN_VARDIR/media" <<'PYEOF'
 import sys, os, re
@@ -2495,7 +2521,13 @@ ok = (ids == [str(x) for x in range(9101, 9109)]
       and all(v in b for v in method.values())
       and all(f'Skin.SetString(ui.sort,{k})' in b for k in keys)
       and b.count('Skin.SetString(sortmenu,close)') == 8
-      and b.count('SetFocus(23)') == 8)
+      and b.count('SetFocus(23)') == 8
+      and b.count('<onleft>23</onleft><onright>23</onright>') == 8
+      and all(f'Control.HasFocus({i})' in b for i in [23] + list(range(9101, 9109)))
+      and b.count('Control.HasFocus(') >= 9
+      and '<onfocus>Skin.SetString(sortmenu,close)</onfocus>' in t
+      and '<visible>String.IsEqual(Skin.String(sortmenu),open) + Control.HasFocus(23)</visible>' in t
+      and '<visible>!String.IsEqual(Skin.String(sortmenu),open) | !Control.HasFocus(23)</visible>' in t)
 print("OK" if ok else "BAD")
 PYEOF
 then
@@ -2915,7 +2947,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc145" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc146" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.8 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -4144,7 +4176,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc145/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc146/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's/SetProperty(home.section,/Skin.SetString(home.section,/g' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.8"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"

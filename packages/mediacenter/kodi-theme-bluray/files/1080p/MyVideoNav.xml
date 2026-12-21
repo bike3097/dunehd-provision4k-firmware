@@ -56,6 +56,7 @@
            （CPM 内核 SkinBuiltins.cpp 0 次出现）→ 点击不置位、菜单永远不显示。
            改用内核真实支持的 Skin.SetString(sortmenu,open/close) + String.IsEqual 条件：
            点一次开、再点一次关（严格切换，不做任何一键排序），展开时按记忆值聚焦当前项。 -->
+      <onfocus>Skin.SetString(sortmenu,close)</onfocus>
       <onclick condition="!String.IsEqual(Skin.String(sortmenu),open)">Skin.SetString(sortmenu,open)</onclick>
       <onclick condition="String.IsEqual(Skin.String(sortmenu),open)">Skin.SetString(sortmenu,close)</onclick>
       <!-- rc68：删除 rc63 的 9 条同帧 SetFocus(910x)。根因同 rc66——SetString(open) 后
@@ -90,12 +91,12 @@
     <control type="image">
       <posx>1652</posx><posy>171</posy><width>16</width><height>10</height>
       <texture colordiffuse="$VAR[ThemeBrightVar]">sort_arrow_down.png</texture>
-      <visible>String.IsEqual(Skin.String(sortmenu),open)</visible>
+      <visible>String.IsEqual(Skin.String(sortmenu),open) + Control.HasFocus(23)</visible>
     </control>
     <control type="image">
       <posx>1652</posx><posy>171</posy><width>16</width><height>10</height>
       <texture colordiffuse="$VAR[ThemeSecondaryVar]">sort_arrow_down.png</texture>
-      <visible>!String.IsEqual(Skin.String(sortmenu),open)</visible>
+      <visible>!String.IsEqual(Skin.String(sortmenu),open) | !Control.HasFocus(23)</visible>
     </control>
 
     <!-- rc63：删除原视图切换按钮 id=21（用户要求「不要一键切换」——不要海报墙/列表一键切换入口，
@@ -201,6 +202,11 @@
     <control type="group" id="9000">
       <posx>1346</posx><posy>210</posy><width>340</width><height>416</height>
       <visible>String.IsEqual(Skin.String(sortmenu),open)</visible>
+      <!-- R180：焦点守卫。sortmenu 是持久 Skin.String，原先用户按「上」离开到顶栏/底栏后
+           菜单仍会挂在海报墙上；现在外层仍只认 open，内层要求焦点在按钮 23 或 8 个排序项内，
+           离开即隐藏，返回按钮时 onfocus 把残留 open 复位。 -->
+      <control type="group">
+        <visible>Control.HasFocus(23) | Control.HasFocus(9101) | Control.HasFocus(9102) | Control.HasFocus(9103) | Control.HasFocus(9104) | Control.HasFocus(9105) | Control.HasFocus(9106) | Control.HasFocus(9107) | Control.HasFocus(9108)</visible>
       <!-- OPPO 式半透明玻璃底板：主题暗色 80% + 30% 冷黑压底，亮海报上仍可读 -->
       <control type="image">
         <posx>0</posx><posy>0</posy><width>340</width><height>416</height>
@@ -272,7 +278,7 @@
         <onclick>Skin.SetString(ui.sort,title)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
         <onup>9108</onup><ondown>9102</ondown>
-        <onleft>9101</onleft><onright>9101</onright>
+        <onleft>23</onleft><onright>23</onright>
       </control>
 
       <!-- 9102 添加时间 SortBy=40：按加入影库时间（默认） -->
@@ -293,7 +299,7 @@
         <onclick>Skin.SetString(ui.sort,dateadded)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
         <onup>9101</onup><ondown>9103</ondown>
-        <onleft>9102</onleft><onright>9102</onright>
+        <onleft>23</onleft><onright>23</onright>
       </control>
 
       <!-- 9103 年份 SortBy=16：按影片年份 -->
@@ -314,7 +320,7 @@
         <onclick>Skin.SetString(ui.sort,year)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
         <onup>9102</onup><ondown>9104</ondown>
-        <onleft>9103</onleft><onright>9103</onright>
+        <onleft>23</onleft><onright>23</onright>
       </control>
 
       <!-- 9104 评分 SortBy=17：按评分 -->
@@ -335,7 +341,7 @@
         <onclick>Skin.SetString(ui.sort,rating)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
         <onup>9103</onup><ondown>9105</ondown>
-        <onleft>9104</onleft><onright>9104</onright>
+        <onleft>23</onleft><onright>23</onright>
       </control>
 
       <!-- 9105 片长 SortBy=9：按时长 -->
@@ -356,7 +362,7 @@
         <onclick>Skin.SetString(ui.sort,runtime)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
         <onup>9104</onup><ondown>9106</ondown>
-        <onleft>9105</onleft><onright>9105</onright>
+        <onleft>23</onleft><onright>23</onright>
       </control>
 
       <!-- 9106 最近播放 SortBy=41：按最近观看 -->
@@ -377,7 +383,7 @@
         <onclick>Skin.SetString(ui.sort,lastplayed)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
         <onup>9105</onup><ondown>9107</ondown>
-        <onleft>9106</onleft><onright>9106</onright>
+        <onleft>23</onleft><onright>23</onright>
       </control>
 
       <!-- 9107 播放次数 SortBy=42：按观看次数 -->
@@ -398,7 +404,7 @@
         <onclick>Skin.SetString(ui.sort,playcount)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
         <onup>9106</onup><ondown>9108</ondown>
-        <onleft>9107</onleft><onright>9107</onright>
+        <onleft>23</onleft><onright>23</onright>
       </control>
 
       <!-- 9108 随机 SortBy=45：随机排列 -->
@@ -419,13 +425,14 @@
         <onclick>Skin.SetString(ui.sort,random)</onclick>
         <onclick>Skin.SetString(sortmenu,close)</onclick><onclick>SetFocus(23)</onclick>
         <onup>9107</onup><ondown>9101</ondown>
-        <onleft>9108</onleft><onright>9108</onright>
+        <onleft>23</onleft><onright>23</onright>
       </control>
 
       <!-- 1px 细边框放最上层，保证任何焦点行都不盖住面板边缘 -->
       <control type="image">
         <posx>0</posx><posy>0</posy><width>340</width><height>416</height>
         <texture>sort_panel_border.png</texture>
+      </control>
       </control>
     </control>
 
