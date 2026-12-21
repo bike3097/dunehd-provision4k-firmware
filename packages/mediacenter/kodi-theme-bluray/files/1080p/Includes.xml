@@ -19,23 +19,35 @@
     布局：TopBar / BottomNav / KeyHintBar / GlobalBackground
 -->
 <includes>
-    <!-- ===== rc128 导航焦点公用样式块（抽取自 63 个按钮，消除重复）=====
-         texturefocus 文件名用 $PARAM[key] 在 include 展开期拼成固定字面名
-         （nav_<key>_f_neutral.png）。Kodi 引擎对 <texturefocus> 文本走 literal 读取
-         （GUIControlFactory.cpp:411），不展开运行时 $VAR，故不能用 $VAR 作文件名；
-         但 $PARAM 是 include 展开期替换，展开后是普通文件名，可正常加载。
-         主题色由 colordiffuse=$VAR[NavFocusColorVar] 运行时染色实现即时切换。 -->
+    <!-- ===== R187 导航焦点样式（真实 OPPO UDP-203 布局）=====
+         结构：Home.xml 在按钮下层放 260×300 抬升底块（home_focus_tile.png，白色渐变，
+         由 NavFocusColorVar 运行时染主题色）；按钮自身只画白色线条图标（nav_<key>_f.png），
+         用 NavFocusTextVar 染色——OPPO 主题蓝底白图标白字，黑金主题金底深图标深字。
+         texturefocus 用 $PARAM 在 include 展开期拼固定文件名，不依赖 $VAR 展开文件名。 -->
     <include name="NavFocusStyle">
       <param name="key">movies</param>
       <definition>
-        <width>260</width><height>220</height>
-        <texturefocus colordiffuse="$VAR[NavFocusColorVar]">nav_$PARAM[key]_f_neutral.png</texturefocus>
+        <width>260</width><height>300</height>
+        <texturefocus colordiffuse="$VAR[NavFocusTextVar]">nav_$PARAM[key]_f.png</texturefocus>
         <texturenofocus>nav_$PARAM[key]_n.png</texturenofocus>
         <font>Menu</font>
         <textcolor>$VAR[ThemeTextVar]</textcolor>
         <focusedcolor>$VAR[NavFocusTextVar]</focusedcolor>
         <align>center</align><aligny>top</aligny>
-        <textoffsety>150</textoffsety>
+        <textoffsety>208</textoffsety>
+      </definition>
+    </include>
+
+    <!-- R187 首页选中项抬升底座：260×300 白色渐变贴图 + 主题染色；仅该槽位按钮有焦点时显示 -->
+    <include name="HomeFocusTile">
+      <param name="x">50</param>
+      <param name="visible">false</param>
+      <definition>
+        <control type="image">
+          <posx>$PARAM[x]</posx><posy>780</posy><width>260</width><height>300</height>
+          <texture colordiffuse="$VAR[NavFocusColorVar]">home_focus_tile.png</texture>
+          <visible>$PARAM[visible]</visible>
+        </control>
       </definition>
     </include>
 

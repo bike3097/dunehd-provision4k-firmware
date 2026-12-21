@@ -2076,21 +2076,21 @@ fi
 # ---------- 24. R102 — OPPO UDP-203 一致性（焦点块 / 配色 / 默认七项）----------
 echo "--- 24. OPPO UDP-203 一致性 ---"
 
-# 24a. R181：九组导航常态 + 中性焦点贴图必须在位（旧 _f_oppo 烘焙贴图已无引用，R181 清理）
+# 24a. R187：九组导航常态 + 白色焦点图标必须在位（旧 _f_neutral / 旧 _f_oppo 已删除）
 MISSTEX=""
 for k in favorites movies music network pictures settings tv tvshows video; do
-  for sfx in _n.png _f_neutral.png; do
+  for sfx in _n.png _f.png; do
     [ -f "$SKIN_VARDIR/media/nav_${k}${sfx}" ] || MISSTEX="$MISSTEX ${k}${sfx}"
   done
 done
 if [ -z "$MISSTEX" ]; then
-  ok "9 组导航常态/中性焦点贴图齐备(18 枚，焦点色走 colordiffuse)"
+  ok "9 组导航常态/焦点图标齐备(18 枚，260×300，焦点底块独立走 colordiffuse)"
 else
   ng "导航贴图缺失:$MISSTEX"
 fi
 
 # 24b. rc128 公用 include 化：主页焦点贴图统一走 NavFocusStyle（$PARAM[key]），
-#      文件名在 include 里以 nav_$PARAM[key]_f_neutral.png 字面拼接（Kodi texturefocus 不展开 $VAR）。
+#      文件名在 include 里以 nav_$PARAM[key]_f.png 字面拼接（Kodi texturefocus 不展开 $VAR）。
 #      判据：Home.xml 有 >=7 处 NavFocusStyle 调用且无旧 NavFocusTexXxxVar 残留；Includes.xml 有对应定义。
 NCALL=$(grep -c 'content="HomeNavButton"' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null)
 NDEF=$(grep -c 'include name="NavFocusStyle"' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null)
@@ -2098,7 +2098,7 @@ NOLD=$(grep -c 'NavFocusTex[A-Za-z]*Var' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/nu
 NHB=$(grep -c 'include name="HomeNavButton"' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null)
 if [ "$NCALL" -ge 7 ] && [ "$NDEF" -ge 1 ] && [ "$NHB" -ge 1 ] && [ "$NOLD" -eq 0 ] \
    && grep -q 'content="NavFocusStyle"' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null \
-   && grep -q 'nav_\$PARAM\[key\]_f_neutral\.png' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null; then
+   && grep -q 'nav_\$PARAM\[key\]_f\.png' "$SKIN_VARDIR/1080p/Includes.xml" 2>/dev/null; then
   ok "主页导航按钮已公用类化（HomeNavButton × $NCALL → NavFocusStyle，无旧变量残留）"
 else
   ng "主页导航公用化不完整（HomeNavButton=$NCALL 定义=$NHB 旧变量=$NOLD）"
@@ -2333,7 +2333,7 @@ fi
 TVBTN=$(grep -c 'ActivateWindow(TVChannels)' "$SKIN_VARDIR/1080p/Home.xml" 2>/dev/null || echo 0)
 TVSLOT=$(grep -c 'Skin.String(home.slot[1-7]),tv)' "$SKIN_VARDIR/1080p/SkinSettings.xml" 2>/dev/null || echo 0)
 if [ "$TVBTN" -ge 7 ] && [ "$TVSLOT" -ge 7 ] \
-   && [ -f "$SKIN_VARDIR/media/nav_tv_n.png" ] && [ -f "$SKIN_VARDIR/media/nav_tv_f_neutral.png" ] \
+   && [ -f "$SKIN_VARDIR/media/nav_tv_n.png" ] && [ -f "$SKIN_VARDIR/media/nav_tv_f.png" ] \
    && grep -q '#31852' "$SKIN_VARDIR/language/resource.language.zh_cn/strings.po"; then
   ok "主页电视入口完整(7 槽位 + 图标 + 双语)"
 else
@@ -3033,7 +3033,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc149" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc150" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.10 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -4271,7 +4271,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc149/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc150/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.10"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -5699,6 +5699,96 @@ then
   ok "R186 详情页 UI/按键/收藏回归：模态关闭顺序/favorite mock/变量/10 资源全部通过"
 else
   ng "R186 详情页回归断言失败"
+fi
+
+echo "--- 34r187. R187 主界面真实布局与电源按钮（顶栏/底栏/焦点抬升/资源清理）---"
+if python3 -B - "$ROOT" <<'PYEOF'
+import os, sys, xml.etree.ElementTree as ET
+root = sys.argv[1]
+skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files")
+xml_path = os.path.join(skin, "1080p/Home.xml")
+inc_path = os.path.join(skin, "1080p/Includes.xml")
+var_path = os.path.join(skin, "1080p/Variables.xml")
+for path in (xml_path, inc_path, var_path):
+    assert os.path.isfile(path), path
+home_text = open(xml_path, encoding="utf-8").read()
+inc_text = open(inc_path, encoding="utf-8").read()
+var_text = open(var_path, encoding="utf-8").read()
+r = ET.parse(xml_path).getroot()
+ctrls = {e.get("id"): e for e in r.iter("control") if e.get("id")}
+
+# 1) 顶栏：白色 oppo 字标替代蓝光品牌/水印/版本字；移除 TopBar/顶部暗幕
+assert "oppo_wordmark.png" in home_text
+assert "$LOCALIZE[31632]" not in home_text and "$LOCALIZE[31652]" not in home_text, "旧水印/版本调试文字仍在主页"
+assert "$LOCALIZE[31000]" not in home_text, "旧蓝光品牌文字仍在主页"
+assert "<include>TopBar</include>" not in home_text
+assert "value=\"scrim\"" not in home_text and "SolidRect" not in home_text
+logo = [e for e in r.iter("control") if e.find("texture") is not None and "oppo_wordmark.png" in (e.findtext("texture") or "")]
+assert logo, "主页缺 oppo 字标控件"
+lg = logo[0]
+assert (int(lg.findtext("posx")), int(lg.findtext("posy")), int(lg.findtext("width")), int(lg.findtext("height"))) == (78, 48, 160, 45), "logo 位置不符"
+
+# 2) 右上角时间/日期 + 新圆形玻璃电源 64x64
+labels = [(e.findtext("font"), (e.findtext("label") or "").strip(), e.findtext("align")) for e in r.iter("control") if e.tag == "label" or True]
+time_l = [e for e in r.iter("control") if (e.findtext("label") or "").strip() == "$INFO[System.Time]"]
+date_l = [e for e in r.iter("control") if (e.findtext("label") or "").strip() == "$INFO[System.Date]"]
+assert time_l and date_l, "缺时间/日期"
+assert time_l[0].findtext("font") == "Menu" and time_l[0].findtext("align") == "right"
+assert date_l[0].findtext("font") == "Small" and date_l[0].findtext("align") == "right"
+pw = ctrls.get("1200")
+assert pw is not None, "缺电源按钮 1200"
+assert (int(pw.findtext("posx")), int(pw.findtext("posy")), int(pw.findtext("width")), int(pw.findtext("height"))) == (1816, 42, 64, 64), "电源按钮坐标/尺寸不符"
+assert pw.findtext("texturefocus") == "home_power_f.png" and pw.findtext("texturenofocus") == "home_power_n.png", "电源贴图未更换"
+assert (pw.findtext("onclick") or "").strip() == "ActivateWindow(ShutdownMenu)"
+assert pw.findtext("ondown") == "50" and pw.findtext("onup") == "1200"
+assert "icon_power_f.png" not in home_text and "icon_power_n.png" not in home_text
+for old in ("icon_power_f.png", "icon_power_n.png"):
+    assert not os.path.exists(os.path.join(skin, "media", old)), f"旧电源贴图未清理 {old}"
+
+# 3) 底部：无金线，玻璃条 + 7 个抬升焦点块 + grouplist 260x300 / y=780
+assert "GoldRule" not in home_text, "主页底部不应再有金线"
+assert "HomeTintVar" not in home_text and 'variable name="HomeTintVar"' not in var_text, "死变量 HomeTintVar 未清理"
+gl = [e for e in r.iter("control") if e.get("type") == "grouplist" and e.get("id") == "50"]
+assert len(gl) == 1, "缺主页 grouplist 50"
+g = gl[0]
+assert (int(g.findtext("posx")), int(g.findtext("posy")), int(g.findtext("width")), int(g.findtext("height"))) == (50, 780, 1820, 300), "grouplist 布局不符"
+assert home_text.count('content="HomeFocusTile"') == 7, "应有 7 个抬升焦点底座"
+assert 'include name="HomeFocusTile"' in inc_text and "home_focus_tile.png" in inc_text
+assert 'colordiffuse="$VAR[NavFocusColorVar]">home_focus_tile.png' in inc_text
+for sx in (50, 310, 570, 830, 1090, 1350, 1610):
+    assert f'value="{sx}"' in home_text, f"缺焦点底座 x={sx}"
+# 焦点底座必须位于 grouplist 之前（下层）
+assert home_text.index('content="HomeFocusTile"') < home_text.index('<control type="grouplist" id="50">')
+# 4) NavFocusStyle 契约：260x300、_f 图标染色、textoffsety 208
+assert '<width>260</width><height>300</height>' in inc_text
+assert 'nav_$PARAM[key]_f.png' in inc_text and 'colordiffuse="$VAR[NavFocusTextVar]">nav_$PARAM[key]_f.png' in inc_text
+assert '<textoffsety>208</textoffsety>' in inc_text
+# 5) 资源：9x2 nav + tile + bar + power；图片尺寸
+import struct
+def png_size(p):
+    with open(p, "rb") as f:
+        d = f.read(24)
+    assert d[:8] == b"\x89PNG\r\n\x1a\n", p
+    return struct.unpack(">II", d[16:24])
+for k in ("favorites", "movies", "music", "network", "pictures", "settings", "tv", "tvshows", "video"):
+    for sfx in ("_n.png", "_f.png"):
+        fp = os.path.join(skin, "media", f"nav_{k}{sfx}")
+        assert os.path.isfile(fp), fp
+        assert png_size(fp) == (260, 300), (fp, png_size(fp))
+    old = os.path.join(skin, "media", f"nav_{k}_f_neutral.png")
+    assert not os.path.exists(old), f"旧焦点贴图未清理 {old}"
+assert png_size(os.path.join(skin, "media", "home_focus_tile.png")) == (260, 300)
+assert png_size(os.path.join(skin, "media", "home_power_n.png")) == (96, 96)
+assert png_size(os.path.join(skin, "media", "home_power_f.png")) == (96, 96)
+assert png_size(os.path.join(skin, "media", "nav_bar_bg.png")) == (1920, 220)
+# 6) NavFocusColorVar 保留 OPPO 主题蓝 / 文字纯白
+assert 'ui.theme),1)">FF2E6DA4' in var_text
+assert 'ui.theme),1)">FFFFFFFF' in var_text
+PYEOF
+then
+  ok "R187 主界面真实布局：oppo 字标/无旧品牌水印/圆形玻璃电源/玻璃底栏/7 抬升焦点块/资源清理全部通过"
+else
+  ng "R187 主界面布局/电源断言失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  主菜单 —— 按社区 OPPO Cinema 影库（第三方）界面还原：
-  上半屏全屏壁纸 + 统一顶栏(TopBar) + 底部横向 7 图标。
+  主菜单 —— R187 按真实 OPPO UDP-203 主页布局还原：
+  全屏壁纸 + 左上 oppo 白字标 + 右上时间/日期/圆形玻璃电源 + 底部半透明玻璃栏 +
+  选中项向上抬升的主题蓝渐变方块（替代旧版实色深蓝条 + 金线 + 顶栏品牌/水印/版本文字）。
   所有重复控件（顶栏/色块/图标项）复用 Includes.xml 公共组件（零重复）。
 -->
 <window id="10000">
@@ -78,80 +79,81 @@
       <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
       <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
     </control>
-    <!-- rc91 板块色罩：10% 冷调区分七个板块，不压暗画面 -->
+    <!-- R187 左上角：真实 OPPO UDP-203 主页只保留白色 oppo 字标，
+         不再叠加旧版「蓝光」金条品牌、宣传水印与皮肤版本调试字样，中央保持纯壁纸。 -->
     <control type="image">
-      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
-      <texture colordiffuse="$VAR[HomeTintVar]">solid.png</texture>
+      <posx>78</posx><posy>48</posy><width>160</width><height>45</height>
+      <texture>oppo_wordmark.png</texture>
+      <aspectratio>keep</aspectratio>
     </control>
-    <!-- 顶部压暗，保证顶栏可读 -->
-    <include content="SolidRect">
-      <param name="x" value="0"/><param name="y" value="0"/>
-      <param name="w" value="1920"/><param name="h" value="220"/><param name="color" value="scrim"/>
-    </include>
 
-    <!-- 统一顶栏（品牌 + 时钟/日期，坐标与媒体库一致） -->
-    <include>TopBar</include>
+    <!-- 右上角：时间 / 日期（弱化到菜单字体，右对齐，不抢壁纸） -->
+    <control type="label">
+      <posx>1370</posx><posy>40</posy><width>400</width><height>42</height>
+      <font>Menu</font>
+      <label>$INFO[System.Time]</label>
+      <align>right</align><aligny>center</aligny>
+    </control>
+    <control type="label">
+      <posx>1370</posx><posy>82</posy><width>400</width><height>30</height>
+      <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+      <label>$INFO[System.Date]</label>
+      <align>right</align>
+    </control>
 
-    <!-- 主页电源按钮（v1.8.2 重做，参考明大皮肤 power push button + 影库实机可见性）:
-         顶栏右侧、时钟左方；可聚焦、遥控器可达（下→图标条 50，图标条上→本按钮）。
-         点击弹出 Kodi 关机菜单 DialogButtonMenu（Quit/重启/待机/休眠/定时关机）。
-         v1.8.2 修复"看不清电源按钮"：① 旧版 48x48 细线灰图标压在黑色 scrim 上、
-         又用失效的 aligny=bottom 把文字顶飞，实机几乎不可见；本版改用 96x128
-         带实色圆角底块的双态贴图 icon_power_f/n.png（金边/灰边 + 加粗电源符号），
-         底块在任何壁纸/压暗层上都清晰；② 图标绘制在贴图上部，下部留白放"电源"
-         文字标签，label 改用 aligny=center + textoffsety 精确下移（Kodi 源码
-         GetAlignmentY 只识别 center，bottom/top 一律返回 0=顶对齐，切勿再用 bottom）；
-         ③ 位置 x=1370（rc19 结构性防重叠：时钟/日期已由 align=right 改为 align=left、
-         起点 x=1490，电源右缘 1466 与文字起点留 24px 固定间隙，任何语言/日期格式都不重叠），
-         与时钟同处 scrim 顶栏内，实机一眼可见。 -->
+    <!-- R187 右上角电源按钮：替换旧版 96×128 金边深色大块（与 OPPO 蓝玻璃风格不统一）。
+         改为 64×64 圆形玻璃电源：失焦半透明深蓝圆 + 细白环 + 白色电源符号；
+         聚焦 OPPO 蓝渐变实心圆 + 亮蓝外发光 + 白环。图标 96×96 超采样 PNG 无锯齿。
+         位置 x=1816..1880（右缘距屏边 40），与右侧时间/日期（右缘 1770）留 46px 固定间隔。
+         点击打开 Kodi 原生关机菜单；焦点下→底部图标条 50，图标条上→本按钮。 -->
     <control type="button" id="1200">
       <description>Home power button</description>
-      <posx>1370</posx><posy>30</posy><width>96</width><height>128</height>
-      <texturefocus>icon_power_f.png</texturefocus>
-      <texturenofocus>icon_power_n.png</texturenofocus>
-      <!-- rc20：按实机截图移除按钮内 Power/电源 文字(30604)，仅保留电源符号贴图 -->
-      <font>Small</font>
-      <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
-      <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+      <posx>1816</posx><posy>42</posy><width>64</width><height>64</height>
+      <texturefocus>home_power_f.png</texturefocus>
+      <texturenofocus>home_power_n.png</texturenofocus>
       <align>center</align>
-      <textoffsety>40</textoffsety>
       <onclick>ActivateWindow(ShutdownMenu)</onclick>
       <onleft>1200</onleft><onright>1200</onright><onup>1200</onup><ondown>50</ondown>
     </control>
 
-    <!-- rc18：移除中央品牌 Logo 与标语，主界面中央回归纯壁纸（对齐社区 OPPO Cinema 影库：中部只有壁纸，无品牌字） -->
-    <!-- v1.8.5 左上角 OPPO 风格白字水印：位于「蓝光」金字品牌(x88/y56)正下方，
-         半透明白(watermark)柔和不刺眼，字号小、纯装饰不可聚焦。
-         x=88 与品牌左缘对齐，y=124 避开品牌文字底缘(y120)，文案走 $LOCALIZE[31632] 零硬编码。 -->
-    <control type="label">
-      <posx>88</posx><posy>124</posy><width>300</width><height>36</height>
-      <font>Small</font><textcolor>watermark</textcolor>
-      <label>$LOCALIZE[31632]</label>
-      <aligny>center</aligny>
-    </control>
-
-    <!-- v1.12.0 皮肤版本诊断号：位于水印正下方(x88/y162)，与品牌/水印同列左对齐。
-         版本号走 $INFO[System.AddonVersion(skin.bluray)] 动态读取 addon.xml 的 version，
-         升级后自动更新、零硬编码——一眼可确认当前加载的是否是目标版本。
-         前缀「皮肤版本」走 $LOCALIZE[31652] 双语；半透明白 watermark 色，诊断用不抢眼。 -->
-    <control type="label">
-      <posx>88</posx><posy>162</posy><width>360</width><height>32</height>
-      <font>Small</font><textcolor>watermark</textcolor>
-      <label>$LOCALIZE[31652]  $INFO[System.AddonVersion(skin.bluray)]</label>
-      <aligny>center</aligny>
-    </control>
-
-    <!-- 底部横向图标菜单栏（v1.8.3 OPPO 化）：
-         旧版是半透明黑 scrim + 金线，壁纸透上来，和社区影库的
-         深蓝灰导航条完全不符。本版改为整条实色渐变贴图
-         nav_bar_bg.png（深蓝灰渐变，对齐设置页 oppo_bg），上边缘用一条金色细线收口（对齐设置页顶部金线）。 -->
+    <!-- 底部导航条：R187 真实 OPPO UDP-203 半透明冷灰蓝玻璃渐变（nav_bar_bg.png），
+         顶部 1px 高光边，无旧版实色深蓝块与金色收边线；黑金主题仍走 nav_bar_bg_gold.png。 -->
     <control type="image">
       <posx>0</posx><posy>860</posy><width>1920</width><height>220</height>
       <texture>$VAR[NavBarBgVar]</texture>
     </control>
-    <include content="GoldRule">
-      <param name="x" value="0"/><param name="y" value="860"/>
-      <param name="w" value="1920"/><param name="color" value="$VAR[ThemeAccentVar]"/>
+
+    <!-- R187 选中项抬升底座：7 个槽位各一枚 260×300 焦点块（位于按钮下层、控制项顺序在前），
+         仅当该槽位当前可见按钮获得焦点时显示；白色渐变贴图 home_focus_tile.png 经
+         NavFocusColorVar 运行时染色，OPPO 主题=主题蓝、黑金=金色，各主题自动统一。
+         抬升块从 y=780 起，比导航条上沿 y=860 高出 80px，还原真机选中项凸出栏面的层次。 -->
+    <include content="HomeFocusTile">
+      <param name="x" value="50"/>
+      <param name="visible" value="Control.HasFocus(1101) | Control.HasFocus(1102) | Control.HasFocus(1103) | Control.HasFocus(1104) | Control.HasFocus(1105) | Control.HasFocus(1106) | Control.HasFocus(1107) | Control.HasFocus(1108) | Control.HasFocus(1157)"/>
+    </include>
+    <include content="HomeFocusTile">
+      <param name="x" value="310"/>
+      <param name="visible" value="Control.HasFocus(1109) | Control.HasFocus(1110) | Control.HasFocus(1111) | Control.HasFocus(1112) | Control.HasFocus(1113) | Control.HasFocus(1114) | Control.HasFocus(1115) | Control.HasFocus(1116) | Control.HasFocus(1158)"/>
+    </include>
+    <include content="HomeFocusTile">
+      <param name="x" value="570"/>
+      <param name="visible" value="Control.HasFocus(1117) | Control.HasFocus(1118) | Control.HasFocus(1119) | Control.HasFocus(1120) | Control.HasFocus(1121) | Control.HasFocus(1122) | Control.HasFocus(1123) | Control.HasFocus(1124) | Control.HasFocus(1159)"/>
+    </include>
+    <include content="HomeFocusTile">
+      <param name="x" value="830"/>
+      <param name="visible" value="Control.HasFocus(1125) | Control.HasFocus(1126) | Control.HasFocus(1127) | Control.HasFocus(1128) | Control.HasFocus(1129) | Control.HasFocus(1130) | Control.HasFocus(1131) | Control.HasFocus(1132) | Control.HasFocus(1160)"/>
+    </include>
+    <include content="HomeFocusTile">
+      <param name="x" value="1090"/>
+      <param name="visible" value="Control.HasFocus(1133) | Control.HasFocus(1134) | Control.HasFocus(1135) | Control.HasFocus(1136) | Control.HasFocus(1137) | Control.HasFocus(1138) | Control.HasFocus(1139) | Control.HasFocus(1140) | Control.HasFocus(1161)"/>
+    </include>
+    <include content="HomeFocusTile">
+      <param name="x" value="1350"/>
+      <param name="visible" value="Control.HasFocus(1141) | Control.HasFocus(1142) | Control.HasFocus(1143) | Control.HasFocus(1144) | Control.HasFocus(1145) | Control.HasFocus(1146) | Control.HasFocus(1147) | Control.HasFocus(1148) | Control.HasFocus(1162)"/>
+    </include>
+    <include content="HomeFocusTile">
+      <param name="x" value="1610"/>
+      <param name="visible" value="Control.HasFocus(1149) | Control.HasFocus(1150) | Control.HasFocus(1151) | Control.HasFocus(1152) | Control.HasFocus(1153) | Control.HasFocus(1154) | Control.HasFocus(1155) | Control.HasFocus(1156) | Control.HasFocus(1163)"/>
     </include>
 
     <!-- 底部横向导航（可配置）：7 个槽位 × 8 个候选入口，同槽位互斥显示。
@@ -163,10 +165,10 @@
          这里刻意不用 String.IsEmpty 兜底：实机出现过 IsEmpty 取不到空串、
          整排 8 个候选全部不可见、主页底部只剩一条金线的情况。
          默认 6 格：影片 / 连续剧 / 音乐 / 网络 / 设置 / 收藏；第 7 格默认 none。
-         贴图 nav_<key>_f/n.png 已烘焙「金块+深色图标 / 灰图标」，
-         文字仍由 $LOCALIZE 渲染，保证中英文跟随系统语言。 -->
+         R187 起贴图拆分为：home_focus_tile.png 抬升底块 + nav_<key>_f.png 白色图标
+         + nav_<key>_n.png 常态白色图标；图标/文字随主题染色，文字由 $LOCALIZE 渲染。 -->
     <control type="grouplist" id="50">
-      <posx>30</posx><posy>860</posy><width>1860</width><height>220</height>
+      <posx>50</posx><posy>780</posy><width>1820</width><height>300</height>
       <orientation>horizontal</orientation>
       <align>center</align>
       <itemgap>0</itemgap>

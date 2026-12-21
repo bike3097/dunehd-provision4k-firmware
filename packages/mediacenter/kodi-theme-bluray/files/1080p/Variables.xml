@@ -281,21 +281,6 @@
     <value>bg_main.jpg</value>
   </variable>
 
-  <!-- 板块色罩：叠在背景图上做轻微冷调，让七个板块即使复用同一张风景图也能一眼区分。
-       8 位 AARRGGBB（Kodi 标准），透明度 0x1A≈10%，不压暗画面、不影响顶栏/底栏可读性。
-       默认 00000000（全透明）：无板块记忆时不改变用户壁纸。 -->
-  <variable name="HomeTintVar">
-    <value condition="String.IsEqual(Window(home).Property(home.section),movies)">1A0A1E3C</value>
-    <value condition="String.IsEqual(Window(home).Property(home.section),tvshows)">1A102A44</value>
-    <value condition="String.IsEqual(Window(home).Property(home.section),music)">1A24103A</value>
-    <value condition="String.IsEqual(Window(home).Property(home.section),pictures)">1A0C2A28</value>
-    <value condition="String.IsEqual(Window(home).Property(home.section),network)">1A0A2440</value>
-    <value condition="String.IsEqual(Window(home).Property(home.section),settings)">1A061A2E</value>
-    <value condition="String.IsEqual(Window(home).Property(home.section),favorites)">1A2A1A10</value>
-    <value condition="String.IsEqual(Window(home).Property(home.section),video)">1A0A1E3C</value>
-    <value>00000000</value>
-  </variable>
-
   <!-- ============ rc91 影片信息页技术规格行 ============
        社区 OPPO Cinema 影库详情页在片名/评分下方有一行硬指标（分辨率·声道·片长）。
        三项都来自 Kodi InfoLabel，缺失时逐级降级，绝不留下空的分隔符：
@@ -733,13 +718,11 @@
     <value>55C8A24A</value>
   </variable>
 
-  <!-- ===== rc128 导航焦点块色：按 nav.style / ui.theme 切风格 =====
-       texturefocus 文件名在 Includes.xml 的 NavFocusStyle 公用块里用
-       nav_<key>_f_neutral.png 固定字面名（$PARAM 展开期拼接），
-       主题色由 colordiffuse=$VAR[NavFocusColorVar] 运行时染色即时切换。
-       说明：Kodi 引擎对 <texturefocus> 文本走 literal 读取，不展开运行时 $VAR，
-       故 rc115 的「文件名 $VAR 选 oppo/neutral 图」从未生效，rc128 回归中性图染色正解。
-       style 0=亮金 / 1=OPPO橙 / 2=银 / 3=红；ui.theme=1 为社区影库（蓝块）。 -->
+  <!-- ===== R187 导航焦点块色：按 nav.style / ui.theme 切风格 =====
+       抬升底座 home_focus_tile.png 为白色渐变，由 colordiffuse=$VAR[NavFocusColorVar]
+       运行时染成主题色（OPPO 主题=主题蓝；金/橙/银/红用于黑金风格）。
+       按钮图标 nav_<key>_f.png 用 NavFocusTextVar 染色，保证蓝底白图标/金底深图标。
+       style 0=亮金 / 1=OPPO橙 / 2=银 / 3=红；ui.theme=1 为 OPPO 蓝光机主题。 -->
   <variable name="NavFocusColorVar">
     <!-- OPPO 主题：中性图染成社区影库主题蓝 #2E6DA4（不透明） -->
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">FF2E6DA4</value>
