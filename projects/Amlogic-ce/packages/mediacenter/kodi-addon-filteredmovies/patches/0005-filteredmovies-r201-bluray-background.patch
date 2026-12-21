@@ -1,0 +1,132 @@
+diff --git a/addon.xml b/addon.xml
+index efccc61..f0a0d5b 100644
+--- a/addon.xml
++++ b/addon.xml
+@@ -1,6 +1,6 @@
+ <addon id="plugin.video.filteredmovies"
+        name="Filtered Movies"
+-       version="1.6.5"
++       version="1.6.6"
+        provider-name="forbxy">
+ 
+     <requires>
+@@ -20,7 +20,7 @@
+         <menu id="kodi.core.main">
+             <item library="default_context_menu_hook.py">
+                 <label>$ADDON[plugin.video.filteredmovies 32011]</label>
+-                <visible>!String.IsEmpty(ListItem.Art(fanart)) + String.IsEqual(Window(home).Property(MFG.SkinID),skin.cpm.estuary.search)</visible>
++                <visible>!String.IsEmpty(ListItem.Art(fanart)) + [String.IsEqual(Window(home).Property(MFG.SkinID),skin.bluray) | String.IsEqual(Window(home).Property(MFG.SkinID),skin.cpm.estuary.search)]</visible>
+             </item>
+         </menu>
+     </extension>
+@@ -50,7 +50,8 @@ Key features include:
+ 6. Set movie fanart as the global Kodi background.
+ 7. System-level actions to restart Kodi, switch VS10 mode, or reboot to Android; bind them to keys with controller switcher.</description>
+         <license>GPL-2.0-only</license>
+-        <news>1.6.5: invalidate progress query cache on SQLite WAL commits; unique cache temp files for concurrent refreshes.
++        <news>1.6.6: show the fanart global-background menu on skin.bluray and save it as the skin.bluray custom wallpaper/global menu backdrop.
++1.6.5: invalidate progress query cache on SQLite WAL commits; unique cache temp files for concurrent refreshes.
+ 1.6.4: full Python/XML cleanup; shared OSD selector styling; filter result count and reset hint; faster cached progress queries; safer mixed/documentary TV progress and rating ranges.</news>
+         <platform>all</platform>
+         <assets>
+diff --git a/lib/default_entry.py b/lib/default_entry.py
+index 798468e..def8c1a 100644
+--- a/lib/default_entry.py
++++ b/lib/default_entry.py
+@@ -1,7 +1,9 @@
+ # -*- coding: utf-8 -*-
+ import os
++import shutil
+ import sys
+ import urllib.parse
++import urllib.request
+ import json
+ import base64
+ import uuid
+@@ -9,6 +11,7 @@ import uuid
+ import xbmc
+ import xbmcgui
+ import xbmcplugin
++import xbmcvfs
+ 
+ from lib.common import (
+     ADDON_DATA_PATH,
+@@ -710,21 +713,77 @@ def open_osd_audio_list():
+     del w
+ 
+ 
++def _is_bluray_skin():
++    return xbmc.getSkinDir().lower() == "skin.bluray"
++
++
++def _save_bluray_background(image):
++    """把 fanart 保存为 skin.bluray 的主界面/全局菜单自定义背景文件。"""
++    profile_dir = xbmcvfs.translatePath("special://profile")
++    targets = [
++        os.path.join(profile_dir, "bluray_custom.jpg"),
++        os.path.join(profile_dir, "bluray_menu_bg.jpg"),
++    ]
++    temporary = f"{targets[0]}.{uuid.uuid4().hex}.tmp"
++    try:
++        if image.lower().startswith(("http://", "https://")):
++            request = urllib.request.Request(
++                image, headers={"User-Agent": "Kodi/21 plugin.video.filteredmovies"}
++            )
++            with urllib.request.urlopen(request, timeout=15) as response, open(
++                temporary, "wb"
++            ) as stream:
++                shutil.copyfileobj(response, stream)
++        else:
++            source = xbmcvfs.translatePath(image)
++            if not os.path.isfile(source):
++                raise OSError(f"background image not found: {image}")
++            shutil.copyfile(source, temporary)
++        if os.path.getsize(temporary) <= 0:
++            raise OSError("background image is empty")
++        for target in targets:
++            parent = os.path.dirname(target)
++            if parent:
++                os.makedirs(parent, exist_ok=True)
++            shutil.copyfile(temporary, target)
++        return True
++    except Exception as error:
++        log(f"Unable to save skin.bluray custom background: {error}", xbmc.LOGERROR)
++        return False
++    finally:
++        try:
++            os.remove(temporary)
++        except OSError:
++            pass
++
++
+ def set_home_background(image):
+     # Show dialog
+     dialog = xbmcgui.Dialog()
+     options = ["设为全局背景", "重置背景"]  # Set as Global Background, Reset Background
+     # Use contextmenu instead of select for a smaller dialog
+     ret = dialog.contextmenu(options)
++    is_bluray = _is_bluray_skin()
+ 
+     if ret == 0:
+         if image:
+-            xbmc.executebuiltin(f"Skin.SetString(CustomHomeBackground,{image})")
++            if is_bluray:
++                if not _save_bluray_background(image):
++                    notification("错误:无法保存当前背景图片", sound=True)
++                    return
++                xbmc.executebuiltin("Skin.SetString(bg_style,4)")
++                xbmc.executebuiltin("Skin.SetString(menu.bg_theme,2)")
++            else:
++                xbmc.executebuiltin(f"Skin.SetString(CustomHomeBackground,{image})")
+             # 使用插件图标代替默认的 info 图标
+             notification("全局背景已更新")
+         else:
+             notification("错误:无法获取当前背景图片", sound=True)
+     elif ret == 1:
++        if is_bluray:
++            default_style = "1" if xbmc.getInfoLabel("Skin.String(ui.theme)") == "1" else "0"
++            xbmc.executebuiltin(f"Skin.SetString(bg_style,{default_style})")
++            xbmc.executebuiltin(f"Skin.SetString(menu.bg_theme,{default_style})")
+         xbmc.executebuiltin("Skin.SetString(CustomHomeBackground,)")
+         notification("背景已重置, 全局背景已恢复默认")
+ 

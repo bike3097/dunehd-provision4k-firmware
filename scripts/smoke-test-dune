@@ -3046,7 +3046,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc157" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc158" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.10 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -3582,6 +3582,22 @@ if [ -f "$FMPATCH4" ] \
   ok "R200 FilteredMovies WAL 缓存失效 + 并发临时文件 + Python 全量检查范围补齐到位"
 else
   ng "R200 FilteredMovies 补丁、门禁或 Python 检查范围缺项"
+fi
+
+# 30l. R201：FilteredMovies 接入 skin.bluray 全局背景 + 主界面自定义壁纸覆盖七图联动
+FMPATCH5="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/patches/0005-filteredmovies-r201-bluray-background.patch"
+FMHOME="$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p/Home.xml"
+if [ -f "$FMPATCH5" ] \
+   && grep -qF 'version="1.6.6"' "$FMPATCH5" \
+   && grep -qF 'skin.bluray' "$FMPATCH5" \
+   && grep -qF 'bluray_custom.jpg' "$FMPATCH5" \
+   && grep -qF 'Skin.SetString(bg_style,4)' "$FMPATCH5" \
+   && grep -qF 'test_bluray_home_background' "$ROOT/tools/filteredmovies-r199/test_r199.py" \
+   && grep -qF 'String.IsEqual(Skin.String(bg_style),4)' "$FMHOME" \
+   && grep -qF 'R201' "$ROOT/scripts/verify-addon-filteredmovies"; then
+  ok "R201 FilteredMovies skin.bluray 全局背景菜单/壁纸落盘 + 主界面自定义壁纸覆盖七图联动到位"
+else
+  ng "R201 FilteredMovies 全局背景适配/主界面壁纸补丁、测试或门禁缺项"
 fi
 
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
@@ -4385,7 +4401,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc157/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc158/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.10"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"

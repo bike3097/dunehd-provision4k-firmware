@@ -20,6 +20,7 @@ class FakeMonitor:
         return False
 
 
+builtins_called: list[str] = []
 xbmc = types.ModuleType("xbmc")
 xbmc.LOGINFO = 1
 xbmc.LOGWARNING = 2
@@ -30,17 +31,37 @@ xbmc.Monitor = FakeMonitor
 xbmc.Player = object
 xbmc.getInfoLabel = lambda label: ""
 xbmc.getCondVisibility = lambda label: False
-xbmc.executebuiltin = lambda builtin: None
+xbmc.executebuiltin = builtins_called.append
 xbmc.getSkinDir = lambda: "skin.bluray"
+
+
+class FakeDialog:
+    choice = 0
+
+    def contextmenu(self, _options):
+        return self.choice
+
+    def notification(self, *args, **kwargs):
+        pass
+
 
 xbmcgui = types.ModuleType("xbmcgui")
 xbmcgui.WindowXML = object
 xbmcgui.WindowXMLDialog = object
 xbmcgui.Window = lambda wid: None
 xbmcgui.ListItem = object
+xbmcgui.Dialog = FakeDialog
 
 xbmcvfs = types.ModuleType("xbmcvfs")
-xbmcvfs.translatePath = lambda path: str(tmp_root / path.replace("://", "_").strip("/"))
+
+
+def fake_translate_path(path):
+    if path.startswith("special://"):
+        return str(tmp_root / path.replace("://", "_").strip("/"))
+    return path
+
+
+xbmcvfs.translatePath = fake_translate_path
 xbmcvfs.exists = lambda path: False
 xbmcvfs.listdir = lambda path: ([], [])
 
@@ -234,6 +255,26 @@ def test_sqlite_wal_invalidates_cache():
     assert counter["episodes"] == 3, "WAL sidecar size change must invalidate cache"
 
 
+def test_bluray_home_background():
+    from lib import default_entry
+
+    image = tmp_root / "fanart.jpg"
+    image.write_bytes(b"fanart-bytes")
+    FakeDialog.choice = 0
+    builtins_called.clear()
+    default_entry.set_home_background(str(image))
+    profile = tmp_root / "special_profile"
+    assert (profile / "bluray_custom.jpg").read_bytes() == b"fanart-bytes"
+    assert (profile / "bluray_menu_bg.jpg").read_bytes() == b"fanart-bytes"
+    assert "Skin.SetString(bg_style,4)" in builtins_called
+    assert "Skin.SetString(menu.bg_theme,2)" in builtins_called
+    FakeDialog.choice = 1
+    builtins_called.clear()
+    default_entry.set_home_background(str(image))
+    assert "Skin.SetString(bg_style,0)" in builtins_called
+    assert "Skin.SetString(menu.bg_theme,0)" in builtins_called
+
+
 def test_set_progress_cache():
     counter = {"set_movies": 0}
 
@@ -286,8 +327,9 @@ try:
     test_sqlite_mtime_invalidates_cache()
     test_sqlite_wal_invalidates_cache()
     test_set_progress_cache()
+    test_bluray_home_background()
     print(
-        "PASS R199 library tests: rating ranges/no-overlap, mixed/documentary progress, query cache + invalidation"
+        "PASS R199/R201 library tests: rating ranges, progress, query cache + WAL invalidation, background"
     )
 finally:
     shutil.rmtree(tmp_root, ignore_errors=True)

@@ -1,3 +1,10 @@
+2.0.0~rc158 (2026-12-22) R201 自定义壁纸覆盖七图联动：
+  1) Home.xml 新增 bg_style=4 时显示 $VAR[BgTextureVar] 自定义壁纸的全屏覆盖层，
+     用户通过皮肤设置或 FilteredMovies「设为全局背景」选定自定义图后，主界面不再被
+     七图联动背景覆盖；其余壁纸风格保持七图随板块切换。
+  2) 配合 FilteredMovies R201：上下文菜单在 skin.bluray 显示；设为全局背景时把 fanart
+     写入 userdata/bluray_custom.jpg 与 bluray_menu_bg.jpg，并设置 bg_style=4、
+     menu.bg_theme=2，实现主界面与菜单全局背景统一。
 2.0.0~rc157 (2026-12-21) R198 FilteredMovies 去 T9 重构与原生搜索：
   1) DialogVideoInfo.xml 控件 id=302 搜索按钮去掉 filteredmovies/launch_t9 分支与
      Videos 回退，统一改为 Dialog.Close(all,true) 后执行 Kodi 原生 VideoLibrary.Search，

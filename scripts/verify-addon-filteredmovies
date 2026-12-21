@@ -107,8 +107,8 @@ py_dep = [e.get("version") for e in root.iter("import") if e.get("addon") == "xb
 if not py_dep:
     fail.append("addon.xml 没有声明 xbmc.python 依赖")
 print(f"PASS addon.xml  id={root.get('id')}  version={ver}  xbmc.python>={py_dep[0] if py_dep else '?'}")
-if ver != "1.6.5":
-    fail.append(f"addon.xml version={ver} 期望 R200 后的 1.6.5")
+if ver != "1.6.6":
+    fail.append(f"addon.xml version={ver} 期望 R201 后的 1.6.6")
 
 # 3. 运行期契约（皮肤调用的接口 + 选择器窗口）
 need = ["default.py", "service.py",
@@ -320,7 +320,7 @@ if patch_applied >= 3:
 if patch_applied >= 4:
     r200_errors = []
     addon_xml = open(os.path.join(src, "addon.xml"), encoding="utf-8", errors="replace").read()
-    for token in ('version="1.6.5"', "1.6.5: invalidate progress query cache on SQLite WAL"):
+    for token in ("1.6.5: invalidate progress query cache on SQLite WAL",):
         if token not in addon_xml:
             r200_errors.append(f"addon.xml 缺少 R200 标记 {token}")
     qc = open(os.path.join(src, "lib/query_cache.py"), encoding="utf-8", errors="replace").read()
@@ -333,6 +333,29 @@ if patch_applied >= 4:
         fail.extend(r200_errors)
     else:
         print("PASS R200 SQLite WAL 缓存失效与并发临时文件隔离断言")
+
+# 4.9 R201：skin.bluray 上下文菜单可见 + 自定义全局背景落盘与主界面适配
+if patch_applied >= 5:
+    r201_errors = []
+    addon_xml = open(os.path.join(src, "addon.xml"), encoding="utf-8", errors="replace").read()
+    for token in ('version="1.6.6"', "1.6.6: show the fanart global-background menu on skin.bluray", "skin.bluray"):
+        if token not in addon_xml:
+            r201_errors.append(f"addon.xml 缺少 R201 标记 {token}")
+    de = open(os.path.join(src, "lib/default_entry.py"), encoding="utf-8", errors="replace").read()
+    for token in (
+        "_is_bluray_skin",
+        "_save_bluray_background",
+        "bluray_custom.jpg",
+        "bluray_menu_bg.jpg",
+        "Skin.SetString(bg_style,4)",
+        "Skin.SetString(menu.bg_theme,2)",
+    ):
+        if token not in de:
+            r201_errors.append(f"lib/default_entry.py 缺少 {token}")
+    if r201_errors:
+        fail.extend(r201_errors)
+    else:
+        print("PASS R201 skin.bluray 全局背景菜单/壁纸落盘/主题重置断言")
 
 # 5. 可安装性：目录结构必须是 addon_id/addon.xml
 if fail:
@@ -355,7 +378,7 @@ else
 fi
 if [ -f "$ROOT/tools/filteredmovies-r199/test_r199.py" ]; then
   if python3 "$ROOT/tools/filteredmovies-r199/test_r199.py" "$SRC"; then
-    echo "PASS R199 片库行为单测（评分区间/混合与纪录片进度/查询缓存/失效）"
+    echo "PASS R199/R201 片库行为单测（评分区间/进度/查询缓存/失效/全局背景）"
   else
     echo "FAIL: R199 片库行为单测失败"; exit 1
   fi

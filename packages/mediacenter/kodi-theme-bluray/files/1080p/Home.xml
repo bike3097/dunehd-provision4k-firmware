@@ -79,6 +79,16 @@
       <animation type="Visible"><effect type="fade" start="0" end="100" time="450" easing="out"/></animation>
       <animation type="Hidden"><effect type="fade" start="100" end="0" time="450" easing="in"/></animation>
     </control>
+    <!-- R201：用户显式选择自定义壁纸（bg_style=4，FilteredMovies「设为全局背景」或皮肤设置）
+         时，用自定义图覆盖七图联动；其余背景风格保持七图随板块切换。 -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture background="true" fallback="bg_main.jpg">$VAR[BgTextureVar]</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEqual(Skin.String(bg_style),4)</visible>
+      <animation type="Visible"><effect type="fade" start="0" end="100" time="300" easing="out"/></animation>
+      <animation type="Hidden"><effect type="fade" start="100" end="0" time="300" easing="in"/></animation>
+    </control>
     <!-- R187 左上角：真实 OPPO UDP-203 主页只保留白色 oppo 字标，
          不再叠加旧版「蓝光」金条品牌、宣传水印与皮肤版本调试字样，中央保持纯壁纸。 -->
     <include content="OppoWordmark">
