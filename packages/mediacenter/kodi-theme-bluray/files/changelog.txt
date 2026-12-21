@@ -1,3 +1,8 @@
+2.0.0~rc159 (2026-12-22) R203 主界面音乐新增「音乐会」入口：
+  1) MyMusicNav.xml 左侧音乐分类新增「音乐会」（字符串 #31621），点击直接打开
+     videodb://musicvideos/titles/ 音乐视频列表，返回键回到音乐导航。
+  2) 配合 Kodi 106 补丁：Emby 同步会把音乐会/演唱会类型 Series/Episode 写入
+     Kodi musicvideo 表并删除旧 TV show/episode 行，不再出现在主界面「连续剧」。
 2.0.0~rc158 (2026-12-22) R201 自定义壁纸覆盖七图联动：
   1) Home.xml 新增 bg_style=4 时显示 $VAR[BgTextureVar] 自定义壁纸的全屏覆盖层，
      用户通过皮肤设置或 FilteredMovies「设为全局背景」选定自定义图后，主界面不再被

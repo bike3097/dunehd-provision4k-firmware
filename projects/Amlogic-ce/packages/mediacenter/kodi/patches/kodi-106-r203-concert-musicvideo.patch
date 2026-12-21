@@ -1,0 +1,554 @@
+--- a/xbmc/filesystem/Emby/EmbyLibrary.cpp
++++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
+@@ -30,6 +30,7 @@
+ #include "video/VideoInfoTag.h"
+ 
+ #include <algorithm>
++#include <cctype>
+ #include <cstdlib>
+ #include <cstring>
+ #include <ctime>
+@@ -47,6 +48,10 @@
+ {
+ using namespace EMBY;
+ 
++// Bump when the library layout changes so existing installations run one full
++// reconciliation (v2: concert Series/Episodes are stored as Kodi music videos).
++constexpr int EMBY_SYNC_STATE_VERSION = 2;
++
+ bool ParseFixedDigits(const std::string& value, size_t pos, size_t count, int& out)
+ {
+   if (pos + count > value.size())
+@@ -124,6 +129,73 @@
+   return StringUtils::StartsWithNoCase(path, "emby://");
+ }
+ 
++std::string NormalizedTag(std::string value)
++{
++  StringUtils::Trim(value);
++  return StringUtils::ToLower(value);
++}
++
++bool IsConcertGenre(const std::string& value)
++{
++  const std::string genre = NormalizedTag(value);
++  return genre == "音乐会" || genre == "演唱会" || genre == "演奏会" || genre == "concert" ||
++         genre == "concerts" || genre == "live concert";
++}
++
++bool IsMusicGenre(const std::string& value)
++{
++  const std::string genre = NormalizedTag(value);
++  return genre == "音乐" || genre == "music";
++}
++
++bool IsGenericEpisodeTitle(const std::string& value)
++{
++  const std::string title = NormalizedTag(value);
++  if (title.empty())
++    return true;
++  if (title.rfind("episode ", 0) == 0 || title.rfind("ep ", 0) == 0)
++  {
++    const size_t pos = title.find(' ');
++    if (pos != std::string::npos && pos + 1 < title.size())
++      return std::all_of(title.begin() + static_cast<ptrdiff_t>(pos + 1), title.end(),
++                         [](unsigned char c) { return std::isdigit(c) != 0; });
++  }
++  if (title.rfind("第", 0) == 0 &&
++      (StringUtils::EndsWith(title, "集") || StringUtils::EndsWith(title, "期")))
++  {
++    return true;
++  }
++  return false;
++}
++
++bool HasConcertKeyword(const std::string& value)
++{
++  const std::string text = NormalizedTag(value);
++  if (text.empty())
++    return false;
++  return text.find("音乐会") != std::string::npos ||
++         text.find("演唱会") != std::string::npos ||
++         text.find("演奏会") != std::string::npos ||
++         text.find("concert") != std::string::npos;
++}
++
++// Emby stores concert films as Series/Episode when the library uses a TV-show
++// scanner. Kodi's "Music" hub has a dedicated Music Videos section, so route
++// those items there instead of leaving them among regular TV shows.
++bool IsConcertSeries(const EmbyItem& show)
++{
++  for (const auto& genre : show.genres)
++  {
++    if (IsConcertGenre(genre))
++      return true;
++  }
++  if (HasConcertKeyword(show.name) || HasConcertKeyword(show.originalTitle))
++    return true;
++  if (show.genres.size() == 1 && IsMusicGenre(show.genres.front()))
++    return true;
++  return false;
++}
++
+ std::string MakeImageUrl(const std::string& itemId,
+                          const std::string& type,
+                          const std::string& tag,
+@@ -299,6 +371,80 @@
+   return art;
+ }
+ 
++std::map<std::string, std::string> BuildMusicVideoArt(const EmbyItem& episode,
++                                                       const EmbyItem* series)
++{
++  std::map<std::string, std::string> art;
++  if (series)
++  {
++    if (!series->primaryImageTag.empty())
++    {
++      art["poster"] = MakeImageUrl(series->id, "Primary", series->primaryImageTag, 1000);
++      art["thumb"] = art["poster"];
++    }
++    if (!series->backdropImageTag.empty())
++    {
++      art["fanart"] = MakeImageUrl(series->id, "Backdrop", series->backdropImageTag, 1920);
++      art["landscape"] = art["fanart"];
++    }
++    if (!series->logoImageTag.empty())
++      art["clearlogo"] = MakeImageUrl(series->id, "Logo", series->logoImageTag, 800);
++  }
++  if (!episode.primaryImageTag.empty())
++  {
++    const std::string episodeThumb =
++        MakeImageUrl(episode.id, "Primary", episode.primaryImageTag, 1000);
++    art["thumb"] = episodeThumb;
++    if (art.find("poster") == art.end())
++      art["poster"] = episodeThumb;
++  }
++  if (art.find("fanart") == art.end() && !episode.backdropImageTag.empty())
++  {
++    art["fanart"] = MakeImageUrl(episode.id, "Backdrop", episode.backdropImageTag, 1920);
++    art["landscape"] = art["fanart"];
++  }
++  if (art.find("poster") == art.end() && art.find("thumb") != art.end())
++    art["poster"] = art["thumb"];
++  return art;
++}
++
++void FillMusicVideoDetails(CVideoInfoTag& details,
++                           const EmbyItem& episode,
++                           const EmbyItem* series)
++{
++  details.m_type = "musicvideo";
++  FillCommonDetails(details, episode, PlayPath(episode));
++  std::vector<std::string> genres = episode.genres;
++  if (series)
++  {
++    if (IsGenericEpisodeTitle(details.GetTitle()) || details.GetTitle() == series->name)
++      details.SetTitle(series->name);
++    if (details.m_strPlot.empty())
++      details.SetPlot(series->overview);
++    if (details.m_year <= 0 && series->productionYear > 0)
++      details.SetYear(series->productionYear);
++    for (const auto& genre : series->genres)
++    {
++      if (std::find(genres.begin(), genres.end(), genre) == genres.end())
++        genres.push_back(genre);
++    }
++    details.SetArtist({series->name});
++    details.SetAlbum(series->name);
++  }
++  bool hasMusicGenre = false;
++  for (const auto& genre : genres)
++  {
++    if (IsMusicGenre(genre) || IsConcertGenre(genre))
++    {
++      hasMusicGenre = true;
++      break;
++    }
++  }
++  if (!hasMusicGenre)
++    genres.push_back("音乐");
++  details.SetGenre(genres);
++}
++
+ void ApplyUserData(CVideoDatabase& db, const EmbyItem& item, const std::string& path)
+ {
+   CFileItem fileItem(path, false);
+@@ -419,10 +565,13 @@
+ void CleanupStale(CVideoDatabase& db,
+                   const std::set<std::string>& syncedMovies,
+                   const std::set<std::string>& syncedShows,
+-                  const std::set<std::string>& syncedEpisodes)
++                  const std::set<std::string>& syncedEpisodes,
++                  const std::set<std::string>& syncedMusicVideos)
+ {
+   int movieRows = 0;
+   int removedMovies = 0;
++  int musicVideoRows = 0;
++  int removedMusicVideos = 0;
+   int showRows = 0;
+   int removedShows = 0;
+   int episodeRows = 0;
+@@ -521,6 +670,37 @@
+   {
+     CLog::Log(LOGWARNING, "EmbyLibrary: failed to enumerate shows for stale cleanup");
+   }
++  std::set<std::string> seenMusicVideoPaths;
++  CFileItemList musicVideos;
++  if (db.GetMusicVideosNav("videodb://musicvideos/titles/", musicVideos))
++  {
++    musicVideoRows = static_cast<int>(musicVideos.Size());
++    for (const auto& item : musicVideos)
++    {
++      if (!item || !item->HasVideoInfoTag())
++        continue;
++      const CVideoInfoTag* tag = item->GetVideoInfoTag();
++      const std::string path = item->GetDynPath().empty() ? tag->GetPath() : item->GetDynPath();
++      if (!IsEmbyPath(path))
++        continue;
++      const bool duplicate = !seenMusicVideoPaths.insert(path).second;
++      const bool stale = syncedMusicVideos.find(path) == syncedMusicVideos.end();
++      if ((duplicate || stale) && tag->m_iDbId >= 0)
++      {
++        CLog::Log(LOGINFO, "EmbyLibrary: removing {} music video row {} (idMVideo={})",
++                  duplicate ? "duplicate" : "stale", path, tag->m_iDbId);
++        db.DeleteMusicVideo(tag->m_iDbId);
++        ++removedMusicVideos;
++      }
++    }
++  }
++  else
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to enumerate music videos for stale cleanup");
++  }
++  CLog::Log(LOGINFO,
++            "EmbyLibrary: cleanup scanned {} music video rows, removed {} stale/duplicate music video rows",
++            musicVideoRows, removedMusicVideos);
+   CLog::Log(LOGINFO,
+             "EmbyLibrary: cleanup scanned {} TV show rows, removed {} stale/duplicate TV show rows",
+             showRows, removedShows);
+@@ -549,7 +729,7 @@
+ 
+ struct EmbySyncState
+ {
+-  int version = 1;
++  int version = EMBY_SYNC_STATE_VERSION;
+   std::string serverUrl;
+   std::string userId;
+   std::string cursorUtc;
+@@ -637,7 +817,8 @@
+     return false;
+   }
+   const auto version = doc.FindMember("version");
+-  if (version == doc.MemberEnd() || !version->value.IsInt() || version->value.GetInt() != 1)
++  if (version == doc.MemberEnd() || !version->value.IsInt() ||
++      version->value.GetInt() != EMBY_SYNC_STATE_VERSION)
+     return false;
+   state.serverUrl = JsonString(doc, "serverUrl");
+   state.userId = JsonString(doc, "userId");
+@@ -690,7 +871,7 @@
+ {
+   rapidjson::Document doc(rapidjson::kObjectType);
+   auto& alloc = doc.GetAllocator();
+-  doc.AddMember("version", 1, alloc);
++  doc.AddMember("version", EMBY_SYNC_STATE_VERSION, alloc);
+   PutJsonString(doc, "serverUrl", state.serverUrl, alloc);
+   PutJsonString(doc, "userId", state.userId, alloc);
+   PutJsonString(doc, "cursorUtc", state.cursorUtc, alloc);
+@@ -832,7 +1013,7 @@
+   return removed;
+ }
+ 
+-bool DeleteEpisodeRowById(CVideoDatabase& db, const std::string& itemId)
++bool DeleteMusicVideoRowById(CVideoDatabase& db, const std::string& itemId)
+ {
+   if (itemId.empty())
+     return false;
+@@ -841,16 +1022,39 @@
+   const std::string candidates[] = {base, base + ".iso"};
+   for (const auto& candidate : candidates)
+   {
+-    const int idEpisode = db.GetEpisodeId(candidate);
+-    if (idEpisode < 0)
++    const int idMusicVideo = db.GetMusicVideoId(candidate);
++    if (idMusicVideo < 0)
+       continue;
+-    CLog::Log(LOGINFO, "EmbyLibrary: removing episode row {} (idEpisode={})", candidate, idEpisode);
+-    db.DeleteEpisode(idEpisode);
++    CLog::Log(LOGINFO, "EmbyLibrary: removing music video row {} (idMVideo={})", candidate,
++              idMusicVideo);
++    db.DeleteMusicVideo(idMusicVideo);
+     removed = true;
+   }
+   return removed;
+ }
+ 
++bool DeleteEpisodeRowById(CVideoDatabase& db, const std::string& itemId)
++{
++  if (itemId.empty())
++    return false;
++  bool removed = false;
++  const std::string base = "emby://play/" + itemId;
++  const std::string candidates[] = {base, base + ".iso"};
++  for (const auto& candidate : candidates)
++  {
++    const int idEpisode = db.GetEpisodeId(candidate);
++    if (idEpisode >= 0)
++    {
++      CLog::Log(LOGINFO, "EmbyLibrary: removing episode row {} (idEpisode={})", candidate,
++                idEpisode);
++      db.DeleteEpisode(idEpisode);
++      removed = true;
++    }
++  }
++  removed = DeleteMusicVideoRowById(db, itemId) || removed;
++  return removed;
++}
++
+ bool DeleteShowRowById(CVideoDatabase& db, const std::string& itemId)
+ {
+   if (itemId.empty())
+@@ -955,6 +1159,50 @@
+   return true;
+ }
+ 
++bool WriteMusicVideoToDb(CVideoDatabase& db,
++                         const EmbyItem& episode,
++                         const EmbyItem* seriesItem)
++{
++  const std::string playPath = PlayPath(episode);
++  const std::string base = "emby://play/" + episode.id;
++  const std::string candidates[] = {base, base + ".iso"};
++  for (const auto& candidate : candidates)
++  {
++    // A concert was previously imported as an episode; remove that row (and
++    // legacy non-ISO musicvideo duplicates) before writing the music video.
++    const int oldEpisode = db.GetEpisodeId(candidate);
++    if (oldEpisode >= 0)
++    {
++      CLog::Log(LOGINFO, "EmbyLibrary: migrating episode {} (idEpisode={}) to music video",
++                candidate, oldEpisode);
++      db.DeleteEpisode(oldEpisode);
++    }
++    if (candidate != playPath)
++    {
++      const int oldMusicVideo = db.GetMusicVideoId(candidate);
++      if (oldMusicVideo >= 0)
++      {
++        CLog::Log(LOGINFO,
++                  "EmbyLibrary: replacing legacy music video path {} (idMVideo={}) with {}",
++                  candidate, oldMusicVideo, playPath);
++        db.DeleteMusicVideo(oldMusicVideo);
++      }
++    }
++  }
++  CVideoInfoTag details;
++  FillMusicVideoDetails(details, episode, seriesItem);
++  const auto art = BuildMusicVideoArt(episode, seriesItem);
++  const int writtenMusicVideoId = db.SetDetailsForMusicVideo(details, art);
++  if (writtenMusicVideoId < 0)
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to write music video {} ({})", episode.name,
++              episode.id);
++    return false;
++  }
++  ApplyUserData(db, episode, playPath);
++  return true;
++}
++
+ bool ApplyLibraryChanges(const CEmbyClient& client,
+                          CVideoDatabase& db,
+                          EmbySyncState& state,
+@@ -967,6 +1215,7 @@
+ {
+   bool removedAny = false;
+   int writeFailures = 0;
++  int concertVideos = 0;
+ 
+   for (const auto& itemId : removedIds)
+   {
+@@ -1081,6 +1330,7 @@
+ 
+   if (progress && !seriesById.empty())
+     progress("正在写入 Emby 剧集变更…", 45);
++  std::set<std::string> concertSeriesIds;
+   for (const auto& [id, show] : seriesById)
+   {
+     if (cancelled && cancelled())
+@@ -1090,6 +1340,18 @@
+     }
+     if (show.id.empty())
+       continue;
++    if (IsConcertSeries(show))
++    {
++      concertSeriesIds.insert(show.id);
++      // Remove any legacy TV show row so the concert only appears in Music.
++      DeleteShowRowById(db, show.id);
++      state.favourites.erase(show.id);
++      EmbySyncEntry entry;
++      entry.type = "Series";
++      entry.etag = show.etag;
++      state.items[show.id] = std::move(entry);
++      continue;
++    }
+     std::set<int> seasons;
+     const int existingShowId = db.GetTvShowId(SeriesPath(show.id));
+     if (existingShowId >= 0)
+@@ -1158,6 +1420,27 @@
+     }
+     if (episode.id.empty() || episode.seriesId.empty())
+       continue;
++    const auto seriesIt = seriesById.find(episode.seriesId);
++    const EmbyItem* seriesItem = seriesIt != seriesById.end() ? &seriesIt->second : nullptr;
++    if (concertSeriesIds.count(episode.seriesId) > 0 ||
++        (seriesItem && IsConcertSeries(*seriesItem)))
++    {
++      if (!WriteMusicVideoToDb(db, episode, seriesItem))
++      {
++        ++writeFailures;
++        continue;
++      }
++      EmbySyncEntry entry;
++      entry.type = "Episode";
++      entry.seriesId = episode.seriesId;
++      entry.etag = episode.etag;
++      state.items[episode.id] = std::move(entry);
++      ++summary.episodes;
++      ++concertVideos;
++      if (episode.isIso)
++        ++summary.isos;
++      continue;
++    }
+     const int idShow = db.GetTvShowId(SeriesPath(episode.seriesId));
+     if (idShow < 0)
+     {
+@@ -1165,8 +1448,6 @@
+                 episode.id, episode.seriesId);
+       continue;
+     }
+-    const auto seriesIt = seriesById.find(episode.seriesId);
+-    const EmbyItem* seriesItem = seriesIt != seriesById.end() ? &seriesIt->second : nullptr;
+     if (!WriteEpisodeToDb(db, episode, idShow, seriesItem))
+     {
+       ++writeFailures;
+@@ -1191,6 +1472,8 @@
+               "EmbyLibrary: cache cleanup removed {} orphaned Emby files and {} empty paths",
+               orphanFileCount, orphanPathCount);
+   }
++  if (concertVideos > 0)
++    CLog::Log(LOGINFO, "EmbyLibrary: stored {} concert episodes as music videos", concertVideos);
+   summary.favourites = static_cast<int>(state.favourites.size());
+   summary.noChanges =
+       summary.removed == 0 && summary.movies == 0 && summary.shows == 0 && summary.episodes == 0;
+@@ -1382,7 +1665,7 @@
+ 
+   const std::string nextCursor = CurrentSyncCursor();
+   EmbySyncState nextState;
+-  nextState.version = 1;
++  nextState.version = EMBY_SYNC_STATE_VERSION;
+   nextState.serverUrl = session.serverUrl;
+   nextState.userId = session.userId;
+   nextState.cursorUtc = nextCursor;
+@@ -1416,8 +1699,13 @@
+     return false;
+ 
+   std::map<std::string, EmbyItem> seriesById;
++  std::set<std::string> concertSeries;
+   for (const auto& show : series)
++  {
+     seriesById[show.id] = show;
++    if (IsConcertSeries(show))
++      concertSeries.insert(show.id);
++  }
+ 
+   // Season numbers per series, so every season tile gets artwork like the show detail page does.
+   std::map<std::string, std::set<int>> seasonsBySeries;
+@@ -1443,6 +1731,8 @@
+   std::set<std::string> syncedMovies;
+   std::set<std::string> syncedShows;
+   std::set<std::string> syncedEpisodes;
++  std::set<std::string> syncedMusicVideos;
++  int concertVideos = 0;
+ 
+   int movieDone = 0;
+   int replacedMoviePaths = 0;
+@@ -1503,6 +1793,24 @@
+     }
+     if (show.id.empty())
+       continue;
++    if (concertSeries.count(show.id) > 0)
++    {
++      DeleteShowRowById(db, show.id);
++      nextState.favourites.erase(show.id);
++      EmbySyncEntry entry;
++      entry.type = "Series";
++      entry.etag = show.etag;
++      nextState.items[show.id] = std::move(entry);
++      ++showDone;
++      if (progress && (showDone == series.size() || showDone % std::max<size_t>(1, series.size() / 50) == 0))
++      {
++        const int pct = 60 + static_cast<int>(10ULL * showDone /
++                                              std::max<size_t>(1, series.size()));
++        progress(StringUtils::Format("正在写入 Emby 剧集（{}/{}）…", showDone, series.size()),
++                 std::min(70, pct));
++      }
++      continue;
++    }
+     const std::string showPath = SeriesPath(show.id);
+     CVideoInfoTag details;
+     details.m_type = "tvshow";
+@@ -1559,6 +1867,34 @@
+     }
+     if (episode.id.empty() || episode.seriesId.empty())
+       continue;
++    if (concertSeries.count(episode.seriesId) > 0)
++    {
++      const auto seriesIt = seriesById.find(episode.seriesId);
++      const EmbyItem* seriesItem = seriesIt != seriesById.end() ? &seriesIt->second : nullptr;
++      if (!WriteMusicVideoToDb(db, episode, seriesItem))
++        continue;
++      const std::string concertPath = PlayPath(episode);
++      syncedMusicVideos.insert(concertPath);
++      EmbySyncEntry entry;
++      entry.type = "Episode";
++      entry.seriesId = episode.seriesId;
++      entry.etag = episode.etag;
++      nextState.items[episode.id] = std::move(entry);
++      ++summary.episodes;
++      ++concertVideos;
++      if (episode.isIso)
++        ++summary.isos;
++      ++episodeDone;
++      if (progress && (episodeDone == static_cast<int>(episodes.size()) ||
++                       episodeDone % std::max<size_t>(1, episodes.size() / 100) == 0))
++      {
++        const int pct = 70 + static_cast<int>(25LL * episodeDone /
++                                              std::max<size_t>(1, episodes.size()));
++        progress(StringUtils::Format("正在写入 Emby 分集（{}/{}）…", episodeDone, episodes.size()),
++                 std::min(95, pct));
++      }
++      continue;
++    }
+     const auto showIt = showDbIds.find(episode.seriesId);
+     if (showIt == showDbIds.end())
+     {
+@@ -1615,7 +1951,9 @@
+ 
+   if (progress)
+     progress("正在清理 Emby 媒体库缓存…", 96);
+-  CleanupStale(db, syncedMovies, syncedShows, syncedEpisodes);
++  CleanupStale(db, syncedMovies, syncedShows, syncedEpisodes, syncedMusicVideos);
++  if (concertVideos > 0)
++    CLog::Log(LOGINFO, "EmbyLibrary: stored {} concert episodes as music videos", concertVideos);
+   int orphanFiles = 0;
+   int orphanPaths = 0;
+   db.PurgeOrphanedEmbyPaths(orphanFiles, orphanPaths);
+@@ -1727,7 +2065,7 @@
+   }
+ 
+   // Empty "still present" sets make the stale sweep drop every emby:// owned row.
+-  CleanupStale(db, {}, {}, {});
++  CleanupStale(db, {}, {}, {}, {});
+   int orphanFiles = 0;
+   int orphanPaths = 0;
+   db.PurgeOrphanedEmbyPaths(orphanFiles, orphanPaths);

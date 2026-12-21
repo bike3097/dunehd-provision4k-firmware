@@ -780,6 +780,10 @@ msgctxt "#31620"
 msgid "Cancel"
 msgstr "取消"
 
+msgctxt "#31621"
+msgid "Concerts"
+msgstr "音乐会"
+
 
 
 msgctxt "#31632"
