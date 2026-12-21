@@ -1914,5 +1914,13 @@
  "#39651": {
   "en": "Requesting Emby server library scan...",
   "zh": "正在向 Emby 服务器发送扫描请求…"
+ },
+ "#39652": {
+  "en": "Emby library is up to date",
+  "zh": "Emby 媒体库已是最新"
+ },
+ "#39653": {
+  "en": "Emby library updated: {} changed, {} removed",
+  "zh": "Emby 媒体库已更新：{} 项变更，{} 项移除"
  }
 }

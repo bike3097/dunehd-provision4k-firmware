@@ -20,11 +20,15 @@
 - GET /__stats: 各 URL 的请求次数计数（JSON），用于断言分页次数。
 """
 
+import base64
+import hashlib
 import json
 import os
+import struct
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 COUNTS: dict[str, int] = {}
 COUNTS_LOCK = threading.Lock()
@@ -34,6 +38,20 @@ HUGE_BODY = b"x" * (32 * 1024 * 1024 + 1024)
 def record(path):
     with COUNTS_LOCK:
         COUNTS[path] = COUNTS.get(path, 0) + 1
+
+
+def ws_frame(text):
+    payload = text.encode("utf-8")
+    header = bytearray([0x81])
+    if len(payload) < 126:
+        header.append(len(payload))
+    elif len(payload) <= 0xFFFF:
+        header.append(126)
+        header.extend(struct.pack(">H", len(payload)))
+    else:
+        header.append(127)
+        header.extend(struct.pack(">Q", len(payload)))
+    return bytes(header) + payload
 
 
 def item(idx, uid):
@@ -66,11 +84,47 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def handle_websocket(self):
+        key = self.headers.get("Sec-WebSocket-Key", "")
+        if not key or "websocket" not in self.headers.get("Upgrade", "").lower():
+            self.reply(400, "{}")
+            return
+        accept = base64.b64encode(
+            hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()
+        ).decode()
+        self.wfile.write(
+            (
+                "HTTP/1.1 101 Switching Protocols\r\n"
+                "Upgrade: websocket\r\n"
+                "Connection: Upgrade\r\n"
+                "Sec-WebSocket-Accept: " + accept + "\r\n\r\n"
+            ).encode()
+        )
+        self.wfile.flush()
+        message = json.dumps(
+            {
+                "MessageType": "LibraryChanged",
+                "Data": {
+                    "ItemsAdded": ["item-added-1"],
+                    "ItemsUpdated": ["item-updated-1"],
+                    "ItemsRemoved": ["item-removed-1"],
+                },
+            }
+        )
+        self.wfile.write(ws_frame(message))
+        self.wfile.flush()
+        time.sleep(0.05)
+        self.close_connection = True
+
     def do_GET(self):
         path = self.path
         record("GET " + path)
         parsed = urlparse(path)
         route = parsed.path
+
+        if route == "/embywebsocket":
+            self.handle_websocket()
+            return
 
         if route == "/__stats":
             with COUNTS_LOCK:
@@ -101,7 +155,42 @@ class Handler(BaseHTTPRequestHandler):
             for part in query.split("&"):
                 if part.startswith("StartIndex="):
                     start = int(part.split("=", 1)[1])
-            if uid.startswith("badjson"):
+            if uid.startswith("manifest"):
+                page = [
+                    {"Id": "m1", "Type": "Movie", "Etag": "movie-etag-1"},
+                    {"Id": "s1", "Type": "Series", "Etag": "series-etag-1"},
+                    {"Id": "e1", "Type": "Episode", "SeriesId": "s1", "Etag": "episode-etag-1"},
+                ]
+                self.reply(200, json.dumps({"Items": page, "TotalRecordCount": len(page)}))
+            elif uid.startswith("changed"):
+                page = [
+                    {
+                        "Id": "m2",
+                        "Name": "changed-movie",
+                        "Type": "Movie",
+                        "Etag": "movie-etag-2",
+                        "Path": "/media/changed/m2.mkv",
+                        "Container": "mkv",
+                    }
+                ]
+                self.reply(200, json.dumps({"Items": page, "TotalRecordCount": 1}))
+            elif uid.startswith("byids"):
+                params = parse_qs(query)
+                requested = [x for x in params.get("Ids", [""])[0].split(",") if x]
+                catalog = {
+                    "m1": {"Id": "m1", "Name": "movie-1", "Type": "Movie", "Path": "/m/m1.mkv"},
+                    "s1": {"Id": "s1", "Name": "show-1", "Type": "Series"},
+                    "e1": {
+                        "Id": "e1",
+                        "Name": "episode-1",
+                        "Type": "Episode",
+                        "SeriesId": "s1",
+                        "Path": "/m/e1.mkv",
+                    },
+                }
+                page = [catalog[i] for i in requested if i in catalog]
+                self.reply(200, json.dumps({"Items": page, "TotalRecordCount": len(page)}))
+            elif uid.startswith("badjson"):
                 self.reply(200, '{"Items": [')
             elif uid.startswith("notobject"):
                 self.reply(200, "[1,2,3]")

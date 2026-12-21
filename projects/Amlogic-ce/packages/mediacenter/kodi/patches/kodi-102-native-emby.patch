@@ -1,8 +1,8 @@
 diff --git a/addons/resource.language.en_gb/resources/strings.po b/addons/resource.language.en_gb/resources/strings.po
-index 691d32c..88576ad 100644
+index 691d32c..c67108a 100644
 --- a/addons/resource.language.en_gb/resources/strings.po
 +++ b/addons/resource.language.en_gb/resources/strings.po
-@@ -26864,3 +26864,171 @@ msgstr ""
+@@ -26864,3 +26864,179 @@ msgstr ""
  msgctxt "#69999"
  msgid "Enable this to disable noise reduction. Requires reboot. FOR BETTER VIDEO PROCESSING LEAVE THIS SETTING ENABLED (i.e., DISABLE NOISE REDUCTION)."
  msgstr ""
@@ -174,6 +174,14 @@ index 691d32c..88576ad 100644
 +msgctxt "#39651"
 +msgid "Requesting Emby server library scan..."
 +msgstr ""
++
++msgctxt "#39652"
++msgid "Emby library is up to date"
++msgstr ""
++
++msgctxt "#39653"
++msgid "Emby library updated: {} changed, {} removed"
++msgstr ""
 diff --git a/system/settings/settings.xml b/system/settings/settings.xml
 index 26a0514..430b193 100755
 --- a/system/settings/settings.xml
@@ -268,6 +276,47 @@ index d177a96..817dfee 100644
      CServiceBroker::GetServiceAddons().Stop();
  
      // Stop any other python scripts that may be looping waiting for monitor.abortRequested()
+diff --git a/xbmc/application/ApplicationSkinHandling.cpp b/xbmc/application/ApplicationSkinHandling.cpp
+index 39afc03..e1cd787 100644
+--- a/xbmc/application/ApplicationSkinHandling.cpp
++++ b/xbmc/application/ApplicationSkinHandling.cpp
+@@ -323,6 +323,20 @@ bool CApplicationSkinHandling::LoadCustomWindows()
+           if (id == WINDOW_INVALID ||
+               CServiceBroker::GetGUI()->GetWindowManager().GetWindow(windowId))
+           {
++            // [R172] A C++ window may already own this window id and load the very same skin
++            // XML (CGUIDialogEmby / WINDOW_DIALOG_EMBY = 11118 with customEmby.xml). The
++            // generic custom*.xml scan sees the file again; skip that duplicate quietly
++            // instead of logging an id collision on every startup.
++            CGUIWindow* existing = CServiceBroker::GetGUI()->GetWindowManager().GetWindow(windowId);
++            if (existing &&
++                StringUtils::EqualsNoCase(
++                    URIUtils::GetFileName(existing->GetProperty("xmlfile").asString()), skinFile))
++            {
++              CLog::Log(LOGDEBUG, "Skipping custom window {} already provided by C++ window {}",
++                        skinFile, windowId);
++              continue;
++            }
++
+             // No id specified or id already in use
+             CLog::Log(LOGERROR, "No id specified or id already in use for custom window in {}",
+                       skinFile);
+diff --git a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
+index a4ef7ac..2f07b92 100644
+--- a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
++++ b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
+@@ -456,9 +456,9 @@ bool CDVDDemuxFFmpeg::Open(const std::shared_ptr<CDVDInputStream>& pInput, bool
+       else
+       {
+         if (iformat->name)
+-          CLog::Log(LOGDEBUG, "{} - probing detected format [{}]", __FUNCTION__, iformat->name);
++          CLog::Log(LOGINFO, "{} - probing detected format [{}]", __FUNCTION__, iformat->name);
+         else
+-          CLog::Log(LOGDEBUG, "{} - probing detected unnamed format", __FUNCTION__);
++          CLog::Log(LOGINFO, "{} - probing detected unnamed format", __FUNCTION__);
+       }
+     }
+ 
 diff --git a/xbmc/favourites/FavouritesService.cpp b/xbmc/favourites/FavouritesService.cpp
 index a33af06..8105b1e 100644
 --- a/xbmc/favourites/FavouritesService.cpp
@@ -332,10 +381,10 @@ index aa6d03b..4e346e2 100644
              StreamFast/tinyxml2.h
 diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
 new file mode 100644
-index 0000000..31aa4ee
+index 0000000..1b84f6b
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.cpp
-@@ -0,0 +1,893 @@
+@@ -0,0 +1,1496 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -354,6 +403,7 @@ index 0000000..31aa4ee
 +#include <algorithm>
 +#include <cctype>
 +#include <cerrno>
++#include <chrono>
 +#include <cmath>
 +#include <cstdio>
 +#include <cstdlib>
@@ -361,10 +411,24 @@ index 0000000..31aa4ee
 +#include <iterator>
 +#include <limits>
 +#include <memory>
++#include <random>
 +
 +#include <rapidjson/document.h>
 +#include <rapidjson/stringbuffer.h>
 +#include <rapidjson/writer.h>
++
++#ifdef TARGET_WINDOWS
++#include <winsock2.h>
++#else
++#include <sys/select.h>
++#include <sys/socket.h>
++#endif
++
++// libcurl also typedefs CURL; Kodi's URL.h defines class CURL. Rename the
++// libcurl handle during the include so both can coexist in this translation unit.
++#define CURL CURL_HANDLE
++#include <curl/curl.h>
++#undef CURL
 +
 +namespace
 +{
@@ -690,6 +754,7 @@ index 0000000..31aa4ee
 +  item.id = GetString(j, "Id");
 +  item.name = GetString(j, "Name");
 +  item.type = GetString(j, "Type");
++  item.etag = GetString(j, "Etag");
 +  item.originalTitle = GetString(j, "OriginalTitle");
 +  item.overview = GetString(j, "Overview");
 +  item.officialRating = GetString(j, "OfficialRating");
@@ -816,6 +881,61 @@ index 0000000..31aa4ee
 +    return false;
 +  }
 +  return true;
++}
++
++std::string Base64Encode(const unsigned char* data, size_t length)
++{
++  static const char kAlphabet[] =
++      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
++  std::string out;
++  out.reserve(((length + 2) / 3) * 4);
++  for (size_t i = 0; i < length; i += 3)
++  {
++    const unsigned int b0 = data[i];
++    const unsigned int b1 = i + 1 < length ? data[i + 1] : 0;
++    const unsigned int b2 = i + 2 < length ? data[i + 2] : 0;
++    const unsigned int triple = (b0 << 16) | (b1 << 8) | b2;
++    out.push_back(kAlphabet[(triple >> 18) & 0x3F]);
++    out.push_back(kAlphabet[(triple >> 12) & 0x3F]);
++    out.push_back(i + 1 < length ? kAlphabet[(triple >> 6) & 0x3F] : '=');
++    out.push_back(i + 2 < length ? kAlphabet[triple & 0x3F] : '=');
++  }
++  return out;
++}
++
++std::string MakeWebSocketKey()
++{
++  std::random_device rd;
++  std::seed_seq seed{rd(), rd(), rd(), rd()};
++  std::mt19937 gen(seed);
++  unsigned char bytes[16];
++  for (auto& b : bytes)
++    b = static_cast<unsigned char>(gen() & 0xFF);
++  return Base64Encode(bytes, sizeof(bytes));
++}
++
++bool WaitSocket(int fd, bool writable, int timeoutMs)
++{
++  if (fd < 0)
++    return false;
++#ifdef TARGET_WINDOWS
++  fd_set fds;
++  FD_ZERO(&fds);
++  FD_SET(static_cast<SOCKET>(fd), &fds);
++  timeval tv{};
++  tv.tv_sec = timeoutMs / 1000;
++  tv.tv_usec = (timeoutMs % 1000) * 1000;
++  return ::select(0, writable ? nullptr : &fds, writable ? &fds : nullptr, nullptr, &tv) > 0;
++#else
++  fd_set fds;
++  FD_ZERO(&fds);
++  FD_SET(fd, &fds);
++  timeval tv{};
++  tv.tv_sec = timeoutMs / 1000;
++  tv.tv_usec = (timeoutMs % 1000) * 1000;
++  const int rc = ::select(fd + 1, writable ? nullptr : &fds, writable ? &fds : nullptr, nullptr, &tv);
++  return rc > 0;
++#endif
 +}
 +} // namespace
 +
@@ -1009,10 +1129,13 @@ index 0000000..31aa4ee
 +  return true;
 +}
 +
-+bool CEmbyClient::GetItems(const std::string& includeItemTypes,
-+                           std::vector<EmbyItem>& outItems,
-+                           std::string& error,
-+                           const std::function<void(size_t)>& progress) const
++bool CEmbyClient::GetItemsQuery(const std::string& includeItemTypes,
++                                const std::string& ids,
++                                const std::string& minDateLastSavedForUser,
++                                bool lightweight,
++                                std::vector<EmbyItem>& outItems,
++                                std::string& error,
++                                const std::function<void(size_t)>& progress) const
 +{
 +  outItems.clear();
 +  if (m_session.userId.empty())
@@ -1031,10 +1154,24 @@ index 0000000..31aa4ee
 +  std::string lastFirstId;
 +  for (int start = 0; start < 100000; start += kPageSize)
 +  {
-+    const std::string query =
-+        StringUtils::Format("Recursive=true&IncludeItemTypes={}&Fields={}&EnableUserData=true&"
-+                            "EnableImages=true&ImageTypeLimit=1&StartIndex={}&Limit={}",
-+                            CURL::Encode(includeItemTypes), CURL::Encode(kFields), start, kPageSize);
++    std::string query =
++        StringUtils::Format("Recursive=true&IncludeItemTypes={}&", CURL::Encode(includeItemTypes));
++    if (lightweight)
++    {
++      // Manifest reconciliation only needs Id/Type; skip metadata, images and user data.
++      query += "EnableUserData=false&EnableImages=false&ImageTypeLimit=0&";
++    }
++    else
++    {
++      query += StringUtils::Format("Fields={}&EnableUserData=true&EnableImages=true&ImageTypeLimit=1&",
++                                   CURL::Encode(kFields));
++    }
++    if (!ids.empty())
++      query += "Ids=" + CURL::Encode(ids) + "&";
++    if (!minDateLastSavedForUser.empty())
++      query += "MinDateLastSavedForUser=" + CURL::Encode(minDateLastSavedForUser) + "&";
++    query += StringUtils::Format("StartIndex={}&Limit={}", start, kPageSize);
++
 +    std::string response;
 +    int code = 0;
 +    if (!Request("GET", "Users/" + CURL::Encode(m_session.userId) + "/Items", query, "", response,
@@ -1075,6 +1212,66 @@ index 0000000..31aa4ee
 +    lastFirstId = std::move(firstId);
 +    if (pageCount < kPageSize)
 +      break;
++  }
++  return true;
++}
++
++bool CEmbyClient::GetItems(const std::string& includeItemTypes,
++                           std::vector<EmbyItem>& outItems,
++                           std::string& error,
++                           const std::function<void(size_t)>& progress) const
++{
++  return GetItemsQuery(includeItemTypes, {}, {}, false, outItems, error, progress);
++}
++
++bool CEmbyClient::GetItemManifest(const std::string& includeItemTypes,
++                                  std::vector<EmbyItem>& outItems,
++                                  std::string& error,
++                                  const std::function<void(size_t)>& progress) const
++{
++  return GetItemsQuery(includeItemTypes, {}, {}, true, outItems, error, progress);
++}
++
++bool CEmbyClient::GetChangedItems(const std::string& includeItemTypes,
++                                  const std::string& sinceUtc,
++                                  std::vector<EmbyItem>& outItems,
++                                  std::string& error,
++                                  const std::function<void(size_t)>& progress) const
++{
++  if (sinceUtc.empty())
++  {
++    error = "Emby 增量同步缺少时间游标";
++    return false;
++  }
++  return GetItemsQuery(includeItemTypes, {}, sinceUtc, false, outItems, error, progress);
++}
++
++bool CEmbyClient::GetItemsByIds(const std::vector<std::string>& ids,
++                                std::vector<EmbyItem>& outItems,
++                                std::string& error,
++                                const std::function<void(size_t)>& progress) const
++{
++  outItems.clear();
++  if (ids.empty())
++    return true;
++
++  constexpr size_t kBatchSize = 50;
++  for (size_t offset = 0; offset < ids.size(); offset += kBatchSize)
++  {
++    const size_t end = std::min(ids.size(), offset + kBatchSize);
++    std::string csv;
++    for (size_t i = offset; i < end; ++i)
++    {
++      if (!csv.empty())
++        csv += ',';
++      csv += ids[i];
++    }
++    std::vector<EmbyItem> batch;
++    if (!GetItemsQuery("Movie,Series,Episode", csv, {}, false, batch, error, nullptr))
++      return false;
++    std::move(batch.begin(), batch.end(), std::back_inserter(outItems));
++    if (progress)
++      progress(outItems.size());
 +  }
 +  return true;
 +}
@@ -1228,13 +1425,468 @@ index 0000000..31aa4ee
 +  return true;
 +}
 +
++CEmbyWebSocket::CEmbyWebSocket(const EmbySession& session) : m_session(session)
++{
++}
++
++CEmbyWebSocket::~CEmbyWebSocket()
++{
++  Close();
++}
++
++void CEmbyWebSocket::Close()
++{
++  if (m_handle != nullptr)
++  {
++    curl_easy_cleanup(static_cast<CURL_HANDLE*>(m_handle));
++    m_handle = nullptr;
++  }
++  m_socket = -1;
++  m_connected = false;
++  m_buffer.clear();
++  m_fragments.clear();
++  m_fragmentOpcode = 0;
++}
++
++bool CEmbyWebSocket::Connect(std::string& error, const std::function<bool()>& cancelled)
++{
++  Close();
++  error.clear();
++  if (m_session.serverUrl.empty() || m_session.accessToken.empty())
++  {
++    error = "Emby 未登录，无法建立事件连接";
++    return false;
++  }
++
++  std::string base = m_session.serverUrl;
++  while (!base.empty() && base.back() == '/')
++    base.pop_back();
++  const std::string wsUrl =
++      base + "/embywebsocket?api_key=" + CURL::Encode(m_session.accessToken) +
++      "&deviceId=" + CURL::Encode(m_session.deviceId);
++  const size_t schemePos = wsUrl.find("://");
++  if (schemePos == std::string::npos)
++  {
++    error = "Emby 服务器地址格式错误";
++    return false;
++  }
++  const std::string scheme = ToLower(wsUrl.substr(0, schemePos));
++  if (scheme != "http" && scheme != "https")
++  {
++    error = "Emby 服务器地址必须使用 http 或 https";
++    return false;
++  }
++  const std::string rest = wsUrl.substr(schemePos + 3);
++  const size_t slashPos = rest.find('/');
++  const std::string hostPort = slashPos == std::string::npos ? rest : rest.substr(0, slashPos);
++  const std::string path = slashPos == std::string::npos ? "/" : rest.substr(slashPos);
++  if (hostPort.empty())
++  {
++    error = "Emby 服务器地址缺少主机名";
++    return false;
++  }
++
++  CURL_HANDLE* handle = curl_easy_init();
++  if (handle == nullptr)
++  {
++    error = "无法初始化 Emby WebSocket";
++    return false;
++  }
++  curl_easy_setopt(handle, CURLOPT_URL, wsUrl.c_str());
++  curl_easy_setopt(handle, CURLOPT_CONNECT_ONLY, 1L);
++  curl_easy_setopt(handle, CURLOPT_CONNECTTIMEOUT, 8L);
++  curl_easy_setopt(handle, CURLOPT_NOSIGNAL, 1L);
++  curl_easy_setopt(handle, CURLOPT_SSL_VERIFYPEER, 0L);
++  curl_easy_setopt(handle, CURLOPT_SSL_VERIFYHOST, 0L);
++
++  const CURLcode connectResult = curl_easy_perform(handle);
++  if (connectResult != CURLE_OK)
++  {
++    error = StringUtils::Format("Emby 事件连接失败：{}", curl_easy_strerror(connectResult));
++    curl_easy_cleanup(handle);
++    return false;
++  }
++
++  curl_socket_t sock = CURL_SOCKET_BAD;
++  if (curl_easy_getinfo(handle, CURLINFO_ACTIVESOCKET, &sock) != CURLE_OK ||
++      sock == CURL_SOCKET_BAD)
++  {
++    error = "Emby 事件连接未返回有效套接字";
++    curl_easy_cleanup(handle);
++    return false;
++  }
++
++  m_handle = handle;
++#ifdef TARGET_WINDOWS
++  m_socket = static_cast<int>(sock);
++#else
++  m_socket = static_cast<int>(sock);
++#endif
++  m_lastActivity = std::chrono::steady_clock::now();
++
++  const std::string key = MakeWebSocketKey();
++  std::string request = "GET " + path + " HTTP/1.1\r\n";
++  request += "Host: " + hostPort + "\r\n";
++  request += "Upgrade: websocket\r\n";
++  request += "Connection: Upgrade\r\n";
++  request += "Sec-WebSocket-Key: " + key + "\r\n";
++  request += "Sec-WebSocket-Version: 13\r\n";
++  request += "X-Emby-Token: " + m_session.accessToken + "\r\n";
++  request += "User-Agent: Kodi\r\n\r\n";
++  if (!SendAll(request.data(), request.size(), error, cancelled))
++  {
++    Close();
++    return false;
++  }
++
++  std::string headerBlock;
++  if (!ReadHandshake(headerBlock, error, cancelled))
++  {
++    Close();
++    return false;
++  }
++  const size_t lineEnd = headerBlock.find("\r\n");
++  const std::string statusLine =
++      lineEnd == std::string::npos ? headerBlock : headerBlock.substr(0, lineEnd);
++  int statusCode = 0;
++  const size_t firstSpace = statusLine.find(' ');
++  if (firstSpace != std::string::npos)
++    statusCode = std::atoi(statusLine.c_str() + firstSpace + 1);
++  if (statusCode != 101)
++  {
++    error = StringUtils::Format("Emby WebSocket 握手失败（HTTP {}）", statusCode);
++    Close();
++    return false;
++  }
++
++  m_connected = true;
++  m_lastActivity = std::chrono::steady_clock::now();
++  CLog::Log(LOGINFO, "EmbyClient: event WebSocket connected to {}", hostPort);
++  return true;
++}
++
++bool CEmbyWebSocket::SendAll(const char* data,
++                             size_t size,
++                             std::string& error,
++                             const std::function<bool()>& cancelled)
++{
++  size_t sent = 0;
++  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
++  while (sent < size)
++  {
++    if (cancelled && cancelled())
++    {
++      error = "Emby WebSocket 已取消";
++      return false;
++    }
++    if (std::chrono::steady_clock::now() >= deadline)
++    {
++      error = "Emby WebSocket 发送超时";
++      return false;
++    }
++    size_t written = 0;
++    const CURLcode rc =
++        curl_easy_send(static_cast<CURL_HANDLE*>(m_handle), data + sent, size - sent, &written);
++    if (rc == CURLE_OK)
++    {
++      if (written > 0)
++        sent += written;
++      continue;
++    }
++    if (rc == CURLE_AGAIN)
++    {
++      WaitSocket(m_socket, true, 100);
++      continue;
++    }
++    error = StringUtils::Format("Emby WebSocket 发送失败（curl {}）", static_cast<int>(rc));
++    return false;
++  }
++  return true;
++}
++
++bool CEmbyWebSocket::ReadHandshake(std::string& headerBlock,
++                                   std::string& error,
++                                   const std::function<bool()>& cancelled)
++{
++  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
++  while (true)
++  {
++    const size_t end = m_buffer.find("\r\n\r\n");
++    if (end != std::string::npos)
++    {
++      headerBlock = m_buffer.substr(0, end + 4);
++      m_buffer.erase(0, end + 4);
++      return true;
++    }
++    if (m_buffer.size() > 32768)
++    {
++      error = "Emby WebSocket 握手响应过大";
++      return false;
++    }
++    if (cancelled && cancelled())
++    {
++      error = "Emby WebSocket 握手已取消";
++      return false;
++    }
++    if (std::chrono::steady_clock::now() >= deadline)
++    {
++      error = "Emby WebSocket 握手超时";
++      return false;
++    }
++    size_t received = 0;
++    char buffer[4096];
++    const CURLcode rc =
++        curl_easy_recv(static_cast<CURL_HANDLE*>(m_handle), buffer, sizeof(buffer), &received);
++    if (rc == CURLE_OK)
++    {
++      if (received == 0)
++      {
++        error = "Emby WebSocket 在握手阶段断开";
++        return false;
++      }
++      m_buffer.append(buffer, received);
++      continue;
++    }
++    if (rc != CURLE_AGAIN)
++    {
++      error = StringUtils::Format("Emby WebSocket 握手读取失败（curl {}）",
++                                  static_cast<int>(rc));
++      return false;
++    }
++    WaitSocket(m_socket, false, 100);
++  }
++}
++
++bool CEmbyWebSocket::SendFrame(uint8_t opcode, const std::string& payload, std::string& error)
++{
++  if (!m_connected || m_handle == nullptr)
++  {
++    error = "Emby WebSocket 未连接";
++    return false;
++  }
++  std::string frame;
++  frame.reserve(payload.size() + 14);
++  frame.push_back(static_cast<char>(0x80 | (opcode & 0x0F)));
++  const size_t length = payload.size();
++  if (length < 126)
++  {
++    frame.push_back(static_cast<char>(0x80 | length));
++  }
++  else if (length <= 0xFFFF)
++  {
++    frame.push_back(static_cast<char>(0x80 | 126));
++    frame.push_back(static_cast<char>((length >> 8) & 0xFF));
++    frame.push_back(static_cast<char>(length & 0xFF));
++  }
++  else
++  {
++    frame.push_back(static_cast<char>(0x80 | 127));
++    for (int shift = 56; shift >= 0; shift -= 8)
++      frame.push_back(static_cast<char>((static_cast<uint64_t>(length) >> shift) & 0xFF));
++  }
++
++  std::random_device rd;
++  unsigned char mask[4] = {static_cast<unsigned char>(rd() & 0xFF),
++                           static_cast<unsigned char>(rd() & 0xFF),
++                           static_cast<unsigned char>(rd() & 0xFF),
++                           static_cast<unsigned char>(rd() & 0xFF)};
++  for (unsigned char b : mask)
++    frame.push_back(static_cast<char>(b));
++  frame.resize(frame.size() + payload.size());
++  char* out = frame.data() + frame.size() - payload.size();
++  for (size_t i = 0; i < payload.size(); ++i)
++    out[i] = static_cast<char>(static_cast<unsigned char>(payload[i]) ^ mask[i % 4]);
++  return SendAll(frame.data(), frame.size(), error, {});
++}
++
++bool CEmbyWebSocket::SendText(const std::string& message, std::string& error)
++{
++  return SendFrame(0x1, message, error);
++}
++
++int CEmbyWebSocket::ReadMessage(std::string& outMessage,
++                                std::string& error,
++                                const std::function<bool()>& cancelled)
++{
++  outMessage.clear();
++  error.clear();
++  if (!m_connected || m_handle == nullptr)
++  {
++    error = "Emby WebSocket 未连接";
++    return -1;
++  }
++
++  constexpr size_t kMaxPayload = 2ULL * 1024ULL * 1024ULL;
++  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
++  while (true)
++  {
++    // Drain every complete frame already buffered (including frames that arrived
++    // in the same TLS record as the HTTP upgrade response).
++    while (m_buffer.size() >= 2)
++    {
++      const unsigned char b0 = static_cast<unsigned char>(m_buffer[0]);
++      const unsigned char b1 = static_cast<unsigned char>(m_buffer[1]);
++      const bool fin = (b0 & 0x80) != 0;
++      const uint8_t opcode = b0 & 0x0F;
++      const bool masked = (b1 & 0x80) != 0;
++      uint64_t payloadLength = b1 & 0x7F;
++      size_t pos = 2;
++      if (payloadLength == 126)
++      {
++        if (m_buffer.size() < 4)
++          break;
++        payloadLength = (static_cast<uint64_t>(static_cast<unsigned char>(m_buffer[2])) << 8) |
++                        static_cast<unsigned char>(m_buffer[3]);
++        pos = 4;
++      }
++      else if (payloadLength == 127)
++      {
++        if (m_buffer.size() < 10)
++          break;
++        payloadLength = 0;
++        for (size_t i = 0; i < 8; ++i)
++        {
++          payloadLength = (payloadLength << 8) |
++                          static_cast<unsigned char>(m_buffer[2 + i]);
++        }
++        pos = 10;
++      }
++      if (payloadLength > kMaxPayload)
++      {
++        error = "Emby WebSocket 消息过大";
++        Close();
++        return -1;
++      }
++      const size_t maskLength = masked ? 4 : 0;
++      const size_t dataPos = pos + maskLength;
++      if (m_buffer.size() < dataPos)
++        break;
++      const size_t payloadSize = static_cast<size_t>(payloadLength);
++      if (m_buffer.size() - dataPos < payloadSize)
++        break;
++
++      std::string payload = m_buffer.substr(dataPos, payloadSize);
++      if (masked)
++      {
++        for (size_t i = 0; i < payload.size(); ++i)
++          payload[i] = static_cast<char>(static_cast<unsigned char>(payload[i]) ^
++                                         static_cast<unsigned char>(m_buffer[pos + (i % 4)]));
++      }
++      m_buffer.erase(0, dataPos + payloadSize);
++
++      if (opcode == 0x8)
++      {
++        error = "Emby WebSocket 连接已关闭";
++        Close();
++        return -1;
++      }
++      if (opcode == 0x9)
++      {
++        std::string pongError;
++        if (!SendFrame(0xA, payload, pongError))
++        {
++          error = pongError;
++          Close();
++          return -1;
++        }
++        continue;
++      }
++      if (opcode == 0xA)
++        continue;
++      if (opcode == 0x1 || opcode == 0x2)
++      {
++        m_fragments.clear();
++        m_fragmentOpcode = 0;
++        if (fin)
++        {
++          if (opcode == 0x1)
++          {
++            outMessage = std::move(payload);
++            return 1;
++          }
++          continue;
++        }
++        m_fragmentOpcode = opcode;
++        m_fragments = std::move(payload);
++        continue;
++      }
++      if (opcode == 0x0)
++      {
++        if (m_fragmentOpcode == 0)
++          continue;
++        if (m_fragments.size() + payload.size() > kMaxPayload)
++        {
++          error = "Emby WebSocket 消息过大";
++          Close();
++          return -1;
++        }
++        m_fragments += payload;
++        if (fin)
++        {
++          const uint8_t originalOpcode = m_fragmentOpcode;
++          m_fragmentOpcode = 0;
++          if (originalOpcode == 0x1)
++          {
++            outMessage = std::move(m_fragments);
++            m_fragments.clear();
++            return 1;
++          }
++          m_fragments.clear();
++        }
++        continue;
++      }
++    }
++
++    if (cancelled && cancelled())
++      return 0;
++    const auto now = std::chrono::steady_clock::now();
++    if (now >= deadline)
++      return 0;
++    if (now - m_lastActivity >= std::chrono::seconds(20))
++    {
++      std::string pingError;
++      if (!SendFrame(0x9, {}, pingError))
++      {
++        error = pingError;
++        Close();
++        return -1;
++      }
++      m_lastActivity = now;
++    }
++
++    size_t received = 0;
++    char buffer[8192];
++    const CURLcode rc =
++        curl_easy_recv(static_cast<CURL_HANDLE*>(m_handle), buffer, sizeof(buffer), &received);
++    if (rc == CURLE_OK)
++    {
++      if (received == 0)
++      {
++        error = "Emby WebSocket 连接已断开";
++        Close();
++        return -1;
++      }
++      m_buffer.append(buffer, received);
++      m_lastActivity = std::chrono::steady_clock::now();
++      continue;
++    }
++    if (rc != CURLE_AGAIN)
++    {
++      error = StringUtils::Format("Emby WebSocket 读取失败（curl {}）", static_cast<int>(rc));
++      Close();
++      return -1;
++    }
++    WaitSocket(m_socket, false, 100);
++  }
++}
++
 +} // namespace EMBY
 diff --git a/xbmc/filesystem/Emby/EmbyClient.h b/xbmc/filesystem/Emby/EmbyClient.h
 new file mode 100644
-index 0000000..d961851
+index 0000000..9e644e1
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.h
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,151 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1246,6 +1898,8 @@ index 0000000..d961851
 +
 +#include "EmbyTypes.h"
 +
++#include <chrono>
++#include <cstdint>
 +#include <functional>
 +#include <map>
 +#include <string>
@@ -1271,6 +1925,27 @@ index 0000000..d961851
 +                std::vector<EmbyItem>& outItems,
 +                std::string& error,
 +                const std::function<void(size_t)>& progress = {}) const;
++
++  // Lightweight ID/type snapshot used to detect additions and deletions without
++  // downloading metadata, artwork or user data for every item.
++  bool GetItemManifest(const std::string& includeItemTypes,
++                       std::vector<EmbyItem>& outItems,
++                       std::string& error,
++                       const std::function<void(size_t)>& progress = {}) const;
++
++  // Emby returns metadata and user-data changes since a UTC cursor when only
++  // MinDateLastSavedForUser is supplied. The server does not report deletions,
++  // so callers pair this with GetItemManifest().
++  bool GetChangedItems(const std::string& includeItemTypes,
++                       const std::string& sinceUtc,
++                       std::vector<EmbyItem>& outItems,
++                       std::string& error,
++                       const std::function<void(size_t)>& progress = {}) const;
++
++  bool GetItemsByIds(const std::vector<std::string>& ids,
++                     std::vector<EmbyItem>& outItems,
++                     std::string& error,
++                     const std::function<void(size_t)>& progress = {}) const;
 +
 +  bool GetPlaybackSources(const std::string& itemId,
 +                          std::vector<EmbyPlaybackSource>& outSources,
@@ -1298,6 +1973,14 @@ index 0000000..d961851
 +  static std::string NormalizeServerUrl(std::string url);
 +
 +private:
++  bool GetItemsQuery(const std::string& includeItemTypes,
++                     const std::string& ids,
++                     const std::string& minDateLastSavedForUser,
++                     bool lightweight,
++                     std::vector<EmbyItem>& outItems,
++                     std::string& error,
++                     const std::function<void(size_t)>& progress) const;
++
 +  bool Request(const std::string& method,
 +               const std::string& path,
 +               const std::string& query,
@@ -1309,6 +1992,49 @@ index 0000000..d961851
 +  EmbySession m_session;
 +  std::string m_deviceId;
 +  int m_timeoutSec = 15;
++};
++
++// Minimal RFC 6455 client used for Emby's /embywebsocket event stream.
++// REST calls stay on Kodi's CCurlFile; the socket transport here uses libcurl's
++// connect-only mode so HTTPS and Kodi's existing libcurl dependency are reused
++// without adding a second networking stack.
++class CEmbyWebSocket
++{
++public:
++  explicit CEmbyWebSocket(const EmbySession& session);
++  ~CEmbyWebSocket();
++  CEmbyWebSocket(const CEmbyWebSocket&) = delete;
++  CEmbyWebSocket& operator=(const CEmbyWebSocket&) = delete;
++
++  bool Connect(std::string& error, const std::function<bool()>& cancelled = {});
++  void Close();
++
++  // Returns 1 for a complete text message, 0 when the wait timed out or was
++  // cancelled, and -1 when the connection closed or failed.
++  int ReadMessage(std::string& outMessage,
++                  std::string& error,
++                  const std::function<bool()>& cancelled = {});
++
++  bool SendText(const std::string& message, std::string& error);
++
++private:
++  bool SendAll(const char* data,
++               size_t size,
++               std::string& error,
++               const std::function<bool()>& cancelled);
++  bool SendFrame(uint8_t opcode, const std::string& payload, std::string& error);
++  bool ReadHandshake(std::string& headerBlock,
++                     std::string& error,
++                     const std::function<bool()>& cancelled);
++
++  EmbySession m_session;
++  void* m_handle = nullptr;
++  int m_socket = -1;
++  bool m_connected = false;
++  std::string m_buffer;
++  std::string m_fragments;
++  uint8_t m_fragmentOpcode = 0;
++  std::chrono::steady_clock::time_point m_lastActivity;
 +};
 +
 +} // namespace EMBY
@@ -1746,10 +2472,10 @@ index 0000000..d9d9bbc
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
 new file mode 100644
-index 0000000..f935610
+index 0000000..a064995
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
-@@ -0,0 +1,825 @@
+@@ -0,0 +1,1744 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1766,7 +2492,14 @@ index 0000000..f935610
 +#include "XBDateTime.h"
 +#include "favourites/FavouritesService.h"
 +#include "favourites/FavouritesURL.h"
++#include "filesystem/File.h"
++#include "filesystem/SpecialProtocol.h"
 +#include "guilib/WindowIDs.h"
++
++#include <rapidjson/document.h>
++#include <rapidjson/stringbuffer.h>
++#include <rapidjson/writer.h>
++
 +#include "utils/StreamDetails.h"
 +#include "utils/StreamUtils.h"
 +#include "utils/StringUtils.h"
@@ -1775,11 +2508,18 @@ index 0000000..f935610
 +#include "video/VideoInfoTag.h"
 +
 +#include <algorithm>
++#include <cstdlib>
++#include <cstring>
++#include <ctime>
 +#include <limits>
 +#include <map>
 +#include <memory>
 +#include <set>
 +#include <vector>
++
++#if !defined(TARGET_WINDOWS)
++#include <sys/stat.h>
++#endif
 +
 +namespace
 +{
@@ -2269,6 +3009,826 @@ index 0000000..f935610
 +            "EmbyLibrary: cleanup scanned {} movie rows, removed {} stale/duplicate movie rows and {} stale/duplicate episode rows",
 +            movieRows, removedMovies, removedEpisodes);
 +}
++
++struct EmbySyncEntry
++{
++  std::string type;
++  std::string seriesId;
++  std::string etag;
++};
++
++struct EmbyFavouriteState
++{
++  std::string name;
++  std::string target;
++  std::string thumb;
++  bool isFolder = false;
++};
++
++struct EmbySyncState
++{
++  int version = 1;
++  std::string serverUrl;
++  std::string userId;
++  std::string cursorUtc;
++  std::map<std::string, EmbySyncEntry> items;
++  std::map<std::string, EmbyFavouriteState> favourites;
++};
++
++std::string SyncStateFilePath()
++{
++  return CSpecialProtocol::TranslatePath("special://profile/emby_sync_state.json");
++}
++
++std::string FormatUtcTime(std::time_t value)
++{
++  std::tm tm{};
++#if defined(TARGET_WINDOWS)
++  gmtime_s(&tm, &value);
++#else
++  gmtime_r(&value, &tm);
++#endif
++  char buffer[32];
++  std::strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%S+00:00", &tm);
++  return buffer;
++}
++
++std::string CurrentSyncCursor()
++{
++  // Keep ten minutes of overlap so minor clock skew or items saved while the
++  // previous sync was running are always re-read. Re-applying them is idempotent.
++  return FormatUtcTime(std::time(nullptr) - 10 * 60);
++}
++
++std::string JsonString(const rapidjson::Value& obj, const char* key)
++{
++  if (!obj.IsObject())
++    return {};
++  const auto it = obj.FindMember(key);
++  if (it == obj.MemberEnd() || !it->value.IsString())
++    return {};
++  return std::string(it->value.GetString(), it->value.GetStringLength());
++}
++
++void PutJsonString(rapidjson::Value& obj,
++                   const char* key,
++                   const std::string& value,
++                   rapidjson::Document::AllocatorType& alloc)
++{
++  rapidjson::Value nameKey;
++  nameKey.SetString(key, static_cast<rapidjson::SizeType>(std::strlen(key)), alloc);
++  rapidjson::Value stringValue;
++  stringValue.SetString(value.c_str(), static_cast<rapidjson::SizeType>(value.size()), alloc);
++  obj.AddMember(nameKey, stringValue, alloc);
++}
++
++bool LoadSyncState(const EmbySession& session, EmbySyncState& state)
++{
++  state = {};
++  std::string data;
++  try
++  {
++    XFILE::CFile file;
++    if (!file.Open(SyncStateFilePath()))
++      return false;
++    char buffer[4096];
++    ssize_t read = 0;
++    while ((read = file.Read(buffer, sizeof(buffer))) > 0)
++    {
++      data.append(buffer, static_cast<size_t>(read));
++      if (data.size() > 32ULL * 1024ULL * 1024ULL)
++        return false;
++    }
++    file.Close();
++  }
++  catch (const std::exception& e)
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to read sync state: {}", e.what());
++    return false;
++  }
++
++  rapidjson::Document doc;
++  doc.Parse(data.c_str(), data.size());
++  if (doc.HasParseError() || !doc.IsObject())
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: sync state is corrupt, falling back to full sync");
++    return false;
++  }
++  const auto version = doc.FindMember("version");
++  if (version == doc.MemberEnd() || !version->value.IsInt() || version->value.GetInt() != 1)
++    return false;
++  state.serverUrl = JsonString(doc, "serverUrl");
++  state.userId = JsonString(doc, "userId");
++  state.cursorUtc = JsonString(doc, "cursorUtc");
++  if (state.serverUrl != session.serverUrl || state.userId != session.userId ||
++      state.cursorUtc.empty())
++    return false;
++
++  const auto items = doc.FindMember("items");
++  if (items == doc.MemberEnd() || !items->value.IsObject())
++    return false;
++  for (const auto& member : items->value.GetObject())
++  {
++    if (!member.value.IsObject())
++      continue;
++    EmbySyncEntry entry;
++    entry.type = JsonString(member.value, "type");
++    entry.seriesId = JsonString(member.value, "seriesId");
++    entry.etag = JsonString(member.value, "etag");
++    if (entry.type.empty())
++      continue;
++    const std::string id(member.name.GetString(), member.name.GetStringLength());
++    if (!id.empty())
++      state.items[id] = std::move(entry);
++  }
++
++  const auto favourites = doc.FindMember("favourites");
++  if (favourites != doc.MemberEnd() && favourites->value.IsObject())
++  {
++    for (const auto& member : favourites->value.GetObject())
++    {
++      if (!member.value.IsObject())
++        continue;
++      EmbyFavouriteState fav;
++      fav.name = JsonString(member.value, "name");
++      fav.target = JsonString(member.value, "target");
++      fav.thumb = JsonString(member.value, "thumb");
++      const auto folder = member.value.FindMember("isFolder");
++      fav.isFolder = folder != member.value.MemberEnd() && folder->value.IsBool() &&
++                     folder->value.GetBool();
++      const std::string id(member.name.GetString(), member.name.GetStringLength());
++      if (!id.empty() && !fav.target.empty())
++        state.favourites[id] = std::move(fav);
++    }
++  }
++  return true;
++}
++
++bool SaveSyncState(const EmbySyncState& state)
++{
++  rapidjson::Document doc(rapidjson::kObjectType);
++  auto& alloc = doc.GetAllocator();
++  doc.AddMember("version", 1, alloc);
++  PutJsonString(doc, "serverUrl", state.serverUrl, alloc);
++  PutJsonString(doc, "userId", state.userId, alloc);
++  PutJsonString(doc, "cursorUtc", state.cursorUtc, alloc);
++
++  rapidjson::Value items(rapidjson::kObjectType);
++  for (const auto& [id, entry] : state.items)
++  {
++    rapidjson::Value item(rapidjson::kObjectType);
++    PutJsonString(item, "type", entry.type, alloc);
++    if (!entry.seriesId.empty())
++      PutJsonString(item, "seriesId", entry.seriesId, alloc);
++    if (!entry.etag.empty())
++      PutJsonString(item, "etag", entry.etag, alloc);
++    rapidjson::Value key;
++    key.SetString(id.c_str(), static_cast<rapidjson::SizeType>(id.size()), alloc);
++    items.AddMember(key, item, alloc);
++  }
++  doc.AddMember("items", items, alloc);
++
++  rapidjson::Value favourites(rapidjson::kObjectType);
++  for (const auto& [id, fav] : state.favourites)
++  {
++    rapidjson::Value item(rapidjson::kObjectType);
++    PutJsonString(item, "name", fav.name, alloc);
++    PutJsonString(item, "target", fav.target, alloc);
++    PutJsonString(item, "thumb", fav.thumb, alloc);
++    item.AddMember("isFolder", fav.isFolder, alloc);
++    rapidjson::Value key;
++    key.SetString(id.c_str(), static_cast<rapidjson::SizeType>(id.size()), alloc);
++    favourites.AddMember(key, item, alloc);
++  }
++  doc.AddMember("favourites", favourites, alloc);
++
++  rapidjson::StringBuffer buffer;
++  rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
++  doc.Accept(writer);
++
++  const std::string path = SyncStateFilePath();
++  const std::string tempPath = path + ".tmp";
++  try
++  {
++    XFILE::CFile file;
++    if (!file.OpenForWrite(tempPath, true))
++    {
++      CLog::Log(LOGWARNING, "EmbyLibrary: failed to open sync state for writing");
++      return false;
++    }
++    file.Write(buffer.GetString(), buffer.GetSize());
++    file.Close();
++#if !defined(TARGET_WINDOWS)
++    chmod(tempPath.c_str(), S_IRUSR | S_IWUSR);
++#endif
++    if (!XFILE::CFile::Rename(tempPath, path))
++    {
++      XFILE::CFile::Delete(tempPath);
++      CLog::Log(LOGWARNING, "EmbyLibrary: failed to replace sync state file");
++      return false;
++    }
++  }
++  catch (const std::exception& e)
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to save sync state: {}", e.what());
++    return false;
++  }
++  return true;
++}
++
++std::vector<FavouriteEntry> BuildFavouriteEntries(const EmbySyncState& state)
++{
++  std::vector<FavouriteEntry> favourites;
++  favourites.reserve(state.favourites.size());
++  for (const auto& [id, fav] : state.favourites)
++  {
++    FavouriteEntry entry;
++    entry.name = fav.name;
++    entry.target = fav.target;
++    entry.thumb = fav.thumb;
++    entry.isFolder = fav.isFolder;
++    favourites.push_back(std::move(entry));
++  }
++  return favourites;
++}
++
++void UpdateMovieFavourite(EmbySyncState& state,
++                          const EmbyItem& movie,
++                          const std::map<std::string, std::string>& art)
++{
++  if (!movie.isFavorite)
++  {
++    state.favourites.erase(movie.id);
++    return;
++  }
++  EmbyFavouriteState fav;
++  fav.name = movie.name;
++  fav.target = PlayPath(movie);
++  fav.isFolder = false;
++  const auto poster = art.find("poster");
++  if (poster != art.end())
++    fav.thumb = poster->second;
++  state.favourites[movie.id] = std::move(fav);
++}
++
++void UpdateShowFavourite(EmbySyncState& state,
++                         const EmbyItem& show,
++                         int idShow,
++                         const std::map<std::string, std::string>& art)
++{
++  if (!show.isFavorite)
++  {
++    state.favourites.erase(show.id);
++    return;
++  }
++  EmbyFavouriteState fav;
++  fav.name = show.name;
++  fav.target = StringUtils::Format("videodb://tvshows/titles/{}/", idShow);
++  fav.isFolder = true;
++  const auto poster = art.find("poster");
++  if (poster != art.end())
++    fav.thumb = poster->second;
++  state.favourites[show.id] = std::move(fav);
++}
++
++bool DeleteMovieRowById(CVideoDatabase& db, const std::string& itemId)
++{
++  if (itemId.empty())
++    return false;
++  bool removed = false;
++  const std::string base = "emby://play/" + itemId;
++  const std::string candidates[] = {base, base + ".iso"};
++  for (const auto& candidate : candidates)
++  {
++    const int idMovie = db.GetMovieId(candidate);
++    if (idMovie < 0)
++      continue;
++    CLog::Log(LOGINFO, "EmbyLibrary: removing movie row {} (idMovie={})", candidate, idMovie);
++    db.DeleteMovie(idMovie);
++    removed = true;
++  }
++  return removed;
++}
++
++bool DeleteEpisodeRowById(CVideoDatabase& db, const std::string& itemId)
++{
++  if (itemId.empty())
++    return false;
++  bool removed = false;
++  const std::string base = "emby://play/" + itemId;
++  const std::string candidates[] = {base, base + ".iso"};
++  for (const auto& candidate : candidates)
++  {
++    const int idEpisode = db.GetEpisodeId(candidate);
++    if (idEpisode < 0)
++      continue;
++    CLog::Log(LOGINFO, "EmbyLibrary: removing episode row {} (idEpisode={})", candidate, idEpisode);
++    db.DeleteEpisode(idEpisode);
++    removed = true;
++  }
++  return removed;
++}
++
++bool DeleteShowRowById(CVideoDatabase& db, const std::string& itemId)
++{
++  if (itemId.empty())
++    return false;
++  const std::string path = SeriesPath(itemId);
++  const int idShow = db.GetTvShowId(path);
++  if (idShow < 0)
++    return false;
++  CLog::Log(LOGINFO, "EmbyLibrary: removing {} TV show row {} (idShow={})", "stale", path,
++            idShow);
++  db.DeleteTvShow(idShow);
++  return true;
++}
++
++bool DeleteAnyEmbyRow(CVideoDatabase& db, const std::string& itemId)
++{
++  bool removed = DeleteMovieRowById(db, itemId);
++  removed = DeleteEpisodeRowById(db, itemId) || removed;
++  removed = DeleteShowRowById(db, itemId) || removed;
++  return removed;
++}
++
++bool WriteMovieToDb(CVideoDatabase& db,
++                    const EmbyItem& movie,
++                    int& replacedPaths,
++                    std::map<std::string, std::string>* outArt = nullptr)
++{
++  const std::string path = PlayPath(movie);
++  RemoveConflictingMoviePaths(db, movie.id, path, replacedPaths);
++  CVideoInfoTag details;
++  details.m_type = "movie";
++  FillCommonDetails(details, movie, path);
++  const auto art = BuildMovieArt(movie);
++  const int writtenMovieId = db.SetDetailsForMovie(details, art);
++  if (writtenMovieId < 0)
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to write movie {} ({})", movie.name, movie.id);
++    return false;
++  }
++  ApplyUserData(db, movie, path);
++  if (outArt)
++    *outArt = art;
++  return true;
++}
++
++int WriteShowToDb(CVideoDatabase& db,
++                  const EmbyItem& show,
++                  const std::set<int>& seasons,
++                  std::map<std::string, std::string>* outArt = nullptr)
++{
++  const std::string showPath = SeriesPath(show.id);
++  CVideoInfoTag details;
++  details.m_type = "tvshow";
++  FillCommonDetails(details, show, showPath);
++  const auto art = BuildShowArt(show);
++  std::map<int, std::map<std::string, std::string>> seasonArt;
++  if (!art.empty())
++  {
++    seasonArt[-1] = art;
++    for (const int season : seasons)
++    {
++      if (season >= 0)
++        seasonArt[season] = art;
++    }
++  }
++  const std::vector<std::pair<std::string, std::string>> paths = {{showPath, "emby://series/"}};
++  const int idShow = db.SetDetailsForTvShow(paths, details, art, seasonArt);
++  if (idShow < 0)
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to write TV show {} ({})", show.name, show.id);
++    return -1;
++  }
++  if (outArt)
++    *outArt = art;
++  return idShow;
++}
++
++bool WriteEpisodeToDb(CVideoDatabase& db,
++                      const EmbyItem& episode,
++                      int idShow,
++                      const EmbyItem* seriesItem)
++{
++  const std::string playPath = PlayPath(episode);
++  RemoveConflictingEpisodePaths(db, episode.id, playPath);
++  CVideoInfoTag details;
++  details.m_type = "episode";
++  FillCommonDetails(details, episode, playPath);
++  details.m_iSeason = episode.parentIndexNumber >= 0 ? episode.parentIndexNumber : 0;
++  details.m_iEpisode = episode.indexNumber >= 0 ? episode.indexNumber : 0;
++  details.m_iIdShow = idShow;
++  if (details.m_strShowTitle.empty() && seriesItem)
++    details.SetShowTitle(seriesItem->name);
++  const auto art = BuildEpisodeArt(episode, seriesItem);
++  const int writtenEpisodeId = db.SetDetailsForEpisode(details, art, idShow, -1);
++  if (writtenEpisodeId < 0)
++  {
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to write episode {} ({})", episode.name,
++              episode.id);
++    return false;
++  }
++  ApplyUserData(db, episode, playPath);
++  return true;
++}
++
++bool ApplyLibraryChanges(const CEmbyClient& client,
++                         CVideoDatabase& db,
++                         EmbySyncState& state,
++                         const std::map<std::string, EmbyItem>& upserts,
++                         const std::set<std::string>& removedIds,
++                         EmbySyncSummary& summary,
++                         const std::function<void(const std::string&, int)>& progress,
++                         const std::function<bool()>& cancelled,
++                         std::string& error)
++{
++  bool removedAny = false;
++  int writeFailures = 0;
++
++  for (const auto& itemId : removedIds)
++  {
++    if (cancelled && cancelled())
++    {
++      error = "同步已取消";
++      return false;
++    }
++    const auto stateIt = state.items.find(itemId);
++    const EmbySyncEntry entry = stateIt != state.items.end() ? stateIt->second : EmbySyncEntry();
++    if (StringUtils::EqualsNoCase(entry.type, "Series"))
++    {
++      if (DeleteShowRowById(db, itemId))
++      {
++        ++summary.removed;
++        removedAny = true;
++      }
++      state.favourites.erase(itemId);
++      state.items.erase(itemId);
++      for (auto it = state.items.begin(); it != state.items.end();)
++      {
++        if (it->second.seriesId == itemId)
++        {
++          if (DeleteEpisodeRowById(db, it->first))
++          {
++            ++summary.removed;
++            removedAny = true;
++          }
++          it = state.items.erase(it);
++        }
++        else
++        {
++          ++it;
++        }
++      }
++    }
++    else if (StringUtils::EqualsNoCase(entry.type, "Episode"))
++    {
++      if (DeleteEpisodeRowById(db, itemId))
++      {
++        ++summary.removed;
++        removedAny = true;
++      }
++      state.items.erase(itemId);
++    }
++    else if (StringUtils::EqualsNoCase(entry.type, "Movie"))
++    {
++      if (DeleteMovieRowById(db, itemId))
++      {
++        ++summary.removed;
++        removedAny = true;
++      }
++      state.favourites.erase(itemId);
++      state.items.erase(itemId);
++    }
++    else
++    {
++      if (DeleteAnyEmbyRow(db, itemId))
++      {
++        ++summary.removed;
++        removedAny = true;
++      }
++      state.favourites.erase(itemId);
++      state.items.erase(itemId);
++    }
++  }
++
++  std::map<std::string, EmbyItem> seriesById;
++  std::vector<EmbyItem> movies;
++  std::vector<EmbyItem> episodes;
++  for (const auto& [id, item] : upserts)
++  {
++    if (item.id.empty())
++      continue;
++    if (StringUtils::EqualsNoCase(item.type, "Movie"))
++      movies.push_back(item);
++    else if (StringUtils::EqualsNoCase(item.type, "Series"))
++      seriesById[item.id] = item;
++    else if (StringUtils::EqualsNoCase(item.type, "Episode"))
++      episodes.push_back(item);
++  }
++
++  std::set<std::string> missingSeries;
++  for (const auto& episode : episodes)
++  {
++    if (episode.seriesId.empty() || seriesById.count(episode.seriesId))
++      continue;
++    if (db.GetTvShowId(SeriesPath(episode.seriesId)) < 0)
++      missingSeries.insert(episode.seriesId);
++  }
++  if (!missingSeries.empty())
++  {
++    std::vector<std::string> ids(missingSeries.begin(), missingSeries.end());
++    std::vector<EmbyItem> fetched;
++    if (!client.GetItemsByIds(ids, fetched, error))
++      return false;
++    for (auto& item : fetched)
++    {
++      if (StringUtils::EqualsNoCase(item.type, "Series") && !item.id.empty())
++        seriesById[item.id] = std::move(item);
++    }
++  }
++
++  std::map<std::string, std::set<int>> pendingSeasons;
++  for (const auto& episode : episodes)
++  {
++    if (!episode.seriesId.empty())
++      pendingSeasons[episode.seriesId].insert(episode.parentIndexNumber >= 0
++                                                 ? episode.parentIndexNumber
++                                                 : 0);
++  }
++
++  if (progress && !seriesById.empty())
++    progress("正在写入 Emby 剧集变更…", 45);
++  for (const auto& [id, show] : seriesById)
++  {
++    if (cancelled && cancelled())
++    {
++      error = "同步已取消";
++      return false;
++    }
++    if (show.id.empty())
++      continue;
++    std::set<int> seasons;
++    const int existingShowId = db.GetTvShowId(SeriesPath(show.id));
++    if (existingShowId >= 0)
++    {
++      std::map<int, int> existingSeasons;
++      if (db.GetTvShowSeasons(existingShowId, existingSeasons))
++      {
++        for (const auto& [season, idSeason] : existingSeasons)
++          seasons.insert(season);
++      }
++    }
++    const auto pendingIt = pendingSeasons.find(show.id);
++    if (pendingIt != pendingSeasons.end())
++      seasons.insert(pendingIt->second.begin(), pendingIt->second.end());
++    std::map<std::string, std::string> art;
++    const int idShow = WriteShowToDb(db, show, seasons, &art);
++    if (idShow < 0)
++    {
++      ++writeFailures;
++      continue;
++    }
++    EmbySyncEntry entry;
++    entry.type = "Series";
++    entry.etag = show.etag;
++    state.items[show.id] = std::move(entry);
++    UpdateShowFavourite(state, show, idShow, art);
++    ++summary.shows;
++  }
++
++  int replacedMoviePaths = 0;
++  if (progress && !movies.empty())
++    progress("正在写入 Emby 电影变更…", 60);
++  for (const auto& movie : movies)
++  {
++    if (cancelled && cancelled())
++    {
++      error = "同步已取消";
++      return false;
++    }
++    if (movie.id.empty())
++      continue;
++    std::map<std::string, std::string> art;
++    if (!WriteMovieToDb(db, movie, replacedMoviePaths, &art))
++    {
++      ++writeFailures;
++      continue;
++    }
++    EmbySyncEntry entry;
++    entry.type = "Movie";
++    entry.etag = movie.etag;
++    state.items[movie.id] = std::move(entry);
++    UpdateMovieFavourite(state, movie, art);
++    ++summary.movies;
++    if (movie.isIso)
++      ++summary.isos;
++  }
++
++  if (progress && !episodes.empty())
++    progress("正在写入 Emby 分集变更…", 75);
++  for (const auto& episode : episodes)
++  {
++    if (cancelled && cancelled())
++    {
++      error = "同步已取消";
++      return false;
++    }
++    if (episode.id.empty() || episode.seriesId.empty())
++      continue;
++    const int idShow = db.GetTvShowId(SeriesPath(episode.seriesId));
++    if (idShow < 0)
++    {
++      CLog::Log(LOGWARNING, "EmbyLibrary: skip changed episode {} (series {} has no DB row)",
++                episode.id, episode.seriesId);
++      continue;
++    }
++    const auto seriesIt = seriesById.find(episode.seriesId);
++    const EmbyItem* seriesItem = seriesIt != seriesById.end() ? &seriesIt->second : nullptr;
++    if (!WriteEpisodeToDb(db, episode, idShow, seriesItem))
++    {
++      ++writeFailures;
++      continue;
++    }
++    EmbySyncEntry entry;
++    entry.type = "Episode";
++    entry.seriesId = episode.seriesId;
++    entry.etag = episode.etag;
++    state.items[episode.id] = std::move(entry);
++    ++summary.episodes;
++    if (episode.isIso)
++      ++summary.isos;
++  }
++
++  if (removedAny)
++  {
++    int orphanFileCount = 0;
++    int orphanPathCount = 0;
++    db.PurgeOrphanedEmbyPaths(orphanFileCount, orphanPathCount);
++    CLog::Log(LOGINFO,
++              "EmbyLibrary: cache cleanup removed {} orphaned Emby files and {} empty paths",
++              orphanFileCount, orphanPathCount);
++  }
++  summary.favourites = static_cast<int>(state.favourites.size());
++  summary.noChanges =
++      summary.removed == 0 && summary.movies == 0 && summary.shows == 0 && summary.episodes == 0;
++  if (writeFailures > 0)
++  {
++    // Keep the old cursor/state on disk so the failed items are retried by the next
++    // reconciliation instead of being silently skipped after the cursor advances.
++    error = StringUtils::Format("{} 个 Emby 条目写入视频库失败", writeFailures);
++    return false;
++  }
++  return true;
++}
++
++bool SyncIncremental(const CEmbyClient& client,
++                     const EmbySession& session,
++                     EmbySyncState& state,
++                     EmbySyncSummary& summary,
++                     std::string& error,
++                     const std::function<void(const std::string&, int)>& progress,
++                     const std::function<bool()>& cancelled)
++{
++  const std::string nextCursor = CurrentSyncCursor();
++  if (progress)
++    progress("正在检查 Emby 媒体库变化…", 4);
++
++  std::vector<EmbyItem> manifest;
++  if (!client.GetItemManifest("Movie,Series,Episode", manifest, error))
++    return false;
++  if (cancelled && cancelled())
++  {
++    error = "同步已取消";
++    return false;
++  }
++
++  std::set<std::string> manifestIds;
++  std::set<std::string> added;
++  std::set<std::string> updated;
++  for (const auto& item : manifest)
++  {
++    if (item.id.empty())
++      continue;
++    manifestIds.insert(item.id);
++    const auto stateIt = state.items.find(item.id);
++    if (stateIt == state.items.end())
++    {
++      added.insert(item.id);
++      continue;
++    }
++    if (!item.type.empty() && !stateIt->second.type.empty() &&
++        !StringUtils::EqualsNoCase(item.type, stateIt->second.type))
++    {
++      updated.insert(item.id);
++    }
++    else if (!item.etag.empty() && !stateIt->second.etag.empty() &&
++             item.etag != stateIt->second.etag)
++    {
++      updated.insert(item.id);
++    }
++  }
++
++  std::set<std::string> removed;
++  for (const auto& [id, entry] : state.items)
++  {
++    if (!manifestIds.count(id))
++      removed.insert(id);
++  }
++
++  if (progress)
++    progress("正在读取 Emby 媒体库变更…", 12);
++  std::vector<EmbyItem> changedItems;
++  if (!client.GetChangedItems("Movie,Series,Episode", state.cursorUtc, changedItems, error))
++    return false;
++  if (cancelled && cancelled())
++  {
++    error = "同步已取消";
++    return false;
++  }
++
++  std::map<std::string, EmbyItem> upserts;
++  for (auto& item : changedItems)
++  {
++    if (item.id.empty() || !manifestIds.count(item.id))
++      continue;
++    upserts[item.id] = std::move(item);
++  }
++
++  std::vector<std::string> needFetch;
++  for (const auto& id : added)
++  {
++    if (!upserts.count(id))
++      needFetch.push_back(id);
++  }
++  for (const auto& id : updated)
++  {
++    if (!upserts.count(id))
++      needFetch.push_back(id);
++  }
++  if (!needFetch.empty())
++  {
++    std::vector<EmbyItem> fetched;
++    if (!client.GetItemsByIds(needFetch, fetched, error))
++      return false;
++    for (auto& item : fetched)
++    {
++      if (!item.id.empty() && manifestIds.count(item.id))
++        upserts[item.id] = std::move(item);
++    }
++  }
++
++  if (added.empty() && removed.empty() && upserts.empty())
++  {
++    state.cursorUtc = nextCursor;
++    if (!SaveSyncState(state))
++      CLog::Log(LOGWARNING, "EmbyLibrary: failed to update incremental sync cursor");
++    summary.noChanges = true;
++    summary.favourites = static_cast<int>(state.favourites.size());
++    int movieCount = 0;
++    int showCount = 0;
++    int episodeCount = 0;
++    for (const auto& [id, entry] : state.items)
++    {
++      if (StringUtils::EqualsNoCase(entry.type, "Movie"))
++        ++movieCount;
++      else if (StringUtils::EqualsNoCase(entry.type, "Series"))
++        ++showCount;
++      else if (StringUtils::EqualsNoCase(entry.type, "Episode"))
++        ++episodeCount;
++    }
++    CLog::Log(LOGINFO,
++              "EmbyLibrary: incremental sync no changes ({} manifest items, {} movies, {} shows, {} episodes)",
++              manifest.size(), movieCount, showCount, episodeCount);
++    if (progress)
++      progress("Emby 媒体库无变化", 100);
++    return true;
++  }
++
++  if (progress)
++    progress("正在应用 Emby 媒体库变更…", 25);
++  CVideoDatabase db;
++  if (!db.Open())
++  {
++    error = "无法打开 Kodi 视频数据库";
++    return false;
++  }
++  if (!ApplyLibraryChanges(client, db, state, upserts, removed, summary, progress, cancelled,
++                           error))
++  {
++    db.Close();
++    return false;
++  }
++  db.Close();
++  SyncFavourites(BuildFavouriteEntries(state));
++  state.cursorUtc = nextCursor;
++  if (!SaveSyncState(state))
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to save incremental sync state");
++  CLog::Log(LOGINFO,
++            "EmbyLibrary: incremental sync complete for {} - {} updated movies, {} shows, {} episodes, {} removed",
++            session.serverName, summary.movies, summary.shows, summary.episodes, summary.removed);
++  return true;
++}
 +} // namespace
 +
 +namespace EMBY
@@ -2288,9 +3848,23 @@ index 0000000..f935610
 +                        EmbySyncSummary& summary,
 +                        std::string& error,
 +                        const std::function<void(const std::string&, int)>& progress,
-+                        const std::function<bool()>& cancelled)
++                        const std::function<bool()>& cancelled,
++                        bool forceFull)
 +{
 +  summary = {};
++  EmbySyncState state;
++  if (!forceFull && LoadSyncState(session, state))
++  {
++    return SyncIncremental(client, session, state, summary, error, progress, cancelled);
++  }
++
++  const std::string nextCursor = CurrentSyncCursor();
++  EmbySyncState nextState;
++  nextState.version = 1;
++  nextState.serverUrl = session.serverUrl;
++  nextState.userId = session.userId;
++  nextState.cursorUtc = nextCursor;
++
 +  if (progress)
 +    progress("正在读取 Emby 电影…", 4);
 +  std::vector<EmbyItem> movies;
@@ -2347,7 +3921,6 @@ index 0000000..f935610
 +  std::set<std::string> syncedMovies;
 +  std::set<std::string> syncedShows;
 +  std::set<std::string> syncedEpisodes;
-+  std::vector<FavouriteEntry> favourites;
 +
 +  int movieDone = 0;
 +  int replacedMoviePaths = 0;
@@ -2376,21 +3949,14 @@ index 0000000..f935610
 +    }
 +    ApplyUserData(db, movie, path);
 +    syncedMovies.insert(path);
++    EmbySyncEntry entry;
++    entry.type = "Movie";
++    entry.etag = movie.etag;
++    nextState.items[movie.id] = std::move(entry);
++    UpdateMovieFavourite(nextState, movie, art);
 +    ++summary.movies;
 +    if (movie.isIso)
 +      ++summary.isos;
-+    if (movie.isFavorite)
-+    {
-+      FavouriteEntry fav;
-+      fav.name = movie.name;
-+      // Movies are quick-play favourites (the movie detail page is not a directory URL).
-+      fav.target = path;
-+      fav.isFolder = false;
-+      const auto it = art.find("poster");
-+      if (it != art.end())
-+        fav.thumb = it->second;
-+      favourites.push_back(std::move(fav));
-+    }
 +    ++movieDone;
 +    if (progress && (movieDone == static_cast<int>(movies.size()) ||
 +                     movieDone % std::max<size_t>(1, movies.size() / 100) == 0))
@@ -2443,18 +4009,12 @@ index 0000000..f935610
 +    }
 +    showDbIds[show.id] = idShow;
 +    syncedShows.insert(showPath);
++    EmbySyncEntry entry;
++    entry.type = "Series";
++    entry.etag = show.etag;
++    nextState.items[show.id] = std::move(entry);
++    UpdateShowFavourite(nextState, show, idShow, art);
 +    ++summary.shows;
-+    if (show.isFavorite)
-+    {
-+      FavouriteEntry fav;
-+      fav.name = show.name;
-+      fav.target = StringUtils::Format("videodb://tvshows/titles/{}/", idShow);
-+      fav.isFolder = true;
-+      const auto it = art.find("poster");
-+      if (it != art.end())
-+        fav.thumb = it->second;
-+      favourites.push_back(std::move(fav));
-+    }
 +    ++showDone;
 +    if (progress && (showDone == series.size() || showDone % std::max<size_t>(1, series.size() / 50) == 0))
 +    {
@@ -2512,6 +4072,11 @@ index 0000000..f935610
 +    }
 +    ApplyUserData(db, episode, path);
 +    syncedEpisodes.insert(path);
++    EmbySyncEntry entry;
++    entry.type = "Episode";
++    entry.seriesId = episode.seriesId;
++    entry.etag = episode.etag;
++    nextState.items[episode.id] = std::move(entry);
 +    ++summary.episodes;
 +    if (episode.isIso)
 +      ++summary.isos;
@@ -2537,10 +4102,12 @@ index 0000000..f935610
 +            orphanFiles, orphanPaths);
 +  db.Close();
 +
-+  summary.favourites = static_cast<int>(favourites.size());
++  summary.favourites = static_cast<int>(nextState.favourites.size());
 +  if (progress)
 +    progress("正在同步 Emby 收藏…", 98);
-+  SyncFavourites(favourites);
++  SyncFavourites(BuildFavouriteEntries(nextState));
++  if (!SaveSyncState(nextState))
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to save sync state after full sync");
 +
 +  CLog::Log(LOGINFO,
 +            "EmbyLibrary: sync complete for {} - {} movies ({} ISO), {} shows, {} episodes, {} favourites",
@@ -2548,6 +4115,83 @@ index 0000000..f935610
 +            summary.favourites);
 +  CLog::Log(LOGINFO, "EmbyLibrary: legacy path migration replaced {} movie rows",
 +            replacedMoviePaths);
++  return true;
++}
++
++bool CEmbyLibrary::ApplyEvents(const CEmbyClient& client,
++                               const EmbySession& session,
++                               const std::vector<std::string>& added,
++                               const std::vector<std::string>& updated,
++                               const std::vector<std::string>& removed,
++                               EmbySyncSummary& summary,
++                               std::string& error,
++                               const std::function<bool()>& cancelled)
++{
++  summary = {};
++  EmbySyncState state;
++  if (!LoadSyncState(session, state))
++  {
++    return Sync(client, session, summary, error, {}, cancelled, false);
++  }
++
++  std::set<std::string> upsertIds;
++  std::set<std::string> removedIds;
++  for (const auto& id : added)
++    if (!id.empty())
++      upsertIds.insert(id);
++  for (const auto& id : updated)
++    if (!id.empty())
++      upsertIds.insert(id);
++  for (const auto& id : removed)
++    if (!id.empty())
++      removedIds.insert(id);
++
++  std::map<std::string, EmbyItem> upserts;
++  if (!upsertIds.empty())
++  {
++    std::vector<std::string> ids(upsertIds.begin(), upsertIds.end());
++    std::vector<EmbyItem> fetched;
++    if (!client.GetItemsByIds(ids, fetched, error))
++      return false;
++    for (auto& item : fetched)
++    {
++      if (!item.id.empty())
++        upserts[item.id] = std::move(item);
++    }
++    for (const auto& id : upsertIds)
++    {
++      if (!upserts.count(id))
++        removedIds.insert(id);
++    }
++    for (const auto& [id, item] : upserts)
++      removedIds.erase(id);
++  }
++
++  if (upserts.empty() && removedIds.empty())
++  {
++    summary.noChanges = true;
++    return true;
++  }
++
++  CVideoDatabase db;
++  if (!db.Open())
++  {
++    error = "无法打开 Kodi 视频数据库";
++    return false;
++  }
++  if (!ApplyLibraryChanges(client, db, state, upserts, removedIds, summary, {}, cancelled, error))
++  {
++    db.Close();
++    return false;
++  }
++  db.Close();
++  SyncFavourites(BuildFavouriteEntries(state));
++  state.cursorUtc = CurrentSyncCursor();
++  if (!SaveSyncState(state))
++    CLog::Log(LOGWARNING, "EmbyLibrary: failed to save sync state after library event");
++  CLog::Log(LOGINFO,
++            "EmbyLibrary: library event applied for {} - {} movies, {} shows, {} episodes, {} removed",
++            session.serverName, summary.movies, summary.shows, summary.episodes, summary.removed);
 +  return true;
 +}
 +
@@ -2570,6 +4214,7 @@ index 0000000..f935610
 +            orphanFiles, orphanPaths);
 +  db.Close();
 +  SyncFavourites({});
++  XFILE::CFile::Delete(SyncStateFilePath());
 +  CLog::Log(LOGINFO, "EmbyLibrary: purged Emby entries from the native video library");
 +  return true;
 +}
@@ -2578,10 +4223,10 @@ index 0000000..f935610
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.h b/xbmc/filesystem/Emby/EmbyLibrary.h
 new file mode 100644
-index 0000000..8966d85
+index 0000000..82d1fcf
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.h
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,65 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2595,6 +4240,7 @@ index 0000000..8966d85
 +
 +#include <functional>
 +#include <string>
++#include <vector>
 +
 +namespace EMBY
 +{
@@ -2608,6 +4254,8 @@ index 0000000..8966d85
 +  int shows = 0;
 +  int episodes = 0;
 +  int favourites = 0;
++  int removed = 0;
++  bool noChanges = false;
 +};
 +
 +// Writes Emby library metadata, artwork, watched state, resume points and favourites
@@ -2620,7 +4268,19 @@ index 0000000..8966d85
 +                   EmbySyncSummary& summary,
 +                   std::string& error,
 +                   const std::function<void(const std::string&, int)>& progress,
-+                   const std::function<bool()>& cancelled = {});
++                   const std::function<bool()>& cancelled = {},
++                   bool forceFull = false);
++
++  // Applies item-level LibraryChanged events from Emby's WebSocket without walking
++  // the whole library. Falls back to a reconciliation Sync when no valid state exists.
++  static bool ApplyEvents(const CEmbyClient& client,
++                          const EmbySession& session,
++                          const std::vector<std::string>& added,
++                          const std::vector<std::string>& updated,
++                          const std::vector<std::string>& removed,
++                          EmbySyncSummary& summary,
++                          std::string& error,
++                          const std::function<bool()>& cancelled = {});
 +
 +  // Removes every Emby-owned row (and the "[Emby] " favourites) from the native library.
 +  static bool Purge(std::string& error);
@@ -2635,10 +4295,10 @@ index 0000000..8966d85
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
 new file mode 100644
-index 0000000..30bb4ee
+index 0000000..07f3da0
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
-@@ -0,0 +1,869 @@
+@@ -0,0 +1,1199 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -2691,6 +4351,8 @@ index 0000000..30bb4ee
 +constexpr int STR_SERVER_SCAN_FAILED = 39635;
 +constexpr int STR_LOGIN_EXPIRED = 39636;
 +constexpr int STR_SYNC_SUMMARY = 39637;
++constexpr int STR_SYNC_UP_TO_DATE = 39652;
++constexpr int STR_SYNC_EVENTS_SUMMARY = 39653;
 +
 +std::string GetStr(const rapidjson::Value& obj, const char* key)
 +{
@@ -2758,6 +4420,71 @@ index 0000000..30bb4ee
 +  if (dot != std::string::npos && dot + 1 < name.size())
 +    return name.substr(dot + 1);
 +  return "unknown";
++}
++
++void ParseIdArray(const rapidjson::Value& obj, const char* key, std::vector<std::string>& out)
++{
++  if (!obj.IsObject())
++    return;
++  const auto it = obj.FindMember(key);
++  if (it == obj.MemberEnd() || !it->value.IsArray())
++    return;
++  for (const auto& value : it->value.GetArray())
++  {
++    if (!value.IsString())
++      continue;
++    std::string id(value.GetString(), value.GetStringLength());
++    if (!id.empty() && std::find(out.begin(), out.end(), id) == out.end())
++      out.push_back(std::move(id));
++  }
++}
++
++bool ParseLibraryChangedData(const rapidjson::Value& data,
++                             std::vector<std::string>& added,
++                             std::vector<std::string>& updated,
++                             std::vector<std::string>& removed)
++{
++  if (!data.IsObject())
++    return false;
++  ParseIdArray(data, "ItemsAdded", added);
++  ParseIdArray(data, "ItemsUpdated", updated);
++  ParseIdArray(data, "ItemsRemoved", removed);
++  return true;
++}
++
++bool ParseLibraryChangedMessage(const std::string& message,
++                                std::vector<std::string>& added,
++                                std::vector<std::string>& updated,
++                                std::vector<std::string>& removed)
++{
++  rapidjson::Document doc;
++  doc.Parse(message.c_str(), message.size());
++  if (doc.HasParseError() || !doc.IsObject())
++    return false;
++  if (GetStr(doc, "MessageType") != "LibraryChanged")
++    return false;
++  const auto data = doc.FindMember("Data");
++  if (data == doc.MemberEnd())
++    return false;
++  if (data->value.IsObject())
++    return ParseLibraryChangedData(data->value, added, updated, removed);
++  if (data->value.IsString())
++  {
++    rapidjson::Document nested;
++    nested.Parse(data->value.GetString(), data->value.GetStringLength());
++    if (!nested.HasParseError() && nested.IsObject())
++      return ParseLibraryChangedData(nested, added, updated, removed);
++  }
++  return false;
++}
++
++void AppendUnique(std::vector<std::string>& target, const std::vector<std::string>& source)
++{
++  for (const auto& id : source)
++  {
++    if (!id.empty() && std::find(target.begin(), target.end(), id) == target.end())
++      target.push_back(id);
++  }
 +}
 +} // namespace
 +
@@ -2983,12 +4710,16 @@ index 0000000..30bb4ee
 +    {
 +      Task sync;
 +      sync.type = Task::Type::SYNC;
++      sync.background = true;
 +      m_tasks.push_back(std::move(sync));
 +    }
 +  }
 +  SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
 +              g_localizeStrings.Get(39640));
 +  m_thread = std::thread(&CEmbyService::Worker, this);
++  const EmbySession session = GetSession();
++  if (session.IsAuthenticated())
++    StartEventListener(session);
 +}
 +
 +void CEmbyService::Stop()
@@ -3001,8 +4732,11 @@ index 0000000..30bb4ee
 +    m_running.store(false);
 +  }
 +  m_taskCv.notify_all();
++  m_eventStop.store(true);
++  m_eventWaitCv.notify_all();
 +  if (m_thread.joinable())
 +    m_thread.join();
++  StopEventListener();
 +  StopServerScanWatcher();
 +}
 +
@@ -3028,6 +4762,183 @@ index 0000000..30bb4ee
 +  m_scanWaitCv.notify_all();
 +  if (m_scanThread.joinable())
 +    m_scanThread.join();
++}
++
++void CEmbyService::QueueBackgroundSync()
++{
++  if (!m_running.load() || m_stopRequested.load())
++    return;
++  Task task;
++  task.type = Task::Type::SYNC;
++  task.background = true;
++  {
++    std::lock_guard lock(m_taskMutex);
++    if (!m_running.load())
++      return;
++    m_tasks.push_back(std::move(task));
++  }
++  m_taskCv.notify_one();
++}
++
++void CEmbyService::QueueLibraryEvents(const std::vector<std::string>& added,
++                                      const std::vector<std::string>& updated,
++                                      const std::vector<std::string>& removed)
++{
++  if (added.empty() && updated.empty() && removed.empty())
++    return;
++  if (!m_running.load() || m_stopRequested.load())
++    return;
++  Task task;
++  task.type = Task::Type::APPLY_EVENTS;
++  task.background = true;
++  task.added = added;
++  task.updated = updated;
++  task.removed = removed;
++  {
++    std::lock_guard lock(m_taskMutex);
++    if (!m_running.load())
++      return;
++    m_tasks.push_back(std::move(task));
++  }
++  m_taskCv.notify_one();
++}
++
++void CEmbyService::StartEventListener(const EmbySession& session)
++{
++  if (!session.IsAuthenticated())
++    return;
++  std::lock_guard lock(m_eventLifecycleMutex);
++  const uint64_t generation = m_eventGeneration.fetch_add(1) + 1;
++  m_eventStop.store(true);
++  m_eventWaitCv.notify_all();
++  if (m_eventThread.joinable())
++    m_eventThread.join();
++  m_eventStop.store(false);
++  if (m_stopRequested.load())
++    return;
++  m_eventThread = std::thread(&CEmbyService::WatchEvents, this, session, generation);
++}
++
++void CEmbyService::StopEventListener()
++{
++  std::lock_guard lock(m_eventLifecycleMutex);
++  m_eventGeneration.fetch_add(1);
++  m_eventStop.store(true);
++  m_eventWaitCv.notify_all();
++  if (m_eventThread.joinable())
++    m_eventThread.join();
++}
++
++void CEmbyService::WatchEvents(const EmbySession& session, uint64_t generation)
++{
++  const auto cancelled = [this, generation] {
++    return m_stopRequested.load() || m_eventStop.load() || m_eventGeneration.load() != generation;
++  };
++  const std::string serverLabel = session.serverName.empty() ? "Emby" : session.serverName;
++  int backoffSeconds = 1;
++  bool hadConnection = false;
++  auto lastFallback = std::chrono::steady_clock::now();
++
++  while (!cancelled())
++  {
++    {
++      CEmbyWebSocket socket(session);
++      std::string error;
++      if (!socket.Connect(error, cancelled))
++      {
++        if (cancelled())
++          break;
++        const int level = backoffSeconds <= 4 ? LOGWARNING : LOGDEBUG;
++        CLog::Log(level, "EmbyService: event connection to {} failed (retry in {}s): {}",
++                  serverLabel, backoffSeconds, error);
++        const auto now = std::chrono::steady_clock::now();
++        if (now - lastFallback >= std::chrono::minutes(5))
++        {
++          lastFallback = now;
++          QueueBackgroundSync();
++        }
++      }
++      else
++      {
++        CLog::Log(LOGINFO, "EmbyService: event listener connected to {}", serverLabel);
++        backoffSeconds = 1;
++        lastFallback = std::chrono::steady_clock::now();
++        if (hadConnection)
++          QueueBackgroundSync();
++        hadConnection = true;
++
++        std::vector<std::string> pendingAdded;
++        std::vector<std::string> pendingUpdated;
++        std::vector<std::string> pendingRemoved;
++        auto flushDeadline = std::chrono::steady_clock::time_point::max();
++        const auto hasPending = [&] {
++          return !pendingAdded.empty() || !pendingUpdated.empty() || !pendingRemoved.empty();
++        };
++
++        while (!cancelled())
++        {
++          const auto now = std::chrono::steady_clock::now();
++          if (hasPending() && now >= flushDeadline)
++          {
++            QueueLibraryEvents(pendingAdded, pendingUpdated, pendingRemoved);
++            pendingAdded.clear();
++            pendingUpdated.clear();
++            pendingRemoved.clear();
++            flushDeadline = std::chrono::steady_clock::time_point::max();
++          }
++
++          std::string message;
++          const int result = socket.ReadMessage(message, error, cancelled);
++          if (result < 0)
++          {
++            if (hasPending())
++              QueueLibraryEvents(pendingAdded, pendingUpdated, pendingRemoved);
++            if (!cancelled())
++            {
++              CLog::Log(LOGWARNING, "EmbyService: event connection to {} lost: {}", serverLabel,
++                        error.empty() ? "connection closed" : error);
++            }
++            break;
++          }
++          if (result == 0)
++          {
++            const auto tick = std::chrono::steady_clock::now();
++            if (tick - lastFallback >= std::chrono::minutes(5))
++            {
++              lastFallback = tick;
++              QueueBackgroundSync();
++            }
++            continue;
++          }
++
++          std::vector<std::string> added;
++          std::vector<std::string> updated;
++          std::vector<std::string> removed;
++          if (!ParseLibraryChangedMessage(message, added, updated, removed))
++            continue;
++          if (added.empty() && updated.empty() && removed.empty())
++            continue;
++          AppendUnique(pendingAdded, added);
++          AppendUnique(pendingUpdated, updated);
++          AppendUnique(pendingRemoved, removed);
++          if (flushDeadline == std::chrono::steady_clock::time_point::max())
++            flushDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
++        }
++        socket.Close();
++      }
++    }
++
++    if (cancelled())
++      break;
++    {
++      std::unique_lock lock(m_eventWaitMutex);
++      m_eventWaitCv.wait_for(lock, std::chrono::seconds(backoffSeconds), cancelled);
++    }
++    if (cancelled())
++      break;
++    backoffSeconds = std::min(backoffSeconds * 2, 60);
++  }
++  CLog::Log(LOGINFO, "EmbyService: event listener stopped for {}", serverLabel);
 +}
 +
 +void CEmbyService::WatchServerScan(const EmbySession& session, uint64_t generation)
@@ -3146,6 +5057,7 @@ index 0000000..30bb4ee
 +{
 +  Task task;
 +  task.type = Task::Type::SYNC;
++  task.forceFull = true;
 +  {
 +    std::lock_guard lock(m_taskMutex);
 +    m_tasks.push_back(std::move(task));
@@ -3243,18 +5155,23 @@ index 0000000..30bb4ee
 +        std::lock_guard lock(m_sessionMutex);
 +        m_session = authenticated;
 +      }
++      StartEventListener(authenticated);
 +      ClearPlaybackCache("login");
 +      const std::string serverName =
 +          authenticated.serverName.empty() ? server : authenticated.serverName;
 +      NotifyInfo(StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_LOGIN_OK), serverName));
-+      DoSync();
++      DoSync(false);
 +      break;
 +    }
 +    case Task::Type::SYNC:
-+      DoSync();
++      DoSync(task.background, task.forceFull);
++      break;
++    case Task::Type::APPLY_EVENTS:
++      DoApplyEvents(task);
 +      break;
 +    case Task::Type::LOGOUT:
 +    {
++      StopEventListener();
 +      StopServerScanWatcher();
 +      ClearSessionFile();
 +      {
@@ -3317,14 +5234,34 @@ index 0000000..30bb4ee
 +  }
 +}
 +
-+void CEmbyService::DoSync()
++void CEmbyService::DoSync(bool background, bool forceFull)
 +{
 +  // Sync progress owns the activity status while it runs; do not let an older server-scan
-+  // watcher interleave its status updates.
-+  StopServerScanWatcher();
++  // watcher interleave its status updates. Background reconciliation must yield to an active
++  // server scan instead of cancelling its progress display.
++  if (!background)
++    StopServerScanWatcher();
++  const auto serverScanActive = [this] {
++    const auto status = GetActivityStatus();
++    return status.kind == EmbyActivityStatus::Kind::SERVER_SCAN &&
++           status.state == EmbyActivityStatus::State::RUNNING;
++  };
++  const auto updateSyncActivity = [this, background, &serverScanActive](
++                                      EmbyActivityStatus::State state,
++                                      int progressValue,
++                                      const std::string& message) {
++    if (background && serverScanActive())
++      return;
++    SetActivity(EmbyActivityStatus::Kind::SYNC, state, progressValue, message);
++  };
 +  const EmbySession session = GetSession();
 +  if (!session.IsAuthenticated())
 +  {
++    if (background)
++    {
++      CLog::Log(LOGDEBUG, "EmbyService: background sync skipped (not logged in)");
++      return;
++    }
 +    SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::FAILED, 0,
 +                g_localizeStrings.Get(STR_NEED_LOGIN));
 +    NotifyWarning(g_localizeStrings.Get(STR_NEED_LOGIN));
@@ -3333,18 +5270,21 @@ index 0000000..30bb4ee
 +
 +  // Old/new stream links may survive a server-side path or token change; never let a previous
 +  // PlaybackInfo result be reused after a library sync starts or finishes.
-+  ClearPlaybackCache("sync-start");
-+  SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::RUNNING, 1,
-+              g_localizeStrings.Get(39628));
-+  NotifyInfo(g_localizeStrings.Get(STR_SYNC_STARTED));
++  if (!background)
++    ClearPlaybackCache("sync-start");
++  updateSyncActivity(EmbyActivityStatus::State::RUNNING, 1, g_localizeStrings.Get(39628));
++  if (!background)
++    NotifyInfo(g_localizeStrings.Get(STR_SYNC_STARTED));
 +  m_lastProgressNotification = std::chrono::steady_clock::now() - std::chrono::seconds(10);
 +  int progressToasts = 0;
 +  // Progress is a bounded "background scan" hint: a handful of toasts, never a backlog that keeps
 +  // popping up long after the sync already finished.
 +  constexpr int kMaxProgressToasts = 6;
-+  const auto progress = [this, &progressToasts](const std::string& message, int percent) {
-+    SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::RUNNING, percent,
-+                message);
++  const auto progress = [this, &progressToasts, background, &updateSyncActivity](
++                            const std::string& message, int percent) {
++    updateSyncActivity(EmbyActivityStatus::State::RUNNING, percent, message);
++    if (background)
++      return;
 +    if (progressToasts >= kMaxProgressToasts)
 +      return;
 +    const auto now = std::chrono::steady_clock::now();
@@ -3359,22 +5299,30 @@ index 0000000..30bb4ee
 +  EmbySyncSummary summary;
 +  std::string error;
 +  if (!CEmbyLibrary::Sync(client, session, summary, error, progress,
-+                          [this] { return m_stopRequested.load(); }))
++                          [this] { return m_stopRequested.load(); }, forceFull))
 +  {
 +    if (m_stopRequested.load())
 +    {
 +      CLog::Log(LOGINFO, "EmbyService: library sync cancelled during shutdown");
 +      ClearPlaybackCache("sync-cancelled");
-+      SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::IDLE, 0,
-+                  g_localizeStrings.Get(39650));
++      updateSyncActivity(EmbyActivityStatus::State::IDLE, 0, g_localizeStrings.Get(39650));
 +      return;
 +    }
 +    CLog::Log(LOGWARNING, "EmbyService: library sync failed: {}", error);
 +    ClearPlaybackCache("sync-failed");
 +    const std::string message =
 +        StringUtils::Format("{}：{}", g_localizeStrings.Get(STR_SYNC_FAILED), error);
-+    SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::FAILED, 0, message);
-+    NotifyError(message);
++    updateSyncActivity(EmbyActivityStatus::State::FAILED, 0, message);
++    if (!background)
++      NotifyError(message);
++    return;
++  }
++
++  if (summary.noChanges)
++  {
++    const std::string upToDate = g_localizeStrings.Get(STR_SYNC_UP_TO_DATE);
++    CLog::Log(LOGINFO, "EmbyService: library unchanged for {}", session.serverName);
++    updateSyncActivity(EmbyActivityStatus::State::SUCCEEDED, 100, upToDate);
 +    return;
 +  }
 +
@@ -3387,9 +5335,51 @@ index 0000000..30bb4ee
 +  const std::string summaryMessage =
 +      StringUtils::Format(g_localizeStrings.Get(STR_SYNC_SUMMARY), summary.movies, summary.shows,
 +                          summary.episodes);
-+  SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::SUCCEEDED, 100,
-+              summaryMessage);
-+  NotifyInfo(summaryMessage);
++  updateSyncActivity(EmbyActivityStatus::State::SUCCEEDED, 100, summaryMessage);
++  if (!background || !serverScanActive())
++    NotifyInfo(summaryMessage);
++}
++
++void CEmbyService::DoApplyEvents(const Task& task)
++{
++  const EmbySession session = GetSession();
++  if (!session.IsAuthenticated())
++  {
++    CLog::Log(LOGDEBUG, "EmbyService: library event skipped (not logged in)");
++    return;
++  }
++  CEmbyClient client(session);
++  EmbySyncSummary summary;
++  std::string error;
++  if (!CEmbyLibrary::ApplyEvents(client, session, task.added, task.updated, task.removed, summary,
++                                 error, [this] { return m_stopRequested.load(); }))
++  {
++    if (m_stopRequested.load())
++      CLog::Log(LOGINFO, "EmbyService: library event apply cancelled during shutdown");
++    else
++      CLog::Log(LOGWARNING, "EmbyService: library event apply failed: {}", error);
++    return;
++  }
++  if (summary.noChanges)
++  {
++    CLog::Log(LOGDEBUG, "EmbyService: library event produced no local changes");
++    return;
++  }
++  ClearPlaybackCache("event-sync-complete");
++  if (CServiceBroker::IsAddonInterfaceUp())
++    CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::VideoLibrary, "OnRefresh");
++  const auto status = GetActivityStatus();
++  const bool scanActive = status.kind == EmbyActivityStatus::Kind::SERVER_SCAN &&
++                          status.state == EmbyActivityStatus::State::RUNNING;
++  const int updated = summary.movies + summary.shows + summary.episodes;
++  const std::string summaryMessage =
++      StringUtils::Format(g_localizeStrings.Get(STR_SYNC_EVENTS_SUMMARY), updated, summary.removed);
++  if (!scanActive)
++  {
++    SetActivity(EmbyActivityStatus::Kind::SYNC, EmbyActivityStatus::State::SUCCEEDED, 100,
++                summaryMessage);
++    NotifyInfo(summaryMessage);
++  }
 +}
 +
 +bool CEmbyService::ResolvePlaybackUrl(const std::string& itemId, std::string& outUrl)
@@ -3511,10 +5501,10 @@ index 0000000..30bb4ee
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyService.h
 new file mode 100644
-index 0000000..76b5d9e
+index 0000000..2a6bd81
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.h
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,186 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -3535,6 +5525,7 @@ index 0000000..76b5d9e
 +#include <mutex>
 +#include <string>
 +#include <thread>
++#include <vector>
 +
 +namespace EMBY
 +{
@@ -3611,12 +5602,18 @@ index 0000000..76b5d9e
 +      LOGIN,
 +      SYNC,
 +      LOGOUT,
-+      SERVER_SCAN
++      SERVER_SCAN,
++      APPLY_EVENTS
 +    };
 +    Type type = Type::SYNC;
++    bool background = false;
++    bool forceFull = false;
 +    std::string server;
 +    std::string username;
 +    std::string password;
++    std::vector<std::string> added;
++    std::vector<std::string> updated;
++    std::vector<std::string> removed;
 +  };
 +
 +  struct CachedPlayback
@@ -3632,7 +5629,15 @@ index 0000000..76b5d9e
 +
 +  void Worker();
 +  void Process(const Task& task);
-+  void DoSync();
++  void DoSync(bool background = false, bool forceFull = false);
++  void DoApplyEvents(const Task& task);
++  void QueueBackgroundSync();
++  void QueueLibraryEvents(const std::vector<std::string>& added,
++                          const std::vector<std::string>& updated,
++                          const std::vector<std::string>& removed);
++  void StartEventListener(const EmbySession& session);
++  void StopEventListener();
++  void WatchEvents(const EmbySession& session, uint64_t generation);
 +  void SetActivity(EmbyActivityStatus::Kind kind,
 +                   EmbyActivityStatus::State state,
 +                   int progress,
@@ -3675,6 +5680,13 @@ index 0000000..76b5d9e
 +  std::atomic<bool> m_scanWatcherStop{false};
 +  std::atomic<uint64_t> m_scanGeneration{0};
 +
++  std::mutex m_eventLifecycleMutex;
++  std::thread m_eventThread;
++  std::mutex m_eventWaitMutex;
++  std::condition_variable m_eventWaitCv;
++  std::atomic<bool> m_eventStop{false};
++  std::atomic<uint64_t> m_eventGeneration{0};
++
 +  std::chrono::steady_clock::time_point m_lastProgressNotification;
 +};
 +
@@ -3682,10 +5694,10 @@ index 0000000..76b5d9e
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyTypes.h b/xbmc/filesystem/Emby/EmbyTypes.h
 new file mode 100644
-index 0000000..294e1e2
+index 0000000..bbaf386
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyTypes.h
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,121 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -3747,6 +5759,7 @@ index 0000000..294e1e2
 +  std::string id;
 +  std::string name;
 +  std::string type; // Movie / Series / Episode
++  std::string etag;
 +  std::string originalTitle;
 +  std::string overview;
 +  std::string tagline;
@@ -4283,65 +6296,14 @@ index 42f83e3..77f885a 100644
    TiXmlElement settingElement(SETTING_XML_ELM_SETTING);
    settingElement.SetAttribute(SETTING_XML_ATTR_ID, setting->GetId());
  
-diff --git a/xbmc/application/ApplicationSkinHandling.cpp b/xbmc/application/ApplicationSkinHandling.cpp
---- a/xbmc/application/ApplicationSkinHandling.cpp
-+++ b/xbmc/application/ApplicationSkinHandling.cpp
-@@ -324,5 +324,19 @@
-               CServiceBroker::GetGUI()->GetWindowManager().GetWindow(windowId))
-           {
-+            // [R172] A C++ window may already own this window id and load the very same skin
-+            // XML (CGUIDialogEmby / WINDOW_DIALOG_EMBY = 11118 with customEmby.xml). The
-+            // generic custom*.xml scan sees the file again; skip that duplicate quietly
-+            // instead of logging an id collision on every startup.
-+            CGUIWindow* existing = CServiceBroker::GetGUI()->GetWindowManager().GetWindow(windowId);
-+            if (existing &&
-+                StringUtils::EqualsNoCase(
-+                    URIUtils::GetFileName(existing->GetProperty("xmlfile").asString()), skinFile))
-+            {
-+              CLog::Log(LOGDEBUG, "Skipping custom window {} already provided by C++ window {}",
-+                        skinFile, windowId);
-+              continue;
-+            }
-+
-             // No id specified or id already in use
-             CLog::Log(LOGERROR, "No id specified or id already in use for custom window in {}",
-                       skinFile);
-diff --git a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
---- a/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
-+++ b/xbmc/cores/VideoPlayer/DVDDemuxers/DVDDemuxFFmpeg.cpp
-@@ -456,9 +456,9 @@
-       else
-       {
-         if (iformat->name)
--          CLog::Log(LOGDEBUG, "{} - probing detected format [{}]", __FUNCTION__, iformat->name);
-+          CLog::Log(LOGINFO, "{} - probing detected format [{}]", __FUNCTION__, iformat->name);
-         else
--          CLog::Log(LOGDEBUG, "{} - probing detected unnamed format", __FUNCTION__);
-+          CLog::Log(LOGINFO, "{} - probing detected unnamed format", __FUNCTION__);
-       }
-     }
- 
-diff --git a/xbmc/video/VideoDatabase.h b/xbmc/video/VideoDatabase.h
---- a/xbmc/video/VideoDatabase.h
-+++ b/xbmc/video/VideoDatabase.h
-@@ -859,6 +859,10 @@
-
-   void CleanDatabase(CGUIDialogProgressBarHandle* handle = nullptr, const std::set<int>& paths = std::set<int>(), bool showProgress = true);
-
-+  // Remove orphaned files/path rows left behind by deleted Emby library entries and invalidate
-+  // their path-hash cache so old emby:// links cannot survive a rescan.
-+  void PurgeOrphanedEmbyPaths(int& removedFiles, int& removedPaths);
-+
-   /*! \brief Add a file to the database, if necessary
-    If the file is already in the database, we simply return its id.
-    \param url - full path of the file to add.
 diff --git a/xbmc/video/VideoDatabase.cpp b/xbmc/video/VideoDatabase.cpp
+index 021bcdc..123420d 100644
 --- a/xbmc/video/VideoDatabase.cpp
 +++ b/xbmc/video/VideoDatabase.cpp
-@@ -10022,6 +10022,87 @@
+@@ -10022,6 +10022,87 @@ void CVideoDatabase::GetMusicVideoDirectorsByName(const std::string& strSearch,
    }
  }
-
+ 
 +void CVideoDatabase::PurgeOrphanedEmbyPaths(int& removedFiles, int& removedPaths)
 +{
 +  removedFiles = 0;
@@ -4426,3 +6388,18 @@ diff --git a/xbmc/video/VideoDatabase.cpp b/xbmc/video/VideoDatabase.cpp
  void CVideoDatabase::CleanDatabase(CGUIDialogProgressBarHandle* handle,
                                     const std::set<int>& paths,
                                     bool showProgress)
+diff --git a/xbmc/video/VideoDatabase.h b/xbmc/video/VideoDatabase.h
+index bf0971b..34a43c4 100644
+--- a/xbmc/video/VideoDatabase.h
++++ b/xbmc/video/VideoDatabase.h
+@@ -859,6 +859,10 @@ public:
+ 
+   void CleanDatabase(CGUIDialogProgressBarHandle* handle = nullptr, const std::set<int>& paths = std::set<int>(), bool showProgress = true);
+ 
++  // Remove orphaned files/path rows left behind by deleted Emby library entries and invalidate
++  // their path-hash cache so old emby:// links cannot survive a rescan.
++  void PurgeOrphanedEmbyPaths(int& removedFiles, int& removedPaths);
++
+   /*! \brief Add a file to the database, if necessary
+    If the file is already in the database, we simply return its id.
+    \param url - full path of the file to add.

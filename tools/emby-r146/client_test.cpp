@@ -407,6 +407,80 @@ int main()
     CheckEq(error, "Emby 扫描任务响应格式异常", "scan notarray error text");
   }
 
+  // 14. R197: 轻量清单 / 增量变化 / 按 ID 补拉
+  {
+    CEmbyClient c(Session(base, "manifest-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItemManifest("Movie,Series,Episode", items, error);
+    Check(ok, "manifest returns true", "true", ok ? "true" : "false");
+    Check(items.size() == 3, "manifest item count", "3", std::to_string(items.size()));
+    if (items.size() == 3)
+    {
+      CheckEq(items[0].id, "m1", "manifest first id");
+      CheckEq(items[0].etag, "movie-etag-1", "manifest movie etag");
+      CheckEq(items[2].seriesId, "s1", "manifest episode seriesId");
+    }
+    const std::string stats = GetStats(base);
+    Check(stats.find("EnableImages=false") != std::string::npos,
+          "manifest request disables images");
+    Check(stats.find("EnableUserData=false") != std::string::npos,
+          "manifest request disables user data");
+  }
+  {
+    CEmbyClient c(Session(base, "changed-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool emptyOk =
+        c.GetChangedItems("Movie,Series,Episode", "", items, error);
+    Check(!emptyOk, "changed with empty cursor returns false");
+    const bool ok = c.GetChangedItems("Movie,Series,Episode", "2026-01-01T00:00:00+00:00", items,
+                                      error);
+    Check(ok, "changed returns true", "true", ok ? "true" : "false");
+    Check(items.size() == 1, "changed item count", "1", std::to_string(items.size()));
+    if (!items.empty())
+    {
+      CheckEq(items[0].id, "m2", "changed item id");
+      CheckEq(items[0].etag, "movie-etag-2", "changed item etag");
+    }
+    const std::string stats = GetStats(base);
+    Check(stats.find("MinDateLastSavedForUser=") != std::string::npos,
+          "changed request sends MinDateLastSavedForUser cursor");
+  }
+  {
+    CEmbyClient c(Session(base, "byids-user"));
+    std::vector<EmbyItem> items;
+    std::string error;
+    const bool ok = c.GetItemsByIds({"m1", "s1", "e1", "missing"}, items, error);
+    Check(ok, "byids returns true", "true", ok ? "true" : "false");
+    Check(items.size() == 3, "byids resolves existing ids", "3", std::to_string(items.size()));
+    const std::string stats = GetStats(base);
+    Check(stats.find("Ids=") != std::string::npos, "byids request sends Ids filter");
+  }
+
+  // 15. R197: Emby WebSocket 握手 + LibraryChanged 消息接收
+  {
+    EmbySession wsSession = Session(base, "ws-user");
+    wsSession.accessToken = "TOKEN-TEST-123";
+    wsSession.serverName = "MockEmby";
+    CEmbyWebSocket socket(wsSession);
+    std::string error;
+    const bool connected = socket.Connect(error);
+    Check(connected, "websocket connect returns true", "true", connected ? "true" : "false");
+    CheckEq(error, "", "websocket connect error empty");
+    if (connected)
+    {
+      std::string message;
+      const int result = socket.ReadMessage(message, error);
+      Check(result == 1, "websocket read message result", "1", std::to_string(result));
+      Check(message.find("LibraryChanged") != std::string::npos,
+            "websocket message is LibraryChanged");
+      Check(message.find("item-added-1") != std::string::npos,
+            "websocket message carries ItemsAdded");
+      socket.Close();
+    }
+  }
+
   std::cout << "PASS=" << g_pass << " FAIL=" << g_fail << std::endl;
   return g_fail == 0 ? 0 : 1;
 }

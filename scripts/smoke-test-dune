@@ -4805,10 +4805,10 @@ fi
 echo "--- 34. 原生 Emby（CoreELEC Kodi 内置登录/同步/详情/STRM 302/ISO）---"
 EMBY_PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-102-native-emby.patch"
 ZHCN_EXTRA="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-language-zh_cn/scripts/zhcn-extra.json"
-if python3 -B - "$EMBY_PATCH" "$ZHCN_EXTRA" "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch" <<'PY'
+if python3 -B - "$EMBY_PATCH" "$ZHCN_EXTRA" "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch" "$ROOT/tools/emby-r146/client_test.cpp" "$ROOT/tools/emby-r146/mock_emby.py" <<'PY'
 import json, os, sys
 
-patch_path, zhcn_path, fastvfs_path = sys.argv[1:4]
+patch_path, zhcn_path, fastvfs_path, client_test_path, mock_path = sys.argv[1:6]
 assert os.path.isfile(fastvfs_path), "缺少 FastVFS 基础补丁"
 assert os.path.basename(fastvfs_path) < os.path.basename(patch_path), "Emby 补丁必须在 FastVFS 补丁之后应用"
 assert os.path.isfile(patch_path), "缺少原生 Emby 补丁"
@@ -4986,13 +4986,80 @@ assert _emby_lib.index("CleanupStale(db, syncedMovies, syncedShows, syncedEpisod
     "R184: 必须先清理失效/重复媒体行，再回收孤儿 Emby 文件/路径缓存"
 for _bad in ("ResolvePlaybackUrl", "m_file", "m_image", "CCurlFile"):
     assert _bad not in _classify_body, f"R165: ClassifyEmbyPath 混入网络调用: {_bad}"
-for i in range(39610, 39652):
+for i in range(39610, 39654):
     assert f'msgctxt "#{i}"' in patch, f"缺少英文文案 #{i}"
 zhcn = json.load(open(zhcn_path, encoding="utf-8"))
-for i in range(39610, 39652):
+for i in range(39610, 39654):
     assert f"#{i}" in zhcn and zhcn[f"#{i}"].get("zh"), f"缺少中文文案 #{i}"
+
+# R197: 启动增量对账 + 持久化索引/游标 + WebSocket 事件实时监听；无变化不写库，
+# 首次/手动同步仍走全量并重建索引；后台同步让位正在运行的服务器扫描进度。
+_emby_client = patch[patch.index("diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp"):patch.index("diff --git a/xbmc/filesystem/Emby/EmbyFile.cpp")]
+for _tok in (
+    "GetItemsQuery",
+    "GetItemManifest",
+    "GetChangedItems",
+    "GetItemsByIds",
+    "MinDateLastSavedForUser",
+    "EnableImages=false",
+    "class CEmbyWebSocket",
+    "embywebsocket",
+    "Sec-WebSocket-Key",
+):
+    assert _tok in _emby_client, f"R197: EmbyClient 缺少增量/WS 能力: {_tok}"
+for _tok in (
+    "struct EmbySyncState",
+    "emby_sync_state.json",
+    "bool LoadSyncState",
+    "bool SaveSyncState",
+    "bool SyncIncremental",
+    "bool CEmbyLibrary::ApplyEvents",
+    "GetItemManifest",
+    "GetChangedItems",
+    "GetItemsByIds",
+    "XFILE::CFile::Delete(SyncStateFilePath())",
+    "summary.noChanges = true",
+    "SaveSyncState(nextState)",
+):
+    assert _tok in _emby_lib, f"R197: EmbyLibrary 缺少增量状态/应用逻辑: {_tok}"
+_inc_start = _emby_lib.index("bool SyncIncremental(")
+_inc_end = _emby_lib.index("bool CEmbyLibrary::Sync(", _inc_start)
+_inc = _emby_lib[_inc_start:_inc_end]
+assert _inc.index("if (added.empty() && removed.empty() && upserts.empty())") < _inc.index("CVideoDatabase db;"), \
+    "R197: 增量同步无变化分支必须先返回，不能提前打开视频库"
+assert "CleanupStale(" not in _inc, "R197: 增量同步不得做全量 CleanupStale 清理"
+_full_start = _emby_lib.index("bool CEmbyLibrary::Sync(")
+_full_end = _emby_lib.index("bool CEmbyLibrary::ApplyEvents(", _full_start)
+_full = _emby_lib[_full_start:_full_end]
+assert "LoadSyncState(session, state)" in _full and "forceFull" in _full, \
+    "R197: 同步入口必须优先增量，同时保留 forceFull/无状态全量"
+assert _full.index("CleanupStale(db, syncedMovies, syncedShows, syncedEpisodes)") < _full.index("SaveSyncState(nextState)"), \
+    "R197: 全量同步必须在清理完成后再保存新索引游标"
+for _tok in (
+    "Task::Type::APPLY_EVENTS",
+    "StartEventListener",
+    "StopEventListener",
+    "WatchEvents",
+    "QueueBackgroundSync",
+    "QueueLibraryEvents",
+    "ParseLibraryChangedMessage",
+    "LibraryChanged",
+    "ItemsAdded",
+    "ItemsUpdated",
+    "ItemsRemoved",
+    "library unchanged",
+    "task.forceFull = true",
+    "GetActivityStatus()",
+):
+    assert _tok in _emby_svc, f"R197: EmbyService 缺少后台监听/静默增量逻辑: {_tok}"
+assert _emby_svc.index("if (summary.noChanges)") < _emby_svc.index('ClearPlaybackCache("sync-complete")'), \
+    "R197: 无变化同步必须在清缓存/刷新媒体库前静默返回"
+for _tok in ("/embywebsocket", "LibraryChanged", "ws_frame"):
+    assert _tok in open(mock_path, encoding="utf-8").read(), f"R197: mock_emby 缺少 WS/增量场景: {_tok}"
+for _tok in ("GetItemManifest", "GetChangedItems", "GetItemsByIds", "CEmbyWebSocket", "LibraryChanged"):
+    assert _tok in open(client_test_path, encoding="utf-8").read(), f"R197: client_test 缺少回归用例: {_tok}"
 PY
-then ok "原生 Emby 补丁断言全通过（登录/同步/详情图/STRM 302/ISO/后台通知/中英文案）"
+then ok "原生 Emby 补丁断言全通过（登录/同步/详情图/STRM 302/ISO/后台通知/增量同步/WS监听/中英文案）"
 else ng "原生 Emby 补丁或中英文文案缺失"
 fi
 
