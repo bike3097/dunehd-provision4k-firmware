@@ -108,17 +108,13 @@
       <posx>56</posx><posy>200</posy><width>1808</width><height>690</height>
       <onleft>50</onleft><onright>50</onright><onup>23</onup><ondown>9990</ondown>
       <!-- 社区影库风格：单击条目先弹详情页（窗口 12003），详情页默认焦点=播放按钮(id8)，按 OK 才播放。
-           rc88 起用内置动作 Info（ACTION_SHOW_INFO），携带当前 item 上下文进详情页；
-           文件夹项也会尝试进详情页（按返回退出）。容器级 onclick 不占 itemlayout 导航链。 -->
-      <!-- rc89 详情页真根治（修正 rc88 的无效 builtin）：
-           Kodi 21.3 内核 CGUIBuiltins::GetOperations() 的注册表里没有 "info" 命令
-           （只有 action / activatewindow / dialog.close ...），所以 rc88 的
-           onclick=Info 是未知命令：容器点击被 skin 的 clickActions 拦截后
-           执行空动作，默认 OnClick 不再派发 → 点影片完全无反应，既不进详情也不播放。
-           正确写法是内置命令 action 的参数形式 Action(Info)：ActionTranslator 把 info
-           映射为 ACTION_SHOW_INFO，窗口收到后走 CGUIWindowVideoBase::OnItemInfo(iItem)
-           → ShowInfoAndRefresh → CGUIDialogVideoInfo，携带当前高亮 item 上下文，
-           本地库与 Emby/plugin 同步项都能进详情页。 -->
+           Action(Info) 映射为 ACTION_SHOW_INFO，由窗口 CGUIWindowVideoBase::OnItemInfo(iItem)
+           → ShowInfoAndRefresh → CGUIDialogVideoInfo 携带当前高亮 item 进入详情页。 -->
+      <!-- rc185 根因修正：Action(Info) 写法本身有效，真正原因是 Kodi CGUIBaseContainer::OnClick
+           只在 listProvider 分支执行容器 m_clickActions；普通 list/panel 容器会忽略容器级 onclick，
+           确认键落回 myvideos.selectaction（默认 1=播放/续播）导致直接播放。
+           补丁 kodi-105-video-nav-info-click.patch 让普通容器同样执行 clickActions，
+           list/panel 两条路径点击均进入详情页。 -->
       <onclick>Action(Info)</onclick>
       <itemlayout width="1796" height="84"><include>MediaListItem</include></itemlayout>
       <focusedlayout width="1796" height="84"><include>MediaListItemFocused</include></focusedlayout>
@@ -129,9 +125,8 @@
     <control type="panel" id="51">
       <posx>56</posx><posy>218</posy><width>1808</width><height>672</height>
       <onleft>51</onleft><onright>51</onright><onup>23</onup><ondown>9990</ondown>
-      <!-- 同列表视图：海报墙单击条目用 Info 动作进详情页（rc88，携带 item 上下文） -->
-      <!-- rc89 同列表视图：海报墙单击条目用 Action(Info)（ACTION_SHOW_INFO）进详情页，
-           携带当前 item 上下文；rc88 的裸 Info 不是 Kodi 注册命令，点击被吞掉，本版修正。 -->
+      <!-- 同列表视图：Action(Info) → ACTION_SHOW_INFO → 窗口 12003 详情页；
+           rc185 随 kodi-105 补丁修复普通 panel 容器不执行 clickActions 的问题。 -->
       <onclick>Action(Info)</onclick>
       <scrolltime>200</scrolltime>
       <!-- rc56 铺满：每格 286 宽 x 428 高（6 列：6x286=1716 + 5x12=60 → 1776，容器 1780 内留边） -->

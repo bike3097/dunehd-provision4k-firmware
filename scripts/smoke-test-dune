@@ -5455,6 +5455,57 @@ else
   ng "selftest 缺 R164 真机核验项"
 fi
 
+echo "--- 34r185. R185 详情页点击根因修复（普通容器 clickActions / Action(Info) 审计）---"
+R185_PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-105-video-nav-info-click.patch"
+R185_NAV="$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p/MyVideoNav.xml"
+if python3 -B - "$R185_PATCH" "$R185_NAV" "$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-104-fix-dovi-rpu-writen-uint64.patch" <<'PYEOF'
+import os, sys, xml.etree.ElementTree as ET
+
+patch_path, nav_path, prev_patch = sys.argv[1:4]
+for path in (patch_path, nav_path, prev_patch):
+    assert os.path.isfile(path), f"missing {path}"
+assert os.path.basename(patch_path) > os.path.basename(prev_patch), "kodi-105 必须在 kodi-104 之后应用"
+text = open(patch_path, encoding="utf-8").read()
+assert "--- a/xbmc/guilib/GUIBaseContainer.cpp" in text
+assert "+++ b/xbmc/guilib/GUIBaseContainer.cpp" in text
+assert "@@ -906,6 +906,27 @@" in text
+assert "      return true;\n     }\n+    // [R185]" in text
+added = [line[1:] for line in text.splitlines() if line.startswith("+") and not line.startswith("+++")]
+added_text = "\n".join(added)
+for token in (
+    "[R185] Honor container-level <onclick> actions for normal list/panel views as well.",
+    "const int selected = GetSelectedItem();",
+    "m_clickActions.HasActionsMeetingCondition()",
+    "std::shared_ptr<CGUIListItem> item = m_items[selected];",
+    "const bool parentFolder =",
+    "std::static_pointer_cast<CFileItem>(item)->IsParentFolder();",
+    "if (!parentFolder)",
+    "m_clickActions.ExecuteActions(0, GetParentID(), item);",
+    "return true;",
+):
+    assert token in added_text, f"R185 patch missing: {token}"
+# 新分支必须位于 listProvider 分支返回之后，且按 选中项→条件判断→执行动作 顺序执行。
+assert (added_text.index("const int selected = GetSelectedItem();")
+        < added_text.index("m_clickActions.HasActionsMeetingCondition()")
+        < added_text.index("std::static_pointer_cast<CFileItem>(item)->IsParentFolder()")
+        < added_text.index("if (!parentFolder)")
+        < added_text.index("m_clickActions.ExecuteActions(0, GetParentID(), item);")
+        < added_text.index("return true;")), "R185 clickActions branch ordering wrong"
+root = ET.parse(nav_path).getroot()
+ctrls = {e.get("id"): e for e in root.iter("control")}
+for cid in ("50", "51"):
+    el = ctrls[cid]
+    actions = [x.text.strip() for x in el.findall("onclick") if x.text]
+    assert actions == ["Action(Info)"], f"MyVideoNav container {cid} onclick={actions}"
+# XML 注释不得出现重复 onclick 标签干扰审计
+assert nav_path and open(nav_path, encoding="utf-8").read().count("<onclick>Action(Info)</onclick>") == 2
+PYEOF
+then
+  ok "R185 详情页根因修复：普通 list/panel 容器执行 onclick clickActions，Action(Info) 进 12003 详情页"
+else
+  ng "R185 详情页点击修复补丁/皮肤断言失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

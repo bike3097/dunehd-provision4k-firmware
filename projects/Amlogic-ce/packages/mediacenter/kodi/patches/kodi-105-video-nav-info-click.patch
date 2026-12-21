@@ -1,0 +1,30 @@
+--- a/xbmc/guilib/GUIBaseContainer.cpp
++++ b/xbmc/guilib/GUIBaseContainer.cpp
+@@ -906,6 +906,27 @@
+       }
+       return true;
+     }
++    // [R185] Honor container-level <onclick> actions for normal list/panel views as well.
++    // Skins such as MyVideoNav use <onclick>Action(Info)</onclick> to open the video info
++    // dialog; previously click actions were executed only for list providers, so normal
++    // containers ignored them and fell back to myvideos.selectaction (play/resume).
++    const int selected = GetSelectedItem();
++    if (selected >= 0 && selected < static_cast<int>(m_items.size()) &&
++        m_clickActions.HasActionsMeetingCondition())
++    {
++      // Keep the item alive while executing actions: actions may reload the GUI and
++      // destroy this container.
++      std::shared_ptr<CGUIListItem> item = m_items[selected];
++      // Parent-folder ("..") entries must keep the window's default navigation behavior
++      // instead of being consumed by container click actions such as Action(Info).
++      const bool parentFolder =
++          item->IsFileItem() && std::static_pointer_cast<CFileItem>(item)->IsParentFolder();
++      if (!parentFolder)
++      {
++        m_clickActions.ExecuteActions(0, GetParentID(), item);
++        return true;
++      }
++    }
+     // grab the currently focused subitem (if applicable)
+     CGUIListItemLayout *focusedLayout = GetFocusedLayout();
+     if (focusedLayout)
