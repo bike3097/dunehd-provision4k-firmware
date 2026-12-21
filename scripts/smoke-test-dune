@@ -3033,7 +3033,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc150" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc151" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.10 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -4271,7 +4271,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc150/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc151/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.10"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -5726,7 +5726,7 @@ assert "value=\"scrim\"" not in home_text and "SolidRect" not in home_text
 logo = [e for e in r.iter("control") if e.find("texture") is not None and "oppo_wordmark.png" in (e.findtext("texture") or "")]
 assert logo, "主页缺 oppo 字标控件"
 lg = logo[0]
-assert (int(lg.findtext("posx")), int(lg.findtext("posy")), int(lg.findtext("width")), int(lg.findtext("height"))) == (78, 48, 160, 45), "logo 位置不符"
+assert (int(lg.findtext("posx")), int(lg.findtext("posy")), int(lg.findtext("width")), int(lg.findtext("height"))) == (80, 60, 192, 30), "logo 位置不符"
 
 # 2) 右上角时间/日期 + 新圆形玻璃电源 64x64
 labels = [(e.findtext("font"), (e.findtext("label") or "").strip(), e.findtext("align")) for e in r.iter("control") if e.tag == "label" or True]
@@ -5777,6 +5777,7 @@ for k in ("favorites", "movies", "music", "network", "pictures", "settings", "tv
         assert png_size(fp) == (260, 300), (fp, png_size(fp))
     old = os.path.join(skin, "media", f"nav_{k}_f_neutral.png")
     assert not os.path.exists(old), f"旧焦点贴图未清理 {old}"
+assert png_size(os.path.join(skin, "media", "oppo_wordmark.png")) == (192, 30)
 assert png_size(os.path.join(skin, "media", "home_focus_tile.png")) == (260, 300)
 assert png_size(os.path.join(skin, "media", "home_power_n.png")) == (96, 96)
 assert png_size(os.path.join(skin, "media", "home_power_f.png")) == (96, 96)
