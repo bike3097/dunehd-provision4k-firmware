@@ -1,5 +1,7 @@
 # R204 电视直播入口 + 撤销音乐页音乐会入口 修复报告
 
+> **更新（R205 / rc161 / dune-control 1.0.11）**：设置已新增「直播电视」分类；底部导航槽位由点击循环升级为原生选择面板（`script.dune-control slot N`，插件未启用保留循环兜底）。皮肤版本为 `2.0.0~rc161`、dune-control 为 `1.0.11`，构建/验收请以 `docs/fix/R205_live_tv_settings_slot_picker.md` 与 `docs/wb-followup-R205.md` 为准。
+
 日期：2026-12-22  
 源码提交：`b7ddcee7be`（R204 源码；docs 提交在其后）  
 目标版本：固件 `1.0.1R1beta72`、皮肤 `2.0.0~rc160`、插件 `plugin.video.filteredmovies 1.6.7`（不变）、dune-control `1.0.10`、dune-selftest `v5.2`  

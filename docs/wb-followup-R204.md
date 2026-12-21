@@ -1,5 +1,7 @@
 # WB 交接与构建回执：beta72 合入 R204（电视直播入口 + 撤销音乐页音乐会入口）
 
+> **更新（R205 / rc161 / dune-control 1.0.11）**：设置已新增「直播电视」分类；底部导航槽位由点击循环升级为原生选择面板（`script.dune-control slot N`，插件未启用保留循环兜底）。皮肤版本为 `2.0.0~rc161`、dune-control 为 `1.0.11`，构建/验收请以 `docs/fix/R205_live_tv_settings_slot_picker.md` 与 `docs/wb-followup-R205.md` 为准。
+
 日期：2026-12-22  
 移交对象：WB（构建机 + 真机/发布侧）  
 移交方：当前开发/审计环境（无交叉工具链、无 Kodi 正式构建树、无真机）  
