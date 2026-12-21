@@ -150,3 +150,7 @@
 | `python3 scripts/skin_button_contract.py` | PASS（78 checks） |
 | `bash scripts/lint.sh -v` | FAIL=0 SKIP=1（Python/Shell/C/cppcheck/clang-tidy/ASan/kdk 通过；aarch64 交叉 ASan 因工具未装 SKIP） |
 | 补丁/脚本自测 | R195 service.py 补丁幂等且 `py_compile -W error` 通过；`cn-defaults-heal.py` R195 迁移场景全通过；`dune-selftest.sh` `sh -n` 通过 |
+
+## 十、R196 更正（后续两份测试日志复查）
+
+后续用户上传的 `kodi.old.log` / `kodi.log`（beta71）显示同一批 `idEpisode=1..192` 在 19:59 再次被 `EmbyLibrary: removing duplicate episode row` 清理，证明 R195 第八节把“192 条重复 episode 清理”判为已正常自愈不成立。R196 根因定位为 `CleanupStale` 的 `GetEpisodesNav` 基础路径导致 `tvshowid` 被忽略、每个 show 枚举全库分集并误删，已在 `bb6ddd1d86` 修复（详见 `docs/fix/R196_log_followup_fixes.md` 与 `docs/wb-followup-R196.md`）；同时补齐 `DefaultBackground` include、FilteredMovies SQLite 锁重试/JSON-RPC 回退、FastVFS 尾块失败日志字节数。

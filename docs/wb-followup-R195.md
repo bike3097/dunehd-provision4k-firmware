@@ -54,3 +54,9 @@ systemctl restart kodi
 - kodi.log 中 `unsupported protocol(emby)`（3 条）、`unhandled libbluray event 34`（2 条）、JSONRPC SettingList/UPower 噪声属无害提示；后续如需彻底静默再排 Kodi 补丁。
 - 日志包含 guisettings 明文默认 Web 口令、Emby 用户名/内网地址及 fw_printenv 设备标识；对外转发前请脱敏。
 - 本机 VM 无 ant/aarch64 交叉 ASan 工具链与完整镜像，相关门禁请在 WB 构建环境补跑。
+
+---
+
+## 附：R196 后续补注
+
+本文件编写的 R195 结论中“Emby 192 条重复 episode 清理已正常”已被后续测试日志复查推翻：R196（`bb6ddd1d86`）确认根因为 `CleanupStale` 调用 `GetEpisodesNav("videodb://tvshows/titles/", ..., idShow)` 时 itemType 为 tvshows、`tvshowid` 被忽略，导致每轮同步全库枚举并误删 192 条分集。请 WB 以 `docs/wb-followup-R196.md` 为最新交接与回执，beta72 构建时一并合入 R196 并清理旧 overlay。
