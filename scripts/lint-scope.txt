@@ -32,6 +32,7 @@ py: tools/emby-r146/compile_check.py
 py: tools/emby-r146/mock_emby.py
 py: packages/addons/service/emby4/source/default.py
 py: packages/addons/service/jellyfin/source/default.py
+py: tools/filteredmovies-r199/check_plugin.py
 # --- Shell ---
 sh: scripts/ci-local.sh
 sh: scripts/lint.sh

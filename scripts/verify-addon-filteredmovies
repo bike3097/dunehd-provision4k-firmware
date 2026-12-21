@@ -107,8 +107,8 @@ py_dep = [e.get("version") for e in root.iter("import") if e.get("addon") == "xb
 if not py_dep:
     fail.append("addon.xml 没有声明 xbmc.python 依赖")
 print(f"PASS addon.xml  id={root.get('id')}  version={ver}  xbmc.python>={py_dep[0] if py_dep else '?'}")
-if ver != "1.6.3.1":
-    fail.append(f"addon.xml version={ver} 期望 R198 后的 1.6.3.1")
+if ver != "1.6.4":
+    fail.append(f"addon.xml version={ver} 期望 R199 后的 1.6.4")
 
 # 3. 运行期契约（皮肤调用的接口 + 选择器窗口）
 need = ["default.py", "service.py",
@@ -117,7 +117,10 @@ need = ["default.py", "service.py",
 for rel in need:
     if not os.path.exists(os.path.join(src, rel)):
         fail.append(f"缺运行期文件 {rel}")
-d = open(os.path.join(src, "default.py"), encoding="utf-8", errors="replace").read()
+d = (
+    open(os.path.join(src, "default.py"), encoding="utf-8", errors="replace").read()
+    + open(os.path.join(src, "lib/default_entry.py"), encoding="utf-8", errors="replace").read()
+)
 for mode in ('"select_subtitle"', '"select_audio"'):
     if mode not in d:
         fail.append(f"default.py 里找不到 mode {mode}")
@@ -165,6 +168,9 @@ if patch_applied >= 2:
                 "lib/video_library.py", "lib/library_access.py", "lib/sqlite_library.py",
                 "addon.xml", "README.md", "resources/settings.xml"):
         full_texts[rel] = open(os.path.join(src, rel), encoding="utf-8", errors="replace").read()
+        if rel in ("default.py", "service.py"):
+            entry = os.path.join(src, "lib", rel.replace(".py", "_entry.py"))
+            full_texts[rel] += open(entry, encoding="utf-8", errors="replace").read()
     if "t9" in "".join(full_texts.values()).lower():
         r198_errors.append("R198 代码/配置仍有 t9 残留引用")
     dpy = full_texts["default.py"]
@@ -196,7 +202,7 @@ if patch_applied >= 2:
     for dead in ("def write_index", "_INDEX_FIELDS"):
         if dead in sq:
             r198_errors.append(f"sqlite_library.py 仍残留旧 T9 索引代码 {dead}")
-    if "mode = 'ro'" not in sq or 'if write else' in sq:
+    if ("mode = 'ro'" not in sq and 'mode = "ro"' not in sq) or 'if write else' in sq:
         r198_errors.append("sqlite_library.py 只读事务 mode 未清理为 ro")
     la = full_texts["lib/library_access.py"]
     if "def write_index" in la:
@@ -232,6 +238,84 @@ if patch_applied >= 2:
     else:
         print("PASS R198 去 T9/全屏筛选+重置/主题变量/只读事务静态断言")
 
+# 4.7 R199：XML/Python 全家桶清理 + 性能/进度/主题统一优化
+if patch_applied >= 3:
+    r199_errors = []
+    for gone in (
+        "dev",
+        ".github",
+        "CLAUDE.md",
+        ".gitignore",
+        "resources/skins/Default/media/colors/rounded_white.png",
+        "resources/skins/Default/media/common/dialog-outline.png",
+        "resources/skins/Default/media/common/dialog.png",
+        "resources/skins/Default/media/common/rounded_square_100.png",
+        "resources/skins/Default/media/diffuse/fm_dialog_blur.png",
+        "resources/skins/Default/media/overlays/fm_shadow2.png",
+    ):
+        if os.path.exists(os.path.join(src, gone)):
+            r199_errors.append(f"R199 应删除的冗余文件仍存在: {gone}")
+    for rel in ("lib/query_cache.py", "lib/default_entry.py", "lib/service_entry.py"):
+        if not os.path.exists(os.path.join(src, rel)):
+            r199_errors.append(f"R199 缺少文件: {rel}")
+    addon_xml = open(os.path.join(src, "addon.xml"), encoding="utf-8", errors="replace").read()
+    for token in ('version="1.6.4"', "<license>GPL-2.0-only</license>", "<news>"):
+        if token not in addon_xml:
+            r199_errors.append(f"addon.xml 缺少 {token}")
+    if addon_xml.count("fanart") < 2:
+        r199_errors.append("addon.xml 中英文描述未对齐 fanart/系统接口条目")
+    for thin_name in ("default.py", "service.py"):
+        lines = (
+            open(os.path.join(src, thin_name), encoding="utf-8", errors="replace")
+            .read()
+            .splitlines()
+        )
+        if len(lines) > 12:
+            r199_errors.append(f"{thin_name} 不是薄入口（{len(lines)} 行）")
+    hook = open(os.path.join(src, "default_context_menu_hook.py"), encoding="utf-8", errors="replace").read()
+    if "special://home/addons" in hook or "xbmcaddon.Addon()" not in hook:
+        r199_errors.append("context hook 仍硬编码 special://home/addons 或未查询 addon 路径")
+    de = open(os.path.join(src, "lib/default_entry.py"), encoding="utf-8", errors="replace").read()
+    for token in ("def apply_selector_properties", "_loc(32046)", "MFG.ResultCount", "def main(argv=None)"):
+        if token not in de:
+            r199_errors.append(f"lib/default_entry.py 缺少 {token}")
+    wh = open(os.path.join(src, "lib/window_handler.py"), encoding="utf-8", errors="replace").read()
+    for token in ("_update_reset_color", "MFG.ResetColor", "_is_default_state"):
+        if token not in wh:
+            r199_errors.append(f"lib/window_handler.py 缺少 {token}")
+    vl = open(os.path.join(src, "lib/video_library.py"), encoding="utf-8", errors="replace").read()
+    for token in ("query_cache", "_attach_tvshow_progress", "hi - 0.001", "inprogress_episodes",
+                  "movieset_progress"):
+        if token not in vl:
+            r199_errors.append(f"lib/video_library.py 缺少 {token}")
+    fc = open(os.path.join(src, "lib/filter_cache.py"), encoding="utf-8", errors="replace").read()
+    for token in ("_WAIT_SECONDS = 6.0", "_prune_stale", "xbmc.Monitor()", "waitForAbort"):
+        if token not in fc:
+            r199_errors.append(f"lib/filter_cache.py 缺少 {token}")
+    skin_dir = os.path.join(src, "resources/skins/Default/1080i")
+    for xf in ("Custom_1113_OSDSubtitleList.xml", "Custom_1115_OSDAudioList.xml",
+               "Custom_1116_SpeedSelect.xml"):
+        txt = open(os.path.join(skin_dir, xf), encoding="utf-8", errors="replace").read()
+        for token in ("MFG.SelectorBgColor", "diffuse/dialog_blur_square.png",
+                      "diffuse/dialog_blur_round.png"):
+            if token not in txt:
+                r199_errors.append(f"{xf} 未统一选择器背景/圆角样式: 缺 {token}")
+        if "80000000" in txt or "Yellow for active" in txt:
+            r199_errors.append(f"{xf} 仍有硬编码旧背景/残留注释")
+    f5111 = open(os.path.join(skin_dir, "Custom_5111_MovieFilter.xml"), encoding="utf-8").read()
+    if "MFG.ResetColor" not in f5111 or "MFG.ResultCount" not in f5111:
+        r199_errors.append("5111 筛选页缺少结果计数或重置按钮高亮变量")
+    for lang in ("en_gb", "zh_cn"):
+        po = open(os.path.join(src, f"resources/language/resource.language.{lang}/strings.po"),
+                  encoding="utf-8", errors="replace").read()
+        for code in range(32046, 32052):
+            if f'msgctxt "#{code}"' not in po:
+                r199_errors.append(f"{lang} strings.po 缺少 #{code}")
+    if r199_errors:
+        fail.extend(r199_errors)
+    else:
+        print("PASS R199 全家桶清理/进度缓存/评分区间/选择器背景统一/结果计数与重置高亮断言")
+
 # 5. 可安装性：目录结构必须是 addon_id/addon.xml
 if fail:
     for f in fail:
@@ -250,6 +334,25 @@ if python3 "$ROOT/tools/filteredmovies-r198/test_filter_window.py" "$SRC"; then
   echo "PASS R198 FilterWindow 行为单测（重置/多选/主题/状态兜底）"
 else
   echo "FAIL: R198 FilterWindow 行为单测失败"; exit 1
+fi
+if [ -f "$ROOT/tools/filteredmovies-r199/test_r199.py" ]; then
+  if python3 "$ROOT/tools/filteredmovies-r199/test_r199.py" "$SRC"; then
+    echo "PASS R199 片库行为单测（评分区间/混合与纪录片进度/查询缓存/失效）"
+  else
+    echo "FAIL: R199 片库行为单测失败"; exit 1
+  fi
+else
+  echo "FAIL: 缺少 tools/filteredmovies-r199/test_r199.py"; exit 1
+fi
+if [ -f "$ROOT/tools/filteredmovies-r199/check_plugin.py" ]; then
+  if python3 "$ROOT/tools/filteredmovies-r199/check_plugin.py" "$SRC" >/tmp/fm-r199-audit.log 2>&1; then
+    echo "PASS R199 XML + Python 全家桶检查（XML/strings/settings/kdk/pyflakes/flake8/pylint/black/mypy）"
+  else
+    cat /tmp/fm-r199-audit.log
+    echo "FAIL: R199 XML + Python 全家桶检查失败"; exit 1
+  fi
+else
+  echo "FAIL: 缺少 tools/filteredmovies-r199/check_plugin.py"; exit 1
 fi
 
 # 6. 打包期必须修正 ADDON_PATH（系统目录预装不能用 special://home/addons）

@@ -3552,6 +3552,22 @@ else
   ng "R198 FilteredMovies 补丁或详情页原生搜索/皮肤版本缺项"
 fi
 
+# 30j. R199：FilteredMovies Python/XML 全家桶清理、进度缓存与浮层背景统一
+FMPATCH3="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/patches/0003-filteredmovies-r199-full-audit-opt.patch"
+if [ -f "$FMPATCH3" ] \
+   && grep -qF 'version="1.6.4"' "$FMPATCH3" \
+   && grep -qF 'lib/query_cache.py' "$FMPATCH3" \
+   && grep -qF '_attach_tvshow_progress' "$FMPATCH3" \
+   && grep -qF 'MFG.SelectorBgColor' "$FMPATCH3" \
+   && grep -qF 'MFG.ResetColor' "$FMPATCH3" \
+   && grep -qF 'R199' "$ROOT/scripts/verify-addon-filteredmovies" \
+   && [ -f "$ROOT/tools/filteredmovies-r199/test_r199.py" ] \
+   && [ -f "$ROOT/tools/filteredmovies-r199/check_plugin.py" ]; then
+  ok "R199 FilteredMovies XML/Python 全家桶清理 + 进度缓存/评分区间/结果计数/浮层背景统一到位"
+else
+  ng "R199 FilteredMovies 补丁、门禁或测试工具缺项"
+fi
+
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
 GENERIC_KODIPKG="$ROOT/packages/mediacenter/kodi/package.mk"
 if grep -q '^PKG_VERSION="21.3-Omega"$' "$GENERIC_KODIPKG" \

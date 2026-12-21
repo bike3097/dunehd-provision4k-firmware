@@ -1,7 +1,7 @@
 [MASTER]
-# Kodi 运行时模块（xbmc / xbmcgui / xbmcaddon）只在设备端的 Kodi 进程里存在，
+# Kodi 运行时模块（xbmc / xbmcgui / xbmcaddon / xbmcvfs / xbmcplugin）只在设备端的 Kodi 进程里存在，
 # 构建机上 import 不到属环境限制，不是代码缺陷。
-ignored-modules=xbmc,xbmcaddon,xbmcgui
+ignored-modules=xbmc,xbmcaddon,xbmcgui,xbmcvfs,xbmcplugin
 
 [MESSAGES CONTROL]
 # C/R 是风格项，由 black + 项目惯例负责；这里只保留 error / warning。

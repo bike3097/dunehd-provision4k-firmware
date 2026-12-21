@@ -1,0 +1,270 @@
+import os
+import pathlib
+import shutil
+import sys
+import tempfile
+import time
+import types
+
+root = pathlib.Path(sys.argv[1]).resolve()
+tmp_root = pathlib.Path(tempfile.mkdtemp(prefix="fm-r199-test-"))
+
+
+class FakeMonitor:
+    def waitForAbort(self, timeout=None):
+        return False
+
+    def abortRequested(self):
+        return False
+
+
+xbmc = types.ModuleType("xbmc")
+xbmc.LOGINFO = 1
+xbmc.LOGWARNING = 2
+xbmc.LOGERROR = 3
+xbmc.log = lambda *args, **kwargs: None
+xbmc.sleep = lambda ms: None
+xbmc.Monitor = FakeMonitor
+xbmc.Player = object
+xbmc.getInfoLabel = lambda label: ""
+xbmc.getCondVisibility = lambda label: False
+xbmc.executebuiltin = lambda builtin: None
+xbmc.getSkinDir = lambda: "skin.bluray"
+
+xbmcgui = types.ModuleType("xbmcgui")
+xbmcgui.WindowXML = object
+xbmcgui.WindowXMLDialog = object
+xbmcgui.Window = lambda wid: None
+xbmcgui.ListItem = object
+
+xbmcvfs = types.ModuleType("xbmcvfs")
+xbmcvfs.translatePath = lambda path: str(tmp_root / path.replace("://", "_").strip("/"))
+xbmcvfs.exists = lambda path: False
+xbmcvfs.listdir = lambda path: ([], [])
+
+xbmcaddon = types.ModuleType("xbmcaddon")
+
+
+class FakeAddon:
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def getSetting(self, key):
+        return ""
+
+    def getAddonInfo(self, key):
+        return str(root)
+
+
+xbmcaddon.Addon = FakeAddon
+xbmcplugin = types.ModuleType("xbmcplugin")
+sys.modules.update(
+    {
+        "xbmc": xbmc,
+        "xbmcgui": xbmcgui,
+        "xbmcvfs": xbmcvfs,
+        "xbmcaddon": xbmcaddon,
+        "xbmcplugin": xbmcplugin,
+    }
+)
+sys.path.insert(0, str(root))
+
+from lib import video_library  # noqa: E402
+
+
+class FakeSQLite:
+    def __init__(self, path):
+        self.path = path
+
+
+class FakeAccess:
+    mode = "sqlite"
+    available = True
+
+    def __init__(self, key, sqlite_library=None):
+        self._key = key
+        self.sqlite = sqlite_library
+
+    @property
+    def cache_key(self):
+        return ["sqlite", self._key]
+
+
+def rating_rules(filters):
+    built = video_library.build_filter(filters, media_type="movie")
+    assert built and "and" in built, built
+    return [rule for rule in built["and"] if rule.get("field") == "rating" or "or" in rule]
+
+
+def test_rating_ranges():
+    rules = rating_rules({"filter.rating.9-8": True})
+    assert rules == [{"field": "rating", "operator": "between", "value": ["8.0", "8.999"]}], rules
+    rules = rating_rules({"filter.rating.8-7": True})
+    assert rules[0]["value"] == ["7.0", "7.999"], rules
+    assert float(rules[0]["value"][1]) < 8.0
+    rules = rating_rules({"filter.rating.10-9": True})
+    assert rules[0]["value"] == ["9.0", "10.0"], rules
+    rules = rating_rules({"filter.rating.6分以下": True})
+    assert rules == [{"field": "rating", "operator": "lessthan", "value": "6.0"}], rules
+    rules = rating_rules({"filter.rating.6分以下": True, "filter.rating.7-6": True})
+    assert rules == [{"field": "rating", "operator": "lessthan", "value": "7.0"}], rules
+    rules = rating_rules({"filter.rating.9-8": True, "filter.rating.8-7": True})
+    assert rules[0]["value"] == ["7.0", "8.999"], rules
+    rules = rating_rules({"filter.rating.10-9": True, "filter.rating.9-8": True})
+    assert rules[0]["value"] == ["8.0", "10.0"], rules
+    rules = rating_rules(
+        {
+            "filter.rating.10-9": True,
+            "filter.rating.9-8": True,
+            "filter.rating.8-7": True,
+            "filter.rating.7-6": True,
+            "filter.rating.6分以下": True,
+        }
+    )
+    assert rules == [{"field": "rating", "operator": "lessthan", "value": "10.01"}], rules
+
+
+def make_mixed_reader(counter):
+    movie = {
+        "movieid": 1,
+        "title": "Movie",
+        "art": {},
+        "rating": 8.0,
+        "year": 2020,
+        "resume": {},
+        "runtime": 100,
+        "lastplayed": "",
+        "playcount": 0,
+        "dateadded": "2020-01-01",
+    }
+    tvshow = {
+        "tvshowid": 7,
+        "title": "Show",
+        "art": {},
+        "rating": 9.0,
+        "year": 2021,
+        "episode": 10,
+        "watchedepisodes": 2,
+        "lastplayed": "2024-01-01",
+        "playcount": 0,
+        "dateadded": "2021-01-01",
+    }
+
+    def read(payload):
+        if isinstance(payload, list):
+            result = []
+            for command in payload:
+                if command["method"] == "VideoLibrary.GetMovies":
+                    result.append({"id": command["id"], "result": {"movies": [movie]}})
+                elif command["method"] == "VideoLibrary.GetTVShows":
+                    result.append({"id": command["id"], "result": {"tvshows": [tvshow]}})
+            return result
+        method = payload["method"]
+        if method == "VideoLibrary.GetMovies":
+            return {"movies": [movie]}
+        if method == "VideoLibrary.GetTVShows":
+            return {"tvshows": [tvshow]}
+        if method == "VideoLibrary.GetEpisodes":
+            counter["episodes"] += 1
+            return {
+                "episodes": [
+                    {"tvshowid": 7, "resume": {"position": 1000, "total": 2000}},
+                    {"tvshowid": 7, "resume": {"position": 500, "total": 2000}},
+                ]
+            }
+        return {}
+
+    return read
+
+
+def test_mixed_and_documentary_progress_cache():
+    counter = {"episodes": 0}
+    read = make_mixed_reader(counter)
+    access = FakeAccess("mixed")
+    items = video_library.get_mixed_items(read, {}, 10, access=access)
+    tv_item = next(item for item in items if item["media_type"] == "tvshow")
+    assert abs(tv_item["partial_progress"] - 0.75) < 1e-6, tv_item
+    assert counter["episodes"] == 1
+    items = video_library.get_mixed_items(read, {}, 10, access=access)
+    tv_item = next(item for item in items if item["media_type"] == "tvshow")
+    assert abs(tv_item["partial_progress"] - 0.75) < 1e-6, tv_item
+    assert counter["episodes"] == 1, "progress map should be served from cache"
+
+    doc_access = FakeAccess("doc")
+    doc_items = video_library.get_documentary_items(read, {}, 10, access=doc_access)
+    doc_tv = next(item for item in doc_items if item["media_type"] == "tvshow")
+    assert abs(doc_tv["partial_progress"] - 0.75) < 1e-6, doc_tv
+    assert counter["episodes"] == 2
+
+
+def test_sqlite_mtime_invalidates_cache():
+    db_path = tmp_root / "video.db"
+    db_path.write_bytes(b"v1")
+    access = FakeAccess("db", FakeSQLite(str(db_path)))
+    counter = {"episodes": 0}
+    read = make_mixed_reader(counter)
+    video_library.get_mixed_items(read, {}, 10, access=access)
+    video_library.get_mixed_items(read, {}, 10, access=access)
+    assert counter["episodes"] == 1
+    future = time.time() + 5
+    os.utime(db_path, (future, future))
+    video_library.get_mixed_items(read, {}, 10, access=access)
+    assert counter["episodes"] == 2
+
+
+def test_set_progress_cache():
+    counter = {"set_movies": 0}
+
+    def read(payload):
+        method = payload["method"]
+        if method == "VideoLibrary.GetMovieSets":
+            return {
+                "sets": [
+                    {"setid": 5, "title": "Set A", "art": {}, "plot": ""},
+                    {"setid": 6, "title": "Single", "art": {}, "plot": ""},
+                ]
+            }
+        if method == "VideoLibrary.GetMovies":
+            counter["set_movies"] += 1
+            return {
+                "movies": [
+                    {"setid": 5, "playcount": 1, "resume": {}, "runtime": 100, "rating": 8.0},
+                    {
+                        "setid": 5,
+                        "playcount": 0,
+                        "resume": {"position": 500, "total": 1000},
+                        "runtime": 100,
+                        "rating": 6.0,
+                    },
+                    {"setid": 6, "playcount": 0, "resume": {}, "runtime": 100, "rating": 7.0},
+                ]
+            }
+        return {}
+
+    access = FakeAccess("sets")
+    items = video_library.get_set_items(read, {}, 10, access=access)
+    assert len(items) == 1 and items[0]["setid"] == 5, items
+    assert items[0]["total"] == 2
+    assert items[0]["watched"] == 1
+    assert abs(items[0]["partial_progress"] - 0.5) < 1e-6
+    assert items[0]["rating"] == 7.0
+    assert counter["set_movies"] == 1
+    items = video_library.get_set_items(read, {}, 10, access=access)
+    assert len(items) == 1 and counter["set_movies"] == 1
+
+    access_jsonrpc = FakeAccess("sets-json")
+    video_library.get_set_items(read, {}, 10, access=access_jsonrpc)
+    video_library.get_set_items(read, {}, 10, access=access_jsonrpc)
+    assert counter["set_movies"] == 2
+
+
+try:
+    test_rating_ranges()
+    test_mixed_and_documentary_progress_cache()
+    test_sqlite_mtime_invalidates_cache()
+    test_set_progress_cache()
+    print(
+        "PASS R199 library tests: rating ranges/no-overlap, mixed/documentary progress, query cache + invalidation"
+    )
+finally:
+    shutil.rmtree(tmp_root, ignore_errors=True)
