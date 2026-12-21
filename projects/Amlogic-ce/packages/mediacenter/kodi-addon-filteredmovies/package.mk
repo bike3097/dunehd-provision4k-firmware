@@ -17,6 +17,17 @@ PKG_TOOLCHAIN="manual"
 makeinstall_target() {
   mkdir -p ${INSTALL}/usr/share/kodi/addons/plugin.video.filteredmovies
   cp -PR * ${INSTALL}/usr/share/kodi/addons/plugin.video.filteredmovies/
+  # [R193/beta72] 上游 lib/common.py 把 ADDON_PATH 固定成 special://home/addons/<id>/，
+  # 只适用于用户目录安装；本固件预装到 /usr/share/kodi/addons（special://xbmc/addons），
+  # 导致 T9 搜索/字幕/音轨窗口按 home 路径找不到 XML（XML File for Window is missing）。
+  # 改为向 Kodi 查询该 addon 实际加载路径（系统/用户目录均适用，保留尾斜杠）。
+  FM_COMMON="${INSTALL}/usr/share/kodi/addons/plugin.video.filteredmovies/lib/common.py"
+  sed -i 's|^ADDON_PATH = xbmcvfs.translatePath(f"special://home/addons/{ADDON_ID}/")$|ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo("path").rstrip("/") + "/"|' "${FM_COMMON}"
+  if ! grep -qF 'ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo("path")' "${FM_COMMON}" \
+     || grep -qF 'special://home/addons/{ADDON_ID}' "${FM_COMMON}"; then
+    echo "ERROR: filteredmovies ADDON_PATH patch failed"
+    exit 1
+  fi
   # 只留运行期需要的东西：源码仓库里的 CI 配置与打包脚本不进镜像
   rm -rf ${INSTALL}/usr/share/kodi/addons/plugin.video.filteredmovies/.github
   rm -rf ${INSTALL}/usr/share/kodi/addons/plugin.video.filteredmovies/dev

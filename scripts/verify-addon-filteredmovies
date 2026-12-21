@@ -117,4 +117,11 @@ if fail:
 PY
 RC=$?
 [ $RC -eq 0 ] || exit 1
+# 6. 打包期必须修正 ADDON_PATH（系统目录预装不能用 special://home/addons）
+if grep -qF 'ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo("path")' "$PKGMK"; then
+  echo "PASS 打包脚本已修正 ADDON_PATH（按 Kodi 实际加载路径解析）"
+else
+  echo "FAIL: package.mk 缺少 ADDON_PATH 打包期修正（系统预装会找不到窗口 XML）"
+  exit 1
+fi
 echo "OK: $NAME 源码包可用于镜像打包"

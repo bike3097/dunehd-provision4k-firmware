@@ -1,3 +1,12 @@
+2.0.0~rc154 (2026-12-21) R193 OSD「更多」白底与详情页简介显示修复：
+  1) Includes.xml 公共行类 OsdMenuRow / OsdQualityRow / PosterSortRow：
+     显式 <texturenofocus></texturenofocus>，修复 Kodi 缺省回退 solid.png 导致
+     非焦点行整条白底、白字看不清；焦点由蓝色实心条改为与 OSD 底栏同款
+     osd_row_focus.png（2px 白色圆角细框，border=2 九宫格拉伸，双主题一致），
+     主文字色显式 ThemePrimaryVar；OsdGlassTitle 标题显式 ThemePrimaryVar。
+  2) DialogVideoInfo.xml 剧情 textbox id=4 增加 autoscroll（3000/4000/5000），
+     长简介自动上滚，不再被底部裁切；控件 id/几何与 C++ 契约保持不变。
+  3) 新增 media/osd_row_focus.png（16×16 透明底 2px 白框 9-slice 贴图）。
 2.0.0~rc153 (2026-12-21) R190 审计清理与文档/门禁同步：
   1) 移除 Includes.xml 的 TopBar 内旧「蓝光」品牌竖条与文字控件（Home 自 R187 不再调用
      TopBar，该两控件永不可见，属死代码）；TopBar 仅保留二级页面时钟/日期。

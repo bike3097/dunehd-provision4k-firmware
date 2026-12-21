@@ -956,6 +956,7 @@
       </control>
       <control type="label">
         <posx>48</posx><posy>0</posy><width>$PARAM[w]</width><height>48</height>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <aligny>center</aligny>
         <label>$PARAM[label]</label>
       </control>
@@ -978,8 +979,10 @@
       <control type="radiobutton" id="$PARAM[id]">
         <posx>0</posx><posy>0</posy><width>380</width><height>46</height>
         <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <texturefocus border="2" colordiffuse="$VAR[ThemeFocusVar]">osd_row_focus.png</texturefocus>
+        <texturenofocus></texturenofocus>
         <radiowidth>24</radiowidth><radioheight>24</radioheight>
         <radioposx>20</radioposx><radioposy>11</radioposy>
         <textureradiooffnofocus colordiffuse="$VAR[ThemeSecondaryVar]">$PARAM[icon]</textureradiooffnofocus>
@@ -1007,8 +1010,10 @@
       <control type="radiobutton" id="$PARAM[id]">
         <posx>0</posx><posy>0</posy><width>220</width><height>46</height>
         <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>56</textoffsetx>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <texturefocus border="2" colordiffuse="$VAR[ThemeFocusVar]">osd_row_focus.png</texturefocus>
+        <texturenofocus></texturenofocus>
         <radiowidth>24</radiowidth><radioheight>24</radioheight>
         <radioposx>20</radioposx><radioposy>11</radioposy>
         <textureradiooffnofocus colordiffuse="$VAR[ThemeMutedVar]">$PARAM[icon]</textureradiooffnofocus>
@@ -1052,8 +1057,10 @@
       <control type="radiobutton" id="$PARAM[id]">
         <posx>0</posx><posy>$PARAM[y]</posy><width>340</width><height>46</height>
         <font>Small</font><align>left</align><aligny>center</aligny><textoffsetx>40</textoffsetx>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor>
         <focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
-        <texturefocus colordiffuse="$VAR[RowFocusBgVar]">row_focus_l.png</texturefocus>
+        <texturefocus border="2" colordiffuse="$VAR[ThemeFocusVar]">osd_row_focus.png</texturefocus>
+        <texturenofocus></texturenofocus>
         <radiowidth>8</radiowidth><radioheight>8</radioheight>
         <radioposx>20</radioposx><radioposy>19</radioposy>
         <textureradiooffnofocus colordiffuse="transparent">white.png</textureradiooffnofocus>

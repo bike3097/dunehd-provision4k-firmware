@@ -157,6 +157,7 @@
     <!-- 剧情（id=4，C++ 写入）：参考图三行简介铺在剧照暗部 -->
     <control type="textbox" id="4">
       <posx>80</posx><posy>446</posy><width>780</width><height>136</height>
+      <autoscroll time="3000" delay="4000" repeat="5000">true</autoscroll>
       <label>$INFO[ListItem.Plot]</label>
     </control>
 

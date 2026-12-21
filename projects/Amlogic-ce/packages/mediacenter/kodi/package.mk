@@ -554,6 +554,19 @@ post_makeinstall_target() {
       exit 1
     fi
   done
+  # [R193/beta72] filteredmovies 注入 system 清单（不带 optional 属性）：Kodi
+  # CAddonDatabase::SyncInstalled() 对 manifest 的 system addon 每次启动强制 enabled=1，
+  # 既保证首次安装即启用，也能自愈旧版 /storage 数据库里残留的 enabled=0 行。
+  # 此前只打进镜像未进 manifest，插件被同步为禁用态，皮肤详情页「搜索」、
+  # OSD 字幕/音轨键的 System.AddonIsEnabled() 全部为假 → 搜索退回海报墙、音轨/字幕退回原生窗口。
+  for addon in plugin.video.filteredmovies; do
+    xmlstarlet ed -L -d "/addons/addon[text()='${addon}']" ${ADDON_MANIFEST}
+    xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${addon}" ${ADDON_MANIFEST}
+    if [ "$(xmlstarlet sel -t -v "count(/addons/addon[text()='${addon}'][not(@optional)])" ${ADDON_MANIFEST})" != "1" ]; then
+      echo "ERROR: ${addon} missing or unexpectedly optional in addon-manifest.xml"
+      exit 1
+    fi
+  done
   if [ -n "${DISTRO_PKG_SETTINGS}" ]; then
     xmlstarlet ed -L --subnode "/addons" -t elem -n "addon" -v "${DISTRO_PKG_SETTINGS_ID}" ${ADDON_MANIFEST}
   fi
