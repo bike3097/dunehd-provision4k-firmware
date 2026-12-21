@@ -2672,7 +2672,7 @@ if [ -f "$OSDX" ]; then
      && grep -q '>PlayerControl(Next)</onclick>' "$OSDX_EX" \
      && grep -q '>ActivateWindow(videoplaylist)</onclick>' "$OSDX_EX" \
      && grep -q '!System.AddonIsEnabled(script.dune-control)">PlayerControl(Stop)' "$OSDX_EX" \
-     && grep -q 'System.AddonIsEnabled(plugin.video.filteredmovies)' "$SKIN_VARDIR/1080p/DialogVideoInfo.xml" \
+     && grep -q 'System.AddonIsEnabled(plugin.video.filteredmovies)' "$SKIN_VARDIR/1080p/VideoOSD.xml" \
      && grep -q 'onclick4_vis' "$SKIN_VARDIR/1080p/Includes.xml"; then
     ok "R170 皮肤已切 System.AddonIsEnabled，dune-control/filteredmovies 未启用时均有原生兜底"
   else
@@ -3046,7 +3046,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc156" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc157" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.10 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -3492,7 +3492,7 @@ if [ -f "$FMPKG" ]; then
     ng "R193 filteredmovies 未注入 addon-manifest system 清单"
   fi
   if grep -qF 'ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo("path")' "$FMPKG"; then
-    ok "R193 filteredmovies 打包期修正 ADDON_PATH（系统预装可找到 T9/字幕/音轨窗口 XML）"
+    ok "R193 filteredmovies 打包期修正 ADDON_PATH（系统预装可找到搜索/字幕/音轨窗口 XML）"
   else
     ng "R193 filteredmovies 缺少 ADDON_PATH 打包期修正"
   fi
@@ -3533,6 +3533,23 @@ if grep -qF '<include name="DefaultBackground">' "$R193_INC" \
   ok "R196 DefaultBackground 宿主皮肤 include 已定义；FilteredMovies SQLite 锁重试/JSON-RPC 回退补丁就位"
 else
   ng "R196 DefaultBackground 或 FilteredMovies SQLite 锁补丁缺失"
+fi
+
+# 30i. R198：FilteredMovies 去 T9 + 全屏筛选/一键重置 + 主题统一 + 详情页原生搜索
+FMPATCH2="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/patches/0002-filteredmovies-r198-no-t9-oppo-ui.patch"
+if [ -f "$FMPATCH2" ] \
+   && grep -qF 'GIT binary patch' "$FMPATCH2" \
+   && grep -qF 'def launch_filter' "$FMPATCH2" \
+   && grep -qF 'def apply_theme_properties' "$FMPATCH2" \
+   && grep -qF 'RESET_BUTTON_ID = 6999' "$FMPATCH2" \
+   && grep -qF 'def _reset_filters' "$FMPATCH2" \
+   && grep -qF 'version="1.6.3.1"' "$FMPATCH2" \
+   && grep -qF '<onclick>VideoLibrary.Search</onclick>' "$R193_DVI" \
+   && ! grep -RqF 'launch_t9' "$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p" \
+   && grep -qF 'R198' "$ROOT/scripts/verify-addon-filteredmovies"; then
+  ok "R198 FilteredMovies 去 T9/全屏筛选重置/OPPO 主题补丁与详情页原生 VideoLibrary.Search 到位"
+else
+  ng "R198 FilteredMovies 补丁或详情页原生搜索/皮肤版本缺项"
 fi
 
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
@@ -4336,7 +4353,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc156/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc157/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.10"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -5758,7 +5775,8 @@ def must_close_then(cid, targets):
 # 模态窗口内所有窗口跳转必须先 Dialog.Close(all,true)，否则被 Kodi 拒绝（旧版死键根因）
 must_close_then("300", ["ActivateWindow(Home)"])
 must_close_then("301", ["ActivateWindow(FavouritesBrowser)"])
-must_close_then("302", ["RunScript(plugin.video.filteredmovies", "ActivateWindow(Videos)"])
+must_close_then("302", ["VideoLibrary.Search"])
+assert [c for _, c in acts("302")] == ["Dialog.Close(all,true)", "VideoLibrary.Search"], acts("302")
 must_close_then("303", ["ActivateWindow(Settings)"])
 must_close_then("60", ["ActivateWindow(Videos,$VAR[VideoInfoEpisodesPathVar],return)"])
 assert acts("62") == [(None, "Dialog.Close(all,true)")], acts("62")

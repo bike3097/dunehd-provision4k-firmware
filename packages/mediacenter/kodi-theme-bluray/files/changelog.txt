@@ -1,3 +1,10 @@
+2.0.0~rc157 (2026-12-21) R198 FilteredMovies 去 T9 重构与原生搜索：
+  1) DialogVideoInfo.xml 控件 id=302 搜索按钮去掉 filteredmovies/launch_t9 分支与
+     Videos 回退，统一改为 Dialog.Close(all,true) 后执行 Kodi 原生 VideoLibrary.Search，
+     关闭详情页后在底层影片库弹出搜索键盘并按关键词展示匹配影片列表。
+  2) 配合 kodi-addon-filteredmovies R198 补丁：全屏筛选页、一键重置、OPPO/黑金
+     主题配色属性（MFG.FocusBgColor/AccentColor/SecondaryColor/MutedColor）与
+     1112/1113/1115/1116 选择器统一样式。
 2.0.0~rc156 (2026-12-21) R196 DefaultBackground 宿主皮肤 include 补齐（日志复查）：
   1) Includes.xml 在 GlobalBackground 之后补上 DefaultBackground 的真正定义：
      1920×1080 solid.png + colordiffuse=E6000000（90% 黑），与 OSD 玻璃深色底统一；
