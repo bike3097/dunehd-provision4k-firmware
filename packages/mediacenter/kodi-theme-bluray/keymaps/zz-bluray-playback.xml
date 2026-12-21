@@ -3,8 +3,8 @@
      文件名以 zz- 开头，确保按 Kodi 的字母序加载在 system/keymaps/remote.xml 之后。
      - back（纯净全屏）：交给 script.dune-control back，停止播放后按片源返回电影库/剧集库，
        而不是按窗口栈直接退回主页。
-     - back（OSD 打开）：交给 script.dune-control osdback，按规格 v2.1 分层：
-       浮层/画质子层 → 回 OSD 主栏；主栏 → 关 OSD。绝不在 L1/L2 停播。
+     - back（OSD 打开）：交给 script.dune-control osdback 逐级返回：
+       画质子层 → 更多菜单画质行 → OSD 主栏 → 关 OSD；绝不在 OSD 内任何一级停播。
      - skipplus/skipminus/pageplus/pageminus：剧集走本地剧集库切上一集/下一集；
        电影仍由脚本回退到 Kodi 原生 Next/Prev（章节/快进语义不变）。 -->
 <keymap>

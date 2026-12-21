@@ -355,6 +355,16 @@
     <value condition="String.IsEqual(Skin.String(ui.theme),1)">menu_blue.png</value>
     <value>menu_gold.png</value>
   </variable>
+  <!-- R182：OPPO 蓝主题背景偏亮（碧海壁纸顶部与白字对比不足），在 GlobalBackground
+       叠一层 20% 冷黑压暗（33000000）；黑金主题对比已足够且保留原暖调，保持全透明
+       （00000000）。显式 menu.bg_theme 优先，仅跟随主题兜底时 ui.theme=1 生效。 -->
+  <variable name="MenuBgScrimVar">
+    <value condition="String.IsEqual(Skin.String(menu.bg_theme),2)">00000000</value>
+    <value condition="String.IsEqual(Skin.String(menu.bg_theme),1)">33000000</value>
+    <value condition="String.IsEqual(Skin.String(menu.bg_theme),0)">00000000</value>
+    <value condition="String.IsEqual(Skin.String(ui.theme),1)">33000000</value>
+    <value>00000000</value>
+  </variable>
   <variable name="MenuBgLabelVar">
     <value condition="String.IsEqual(Skin.String(menu.bg_theme),1)">$LOCALIZE[31310]</value>
     <value condition="String.IsEqual(Skin.String(menu.bg_theme),2)">$LOCALIZE[31312]</value>

@@ -16,6 +16,7 @@
   一列 OPPO 官方玻璃列表菜单，焦点离开即收起。R180 统一为 R179 排序下拉同款语言：
   1px 细边框半透明玻璃面板（按可见 8/9/10/11 行自适应高度）+ 标题左对齐 + 48 高标题 / 46 高平铺行、
   Small 23px 左对齐文字、24px 图标、当前焦点整行 row_focus_l 扁平高亮条。
+  R182：浮层整体上移到 y=250，最大底 804，距进度条上沿 828 留 24px 安全距，不再压住进度条/时间码。
   按类型分组排序：播放控制→音画→信息与导航→设置→直播；
   「停止」放第一行，电影/连续剧统一显示（走 dune-control stop 停播并回对应媒体库）。
   画质三档（转 DV / 转 HDR10 / 转 SDR）是「画质」行右侧的第二层浮层，同样焦点驱动。
@@ -25,8 +26,8 @@
        按本地剧集库直接切集，不依赖自动连播播放列表）；遥控左右键仍可快退/快进。
     2. 书签/静音/视频设置/播放列表/画质/TinyPPI 等继续收在「更多」浮层，底栏更干净。
     3. 全屏按遥控返回由系统 keymap 交给 dune-control back：停播后回电影库或连续剧库；
-       OSD 打开时走 osdback 分层：浮层/画质子层 → 回主栏，主栏 → 关 OSD（L1/L2），
-       纯净播放再按返回才停播回库（L3），符合规格 v2.1 状态机。
+       OSD 打开时走 osdback 分层（R182 按交互评审细化）：画质子层 → 回「更多」菜单画质行，
+       「更多」浮层 → 回 OSD 主栏，主栏 → 关 OSD；纯净播放再按返回才停播回库，绝不一步退播。
     4. R125 对齐规格 v2.1：选中焦点改 1.5px 白色细框；连续剧槽 5=选集（电影=音轨）。
 -->
 <window id="12901">
@@ -186,11 +187,12 @@
          OsdMenuRow，不在窗口内重复控件定义。380 宽 / 标题 48 高（Body 27px）/ 行 380×46
          （Small 23px、图标 24、row_focus_l 扁平焦点条）；8 个互斥条件组按播放列表(70018)/
          碟片菜单(70019)/TinyPPI(70023) 显隐切 416/462/508/554 四档高度。
-         顶层 y=318，最大底 872 贴图标栏上方 8px；焦点在星号、菜单行或三档子项时显示。
+         R182：顶层 y=250，最大底 804，距进度条上沿 828 保留 24px 安全距；焦点在星号、
+         菜单行或三档子项时显示。
          行序与动作保持 R180：停止/静音/播放列表/音轨/视频设置/画质/播放信息/书签/
          碟片菜单/播放器设置/TinyPPI/录制/频道/指南/静音(直播隐藏)。 -->
     <control type="group" id="70102">
-      <posx>1100</posx><posy>318</posy><width>380</width><height>554</height>
+      <posx>1100</posx><posy>250</posy><width>380</width><height>554</height>
       <visible>Control.HasFocus(70042) | Control.HasFocus(70046) | Control.HasFocus(70010) | Control.HasFocus(70027) | Control.HasFocus(70021) | Control.HasFocus(70028) | Control.HasFocus(70018) | Control.HasFocus(70012) | Control.HasFocus(70041) | Control.HasFocus(70019) | Control.HasFocus(70020) | Control.HasFocus(70013) | Control.HasFocus(70023) | Control.HasFocus(70024) | Control.HasFocus(70025) | Control.HasFocus(70026) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
       <control type="group">
         <visible>!Control.IsVisible(70018) + !Control.IsVisible(70019) + !Control.IsVisible(70023)</visible>
@@ -320,10 +322,10 @@
     <!-- ================= 三级：画质三档（OPPO 玻璃子面板） =================
          R181：背景/标题/三行全部调用公用类 OsdGlassSurface / OsdGlassTitle / OsdQualityRow。
          220×186 / 标题 48（Body 27px）/ 行 220×46（Small 23、图标 24）；x=1492 与主面板距 12，
-         y 默认 480 对齐无播放列表电影第 5 项中心 573；LiveTV 条件 -92 → 388 对齐第 3 项中心 481，
-         播放列表可见 +46 → 526 对齐第 6 项中心 619。焦点在画质行或三档内显示，离开即收。 -->
+         R182 随主面板上移 68：y 默认 412，LiveTV 条件 -92 → 320，播放列表可见 +46 → 458。
+         焦点在画质行或三档内显示，离开即收。 -->
     <control type="group" id="70104">
-      <posx>1492</posx><posy>480</posy><width>220</width><height>186</height>
+      <posx>1492</posx><posy>412</posy><width>220</width><height>186</height>
       <visible>Control.HasFocus(70013) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
       <animation effect="slide" start="0,-92" end="0,-92" time="0" condition="VideoPlayer.Content(LiveTV)">conditional</animation>
       <animation effect="slide" start="0,46" end="0,46" time="0" condition="!VideoPlayer.Content(LiveTV) + Control.IsVisible(70018)">conditional</animation>

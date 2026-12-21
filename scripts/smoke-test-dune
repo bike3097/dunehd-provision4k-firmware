@@ -2431,14 +2431,16 @@ PYEOF
   fi
   # 27c. R180 更多浮层：OPPO 玻璃列表（380 宽 / 标题48 / 行46 / Small23 / 图标24 / 1px 细边框）
   if grep -q 'Control.HasFocus(70042)' "$OSDX_EX" \
+     && grep -q '<param name="y" value="828"/>' "$SKIN_VARDIR/1080p/VideoOSD.xml" \
      && python3 - "$OSDX_EX" "$SKIN_VARDIR/media" <<'PYEOF'
 import re,sys,os,xml.etree.ElementTree as ET
 r=ET.parse(sys.argv[1]).getroot(); media=sys.argv[2]
 grp=next(e for e in r.iter("control") if e.get("id")=="70102")
 b=ET.tostring(grp,encoding="unicode")
 borders=["osd_menu_border_416.png","osd_menu_border_462.png","osd_menu_border_508.png","osd_menu_border_554.png"]
-ok=('<posx>1100</posx><posy>318</posy><width>380</width><height>554</height>' in b
+ok=('<posx>1100</posx><posy>250</posy><width>380</width><height>554</height>' in b
     and '<height>588</height>' not in b
+    and 250+554 <= 828-24
     and '<width>380</width><height>46</height>' in b
     and b.count('<width>380</width><height>46</height>')==15
     and b.count('<control type="radiobutton"')==15
@@ -2462,7 +2464,7 @@ ok=('<posx>1100</posx><posy>318</posy><width>380</width><height>554</height>' in
 print("OK" if ok else "BAD")
 PYEOF
   then
-    ok "更多浮层为 OPPO 玻璃列表(380宽/标题48/行46/Small23/图标24/四档自适应边框)"
+    ok "更多浮层为 OPPO 玻璃列表(380宽/标题48/行46/Small23/图标24/四档自适应边框/y250距进度条24px)"
   else
     ng "更多浮层结构不对(非 OPPO 玻璃/行高/字号/自适应边框/焦点守卫缺失)"
   fi
@@ -2476,7 +2478,7 @@ ids=re.findall(r'<control type="radiobutton" id="(700\d\d)"', b)
 posx=int(re.search(r'<posx>(\d+)</posx>', b).group(1))
 acts=["Action(vs10.dv)","Action(vs10.hdr10)","Action(vs10.sdr)"]
 ok=(ids==["70031","70032","70033"] and posx==1492
-    and '<posy>480</posy><width>220</width><height>186</height>' in b
+    and '<posy>412</posy><width>220</width><height>186</height>' in b
     and all(a in b for a in acts) and 'Control.HasFocus(70013)' in b
     and b.count('<width>220</width><height>46</height>')==3
     and b.count('<font>Small</font>')==3
@@ -2504,6 +2506,53 @@ PYEOF
   else
     ng "播放信息未走 TinyPPI 优先或缺少兜底行"
   fi
+  # 27g. R182 文档核对：底栏按片源类型动态切槽（电影=快退/快进+音轨，连续剧=上一集/下一集+选集）
+  if python3 - "$OSDX_EX" "$SKIN_VARDIR/1080p/Variables.xml" <<'PYEOF'
+import sys, xml.etree.ElementTree as ET
+r=ET.parse(sys.argv[1]).getroot(); vr=ET.parse(sys.argv[2]).getroot()
+def blk(cid):
+    return ET.tostring(next(e for e in r.iter("control") if e.get("id")==cid), encoding="unicode")
+prev, nxt, sel, play = blk("70040"), blk("70044"), blk("70045"), blk("70002")
+def var(name):
+    v=next(e for e in vr.iter("variable") if e.get("name")==name)
+    return [(x.get("condition"), (x.text or "").strip()) for x in v.findall("value")]
+ok = (
+    "osd_rewind.png" in prev and "osd_previous.png" in prev
+    and "VideoPlayer.Content(episodes)" in prev and "OSDPrevLabelVar" in prev
+    and "!VideoPlayer.Content(episodes)" in prev and "PlayerControl(Rewind)" in prev
+    and "RunScript(script.dune-control,prev)" in prev
+    and "osd_forward.png" in nxt and "osd_next.png" in nxt
+    and "VideoPlayer.Content(episodes)" in nxt and "OSDNextLabelVar" in nxt
+    and "!VideoPlayer.Content(episodes)" in nxt and "PlayerControl(Forward)" in nxt
+    and "RunScript(script.dune-control,next)" in nxt
+    and "osd_audio.png" in sel and "osd_playlist.png" in sel
+    and "OSDSelectLabelVar" in sel and "ActivateWindow(osdaudiosettings)" in sel
+    and "RunScript(script.dune-control,episodes)" in sel and "VideoPlayer.Content(episodes)" in sel
+    and var("OSDPrevLabelVar")[0][0]=="VideoPlayer.Content(episodes)" and var("OSDPrevLabelVar")[0][1]=="$LOCALIZE[31435]"
+    and var("OSDPrevLabelVar")[1][1]=="$LOCALIZE[31401]"
+    and var("OSDNextLabelVar")[0][1]=="$LOCALIZE[31436]" and var("OSDNextLabelVar")[1][1]=="$LOCALIZE[31404]"
+    and var("OSDSelectLabelVar")[0][1]=="$LOCALIZE[31440]" and var("OSDSelectLabelVar")[1][1]=="$LOCALIZE[31424]"
+    and var("OSDPlayLabelVar")[0][0]=="Player.Paused" and var("OSDPlayLabelVar")[0][1]=="$LOCALIZE[31438]"
+    and var("OSDPlayLabelVar")[1][1]=="$LOCALIZE[31439]"
+)
+print("OK" if ok else "BAD")
+PYEOF
+  then
+    ok "R182 底栏按片源动态切换(电影=快退/快进+音轨，连续剧=上一集/下一集+选集+选集动作)"
+  else
+    ng "底栏片源模式动态切换断言失败(文档问题1)"
+  fi
+fi
+
+# 27h. R182 文档核对：海报墙焦点描边/角标已在代码中（非预览缺失项）
+if grep -Fq 'border="4" colordiffuse="$VAR[ThemePosterFocusVar]">focus.png' "$SKIN_VARDIR/1080p/MyVideoNav.xml" \
+   && grep -Fq 'PosterBadges' "$SKIN_VARDIR/1080p/MyVideoNav.xml" \
+   && grep -Fq 'name="PosterBadges"' "$SKIN_VARDIR/1080p/Includes.xml" \
+   && grep -Fq 'ListItem.PercentPlayed' "$SKIN_VARDIR/1080p/Includes.xml" \
+   && grep -Fq 'ListItem.HDRType' "$SKIN_VARDIR/1080p/Includes.xml"; then
+  ok "R182 海报墙焦点图标描边+4K/HDR/声道/观看进度角标齐全(文档问题复核)"
+else
+  ng "海报墙焦点描边或角标缺失"
 fi
 
 # 27f. R180 海报墙排序下拉：R179 OPPO 玻璃列表 + 焦点守卫/onfocus 复位/左右键回按钮修复
@@ -2919,6 +2968,17 @@ for st, want in menu_cases:
     assert got == want, 'MenuBgTextureVar %r -> %r != %r' % (st, got, want)
 assert eval_var('MenuBgLabelVar', {'ui.theme': '1', 'menu.bg_theme': ''}) == '$LOCALIZE[31310]'
 assert eval_var('MenuBgLabelVar', {'ui.theme': '0', 'menu.bg_theme': ''}) == '$LOCALIZE[31314]'
+scrim_cases = [
+    ({'ui.theme': '1', 'menu.bg_theme': ''}, '33000000'),
+    ({'ui.theme': '1', 'menu.bg_theme': '1'}, '33000000'),
+    ({'ui.theme': '1', 'menu.bg_theme': '0'}, '00000000'),
+    ({'ui.theme': '0', 'menu.bg_theme': ''}, '00000000'),
+    ({'ui.theme': '0', 'menu.bg_theme': '1'}, '33000000'),
+    ({'ui.theme': '0', 'menu.bg_theme': '2'}, '00000000'),
+]
+for st, want in scrim_cases:
+    got = eval_var('MenuBgScrimVar', st)
+    assert got == want, 'MenuBgScrimVar %r -> %r != %r' % (st, got, want)
 assert eval_var('BgTextureVar', {'ui.theme': '1', 'bg_style': ''}) == 'bg_snow.jpg'
 assert eval_var('BgTextureVar', {'ui.theme': '0', 'bg_style': ''}) == 'bg_main.jpg'
 assert eval_var('BgTextureVar', {'ui.theme': '1', 'bg_style': '0'}) == 'bg_main.jpg'
@@ -2930,11 +2990,12 @@ assert eval_var('NavStyleLabelVar', {'ui.theme': '0', 'nav.style': '2'}) == '$LO
 
 inc = open(os.path.join(d, 'Includes.xml'), encoding='utf-8').read()
 assert 'fallback="menu_gold.png">$VAR[MenuBgTextureVar]' in inc, 'GlobalBackground not using MenuBgTextureVar'
+assert 'colordiffuse="$VAR[MenuBgScrimVar]">solid.png' in inc, 'GlobalBackground not using MenuBgScrimVar scrim'
 stx = open(os.path.join(d, 'Settings.xml'), encoding='utf-8').read()
 assert 'colordiffuse="oppo_bg"' not in stx, 'Settings fallback still hardcodes oppo_bg'
 assert 'colordiffuse="$VAR[ThemePanelVar]"' in stx, 'Settings fallback not theme-aware'
 PY
-then ok "R131 主题背景全页同步(一键切换四项/旧残留迁移/变量兜底/GlobalBackground集中/设置底色fallback)"
+then ok "R131 主题背景全页同步(一键切换四项/旧残留迁移/变量兜底/GlobalBackground集中/OPPO 20%压暗/设置底色fallback)"
 else ng "R131 主题背景同步回归失败"
 fi
 # R156 快速操作卡死回归门禁：高频 UI 联动禁止 Skin.SetString 同步写盘 + 播放命令防连按锁
@@ -2962,7 +3023,7 @@ assert "Window(home).Property(home.section)" in variables
 assert "Window(home).Property(media.root)" in variables
 for f in ("addon.xml", "package.mk"):
     t = open(os.path.join(addon, f), encoding="utf-8").read()
-    assert "1.0.8" in t, "dune-control version not bumped in " + f
+    assert "1.0.9" in t, "dune-control version not bumped in " + f
 dc = open(os.path.join(addon, "default.py"), encoding="utf-8").read()
 assert "import fcntl" in dc and "fcntl.flock" in dc and "_acquire_playback_slot" in dc
 assert "DUNE_CONTROL_LOCK_DIR" in dc and "_PLAYBACK_COOLDOWNS" in dc
@@ -2971,9 +3032,9 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc147" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc148" in t, "skin version not bumped in " + f
 PY
-then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.8 跨进程锁/防抖)"
+then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.9 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
 fi
 # 29g-6 R132 dune-control AI PQ 插件 Python 路径 mock：三档菜单/勾选标签无空[]/应用失败展示输出
@@ -2991,15 +3052,15 @@ addon_dir = os.path.dirname(script_path)
 sys.path.insert(0, addon_dir)
 os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r132_")
 
-# 版本一致性：addon.xml / package.mk 同步 1.0.8
+# 版本一致性：addon.xml / package.mk 同步 1.0.9
 ax = open(addon_xml, encoding="utf-8").read()
 pm = open(pkg_mk, encoding="utf-8").read()
-assert 'version="1.0.8"' in ax and 'PKG_VERSION="1.0.8"' in pm, "dune-control version mismatch"
+assert 'version="1.0.9"' in ax and 'PKG_VERSION="1.0.9"' in pm, "dune-control version mismatch"
 
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.8" if key == "version" else addon_dir
+        return "1.0.9" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3156,7 +3217,7 @@ assert runs == [
 notes = [c for c in FakeDialog.calls if c[0] == "notify"]
 assert notes and notes[-1][1][1] == "L30207" and notes[-1][2].get("icon") == "info", notes
 PY
-then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.8）"
+then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.9）"
 else ng "R132 dune-control AI PQ 插件路径 mock 失败"
 fi
 
@@ -3180,7 +3241,7 @@ os.environ["DUNE_CONTROL_LOCK_DIR"] = tempfile.mkdtemp(prefix="dc_r124_lock_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.8" if key == "version" else addon_dir
+        return "1.0.9" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3344,15 +3405,23 @@ assert mod.handle_playback_command("osdback") is True and "Dialog.Close(all,true
 st["builtins"] = []
 assert mod.handle_playback_command("osdback") is True and st["builtins"] == [], st["builtins"]
 mod._PLAYBACK_COOLDOWNS = {k: 0.0 for k in mod.PLAYBACK_COMMANDS}  # 后续功能用例逐条执行
-# stop 在浮层内被返回收敛：焦点在 70046 时 osdback 只回主栏
-st["cond"] = {"Control.HasFocus(70046)"}; st["builtins"] = []
-assert mod.handle_playback_command("osdback") is True
-assert "SetFocus(70002)" in st["builtins"] and "Dialog.Close(all,true)" not in st["builtins"]
-
-# R125 OSD 返回分层：浮层行 → 回主栏且不关 OSD；主栏 → 关 OSD
-st["cond"] = {"Control.HasFocus(70010)"}; st["builtins"] = []
-assert mod.handle_playback_command("osdback") is True
-assert "SetFocus(70002)" in st["builtins"] and "Dialog.Close(all,true)" not in st["builtins"]
+# R182：OSD 焦点 id 收为具名常量（禁止散落魔法数字）
+assert mod.OSD_MAIN_FOCUS_ID == "70002" and mod.OSD_QUALITY_ROW_ID == "70013"
+assert mod.OSD_QUALITY_IDS == ("70031", "70032", "70033")
+assert not any(x in mod.OSD_PANEL_IDS for x in mod.OSD_QUALITY_IDS)
+# R182 分层 1：画质子层(70031..33) 返回只收画质子面板 → 焦点回更多菜单画质行 70013
+for qid in ("70031", "70032", "70033"):
+    st["cond"] = {"Control.HasFocus(%s)" % qid}; st["builtins"] = []
+    assert mod.handle_playback_command("osdback") is True
+    assert "SetFocus(70013)" in st["builtins"], (qid, st["builtins"])
+    assert "SetFocus(70002)" not in st["builtins"] and "Dialog.Close(all,true)" not in st["builtins"]
+# 分层 2：更多浮层行（含画质行 70013/停止行 70046/音轨行 70010）→ 回 OSD 主栏，浮层收起但 OSD 保留
+for pid in ("70013", "70046", "70010"):
+    st["cond"] = {"Control.HasFocus(%s)" % pid}; st["builtins"] = []
+    assert mod.handle_playback_command("osdback") is True
+    assert "SetFocus(70002)" in st["builtins"], (pid, st["builtins"])
+    assert "Dialog.Close(all,true)" not in st["builtins"]
+# 分层 3：主栏已无浮层焦点 → 关 OSD（仍不停播）；纯全屏再返回才由 back 停播回库
 st["cond"] = set(); st["builtins"] = []
 assert mod.handle_playback_command("osdback") is True
 assert "Dialog.Close(all,true)" in st["builtins"]
@@ -4201,9 +4270,9 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc147/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc148/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
-sed -i 's/version="1.0.8"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
+sed -i 's/version="1.0.9"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
 sed -i 's/sshd.default-created/NOPE/g' "$_ST49_NEG/usr/lib/libreelec/sshd-default-on.sh"
 sed -i 's/exit \$?/exit 0/g' "$_ST49_NEG/usr/lib/coreelec/dune-rollback.sh"

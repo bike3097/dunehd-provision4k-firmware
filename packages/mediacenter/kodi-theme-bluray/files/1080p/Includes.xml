@@ -1380,6 +1380,13 @@
       <texture fallback="menu_gold.png">$VAR[MenuBgTextureVar]</texture>
       <aspectratio>stretch</aspectratio>
     </control>
+    <!-- R182：OPPO 亮海背景压暗 20%（MenuBgScrimVar 随主题/背景来源切换，黑金/自定义图透明），
+         提升标题/计数/时钟在亮背景上的对比度，不压暗海报本体与底部渐变。 -->
+    <control type="image">
+      <posx>0</posx><posy>0</posy><width>1920</width><height>1080</height>
+      <texture colordiffuse="$VAR[MenuBgScrimVar]">solid.png</texture>
+      <aspectratio>stretch</aspectratio>
+    </control>
     <control type="image">
       <posx>0</posx><posy>720</posy><width>1920</width><height>360</height>
       <texture>overlay_bottom.png</texture>

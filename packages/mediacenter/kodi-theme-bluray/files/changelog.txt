@@ -1,3 +1,21 @@
+2.0.0~rc148 (2026-12-21) R182 DeepSeek 界面评审复测修复（OSD 安全距/返回层级/OPPO 亮背景对比度）：
+  依据分享文档《界面如何》逐项核对并修复可落地问题：
+  1) OSD「更多」浮层 R180 顶 y=318、最高 554 时底到 872，压住进度条(y=828..836) 44px；
+     现整体上移到 y=250，最大底 804，距进度条上沿 828 留 24px 安全距；画质子面板同步上移 68
+     （y=412，LiveTV -92→320、有播放列表 +46→458），不再贴进度条/底栏。
+  2) 返回键层级（dune-control 1.0.9）：原 osdback 在画质三档(70031..33)直接 SetFocus(70002)，
+     一步越过「更多」菜单；现按 画质子层→回更多菜单画质行(70013)；更多浮层行→回 OSD 主栏(70002)；
+     主栏→关 OSD；纯全屏再返回才停播回库，绝不一步退播。焦点 id 收为具名常量。
+  3) OPPO 蓝主题背景压暗：GlobalBackground 增加全屏 20% 冷黑遮罩（新增变量 MenuBgScrimVar：
+     menu_blue 生效 33000000，黑金/自定义背景透明 00000000），提升顶部标题/计数/时钟对比度；
+     overlay_bottom 底部渐变保留，海报本体不受影响。
+  4) 文档其余项复测：电影/连续剧底栏已按 VideoPlayer.Content(episodes) 动态切槽（电影=快退/快进+
+     音轨，连续剧=上一集/下一集+选集，同一槽位换图标/标签/动作，不隐藏控件）；海报焦点已有
+     focusedlayout 青绿/亮金描边 + 标题/年份高亮；排序下拉焦点守卫/焦点回 23 为 R180 既有实现；
+     4K/DV/HDR/声道/观看进度角标 PosterBadges 既有。字幕呼出 OSD 时自动上移 48px 属 Kodi
+     核心字幕渲染层，皮肤 XML 无法控制，本轮不改；真机可用 Kodi「字幕垂直位置/手动偏移」设置验收。
+  5) 门禁：更新 smoke 对 OSD 坐标/安全距、osdback 三级回退、MenuBgScrimVar 与 dune-control 1.0.9
+     的回归断言；kdk 连续 2 次 0/0/0；ant validate/audit、Python 全家桶、Shell 全家桶、smoke 全绿。
 2.0.0~rc147 (2026-12-21) R181 皮肤公用类收口、零重复/零警告/零错误与死代码清理：
   - 公用类：新增 HomeNavButton（63 个首页导航按钮收口，嵌套 NavFocusStyle）、OsdGlassSurface/OsdGlassTitle/
     OsdMenuRow/OsdQualityRow（VideoOSD 更多/画质全部行与面板）、PosterSortRow（8 个排序行）、GlassDivider（8 条分隔线）；

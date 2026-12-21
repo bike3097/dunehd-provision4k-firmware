@@ -666,6 +666,9 @@ _PLAYBACK_COOLDOWNS = {
 }
 HOME_WINDOW_ID = 10000
 # 更多浮层/画质二级浮层内的控件 ID（R125）：这些控件有焦点时按返回只收浮层，不关 OSD。
+OSD_MAIN_FOCUS_ID = "70002"
+OSD_QUALITY_ROW_ID = "70013"
+OSD_QUALITY_IDS = ("70031", "70032", "70033")
 OSD_PANEL_IDS = (
     "70046",
     "70010",
@@ -677,14 +680,11 @@ OSD_PANEL_IDS = (
     "70041",
     "70019",
     "70020",
-    "70013",
+    OSD_QUALITY_ROW_ID,
     "70023",
     "70024",
     "70025",
     "70026",
-    "70031",
-    "70032",
-    "70033",
 )
 PLAYBACK_NAV_ROOTS = {
     "movies": "videodb://movies/titles/",
@@ -853,15 +853,22 @@ def _playback_step(delta):
 
 
 def _playback_osd_back():
-    """OSD 打开时返回键分层（规格 v2.1）：L1 收二级浮层→留在主栏；L2 关 OSD。
+    """OSD 打开时返回键逐级返回：画质子层→更多菜单→OSD 主栏→关 OSD；纯播放再返回才退播。
 
-    keymap 仅在 VideoOSD 窗口生效；焦点落在更多/画质浮层行时把焦点移回播放暂停键，
-    浮层随焦点离开自动收起，OSD 保持；焦点已在 OSD 主栏则关闭全部模态浮层。
+    keymap 仅在 VideoOSD 窗口生效：
+    - 焦点在画质三档(70031..70033)：只收起画质子面板，焦点回「更多」浮层的画质行(70013)；
+    - 焦点在「更多」其他行：收起更多浮层，焦点回 OSD 主栏播放暂停键(70002)；
+    - 焦点已在 OSD 主栏：关闭全部 OSD 模态窗，保持播放；全屏纯净态再返回才由 back 停播回库。
     """
+    for cid in OSD_QUALITY_IDS:
+        if xbmc.getCondVisibility(f"Control.HasFocus({cid})"):
+            LOG.info("PLAYBACK", f"osdback close quality subpanel focus={cid}")
+            xbmc.executebuiltin(f"SetFocus({OSD_QUALITY_ROW_ID})")
+            return True
     for cid in OSD_PANEL_IDS:
         if xbmc.getCondVisibility(f"Control.HasFocus({cid})"):
-            LOG.info("PLAYBACK", f"osdback close subpanel focus={cid}")
-            xbmc.executebuiltin("SetFocus(70002)")
+            LOG.info("PLAYBACK", f"osdback close more panel focus={cid}")
+            xbmc.executebuiltin(f"SetFocus({OSD_MAIN_FOCUS_ID})")
             return True
     LOG.info("PLAYBACK", "osdback close osd")
     xbmc.executebuiltin("Dialog.Close(all,true)")
