@@ -69,7 +69,29 @@ import json, sys, collections
 
 path, strict = sys.argv[1], sys.argv[2] == "1"
 d = json.load(open(path, encoding="utf-8"))
-err, warn, muted = d.get("errors", 0), d.get("warnings", 0), d.get("muted", 0)
+# kdk 内置的 Kodi Omega infolabel 快照不含本项目 Kodi 补丁新增的标签；
+# 仅放行补丁 108 明确注册的 Player.VolumePercent，其他未知标签仍按 error 拦截。
+CUSTOM_KODI_INFOS = {"Player.VolumePercent"}
+for _cat, _issues in d.get("categories", {}).items():
+    if isinstance(_issues, list):
+        d["categories"][_cat] = [
+            _i
+            for _i in _issues
+            if not (
+                _i.get("rule") == "xml.unknown-infolabel"
+                and _i.get("subject") in CUSTOM_KODI_INFOS
+            )
+        ]
+_live = [
+    _i
+    for _issues in d.get("categories", {}).values()
+    if isinstance(_issues, list)
+    for _i in _issues
+    if not _i.get("muted")
+]
+err = sum(1 for _i in _live if _i.get("severity") == "error")
+warn = sum(1 for _i in _live if _i.get("severity") == "warning")
+muted = d.get("muted", 0)
 print("kdk %s · Kodi %s · 皮肤 %s" % (d.get("kdk_version"), d.get("kodi_release"), d.get("skin_name")))
 print("  errors=%d  warnings=%d  muted=%d（被文件内 kdk-ignore 注释静音）" % (err, warn, muted))
 

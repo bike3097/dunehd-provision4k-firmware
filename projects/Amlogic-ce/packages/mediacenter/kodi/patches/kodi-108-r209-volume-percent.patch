@@ -1,0 +1,58 @@
+--- a/xbmc/guilib/guiinfo/GUIInfoLabels.h
++++ b/xbmc/guilib/guiinfo/GUIInfoLabels.h
+@@ -87,6 +87,7 @@
+ #define PLAYER_FILENAME              84
+ #define PLAYER_IS_REMOTE      85
+ #define PLAYER_IS_EXTERNAL    86
++#define PLAYER_VOLUME_PERCENT 87
+ 
+ // Range of player infolabels that work with offset and position
+ #define PLAYER_OFFSET_POSITION_FIRST PLAYER_PATH
+--- a/xbmc/GUIInfoManager.cpp
++++ b/xbmc/GUIInfoManager.cpp
+@@ -900,6 +900,7 @@
+                                  {"progress", PLAYER_PROGRESS},
+                                  {"progresscache", PLAYER_PROGRESS_CACHE},
+                                  {"volume", PLAYER_VOLUME},
++                                 {"volumepercent", PLAYER_VOLUME_PERCENT},
+                                  {"subtitledelay", PLAYER_SUBTITLE_DELAY},
+                                  {"audiodelay", PLAYER_AUDIO_DELAY},
+                                  {"chapter", PLAYER_CHAPTER},
+--- a/xbmc/guilib/guiinfo/PlayerGUIInfo.cpp
++++ b/xbmc/guilib/guiinfo/PlayerGUIInfo.cpp
+@@ -38,6 +38,7 @@
+ 
+ #include "platform/linux/SysfsPath.h"
+ 
++#include <algorithm>
+ #include <charconv>
+ #include <cmath>
+ #include <cstdint>
+@@ -690,6 +691,14 @@
+       value =
+           StringUtils::Format("{:2.1f} dB", CAEUtil::PercentToGain(m_appVolume->GetVolumeRatio()));
+       return true;
++    case PLAYER_VOLUME_PERCENT:
++    {
++      const int percent = m_appVolume->IsMuted()
++                              ? 0
++                              : static_cast<int>(std::lroundf(m_appVolume->GetVolumePercent()));
++      value = std::to_string(std::clamp(percent, 0, 100));
++      return true;
++    }
+     case PLAYER_SUBTITLE_DELAY:
+       value = StringUtils::Format("{:2.3f} s", m_appPlayer->GetVideoSettings().m_SubtitleDelay);
+       return true;
+@@ -1316,6 +1325,12 @@
+     case PLAYER_VOLUME:
+       value = static_cast<int>(m_appVolume->GetVolumePercent());
+       return true;
++    case PLAYER_VOLUME_PERCENT:
++      value = m_appVolume->IsMuted()
++                  ? 0
++                  : static_cast<int>(std::lroundf(m_appVolume->GetVolumePercent()));
++      value = std::clamp(value, 0, 100);
++      return true;
+     case PLAYER_PROGRESS:
+       value = std::lrintf(g_application.GetPercentage());
+       return true;

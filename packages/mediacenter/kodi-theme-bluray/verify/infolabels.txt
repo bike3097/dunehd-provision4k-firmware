@@ -1,6 +1,7 @@
 # 皮肤 $INFO 标签白名单 —— 由 Kodi 源码 infomap 表自动生成，勿手改
 # 来源: https://github.com/avdvplus/xbmc 分支 aml-4.9-21.3-cpm
 #       xbmc/GUIInfoManager.cpp 的 player_process / listitem_labels / system_labels 等表
+#       + 项目补丁 kodi-108-r209-volume-percent.patch 新增的 player.volumepercent（PLAYER_VOLUME_PERCENT）
 # 格式: [命名空间] 段 + 每行一个允许的属性名；[global] 段为无命名空间的裸标签
 
 [player]
@@ -75,6 +76,7 @@ timeremaining
 timespeed
 title
 volume
+volumepercent
 
 [player.process]
 amlogic.displaymode

@@ -1,3 +1,6 @@
+2.0.0~rc165 (2026-12-22) R209 音量 OSD 线性百分比：
+  1) DialogVolumeBar.xml 改用 Player.VolumePercent 并显示百分号，0=静音、100=满音量，
+     不再显示 dB 负值；配套 Kodi 补丁 108 新增 volumepercent / PLAYER_VOLUME_PERCENT。
 2.0.0~rc164 (2026-12-22) R208 P2 系统运维与主题扩展：
   1) Settings.xml「系统」右列新增「系统运维与诊断」（#31871），调用 dune-control ops；
      插件未启用时弹出 #31631 提示。

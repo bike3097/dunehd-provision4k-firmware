@@ -8,6 +8,6 @@
     </include>
     <control type="label"><posx>1616</posx><posy>126</posy><width>228</width><height>48</height>
       <font>Menu</font><textcolor>$VAR[ThemeBrightVar]</textcolor><align>center</align><aligny>center</aligny>
-      <label>$INFO[Player.Volume]</label></control>
+      <label>$INFO[Player.VolumePercent]%</label></control>
   </controls>
 </window>

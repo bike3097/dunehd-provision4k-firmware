@@ -3046,7 +3046,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc164" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc165" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.14 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -3823,7 +3823,7 @@ for po in (dc_zh, dc_en):
                        (30672, "{snapshot}"), (30677, "{size}")):
         m = re.search(r'msgctxt "#%d"\n(?:.*\n)*?msgstr "(.*?)"\n' % sid, t)
         assert m and token in m.group(1), "placeholder %s missing in #%d" % (token, sid)
-assert 'version="2.0.0~rc164"' in open(skin_addon, encoding="utf-8").read()
+assert 'version="2.0.0~rc165"' in open(skin_addon, encoding="utf-8").read()
 assert 'version="1.0.14"' in open(dc_addon, encoding="utf-8").read()
 pkg = open(dc_pkg, encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.14"' in pkg and "settings_backup.py" in pkg
@@ -4328,7 +4328,7 @@ for lang in ("zh_cn", "en_gb"):
 
 skin_ax = open(os.path.join(skin, "files/addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(skin, "package.mk"), encoding="utf-8").read()
-assert 'version="2.0.0~rc164"' in skin_ax and 'PKG_VERSION="2.0.0~rc164"' in skin_pkg, "skin version"
+assert 'version="2.0.0~rc165"' in skin_ax and 'PKG_VERSION="2.0.0~rc165"' in skin_pkg, "skin version"
 settings = open(os.path.join(skin, "files/1080p/Settings.xml"), encoding="utf-8").read()
 assert "$LOCALIZE[31871]" in settings and "RunScript(script.dune-control,ops)" in settings, "settings ops entry"
 skin_settings = open(os.path.join(skin, "files/1080p/SkinSettings.xml"), encoding="utf-8").read()
@@ -4346,6 +4346,58 @@ then
   ok "R208 P2：运维单测/系统服务/诊断与挂载模块/主题扩展/发布说明静态门禁全通过"
 else
   ng "R208 P2 单测或静态门禁失败"
+fi
+
+# 30s. R209：音量 OSD 0–100 线性百分比（Kodi 补丁 108 + 皮肤 rc165）
+if python3 -B - "$ROOT" <<'PYR209'
+import os
+import sys
+
+root = sys.argv[1]
+patch_path = os.path.join(
+    root,
+    "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-108-r209-volume-percent.patch",
+)
+patch = open(patch_path, encoding="utf-8").read()
+for token in (
+    "PLAYER_VOLUME_PERCENT",
+    "volumepercent",
+    "IsMuted()",
+    "GetVolumePercent()",
+    "std::clamp(percent, 0, 100)",
+    "std::clamp(value, 0, 100)",
+):
+    assert token in patch, token
+assert 'value = StringUtils::Format("{:2.1f} dB"' not in patch.split("PLAYER_VOLUME_PERCENT")[1]
+assert "+#define PLAYER_VOLUME_PERCENT 87" in patch
+
+skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray")
+skin_ax = open(os.path.join(skin, "files/addon.xml"), encoding="utf-8").read()
+skin_pkg = open(os.path.join(skin, "package.mk"), encoding="utf-8").read()
+assert 'version="2.0.0~rc165"' in skin_ax, "skin addon version"
+assert 'PKG_VERSION="2.0.0~rc165"' in skin_pkg, "skin package version"
+bar = open(os.path.join(skin, "files/1080p/DialogVolumeBar.xml"), encoding="utf-8").read()
+assert "$INFO[Player.VolumePercent]%" in bar, "DialogVolumeBar 未使用 VolumePercent"
+assert "$INFO[Player.Volume]" not in bar, "DialogVolumeBar 仍保留 dB Volume 标签"
+changelog = open(os.path.join(skin, "files/changelog.txt"), encoding="utf-8").read()
+assert changelog.startswith("2.0.0~rc165") and "R209" in changelog
+infos = open(os.path.join(skin, "verify/infolabels.txt"), encoding="utf-8").read()
+assert "\nvolumepercent\n" in infos, "皮肤 infolabels 白名单缺 volumepercent"
+kdk_wrapper = open(os.path.join(root, "scripts/verify-kdk"), encoding="utf-8").read()
+assert 'CUSTOM_KODI_INFOS = {"Player.VolumePercent"}' in kdk_wrapper, "verify-kdk 未登记补丁 108 自定义标签"
+
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta73"' in options, "beta73 release tag"
+notes = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
+assert os.path.isfile(notes), "beta73 release notes missing"
+ntext = open(notes, encoding="utf-8").read()
+assert "R209" in ntext and "rc165" in ntext and "0–100" in ntext, "beta73 notes content"
+print("R209 volume percent smoke assertions OK")
+PYR209
+then
+  ok "R209：音量 OSD 百分比补丁/皮肤 rc165/发布说明门禁全通过"
+else
+  ng "R209 音量 OSD 百分比门禁失败"
 fi
 
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
@@ -5149,7 +5201,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc164/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc165/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.14"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
@@ -5459,10 +5511,11 @@ assert "run_step compile-check-all" in ci, "ci-local 未接入 compile-check-all
 assert "tools/emby-r146/compile_check_all.sh" in scope, "全家桶 lint-scope 未包含 compile_check_all.sh"
 assert "patch -p1 --fuzz=0 --batch" in compile_all_src, "compile_check_all 未强制零 fuzz 批量打补丁"
 assert '.rej' in compile_all_src and '*.orig' in compile_all_src, "compile_check_all 未校验 .rej/.orig"
-assert '--patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES"' in compile_all_src, "compile_check_all 未把五个内置补丁都传给编译检查"
+assert '--patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME"' in compile_all_src, "compile_check_all 未把六个内置补丁都传给编译检查"
 assert "kodi-105-video-nav-info-click.patch" in compile_all_src, "compile_check_all 未纳入 R185 容器点击补丁"
 assert "kodi-106-r203-concert-musicvideo.patch" in compile_all_src, "compile_check_all 未纳入 R203 音乐会 musicvideo 补丁"
 assert "kodi-107-r207-concert-rules.patch" in compile_all_src, "compile_check_all 未纳入 R207 音乐会归类规则补丁"
+assert "kodi-108-r209-volume-percent.patch" in compile_all_src, "compile_check_all 未纳入 R209 音量百分比补丁"
 assert '--outdir "$TMP/obj"' in compile_all_src, "compile_check_all 未把编译产物隔离到临时目录"
 assert "CURLOPT_VERBOSE, 0L" in hsrc, "harness 副本未关闭 VERBOSE"
 assert "2.2.0" in hsrc, "harness 副本不是 2.2.0 基线"
