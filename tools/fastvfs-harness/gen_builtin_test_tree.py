@@ -6,6 +6,7 @@
 """
 
 import os
+import subprocess
 import sys
 
 NEW_FILES = (
@@ -74,12 +75,40 @@ def extract_patch_new_files(patch_path: str, out_dir: str) -> None:
         raise RuntimeError("patch missing expected new files: " + ", ".join(missing))
 
 
+def overlay_existing_files(patch_path: str, out_dir: str) -> None:
+    """把后续补丁中落到已提取文件（如 CurlBuffer.*）的 hunk 应用到临时源码树。"""
+    with open(patch_path, encoding="utf-8") as fh:
+        text = fh.read()
+    chunks = text.split("diff --git ")
+    for chunk in chunks[1:]:
+        header = chunk.split("\n", 1)[0].split()
+        if len(header) < 2:
+            continue
+        rel = header[1][2:] if header[1].startswith("b/") else header[1]
+        if not os.path.exists(os.path.join(out_dir, rel)):
+            continue
+        payload = ("diff --git " + chunk).encode("utf-8")
+        proc = subprocess.run(
+            ["patch", "-p1", "--batch", "--fuzz=0", "-d", out_dir],
+            input=payload,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"overlay patch failed for {rel}: {proc.stdout.decode('utf-8', errors='replace')}"
+            )
+
+
 def main() -> int:
-    if len(sys.argv) != 3:
+    if len(sys.argv) < 3:
         print(__doc__)
         return 2
     try:
         extract_patch_new_files(sys.argv[1], sys.argv[2])
+        for extra_patch in sys.argv[3:]:
+            overlay_existing_files(extra_patch, sys.argv[2])
     except (OSError, RuntimeError) as exc:
         print(f"extract failed: {exc}")
         return 1

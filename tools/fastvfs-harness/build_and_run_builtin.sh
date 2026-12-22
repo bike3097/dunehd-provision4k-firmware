@@ -6,6 +6,7 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch"
+PATCH_ISO="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-109-r211-fastvfs-iso-stream.patch"
 PORT="${FASTVFS_BUILTIN_PORT:-18924}"
 BIN_NAME="builtin_test"
 SRV_PID=""
@@ -41,7 +42,11 @@ if [ "$CURL_VER" != "unknown" ]; then
 fi
 
 echo "[1/4] 从补丁提取内置 FastVFS 源码..."
-python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" || exit 1
+if [ -f "$PATCH_ISO" ]; then
+  python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" || exit 1
+else
+  python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" || exit 1
+fi
 cp "$WORK_DIR/xbmc/filesystem/FastCurlFile.cpp" "$WORK_DIR/xbmc/filesystem/FastCurlFile.h" "$WORK_DIR/" || exit 1
 cp -r "$WORK_DIR/xbmc/filesystem/StreamFast" "$WORK_DIR/StreamFast" || exit 1
 cp "$HERE/builtin/URL.h" "$HERE/builtin/IFile.h" "$HERE/builtin/SpecialProtocol.h" \

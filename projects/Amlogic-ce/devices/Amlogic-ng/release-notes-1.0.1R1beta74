@@ -1,0 +1,22 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta74（皮肤 2.0.0~rc166，dune-control 1.0.14，dune-selftest v5.2）
+
+一、本版重点：蓝光 ISO / MKV 缓存与起播、播放卡顿修复（R211，需随 Kodi 补丁 109 重编生效）
+
+beta73 的音量 OSD 0–100 百分比（R209）、皮肤清理（R210）及 beta72 各项修复继续保留。
+
+  - 只保留一层 VFS 缓存（R211）：FastVFS 接管源文件时跳过 Kodi 内置 CBlurayIsoCache，避免 ISO 同时走 FastVFS（100MB RingBuffer + 100MB 2MB 块 LRU）与内置 256KB/64MB 页缓存造成重复拷贝、预读抖动；MKV 链路保持不变。
+  - ISO 起播加速（R211）：ISO 首读不再执行耗时 0.5~1 秒的阻塞尾块预取；随机元数据读取改为直取单个 2MB LRU 块（direct-range），只有连续顺序读才延迟启动流式 Worker，显著减少 libbluray 初始化阶段的反复 worker reset。
+  - 播放卡顿修复（R211）：跳过 ISO/UDF 的 ActiveAreaDetector ffmpeg 扫描，避免第二条 FastVFS 会话在播放期间持续 seek 抢占连接/带宽/LRU；同时将 discSource 对 iso/img 的识别、PSR15 蓝光音频能力完整声明（避免音频能力协商不足导致无声）正式合入官方补丁序列。
+  - 合并 R192：此前未进入官方构建补丁序列的 R192 ISO 播放修复已并入 kodi-109；WB 构建请勿再重复手工应用 R192 补丁。
+
+二、验证情况
+  - kodi-109 已在干净 Kodi 21.3-Omega 源码按 101.50→102→103→104→105→106→107→108→109→dovi 顺序零 fuzz 应用；compile_check_all 已扩展为七补丁（含 109，实际交叉编译由 WB 构建机执行）。
+  - 内置 FastVFS harness 通过（PASS=68 FAIL=0）：新增 ISO 直取块、延迟 Worker、远端随机块直取不触发 worker reset、跳过阻塞尾预取等回归断言；独立引擎 harness 通过（PASS=42 FAIL=0）。本机 lint、kdk、skin_audit、verify-skin-clean、skin_button_contract、smoke-test-dune 全部通过。
+  - 皮肤 2.0.0~rc166、dune-control 1.0.14、FilteredMovies 1.6.7+0007 本轮未改动，可沿用 beta73 产物。
+
+三、仍需真机确认
+  - 播放 ISO（39GB/59GB/91GB 等蓝光原盘）：起播明显加快，播放过程不再出现周期性卡顿/卡死，声音正常（PSR15 全解码集生效）。
+  - 播放 MKV：保持原有 FastVFS 尾块预取与顺序预读，起播与拖动正常。
+  - 抓取新 kodi.log 确认出现 `skip Bluray ISO cache: FastVFS already buffers source`、`ISO direct-range mode active`、`skipping ISO/UDF active-area scan`、`PSR15 0x.... (full decoder set`，不再出现 CBlurayIsoCache 统计、第二路 ActiveArea FastVFS 会话与批量 worker reset；同时回归 beta73 音量 OSD/皮肤与 beta72 真机矩阵。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

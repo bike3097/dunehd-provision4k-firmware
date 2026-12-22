@@ -147,8 +147,42 @@ int main() {
     f403.Close();
   }
 
+  // R211: MKV 仍保留首读尾块预取（cues/index 常在尾部）；ISO 改走 direct-range 后不再预取尾块。
+  {
+    CFastCurlFile fm;
+    CURL curl(base() + "/final.mkv");
+    CHECK(fm.Open(curl), "MKV Open(final.mkv) 成功");
+    std::vector<uint8_t> mbuf(65536);
+    ssize_t mn = fm.Read(mbuf.data(), mbuf.size());
+    bool mok = mn == (ssize_t)mbuf.size();
+    for (ssize_t i = 0; mok && i < mn; ++i) if (mbuf[i] != exp[i]) mok = false;
+    CHECK(mok, "MKV 首段读取内容正确（尾块预取路径保留）");
+    fm.Close();
+  }
+
+  // R211: ISO 顺序读启动 Worker 后，远端随机块直取不能触发 worker reset（不打断预读）。
+  {
+    CFastCurlFile fb;
+    CURL curl(base() + "/big.iso");
+    CHECK(fb.Open(curl), "R211 32MB big.iso Open");
+    std::vector<uint8_t> b0(65536);
+    ssize_t nb0 = fb.Read(b0.data(), b0.size());
+    CHECK(nb0 == (ssize_t)b0.size() && b0[0] == exp[0], "R211 big.iso 首块直取正确");
+    CHECK(fb.Seek(2 * 1024 * 1024, SEEK_SET) == 2 * 1024 * 1024, "R211 Seek 2MB（相邻块启动 Worker）");
+    ssize_t nb1 = fb.Read(b0.data(), b0.size());
+    CHECK(nb1 == (ssize_t)b0.size() && b0[0] == exp[2 * 1024 * 1024], "R211 相邻块走 Worker 内容正确");
+    CHECK(fb.Seek(24 * 1024 * 1024, SEEK_SET) == 24 * 1024 * 1024, "R211 Seek 24MB（远端随机块）");
+    ssize_t nb2 = fb.Read(b0.data(), b0.size());
+    bool bok = nb2 == (ssize_t)b0.size();
+    for (ssize_t i = 0; bok && i < nb2; ++i) if (b0[i] != exp[(24 * 1024 * 1024 + i) % exp.size()]) bok = false;
+    CHECK(bok, "R211 远端随机块直取内容正确（不打断顺序 Worker）");
+    fb.Close();
+  }
+
   usleep(1700000); // 等 DeferredSessions 过期，收集各会话 close summary
   bool info_opened = false, info_lru = false, info_tail = false, info_summary = false;
+  bool big_lazy_worker = false, big_no_reset_direct = false;
+  bool info_iso_direct = false, info_direct_fill = false, info_direct_summary = false;
   bool warn_range_guard = false;
   bool warn_403_retry = false;
   bool warn_403_limit = false;
@@ -156,9 +190,17 @@ int main() {
     const std::string& m = kv.second;
     if (kv.first == LOGINFO) {
       if (m.find("FastVFS: opened size=") != std::string::npos) info_opened = true;
+      if (m.find("/big.iso") != std::string::npos && m.find("worker start pos=2097152") != std::string::npos)
+        big_lazy_worker = true;
+      if (m.find("/big.iso") != std::string::npos && m.find("summary reads=") != std::string::npos &&
+          m.find("resets=0") != std::string::npos && m.find("direct=2") != std::string::npos)
+        big_no_reset_direct = true;
       if (m.find("FastVFS: LRU first hit") != std::string::npos) info_lru = true;
       if (m.find("FastVFS: tail prefetch ok") != std::string::npos) info_tail = true;
       if (m.find("summary reads=") != std::string::npos) info_summary = true;
+      if (m.find("FastVFS: ISO direct-range mode active") != std::string::npos) info_iso_direct = true;
+      if (m.find("source=direct-range") != std::string::npos) info_direct_fill = true;
+      if (m.find("summary reads=") != std::string::npos && m.find("direct=") != std::string::npos) info_direct_summary = true;
     }
     if (kv.first == LOGWARNING &&
         (m.find("DownloadRange server ignored Range") != std::string::npos ||
@@ -172,8 +214,13 @@ int main() {
   }
   CHECK(info_opened, "正常级别 INFO 可见 FastVFS opened 摘要");
   CHECK(info_lru, "正常级别 INFO 可见 LRU 首次命中");
-  CHECK(info_tail, "正常级别 INFO 可见 ISO/MKV 尾块预取结果");
+  CHECK(info_tail, "正常级别 INFO 可见 MKV 尾块预取结果");
   CHECK(info_summary, "正常级别 INFO 可见关闭会话统计");
+  CHECK(info_iso_direct, "正常级别 INFO 可见 ISO 直取模式启用");
+  CHECK(info_direct_fill, "正常级别 INFO 可见 ISO 直取块填充");
+  CHECK(info_direct_summary, "正常级别 INFO summary 包含直取统计 direct=");
+  CHECK(big_lazy_worker, "R211 ISO Worker 在相邻块才启动（pos=2MB，不从 0 空转）");
+  CHECK(big_no_reset_direct, "R211 远端随机块直取后 Worker resets=0 且 direct=2");
   CHECK(warn_range_guard, "Range 异常响应产生正常级别 WARNING");
   CHECK(warn_403_retry, "403 刷新原始 URL 重试产生正常级别 WARNING");
   CHECK(warn_403_limit, "持续 403 达到重试上限产生正常级别 WARNING");

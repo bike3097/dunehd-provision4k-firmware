@@ -4375,11 +4375,15 @@ kdk_wrapper = open(os.path.join(root, "scripts/verify-kdk"), encoding="utf-8").r
 assert 'CUSTOM_KODI_INFOS = {"Player.VolumePercent"}' in kdk_wrapper, "verify-kdk 未登记补丁 108 自定义标签"
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta73"' in options, "beta73 release tag"
-notes = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
-assert os.path.isfile(notes), "beta73 release notes missing"
-ntext = open(notes, encoding="utf-8").read()
-assert "R209" in ntext and "rc166" in ntext and "0–100" in ntext, "beta73 notes content"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta74"' in options, "beta74 release tag"
+notes73 = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
+assert os.path.isfile(notes73), "beta73 release notes missing"
+ntext73 = open(notes73, encoding="utf-8").read()
+assert "R209" in ntext73 and "rc166" in ntext73 and "0–100" in ntext73, "beta73 notes content"
+notes74 = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74")
+assert os.path.isfile(notes74), "beta74 release notes missing"
+ntext74 = open(notes74, encoding="utf-8").read()
+assert "R209" in ntext74 and "R211" in ntext74 and "rc166" in ntext74 and "0–100" in ntext74, "beta74 notes content"
 print("R209 volume percent smoke assertions OK")
 PYR209
 then
@@ -4419,16 +4423,41 @@ for lang in ("zh_cn", "en_gb"):
 checker = open(os.path.join(root, "scripts/verify-skin-clean.py"), encoding="utf-8").read()
 assert "def check_strings" in checker and "字符串无死项" in checker, "verify-skin-clean 死字符串门禁缺失"
 notes = open(
-    os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73"),
+    os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74"),
     encoding="utf-8",
 ).read()
-assert "R210" in notes and "rc166" in notes, "beta73 notes R210"
+assert "R210" in notes and "R211" in notes and "rc166" in notes, "beta74 notes R210/R211"
 print("R210 skin cleanup assertions OK")
 PYR210
 then
-  ok "R210：皮肤死字符串清理/门禁/beta73 发布说明全通过"
+  ok "R210：皮肤死字符串清理/门禁/beta74 发布说明全通过"
 else
   ng "R210 皮肤清理门禁失败"
+fi
+
+# 30u. R211：ISO 双层缓存旁路 / FastVFS ISO 直取 / beta74 发布说明
+if python3 -B - "$ROOT" <<'PYR211'
+import os
+import sys
+
+root = sys.argv[1]
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta74"' in options, "beta74 release tag"
+notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74"), encoding="utf-8").read()
+for tok in ("R211", "补丁 109", "CBlurayIsoCache", "direct-range", "PSR15", "R192", "beta74"):
+    assert tok in notes or tok == "beta74" and "beta74" in notes, tok
+patch = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-109-r211-fastvfs-iso-stream.patch"), encoding="utf-8").read()
+assert "skip Bluray ISO cache: FastVFS already buffers source" in patch
+assert "ISO direct-range mode active" in patch
+assert "unsupported-iso" in patch
+compile_all = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
+assert "kodi-109-r211-fastvfs-iso-stream.patch" in compile_all and "--patch \"$P_ISO\"" in compile_all
+print("R211 beta74 release notes and patch assertions OK")
+PYR211
+then
+  ok "R211：beta74 发布说明与 109 补丁/compile_check 门禁通过"
+else
+  ng "R211 发布说明或补丁门禁失败"
 fi
 
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
@@ -5542,7 +5571,8 @@ assert "run_step compile-check-all" in ci, "ci-local 未接入 compile-check-all
 assert "tools/emby-r146/compile_check_all.sh" in scope, "全家桶 lint-scope 未包含 compile_check_all.sh"
 assert "patch -p1 --fuzz=0 --batch" in compile_all_src, "compile_check_all 未强制零 fuzz 批量打补丁"
 assert '.rej' in compile_all_src and '*.orig' in compile_all_src, "compile_check_all 未校验 .rej/.orig"
-assert '--patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME"' in compile_all_src, "compile_check_all 未把六个内置补丁都传给编译检查"
+assert '--patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME" --patch "$P_ISO"' in compile_all_src, "compile_check_all 未把七个内置补丁都传给编译检查"
+assert "kodi-109-r211-fastvfs-iso-stream.patch" in compile_all_src, "compile_check_all 未纳入 R211 FastVFS ISO 直取补丁"
 assert "kodi-105-video-nav-info-click.patch" in compile_all_src, "compile_check_all 未纳入 R185 容器点击补丁"
 assert "kodi-106-r203-concert-musicvideo.patch" in compile_all_src, "compile_check_all 未纳入 R203 音乐会 musicvideo 补丁"
 assert "kodi-107-r207-concert-rules.patch" in compile_all_src, "compile_check_all 未纳入 R207 音乐会归类规则补丁"
@@ -5611,6 +5641,53 @@ for tok in ("/liar200.iso", "/liar206.iso", "/short206.iso", "/capped.iso", "Con
 PY
 then ok "R176 FastVFS Range 校验/短读防护/INFO 日志与 harness 回归门禁全部通过"
 else ng "R176 FastVFS 校验或 INFO 日志断言缺失"
+fi
+
+echo "--- 33d. R211 FastVFS ISO 直取 / 内置 ISO 缓存旁路 / R192 合入 ---"
+if python3 -B - "$ROOT" <<'PY'
+import os, sys
+
+root = sys.argv[1]
+p109_path = root + "/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-109-r211-fastvfs-iso-stream.patch"
+p109 = open(p109_path, encoding="utf-8").read()
+compile_all_src = open(root + "/tools/emby-r146/compile_check_all.sh", encoding="utf-8").read()
+main = open(root + "/tools/fastvfs-harness/builtin/main.cpp", encoding="utf-8").read()
+srv = open(root + "/tools/fastvfs-harness/test_server.py", encoding="utf-8").read()
+
+for tok in (
+    "+++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp",
+    "+++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp",
+    "+++ b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp",
+    "+++ b/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp",
+    "+++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp",
+    "skip Bluray ISO cache: FastVFS already buffers source",
+    "IsFastVFS()",
+    "full decoder set; HDMI sink aud_cap valid=",
+    "PSR15 0x{:04x}",
+    "unsupported-iso",
+    "skipping ISO/UDF active-area scan",
+    'URIUtils::HasExtension(filePath, ".iso|.img")',
+    "FetchBlockDirect",
+    "ISO direct-range mode active (tail prefetch skipped, lazy sequential worker)",
+    "LRU direct fetch ok block=",
+    "direct=%llu direct_fail=%llu",
+    "m_last_lru_block",
+    "m_direct_fetch_mutex",
+    "ISO direct-range miss fallback to worker",
+):
+    assert tok in p109, f"R211: kodi-109 补丁缺少: {tok}"
+assert p109.index("if (m_pstream->IsFastVFS())") < p109.index("skip Bluray ISO cache: FastVFS already buffers source"), "R211: FastVFS 旁路未在启用 ISO cache 之前判断"
+assert p109.index("ISO direct-range mode active") < p109.index("tail prefetch start mode=%s"), "R211: ISO 直取分支必须在尾块预取之前"
+assert "!m_is_iso.load(std::memory_order_relaxed)" in p109, "R211: ISO 必须跳过阻塞尾块预取"
+assert "kodi-109-r211-fastvfs-iso-stream.patch" in compile_all_src and "P_ISO" in compile_all_src, "R211: compile_check_all 未接入 kodi-109"
+assert os.path.basename(p109_path) > "kodi-108-r209-volume-percent.patch", "R211: kodi-109 必须在 kodi-108 之后应用"
+for tok in ("R211 32MB big.iso Open", "/big.iso", "direct=2", "resets=0", "worker start pos=2097152"):
+    assert tok in main, f"R211: builtin harness 缺少断言: {tok}"
+for tok in ("BIG_SIZE", "BIG_PAYLOAD", 'path_only == "/big.iso"'):
+    assert tok in srv, f"R211: harness server 缺少: {tok}"
+PY
+then ok "R211 ISO 直取/双层缓存旁路/R192 合入与 harness 回归断言全部通过"
+else ng "R211 补丁或回归门禁缺失"
 fi
 
 echo "--- 33b. R152 默认配置 v2 扁平格式 / 首次启动自愈 / 开机-关机时序 ---"

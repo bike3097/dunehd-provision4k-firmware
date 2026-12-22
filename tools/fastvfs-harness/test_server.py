@@ -10,6 +10,8 @@ import time
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 18923
 PATTERN = b"FASTVFS-HARNESS-PATTERN-"  # 24 bytes
 PAYLOAD = (PATTERN * ((4 * 1024 * 1024) // len(PATTERN) + 1))[: 4 * 1024 * 1024]  # 精确 4MB
+BIG_SIZE = 32 * 1024 * 1024
+BIG_PAYLOAD = (PATTERN * (BIG_SIZE // len(PATTERN) + 1))[:BIG_SIZE]  # R211 随机读直取测试
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -21,6 +23,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _body(self, path=None):
         if path == "/small.iso":
             return PAYLOAD[: 256 * 1024]
+        if path == "/big.iso":
+            return BIG_PAYLOAD
         return PAYLOAD
 
     def do_HEAD(self):
@@ -187,6 +191,39 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         return
                     time.sleep(0.05)
             return
+        # R211 /big.iso：显式区间（直取块）立即返回；开区间（Worker 顺序流）限速，
+        # 保证测试能在 Worker 尚未追到远端块时发起随机读，验证“随机直取不打断 Worker”。
+        if path_only == "/big.iso":
+            rng = self.headers.get("Range")
+            if rng and rng.startswith("bytes="):
+                spec = rng.split("=", 1)[1].split(",")[0]
+                parts = spec.split("-")
+                start = int(parts[0]) if parts[0] else 0
+                has_end = len(parts) > 1 and parts[1] != ""
+                end = min(int(parts[1]), len(BIG_PAYLOAD) - 1) if has_end else len(BIG_PAYLOAD) - 1
+                if start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", "bytes */%d" % len(BIG_PAYLOAD))
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                data = BIG_PAYLOAD[start : end + 1]
+                self.send_response(206)
+                self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, len(BIG_PAYLOAD)))
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Accept-Ranges", "bytes")
+                self.end_headers()
+                try:
+                    if has_end:
+                        self.wfile.write(data)
+                    else:
+                        for off in range(0, len(data), 256 * 1024):
+                            self.wfile.write(data[off : off + 256 * 1024])
+                            self.wfile.flush()
+                            time.sleep(0.06)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                return
         # final.iso / small.iso / 默认：标准 206 Range 支持
         rng = self.headers.get("Range")
         if rng and rng.startswith("bytes="):

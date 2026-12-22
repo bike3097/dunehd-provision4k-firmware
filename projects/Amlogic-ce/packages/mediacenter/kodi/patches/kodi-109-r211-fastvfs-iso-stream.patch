@@ -1,0 +1,456 @@
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+index 47f83ce..0710694 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+@@ -2955,43 +2955,33 @@ void CDVDInputStreamBluray::ApplyUHDCapabilities() const
+ 
+ void CDVDInputStreamBluray::ApplyAudioCapability() const
+ {
+-  const AMLHdmiAudioCaps caps = aml_get_hdmi_audio_caps();
+-  if (!caps.valid)
+-  {
+-    logM(LOGINFO,
+-         "CDVDInputStreamBluray: audio capability PSR15 - no aud_cap node, keeping libbluray default");
+-    return;
+-  }
+-  auto pick = [](int ch, uint32_t surroundBit, uint32_t stereoBit) -> uint32_t {
+-    if (ch == 0)
+-      return 0;
+-    return (ch > 2 || ch < 0) ? surroundBit : stereoBit;
+-  };
+-  auto combine = [](int a, int b) -> int {
+-    if (a == 0)
+-      return b;
+-    if (b == 0)
+-      return a;
+-    if (a < 0 || b < 0)
+-      return -1;
+-    return a > b ? a : b;
+-  };
+-  uint32_t acap = 0;
+-  acap |= pick(caps.pcm_ch != 0 ? caps.pcm_ch : -1, BLURAY_ACAP_LPCM_48_96_SURROUND,
+-               BLURAY_ACAP_LPCM_48_96_STEREO_ONLY);
+-  if (caps.pcm_192k)
+-    acap |= pick(caps.pcm_ch, BLURAY_ACAP_LPCM_192_SURROUND, BLURAY_ACAP_LPCM_192_STEREO_ONLY);
+-  acap |= pick(caps.truehd_ch, BLURAY_ACAP_MLP_SURROUND, BLURAY_ACAP_MLP_STEREO_ONLY);
+-  acap |= pick(caps.ddp_ch, BLURAY_ACAP_DDPLUS_SURROUND, BLURAY_ACAP_DDPLUS_STEREO_ONLY);
+-  if (caps.ddp_atmos)
+-    acap |= pick(caps.ddp_ch, BLURAY_ACAP_DDPLUS_DEP_SURROUND,
+-                 BLURAY_ACAP_DDPLUS_DEP_STEREO_ONLY);
+-  acap |= pick(caps.ac3_ch, BLURAY_ACAP_DD_SURROUND, BLURAY_ACAP_DD_STEREO_ONLY);
+-  acap |= pick(combine(caps.dtshd_ch, caps.dts_ch), BLURAY_ACAP_DTSHD_CORE_SURROUND,
+-               BLURAY_ACAP_DTSHD_CORE_STEREO_ONLY);
+-  acap |= pick(caps.dtshd_ch, BLURAY_ACAP_DTSHD_EXT_SURROUND,
+-               BLURAY_ACAP_DTSHD_EXT_STEREO_ONLY);
+-  logM(LOGINFO, "CDVDInputStreamBluray: audio capability PSR15 0x{:04x} from HDMI sink", acap);
++  // PSR15 声明的是播放器自身可解码的蓝光音频能力，不是 HDMI 接收端的透传能力。
++  // 电视只报 PCM 2ch 时 aml_get_hdmi_audio_caps() 只给出 0x0001，旧实现直接把
++  // PSR15 设成 0x0001，BD-J 会认为播放器不支持 AC3/TrueHD/DTS-HD，从而选不到
++  // 主音轨（StreamNotAvailableException）或落到无音轨 playlist。
++  // Kodi/FFmpeg 在没有透传或透传不兼容时会自行解码为 PCM，因此 PSR15 固定声明
++  // Kodi 支持的完整蓝光音频解码集合，不能由接收端 EDID 决定。
++  const AMLHdmiAudioCaps sinkCaps = aml_get_hdmi_audio_caps();
++  const uint32_t acap =
++      BLURAY_ACAP_LPCM_48_96_STEREO_ONLY |
++      BLURAY_ACAP_LPCM_48_96_SURROUND |
++      BLURAY_ACAP_LPCM_192_STEREO_ONLY |
++      BLURAY_ACAP_LPCM_192_SURROUND |
++      BLURAY_ACAP_MLP_STEREO_ONLY |
++      BLURAY_ACAP_MLP_SURROUND |
++      BLURAY_ACAP_DDPLUS_STEREO_ONLY |
++      BLURAY_ACAP_DDPLUS_SURROUND |
++      BLURAY_ACAP_DDPLUS_DEP_STEREO_ONLY |
++      BLURAY_ACAP_DDPLUS_DEP_SURROUND |
++      BLURAY_ACAP_DD_STEREO_ONLY |
++      BLURAY_ACAP_DD_SURROUND |
++      BLURAY_ACAP_DTSHD_CORE_STEREO_ONLY |
++      BLURAY_ACAP_DTSHD_CORE_SURROUND |
++      BLURAY_ACAP_DTSHD_EXT_STEREO_ONLY |
++      BLURAY_ACAP_DTSHD_EXT_SURROUND;
++  logM(LOGINFO,
++       "CDVDInputStreamBluray: audio capability PSR15 0x{:04x} (full decoder set; HDMI sink aud_cap valid={})",
++       acap, sinkCaps.valid);
+   bd_set_player_setting(m_bd, BLURAY_PLAYER_SETTING_AUDIO_CAP, acap);
+ }
+ 
+@@ -3023,6 +3013,19 @@ bool CDVDInputStreamBluray::OpenStream(CFileItem &item)
+   }
+ 
+   const int64_t sourceLength = m_pstream->GetLength();
++  if (m_pstream->IsFastVFS())
++  {
++    // R211: FastVFS 底层已自带 100MB RingBuffer + 100MB 块级 LRU + 2MB 块预读。
++    // 若再套 CBlurayIsoCache(256KB 页 / 64MB / 前向预读) 会形成双层缓存：
++    // 实测 59GB ISO 出现 100155 次 pageHit、2253 次 prefetchLoad、2012 次 evict，
++    // 既重复占用内存与 CPU 拷贝，又让预读线程与播放主读争抢 FastVFS 单流 RingBuffer。
++    // 因此 FastVFS 路径直接旁路 Bluray ISO cache，由 FastVFS 单独负责 ISO 缓冲；
++    // 本地/SMB 等非 FastVFS 源仍保留原 CBlurayIsoCache。
++    logM(LOGINFO,
++         "CDVDInputStreamBluray::OpenStream - skip Bluray ISO cache: FastVFS already buffers source ({} bytes)",
++         sourceLength);
++    return true;
++  }
+   if (sourceLength > 0)
+   {
+     const auto adv = CServiceBroker::GetSettingsComponent()->GetAdvancedSettings();
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
+index aff4e99..cc7b6e7 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
+@@ -9,6 +9,7 @@
+ #include "DVDInputStreamFile.h"
+ 
+ #include "filesystem/File.h"
++#include "filesystem/FastCurlFile.h"
+ #include "filesystem/IFile.h"
+ #include "utils/URIUtils.h"
+ #include "utils/log.h"
+@@ -32,6 +33,12 @@ bool CDVDInputStreamFile::IsEOF()
+   return !m_pFile || m_eof;
+ }
+ 
++bool CDVDInputStreamFile::IsFastVFS() const
++{
++  // File::Open 对 FastVFS 命中的 URL 会绕开 CFileCache，m_pFile 直接是 CFastCurlFile。
++  return m_pFile && dynamic_cast<CFastCurlFile*>(m_pFile->GetImplementation()) != nullptr;
++}
++
+ bool CDVDInputStreamFile::Open()
+ {
+   if (!CDVDInputStream::Open())
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.h b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.h
+index fc6d3ab..05de807 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.h
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.h
+@@ -25,6 +25,8 @@ public:
+   int GetBlockSize() override;
+   void SetReadRate(uint32_t rate) override;
+   bool GetCacheStatus(XFILE::SCacheStatus *status) override;
++  // R211: 底层是否为内置 FastVFS（自带 RingBuffer + LRU 缓冲）。
++  bool IsFastVFS() const;
+ 
+ protected:
+   XFILE::CFile* m_pFile = nullptr;
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
+index 40e7fcd..54f1d1f 100644
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
+@@ -247,6 +247,18 @@ ScanResult ScanFileForActiveArea(const std::string& filePath,
+     return out;
+   }
+ 
++  // R192/R211: ISO/IMG（含 udf:// 包装的 Emby ISO）禁止走 UDF 全盘扫描：扫描线程会新建一条
++  // FastVFS 会话，按 5%~88% 多个采样点对整盘发远距 Range 请求，91GB ISO 会触发
++  // 数十次 worker reset 并抢占播放带宽，导致正片读超时/卡死。黑边检测交给 L5
++  // 与手动比例机制，这里直接跳过（不打开 udf://，不占额外并发会话）。
++  if (URIUtils::HasExtension(filePath, ".iso|.img") ||
++      filePath.compare(0, 6, "udf://") == 0)
++  {
++    logM(LOGINFO, "skipping ISO/UDF active-area scan: {}", filePath);
++    out.reason = "unsupported-iso";
++    return out;
++  }
++
+   std::string scanPath = filePath;
+   if (filePath.compare(0, 9, "bluray://") == 0)
+   {
+@@ -259,19 +271,6 @@ ScanResult ScanFileForActiveArea(const std::string& filePath,
+     }
+     logM(LOGDEBUG, "bluray source resolved to {}", scanPath);
+   }
+-  else if (URIUtils::HasExtension(filePath, ".iso|.img"))
+-  {
+-    CURL udfUrl("udf://");
+-    udfUrl.SetHostName(filePath);
+-    scanPath = ResolveMainClipUnder(udfUrl.Get());
+-    if (scanPath.empty())
+-    {
+-      logM(LOGWARNING, "no scannable .m2ts under {}", filePath);
+-      out.reason = "no-iso-clip";
+-      return out;
+-    }
+-    logM(LOGDEBUG, "iso source resolved to {}", scanPath);
+-  }
+ 
+   AVFormatContext* fmtCtx = nullptr;
+   AVCodecContext* codecCtx = nullptr;
+@@ -1003,6 +1002,13 @@ bool CActiveAreaDetector::RunOneScan(bool periodic, bool l5Transition)
+                 m_l5Available.load(std::memory_order_acquire), result.reason);
+   if (!result.valid)
+   {
++    if (std::strcmp(result.reason, "unsupported-iso") == 0)
++    {
++      // ISO 永久跳过：直接停用周期扫描，避免反复打开 udf:// 刷日志
++      m_consecFailedScans = 20;
++      m_periodicEnabled.store(false, std::memory_order_release);
++      return false;
++    }
+     m_scanRetryOffset = (m_scanRetryOffset + 5) % 90;
+     m_consecFailedScans++;
+     return false;
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp b/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp
+index 148c9ac..1175ca6 100644
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/RenderManager.cpp
+@@ -34,6 +34,7 @@
+ #include "utils/AMLUtils.h"
+ #include "utils/StreamDetails.h"
+ #include "utils/StringUtils.h"
++#include "utils/URIUtils.h"
+ #include "utils/XTimeUtils.h"
+ #include "utils/log.h"
+ #include "utils/LogThrottle.h"
+@@ -390,7 +391,8 @@ bool CRenderManager::Configure()
+           m_picture.stereoMode == "top_bottom" || m_picture.stereoMode == "bottom_top" ||
+           m_picture.stereoMode == "block_lr" || m_picture.stereoMode == "block_rl";
+       const std::string filePath = g_application.CurrentFileItem().GetDynPath();
+-      const bool discSource = StringUtils::StartsWith(filePath, "bluray://");
++      const bool discSource = StringUtils::StartsWith(filePath, "bluray://") ||
++                              URIUtils::HasExtension(filePath, ".iso|.img");
+       m_activeAreaStartPending = false;
+       if (!filePath.empty() && !stereoscopic)
+         m_activeAreaDetector.Start(filePath, true, discSource);
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+index c56cd56..958e69f 100644
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.cpp
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+@@ -779,8 +779,12 @@ void CCurlBuffer::ResetStats()
+   m_stat_errors.store(0, std::memory_order_relaxed);
+   m_stat_tail_prefetch_ok.store(0, std::memory_order_relaxed);
+   m_stat_tail_prefetch_fail.store(0, std::memory_order_relaxed);
++  m_stat_direct_fetch_ok.store(0, std::memory_order_relaxed);
++  m_stat_direct_fetch_fail.store(0, std::memory_order_relaxed);
++  m_last_lru_block.store(-1, std::memory_order_relaxed);
+   m_logged_first_lru_hit.store(false, std::memory_order_relaxed);
+   m_logged_first_lru_fill.store(false, std::memory_order_relaxed);
++  m_logged_iso_direct.store(false, std::memory_order_relaxed);
+   m_stat_start = std::chrono::steady_clock::now();
+ }
+ 
+@@ -791,7 +795,8 @@ void CCurlBuffer::LogSessionSummary(const char *reason)
+       std::chrono::duration_cast<std::chrono::milliseconds>(now - m_stat_start).count();
+   FastVFSLog(FVL_INFO,
+             "FastVFS: %s summary reads=%llu bytes=%llu seeks=%llu lru_hit=%llu lru_miss=%llu "
+-            "ring_fill=%llu resets=%llu tail_ok=%llu tail_fail=%llu errors=%llu elapsed_ms=%lld url=%s",
++            "ring_fill=%llu resets=%llu tail_ok=%llu tail_fail=%llu direct=%llu direct_fail=%llu "
++            "errors=%llu elapsed_ms=%lld url=%s",
+             reason ? reason : "close",
+             static_cast<unsigned long long>(m_stat_read_calls.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_bytes_read.load(std::memory_order_relaxed)),
+@@ -802,6 +807,8 @@ void CCurlBuffer::LogSessionSummary(const char *reason)
+             static_cast<unsigned long long>(m_stat_resets.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_tail_prefetch_ok.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_tail_prefetch_fail.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_direct_fetch_ok.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_direct_fetch_fail.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_errors.load(std::memory_order_relaxed)),
+             elapsed_ms, m_safe_url.c_str());
+ }
+@@ -2209,6 +2216,59 @@ bool CCurlBuffer::DownloadRange(CURL_HANDLE *curl, int64_t start, int64_t length
+   return fail();
+ }
+ 
++// -----------------------------------------------------------------------------------------
++// R211: ISO 随机读直取单个 LRU 块（使用独立连接池 handle，不打断 Worker 顺序预读）
++// -----------------------------------------------------------------------------------------
++bool CCurlBuffer::FetchBlockDirect(int64_t block_num, int64_t block_start, int64_t block_size)
++{
++  if (block_start < 0 || block_size <= 0 || !m_support_range.load(std::memory_order_relaxed))
++    return false;
++
++  std::lock_guard<std::mutex> fetch_lock(m_direct_fetch_mutex);
++  {
++    std::shared_ptr<std::vector<uint8_t>> cached;
++    {
++      std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
++      cached = g_lru_cache.Get(m_file_url, m_mod_time, block_num);
++    }
++    if (cached && (int64_t)cached->size() >= block_size)
++      return true;
++  }
++
++  const auto t0 = std::chrono::steady_clock::now();
++  std::vector<uint8_t> data((size_t)block_size);
++  CURL_HANDLE *dl_curl = GetCurlHandleFromPool();
++  const bool ok = DownloadRange(dl_curl, block_start, block_size, data);
++  ReturnCurlHandleToPool(dl_curl);
++  const long long elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
++                                   std::chrono::steady_clock::now() - t0)
++                                   .count();
++
++  if (ok && (int64_t)data.size() == block_size)
++  {
++    {
++      std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
++      g_lru_cache.Put(m_file_url, m_mod_time, block_num, data.data(), data.size());
++    }
++    m_stat_direct_fetch_ok.fetch_add(1, std::memory_order_relaxed);
++    FastVFSLog(FVL_DEBUG,
++               "FastVFS: LRU direct fetch ok block=%lld bytes=%zu elapsed_ms=%lld",
++               (long long)block_num, data.size(), elapsed_ms);
++    if (!m_logged_first_lru_fill.exchange(true, std::memory_order_relaxed))
++    {
++      FastVFSLog(FVL_INFO, "FastVFS: LRU first fill block=%lld bytes=%zu source=direct-range",
++                 (long long)block_num, data.size());
++    }
++    return true;
++  }
++
++  m_stat_direct_fetch_fail.fetch_add(1, std::memory_order_relaxed);
++  FastVFSLog(FVL_WARNING,
++             "FastVFS: LRU direct fetch failed block=%lld want=%lld got=%zu elapsed_ms=%lld",
++             (long long)block_num, (long long)block_size, data.size(), elapsed_ms);
++  return false;
++}
++
+ // -----------------------------------------------------------------------------------------
+ // 真正的工作函数：Worker Thread 下的 Progress Callback
+ // -----------------------------------------------------------------------------------------
+@@ -3325,6 +3385,63 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+       }
+     }
+ 
++    // ---------------------------------------------------------
++    // 2.5 R211 ISO 直取模式：随机读单块直取，顺序读再启动 Worker
++    //   ISO 起播/UDF 元数据读取是大跨度随机访问；旧逻辑每次 LRU miss 都
++    //   启动/重置流式 Worker，导致 91GB ISO 起播阶段数十次 worker reset、
++    //   丢弃 RingBuffer 并反复中断 HTTP Range 连接。这里改为：
++    //   - 随机 miss：DownloadRange 直取 2MB LRU 块（不打断现有 Worker）；
++    //   - 连续相邻块：才启动/跟随 Worker 做顺序预读；
++    //   - 不再对 ISO 做阻塞首读的尾块预取（实测目标块与 libbluray 实际
++    //     读取的 UDF/元数据偏移不一致，白白阻塞首读 0.5~1s）。
++    // ---------------------------------------------------------
++    const int64_t lru_block_now = (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
++    const int64_t block_start = block_num * lru_block_now;
++    int64_t block_end_ideal = block_start + lru_block_now;
++    if (total_size_now > 0)
++      block_end_ideal = std::min<int64_t>(block_end_ideal, total_size_now);
++    const int64_t initial_block_size = block_end_ideal - block_start;
++    const bool iso_direct_mode = m_is_iso.load(std::memory_order_relaxed) &&
++                                 m_support_range.load(std::memory_order_relaxed) &&
++                                 initial_block_size > 0;
++    if (iso_direct_mode)
++    {
++      if (m_is_first_read)
++      {
++        m_is_first_read = false;
++        if (!m_logged_iso_direct.exchange(true, std::memory_order_relaxed))
++        {
++          FastVFSLog(FVL_INFO,
++                     "FastVFS: ISO direct-range mode active (tail prefetch skipped, lazy sequential worker)");
++        }
++      }
++      const int64_t prev_block = m_last_lru_block.exchange(block_num, std::memory_order_relaxed);
++      const bool sequential_next = (prev_block >= 0 && block_num == prev_block + 1);
++      bool in_or_near_ring = false;
++      {
++        std::lock_guard<std::mutex> rb_lock(m_ring_buffer_mutex);
++        const int64_t download_end = m_download_position.load(std::memory_order_relaxed);
++        const int64_t buf_start = download_end - (int64_t)m_rb_bytes_available;
++        if (block_start >= buf_start && block_end_ideal <= download_end)
++          in_or_near_ring = true;
++        else if (download_end > buf_start && block_start < download_end + lru_block_now &&
++                 block_end_ideal > buf_start)
++          in_or_near_ring = true;
++      }
++      if (!in_or_near_ring && !sequential_next)
++      {
++        if (FetchBlockDirect(block_num, block_start, initial_block_size))
++          continue;
++        FastVFSLog(FVL_DEBUG,
++                   "FastVFS: ISO direct-range miss fallback to worker block=%lld",
++                   (long long)block_num);
++      }
++    }
++    else
++    {
++      m_last_lru_block.store(block_num, std::memory_order_relaxed);
++    }
++
+     // ---------------------------------------------------------
+     // 3. LRU 未命中 - 从 RingBuffer 获取数据填充 LRU
+     // ---------------------------------------------------------
+@@ -3349,8 +3466,8 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+     // 先查 LRU, miss 才下载。两个下载并行执行, 省去后续瞬移耗时。
+     const int64_t total_for_prefetch = m_total_size.load(std::memory_order_relaxed);
+     if (m_is_first_read &&
+-        (m_is_iso.load(std::memory_order_relaxed) ||
+-         (m_accel_all_videos && m_is_video.load(std::memory_order_relaxed))) &&
++        !m_is_iso.load(std::memory_order_relaxed) &&
++        m_accel_all_videos && m_is_video.load(std::memory_order_relaxed) &&
+         m_support_range.load(std::memory_order_relaxed) &&
+         total_for_prefetch > (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed))
+     {
+@@ -3368,7 +3485,7 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+         {
+           int64_t last_block_start = last_block_num * (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
+           int64_t last_block_size = total_for_prefetch - last_block_start;
+-          const char *tail_mode = m_is_iso.load(std::memory_order_relaxed) ? "iso" : "mkv/video";
++          const char *tail_mode = "mkv/video";
+           const auto tail_t0 = std::chrono::steady_clock::now();
+ 
+           FastVFSLog(FVL_DEBUG, "FastVFS: tail prefetch start mode=%s Block#%lld (pos %lld, size %lld)",
+@@ -3414,9 +3531,8 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+       m_is_first_read = false;
+     }
+ 
+-    // 计算目标块的绝对范围
+-    int64_t block_start = block_num * (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
+-    int64_t block_end_ideal = block_start + (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
++    // 计算目标块的绝对范围（total_size 运行中可能已修正，此处按最新值收敛）
++    block_end_ideal = block_start + lru_block_now;
+     const int64_t total_for_block = m_total_size.load(std::memory_order_relaxed);
+     if (total_for_block > 0)
+       block_end_ideal = std::min(block_end_ideal, total_for_block);
+@@ -3547,6 +3663,12 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+                   block_start, plan_limit, (int64_t)(block_start - buf_end));
+         need_reset = true;
+       }
++      else if (m_has_error.load(std::memory_order_relaxed))
++      {
++        // Worker 出错后处于等待 reset 状态；目标块超出当前 RingBuffer 时主动唤醒重试，
++        // 避免 ISO 直取模式下回退到 Worker 后永久返回 -1。
++        need_reset = true;
++      }
+ 
+       if (need_reset)
+       {
+@@ -3719,7 +3841,10 @@ int64_t CCurlBuffer::Seek(int64_t position, int whence)
+   // 等待正是"续播卡顿"的来源。现在 Seek 阶段就把跳转信号发出, Worker 与
+   // 解码器初始化并行下载, 显著缩短续播/跳转的首帧等待。
+   // 仅当目标明显超出当前下载窗口时才触发, 小步 Seek 仍走原 Lazy 路径避免抖动。
+-  if (m_support_range.load(std::memory_order_relaxed) && m_worker_thread.joinable())
++  // R211: ISO 的 Seek 来自 libbluray ReadRaw 每次读前定位（含随机元数据），
++  // 不再在 Seek 阶段预触发 Worker reset；交给 Read() 的 ISO 直取/顺序判定处理。
++  if (m_support_range.load(std::memory_order_relaxed) && m_worker_thread.joinable() &&
++      !m_is_iso.load(std::memory_order_relaxed))
+   {
+     const int64_t block = (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
+ 
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.h b/xbmc/filesystem/StreamFast/CurlBuffer.h
+index ba98836..54bf136 100644
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.h
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.h
+@@ -140,6 +140,8 @@ protected:
+   // 缓存填充专用
+   bool DownloadRange(CURL_HANDLE *curl, int64_t start, int64_t length, std::vector<uint8_t> &buffer);
+   static size_t CacheWriteCallback(void *contents, size_t size, size_t nmemb, void *userp);
++  // R211 ISO 随机读直取：只下载单个 LRU 块，不打断正在顺序预读的 Worker。
++  bool FetchBlockDirect(int64_t block_num, int64_t block_start, int64_t block_size);
+ 
+   // 内部辅助
+   void SetupBaseCurlOptions(CURL_HANDLE *curl, const std::string &target_url);
+@@ -227,8 +229,13 @@ private:
+   std::atomic<uint64_t> m_stat_errors{0};
+   std::atomic<uint64_t> m_stat_tail_prefetch_ok{0};
+   std::atomic<uint64_t> m_stat_tail_prefetch_fail{0};
++  std::atomic<uint64_t> m_stat_direct_fetch_ok{0};
++  std::atomic<uint64_t> m_stat_direct_fetch_fail{0};
++  std::atomic<int64_t> m_last_lru_block{-1};
+   std::atomic<bool> m_logged_first_lru_hit{false};
+   std::atomic<bool> m_logged_first_lru_fill{false};
++  std::atomic<bool> m_logged_iso_direct{false};
++  std::mutex m_direct_fetch_mutex;
+   std::chrono::steady_clock::time_point m_stat_start;
+   bool m_opened_for_read = false;
+ 
