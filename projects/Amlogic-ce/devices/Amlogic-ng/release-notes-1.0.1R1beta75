@@ -1,0 +1,25 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta75（皮肤 2.0.0~rc166，dune-control 1.0.14，dune-selftest v5.3）
+
+一、本版重点：真机日志降噪与自检脚本加固（R212，脚本级修改，Kodi 补丁序列与 beta74 相同）
+
+beta74 的 ISO/MKV 缓存与起播修复（R211，补丁 109，跳过 CBlurayIsoCache 双层缓存）及 beta72/beta73 全部修复继续保留；本轮无需重编 kodi.bin。
+
+  - 修复启动早期 device-guard 写 /flash 报 Read-only file system（R212）：/flash 尚为只读时把 device-guard.status / model 写入 /run 兜底，待可写后再写回 /flash；do_status/do_reset 与日志打包同时识别 /flash 与 /run，消除 journal 噪声且状态可采集。
+  - 消除 dovi-loader 无 Android vendor 分区的 mount 报错（R212）：仅 /dev/vendor 存在时才挂载 /android/vendor；dovi5.ko 加载链路不变。
+  - 真机自检升级 v5.3（R212）：
+    * 非法/环境类误报降噪：/flash 仅 boot-trace 180s 有界取证期间为 rw 记 info；等待 HDMI EDID 的 Kodi 未启动记 WARN 且跳过 8080 探测，不再判 FAIL；boot-trace 仍在取证时不再报 WARN。
+    * WiFi 运行时国家码以 dhd 驱动日志（dhd_conf_set_country：CN）为准，避免 iw reg get 全局 country 00 误报。
+    * 识别升级前旧 kodi.log（日志版本 != 当前固件版本）时标注“升级前旧日志”并跳过 0 TTF/ProbeResolutions/Emby 冲突等旧日志判定；新增 fzltdhk.ttf / arial.ttf 资源可读与大小校验。
+    * MyVideos DB 查询失败输出异常类型，并在 mode=ro 失败时用 immutable=1 只读回退；日志打包兼容 device-guard 的 /run 兜底文件。
+
+二、验证情况
+  - 以本次 v5.2 日志包（beta71 旧 kodi.log、beta74 当前启动、无 HDMI EDID、uptime 83s、/flash 启动期 rw）重建 sysroot 跑 v5.3：旧日志判定被正确跳过；Kodi 进程等待 EDID 降为 WARN；/flash 记 info；WiFi 国家码按 dhd 判 PASS；自检无 FAIL。
+  - 本机 sh -n、lint、verify-kdk、皮肤门禁、smoke-test-dune 等离线门禁全部通过（详见 docs/fix/R212_log_v52_fix.md）。
+  - 皮肤 2.0.0~rc166、dune-control 1.0.14、FilteredMovies 1.6.7+0007、Kodi 补丁 101.50→109+dovi 本轮未改动，可复用 beta74 产物。
+
+三、仍需真机确认
+  - 升级 beta75（保留 /storage/.kodi/userdata）后接好 HDMI/电视，待 Kodi 正常启动再跑 dune-selftest v5.3：预期无 FAIL；仅剩真实环境提示（如 EDID 未接入）。
+  - 确认 journalctl 不再出现 device-guard Read-only file system 与 dovi-loader /dev/vendor mount 报错；dovi5.ko 仍加载成功。
+  - 播放 ISO/MKV 复测 beta74 的 R211 日志项（skip Bluray ISO cache / ISO direct-range mode active / skipping ISO/UDF active-area scan / PSR15 full decoder set），并抓取升级后的新 kodi.log 确认不再出现 DefaultBackground invalid include 与 FilteredMovies SQLite database is locked 旧问题。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

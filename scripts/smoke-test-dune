@@ -4375,7 +4375,7 @@ kdk_wrapper = open(os.path.join(root, "scripts/verify-kdk"), encoding="utf-8").r
 assert 'CUSTOM_KODI_INFOS = {"Player.VolumePercent"}' in kdk_wrapper, "verify-kdk 未登记补丁 108 自定义标签"
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta74"' in options, "beta74 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta75"' in options, "beta75 release tag"
 notes73 = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
 assert os.path.isfile(notes73), "beta73 release notes missing"
 ntext73 = open(notes73, encoding="utf-8").read()
@@ -4435,29 +4435,56 @@ else
   ng "R210 皮肤清理门禁失败"
 fi
 
-# 30u. R211：ISO 双层缓存旁路 / FastVFS ISO 直取 / beta74 发布说明
+# 30u. R211：ISO 双层缓存旁路 / FastVFS ISO 直取 / beta74-beta75 发布说明
 if python3 -B - "$ROOT" <<'PYR211'
 import os
 import sys
 
 root = sys.argv[1]
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta74"' in options, "beta74 release tag"
-notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta75"' in options, "beta75 release tag"
+notes74 = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74"), encoding="utf-8").read()
 for tok in ("R211", "补丁 109", "CBlurayIsoCache", "direct-range", "PSR15", "R192", "beta74"):
-    assert tok in notes or tok == "beta74" and "beta74" in notes, tok
+    assert tok in notes74 or tok == "beta74" and "beta74" in notes74, tok
+notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta75"), encoding="utf-8").read()
+for tok in ("R211", "R212", "补丁 109", "CBlurayIsoCache", "direct-range", "PSR15", "beta75", "v5.3"):
+    assert tok in notes, tok
 patch = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-109-r211-fastvfs-iso-stream.patch"), encoding="utf-8").read()
 assert "skip Bluray ISO cache: FastVFS already buffers source" in patch
 assert "ISO direct-range mode active" in patch
 assert "unsupported-iso" in patch
 compile_all = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
 assert "kodi-109-r211-fastvfs-iso-stream.patch" in compile_all and "--patch \"$P_ISO\"" in compile_all
-print("R211 beta74 release notes and patch assertions OK")
+print("R211 beta74/beta75 release notes and patch assertions OK")
 PYR211
 then
-  ok "R211：beta74 发布说明与 109 补丁/compile_check 门禁通过"
+  ok "R211：beta74/beta75 发布说明与 109 补丁/compile_check 门禁通过"
 else
   ng "R211 发布说明或补丁门禁失败"
+fi
+
+# 30v. R212：v5.2 真机日志降噪（device-guard /run 兜底、dovi vendor 守卫、selftest v5.3）
+if python3 -B - "$ROOT" <<'PYR212'
+import os
+import sys
+
+root = sys.argv[1]
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+for tok in ('SELFTEST_VER="5.3"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+    assert tok in st, tok
+dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
+for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
+    assert tok in dg, tok
+dl = open(os.path.join(root, "projects/Amlogic-ce/packages/linux-drivers/amlogic/opentee_linuxdriver/scripts/dovi-loader.sh"), encoding="utf-8").read()
+assert "[ -b /dev/vendor ]" in dl and "/android/vendor" in dl, "dovi-loader vendor guard"
+for doc in ("docs/fix/R212_log_v52_fix.md", "docs/wb-followup-R212.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+print("R212 log v5.2 fixes and selftest v5.3 assertions OK")
+PYR212
+then
+  ok "R212：日志降噪脚本与 selftest v5.3/文档门禁通过"
+else
+  ng "R212 日志降噪/自检门禁失败"
 fi
 
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支

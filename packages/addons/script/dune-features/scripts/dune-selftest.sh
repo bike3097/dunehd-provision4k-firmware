@@ -46,7 +46,7 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="5.2"
+SELFTEST_VER="5.3"
 # [R195/v5.2] v5.1 日志 vs 当前 rc155 皮肤对齐：
 #   - 停止键 70046 改为同时识别 OsdMenuRow 公共类的 <param name="id" value="70046"/> 传参
 #     （原仅查 id="70046" 导致 rc155 误报 WARN）；
@@ -71,6 +71,10 @@ SELFTEST_VER="5.2"
 #   向导 1500/1501 动态 visible 竞态、kodi.bin ABI 门禁（PersistSettings 错折叠/析构无返回）、
 #   kodi.sh gdb 看门狗与 EDID 恢复自动重启、disp_cap 兜底、boot-trace 关机约束/180s 超时，
 #   以及运行态 kodi.log 0 TTF / ProbeResolutions failed / focus failed / 卡死 gdb 检查。
+# [v5.3][R212 真机日志降噪] 升级后旧 kodi.log 版本识别（跳过旧版日志的 0 TTF/ProbeResolutions 误判）；
+#   HDMI 无 EDID 时 kodi.service 处于 R164 90s 等待期不判 FAIL，仅 WARN 并提示；boot-trace
+#   180s 取证区间内 /flash=rw 与未收尾不判 WARN；WiFi 运行时国家码优先采信 dhd 驱动日志；
+#   新增皮肤字体资源可读/大小检查；日志包补采 /run/device-guard 兜底状态。
 # [v5.1][R172 真机日志降噪] 8080 POSIX 探测 8 次/1s 有界重试（避让 Kodi 启动期）；
 #   disp_cap 为空时 0 TTF / ProbeResolutions failed 降为 WARN（TV 未开，非固件故障，R164 自动重启）；
 #   新增 Emby 对话框自定义窗口冲突（customEmby.xml）FAIL 门禁。
@@ -151,6 +155,7 @@ fail()   { report "[FAIL] $1 :: $2"; N_FAIL=$((N_FAIL+1)); }
 info()   { raw   "       $1 :: $2"; }
 section(){ report ""; report "---- $1 ----"; }
 has()    { command -v "$1" >/dev/null 2>&1; }
+svc_active() { [ -z "$SYSROOT" ] && has systemctl && systemctl is-active --quiet "$1" 2>/dev/null; }
 
 # 读取节点首行（只读，覆盖 SYSROOT）；用全局变量接收返回值，避开 POSIX 无 local 的兼容问题
 _rnode_f=""
@@ -456,20 +461,20 @@ if [ -e "$CCFILE" ]; then
 else
   info "WiFi 国家码(配置)" "未找到 config.txt（无法核查）"
 fi
-# 运行时佐证：优先 iw reg get，其次 dmesg 的 dhd_conf_read_country 打印。
-CC_RUNTIME=""
+# 运行时佐证：dhd 驱动日志最直接（dhd_conf_set_country / read_country 打印 CN），
+# 其次才看 iw reg get。iw reg get 读的是 cfg80211 全局域，Broadcom dhd 只设
+# 芯片 country 时它常显示 country 00，不能据此误判“运行时非 CN”。
+CC_DHD="$(echo "$WDMESG" | grep -iE 'dhd_conf_(set|read)_country' | tail -n1)"
+CC_IW=""
 if has iw; then
-  CC_RUNTIME="$(iw reg get 2>/dev/null | grep -iE '^country ' | head -n1)"
+  CC_IW="$(iw reg get 2>/dev/null | grep -iE '^country ' | head -n1)"
 fi
-if [ -z "$CC_RUNTIME" ]; then
-  CC_RUNTIME="$(echo "$WDMESG" | grep -i 'dhd_conf_read_country' | tail -n1)"
-fi
-if [ -n "$CC_RUNTIME" ]; then
-  if echo "$CC_RUNTIME" | grep -qi 'CN'; then
-    pass "WiFi 国家码(运行时)" "运行时=CN（${CC_RUNTIME}）"
-  else
-    info "WiFi 国家码(运行时)" "运行时读回非 CN（${CC_RUNTIME}），请人工核对 regulatory"
-  fi
+if [ -n "$CC_DHD" ] && echo "$CC_DHD" | grep -qiE 'country CN|ccode=CN|CN'; then
+  pass "WiFi 国家码(运行时)" "dhd 驱动已设 CN（${CC_DHD}）"
+elif [ -n "$CC_IW" ] && echo "$CC_IW" | grep -qi 'CN'; then
+  pass "WiFi 国家码(运行时)" "运行时=CN（${CC_IW}）"
+elif [ -n "$CC_DHD" ] || [ -n "$CC_IW" ]; then
+  info "WiFi 国家码(运行时)" "运行时未读到 CN（dhd=${CC_DHD:-无}；iw=${CC_IW:-无}），请人工核对 regulatory"
 elif [ "$WLAN_OK" -eq 0 ]; then
   # 静态是 CN 但 wlan0 没起来 → 配置层 PASS 保留，同时明确运行时未证实，杜绝误导
   if [ "$CC_STATIC_UNKNOWN" -eq 0 ]; then
@@ -615,14 +620,20 @@ if [ -z "$SYSROOT" ] && has curl; then
       # 8080 无响应：若配置本就未开启(false/absent)，属预期，记 info；
       # 仅当配置声明已开启(true)却仍不监听，才提示复核。
       if [ "$WS_STATE" = "true" ]; then
-        _klog=""
-        for _kl in "${ROOT}/storage/.kodi/temp/kodi.log" "${ROOT}/storage/.kodi/temp/kodi.old.log"; do
-          [ -f "$_kl" ] && _klog="$_kl" && break
-        done
-        if [ -n "$_klog" ] && grep -qiE "CWebserver.*${WS_PORT}|WebServer.*port ${WS_PORT}" "$_klog" 2>/dev/null; then
-          info "8080 JSON-RPC" "配置已开启但 curl 未响应，kodi.log 有监听记录（时机/白名单）；从电脑侧 http://<设备IP>:8080/jsonrpc 复核"
+        _kodi_up9=0
+        if [ -z "$SYSROOT" ] && has pgrep && pgrep -f 'kodi\.bin' >/dev/null 2>&1; then _kodi_up9=1; fi
+        if [ "$_kodi_up9" -eq 0 ]; then
+          info "8080 JSON-RPC" "Kodi 尚未运行（可能等待 HDMI EDID 的 R164 90s 兜底/启动中），8080 暂不探测；进桌面后复测"
         else
-          warn "8080 JSON-RPC" "配置声明已开启(true)但 8080 不监听（已重试 8s）——需复核用户名/密码是否填写正确、webserver 是否真正启动"
+          _klog=""
+          for _kl in "${ROOT}/storage/.kodi/temp/kodi.log" "${ROOT}/storage/.kodi/temp/kodi.old.log"; do
+            [ -f "$_kl" ] && _klog="$_kl" && break
+          done
+          if [ -n "$_klog" ] && grep -qiE "CWebserver.*${WS_PORT}|WebServer.*port ${WS_PORT}" "$_klog" 2>/dev/null; then
+            info "8080 JSON-RPC" "配置已开启但 curl 未响应，kodi.log 有监听记录（时机/白名单）；从电脑侧 http://<设备IP>:8080/jsonrpc 复核"
+          else
+            warn "8080 JSON-RPC" "配置声明已开启(true)但 8080 不监听（已重试 8s）——需复核用户名/密码是否填写正确、webserver 是否真正启动"
+          fi
         fi
       else
         info "8080 JSON-RPC" "未监听（当前配置为关闭；固件默认应开启）｜$_WS_HINT"
@@ -751,11 +762,22 @@ if [ -n "$BT_SH" ]; then
 else
   info "boot-trace 脚本" "未发现 boot-trace.sh（跳过）"
 fi
+_BT_ACTIVE=0
+svc_active boot-trace.service && _BT_ACTIVE=1
+_BT_UP=""
+[ -r "${ROOT}/proc/uptime" ] && _BT_UP="$(awk '{print int($1)}' "${ROOT}/proc/uptime" 2>/dev/null)"
 if [ -r "${ROOT}/proc/mounts" ]; then
   _flash_opt="$(awk '$2=="/flash"{print $4; exit}' "${ROOT}/proc/mounts" 2>/dev/null)"
   case ",$_flash_opt," in
     *,ro,*) pass "/flash 挂载状态" "只读 ro（启动收尾后的正常状态）" ;;
-    *,rw,*) warn "/flash 挂载状态" "当前为 rw（正常收尾后应为 ro；若非手动 remount 请检查 boot-trace）" ;;
+    *,rw,*)
+      if [ "$_BT_ACTIVE" -eq 1 ]; then
+        info "/flash 挂载状态" "boot-trace 取证中临时 rw（最长 180s，收尾自动恢复 ro）"
+      elif [ -n "$_BT_UP" ] && [ "$_BT_UP" -lt 190 ] 2>/dev/null; then
+        info "/flash 挂载状态" "启动收尾中（已运行 ${_BT_UP}s，boot-trace 最长 180s 后恢复 ro）"
+      else
+        warn "/flash 挂载状态" "当前为 rw（正常收尾后应为 ro；若非手动 remount 请检查 boot-trace）"
+      fi ;;
     *)      info "/flash 挂载状态" "未发现 /flash 挂载项或选项为空（${_flash_opt:-unknown}）" ;;
   esac
 else
@@ -773,10 +795,11 @@ if [ -n "$BTLOG" ] && [ -r "$BTLOG" ]; then
      grep -q 'MILESTONE_SUMMARY' "$BTLOG" 2>/dev/null; then
     pass "boot-trace 收尾证据" "已记录 M3 / MILESTONE_SUMMARY / DESKTOP REACHED（进桌面后停止写盘）"
   else
-    _bt_up=""
-    [ -r "${ROOT}/proc/uptime" ] && _bt_up="$(awk '{print int($1)}' "${ROOT}/proc/uptime" 2>/dev/null)"
-    if [ -n "$_bt_up" ] && [ "$_bt_up" -ge 120 ] 2>/dev/null; then
-      warn "boot-trace 收尾证据" "本次已运行 ${_bt_up}s，最新日志缺 M3/SUMMARY/DESKTOP REACHED（R130 未部署或收尾失败）"
+    _bt_up="$_BT_UP"
+    if [ "$_BT_ACTIVE" -eq 1 ] && { [ -z "$_bt_up" ] || [ "$_bt_up" -lt 195 ]; } 2>/dev/null; then
+      info "boot-trace 收尾证据" "boot-trace 仍在有界取证（已运行 ${_bt_up:-?}s，最长 180s 后写 SUMMARY/DESKTOP REACHED 并恢复 ro）"
+    elif [ -n "$_bt_up" ] && [ "$_bt_up" -ge 190 ] 2>/dev/null; then
+      warn "boot-trace 收尾证据" "本次已运行 ${_bt_up}s，最新日志缺 M3/SUMMARY/DESKTOP REACHED（应 180s 超时收尾；请检查 boot-trace）"
     else
       info "boot-trace 收尾证据" "未见完整收尾证据（可能仍处启动期，稍后再测）"
     fi
@@ -1532,20 +1555,32 @@ if [ -n "$_emby_db" ] && has python3; then
 import sqlite3
 import sys
 
-try:
-    con = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True, timeout=1.5)
+def query(uri):
+    con = sqlite3.connect(uri, uri=True, timeout=1.5)
     try:
         emby = con.execute("SELECT COUNT(*) FROM path WHERE strPath LIKE 'emby://%'").fetchone()[0]
         total = con.execute("SELECT COUNT(*) FROM path").fetchone()[0]
     finally:
         con.close()
+    return emby, total
+
+try:
+    try:
+        emby, total = query("file:" + sys.argv[1] + "?mode=ro")
+    except sqlite3.OperationalError:
+        # WAL 库在只读挂载/缺 -shm 写权限时 mode=ro 会失败；immutable 只读回退用于自检统计，不改库。
+        emby, total = query("file:" + sys.argv[1] + "?mode=ro&immutable=1")
     print("%d %d" % (emby, total))
-except Exception:
-    print("ERR")
+except Exception as exc:
+    print("ERR:%s" % type(exc).__name__)
 PY
 )"
   case "$_emby_dbres" in
-    ''|ERR) info "Emby 媒体库同步" "MyVideos DB 读取失败/被 Kodi 占用（运行中可能锁库，跳过）" ;;
+    '')
+      info "Emby 媒体库同步" "MyVideos DB 只读查询无返回（跳过）" ;;
+    ERR*)
+      _db_err="${_emby_dbres#ERR:}"
+      info "Emby 媒体库同步" "MyVideos DB 只读查询失败（${_db_err:-未知原因}；可能未生成库/表结构未就绪/库被占用，跳过）" ;;
     *' '*)
       _emby_paths="${_emby_dbres%% *}"; _all_paths="${_emby_dbres##* }"
       case "$_emby_paths" in
@@ -2126,13 +2161,44 @@ else
   info "HDMI EDID(disp_cap)" "未找到 disp_cap（mock/非 Amlogic 环境，跳过）"
 fi
 
+_FONT20H="${ROOT}/usr/share/kodi/addons/skin.bluray/fonts/fzltdhk.ttf"
+if [ -r "$_FONT20H" ]; then
+  _fsz20h="$(wc -c < "$_FONT20H" 2>/dev/null | tr -d ' ')"
+  if [ -n "$_fsz20h" ] && [ "$_fsz20h" -gt 1000000 ] 2>/dev/null; then
+    pass "皮肤字体资源" "skin.bluray/fonts/fzltdhk.ttf 可读（${_fsz20h} 字节）"
+  else
+    warn "皮肤字体资源" "skin.bluray/fonts/fzltdhk.ttf 异常（大小=${_fsz20h:-未知} 字节，可能截断/损坏）"
+  fi
+elif [ -d "${ROOT}/usr/share/kodi/addons/skin.bluray" ]; then
+  fail "皮肤字体资源" "skin.bluray/fonts/fzltdhk.ttf 缺失（Kodi 将回退 arial，界面可能无字）"
+else
+  info "皮肤字体资源" "未安装 skin.bluray（mock/跳过）"
+fi
+_FONT_ARIAL20H="${ROOT}/usr/share/kodi/media/Fonts/arial.ttf"
+if [ -r "$_FONT_ARIAL20H" ]; then
+  pass "Kodi 内置字体" "media/Fonts/arial.ttf 可读"
+elif [ -d "${ROOT}/usr/share/kodi/media/Fonts" ]; then
+  warn "Kodi 内置字体" "media/Fonts/arial.ttf 缺失（font23_narrow/font32 回退会失败；不影响主字体加载，建议构建机核查）"
+else
+  info "Kodi 内置字体" "未找到 media/Fonts（mock/跳过）"
+fi
 _KLOG20H="${ROOT}/storage/.kodi/temp/kodi.log"
+_KLOG_STALE=0
 if [ -r "$_KLOG20H" ]; then
+  _KLOG_VER="$(grep -m1 'Running on ' "$_KLOG20H" 2>/dev/null | sed -n 's/.*): \([^ ()]*\) (21\..*/\1/p')"
+  if [ -n "$FW_VERSION" ] && [ -n "$_KLOG_VER" ] && [ "$_KLOG_VER" != "$FW_VERSION" ]; then
+    _KLOG_STALE=1
+    info "Kodi 日志版本" "kodi.log 是升级前旧日志（${_KLOG_VER} ≠ 当前 ${FW_VERSION}）；本次启动尚未生成新日志（Kodi 可能正在等待 EDID 兜底），跳过旧日志判定"
+  fi
+fi
+if [ -r "$_KLOG20H" ] && [ "$_KLOG_STALE" -eq 1 ]; then
+  info "Kodi 运行日志核验" "旧版本 kodi.log 已跳过；Kodi 启动生成新日志后复测"
+elif [ -r "$_KLOG20H" ]; then
   _ttf20h="$(grep -E 'Loaded [0-9]+ TTF font file' "$_KLOG20H" 2>/dev/null | tail -n1 | sed 's/.*: //' | cut -c1-140)"
   case "$_ttf20h" in
     *"Loaded 0 TTF"*)
       if [ "$_EDID20H" = "empty" ]; then
-        warn "Kodi 字体加载" "kodi.log: ${_ttf20h}（disp_cap 为空导致；开启 TV/接好 HDMI 后 R164 自动重启 Kodi 重载字体，非固件故障）"
+        warn "Kodi 字体加载" "kodi.log: ${_ttf20h}（无 EDID 状态下字体加载失败；请先核对 fzltdhk.ttf 可读，接好 HDMI/TV 后 R164 自动重启 Kodi 重载）"
       else
         fail "Kodi 字体加载" "kodi.log: ${_ttf20h}（0 字体→界面无字）"
       fi ;;
@@ -2432,7 +2498,13 @@ if [ -z "$SYSROOT" ] && has pgrep; then
       _kodi_restarts="$(systemctl show -p NRestarts --value kodi.service 2>/dev/null | head -n1 | tr -d ' \r\n')"
       case "$_kodi_restarts" in ''|*[!0-9]*) _kodi_restarts=0 ;; esac
     fi
-    if [ "$_kodi_state" = "failed" ] || [ "$_kodi_state" = "activating" ] || [ "$_kodi_restarts" -ge 3 ] 2>/dev/null; then
+    _kodi_up=""
+    [ -r "${ROOT}/proc/uptime" ] && _kodi_up="$(awk '{print int($1)}' "${ROOT}/proc/uptime" 2>/dev/null)"
+    if [ "$_kodi_state" = "activating" ] && [ "$_EDID20H" = "empty" ] \
+       && [ "${_kodi_restarts:-0}" -lt 3 ] 2>/dev/null \
+       && { [ -z "$_kodi_up" ] || [ "$_kodi_up" -lt 130 ]; } 2>/dev/null; then
+      warn "Kodi 进程" "HDMI 无 EDID，kodi.service 正在等待 R164 90s 兜底（已运行 ${_kodi_up:-?}s），Kodi 尚未启动；接好电视/进桌面后复测"
+    elif [ "$_kodi_state" = "failed" ] || [ "$_kodi_state" = "activating" ] || [ "$_kodi_restarts" -ge 3 ] 2>/dev/null; then
       fail "Kodi 进程" "未检测到 kodi.bin（kodi.service=${_kodi_state:-未知}，自动重启 ${_kodi_restarts:-?} 次，疑似启动失败；请查 journalctl -u kodi）"
     else
       warn "Kodi 进程" "未检测到 kodi.bin 进程"
@@ -2555,8 +2627,16 @@ if [ "$BUNDLE" -eq 1 ]; then
     # [R66/v2.9] 移除 dovi5-apply.log：dovi5-prepare 从不产出该文件（只写 /storage/dovi5.log，
     #   已在上方采集），保留只会产生固定 MISS 噪音并误导 FEL 校验判定。
     _lp_add_file "${ROOT}/storage/.config/dovi5.conf"                      dovi5.conf                   "dovi5 配置(可选,默认ENABLE=yes)"
-    _lp_add_file "${ROOT}/flash/device-guard.status"                       device-guard.status          "设备门禁状态"
-    _lp_add_file "${ROOT}/flash/device-guard.model"                        device-guard.model           "机型白名单"
+    if [ -r "${ROOT}/flash/device-guard.status" ]; then
+      _lp_add_file "${ROOT}/flash/device-guard.status"                     device-guard.status          "设备门禁状态"
+    else
+      _lp_add_file "${ROOT}/run/device-guard.status"                       device-guard.status          "设备门禁状态(/run 兜底)"
+    fi
+    if [ -r "${ROOT}/flash/device-guard.model" ]; then
+      _lp_add_file "${ROOT}/flash/device-guard.model"                      device-guard.model           "机型白名单"
+    else
+      _lp_add_file "${ROOT}/run/device-guard.model"                        device-guard.model           "机型白名单(/run 兜底)"
+    fi
     _lp_add_file "${ROOT}/storage/.kodi/userdata/guisettings.xml"          guisettings.xml              "runtime Kodi 配置"
     _lp_add_file "${ROOT}/storage/.kodi/userdata/addon_data/skin.bluray/settings.xml" skin_settings.xml "皮肤主题/背景设置"
     _lp_add_cmd  journalctl.txt journalctl

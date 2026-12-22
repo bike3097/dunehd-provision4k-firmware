@@ -61,10 +61,23 @@ is_enrolled() {
   grep -qF "\"${ID}\"" "$ALLOWLIST" 2>/dev/null
 }
 
+# [R212] /flash 在启动早期由 init 以 ro 挂载，device-guard 又排在 boot-trace 前。
+#   直接重定向到 /flash 会在 journalctl 留下 "Read-only file system" 噪声，且
+#   status/model 文件实际没写出来。优先写 /flash（持久化）；不可写时退化到
+#   /run（本次启动可读，重启即失，仅诊断用），不再向 stderr 打错误。
+FALLBACK_DIR="${SYSROOT}/run"
+STATUS_FALLBACK="${FALLBACK_DIR}/device-guard.status"
+MODEL_FALLBACK="${FALLBACK_DIR}/device-guard.model"
+
 write_status() {
   # $1=状态 $2=描述
-  mkdir -p "${SYSROOT}/flash" 2>/dev/null
-  printf '%s|%s|%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$2" > "$STATUS" 2>/dev/null
+  _line="$(printf '%s|%s|%s' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$2")"
+  if mkdir -p "${SYSROOT}/flash" 2>/dev/null && ( : >> "$STATUS" ) 2>/dev/null; then
+    printf '%s\n' "$_line" > "$STATUS" 2>/dev/null || true
+  else
+    mkdir -p "$FALLBACK_DIR" 2>/dev/null || true
+    printf '%s\n' "$_line" > "$STATUS_FALLBACK" 2>/dev/null || true
+  fi
   log "状态: $1 - $2"
 }
 
@@ -108,8 +121,13 @@ get_model() {
 }
 
 write_model_status() {
-  mkdir -p "${SYSROOT}/flash" 2>/dev/null
-  printf '%s|%s|%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$2" > "$MODEL_STATUS" 2>/dev/null
+  _line="$(printf '%s|%s|%s' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$2")"
+  if mkdir -p "${SYSROOT}/flash" 2>/dev/null && ( : >> "$MODEL_STATUS" ) 2>/dev/null; then
+    printf '%s\n' "$_line" > "$MODEL_STATUS" 2>/dev/null || true
+  else
+    mkdir -p "$FALLBACK_DIR" 2>/dev/null || true
+    printf '%s\n' "$_line" > "$MODEL_FALLBACK" 2>/dev/null || true
+  fi
 }
 
 check_model() {
@@ -153,12 +171,16 @@ do_check() {
 do_status() {
   if [ -r "$STATUS" ]; then
     cat "$STATUS"
+  elif [ -r "$STATUS_FALLBACK" ]; then
+    cat "$STATUS_FALLBACK"
   else
     echo "NOT_INITIALIZED|no status file yet"
   fi
   # [R51] 机型门禁状态单独一行，便于 Kodi/自检读取
   if [ -r "$MODEL_STATUS" ]; then
     echo "MODEL=$(cat "$MODEL_STATUS")"
+  elif [ -r "$MODEL_FALLBACK" ]; then
+    echo "MODEL=$(cat "$MODEL_FALLBACK")"
   else
     echo "MODEL=NOT_CHECKED"
   fi
@@ -170,7 +192,7 @@ do_status() {
 }
 
 do_reset() {
-  rm -f "$ALLOWLIST" "$STATUS" "$MODEL_STATUS" 2>/dev/null
+  rm -f "$ALLOWLIST" "$STATUS" "$MODEL_STATUS" "$STATUS_FALLBACK" "$MODEL_FALLBACK" 2>/dev/null
   log "已清除 allowlist 与状态（设备回到观察模式）"
 }
 

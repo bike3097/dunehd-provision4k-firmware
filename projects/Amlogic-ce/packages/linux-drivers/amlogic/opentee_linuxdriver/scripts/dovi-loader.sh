@@ -120,7 +120,11 @@ cleanup_dovi_ne() {
 }
 
 load_dovi_ng() {
-  mountpoint -q /android/vendor || mount -o ro /dev/vendor /android/vendor
+  # CoreELEC 无 Android vendor 分区，/dev/vendor 不存在；先判设备节点再挂载，
+  # 避免每次开机在 journalctl 里留下 mount: /android/vendor failed 噪声。
+  if [ -b /dev/vendor ]; then
+    mountpoint -q /android/vendor || mount -o ro /dev/vendor /android/vendor
+  fi
 
   for DOVI_KO in /storage/.config/dovi.ko \
                  /flash/dovi.ko \
