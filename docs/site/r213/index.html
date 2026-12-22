@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dune HD Pro Vision 4K 固件 1.0.1R1beta74</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --card2:#20242d; --line:#2b303b;
+    --fg:#e6e8ee; --muted:#9aa2b1; --accent:#e0a740; --accent2:#4a9eff;
+    --ok:#43b581; --no:#e05a5a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;font-size:15px;padding-bottom:78px}
+  .wrap{max-width:920px;margin:0 auto;padding:26px 18px 40px}
+  .hero{background:linear-gradient(135deg,#1c2030 0%,#181b22 60%,#241d10 100%);
+    border:1px solid var(--line);border-radius:16px;padding:26px;margin-bottom:20px;position:relative;overflow:hidden}
+  .hero:before{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;
+    background:radial-gradient(circle,rgba(224,167,64,.18),transparent 70%)}
+  .brand{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:700;text-transform:uppercase}
+  .hero h1{font-size:24px;margin:8px 0 6px;line-height:1.3}
+  .ver{display:inline-block;background:rgba(224,167,64,.15);color:var(--accent);
+    border:1px solid rgba(224,167,64,.4);border-radius:999px;padding:3px 13px;font-size:12px;font-weight:600;margin:5px 5px 0 0}
+  .beta{background:rgba(74,158,255,.15);color:var(--accent2);border-color:rgba(74,158,255,.4)}
+  .meta{color:var(--muted);font-size:12.5px;margin-top:12px}
+  a{color:var(--accent2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#ffd98a;
+    background:#0c0f13;padding:2px 6px;border-radius:5px;word-break:break-all}
+  /* 面板 */
+  .panel{display:none}
+  .panel.active{display:block}
+  .downloads{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+  @media(max-width:640px){.downloads{grid-template-columns:1fr}}
+  .dl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;
+    text-decoration:none;color:inherit;display:block;transition:.2s}
+  .dl:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .dl .tag{font-size:12px;color:var(--muted)}
+  .dl .name{font-size:15px;font-weight:700;margin:8px 0;word-break:break-all}
+  .dl .use{font-size:13px;color:var(--accent2);margin-bottom:12px}
+  .dl .btn{display:inline-block;background:var(--accent);color:#1a1305;font-weight:700;
+    padding:9px 20px;border-radius:9px;font-size:14px}
+  .dl .sha{font-size:11px;color:var(--muted);margin-top:10px;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .selftest{background:linear-gradient(135deg,#18221e 0%,var(--card) 70%);
+    border:1px solid rgba(67,181,129,.35);border-radius:14px;padding:20px;margin-bottom:20px}
+  .selftest .st-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .selftest .st-title{font-size:16px;font-weight:700;color:var(--ok)}
+  .selftest .st-badge{font-size:11px;background:rgba(67,181,129,.15);color:var(--ok);
+    border:1px solid rgba(67,181,129,.4);border-radius:999px;padding:2px 10px}
+  .selftest .st-desc{font-size:13px;color:var(--muted);margin:10px 0 12px}
+  .selftest ol{margin:0 0 14px;padding-left:20px;font-size:13px}
+  .selftest li{margin:5px 0}
+  .selftest .st-btn{display:inline-block;background:var(--ok);color:#06150d;font-weight:700;
+    padding:10px 20px;border-radius:9px;font-size:14px;text-decoration:none}
+  .selftest .st-btn:hover{filter:brightness(1.1)}
+  .selftest .st-sha{font-size:11px;color:var(--muted);margin-top:10px;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+  /* markdown 正文 */
+  .content{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 24px 24px}
+  .content h1{font-size:20px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-top:18px}
+  .content h2{font-size:17px;margin-top:26px;border-left:3px solid var(--accent);padding-left:11px}
+  .content h3{font-size:15px;color:var(--accent);margin-top:20px}
+  .content blockquote{margin:14px 0;padding:10px 16px;background:var(--card2);
+    border-left:3px solid var(--accent2);border-radius:0 8px 8px 0;color:var(--muted);font-size:13.5px}
+  .content table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+  .content th,.content td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  .content th{background:var(--card2);color:var(--accent)}
+  .content pre{background:#0c0f13;padding:14px;border-radius:8px;overflow-x:auto;font-size:12.5px}
+  .content pre code{background:none;padding:0}
+  .content hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+  /* 日志路径表 */
+  .notice{background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.3);
+    border-radius:12px;padding:13px 16px;font-size:12.5px;color:#cfe0f5;margin-bottom:20px}
+  .notice b{color:var(--accent2)}
+  .logarea h2{font-size:16px;margin:24px 0 10px;padding-left:10px;border-left:3px solid var(--accent);color:var(--fg)}
+  .logarea h2 .cnt{font-size:11px;color:var(--muted);font-weight:400;margin-left:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 0;margin-bottom:10px;overflow:hidden}
+  .card table{border:0;margin:0}
+  .card th,.card td{border:0;border-bottom:1px solid var(--line);padding:9px 12px;font-size:12.5px}
+  .card tr:last-child td{border-bottom:0}
+  .card th{color:var(--muted);font-size:11px}
+  .card .p{color:#d7dbe4}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px}
+  .t-live{background:rgba(67,181,129,.15);color:var(--ok)}
+  .t-rot{background:rgba(154,162,177,.15);color:var(--muted)}
+  .t-state{background:rgba(224,167,64,.15);color:var(--accent)}
+  .t-conf{background:rgba(74,158,255,.15);color:var(--accent2)}
+  /* 底部 tab 导航 */
+  .botnav{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(18,21,27,.97);
+    border-top:1px solid var(--line);display:flex;backdrop-filter:blur(8px);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .botnav button{flex:1;background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11px;border-radius:10px;transition:.15s}
+  .botnav button .ic{font-size:20px;line-height:1}
+  .botnav button.active{color:var(--accent);background:rgba(224,167,64,.12)}
+  .botnav button:hover{color:var(--fg)}
+  .botnav button:active{background:rgba(224,167,64,.2)}
+  .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:26px;line-height:1.8}
+  /* 表格容器：WAP 下横向滚动，避免撑破视口 */
+  .card,.content{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .content table,.card table{min-width:520px}
+  .panel.active{animation:fade .18s ease-out}
+  @keyframes fade{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+  /* ---------- WAP / 移动端优化 ---------- */
+  @media(max-width:640px){
+    body{font-size:15px;-webkit-text-size-adjust:100%;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+    .wrap{padding:14px 12px 26px}
+    .hero{padding:18px 16px;border-radius:14px}
+    .hero h1{font-size:20px}
+    .hero .meta{font-size:11.5px;line-height:1.6}
+    .brand{font-size:11px}
+    .ver{font-size:11px;padding:3px 11px}
+    .content{padding:4px 12px 16px}
+    .content h1{font-size:18px}.content h2{font-size:16px}.content h3{font-size:14.5px}
+    .downloads{gap:10px}
+    .dl{padding:16px}.dl .name{font-size:14px}
+    .selftest{padding:16px}.selftest .st-title{font-size:15px}
+    .selftest ol{padding-left:18px}
+    /* 日志表在手机上允许横向滑动查看完整三列 */
+    .logarea .card table{min-width:600px}
+    .logarea .card td,.logarea .card th{white-space:normal}
+    .notice{font-size:12px;padding:11px 13px}
+    /* 底部 tab：等宽、加大触控区、文字不换行 */
+    .botnav button{font-size:10.5px;padding:7px 1px}
+    .botnav button .ic{font-size:19px}
+    /* 代码块长哈希不撑破屏幕 */
+    code{font-size:11.5px;word-break:break-all}
+    pre{font-size:11.5px}
+  }
+  @media(max-width:380px){
+    .botnav button{font-size:10px}
+    .hero h1{font-size:18px}
+    .downloads{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="brand">Dune HD · 定制固件</div>
+    <h1>Dune HD Pro Vision 4K<br>腾讯极光 4Pro</h1>
+    <span class="ver">版本 1.0.1R1beta74</span>
+    <span class="ver beta">beta 版 · 稳定后发布 1.0.1R1</span>
+    <div class="meta">Amlogic S905X4 · 内核 4.9.269 · CoreELEC 21.3 Omega / Kodi 21.3 · 更新于 2026-12-22 · 用底部 tab 切换下载 / 更新 / 功能 / 指南 / 日志路径。</div>
+  </div>
+
+  <div class="panel active" id="panel-download">
+  <div class="downloads">
+    <a class="dl" href="https://a306768c82f888957.app.workbuddy.host/Dune-HD-Pro-Vision-4K_1.0.1R1beta74.tar?sharecode=VJLRPHHBVY" target="_blank" rel="noopener">
+      <div class="tag">升级包 · TAR</div>
+      <div class="name">Dune-HD-Pro-Vision-4K_1.0.1R1beta74.tar</div>
+      <div class="use">放进 /storage/.update/，重启后 OTA / Recovery 升级</div>
+      <span class="btn">下载升级包</span>
+      <div class="sha">SHA256: 6d5af90c1a45a3c6ff2b799e48f4709a530fde3f35052a7ffb536f44f4ee612c</div>
+    </a>
+    <a class="dl" href="https://a306768c82f888957.app.workbuddy.host/Dune-HD-Pro-Vision-4K_1.0.1R1beta74-Generic.img.gz?sharecode=VJLRPHHBVY" target="_blank" rel="noopener">
+      <div class="tag">固件包 · IMG.GZ</div>
+      <div class="name">Dune-HD-Pro-Vision-4K_1.0.1R1beta74-Generic.img.gz</div>
+      <div class="use">整盘烧录（DD / Etcher）</div>
+      <span class="btn">下载固件包</span>
+      <div class="sha">SHA256: b154e3ac29ad3a61dfcc730e5ccf093664555eb0aae4a7b2d8eb21a68fb26ac8</div>
+    </a>
+  </div>
+  <div class="selftest">
+    <div class="st-head">
+      <span class="st-title">真机一键自检脚本</span>
+      <span class="st-badge">只读 · 不改系统 · v5.3</span>
+    </div>
+    <div class="st-desc">只会读系统状态，不修改系统设置，也不刷机重启。检查系统身份、内核、网口、WiFi/蓝牙、声卡、DV/VS10、8080/SSH、AI PQ、音频透传和启动收尾；第 16 节只读探测 MTU，第 17 节是 FEL 人工验收卡，第 18–25 节涵盖自研脚本完整性、PPPoE、dune-control、AI PQ、DV 输出、网络和系统健康，最后把报告和日志打成一个包。v5.3 新增升级前旧 kodi.log 识别、HDMI EDID 等待期处理、boot-trace 180 秒内 /flash 可写降噪、dhd 国家码判定、字体资源检查，以及 MyVideos 查询异常类型和只读回退。打包内容包含 dmesg、ce-debug-info、kodi.log、kodi.old.log 等，不含 PPPoE 配置，也不会明文打印 8080 密码。</div>
+    <ol>
+      <li>下载 <code>dune-selftest.txt</code>——站点会拦 .sh，所以用 .txt 分发，U 盘或 SSH 放进真机 <code>/storage/</code>。</li>
+      <li>真机执行 <code>sh /storage/dune-selftest.txt</code>，扩展名不用改。</li>
+      <li>跑完会生成 <code>/storage/dune-logs-v5.3-时间戳.tar.gz</code>，自检报告和日志都在里面。</li>
+      <li><strong style="color:var(--accent)">反馈时把这个压缩包发回来就行</strong>，不用再一个个下载日志。</li>
+    </ol>
+    <a class="st-btn" href="https://a306768c82f888957.app.workbuddy.host/dune-selftest.txt?sharecode=VJLRPHHBVY" target="_blank" rel="noopener">下载自检脚本</a>
+    <div class="st-sha">SHA256: 9ccc348e8bcad2004180de06fe54accc4c3585947c120b6ee09011066e664309</div>
+  </div>
+  <div class="content"><h2 id="_1">四、交付与升级</h2>
+<table>
+<thead>
+<tr>
+<th>包</th>
+<th>用途</th>
+<th>升级方式</th>
+<th>SHA256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta74.tar</code></td>
+<td>升级包（当前）</td>
+<td>OTA / Recovery 升级</td>
+<td><code>6d5af90c1a45a3c6ff2b799e48f4709a530fde3f35052a7ffb536f44f4ee612c</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta74-Generic.img.gz</code></td>
+<td>固件包（当前）</td>
+<td>整盘烧录</td>
+<td><code>b154e3ac29ad3a61dfcc730e5ccf093664555eb0aae4a7b2d8eb21a68fb26ac8</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta65.tar</code></td>
+<td>升级包（旧版归档）</td>
+<td>OTA / Recovery 升级</td>
+<td><code>99c7fd51a57b510525f59b163dbea28b6fde235c10ea245e6044e8ec3fd6deb2</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta65-Generic.img.gz</code></td>
+<td>固件包（旧版归档）</td>
+<td>整盘烧录</td>
+<td><code>3f816e3a34424ee75612c00e242d4100c237440c1b83eb82b3a992e47dc8221b</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta63.tar</code></td>
+<td>升级包（回滚备查）</td>
+<td>OTA / Recovery 升级</td>
+<td><code>cd16726153a1685e93306956df2ed1c7d15adae72ef93222752b8abfd97d64de</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta63-Generic.img.gz</code></td>
+<td>固件包（回滚备查）</td>
+<td>整盘烧录</td>
+<td><code>2d324b346e0a3ef79522692abea49be6c5759247b2fd9725d007d373950b7801</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta62.tar</code></td>
+<td>升级包（回滚备查）</td>
+<td>OTA / Recovery 升级</td>
+<td><code>47417af6e28f3e9c0c5275a0ac3d84bf6fe41b91449c38229e0da33ae0ca00cb</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta62-Generic.img.gz</code></td>
+<td>固件包（回滚备查）</td>
+<td>整盘烧录</td>
+<td><code>29d382e1ebcf3092cc594619928ec4e97539fc21186d382f4103321bea6f1b70</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta59.tar</code></td>
+<td>升级包（回滚备查）</td>
+<td>OTA / Recovery 升级</td>
+<td><code>1dc7b2f124c61ee41608c6e79ff0210af22652148ba902b305d87209090c1b54</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta59-Generic.img.gz</code></td>
+<td>固件包（回滚备查）</td>
+<td>整盘烧录</td>
+<td><code>8fd3ed5ea1333e6332e3678e8a1fb6567cc1724507d14343d5538bf8aa94560e</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta58.tar</code></td>
+<td>升级包（已知问题，勿用）</td>
+<td>OTA / Recovery 升级</td>
+<td><code>cd23c073ff87224c10424483b8786dec250e5a0aada97b31175eb93e3cb02350</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta58-Generic.img.gz</code></td>
+<td>固件包（已知问题，勿用）</td>
+<td>整盘烧录</td>
+<td><code>8fdd41182003c30ce5a52461c0224f648001b899fbcfcc69a1b712b5097bf759</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta57.tar</code></td>
+<td>升级包（回滚备查）</td>
+<td>OTA / Recovery 升级</td>
+<td><code>09f76ee3ae0370e89f823c48e5f86931e37135350481e18ea975d63af308386a</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta57-Generic.img.gz</code></td>
+<td>固件包（回滚备查）</td>
+<td>整盘烧录</td>
+<td><code>35cc9f36ad6f0f7c58280f6887cc99565948dc8a858e6e67dad0880b5aa8a2ab</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta56.tar</code></td>
+<td>升级包（回滚备查）</td>
+<td>OTA / Recovery 升级</td>
+<td><code>3183799050d7306a5d9ce879f624f46548e94168794b1bf645f028d96ae05b8f</code></td>
+</tr>
+<tr>
+<td><code>Dune-HD-Pro-Vision-4K_1.0.1R1beta56-Generic.img.gz</code></td>
+<td>固件包（回滚备查）</td>
+<td>整盘烧录</td>
+<td><code>f0a0a3b17059742b0e1228343913bde1fc0da84a9c179c0faea7a6bb0dee5854</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>增量升级注意</strong>：升级包（<code>.tar</code>）必须放到 <code>/storage/.update/</code> 后重启才会被检测执行；
+放到 <code>downloads</code> 目录系统不会扫描。Windows 下可用资源管理器访问 <code>\\&lt;设备IP&gt;\Update</code> 共享拖入。</p>
+</blockquote>
+<p>两个包配套提供 SHA256 校验文件，刷机前可核对完整性。刷机后进入
+「插件 → 程序 → DuneHD 增强功能」即可使用新增菜单；操作日志位于
+<code>/storage/.kodi/temp/log/dune-control.log</code>。</p>
+<hr /></div>
+</div>
+  <div class="panel" id="panel-highlights"><div class="content">
+<h1 id="dune-hd-pro-vision-4k-4pro">Dune HD Pro Vision 4K / 腾讯极光 4Pro 固件更新日志</h1>
+<blockquote>
+<p><strong>当前版本：1.0.1R1beta74</strong>（2026-12-22）。平台：Amlogic S905X4，内核 4.9.269，CoreELEC 21.3 Omega / Kodi 21.3。稳定版计划为 1.0.1R1；下载和反馈请使用完整版本号 1.0.1R1beta74。文中的 Rxxx 是内部构建编号，版本对应关系：beta74=R211、beta73=R209–R210、beta72=R192–R208、beta71=R183–R190、beta70=R177–R182、beta69=R171–R176、beta68=R164–R170、beta67=R163（已撤下）、beta66=R156–R159、beta65=R154/R155、beta64=R148（未上架）、beta63=R146、beta62=R145、beta61=R144（含 R143）、beta60=R143、beta59=R142。</p>
+<p><strong>不要使用 beta67 和 beta58。</strong>beta67 会出现遥控按键失效、向导无焦点、冷启动无字体；已刷 beta67 的用户直接升级 beta74，机器难以操作时先刷回 beta66 再升级。beta58 会反复重启、进不了桌面，NFS 也起不来；beta59 起已修复，使用 beta74 即可。</p>
+</blockquote>
+
+<h2 id="beta74">beta74：蓝光 ISO 起播与播放卡顿修复 </h2>
+<blockquote><p>状态：当前发布。发布日期：2026-12-22。对应 R211，随 Kodi 补丁 109 生效。</p></blockquote>
+<p>这一版只改蓝光 ISO 播放链路，普通 MKV 的播放、快进和尾块预取保持不变。</p>
+<ul>
+<li><strong>只保留一层 VFS 缓存。</strong>FastVFS 接管源文件后跳过 Kodi 内置 CBlurayIsoCache，ISO 不再同时经过两套缓存，减少重复拷贝和预读抖动。</li>
+<li><strong>ISO 首读流程调整。</strong>首读不执行阻塞式尾块预取；随机元数据读取改为按 2MB 块直取（direct-range）；只有连续顺序读才启动流式 Worker，减少 libbluray 初始化阶段的 Worker reset。</li>
+<li><strong>跳过整盘 ActiveArea 扫描。</strong>ISO/UDF 播放时不再由 ActiveAreaDetector 启动第二路 FastVFS 会话做 ffmpeg 扫描，避免播放中持续 seek 抢占连接、带宽和 LRU。</li>
+<li><strong>补全音频能力声明。</strong>修正 iso/img 的 discSource 识别，并声明完整 PSR15 蓝光音频能力，避免 TrueHD / Atmos 等音轨协商不足导致无声或切换异常。</li>
+</ul>
+<blockquote><p>升级提示：直接通过系统升级即可，设置、<code>/storage/.kodi/userdata</code> 和 <code>/storage/.config/dune-settings/</code> 会保留。升级后用 39GB / 59GB / 91GB ISO 和常用 MKV 各测一遍，确认起播、拖动、TrueHD / Atmos 出声与切音轨正常。</p></blockquote>
+<hr>
+
+<h2 id="beta73">beta73：音量条改为 0–100 百分比，清理皮肤旧字符串</h2>
+<blockquote><p>状态：历史版本（当前为 beta74）。发布日期：2026-12-22。对应 R209–R210。</p></blockquote>
+<p>这一版只改音量显示和皮肤内的无用字符串，beta72 的功能全部保留。</p>
+<ul>
+<li><strong>音量 OSD：</strong>按遥控音量键时显示 0–100 的线性整数并带 % 号，静音为 0%，满音量为 100%，不再显示负数和 dB。电影、音乐、ISO 以及暂停状态下保持一致；Kodi 侧新增 Player.VolumePercent，皮肤使用该值显示。</li>
+<li><strong>皮肤清理：</strong>删除 strings.po 中 22 条已无引用的旧字符串（282→260），保留字体集实际使用的条目；verify-skin-clean 加入死字符串检测，后续再出现无用字符串会被门禁拦下。</li>
+</ul>
+<hr>
+
+<h2 id="beta72">beta72：直播电视、系统运维、设置备份与 Emby 增量同步</h2>
+<blockquote><p>状态：历史版本（当前为 beta74）。发布日期：2026-12-22。对应 R192–R208。</p></blockquote>
+<p>这一版补齐了日常使用和 Emby 同步的几项功能，并修复了 R192 的 ISO 播放问题；beta71 及之前的修复保留。</p>
+<ul>
+<li><strong>电视直播与音乐会归类：</strong>底部导航新增“电视直播”入口，设置中增加直播电视分类和原生槽位选择面板，可打开 IPTV 频道列表。原先写入“连续剧”的音乐会影片改归“音乐 → 音乐会”，不再出现在剧集分类。</li>
+<li><strong>系统运维与诊断：</strong>设置 → 系统新增“系统运维与诊断”，可导出已脱敏诊断包、查看 FastVFS 缓存命中状态、查看磁盘 / USB / 录像占用、添加和管理 SMB/NFS 挂载，以及仅清理皮肤设置（清理前自动备份，重启后恢复默认皮肤）。</li>
+<li><strong>设置备份与恢复：</strong>设置 → 系统新增“备份与恢复”，可打包当前设置并在重置或换机后恢复，重启后生效。</li>
+<li><strong>Emby 增量同步：</strong>开机改为轻量对账，本地保存索引和游标，无变化时不重写视频库；后台通过 WebSocket 监听新增、更新、删除并做增量处理，断线重连，WebSocket 不可用时每 5 分钟增量兜底；手动全量重建保留。同步和扫描进度在界面实时显示。</li>
+<li><strong>界面与播放修复：</strong>新增典雅银、中国红两套主题；修复 OSD 白底、详情页长简介滚动、搜索入口、音量与播放刷新等显示问题；修复 ISO 播放和默认主电影行为。</li>
+<li><strong>FilteredMovies：</strong>筛选方案支持保存、应用、删除和跨重启保留；增加 A-Z、最近搜索、关键词、时长组合筛选和排序记忆；界面按 OPPO 风格统一，移除 T9 数字键盘与索引逻辑。</li>
+<li><strong>DuneRemote 1.3.8：</strong>播放页增加截屏按钮，设置页可查看运行日志，直播电视页可查看 PVR 节目单并预约或取消录制。</li>
+</ul>
+<hr>
+
+<h2 id="beta71">beta71：海报墙点片进详情页，首页和详情页改为 OPPO 风格</h2>
+<blockquote><p>状态：历史版本（当前为 beta74）。发布日期：2026-12-21。对应 R183–R190。</p></blockquote>
+<ul>
+<li><strong>点片先进入详情页：</strong>在海报墙或列表按 OK 先进入影片详情页，不直接起播；默认焦点在播放键，返回海报墙后保持原选中位置。“..”目录仍正常返回上一级。</li>
+<li><strong>详情页重做：</strong>全屏剧照、oppo CINEMA 字标、评分 / 年份 / 类型、三行简介、ISO/MKV 格式徽标、青绿播放键、完整文件路径和分段进度条。右上首页 / 收藏 / 搜索 / 设置四键可跳转；心形收藏支持电影、剧集、单集、季；没有续播、预告或导演数据时隐藏对应按钮。</li>
+<li><strong>首页与加载页：</strong>左上改为白色 oppo 字标，底部为半透明玻璃栏，选中项抬升为蓝色渐变块；黑金主题下底栏和图标随主题变色。右上电源键为圆形玻璃样式，可打开关机菜单；起播加载页为整屏蓝底加居中 oppo 字标。</li>
+<li><strong>Emby 旧链接清理：</strong>切换 Emby 服务器或播放链接变化后，清理失效旧地址、重名条目、空路径以及重复的季和集；只处理 Emby 库条目，不影响本地影片。登录、退出、同步时清理播放缓存，单条失效会重试刷新。</li>
+</ul>
+<hr>
+
+<h2 id="beta70">beta70：播放菜单、海报墙排序与返回键层级调整</h2>
+<blockquote><p>状态：历史版本（当前为 beta74）。发布日期：2026-12-21。对应 R177–R182。</p></blockquote>
+<ul>
+<li><strong>播放“更多”菜单：</strong>改为圆角卡片图标菜单并上移，不再压住底部进度条；画质三档改为玻璃卡片列表。</li>
+<li><strong>海报墙排序：</strong>改为圆角卡片加图标的玻璃列表，焦点框更明显，当前排序项更易辨认。</li>
+<li><strong>返回键逐级退：</strong>播放时按返回依次退出画质档、“更多”菜单、停止播放并返回媒体库；普通播放状态按返回仍为停播回库。</li>
+<li><strong>主题调整：</strong>OPPO 蓝主题菜单背景增加冷黑压暗，顶部文字对比度提高；黑金和自定义主题不受影响。</li>
+<li><strong>皮肤整理：</strong>重复按钮和卡片归入公共模板，清理未使用的定义与图片文件，并通过语法检查。</li>
+</ul>
+<hr>
+
+<h2 id="beta69">beta69：Emby ISO 播放、重复条目与 FastVFS 日志修复</h2>
+<blockquote><p>状态：历史版本（当前为 beta74）。发布日期：2026-12-21。对应 R171–R176。</p></blockquote>
+<ul>
+<li><strong>ISO 电影可播：</strong>同步时识别 Emby 签名链接中的 ISO，STRM/签名地址补上 .iso 后缀并进入 udf:// / libbluray 原盘解析；旧无后缀条目在下次同步时按 itemId 替换。</li>
+<li><strong>清理重复条目：</strong>写入新地址前删除对应旧行，并清理重复和残留，影片墙不再出现同名两条。</li>
+<li><strong>Vivid+：</strong>设置新增 Vivid+ 画质增强档，开关状态重启后保持。</li>
+<li><strong>皮肤窗口冲突：</strong>片源触发皮肤 Emby 窗口与 Kodi 内置窗口同编号时自动跳过重复项，不再每次开播报错。</li>
+<li><strong>播放日志：</strong>同步完成显示电影和 ISO 数量；起播日志写明容器、ISO、协议、直链能力和实际探测格式；FastVFS 在正常日志级别输出打开、尾块预取、LRU 命中和关闭摘要，异常 Range、短读会被拦截，URL 签名与 token 脱敏。</li>
+<li><strong>内置插件：</strong>补回中文语言包、FilteredMovies、TinyPPI 和 Sidedata 四个插件，默认界面为简体中文。</li>
+</ul>
+<hr>
+
+<h2 id="beta68">beta68：修复 beta67 的遥控失效、向导无焦点、冷启动无字和同步耗时</h2>
+<blockquote><p>状态：历史版本（当前为 beta74）。发布日期：2026-12-20。对应 R164–R170。</p></blockquote>
+<ul>
+<li><strong>遥控和按键卡死：</strong>beta67 的 kodi.bin 在 LTO 下把两个函数错误合并，遥控按键触发后台调用后进入无限自调用并耗尽栈。beta68 关闭该编译优化，并在打包时增加二进制自检，再次出现函数错误合并时直接中止构建。</li>
+<li><strong>首次向导：</strong>去掉 SSH / SMB 单选项互相冲突的显示条件，进入向导首屏即可用遥控移动焦点并完成设置。</li>
+<li><strong>无 EDID 冷启动：</strong>电视未开或 HDMI 未接时最多等待约 90 秒屏幕参数；EDID 恢复后自动重启 Kodi 并加载字体，不再整屏无字。</li>
+<li><strong>崩溃处理与关机：</strong>崩溃信息分析增加时限，避免坏现场导致系统卡死；boot-trace 增加关机约束和时间上限，关机时不再拖住或反复改写系统分区。</li>
+<li><strong>音频切换：</strong>PCM-only 电视上切换音轨时，将预期跳过按 skip 处理，不再反复记失败。</li>
+<li><strong>Emby 同步加速：</strong>同步媒体库时只检查路径类型，不再逐条联网探测和打开视频流，减少同步耗时与日志刷屏。</li>
+<li><strong>Emby 设置与进度：</strong>设置新增独立 Emby 分类，集中登录、同步、扫描媒体库和退出；同步与扫描过程显示实时进度文字和进度条，重复点击不会覆盖当前进度。</li>
+<li><strong>其他修正：</strong>跳过 .Vprj / .edl / .txt 等不存在配套文件的探测请求；禁用 dune-control 或 FilteredMovies 插件后，OSD 上相关按键自动回退 Kodi 原生功能。</li>
+<li><strong>自检脚本：</strong>当时升级到 v5.1，新增针对上述修复和 8080 探测重试的检查；当前站内统一使用 v5.3。</li>
+</ul>
+<hr>
+<h2 id="beta67-l5">beta67（历史版本，请勿再用）</h2>
+<blockquote>
+<p>状态：已撤下。这一版刷机后可能出现遥控按键失效、向导无焦点、冷启动无字的问题，请勿刷入；已刷用户请直接升级到 beta74。发布日期 2026-12-19。</p>
+</blockquote>
+<p>beta66 的功能全部保留，这一版动的是杜比视界（DV）L5 模式下的字幕显示。</p>
+<p><strong>字幕一路顺下来，不再一段一段闪。</strong> 早先在 DV L5 模式下把字幕信号打开后，字幕只有在正好有字幕的那几帧才会保持信号，两行字之间没有字幕的那一小段，信号会断掉。表现就是字幕看起来一段一段地闪，读起来断断续续。现在改成：只要这一条字幕轨被选中并且是可见状态，信号就一直保持，中间没有字幕的间隙也不断。</p>
+<p><strong>只在字幕限活动画面区域时才让路。</strong> 如果你在设置里把字幕限制在活动画面区域内，行为和以前一样不动——这个设置本来就是让字幕避开 DV 的活动画面外区域，信号该怎么断还是怎么断。没有这个限制的用户不受影响。</p>
+<p><strong>退出播放时把信号收干净。</strong> 之前关掉播放之后，DV 渲染器那边可能还留着字幕信号的状态。现在退出播放会主动把它关掉，不给下一段内容留残留。</p>
+<p><strong>其他。</strong> 这一版还捎带处理了一批上游已知问题，多数涉及构建过程和一些本机用不到的组件，对日常使用没有可见影响。</p>
+<hr>
+<h2 id="beta66">beta66（历史版本）</h2>
+<blockquote>
+<p>状态：已发布过，作为可回退的稳定版本保留；历史版本。beta66 发布日期 2026-12-19。</p>
+</blockquote>
+<p>beta65 的功能全部保留，这一版只动了几处日常用着别扭的地方。</p>
+<p><strong>快速连续操作不再卡住。</strong> 以前在主页左右快速切换、在设置页上下快速翻分类，界面会顿一下甚至卡住，播放时连按返回、上下集、停止还容易弹出一串选集框。原因是这些高频切换每动一次就去写配置文件，来不及就堵住了。现在这些临时状态只在内存里传递，不再每次落盘；播放按键也做了防连按，短时间内重复按只认一次。</p>
+<p><strong>SSH 关掉就是关掉。</strong> 之前在设置界面关了 SSH，重启后又自己打开。现在关掉后会记住，重启不会反弹；重新开启照常可用。</p>
+<p><strong>两个小地方也一起修了。</strong> 首次刷机向导里 SSH 和 SMB 两个单选项，文字原来偏上，现在居中对齐。回滚配置、DV 调校偏好这两处也顺手理顺：缺配置时照样能回滚，调校时选的档位在只查看不写入的模式下不会被误改。另外，蓝牙配对和传文件授权偶发的报错也处理了。</p>
+<p><strong>自检脚本升到 v4.9。</strong> 站点上的 <code>dune-selftest.txt</code> 同步更新，加了一组针对上面这些修复的检查项。升级后跑一遍 <code>sh /storage/dune-selftest.txt</code>，报告里第 20g 节会逐项显示这些改动是否生效。脚本只读，不会改你的系统设置。</p>
+<hr>
+<h2 id="beta65-emby-fastvfs">beta65（历史版本）</h2>
+<blockquote>
+<p>状态：已发布过，当前对外版本为 beta68，本节保留为历史记录。beta65 发布日期 2026-12-19。</p>
+</blockquote>
+<p>beta64 修好了 Emby 的几个缺陷，但没上架。beta65 是这些修复真正进入可刷机产物的第一版：在此基础上一并修掉了收藏被覆盖、密码明文落盘、分页重复入库等问题，也调整了缓存和默认设置。beta63 及之前版本的功能（原生 Emby、FastVFS 2.2.0、8080 默认开启、中文/蓝光皮肤、音频透传、AI PQ、SSH 红线）全部保留。</p>
+<h3 id="1-emby">① Emby 与播放的几个修复</h3>
+<ul>
+<li>Emby 后台同步不再覆盖你原有的收藏。</li>
+<li>输入密码后不点登录直接退出，密码不会留在配置里。</li>
+<li>同一批条目不会重复入库。</li>
+<li>播放超长数字参数不再出错；NAS 上的视频不再因为缓存设置被误伤，播放更顺。</li>
+<li>刷机后默认语言、按键音、区码这些设置能正确生效，不用再手动改。</li>
+</ul>
+<h3 id="2">② 用起来有什么不一样</h3>
+<ul>
+<li>beta58 上 Kodi 反复重启、进不了桌面的毛病已经修好，beta59 起不再出现。</li>
+<li>Emby 里添加影视库、输密码这些流程照常走；你的收藏不会被覆盖，密码也不会留在配置里。</li>
+<li>刷机后默认就是中文、按键音关闭、区码正确，不用再手动改一遍。</li>
+<li>升级包和整机镜像都能正常刷入，覆盖升级也正常。</li>
+</ul>
+<h3 id="3-v48">③ 真机一键自检脚本 v4.8（历史版本）</h3>
+<p>随 beta65 同步发布的脚本，补上了原生 Emby 和 FastVFS 的运行检查、Kodi 21 配置的检查，以及开机和关机服务的顺序核对。报告里能看到每一项的结果。脚本只读，不改系统。</p>
+<h3 id="4">④ 需要你在真机上确认的</h3>
+<p>有些情况得在机器上实际用一段时间才知道，比如新刷机和覆盖升级后的默认设置、开关机和待机、Emby 从登录到播放的完整流程、弱网和长时间播放。遇到问题按「日志路径」tab 把日志打包发回来就行。</p>
+<hr>
+<h2 id="beta63-emby">beta63（历史版本）</h2>
+<blockquote>
+<p>状态：已发布（当前在售版本为 beta65，本节保留为历史记录）。本节记录 R146 变更与验收结果。发布日期 2026-12-18。</p>
+</blockquote>
+<p>这版把 Emby 能力直接编进 Kodi 21.3 源码层，不再依赖 <code>plugin.video.emby</code> / <code>plugin.video.emby.vfs</code> / <code>vfs.stream.fast</code> 这些 Python 插件——刷机或 OTA 之后开箱即用，不用进插件市场装任何东西。</p>
+<h3 id="1">① 登录与媒体库同步</h3>
+<p>设置 → 媒体库 → Emby，填服务器地址（比如 <code>http://192.168.1.10:8096</code>）、用户名、密码，点「登录并同步」。认证走 <code>X-Emby-Authorization</code> / <code>X-Emby-Token</code> 请求头。</p>
+<p>同步在后台线程跑：递归分页拉取 Movie / Series / Episode，写进 Kodi 原生视频库。标题、原名、剧情、评分、年份、类型、演员、导演、UniqueID、HDR 与编码音轨字幕、海报 / 背景 / Logo / 缩略图、已看状态、续播书签全部落地，服务端删掉的条目会被清理，Emby 收藏也会同步过来且保留你原有的收藏。</p>
+<p>同步完直接进首页「影片 / 连续剧」，海报墙和详情页读的就是这份原生数据。</p>
+<h3 id="2_1">② 播放</h3>
+<ul>
+<li>电影 / 单集：<code>emby://play/{id}</code></li>
+<li>ISO：路径追加 <code>.iso</code>，触发 Kodi 的 UDF / 蓝光镜像流式读取</li>
+<li>剧集：<code>emby://series/{id}/</code></li>
+</ul>
+<p>PlaybackInfo 的解析结果缓存 5 分钟。普通 HTTP(S) 流经 <code>CFile</code> → <code>FileFactory</code> 会自动命中 R145 的内置 FastVFS 加速通道，STRM / 302 直链照旧原样放行。</p>
+<h3 id="3">③ 不弹窗</h3>
+<p>同步开始、进度（4 秒节流一次）、完成、失败、登录、退出、扫描服务器全部走右上角通知条，没有模态对话框挡画面。关掉 Kodi 时同步会取消，也不会误报错误。</p>
+<h3 id="4_1">④ 安全</h3>
+<p>日志里不打印密码、token 和完整播放 URL；会话文件 <code>emby_session.json</code> 不存密码、权限 0600。只有和服务器<strong>同源</strong>（协议 + 主机 + 端口三元组严格比对）的 URL 才追加 <code>api_key</code>，外部 302 / STRM 直链不带 token；图片的 token 走请求头，不进 URL。</p>
+<h3 id="5">⑤ 修掉的一个编译问题</h3>
+<p>R146 的 Emby 登录分支早期有个缺陷：少引用了一个必要的头文件，导致设置组件取不到。已按 Kodi 的写法补上，登录功能正常。</p>
+<h3 id="6">⑥ 这版验证过的</h3>
+<ul>
+<li>beta58 上 Kodi 反复重启、进不了桌面的问题在这版里不再出现。</li>
+<li>原生 Emby 的登录、同步和播放流程，以及之前已有的 FastVFS 功能，都确认能正常工作。</li>
+<li>升级包和整机镜像都能正常刷入。</li>
+</ul>
+<h3 id="7">⑦ 待真机确认</h3>
+<p>真实 Emby 4.x 服务的同步耗时、海报 / 背景图加载、收藏打开、STRM / 302 / ISO（含 HDR 与杜比视界 FEL）起播与拖动，以及大库（&gt;1000 条目）的分页边界。本版是全量扫描，暂无增量同步，也不回写播放进度到 Emby。</p>
+<hr>
+<h2 id="beta62-fastvfs-220-8080">beta62（历史版本）</h2>
+<blockquote>
+<p>状态：已发布（当前在售版本为 beta65，本节保留为历史记录）。本节记录 R145 两处变更与验收结果。发布日期 2026-12-18。</p>
+</blockquote>
+<p>这版在 beta61 基础上做两件事：一是把 faster 的 2.2.0 流加速核心直接编进 Kodi（不再依赖外挂插件），二是按用户授权把 8080 Web 服务从"默认关闭"恢复成"默认开启 + 默认账号密码"。</p>
+<h3 id="1-fastvfs-220r145">① 内置 FastVFS 2.2.0（R145）</h3>
+<p>Emby / 网盘的 STRM、302 直链、ISO 虚拟路径，过去靠装第三方 <code>vfs.stream.fast</code> 插件加速；本机直接把 2.2.0 核心编进 Kodi 的 VFS 层，视频 URL 在 VFS 插件遍历前就走原生加速通道，Emby 的 API / 图片 / 字幕请求不受影响。HTTP/2 默认开启，与实机 2.2.0 行为一致。URL 的用户名密码、api_key、Cookie 一律脱敏，日志里看不到凭据。播放缓冲 <code>filecache.buffermode=3</code>（缓冲交给内置加速），开机自愈会强制收敛三份配置，用户改过的值仍保留。</p>
+<ul>
+<li>STRM、302 直链、ISO 的起播与拖动都验证过；HTTP/2 默认开启，播放凭据不会写进日志。</li>
+<li>详见仓库 <code>docs/audit-R145-fastvfs-full-rebuild-20261218.md</code>。</li>
+</ul>
+<h3 id="2-8080-web-kodi-kodi">② 8080 Web 服务恢复默认开启（默认账号密码）</h3>
+<p>R58/R140 起固件把 8080 收成"默认关闭 + 强制认证"；本轮按明确授权撤销该回退，恢复 R137 口径：默认开启，用户名 / 密码默认 默认账号密码，认证恒开、端口 8080。若你之前已自己改过密码或手动关过 Web 服务，开机自愈会保留你的选择，不会用默认值覆盖。</p>
+<blockquote>
+<p><strong>安全提示</strong>：8080 是局域网明文 HTTP + Basic Auth，默认账号密码 只适合家庭可信局域网。不可信网络请改密码或关闭，不要把 8080 映射到公网。</p>
+</blockquote>
+<ul>
+<li>开机自愈会保留你改过的设置：旧默认迁移、免密一律强制认证、自定义凭据保留、手动关闭保留，都验证过。</li>
+<li>详见仓库 <code>docs/audit-8080-default-enabled-20261218.md</code>。</li>
+</ul>
+<h3 id="3_1">③ 建议你在真机上确认</h3>
+<p>STRM / 302 / ISO 的起播与拖动、8080 用 默认账号密码 能否访问、旧配置迁移是否正确。这些得在机器上实际用才知道，如遇问题请按下方的「日志路径」tab 打包日志反馈。</p>
+<hr>
+<h2 id="beta61">beta61（R143–R144，历史版本）</h2>
+<p>这版修的是 Emby 添加影视库时的弹窗，还有重刷后默认值失效两个问题，来自 GitHub 的 R143（beta60）和 R144（beta61）两个提交。之前在 Emby 里点"添加影视库"，会弹出一个进度框，但有时会卡在空框、按钮点不到，添加完还容易冒出一个遮罩对话框挡住画面；另外重刷固件后默认语言变回英文、按键音也失效。R143/R144 把这两处都改了。固件 beta61，内部构建号 R144，皮肤升到 rc138，自检脚本内容更新（版本仍标 v4.7），dune-control 仍是 1.0.6。</p>
+<h3 id="1-kodi-213-r143">① 进度框按 Kodi 21.3 契约重写（R143）</h3>
+<p><code>DialogProgress.xml</code> 和 <code>DialogExtendedProgressBar.xml</code> 按 Kodi 21.3 的控件约定重写——标题用 id1、正文 id9、进度 id20、取消 id10，扩展进度条用 id30/31/32。之前空进度框、按钮点不到，就是控件 id 对不上导致的。</p>
+<h3 id="2-emby-r144">② Emby 改成通知条，不再弹对话框（R144）</h3>
+<p>点"添加影视库"后不再弹模态对话框，改成右上角一条不挡画面的通知条——没有遮罩、没有按钮、不抢焦点，只在后台同步服务器元数据，通知条上显示"Emby / 添加媒体库"的进度。看片时不会被突然弹窗打断。皮肤相应从 rc136 升到 rc138。</p>
+<h3 id="3-r143">③ 重刷后默认中文和按键音修复（R143）</h3>
+<p><code>cn-defaults-heal.py</code> 改了自愈逻辑：旧版本的 r64/r72 标记不再让它永久跳过；R143 这次强制收敛一遍，把默认语言改回中文、关掉按键音；之后每次开机只补"默认值为 true 但用户没改过"的项，用户手动调过的设置会保留，不会被覆盖回去。</p>
+<h3 id="4_2">④ 自检脚本的对应更新</h3>
+<p>自检脚本加了进度通知契约、默认中文/按键音两项诊断，只在新版本皮肤（rc138+）上判正常。也核对了对话框契约完整、没有遮罩和按钮，以及默认值自愈逻辑正确。</p>
+<h3 id="6_1">⑥ 上机看点</h3>
+<p>真机跑 <code>sh /storage/dune-selftest.txt</code>，报告头部脚本版本 v4.7、固件版本 beta61。升级后重点看：Emby 添加影视库时是右上角通知条、不再弹遮罩对话框，进度框能正常显示；重刷后默认是中文、按键音关闭；8080 仍默认关闭。</p>
+<hr>
+<h2 id="beta59-r142">beta59（R142，历史版本）</h2>
+<p>beta59 是 beta58 sqlite 故障的紧急修复版。给 sqlite 3.55 加回标准库名，Kodi 不再写死构建机路径，反复重启、进不了桌面的问题就此解决。自检脚本升到 v4.7，能识别 Kodi 启动失败。</p>
+<hr>
+<h2 id="beta58-r141">beta58（R141，历史版本，请勿再用）</h2>
+<p>beta58 存在 sqlite SONAME 故障（Kodi 无法启动），已被 beta59 取代，此处仅作历史记录。当月做了 327 包全量重编：Kodi 对齐官方 21.3-Omega、皮肤按钮样式统一、同步 LibreELEC 12.0 几个插件、ffmpeg 8.1.4 / openssl 3.5.10 / sqlite 3.55.0 升级、修 openssl 循环依赖、8080 口径回退。</p>
+<h3 id="1-r135-r138-r139">① 上游同步（R135 / R138 / R139）</h3>
+<p>Kodi 通用包从 21.2 换成官方 21.3-Omega。同步 LibreELEC 12.0 上游的 inputstream.adaptive、pvr.mythtv、hyperhdr。三方库升级 ffmpeg 8.1.4、openssl 3.5.10、sqlite 3.55.0。</p>
+<h3 id="2-r136">② 皮肤按钮样式统一（R136）</h3>
+<p>皮肤 24 个文件的 96 个动作按钮统一成圆角描边胶囊样式，DialogConfirm 补标题和间距，审计 75 项确定/取消点击契约。</p>
+<h3 id="3-8080-r140">③ 8080 口径回退（R140）</h3>
+<p>R137 曾把 8080 改成默认开启并预设 默认账号密码 弱口令，这次保留其 XML 转义和迁移改进，只回退默认口径：默认关闭 + 认证，不预设密码。</p>
+<h3 id="4-openssl-r141">④ 修复 openssl 循环依赖（R141）</h3>
+<p>R139 给 openssl host 构建加了 ccache 依赖导致循环，恢复稳定依赖结构，保留版本和 configure 增强。</p>
+<hr>
+<h2 id="beta56-r130">beta56（R130，历史版本）</h2>
+<p>本版首次把 GitHub 4 个真机修复编进镜像：修复对话框"确定/取消只剩蓝块、选不中否"、更多浮层新增停止键并按类型排序、boot-trace 写盘前确保 <code>/flash</code> 可写并在收尾后恢复只读。皮肤从 <strong>2.0.0~rc133 升到 rc135</strong>，dune-control 升到 1.0.5，自检脚本保持 <strong>v4.2</strong>（报告与日志包文件名带版本号，一眼区分新旧）；固件 <strong>beta56/R130</strong>。</p>
+<h3 id="1-r128-rc134">① 对话框确认/取消不可达修复（R128 / 皮肤 rc134）</h3>
+<p>上一版 rc133 补了 DialogSelect 的确定按钮后，真机仍出现"确认框只剩蓝块、否选不中"。本版把 <code>DialogConfirm.xml</code> 从控件级改为<strong>窗口级 depth + 扁平绝对坐标</strong>，确定/取消按钮恢复可达，解决进不了对话框/卡在确认页的问题。</p>
+<h3 id="2-r129-rc135dune-control-105">② 更多浮层停止键 + 按类型排序（R129 / 皮肤 rc135、dune-control 1.0.5）</h3>
+<p>电影与连续剧"更多"浮层新增<strong>停止键(70046)</strong>，浮层项按播放控制（停止/静音/列表）→音画（音轨/视频/画质）→信息导航（播放信息/书签/菜单）→设置→直播的类型顺序排列；停止走 <code>dune-control stop</code>（JSON-RPC，不靠内置键）并纳入浮层返回收敛（在停止键上按返回只回主栏，不停播误退）。</p>
+<h3 id="3-boot-trace-r130">③ boot-trace 收尾记录丢失修复（R130）</h3>
+<p><code>boot-trace.sh</code> 写盘前 <code>ensure_flash_rw</code> 确保 <code>/flash</code> 可写、收尾 <code>restore_flash_ro</code> 恢复只读；<code>boot-trace.service</code> 排到 dtb-autoupdate 之后，避免 <code>/flash</code> 被 remount,ro 打断导致最终里程碑（MILESTONE M2 / kodi_alive=1）记录丢失。</p>
+<h3 id="4_3">④ 上机看点</h3>
+<p>真机执行 <code>sh /storage/dune-selftest.txt</code>，报告头部「脚本版本」应为 <strong>v4.2</strong>、固件版本 beta56；报告与日志包文件名带 <code>v4.2</code>。打开媒体库确认对话框可见"确定/取消"且可选中；播放中"更多"浮层可见停止键、按类型排序；8080 仍默认关闭+强制认证，口径不变。</p>
+<hr>
+<h2 id="beta55-r127">beta55（R127，历史版本）</h2>
+<p>本版首次把 GitHub 7 个真机修复提交（R120/R122-R127）编进镜像：super 分区崩溃、自检误报、蓝牙冷启动重试、播放页切集/返回/底部导航、OSD 规格 v2.1、字体告警、对话框确定/取消不可达。皮肤从 <strong>2.0.0~rc129 升到 rc133</strong>，dune-control 升到 1.0.3，自检脚本从 v4.0 升到 v4.1（新增 R124/R125 播放页真机核验）；固件 <strong>beta55/R127</strong>。这些提交此前只在分支验证、未随 beta54 刷入，本版是它们的首次编译交付。</p>
+<h3 id="1-super-features-r120">① 真机 super 分区 features 崩溃修复（R120）</h3>
+<p><code>android-super.py</code> 处理多段分区导出镜像时 <code>LOOP_SET_STATUS64 EBUSY</code> 崩溃，改为有界、逐段安全的挂载与回退，避免检查即崩。真机 <code>/dev/super</code>（mmcblk0p28，1.8 GiB）三 slot 元数据、system/vendor/product/odm_a 逻辑分区核对正常。</p>
+<h3 id="2-super-r122">② 自检误报修复 + super 只读核验（R122）</h3>
+<p>dune-selftest 修正误报判据、新增 super 分区只读核验；明确脚本本身不会主动调用 <code>android-super.py features</code>，不会触发多段挂载崩溃（该崩溃是人工检查时暴露）。</p>
+<h3 id="3-wifi-r123">③ 蓝牙冷启动重试 + WiFi 核验（R123）</h3>
+<p><code>brcmfmac_sdio-firmware-aml.service</code> 增加 <code>Restart=on-failure</code> / <code>RestartSec=2</code> / 60 秒内最多 6 次；针对冷启动偶发 <code>hciattach ... Failed to reset chip</code> 自动重试，自检补 WiFi 状态核验。</p>
+<h3 id="4-r124">④ 播放页切集 / 返回 / 底部导航（R124）</h3>
+<p>dune-control 增加剧集列表驱动上一集/下一集（不再依赖 autoplaynextitem）；全屏返回键分层回来源库（电影库/连续剧库）而非主页；底部导航区分电影与连续剧、补进度条与时间。</p>
+<h3 id="5-osd-v21r125">⑤ 播放页 OSD 规格 v2.1（R125）</h3>
+<p>对齐 OPPO UDP-203 规格文档 v2.1：选中态白色细框 <code>focus_thin.png</code>、底栏 6 图标（连续剧含「选集」、片源动态切换音轨）、返回键 L1/L2/L3 分层（收浮层→关 OSD→停播回库）；自检脚本补播放页真机核验，脚本升 v4.1。</p>
+<h3 id="6-kodilog-r126">⑥ 字体告警与 kodi.log 审计（R126）</h3>
+<p>Font.xml 增加 <code>Arial Unicode MS</code> 字体别名消除启动回退警告；Emby 401 判定为 CloudDrive 19798 端口账号问题、非固件缺陷（正确地址 8096）；皮肤 rc132。</p>
+<h3 id="7-r127">⑦ 对话框确定/取消不可达一次性修复（R127）</h3>
+<p><code>DialogSelect.xml</code> 补 Kodi 21 多选模式必需的 id=5「确定」按钮；重建虚拟键盘与数字键盘遥控导航，解决「没有确定 / 取消选不中」；皮肤 rc133。</p>
+<h3 id="8">⑧ 上机看点</h3>
+<p>真机执行 <code>sh /storage/dune-selftest.txt</code>，报告头部「脚本版本」应为 v4.1，新增播放页核验项全过；连续剧播放中可直接切集、返回回来源库；蓝牙冷启动偶发失败会自愈；打开媒体库多选对话框可见「确定」按钮。8080 仍默认关闭+强制认证，口径不变。</p>
+<hr>
+<h2 id="beta54-r121">beta54（R121，历史版本）</h2>
+<p>本版核心是 <strong>全家桶静态检查修复 + 真机自检脚本升级到 v4.0 + PPPoE 包首次编译可用</strong>。按用户要求对自研代码跑 C/Shell/Python/XML 全家桶检测，修掉三个历史遗留问题；随镜像分发的 dune-selftest 从 v2.9 同步到 v4.0；本轮拉取新增的 PPPoE 包（pppd 2.4.9）首次编进镜像，修掉三处构建缺陷。皮肤本轮一行未改，仍为 <strong>2.0.0~rc129</strong>；固件 beta54/R119。</p>
+<h3 id="1-r119beta54">① 全家桶检测修三个历史遗留（R119/beta54）</h3>
+<ul>
+<li>lint.sh 的 <code>shellcheck -s busybox</code>：ShellCheck 0.9+ 已移除该方言，44 个自研 sh 全部误报失败；改用 <code>-s bash</code>（busybox ash 扩展语法是其子集），零告警语义不变。</li>
+<li>ASan 参数矩阵原期望码依赖本机时钟同步状态、无参用例死循环；改为「合法参数接受 0/1/2、非法必须 2、timeout 包裹」，不再绑定 adjtimex 运行时结果。</li>
+<li>wait-time-sync.c 无参 timeout=UINT_MAX，时钟永不同步时跑约 13 年；加了 300 秒上限。</li>
+<li>这一轮把自研代码里的静态检查告警清了一遍。</li>
+</ul>
+<h3 id="2-pppoe-r119beta54">② PPPoE 备用拨号首次可用（R119/beta54）</h3>
+<p>本轮从远端拉取的 PPPoE 备用拨号（pppd 2.4.9）此前一直没真正可用：configure 的分隔符设置会截断参数，导致拨号组件缺失。修好之后拨号功能正常。</p>
+<h3 id="3-v40-r119beta54">③ 真机自检脚本 v4.0 + 站点全线对齐（R119/beta54）</h3>
+<p>dune-selftest 从 v2.9 升级到 v4.0（新增第 18-24 节：脚本完整性/PPPoE/dune-control/AI PQ/DV-VS10/网络/系统健康），站点分发同步 v4.0；站点日志路径表补 ⑨ 新功能组、修正 dovi5-apply.log 路径，决策树/回归矩阵版本口径同步 beta54。</p>
+<h3 id="4-8080-r120r121beta54">④ 8080 用户安全开启跨重启保持 + 认证一致性修复（R120/R121/beta54）</h3>
+<ul>
+<li>R120：用户在 Kodi「设置→服务→Web 服务」填用户名密码安全开启 8080 后，重启不再被冷启动重置为关闭；webserver-selfheal 改为按每份配置判定「webserver=true + authentication=true + 用户名密码非空」的合法开启态才保留，免密/缺凭据/旧 beta13 强开一律收敛回默认关闭+强制认证。默认口径不变（仍是关闭），不放开免密通道。</li>
+<li>R120 延伸：audio-hotplug 在用户开启认证后仍能用 Basic Auth 推送 HDMI 热插拔音频策略；dune-selftest 的 8080 探测兼容属性式配置并带认证；kodi-config 移除 R11 遗留的「无条件强开音频透传/设备名」块，避免覆盖按 aud_cap 生成的 PCM-only 策略；hdmi-recover 通知的认证参数加引号兼容特殊字符密码。</li>
+<li>R121（本轮审计修复）：三处读取 guisettings 密码的路径解码口径不一致——audio-hotplug.py 用 <code>html.unescape()</code>，而 hdmi-recover.sh / dune-selftest.sh 原样读取。含 <code>&amp;</code>（存为 <code>&amp;amp;</code>）等 XML 实体的密码在前两者认证失败。统一为：hdmi-recover.sh 加 <code>xml_unescape()</code>、dune-selftest.sh 的 <code>gs_value()</code> 加 <code>gs_unescape()</code>，webserver-selfheal.py 的 <code>read_setting()</code> 同步 <code>html.unescape</code>；<code>&amp;amp;</code> 最后解码防二次解码。四路输出逐字节一致，mock 特殊字符密码验证通过。</li>
+</ul>
+<h3 id="5_1">⑤ 上机看点</h3>
+<p>真机执行 <code>sh /storage/dune-selftest.txt</code>，报告头部「脚本版本」应为 v4.0；PPPoE 未配账号时不影响普通网络；开机 wait-time-sync 在时钟同步后正常退出。8080 如需开启，在 Kodi 设置填用户名密码后重启可保持；密码含 <code>&amp;</code> 等特殊字符时，HDMI 通知与自检探测认证正常。</p>
+<h2 id="beta53-r117">beta53（R117，历史版本）</h2>
+<p>本版核心是 <strong>设置主菜单（10004）焦点与导航缺陷修复</strong> —— beta52 修「右列四列无焦点高亮，方向键一操作选项就像没了」，beta53 对整页做代码审计再修三处死键/误触缺陷，R118 接入 kdk 官方皮肤校验并修掉它抓到的死写法。皮肤迭代到 <strong>2.0.0~rc129</strong>。</p>
+<h3 id="1-r116beta52">① 修右列四列无焦点高亮（R116/beta52）</h3>
+<p>根因是焦点 include 把判据写死成 <code>Control.HasFocus(50)</code>，四列共用一个焦点模板，只有第一列高亮、其余三列按方向键时焦点"消失"。现参数化为按列判断，并修正右键定向、返回键指向、死键。皮肤 rc127→rc128。</p>
+<h3 id="2-r117beta53">② 设置页代码审计修三处缺陷（R117/beta53）</h3>
+<p>对着 Kodi Omega 源码逐项审计（颜色 / 左右联动 / 方向键 / 确认键），配色按 WCAG 公式对真实背景图取中位色算对比度，正文/焦点/竖条 8.46/11.48/5.20 全部达 AA。修三处：蓝牙/CoreELEC 设置单条件死键补互补兜底提示、左列确认键空操作改为等效右键进右列、返回键上移误切分类改为按分类条件链。皮肤 rc128→rc129。</p>
+<h3 id="3-kdk-r118-beta53">③ 接入 kdk 官方校验并修掉其抓到的问题（R118/标 beta53）</h3>
+<p>新增 <code>scripts/verify-kdk</code> 包装脚本，ant 加 kdk target（validate+audit+kdk 三层）。修复均为 Kodi 不读的死写法：addon.xml news 超长、coordinates 的 width/height/system 139 处、非 grouplist 的 itemgap 46 处、radiosize 20 处、texturefocus condition 3 处。复测 kdk errors 0 / warnings 0 / muted 517。</p>
+<h3 id="4-beta51">④ 上一版（beta51）核心回顾</h3>
+<p>Filtered Movies 1.6.3 随镜像预装，字幕/音轨选择器开机即用；beta43~beta50 完成播放页 OPPO 203 版式重构。详见下方归档章节与仓库 release-notes。</p>
+<h3 id="5_2">⑤ 上机看点</h3>
+<p>设置主菜单左列选中分类按 OK 应直接进右列第一项；「网络与蓝牙」里选蓝牙按 OK，插件未启用应弹提示而非无反应；右列按到底再按上，右侧内容应始终停留在同一分类；kdk 校验 0/0。</p>
+<h2 id="beta51-r115">beta51（R115，历史版本）</h2>
+<p>本版核心是 <strong>Filtered Movies 插件随镜像预装</strong> ——字幕/音轨选择器从「需手工装 zip」改为「开机即用」，同时 beta43~beta50 完成播放页 OPPO 203 版式重构与插件接口对接。皮肤迭代到 <strong>2.0.0~rc127</strong>。</p>
+<h3 id="1-filtered-movies-163-r115beta51">① Filtered Movies 1.6.3 随镜像预装（R115/beta51）</h3>
+<p>插件 <code>plugin.video.filteredmovies</code> 1.6.3 直接打进 <code>/usr/share/kodi/addons/</code>，开机进「设定 → 插件 → 我的插件」即可见，不用再插 U 盘装 zip。打包方式与 <code>script.tinyppi</code> 一致：钉死 commit + sha256，构建时从源码归档解包安装，只保留运行期文件（CI 配置/打包脚本/<code>__pycache__</code> 不进镜像），镜像增量约 3.3 MB。</p>
+<h3 id="2-r115beta51">② 皮肤一行未改，字幕/音轨自动走新选择器（R115/beta51）</h3>
+<p>beta49 已把字幕键/音轨行写成互斥双路径（装插件走 <code>select_subtitle</code>/<code>select_audio</code>，没装退回 Kodi 原生窗口）。插件预装后 <code>System.HasAddon</code> 恒为真，点字幕键/音轨行会直接弹插件的 1112 选择器（一个窗口 Tab 切字幕/音轨、显示当前轨道）；原生分支留作兜底。</p>
+<h3 id="3-r113r115">③ 新增可复跑的源码包体检脚本（R113~R115）</h3>
+<p><code>scripts/verify-addon-filteredmovies</code> 会核对插件包的来源、版本号和运行契约，确保打进固件的插件完整可用。</p>
+<h3 id="4-beta43beta50-oppo-203">④ beta43~beta50 播放页对齐 OPPO 203</h3>
+<p>播放页重构为 203 两级结构（贴边状态条 + 底部输出条 + 6 图标栏 + 更多浮层）、起播加载页改 203 式、画质档位竖直三档弹层、信息行迁到信息键、字幕/音轨接插件正式接口。详见仓库 release-notes。</p>
+<h3 id="5_3">⑤ 上机看点</h3>
+<p>「我的插件」里是否直接有 Filtered Movies 1.6.3 且无「不兼容」标记；放片点 OSD 字幕键/音轨行是否弹 1112 选择器；若弹窗被播放页挡住，下一步在点击前加 <code>Dialog.Close(all,true)</code>。</p>
+<hr>
+<h2 id="beta42-r105">beta42（R105，历史版本）</h2>
+<p>本版以 <strong>OPPO UDP-203 真机屏摄复核</strong> 为准绳，纠正 beta41 的颜色误判，并补齐 203 实机可见的界面元素。皮肤从 beta30 的 rc105 一路迭代到 <strong>2.0.0~rc118</strong>。</p>
+<h3 id="1-r105beta42">① 主行动色回青绿（R105/beta42）</h3>
+<p>beta41 曾把播放按钮和海报选中环统一成蓝色，203 真机屏摄确认是两套语义色分工：底栏/设置页选中块=蓝（选中），海报选中描边+详情页播放胶囊=青绿（主行动）。本版把 ThemePlayButtonVar / ThemePosterFocusVar 从蓝回改 <code>FF27C08A</code> 青绿，底栏焦点块仍走中蓝，分工不串。</p>
+<h3 id="2-r105beta42">② 排序箭头 + 片源格式徽标（R105/beta42）</h3>
+<p>排序胶囊两端补两枚不可聚焦小箭头（sort_icon / sort_arrow_down，不占导航链）；详情页简介下方小方块由「分级」改为片源格式技术徽标（优先 ListItem.VideoCodec，退回 FileExtension，即真机的 ISO 显示）。</p>
+<h3 id="3-beta31beta41-ui-oppo-203">③ beta31~beta41 功能与 UI 对齐 OPPO 203</h3>
+<p>片源 HDR 双键判据（修 VS10 转码后 DV 误报 SDR）、主页/设置「网络」一键直达、设置页左右联动+蓝牙直达、修 addon.xml 裸标签致命缺陷、皮肤质量门禁（ant+python）上线、功能裁剪与 IPTV 回补对齐杜恩、UPnP/DLNA 网络三件套、构建身份 avdvplus→dunehd、焦点块 OPPO 蓝与两栏设置页。详见仓库 release-notes。</p>
+<h3 id="4_4">④ 详情页入口说明（待实机确认）</h3>
+<p>点海报进详情页可能无反馈（Kodi 容器 onclick 与 ACTION_SHOW_INFO 异步投递叠加），本版未改该逻辑，等真机表现再定改法；临时入口：选中影片按菜单/C 键→上下文菜单「信息」（内核原生路径，必定可进）。</p>
+<hr>
+<h2 id="beta30">beta30 及之前（历史版本）</h2>
+<h3 id="beta30r93">beta30（R93）</h3>
+<p>本版核心是<strong>彻底替换默认皮肤</strong>：Estuary MOD V2 → <strong>BluRay 蓝光皮肤 2.0.0~rc105</strong>（OPPO/索尼旗舰蓝光机风格黑金极简，全简体中文，自带中文字体与 zh_cn/en_gb 双语语言包，零外部 addon 依赖），保留 VS10/DV/HDR10/PPI 状态显示等蓝光机核心功能。同时把之前从 GitHub 拉取的 beta26–beta29 更新一并纳入，并做了一轮全家桶复测修复。OTA 升级可正常覆盖。</p>
+<h3 id="1-bluray-r93">① 默认皮肤彻底替换为 BluRay 蓝光（R93）</h3>
+<p>新增 <code>packages/mediacenter/kodi-theme-bluray/</code>（皮肤本体 172 文件，addon id=<code>skin.bluray</code>，version=<code>2.0.0~rc105</code>，安装到 <code>/usr/share/kodi/addons/skin.bluray</code>），并从源码树彻底删除 modv2 皮肤（292 文件）。同步清除 4 处旧皮肤名残留（<code>kodi/package.mk</code> 的 settings default sed、<code>kodi-config</code> 的皮肤回写与 DB enable、<code>kodi-data-ram</code> 的 fallback），防止换肤后残留旧皮肤名导致进不了主页、卡屏重启。字体、guisettings、自愈脚本、诊断脚本、selftest 全部对齐 <code>skin.bluray</code>。</p>
+<h3 id="2-r26r29-r89r92">② R26–R29 拉取更新纳入（R89–R92）</h3>
+<ul>
+<li>beta26（R89）：字幕编码 RPC「假成功」判据修复、脚本去硬编码与 POSIX 兼容。</li>
+<li>beta27（R90）：Kodi 解除 <code>network-online</code> 依赖（省 3–5s）、修复蓝牙 HCD 从未加载。</li>
+<li>beta28（R91）：TEE 预载盲等 <code>sleep 5</code> 改有界轮询（省 4s）。</li>
+<li>beta29（R92）：修皮肤 XML 解析失败、修构建链两处小问题。</li>
+</ul>
+<h3 id="3-r93">③ 代码清理（R93）</h3>
+<p>把自研代码里的静态检查告警清了一遍，修掉换肤遗留的死变量和一处参数引用写法。</p>
+<blockquote>
+
+</blockquote>
+<hr>
+<h2 id="beta25-r88">beta25（R88，历史版本）</h2>
+<p>本版是针对国人使用习惯的针对性优化：<strong>在增强功能菜单新增「字幕编码」快捷切换</strong>。国内反馈最集中的痛点是 GBK/GB2312 老中文字幕乱码；本版让用户按片源一键切换字幕编码，而不是强制预设 GBK（那会让绝大多数现代 UTF-8 字幕反而乱码）。OTA 升级可正常覆盖。</p>
+<h3 id="1-r88">① 字幕编码快捷切换（R88）</h3>
+<p>菜单位置：Dune HD 增强功能 → 画面 → 第 5 项「字幕编码」。四个选项（值来自 Kodi 21.3 源码 g_charsets 表，已实证）：<strong>自动检测（DEFAULT）</strong>／<strong>简体中文（GBK）</strong>／<strong>繁体中文（BIG5）</strong>／<strong>香港繁体（BIG5-HKSCS）</strong>；Kodi 无独立 UTF-8 选项值（内部自动处理），故未设该项。读写走 Kodi 原生 JSON-RPC（<code>Settings.Get/SetSettingValue</code>），即时生效并持久化，RPC 失败安全降级不打断 UI，切换后提示"需重新载入字幕生效"。中英双语 label（30500–30505）齐全，插件版本 1.0.1 → 1.0.2。</p>
+<blockquote>
+
+</blockquote>
+<hr>
+<h2 id="beta24-r87">beta24（R87，历史版本）</h2>
+<p>本版是全日志系统化排查（软硬协同）后的两项治本优化：<strong>P0 把 WiFi 真 GPIO 干净上电前移到 dhdpci 首载之前</strong>、<strong>P1 自检脚本 v3.2 自愈联动降噪</strong>。目标「开箱即用、自检报告无 error 误报」，并尽可能从源头消除热重启首载失败（<code>dmesg</code> 不再出现 <code>probe_attach failed</code>）。OTA 升级可正常覆盖。</p>
+<h3 id="1-p0-wifi-r87">① P0 · WiFi 预防性干净上电前移（R87）</h3>
+<p>真机日志 + 硬件专家定位到热重启首载失败的<strong>根因</strong>：<code>dhd</code> 模块 7.55s 加载时 <code>gpio_wl_reg_on=-1</code> —— 它以为拉了电源，实际该脚由 <code>aml_wifi/GPIOX_6</code> 独占、dhd 拉不到；于是"上电 200ms"并未真正掉电，热重启残留的 dongle 状态清不掉，<code>ramsize</code> 读回无效值 <code>0x780000</code>（正确 <code>0x140000</code>）→ <code>probe_attach failed</code> → 三次重试耗尽 → 模块 init 失败退出（这也是 <code>allow_delay_fwdl=NA</code> 的真相：模块没驻留，该参数在 IOCTL 阶段才生效，根本没机会触发）。失败后 dhd 仅 10ms 掉电，更清不干净。</p>
+<p><strong>修复</strong>：在自愈脚本 <code>sleep</code> 之前、<code>/dev/wifi_power</code> 已就绪（0.5s，远早于 dhd 7.55s）时，先做一次厂商幂等原语 <code>WIFI_POWER_UP 0x6d03</code>（真 GPIO 掉电 200ms + 上电 200ms + rescan），让 dhd 首载就看到干净 dongle。<strong>安全</strong>：仅节点存在时做一次、失败即继续、原五级阶梯完整兜底、支持 <code>PREPWR=0</code> 一键关闭。</p>
+<h3 id="2-p1-v32-r87">② P1 · 自检脚本 v3.2 自愈联动降噪（R87）</h3>
+<p>beta23 复测自检第15节把 WiFi 首载失败（已被 step0 硬件复位救回的历史 error）标为"未知内核 error 16 行"，而第4节又说"wlan0 已注册、非当前故障"，自相矛盾。v3.2 改为：仅当 wlan0 存在且为<strong>真固件 MAC</strong>（<code>10:2c:6b:*</code>，排除 <code>00:90:4c</code> 假 MAC）时，把这批已自愈历史 error 降为 INFO 并单列说明；wlan0 缺失/假 MAC（真故障）时不启用、仍 WARN/FAIL，崩溃硬信号（Oops/Call Trace/panic）始终独立必 FAIL。仿真验证：真 MAC 场景由 WARN 转 PASS+INFO、假 MAC/缺失场景仍 WARN/FAIL。</p>
+<h3 id="3-103-wifi">③ 换 103 驱动的意义澄清（附《两版 WiFi 驱动差异说明》）</h3>
+<p>两版是<strong>同一天同批次（20260506-3）、同源码树、同 vermagic</strong> 的变体：103 版新增 PCIe 电源请求 WAR、linkdown 处理、蓝牙共存、dhd_logger、WiFi 6E/320MHz 等函数/参数；但 <code>allow_delay_fwdl</code>、<code>dhd_dongle_ramsize</code> 两版都有。首载失败发生在固件下载<strong>之前</strong>，与驱动版本无关，故 <strong>103 版保留无害但不治首载失败</strong>，真正治本是 P0。详见随附报告。</p>
+<blockquote>
+
+</blockquote>
+<hr>
+<h2 id="beta23-r86">beta23（R86，历史版本）</h2>
+<p>本版把 PCIe WiFi 驱动 <code>dhdpci.ko</code> 从 <code>101.10.591.118.81</code> 更换为 <strong><code>103.20.56.42</code></strong>（R86），目标是从驱动层减少热重启首次加载时的 <code>probe_attach</code> / ARM core reset 失败。OTA 升级可正常覆盖。</p>
+<h3 id="1-103-wifi-dhdpcikor86">① 换 103 版 WiFi 驱动 dhdpci.ko（R86）</h3>
+<p>新驱动 <code>103.20.56.42 (20260506-3)</code> 来自 CoreELEC 论坛 Rockchip SDK 同批驱动包（用户提供）。替换仅涉及<strong>单个外挂 ko</strong>：<code>dhdpci.ko</code> md5 由 <code>ef41641c</code>（118.81）换成 <code>e3ef9c0d</code>（103 版）。</p>
+<p><strong>安全校验全部通过</strong>：
+- <strong>vermagic 完全一致</strong>：新旧均为 <code>4.9.269 SMP preempt mod_unload modversions aarch64</code>，与本机内核相同，可正常加载，不会因 ABI 不匹配失败。同包的 <code>dhdpci.ko_5.15_103</code> 是 5.15 内核版，<strong>未使用</strong>（跨内核 ko 不可替换）。
+- <strong>固件/CLM 同批次、逐字节一致</strong>：用户包 <code>fw_bcm43752a2_pcie_ag.bin</code>（md5 <code>8ae44801…</code>）与现网镜像完全相同（固件 <code>18.35.387.23.311</code>），即 103 版驱动与现网固件本就是一套配套，<strong>无需替换固件</strong>，改动面收敛到单个 ko。
+- <strong>可回退</strong>：原 118.81 ko 已备份在项目 <code>cache/dhdpci.ko.bak-118.81-*</code>，随时可覆盖回退。</p>
+<h3 id="2_2">② 本次真机日志检查：无其他阻塞问题</h3>
+<p><code>wifi-probe-20261214_221539</code> 这份真机日志显示 <strong>beta22 的 R85 修复已生效</strong>：热重启后再次出现假 MAC，脚本正确识别并执行电源硬复位，芯片重新上总线后 wlan0 恢复真 MAC，自愈成功。日志里几条看起来像报错的信息（ARM core reset 失败、驱动 config 提示、CoreELEC 无 Android 分区、<code>kodi_crash.log</code> 的一次偶发）核对后都不是致命问题，未改动。</p>
+<blockquote>
+
+</blockquote>
+<hr>
+<h2 id="beta22-r85">beta22（R85，历史版本）</h2>
+<p>本版修复 beta21 真机仍存在的「<strong>WiFi 热重启后失效、必须关机开机才好</strong>」根因（R85）。OTA 升级可正常覆盖本修复。</p>
+<h3 id="1-wifi-mac-r85">① WiFi 热重启假 MAC 误判根因修复（R85）</h3>
+<p>beta21 已带五级硬件复位阶梯（step0 <code>/dev/wifi_power</code> 电源硬复位），但真机热重启 WiFi 依旧失效。日志 <code>dune-logs-20261214_214427</code> + <code>wifi-probe</code> 定位到根因<strong>不在 OTA、不在脚本版本</strong>（真机脚本 md5 与源码/镜像三份一致，OTA 升级成功），而在自愈脚本逻辑：<code>wifi-selfheal.sh</code> 只判断 <code>/sys/class/net/wlan0</code> 目录存在就判 OK 早退，热重启后芯片残留态、dhdpcie 探测失败时驱动仍注册一个<strong>假接口</strong>（MAC <code>00:90:4c:11:22:33</code>、<code>operstate=down</code>），被误当成就绪，于是 step0 电源硬复位<strong>从未执行</strong>。冷启动彻底掉电芯片 ready 才正常——这正是「必须关机开机」的真相。</p>
+<p><strong>修复两处</strong>：入口分支加真假 MAC 判据（假 MAC 落入五级阶梯做硬复位；真固件 MAC <code>10:2c:6b:fd:fa:0e</code> 仍走 OK 早退，不影响冷启动）；<code>wait_iface</code> 成功判据改为只认真固件 MAC，杜绝假接口让每级阶梯「假成功」而截断复位链。验证：<code>sh -n</code> 通过 + 受控仿真（假 MAC 场景触发 step0 电源复位 / 真 MAC 场景仅 <code>ip link up</code>）；双包 SHA 回读 PASS；<strong>OTA 包内 <code>target/SYSTEM</code> 脚本 md5=74c05f0c 已核实为修复版</strong>。</p>
+<blockquote>
+
+</blockquote>
+<hr>
+<h2 id="beta21-r82">beta21（R82，历史版本）</h2>
+<p>本版为 beta20 的<strong>自检降噪增量</strong>，目标「开箱即用、自检报告无 error 误报」——把降噪后的自检脚本 v3.1 编进固件镜像，刷机即自带，无需手动覆盖文件。beta21 是 beta20 的完整超集。</p>
+<h3 id="1-v31r82">① 自检脚本 v3.1：内核日志降噪（R82）</h3>
+<p>真机 <code>dmesg</code> 里有一批固定 error/failed 行（CVBS 时钟门、ion 内存、DMA 池、cbus 寄存器、aucpu 固件、VAD、ASoC 路由、USB hub、BIG FAT WARNING 可移动盘、systemd 内核基线、ramoops 等），<strong>官方原厂固件同样打印</strong>，不影响启动/播放/DV/WiFi。v3.1 建立「已知无害噪声白名单」，把这些行归类为「已知无害、已忽略」，自检报告不再误报 error。</p>
+<p><strong>保留两级真故障判定，不掩盖真问题</strong>：<code>Call Trace:</code> / <code>Oops:</code> / <code>Kernel panic</code> / <code>BUG:</code> / OOM 等崩溃硬信号命中即 <strong>FAIL</strong>；未知 error 仍 <strong>WARN</strong> 并逐行摘录。崩溃信号特意<strong>区分大小写</strong>匹配，避免误伤 <code>ramoops</code>/<code>pstore</code>/<code>mtdoops</code>（持久日志设备名含小写 oops，本身正常）。验证：真实冷启动 44 行 → PASS；注入 Call Trace / Oops → FAIL；注入未知 error → WARN + 摘录。</p>
+<blockquote>
+<p><strong>边界说明</strong>：降噪只作用于自检报告层，<strong>不修改内核 / dtb / ko</strong>。<code>dmesg</code> 原始日志仍可见那些内核打印行，只是自检不再误报为 error。站点分发的 <code>dune-selftest.txt</code> 同步升级到 v3.1（SHA256 <code>736e1323593cd6f9722fedc81e38eb51ae5a3b2bc6b3e9d5c02c7ce8e942d00b</code>），老机器下载覆盖即可，无需刷机。</p>
+</blockquote>
+<h3 id="2_3">② 保留项（未改动）</h3>
+<p>beta20 的 WiFi 热重启五级硬复位阶梯、默认简体中文 + 存量迁移、禁用 Kodi 播放缓存（buffermode=3）、strm-probe 起播探针、社区版 WiFi 驱动 <code>.118.81</code>、TinyPPI 字体预置、DV/VS10/FEL、AI PQ、音频透传、SSH、8080 默认关闭+认证，全部延续未动。</p>
+<hr>
+<h2 id="beta20-r81">beta20（R81，历史版本）</h2>
+<p>本版为 beta19 的<strong>修复增量</strong>，把 GitHub master 分支（R65/R67/R72/R73/R74）已验证的修复按当前主线路径移植回来：WiFi 热重启五级硬复位阶梯（step0 <code>/dev/wifi_power</code> ioctl）、默认简体中文（zh_cn + Arial Unicode MS，按 Kodi 官方「先字体后语言」）、禁用 Kodi 播放缓存（buffermode=3）、strm-probe 起播探针。红线延续，所有改动可回滚。</p>
+<h3 id="1-wifi-r65r67">① WiFi 热重启修复（R65/R67）</h3>
+<p>wifi-selfheal.sh 升级五级复位阶梯，step0 走 <code>/dev/wifi_power</code> ioctl 电源硬复位（等价拔电重插），后续 FLR / host rebind / 模块重载逐级兜底。当前主线 DTS 已带 wifi 节点（power_on_pin=GPIOX_6），内核 aml_wifi 会导出该设备，<strong>不动 dtb</strong>。</p>
+<h3 id="2-r72">② 默认简体中文（R72）</h3>
+<p>出厂默认 locale.language=zh_cn + lookandfeel.font=Arial Unicode MS（皮肤自带简中字库），遵循 Kodi 官方「先字体后语言」。cn-defaults-heal.py 存量迁移只改用户从未动过的 default 项，手选英文/字体不碰。</p>
+<h3 id="3-kodi-r73-strm-r74">③ 禁用 Kodi 播放缓存（R73）+ strm 探针（R74）</h3>
+<p>filecache.buffermode=3（缓冲交用户自装 FastVFS）；strm-probe.py 量化起播。R74 实测 16s 瓶颈在公网 CDN 的 UDF 目录枚举，缓存治不了，真正改善需换局域网源。</p>
+<hr>
+<h2 id="beta19-r77">beta19（R77，历史版本）</h2>
+<p>本版为 beta18 的<strong>修复增量</strong>，核心是修复 DV 元数据/IMAX 角标 overlay 插件 TinyPPI 的两个字体条目无法写入只读分区的问题——改为构建期预置，消除日志中反复出现的字体写入错误并使角标字体精确。beta19 是 beta18 的完整超集。</p>
+<h3 id="1-tinyppi-r77">① 修复 TinyPPI 字体写入错误（R77）</h3>
+<p>真机 kodi.log 中反复出现 <code>TinyPPI: installxml: cannot write Font.xml: [Errno 30] Read-only file system</code>——插件运行时试图往只读的 <code>/usr/share/.../Font.xml</code> 注册 <code>font23_narrow</code>(21) 与 <code>font32</code>(32) 两个 DV overlay 字体条目，必然失败，导致角标只能用默认字体回退。本版在构建期把这两个条目预置进皮肤 Font.xml 的<strong>全部 4 个 fontset</strong>（Default / Arial / Arial Unicode MS / Economica），使插件的 <code>fonts_already_installed()</code> 判定为已安装、不再写只读分区。字体指向 Kodi 自带 <code>arial.ttf</code>（非 OFL 中文字体，不涉字体许可红线），本地仿真验证 4 套齐全、error 消失。</p>
+<h3 id="2_4">② 保留项（未改动）</h3>
+<p>beta18 的社区版 WiFi 驱动 <code>.118.81</code> 与新固件保留未动（真机显示驱动生效，但 WiFi 仍在 dongle attach 阶段失败——根因已定位在驱动层之外的上电/就绪时序，待冷断电验证，本版不做无依据改动）。国家码 CN、nvram、dtb、dovi blob、8080/SSH 口径、rtl8150 清理成果全部延续。</p>
+<blockquote>
+<p><strong>WiFi 说明</strong>：beta17（自研补丁）与 beta18（社区驱动）两代驱动在 <code>dhdpcie_probe_attach</code> 同点复败，已排除驱动版本因素。建议真机冷断电（拔电源 ≥30 秒）后回传 dmesg，以区分上电时序偶发与硬件故障，再决定后续方案。</p>
+</blockquote>
+<hr>
+<h2 id="beta18-r74">beta18（R74，历史版本）</h2>
+<p>本版为 beta17 的<strong>修复增量</strong>，核心是把 AP6275P（BCM43752）PCIe WiFi 驱动换成<strong>社区已验证的新版驱动</strong>，替换 beta17 中被真机证伪的自研 B1 补丁。beta18 是 beta17 的完整超集。</p>
+<blockquote>
+<p><strong>重要提示</strong>：beta17 的 B1「chipid 重试」补丁经真机日志证伪（20 次重试后 chipid 仍 <code>0xffff</code>），本版改走社区驱动路线。该驱动为同芯片、同内核（4.9.269）、同构建树（Amlogic-ng arm-21）已验证的方案，<code>vermagic</code> 精确匹配 4.9.269。仍需<strong>真机验证</strong>：回传 dmesg 确认是否出现 <code>Firmware up</code> / <code>wlan0</code> 注册成功。</p>
+</blockquote>
+<h3 id="1-wifi-r73-r74">① 换用社区版 WiFi 驱动（R73 / R74）</h3>
+<p>将 <code>dhdpci.ko</code> 从 CoreELEC 自带的 <code>101.10.591.33.20 (20230725)</code> 换为社区验证版 <code>101.10.591.118.81 (20260506)</code>，同期固件升级到 <code>18.35.387.23.311 (2026-01-30)</code> 并配套新 CLM。<code>vermagic=4.9.269</code> 与本机内核精确匹配（R68 曾因 5.4 内核驱动版本不匹配而证伪旧方案，本版已逐项复核）。社区实测同芯片 WiFi6 稳定 933Mbps。通过 device filesystem 覆盖层注入，打包时自动覆盖并由 depmod 重算依赖，<strong>不改包 install hook、不碰 build 树源码</strong>。</p>
+<h3 id="2-b1-chipid-r72-r74">② 移除已证伪的 B1 chipid 重试补丁（R72 / R74）</h3>
+<p>beta17 内置的 B1 补丁（读 <code>0xffff</code> 时重试 20 次）被真机日志明确证伪——重试期间 chipid 始终 <code>0xffff</code>，证明根因在更底层的 dongle 就绪时序，而非简单寄存器重读。本版移出该补丁（源码存档备份），避免干扰新驱动的构建与日志判断。</p>
+<h3 id="3_2">③ 保留项（未改动）</h3>
+<p>R67 的 WiFi 国家码 <code>ccode=CN</code> 合规修复、nvram 配置、dtb、dovi blob、8080/SSH 口径全部保留未动，变更范围收敛到驱动与固件二进制三件套（ko + fw + clm）。rtl8150.ko 清理成果延续（包内 0 残留）。</p>
+<hr>
+<h2 id="beta17-r69">beta17（R69，历史版本）</h2>
+<p>本版为 beta16 的<strong>修复增量</strong>，核心是针对 AP6275P（BCM43752）PCIe WiFi 在 <code>dhdpcie_dongle_attach</code> 阶段静默失败（chipid 读回 <code>0xffff</code>）打驱动补丁，并清理非本机驱动、修正自检工具链。beta17 是 beta16 的完整超集。</p>
+<blockquote>
+<p><strong>重要提示</strong>：WiFi 补丁（B1）为<strong>握手阶段寄存器重试</strong>，需真机验证是否命中。若日志出现 <code>chipid ready after N retries</code> 表示补丁生效、wlan0 应恢复；若仍 <code>chipid still 0xffff after 20 retries</code>，说明根因在更底层供电/复位，需另行评估（不动 dtb 红线）。</p>
+</blockquote>
+<h3 id="1-wifi-chipid-r69b1">① WiFi 驱动补丁 · chipid 就绪重试（R69/B1）</h3>
+<p>真机日志实证：PCIe 链路 <code>link up</code>、<code>14e4:449d</code>（AP6275P）正确枚举、固件齐全，失败点在 <code>dhdpcie_dongle_attach</code> 读 chipid 返回 <code>0xffff</code> 后<strong>静默 <code>goto fail</code></strong>（无错误日志）。给博通驱动 <code>bcmdhd.101.10.591.x</code>（CoreELEC 上游为 AP6275P 选定版本，vermagic 4.9.269 不变）打补丁：读回 <code>0xffff</code> 时做 20 次 × 50ms 纯寄存器重读重试并记录日志，不触碰任何未初始化资源。补丁已编入 <code>dhdpci.ko</code> 并入包（<code>strings</code> 可见新增日志串）。R55 的 <code>allow_delay_fwdl</code> 参数保护的是更晚的 <code>dhd_bus_start</code>，够不着本失败点，故前移到此处。</p>
+<h3 id="2-rtl8150kor67">② 清理非本机驱动 rtl8150.ko（R67）</h3>
+<p><code>rtl8150.ko</code> 是 Realtek RTL8150 <strong>USB</strong> 网卡驱动，与本机 PCIe WiFi 无因果、从未被加载，属误打包残留。已从 image / install_pkg / build 三处物理删除（保留 <code>.c</code> 源码不破坏编译依赖），包内已确认 0 残留。</p>
+<h3 id="3-wifi-r67">③ 修正 WiFi 国家码口径（R67）</h3>
+<p>SDIO 路径 <code>brcm/config.txt</code> 原为 <code>ccode=SG</code>，与 PCIe 路径及 bootargs 的 <code>CN</code> 冲突。已统一为 <code>ccode=CN</code>，消除 5G 信道不全隐患。</p>
+<h3 id="4-v29-r66">④ 自检脚本 v2.9 工具链修复（R66）</h3>
+<p>修复 6 项自检自身缺陷：boot 日志改按 mtime 采集（原来按文件名取到旧记录，导致看不到本次启动的 M2 里程碑）、版本运行时读 os-release（不再写死 beta7）、FEL 校验改用真实 dovi5.log（原来抓不存在的文件永远 SKIP）、hci0 空 MAC 降级 WARN、MANIFEST/头部版本动态化。<strong>此脚本随本版站点分发</strong>（只读、不改系统）。</p>
+<hr>
+<h2 id="beta16-r64">beta16（R64，历史版本）</h2>
+<p>本版为 beta15 的<strong>修复增量</strong>，核心是彻底解决"升级后界面文字全部空白"的故障（根因实锤），并顺带修复日志中发现的 3 个皮肤问题。beta16 是 beta15 的完整超集。</p>
+<h3 id="1-r64">① 修复"文字全部空白"·根因实锤（R64）</h3>
+<p>beta15 部分设备升级后界面文字全空白。取证定位根因：<strong>Kodi 字体加载器只认 <code>.ttf</code> 扩展名</strong>，R60 为字体合规替换的 31 处 <code>NotoSansCJKsc-Regular.otf</code>（思源黑体）全部被<strong>静默跳过</strong>（不报错、不告警），中文字体从未加载。本版给 Kodi 打补丁：字体加载器支持 <code>.ttf|.otf</code> 双格式（FreeType 渲染 CFF 本就无碍），并且今后再遇到不支持的字体文件会<strong>记录警告日志</strong>而非静默跳过。字体文件本身零改动，观感与 beta15 设计一致。</p>
+<h3 id="2-r64">② 片源格式角标恢复（R64）</h3>
+<p>beta15 海报墙片源格式角标（DV/HDR/HLG 小旗）实际全部失效——根因是 R56 在角标可见条件里嵌套了 Kodi 可视表达式不支持的 <code>$VAR[...]</code> 写法，导致整个条件解析失败（日志 <code>Misplaced [</code>）。已去除冗余嵌套，"读不到格式不误标"的保护由变量空值兜底，行为不变。</p>
+<h3 id="3-widget-r64">③ 首页 widget 预告片预加载修复（R64）</h3>
+<p>首页影片 widget 获得焦点时的预告片预加载触发器（<code>TrailerPath</code>）被错误放在容器嵌套 group 内，Kodi 不支持该位置（日志 <code>unsupported control type 7</code>），触发器被丢弃。已归位到正确层级，9 处 widget 全部修复。</p>
+<h3 id="4-r64">④ 皮肤加载日志清理（R64）</h3>
+<p>移除对未安装插件（skinshortcuts）模板的无效引用，每次进主界面不再刷 3 条 <code>Skin has invalid include</code> 警告，日志更干净。</p>
+<h3 id="5_4">⑤ 发布流程补强</h3>
+<p>发布流程新增<strong>字体真机核对</strong>条款（R64 教训固化）：每次改字体必须在真机上核对中文渲染，并检查字体加载警告日志。</p>
+<hr>
+<hr>
+<h2 id="beta15-r60">beta15（R60，历史版本）</h2>
+<p>本版为 beta14（WiFi 治本版）的<strong>皮肤集成增量</strong>，叠加两项皮肤问题修复，是 beta14 的完整超集。</p>
+<h3 id="1-r56-1">① 海报墙片源格式角标修复（R56-1）</h3>
+<p>海报墙/影片列表角标原先几乎全显 SDR——根因是 Kodi 21.3 <code>HdrType</code> 对真 SDR 返回空串，旧变量 <code>DuneFormatFlagVar</code> 无条件 fallback 到 <code>sdr.png</code>，把"媒体库未解析出 HDR"误标成 SDR。现改为多源回退：<code>ListItem.HdrType</code> → <code>HdrTypeAlt</code> → 文件名提示（<code>.dovi</code>/<code>.hlg</code>/<code>.hdr</code>），三者全空则返回空纹理，<code>Includes.xml</code> 角标可见条件加非空保护，<strong>不再把"读不到"误标 SDR</strong>。</p>
+<h3 id="2-tinyppi-r56-2">② 皮肤接入 tinyppi 进程信息入口（R56-2）</h3>
+<p>tinyppi 2.7.6（已深度适配本机 CE21.3：4 个 patch 完成 Kodi 门禁 22→21、DV sysfs 节点改 <code>amdolby_vision</code>、VS10 请求按本机方式发送、DV 输出元数据本地化）此前在皮肤无入口。现 OSD 进程信息按钮（id=70011）改为条件式：已装 tinyppi 则 <code>RunScript(script.tinyppi)</code> 打开 PPI/DV/HDR 详细信息窗，未装则回退内置 <code>playerprocessinfo</code>。<strong>入口：播放视频时调出 OSD → 点"进程信息"按钮</strong>；另可在插件列表/程序 → TinyPPI 启动，或用快捷键 <code>RunAddon(script.tinyppi)</code>。</p>
+<blockquote>
+<p>tinyppi 说明：官方最新版 2.28.0 硬锁 CoreELEC 22 / Kodi 22（<code>xbmc.python 3.1.0</code> + CE22 sidedata label），本机 21.3（Python 3.0.2）装不上；本版 2.7.6 是为 21.3 定制的版本，基础播放信息/VS10 全部正常，仅 DV 元数据调试面板因 21.3 无 sidedata label 显示 N/A（属系统层限制，与插件版本无关）。</p>
+</blockquote>
+<h3 id="3_3">③ 自研代码全面审计与稳定性加固</h3>
+<p>对随固件交付的自研功能（增强设置插件、自研皮肤脚本、WiFi/皮肤自愈）做了一轮完整的代码审视与改进，全部围绕"长期运行更稳、出问题更好排查"：</p>
+<ul>
+<li><strong>更完整的运行日志</strong>：皮肤自愈此前全程静默，现在会把每次修复动作、跳过原因、执行结果写入独立日志；WiFi 自愈补充了失败分支与最终接口状态的记录，异常一眼可查。</li>
+<li><strong>修复几处潜在问题</strong>：增强设置插件在脚本超时时会正确回收进程，避免长期使用后资源累积；档位选择对当前值的识别更准确；日志轮转不再丢失最旧的一份备份；设置开关的字符串解析修正，避免"关闭"被误判为"开启"。</li>
+<li><strong>WiFi 判定更准确</strong>：修正了自愈脚本可能把历史开机记录误当成"本次修复成功"的情况，只在本次动作之后观察新增状态，判定更真实。</li>
+<li><strong>配置自愈更安全</strong>：修正了一处在特定配置写法下可能破坏设置文件的边界情况。</li>
+</ul>
+<h3 id="4-8080-web-r58">④ 8080 Web 服务口径修正：默认关闭，开启需用户名密码（R58）</h3>
+<p>此前 beta13 为便于远程调试，在固件里强开了 8080 Web 服务且免密（无需用户名密码）。这与既定安全口径不符，本版彻底纠正：固件<strong>不再预设或强开 8080</strong>——新刷机默认 <code>webserver=false</code>，且不允许免密；老配置若残留 beta13 的免密开启值，开机自愈会自动收敛回"默认关闭 + 需认证"。如需使用 8080，请在 Kodi「设置 → 服务 → Web 服务」里勾选开启并填写用户名与密码。真机自检脚本同步升级到 v2.8，判定口径与固件一致：默认关闭属正常，不再误报为故障；仅当配置声称已开启却连不上时才提示复核。</p>
+<blockquote>
+<p>说明：关闭 8080 后，音频热插拔的"动态重算"通道不再可用（会静默跳过），但开机音频策略由本机自愈直接落盘，播放与透传均不受影响。</p>
+</blockquote>
+<h3 id="5-r60">⑤ 皮肤字体替换为开源字体（R60）</h3>
+<p>皮肤内原先随附的几款字体含商业授权限制。本版将中文主字体替换为开源思源黑体（Noto Sans CJK SC，SIL OFL 开源许可），两款歌词特效字体替换为皮肤已有的开源字体，界面中英文字形、字号与显示效果保持一致，<strong>中英文显示观感不变</strong>。替换后皮肤不再包含任何授权受限字体，Usage 与再分发更安心。</p>
+<blockquote>
+<p></p>
+</blockquote>
+<hr>
+<h2 id="beta14-r55">beta14（R55，历史版本）</h2>
+<p>本版为 beta13 真机日志包（<code>dune-logs-20261212_214310.zip</code>，v2.7 一键打包首次真机回传、18 日志齐全）系统化定位后的 <strong>WiFi 治本版</strong>。beta14 为 beta13 的原位增量升级，只改两处：</p>
+<h3 id="1-wifi-r55-1">① WiFi 间歇性消失治本：启用驱动原生延迟重载（R55-1）</h3>
+<p>真机日志定位根因为 <strong>驱动加载过早（失败段 7.63s）撞上 dongle 未就绪窗口</strong>：NVRAM 写入 dongle RAM 后读回校验失败（<code>NVRAM image is corrupted</code> → <code>error getting out of ARM core reset</code> → <code>dhd_bus_start() failed</code>）。证据链排除硬件损坏与固件回归——同一份 nvram 文件在 12-08 日志曾成功启动（<code>[wlan0] wl_cfg80211_up</code>），成功段加载于 9.9s、失败段 7.6s，晚 2.2s 即成功；且 dongle 首次写坏后 <code>WL_REG_ON=-1</code>（无独立 GPIO），beta13 的纯 PCIe rescan 无法让 dongle 重走初始化，故无效。
+在闭源驱动源码树中找到 Broadcom 为此时序竞态内建的开关：<code>dhd_pcie_linux.c:2126</code> 中 <code>dhd_bus_start</code> 失败后 <code>if (!allow_delay_fwdl) break</code> 是默认放弃的根因。<code>dhdpci.conf</code> 增加 <code>allow_delay_fwdl=1</code> 后，首次失败不再 break，驱动继续注册 wlan0；待接口被打开时重新 <code>dhd_bus_start</code>（此时已过竞态窗口）。<strong>只改一个文本参数，不动任何 .ko 二进制</strong>，回滚删掉参数即可。两份 conf（通用包 + Amlogic-ne 包）已同步。</p>
+<h3 id="2-wifi-r53-r55r55-2">② WiFi 自愈脚本 R53 → R55（R55-2）</h3>
+<p>配合延迟重载：wlan0 已注册但 bus 可能仍 DOWN 时，主动 <code>ip link set wlan0 up</code> 一次触发 <code>dhd_open → dhd_bus_start</code> 延迟重载，轮询 dmesg 观测 <code>Firmware up</code>；不因 WiFi 未关联 AP 时的 <code>operstate=down</code> 误判（幂等）。wlan0 完全未注册时保留原有有界 PCIe remove+rescan（最多 3 次）兜底。全程只读、无 eval、有界。</p>
+<blockquote>
+<p><strong>待真机冷启动 3~5 次验证</strong>（发布当日无法代做）：每次执行 <code>dmesg | grep -iE 'Firmware up|Register interface \[wlan0\]|NVRAM.*corrupted|probe_attach failed'</code> 与 <code>cat /storage/.kodi/temp/wifi-selfheal.log</code>。出现 <code>Firmware up</code> + <code>Register interface [wlan0]</code> 即治本成功；若仍 corrupted/probe_attach failed，回传日志包转硬件供电/时序层处理。</p>
+</blockquote>
+<hr>
+<h2 id="beta13-r53">beta13（R53，历史版本）</h2>
+<p>本版为 beta12 真机日志 + 工程师问题清单审核后的定点修复版。beta13 为 beta12 的原位增量升级（同一外部版本线内部构建），主要修复如下：</p>
+<h3 id="1-8080-json-rpc-r53-1">① 8080 JSON-RPC 从未监听修复（R53-1）</h3>
+<p>此前 kodi.log 中 <code>JSONRPC Server initialized</code> 实为 9090 TCP，8080 HTTP webserver 从未真正监听。根因是 runtime <code>/storage/.kodi/userdata/guisettings.xml</code> 残留 <code>services.webserver=false</code>（或 services 段缺失），而 webserver-selfheal.py 与 kodi-data-ram 并行无启动顺序保证。<code>kodi-config</code> 在 Kodi 启动前强制写入 webserver 三项（<code>services.webserver=true</code> / <code>webserverport=8080</code> / <code>webserverauthentication=false</code>），兼容属性式/文本式/缺失段。自检 §9 同步改为读 runtime 配置并区分 9090/8080，杜绝假阳性。</p>
+<h3 id="2-wifi-r53-2">② WiFi 自愈方法纠错（R53-2）</h3>
+<p>beta8~12 用 <code>rmmod + modprobe dhdpci</code> 重载属方法错误：模块已驻留时 modprobe 不会重跑 PCIe probe，且真机 <code>modules_disabled=1</code> 下 modprobe 全部 <code>Operation not permitted</code>。改为对 PCIe 设备 <code>14e4:449d</code>（BCM43752A2/AP6275P）做 sysfs <code>remove</code> + <code>/sys/bus/pci/rescan</code>，不调用 init_module，在 modules_disabled 下依然有效。</p>
+<h3 id="3-version-r53-3">③ 设置文件 version 属性修复（R53-3）</h3>
+<p><code>advancedsettings.xml</code> / 存量 <code>guisettings.xml</code> 缺 <code>version</code> 导致 <code>CSettingsManager: missing version attribute</code> 与设置反复迁移。system 模板根节点补 <code>version="1.0"</code>（xml_merge 基准），存量 guisettings 缺 version 时由 kodi-config 幂等补 <code>version="2"</code>。同时移除 <code>services.webskin=""</code> 空值（Kodi 21 该键为 addon 型，空值触发 <code>unable to read value of setting</code>）。</p>
+<h3 id="4-sacd-iso-r53-4">④ SACD 插件抢注 .iso 修复（R53-4）</h3>
+<p><code>audiodecoder.sacd</code> 声明支持 <code>.iso</code>，Kodi 打开蓝光原盘 ISO 时加载它、失败后丢失"光盘镜像"身份，把 ISO 当 matroska 解（<code>EBML header parsing failed</code>，#207《Top Gun》打不开）。打包阶段只删除 addon.xml 的 <code>&lt;extension name=".iso"&gt;</code>，保留 <code>.sacd</code>——蓝光 ISO 回落 bluray/udf 链，SACD 解码能力不丢。</p>
+<h3 id="5-ai-pq-r53-5">⑤ AI PQ / 画质档位界面文字空白修复（R53-5）</h3>
+<p><code>script.dune-control</code> 的 <code>strings.po</code> 原被放在 <code>resource.language.X/strings/</code>（多一层），Kodi 扫描路径是 <code>resource.language.X/strings.po</code>，导致 <code>getLocalizedString()</code> 全返回空、界面变空白方块。两份 PO 上移到正确路径、删除无效 <code>.mo</code>（Kodi 21 只读 .po）、补全 header、addon 1.0.0→1.0.1 触发重载。</p>
+<h3 id="6-invalid-include-r53-6">⑥ 海报墙角标与 invalid include 修复（R53-6）</h3>
+<p>skin.estuary.modv2 的 HDR/DV 角标（flags/sdr.png 等）只放在 <code>resources/flags/</code>，skin 引用解析到 <code>media/flags/</code> 导致 97+6 次 <code>could not find texture</code>——在 <code>media/flags/</code> 补齐 4 张 PNG。老机器 userdata 的 skinshortcuts includes 文件缺 3 个 PersonalWidget 空 include 导致 <code>invalid include ×3</code>——kodi-config 增加幂等补齐（不动用户主菜单数据）。</p>
+<blockquote>
+<p>未纳入：P1/P2 中属第三方插件（<code>vfs.stream.fast</code> 的 403/Curl42/tail 预取、Emby widget 触发器）与用户配置（debug 常开、<code>addons://install/</code>）的项不在固件维护范围，详见发布页说明。</p>
+</blockquote>
+<h2 id="beta12-r52">beta12（R52，历史版本）</h2>
+<p>本版为 beta11 真机日志审核后的定点修复版，<strong>只改 3 处、不动其它</strong>。</p>
+<h3 id="1-dune-control-r52-1">① dune-control 中文解码崩溃修复（R52-1）</h3>
+<p><code>dune-control/default.py</code> 的 <code>_run()</code> 原用 <code>subprocess.Popen(..., universal_newlines=True)</code>，按 locale 默认编码（Kodi 环境常为 ASCII）解码子进程输出；<code>vxp-engine.sh</code> / <code>aipq-engine.sh</code> 在 <code>--apply</code> / <code>--probe</code> 时输出中文（UTF-8 首字节 0xe5/0xe6），ascii 解码抛 <code>'ascii' codec can't decode byte 0xe6</code>，导致画质档位 / AI PQ 档位切换全部失败，档位探测显示异常；<code>--current</code> 因输出英文侥幸成功。修复为 <code>encoding="utf-8", errors="replace"</code> 显式解码，一处覆盖全部脚本调用。</p>
+<h3 id="2-kodi-r52-2">② Kodi 本地化空白修复（R52-2）</h3>
+<p><code>dune-control</code> 语言目录原只有 <code>strings.po</code>、缺编译产物 <code>strings.mo</code>，导致 <code>getLocalizedString()</code> 全部返回空——菜单项、通知、档位标签显示空白（真机 <code>[NOTIFY] : movie —</code> 冒号前后皆空即此症状）。修复：用 <code>msgfmt -c</code> 编译 en_gb / zh_cn 两份为 <code>strings.mo</code>（zh 30 条 / en 31 条 msgctxt），随 <code>resources</code> 目录一并安装（package.mk 已 <code>cp -a resources</code>，无需改打包）。</p>
+<h3 id="3-audio-hotplug-r52-3">③ audio-hotplug 开机时序竞态修复（R52-3）</h3>
+<p>beta11 新增的 <code>audio-hotplug.py</code> 由 udev 在 <code>kodi.service Started</code> 同秒触发（真机 18:20:41），但 Kodi 8080 JSONRPC 到约 18:20:57 才就绪（差 16s），原 <code>rpc_set()</code> 单次 <code>urlopen</code> 必得 <code>Errno 111 Connection refused</code>（ok=0 fail=8）；<code>After=kodi.service</code> 只约束单元状态 ≠ webserver 监听。修复：新增 <code>wait_rpc_ready()</code> 用轻量 <code>JSONRPC.Ping</code> 有界轮询（默认 30s、间隔 1.5s，可用 <code>RPC_READY_MAX_WAIT</code> / <code>RPC_READY_INTERVAL</code> 注入），就绪后再推送；超时静默 exit 0、保留旧基线、不阻塞播放。继续只走 JSON-RPC、不写 guisettings.xml。</p>
+<blockquote>
+<p><strong>未纳入本版</strong>：WiFi 自检 3 FAIL（dongle 未出 ARM 复位 + 自愈 modprobe EPERM，此前「纯 probe 竞态」结论已证伪）需真机冷启动复核；近期「网络视频播放失败」经日志确认为 115 直链服务端 EOF，非固件回归；慢启动 disp_cap 等待 62s 非故障。以上本版均未改。</p>
+</blockquote>
+<h2 id="beta11-r51">beta11（R51，历史版本）</h2>
+<p>依据第三方《系统完善建议》落实需改源码的 5 项。设计红线：<strong>不降低 beta10 的 dovi5 fail-closed 强度、不改 SSH 免登录、不改 WiFi 自愈、不动 5.15 版 dovi blob</strong>；所有门禁均为"软告警/可回滚"，绝不变砖。</p>
+<h3 id="1-r51-1">① 热插拔音频策略重算（R51-1）</h3>
+<p>新增 <code>audio-hotplug.py</code>：HDMI 热插拔后重新读 aud_cap，按 sink 实际能力经 8080 JSON-RPC（<code>Settings.SetSettingValue</code>）实时推送 passthrough 开关到运行中的 Kodi——写配置文件会被 Kodi 内存态覆盖，故走 RPC。udev（<code>amhdmitx0</code> change/add）→ service 拉起 + 开机兜底（既有）+ 手动命令三通道；aud_cap 摘要幂等去重；RPC 不通时静默 exit 0。所有触发记 <code>source=</code> 到 <code>audio-passthrough-policy.log</code> 供真机核验。</p>
+<h3 id="2-r51-3">② 机型门禁（R51-3）</h3>
+<p><code>device-guard.sh</code> 加 dtb model 白名单软校验（真机实测 <code>Tencent Aurora Box 4pro (CoreELEC NG)</code>），不匹配只写状态+日志（MISMATCH），不锁机不阻断，延续指纹软门禁原则。</p>
+<h3 id="3-strict-r51-5">③ STRICT 首次预检（R51-5）</h3>
+<p><code>dovi5-prepare --precheck</code> 只读模式：逐候选报告 STATUS/link check 与"若 STRICT=yes 会否放行"（PASS/REVIEW/BLOCK），不加载模块、不写文件。默认运行行为与 beta10 完全一致。</p>
+<h3 id="4-r51-10">④ 一键回滚（R51-10）</h3>
+<p>新增 <code>dune-rollback.sh</code>：<code>--dovi5-off</code> / <code>--dovi5-loose</code> / <code>--restore</code>，写操作必须 <code>--confirm</code>（否则只预览），每次自动备份。不碰 OTA/刷机/内核/二进制。</p>
+<h3 id="5-r51-12">⑤ 进桌面三里程碑（R51-12）</h3>
+<p><code>boot-trace.sh</code> 记录 M1(≈systemd)/M2(kodi 首帧)/M3(桌面) 三个 uptime，桌面时输出 <code>MILESTONE_SUMMARY</code>（含分段与总耗时），供真机回归矩阵量化。纯日志不改行为。</p>
+<blockquote>
+<p>配套文档（决策树、真机回归矩阵、dovi5 溯源、自检 v2.4 第 17 节 FEL 验收卡）已随发布页提供。</p>
+</blockquote>
+<h2 id="beta10">beta10（历史版本）</h2>
+<h3 id="dovi5-crcr50">dovi5 CRC/符号校验严格模式（R50）</h3>
+<p>依据第三方《beta5→beta7 复核记录》P2 清单落实「dovi5 CRC 严格校验」。真机证据：正常启动时
+dovi5-prepare 报 <code>symbols: 7 from shim + 11244 from kernel</code>、<code>STATUS=patched</code>，link check 正常
+执行——因此严格化不影响正常机器，只在校验异常时 fail-closed。</p>
+<ul>
+<li><strong>STRICT 开关</strong>（<code>/etc/dovi5.conf</code>，默认 yes，用户 <code>/storage/.config/dovi5.conf</code> 可覆盖，config.sample 同步）。</li>
+<li><strong>STRICT=yes 时 fail-closed</strong>（报错停下 + Kodi 通知 + 清除 <code>/run/dovi5-path</code> 阻止加载未校验模块）：</li>
+<li>内核符号表不可用致「link check skipped」（CRC/符号链接校验被跳过）；</li>
+<li>所有候选均达不到 <code>STATUS=patched</code>（不再 publish_existing 静默回退旧 ko）；</li>
+<li>patcher check/patch 无法完成（环境故障 rc 异常，不再静默沿用旧 ko）。</li>
+<li><strong>STRICT=no 一键回滚</strong>：完全恢复 R49 及之前的宽松降级行为，改配置重启即可，无需重刷固件。</li>
+<li><strong>安全</strong>：service 为 oneshot + RemainAfterExit、无 Restart，exit 非 0 不会重启循环；cleanup 由 EXIT trap 兜底。<blockquote>
+<p>beta9 及更早修复（自检 v2.3 判定口径、WiFi 自愈、boot-trace 收尾、音频 aud_cap、国家码 CN 等）全部保留，详见下方归档与「附」章节。</p>
+</blockquote>
+</li>
+</ul>
+<h2 id="beta9">beta9（历史版本）</h2>
+<h3 id="v23-wifi-r49">真机自检脚本 v2.3：修正 WiFi 真故障判定口径（R49）</h3>
+<p>依据第三方《beta5→beta7 复核记录》建议清单，经系统化定位 + 系统架构师 + 编程专家 + 编程大师
+四路交叉核实：文档 13 类问题中，7 类已在 beta7/beta8/v2.2 落实、3 类系对日志误读或证据不足
+（8080 / dv_mode 空写 / aucpu-2）、1 类属高风险产品权衡（dovi5 CRC 硬停），只有 3 类自检判定
+口径确实未修，本版修之：</p>
+<ul>
+<li><strong>wlan0 真故障判 FAIL</strong>：原「未发现 wlan0」一律 WARN，会把驱动加载失败导致的 WiFi 缺失误当
+  「未启用」。现结合本次 dmesg 的 <code>dhdpcie_probe_attach</code> / <code>max retry reached</code> 失败链——缺失且
+  命中则 FAIL，无失败证据仍 WARN。</li>
+<li><strong>dhdpcie 独立断言</strong>：新增「WiFi dhdpcie 探针」检查项，不再把失败链混在 dmesg 关键字计数里。
+  wlan0 正常时历史失败只记 info（防累计日志假 FAIL）。</li>
+<li><strong>国家码配置/运行时双轨</strong>：原 config.txt=CN 在 wlan0 全挂时也亮绿 PASS。现拆两项，运行时用
+  <code>iw reg get</code> / <code>dhd_conf_read_country</code> 佐证，wlan0 未注册时标注「仅配置层、运行时未证实」。</li>
+<li><strong>自愈 3 次失败升 FAIL</strong>：原 WARN 改为 FAIL（3 次重载仍无 wlan0 = 明确真故障）。</li>
+<li>只读/无 eval/命令白名单的唯一写入承诺不变。</li>
+</ul>
+<blockquote>
+<p>附：beta9 双包 SHA256 — tar <code>f11ec93b891d2985495f1e55ac97c262eb03d20838f90a622268d6a05d3098ee</code>、
+img.gz <code>ce62c6ad606800e0e6833747b8d10970b51232ae0d76e1e73204740d4cfb0e4d</code>；自检脚本 v2.3
+<code>f9bd3944b9327527716438e134618fd759dcf92447c07db7671b52b8388172db</code>。
+逐项核对结论见 <code>链接文档_源码修复核对结论.md</code>。</p>
+</blockquote>
+<hr>
+<h2 id="beta8-r48">beta8（R48，历史版本）</h2>
+<h3 id="wifi-wifi-r48">开机 WiFi 自愈服务，修复「WiFi 消失、蓝牙正常」（R48）</h3>
+<p>依据 12-11 真机 boot-trace 日志（升级前 18:28 / 升级后 18:36 自检对照，及 dmesg / journalctl /
+kodi.log 全量复查）的系统化定位结论。<code>BCM43752A2 / AP6275P</code> 走外挂 <code>dhdpci.ko</code>：一次启动在
+7.716s 加载 dhd，PCIe dongle 尚未上电就绪，<code>dhdpcie_probe_attach</code> 在读取 config.txt 之前即失败，
+驱动自身仅重试 2 次、间隔 200ms（7.716→7.924→8.132s）便 "Failed to load driver max retry
+reached" 放弃，wlan0 永不注册；另一次启动 dhd 晚约 2.2s（9.913s）加载则完整成功并注册 wlan0。
+同固件、同驱动 / 固件 / 国家码，纯属 dongle 上电时序竞态。</p>
+<p>逐行证据已排除两项嫌疑：<strong>国家码 DE→CN</strong>（失败段根本没走到读 config）、<strong>修复 WiFi 蓝牙蓝灯 DTB</strong>
+（差异只在 clock-names / LED，与 WiFi probe 无关，本次不打包）。蓝牙本就正常——走 UART +
+BCM4362A2，与 WiFi 的 PCIe + BCM43752A2 硬件路径独立。</p>
+<p>修复方式（最小、可回滚、只补一次时序窗口）：
+- 新增 <code>/usr/lib/libreelec/wifi-selfheal.sh</code>：开机延迟 15s 检查 wlan0；已注册则写一行 OK 日志、
+  零动作退出（绝大多数正常启动走此路径）；未注册则有界重载 <code>dhdpci</code> 最多 3 次、间隔递增，
+  每次轮询 sysfs 等待枚举；全失败仅写 FAIL 日志 + dmesg 片段供送检，不反复拉起、不改网络配置。
+- 新增 <code>wifi-selfheal.service</code>：oneshot + <code>RemainAfterExit</code>、<code>After=local-fs.target</code>、<code>Restart=no</code>
+  （不与 dhd 自身重试叠加）、<code>WantedBy=multi-user.target</code>，构建时自动 enable。
+- 安全：模块名固定白名单；无 <code>eval</code>；不写系统分区；日志仅 <code>/storage/.kodi/temp/</code>，超 200 行自动轮换。</p>
+<blockquote>
+<p>说明：这是针对「时序偶发失败」的缓解型修复（补一次上电窗口 + 有界重载），无法 100% 根除
+dongle 硬件枚举失败；真机效果需连续冷启动多次验证。自检脚本 v2.2 已纳入「WiFi 自愈状态」检查项。</p>
+</blockquote>
+<hr>
+<h2 id="beta7">beta7（历史版本）</h2>
+<h3 id="boot-trace-u-r45-3">boot-trace 进桌面后停止写 U 盘（R45-3）</h3>
+<p>依据一轮 boot-trace 日志的优化建议：<code>boot-trace.sh</code> 原本是常驻循环，每 3 秒写一条启动轨迹
+并 <code>sync</code> 到 <code>/flash</code>（U 盘 / FAT 分区）。真机 21.3 秒进入桌面后它仍在持续 sync，
+是桌面偶发小卡顿的来源之一。本版改为：循环内累计 <code>kodi.bin</code> 连续稳定存活次数，
+达到阈值（5 轮 × 3 秒 ≈ 15 秒稳定窗口，足以跨过启动期 Kodi 首启反复重启/首帧渲染）
+即判定"已进桌面"，写入一条 <code>DESKTOP REACHED</code> 收尾证据并做最后一次 sync 后主动退出；
+<code>boot-trace.service</code> 同步把 <code>Restart=always</code> 改为 <code>Restart=no</code>，确保退出后不再被反复拉起写盘。
+启动阶段的崩溃 / 退出取证逻辑完整保留，仅"进桌面后"停止写入。</p>
+<blockquote>
+<p>如需复现启动问题抓日志，真机手动 <code>systemctl start boot-trace.service</code> 即可。</p>
+</blockquote>
+<h3 id="passthrough-hdmi-sink-r45-5">音频 passthrough 按 HDMI sink 能力自动切换（R45-5）</h3>
+<p>编译期曾把 <code>audiooutput.passthrough</code> 及各格式直通全写死为 <code>true</code>。真机 HDMI sink（电视）
+<code>aud_cap</code> 只有 PCM/2ch 时，全开直通会在切音轨 / 换片源时踩音频设备重配，触发
+<code>snd_pcm_writei -77</code>。本版改为开机启动前（<code>Before=kodi.service</code>，此时改 guisettings 立即生效）
+读取内核导出的 <code>/sys/devices/virtual/amhdmitx/amhdmitx0/aud_cap</code>，按 sink 实际支持能力决定：
+- sink 报告压缩格式（AC-3 / Dobly_Digital+ / DTS / DTS-HD / MAT）：总开关开，
+  <strong>只把 sink 支持的那些格式直通置 true</strong>，不支持的保持 false，透传设备走 iec958（SPDIF/功放）；
+- sink 只有 PCM/2ch：总开关与各格式直通全关，<code>audiodevice</code> 走 hdmi 由 Kodi 自己混音，
+  声道设为 2.0，从根上避免设备重配。</p>
+<p>这正是"用到透传就切、用不到就不切"：Kodi 播放时按片源音轨格式 + 对应直通开关
+自动决定透传还是解码 PCM。<code>aud_cap</code> 读不到时保持编译期默认（最安全），
+每次启动的策略结果写入 <code>/storage/.kodi/temp/audio-passthrough-policy.log</code> 便于真机核对。
+设备名仍为 Kodi 21 新格式（<code>|AML-AUGESOUND</code> 后缀），R42 的启动 -77 修复不受影响。</p>
+<blockquote>
+<p>PulseAudio 因真机有蓝牙音频用途，本版保留开机启用，不禁用。</p>
+</blockquote>
+<h3 id="_1">其它核对项说明</h3>
+<p>文档待修项里，<code>dv_mode</code> 写空值一项在 beta6 的 <code>dovi5-apply</code> 里已是 doc 要求的正确做法
+（auto 分支不写 dv_mode、交给内核按 EDID 自选），无需再改；8080 / dovi5 符号版本 /
+U 盘待机 / checkbl1301 / 板载噪音等项或已在 beta6 修复、或属真机操作 / 无需处理，本版不改动。</p>
+<hr>
+<h2 id="beta6">beta6（历史版本）</h2>
+<h3 id="ai-pq-r44">AI PQ 档位改为「低/中/高三档」（R44）</h3>
+<p>真机反馈「DuneHD 增强功能 → 视频 → AI PQ 档位」原本弹出四行（含"关闭"），与官方
+三档档位语义不符。本版把档位选择收敛为<strong>低 / 中 / 高</strong>三档（strings.po #30211–#30213），
+移除档位里的"关闭"项；关闭能力交给插件自身的启用/禁用开关（默认关闭）。底层画质引擎
+<code>aipq-engine.sh</code> 仍完整保留 off 供脚本与降级路径调用，仅 UI 层不再暴露，真机弹窗三行文字
+随中英系统语言显示「低/中/高」或「Low/Middle/High」。同步清理了 <code>default.py</code> 未使用的导入。</p>
+<h3 id="r43">插件详情页「更改日志」空白修复 + 中英双语（R43）</h3>
+<p>插件信息页点开「更改日志」原为一大片空白——根因是 <code>DuneHD 增强功能</code> 与 <code>DuneHD Configuration</code>
+两个插件的 <code>addon.xml</code> 都没有 <code>&lt;changelog&gt;</code> 字段。本版为两者补上 <code>&lt;changelog lang="en_GB"&gt;</code>
+与 <code>&lt;changelog lang="zh_CN"&gt;</code> 两条更新日志，<strong>Kodi 按 lang 属性随系统语言自动切换</strong>：
+中文系统显示中文、英文系统显示英文，不再空白或只显示单一语言。</p>
+<h3 id="snd_pcm_writei-77r42">修复启动瞬间音频 <code>snd_pcm_writei -77</code>（R42）</h3>
+<p>部分真机日志里启动 0.1 秒内出现 10 次 <code>snd_pcm_writei returned -77</code>（PCM 设备忙/失效）。
+根因是老用户 <code>/storage</code> 里的音频设备名还是旧格式，Kodi 启动迁移到新格式（追加 <code>|AML-AUGESOUND</code>）
+的瞬间 PCM 文件描述符失效。本版在 Kodi 启动前的自愈脚本里把主输出与透传设备名统一校正为新格式，
+兼容属性式/文本式两种写法且幂等，避免迁移竞态。</p>
+<h3 id="wifi-de-cnr42">WiFi 国家码 DE → CN（R42）</h3>
+<p>博通 PCIe 固件包 <code>config.txt</code> 里硬编码 <code>ccode=DE / country_list=DE:DE/0</code>，
+内核 cmdline 传入的 <code>androidboot.wificountrycode=CN</code> 没有传到驱动。2.4G 无差异，
+但 DE 会让国内 5.8G（149–165）与 DFS 信道不匹配、可能导致连接不稳定。
+本版在安装后把国家码改为 <code>CN:CN/0</code>，符合国内信道规则（可回滚）。</p>
+<blockquote>
+<p>说明：上一轮反馈的"断网"经两轮日志重审确认是有线 eth0 场景，日志里零 <code>Link is Down</code> /
+<code>tx timeout</code> / rx-tx error，仅一条 <code>Link is Up 1Gbps</code>，不足以证明链路故障，
+发生在日志未采集窗口——本版不做无证据的内核/DTS 改动。现场复现方法见下方报告。</p>
+</blockquote>
+<h3 id="r43_1">自检工具准确性修正（R43）</h3>
+<ul>
+<li>有线 eth0 速率：<code>1000 Mbps</code> 由旧的 WARN（"预期 100M"）改为 PASS——4Pro 实为外置 RTL8211F 千兆 PHY，旧断言已过时。</li>
+<li><code>aucpu_fw load fail(-2)</code>：由 FAIL 降级为 info——这是 beta4 起为修"卡 logo 反复重启"刻意回退内建固件的已知权衡，启动瞬态、音频枚举正常后不影响播放。</li>
+<li>8080 检测加固：先做 TCP 端口预检区分真假 FAIL，超时 3s→8s，POST 不通再试 GET。</li>
+</ul>
+<hr>
+<h2 id="beta5">beta5（历史版本）</h2>
+<h3 id="systemd">修复 systemd 依赖环（开机后维护服务此前未运行）</h3>
+<p>beta4 真机 <code>journalctl</code> 报 <code>Found ordering cycle on kodi-fs-maintain-boot.service/start → Job deleted</code>。
+根因是 beta3 的 R37 为修"进桌面慢"给这个开机后维护服务加了 <code>After/Wants=kodi.service</code>，
+又 <code>WantedBy=multi-user.target</code>，与 <code>kodi → kodi-autostart → graphical → multi-user</code> 形成闭环，
+被 systemd 自动删除，维护实际从未运行。
+beta5（R41）改为由 <code>kodi-fs-maintain-boot.timer</code> 开机 120 秒后异步触发，
+service 去掉所有依赖与 <code>[Install]</code>，彻底无环；脚本内已有 Kodi active 判断，
+桌面起来后只做轻量 fstrim，保持"不拖慢进桌面"的初衷。</p>
+<blockquote>
+<p>关于"上传日志"提示 <code>Paste rejected: this log contains add-ons or software not supported by CoreELEC</code>：
+这是 <code>paste.coreelec.org</code> 官方服务端的内容策略（拒绝含第三方插件/定制固件的日志），
+并非固件故障，curl 传输本身成功（rc=0）。真机排障请用 boot-trace 本地取证或直接传文件。</p>
+</blockquote>
+<hr>
+<h2 id="beta4">beta4（历史版本）</h2>
+<h3 id="dmesg-paste">修复日志上传失败（dmesg | paste）</h3>
+<p>设置里"上传日志 / 上传调试信息"和命令行的 <code>dmesg | paste</code> 走同一条官方上传链路。
+此前上游脚本没有连接/传输超时、没有重试，且把错误全部隐藏，在国内访问德国节点
+（paste.coreelec.org）网络抖动时就表现为"点了没反应 / 上传失败"，看不到任何原因。
+本版保留官方端点不变，增加超时（连接 12 秒、总 90 秒）与失败重试 2 次，
+并把失败原因明确显示出来。上传成功时行为与官方一致，仍只显示一个 paste 链接。</p>
+<p>另修复设置界面"上传日志"说明文字里显示的网址错误：品牌化替换时误把官方端点
+<code>paste.coreelec.org</code> 改成了不可解析的 <code>paste.www.dune-hd.com</code>，与实际上传端点不一致、
+造成误导。现已统一为官方 <code>paste.coreelec.org</code>，界面显示与实际上传完全一致。</p>
+<h3 id="aacs">移除内置 AACS 密钥库（合规）</h3>
+<p>出于合规与法律风险，镜像不再内置第三方 AACS <code>KEYDB.cfg</code> 卷密钥库；
+libaacs 与蓝光播放链路保留。如需播放加密正版蓝光，请自行把合法获得的密钥文件
+放到 <code>/storage/.config/aacs/KEYDB.cfg</code>。</p>
+<h3 id="5-6">修复重启后进桌面慢（5-6 分钟）</h3>
+<p>将 Kodi 文件系统维护（数据库整理、碎片整理、fstrim）从"进桌面前同步执行"改为
+"进桌面后后台低优先级执行"，不再阻塞开机。此前每次刷入新版本后首次重启，因维护任务
+同步跑 VACUUM / e4defrag，数据库与文件增多后耗时可达 5-6 分钟；修复后进桌面不再等待维护。</p>
+<h3 id="_2">设置界面全面汉化</h3>
+<p>补齐 437 条中文翻译，杜比视界（DV）模式、输出类型、VSVDB、色彩空间、峰值亮度、
+HDR10+ 转 DV、VS10 各组开关、Profile 7 FEL 转换等画质设置项全部显示中文，不再中英混排。
+增强功能菜单的 30 个选项完成中英双语，随 Kodi 系统语言自动切换；AI PQ 四档
+（关闭 / 低 / 中 / 高）、画质档位（标准 / 电影 / 鲜艳 / 游戏 / 关闭）均已汉化。</p>
+<h3 id="_3">修复"关于"入口点击无反应 + 品牌图片</h3>
+<p>设置里的"关于"页面点击后无响应的问题已修复，可正常打开查看型号与版本信息。
+按上游 CoreELEC-settings 的 logo 机制，把设置窗口（含"关于"页）左下角的品牌图片由
+CoreELEC 红圈 logo 换为 <strong>Dune HD Pro Vision 4K</strong> 品牌标识，界面品牌保持一致。
+同时清理"关于"页文案里残留的 CoreELEC 字样（调试信息/开发者/安装向导/安全模式路径等），
+并修正上游原文末尾的全角括号，页面显示不再有错别符号。</p>
+<h3 id="dunehd">DuneHD 增强功能菜单</h3>
+<p>入口：<strong>Kodi 主界面 → 插件 → 程序 → DuneHD 增强功能</strong>。使用 Kodi 原生菜单，不改动官方界面。</p>
+<table>
+<thead>
+<tr>
+<th>分类</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>视频</td>
+<td>画质档位、AI PQ 档位（可选可切换）；画质节点、AI PQ 节点探测</td>
+</tr>
+<tr>
+<td>系统</td>
+<td>设备指纹、绑定状态、注册本机</td>
+</tr>
+<tr>
+<td>高级</td>
+<td>硬件探测（USB VFD / 显示 / 音频）、USB VFD 状态</td>
+</tr>
+</tbody>
+</table>
+<p>本机型无 Realtek VXP 与 ESS 硬件，画质档位为软件近似实现，节点不存在时只保存偏好、不强行写入。</p>
+<h3 id="_4">开机与系统稳定</h3>
+<ul>
+<li>修复部分环境下刷机后卡开机 Logo、反复重启的问题：内核不再将 aucpu 固件内建进镜像，
+  恢复为按需从固件分区加载，与可正常启动的版本保持一致。</li>
+<li>Android 双系统（super 动态分区）路径加固：建立分区映射前先校验工具与设备节点，
+  条件不满足即安全跳过并记录；映射清理改用标记文件判定，避免多进程互相误删。
+  当前机型走物理分区，此改动不影响本机运行。</li>
+<li>8080 远程控制通道加入自愈能力，Kodi 启动时自动校正配置。</li>
+</ul>
+<h3 id="_5">运行日志（方便反馈问题）</h3>
+<p>增强功能菜单的每次操作会写入独立日志，与 kodi.log 同目录：
+<code>/storage/.kodi/temp/log/dune-control.log</code>。超过 256KB 自动轮转，最多保留 3 份；
+日志写入失败不影响菜单正常使用。遇到问题时把该文件一并提供即可快速定位。</p>
+<hr>
+<h2 id="v21r472026-12-11">自检脚本 v2.1（R47，历史版本）</h2>
+<p>发布页的 <code>dune-selftest.txt</code> 已从 v2.0 升级到 <strong>v2.1</strong>：在原有 15 类只读自检基础上，
+<strong>新增第 16 节「网络 MTU 只读探测」</strong>（合并自 <code>dune-mtu-tuner</code>）。该节用 <code>ping -M do -s</code>
+（DF 位）对默认网关做路径 MTU 二分探测，展示 eth0 / wlan0 当前 MTU 与推荐值；
+结论为：<strong>有线与 WiFi 默认均保持 1500</strong>，仅本机 PPPoE 拨号才用 1492，9000 巨帧
+需全路径支持、不推荐。脚本仍为纯只读——探测不修改任何接口 MTU、不写系统配置，
+沿用白名单校验、无 <code>eval</code>、不刷机、不重启服务的安全承诺。</p>
+<ul>
+<li>v2.1 SHA256：<code>3fac52f36d998a34dd5cdb39e2d0ad51eb43c71cedcf927844889213a0672e23</code></li>
+<li>下载与用法见发布页「真机一键自检脚本」区。</li>
+</ul>
+<hr>
+<h2 id="v22r482026-12-11-wifi">自检脚本 v2.2（R48，历史版本）</h2>
+<p>针对当晚 boot-trace.zip 全量日志复查发现的问题，<code>dune-selftest.txt</code> 升级 <strong>v2.2</strong>，并新增 <strong>WiFi 自愈服务</strong>（随下次固件更新生效）。</p>
+<p><strong>自检脚本 v2.2（修正 4 处误报 + 新增 2 项佐证）</strong>：
+- 皮肤：真机为 <code>skin.estuary.modv2</code>，旧版只查 <code>skin.estuary</code> → 现两变体任一存在即 PASS。
+- 插件 <code>script.dune-features</code>：R32 已并入 <code>script.dune-control</code>，不再随镜像安装 → 由 WARN 降为 info。
+- 驱动残留 <code>rtl8150.ko</code>：仅打包未加载、<code>/proc/modules</code> 无记录 → 由 WARN 降为 info（只把"已加载"视为 WARN）。
+- 8080 JSON-RPC：curl 无响应时读 <code>kodi.log</code>，若见 <code>JSONRPC Server: Successfully initialized</code>（真机 L735 有）则降为 info，提示从电脑侧复核，避免误报。
+- 新增「WiFi 自愈」状态核查：读 <code>/storage/.kodi/temp/wifi-selfheal.log</code> 判断自愈成功/失败/未部署。
+- 仍为纯只读：唯一写入是 <code>/storage</code> 下报告，无 eval、不刷机、不重启、不改 MTU。
+- v2.2 SHA256：<code>97e8fd4633177069e623219f0a660157098e296492ee2debf586078c56f78415</code></p>
+<p><strong>WiFi 自愈服务（已就绪，待固件更新生效）</strong>：
+- <code>projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/wifi-selfheal.sh</code>
+- <code>projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/systemd/system/wifi-selfheal.service</code>（WantedBy=multi-user.target，构建时自动 enable）
+- 根因：PCIe dongle 上电时序偶发未 ready → <code>dhdpcie_probe_attach failed</code>，驱动仅重试 2 次（200ms 间隔）即放弃，wlan0 不注册。成功段比失败段晚 2.2s 加载即正常，证明 CN 国家码与 DTB 差异均非根因。
+- 处理：开机延迟 15s 后检测 wlan0；缺失则有界重载 dhdpci（最多 3 次、间隔递增），全程日志落 <code>/storage</code>；全失败仅记录供送检，不反复拉起。</p>
+<hr>
+<h2 id="v23r492026-12-11-beta9">自检脚本 v2.3（R49，历史版本）</h2>
+<p>依据第三方《beta5→beta7 复核记录》建议清单，四专家交叉核实后升级 <code>dune-selftest.txt</code> 至 <strong>v2.3</strong>（随 beta9 纳入固件）：</p>
+<ul>
+<li><strong>wlan0 真故障判 FAIL</strong>：未发现 wlan0 时内联读本次 dmesg，命中 <code>dhdpcie_probe_attach</code>/<code>max retry reached</code> 失败链 → FAIL；无失败证据仍 WARN。根治"真故障被 WARN 盖掉"。</li>
+<li><strong>dhdpcie 独立断言</strong>：新增「WiFi dhdpcie 探针」检查项；wlan0 正常时历史失败只 info（防累计 dmesg 假 FAIL）。</li>
+<li><strong>国家码配置/运行时双轨</strong>：拆「配置」「运行时」两项，运行时用 <code>iw reg get</code>/<code>dhd_conf_read_country</code>；wlan0 未注册标注"仅配置层、运行时未证实"，杜绝全挂也亮绿。</li>
+<li><strong>自愈 3 次失败升 FAIL</strong>（原 WARN）。</li>
+<li>只读/无 eval/白名单/唯一写入承诺不变。</li>
+<li>v2.3 SHA256：<code>f9bd3944b9327527716438e134618fd759dcf92447c07db7671b52b8388172db</code></li>
+</ul>
+<p>文档建议但经证据核实不改：8080（根因被否证，需真机 ss/curl）、dv_mode 空写（kernel 打的、工程外）、dovi5 CRC 硬停（旧 blob 机器会失效，产品权衡）、aucpu-2/film grain（既定）。逐项见 <code>链接文档_源码修复核对结论.md</code>。</p></div></div>
+
+  <div class="panel" id="panel-features">
+<div class="content">
+<h2>一、固件功能总览</h2>
+<blockquote>
+<p>按 <strong>1.0.1R1beta74</strong> 镜像逐项核对源码与发布说明；各项都标了默认状态、生效前提和限制。独立分发的自检脚本为 v5.3（R212），beta75 镜像会内置同一版本。</p>
+</blockquote>
+
+<h3>画质与杜比视界</h3>
+<ul>
+<li><strong>杜比视界</strong>：固件内置从本人 4Pro 原厂固件提取、预处理过的 dovi5 模块。开机由 dovi5-prepare 校验并生成 <code>/storage/.dovi5/dovi5.ko</code>；默认 STRICT=yes，校验失败时不加载未通过的模块。</li>
+<li><strong>VS10 输出</strong>：按片源和电视能力选择 SDR / DV / HDR10 输出路径，DV 输出模式与调校档位在 <code>DuneHD 增强功能</code> 中设置。</li>
+<li><strong>DV 调校</strong>：提供 LLDV-HDR、LLDV-RGB444、native-DV 和色彩空间范围选项。默认只探测不写入，手动应用后生效，偏好保存在 <code>/storage/.config/dune-settings/dv-tune</code>。</li>
+<li><strong>HDR10+ 优先</strong>：电视支持 HDR10+、片源同时带 HDR10+ 与 DV 时，保持 HDR10+ 输出。</li>
+<li><strong>AI PQ 预设</strong>：低 / 中 / 高三档（内核节点 30211 / 30212 / 30213），在 <code>DuneHD 增强功能</code> 切换，配置保存在 <code>/storage/.config/aipq/preset</code>；不需要时可关闭。</li>
+<li><strong>VXP 预设</strong>：软件近似画质增强，档位保存在 <code>/storage/.config/vxp/preset</code>。本机没有 Realtek VXP 硬件。</li>
+<li><strong>海报墙格式角标</strong>：海报右上角显示 SDR / HDR / HLG / DV，当前 BluRay 皮肤为 2.0.0~rc166。</li>
+</ul>
+
+<h3>音频</h3>
+<ul>
+<li><strong>音频直通</strong>：HDMI sink 声明支持时，AC3、E-AC3、DTS、DTS-HD MA、TrueHD 可直通 HDMI 或 SPDIF。开机与 HDMI 热插拔时按 sink 的 <code>aud_cap</code> 重算策略，日志写入 <code>/storage/.kodi/temp/audio-passthrough-policy.log</code>；PCM-only sink 会自动关闭直通走混音。</li>
+<li><strong>AC3 转码</strong>：<code>DuneHD 增强功能</code> 可切换 AC3 转码，用于只支持 PCM 的电视或功放。</li>
+<li><strong>SACD</strong>：预装 SACD 解码插件，支持 .iso / .sacd、DSF / DFF 和 FLAC 24bit，加入音乐库后可播放。</li>
+</ul>
+
+<h3>播放与媒体库</h3>
+<ul>
+<li><strong>蓝光原盘</strong>：libbluray + libaacs + libbdplus 链路可用，支持 BD-J、HDMV、MVC、3D，并修复了 MPLS 丢失杜比视界增强层的问题。镜像不内置第三方 AACS 卷密钥库；播放加密正版蓝光需自备合法 <code>/storage/.config/aacs/KEYDB.cfg</code>。</li>
+<li><strong>NAS 海报墙</strong>：通过 SMB / NFS 读片，海报墙索引、预告片关联和格式角标可用；已禁用 Kodi 播放缓存并带 STRM 起播探针。</li>
+<li><strong>内置 Emby</strong>（beta63 起）：无需安装 plugin.video.emby。设置 → 媒体库 → Emby 填服务器地址和账号后即可同步、刮削展示、收藏与播放。beta72 起改为开机轻量对账，本地保存索引和游标；后台通过 WebSocket 监听增删改，断线重连，WebSocket 不可用时每 5 分钟做增量兜底；保留手动全量重建。播放进度和收藏按相对基线变化回写 Emby。同步与扫描过程显示进度。</li>
+<li><strong>ISO / MKV 缓存</strong>（beta74 / R211）：FastVFS 接管源文件时跳过 Kodi 内置 CBlurayIsoCache，ISO 只保留一层 VFS 缓存；ISO 首读不做阻塞尾块预取，随机元数据按 2MB 块直取，连续读才启动流式 Worker；跳过 ISO/UDF ActiveArea 整盘扫描，并补齐 PSR15 音频能力声明。MKV 保持原缓存路径。</li>
+</ul>
+
+<h3>网络与拨号</h3>
+<ul>
+<li><strong>WiFi 自愈</strong>：开机延迟检测 wlan0，缺失时重载 dhdpci，最多 3 次，日志见 <code>wifi-selfheal.log</code>。</li>
+<li><strong>PPPoE 备用拨号</strong>（beta54 起）：内置 pppd 2.4.9 + rp-pppoe，用于旁路由场景。未填账号时服务退出，不影响普通联网。配置在 <code>/storage/.config/pppoe/pppoe.conf</code>，运行态在 <code>/run/pppoe/</code>。</li>
+<li><strong>MTU 探测</strong>：自检第 16 节只读探测默认网关路径 MTU，给出 eth0 / wlan0 当前值和推荐值。</li>
+</ul>
+
+<h3>系统与远程</h3>
+<ul>
+<li><strong>8080 远程控制</strong>：Kodi webserver 默认启用并开启认证，供遥控器 App 使用。首次使用请在 Kodi 设置中核对或修改用户名和密码，不要继续使用公开的默认口令；仅限家庭可信局域网，不要映射到公网。手动关闭或改密码后，开机自愈会保留当前设置。</li>
+<li><strong>SSH</strong>：默认开启，关闭后跨重启保持关闭。开机画面使用原厂黑底 DUNE HD + LOADING 风格。</li>
+<li><strong>设备指纹与软门禁</strong>：采集 efuse、SN、CID、MAC 生成指纹，首次人工确认后绑定；dtb 机型白名单不匹配只告警，不锁机。</li>
+<li><strong>开机自愈</strong>：wifi-selfheal / skin-selfheal / webserver-selfheal 只读检查或收敛配置，不覆盖用户主动修改。</li>
+<li><strong>插件库</strong>：Kodi 官方 Omega 仓库与 CoreELEC Omega 仓库可用。</li>
+<li><strong>界面与皮肤</strong>：默认 BluRay 蓝光皮肤 2.0.0~rc166，支持 OPPO 蓝、黑金、典雅银、中国红四套主题；播放 OSD、详情页、筛选页和对话框按统一风格处理，详情页支持长简介滚动，OSD 音量显示 0–100 百分比。</li>
+<li><strong>版本号</strong>：镜像名、系统信息、release-notes 使用同一对外版本号，当前为 1.0.1R1beta74；dune-selftest 单独按 v5.x 迭代。</li>
+</ul>
+
+<h2>二、能力边界</h2>
+<p>标 ✅ 的项目都受“生效前提”约束；不满足条件时按“失败降级”处理，不应理解为无条件支持。杜比视界涉及 dovi5 严格校验，需要同时看生效前提和降级列。</p>
+<table>
+<thead><tr><th>场景</th><th>支持</th><th>生效前提</th><th>失败降级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>SACD ISO / .sacd、DSF / DFF、FLAC 24bit</td><td>✅</td><td>标准音视频环境</td><td>解码为 PCM 输出</td><td>预装 SACD 插件，不支持物理光盘</td></tr>
+<tr><td>正版蓝光 BD-J / HDMV / MVC / 3D</td><td>✅</td><td>片源可正常读取；加密盘需自备合法 KEYDB.cfg</td><td>无杜比视界时按 HDR10/SDR 播放</td><td>含 MPLS 杜比视界增强层修复</td></tr>
+<tr><td>杜比视界 FEL</td><td>✅</td><td><code>/storage/.dovi5/dovi5.ko</code> 校验通过（STATUS=patched），电视支持 DV Profile 7，且按自检第 17 节人工播片确认</td><td>STRICT=yes 下校验失败或跳过时不加载未校验模块，DV 不可用；改 STRICT=no 重启可恢复宽松加载</td><td>完整增强层支持；校验失败会连 DV 一起停，这是 fail-closed 的取舍</td></tr>
+<tr><td>音频源码透传</td><td>✅</td><td>HDMI sink 的 aud_cap 声明支持对应编码</td><td>PCM-only sink 自动关闭直通走混音</td><td>AC3 / E-AC3 / DTS / DTS-HD MA / TrueHD</td></tr>
+<tr><td>物理 SACD 光盘</td><td>❌</td><td>—</td><td>无</td><td>盘片 DSD 流加密，没有授权密钥</td></tr>
+<tr><td>原生 DSD / DoP 直通 DAC</td><td>❌</td><td>—</td><td>无</td><td>S905X4 + Kodi ALSA 无原生 DSD 输出通道</td></tr>
+<tr><td>Realtek VXP / ESS DAC</td><td>❌</td><td>—</td><td>无</td><td>本机型无对应硬件，画质档位为软件近似</td></tr>
+<tr><td>PPPoE 备用拨号</td><td>✅</td><td>旁路由场景，<code>/storage/.config/pppoe/pppoe.conf</code> 填入有效账号</td><td>未配置账号时服务退出，普通网络不受影响</td><td>内置 pppd 2.4.9 + rp-pppoe；不替代主路由拨号</td></tr>
+<tr><td>AI PQ / VS10 画质档位</td><td>✅</td><td>在 <code>DuneHD 增强功能</code> 手动切换并应用</td><td>保持默认 auto 或关闭 AI PQ 即可</td><td>默认只探测不写入；投影或投射屏可适当调高</td></tr>
+<tr><td>原生内置 Emby（登录 / 同步 / 详情 / 播放）</td><td>✅（beta63 起）</td><td>Emby 4.x 服务可达；设置 → 媒体库 → Emby 填地址与账号并登录</td><td>登录失败或服务不可达只提示，不影响其他功能</td><td>增量同步 + WebSocket 事件监听，保留手动全量重建；播放进度与收藏按相对基线回写；ISO 需服务端为单 ISO 条目</td></tr>
+<tr><td>8080 远程 JSON-RPC</td><td>✅（默认开启，需认证）</td><td>默认 webserver=true + authentication=true；首次使用请核对或修改账号密码</td><td>手动关闭或改密码后保留当前设置，不恢复默认</td><td>供遥控器 App 使用；仅可信局域网，勿映射公网</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+  <div class="panel" id="panel-guide">
+<div class="content">
+<h1 id="dune-hd-4pro-tv-led-vs10-ai-pq">Dune HD 4Pro · TV-LED / VS10 / AI PQ 怎么选（决策树）</h1>
+<blockquote>
+<p>按显示设备走一遍即可，不需要先懂技术名词。DV / VS10 / AI PQ 选项在 <code>DuneHD 增强功能</code> 菜单；<code>dovi5.conf</code> 只放高级开关。改完重启或重新播放后生效。本文对应固件 1.0.1R1beta74，自检脚本 v5.3。</p>
+</blockquote>
+<hr>
+<h2>先确认显示设备</h2>
+<ol>
+<li><strong>电视支持杜比视界（Dolby Vision）吗？</strong>查看电视说明书或系统设置中的“杜比视界”选项。</li>
+<li><strong>是新版 DV / CM v4.0 吗？</strong>一般 2021 年以后的中高端电视属于这一类。</li>
+<li><strong>是投影仪，或只支持 HDR10 的电视吗？</strong></li>
+</ol>
+<hr>
+<h2>决策树</h2>
+<pre><code>你的显示设备是？
+│
+├─ 支持杜比视界的电视
+│   │
+│   ├─ 新版 DV / CM v4.0（2021+ 中高端）
+│   │     → DV 输出：Player-LED
+│   │     → VS10 档位：低（或保持默认 auto），交给电视做映射
+│   │     → AI PQ：中（偏好原画可关闭）
+│   │
+│   └─ 老款 DV 电视（早期 Profile / 映射偏暗偏灰）
+│         → DV 输出：TV-LED
+│         → VS10 档位：中
+│         → AI PQ：中~高
+│
+└─ 投影仪 / 只支持 HDR10 的电视（无 DV）
+      → DV 输出：Player-LED（把 DV 转成 HDR10/SDR 输出）
+      → VS10 档位：中~高
+      → AI PQ：高（投影画面偏软，可适度锐化）</code></pre>
+<h2>名词说明</h2>
+<table>
+<thead><tr><th>名词</th><th>说明</th><th>适用场景</th></tr></thead>
+<tbody>
+<tr><td>TV-LED</td><td>亮度映射交给电视做，机器把 FEL 增强层信号送给电视</td><td>电视 DV 处理能力较强，希望保留电视原有调色</td></tr>
+<tr><td>Player-LED</td><td>亮度映射由机器（VS10）完成，输出电视更容易处理的信号</td><td>老款 DV 电视、投影、无 DV 电视</td></tr>
+<tr><td>VS10 低 / 中 / 高</td><td>固件画质转换的介入强度，越高越主动</td><td>不确定时保持 auto；按上述决策树逐项调整</td></tr>
+<tr><td>AI PQ 低 / 中 / 高</td><td>基于场景的锐化与对比增强，对应节点 30211 / 30212 / 30213</td><td>偏好原画时关闭；投影或投射屏可适当调高</td></tr>
+</tbody>
+</table>
+<p>不确定时保持出厂默认（DV auto、FEL 跟随片源、VS10 auto、AI PQ 关闭或由插件开关控制）。一次只改一项，播放新片源确认效果后再改下一项。</p>
+<h2>常见误区</h2>
+<ul>
+<li><strong>档位越高不一定越好。</strong>高端 DV 电视上开高 VS10 可能造成过度处理，改变导演原本的明暗关系。</li>
+<li><strong>FEL 要实际验证。</strong>播放 Profile 7 测试片 BL_EL.mkv 到 01:20，按自检第 17 节的人工判据确认，不要只看开关状态。</li>
+<li><strong>部分设置需要重启或重新播放才生效。</strong>改完先换一个片源，不要在原片播放中判断。</li>
+</ul>
+<h2>相关文档</h2>
+<ul>
+<li>能力边界与生效前提：本页“功能能力”tab，或仓库内 <code>DuneHD-ProVision4K-更新日志.md</code> 第三节。</li>
+<li>真机验收项：本页下方回归矩阵，或仓库内 <code>DuneHD-真机回归矩阵.md</code>。</li>
+<li>自检脚本：从下载页获取 <code>dune-selftest.txt</code>（v5.3），真机运行后回传报告和日志包。</li>
+</ul>
+<hr>
+<h1 id="dune-hd-4pro-regression-matrix">Dune HD 4Pro · 真机回归矩阵（每版必跑 22 条）</h1>
+<blockquote>
+<p>有些问题只有在真机上才能确认。每个 beta 版刷入后按这 22 条逐项检查；异常项连同 dune-selftest v5.3 报告、dmesg、journalctl 一起回传。当前对应 1.0.1R1beta74；后续版本在表尾追加相应验收项。</p>
+</blockquote>
+<h2>清单（22 条）</h2>
+<div class="card"><table>
+<thead><tr><th>#</th><th>项目</th><th>操作步骤</th><th>通过判据</th><th>本版结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>冷启动稳定性 ×5</td><td>连续冷启动 5 次，每次进桌面后看 boot-count / boot-N.log</td><td>5 次均 boot_status=OK、kodi_alive=1、crashes=0，无卡 logo 或重启循环</td><td>☐</td></tr>
+<tr><td>2</td><td>WiFi 自愈</td><td>5 次冷启动后 cat /storage/.kodi/temp/wifi-selfheal.log</td><td>均见 OK:（wlan0 已注册或无需自愈），无 FAIL:</td><td>☐</td></tr>
+<tr><td>3</td><td>断电恢复</td><td>播放中断电再上电，进桌面</td><td>文件系统无错误（init: No filesystem errors found），媒体库不损坏</td><td>☐</td></tr>
+<tr><td>4</td><td>DV→HDR10 切换</td><td>播 DV 片→停→播 HDR10 片，反复 3 次</td><td>画面切换正常，无花屏或黑屏；dv_enable 在桌面为 N，播放时自动恢复</td><td>☐</td></tr>
+<tr><td>5</td><td>FEL 生效验收</td><td>播 Profile 7 测试片 BL_EL.mkv 到 01:20</td><td>出现“拿相机的女人”且增强层细节可见（社区判据，见自检第 17 节）</td><td>☐</td></tr>
+<tr><td>6</td><td>音轨切换</td><td>同一片源在 TrueHD / AC3 / DTS 音轨间切换</td><td>无 snd_pcm_writei -77 等声卡重配报错，透传跟随 sink 能力</td><td>☐</td></tr>
+<tr><td>7</td><td>HDMI 热插拔 / 换 sink</td><td>换电视或切 HDMI 输入后再播杜比片</td><td>声音正常；audio-hotplug 经 8080 JSON-RPC 重算 passthrough，audio-passthrough-policy.log 新增 source=udev 记录（异常时记录 sink 型号）</td><td>☐</td></tr>
+<tr><td>8</td><td>SMB 断网重连</td><td>播放 SMB 网络片源时断开网络→恢复</td><td>断网不崩溃，恢复后可继续播放或重新浏览</td><td>☐</td></tr>
+<tr><td>9</td><td>U 盘待机 / 休眠</td><td>插 U 盘播放→待机→唤醒</td><td>唤醒后 U 盘仍可访问，无异常掉盘</td><td>☐</td></tr>
+<tr><td>10</td><td>8080 JSON-RPC 外部访问</td><td>电脑浏览器访问 http://&lt;设备IP&gt;:8080/jsonrpc</td><td>返回 JSON 响应（以外部访问为准）</td><td>☐</td></tr>
+<tr><td>11</td><td>国家码与 5GHz WiFi</td><td>自检第 4 节运行时国家码</td><td>dhd 驱动日志为 CN，5GHz 信道可用</td><td>☐</td></tr>
+<tr><td>12</td><td>完整自检报告</td><td>真机运行 sh /storage/dune-selftest.txt（v5.3）</td><td>汇总无 FAIL；所有 WARN 能对应到“未启用 / 未插线 / 无 EDID 等待期”等已知情况</td><td>☐</td></tr>
+<tr><td>13</td><td>Kodi 正常启动</td><td>升级后进主界面，观察是否反复重启</td><td>进桌面后 kodi.bin 常驻，NRestarts 不持续增长；readelf -d /usr/lib/kodi/kodi.bin 依赖 libsqlite3.so.0，不含构建机绝对路径</td><td>☐</td></tr>
+<tr><td>14</td><td>Emby 通知条与默认值</td><td>Emby 里点“添加影视库”；重刷后看默认语言和按键音</td><td>不弹遮罩对话框，右上角通知条显示“Emby / 添加媒体库”进度和进度条；默认语言 zh_cn、按键音关闭（guisoundmode=0），手动改过的设置不被覆盖</td><td>☐</td></tr>
+<tr><td>15</td><td>DV L5 字幕信号</td><td>播 DV Profile 8.1（L5）片源并打开外置字幕；字幕开关设为“始终信号”模式，播放中观察字幕</td><td>字幕连续显示，两行之间不闪烁；设置“字幕限活动画面区域”时行为不变；停止播放后无残留字幕信号</td><td>☐</td></tr>
+<tr><td>16</td><td>R164 死机 / 向导 / 字体修复 + Emby ISO 与播放日志</td><td>全新刷机用遥控走完向导的 SSH / SMB、时区、完成页；连按遥控方向 / OK / 返回 100 次以上；电视关闭或拔 HDMI 冷启动后再开电视；跑 v5.3 自检看 20h 节；Emby 同步后播一部 ISO 和一部普通影片</td><td>向导首屏即有焦点、能走完；连按不崩不卡不重启；无屏幕参数时 R164 约 90 秒后自动重启 Kodi 并显示字体；20h 节 ABI 门禁、字体、分辨率、向导焦点、gdb 项均 PASS，无新 kodi_crashlog*；kodi.log 中 ISO 播放路径为 emby://play/&lt;id&gt;.iso (isoPath=yes) 且正常起播；EmbyService: resolved playback 可见 container / iso / protocol / directPlay，probing detected format 可见实际容器</td><td>☐</td></tr>
+<tr><td>17</td><td>Emby 路径清理 + FastVFS 日志 + 内置插件</td><td>从 beta68 升级后做一次 Emby 完整同步；播一部 ISO 和一部普通 MKV；看影片墙有无重复条目；看默认界面语言与 Vivid+ 入口</td><td>首次升级有 legacy path migration replaced N movie rows（N 与 ISO 数一致），再次同步 removed 0 stale/duplicate；影片墙无同名重复和旧无后缀条目；正常日志可见 FastVFS opened、尾块预取 / LRU 命中、close summary errors=0，地址脱敏；CEmbyFile: playing Emby item；默认简体中文，zh_cn、FilteredMovies、TinyPPI、Sidedata 均已安装；设置里有 Vivid+ 档且重启后保持</td><td>☐</td></tr>
+<tr><td>18</td><td>播放菜单 / 海报墙 / 画质卡片 + 逐级返回 + 蓝主题压暗</td><td>播一片，打开 OSD“更多”浮层和画质档；看浮层是否压住进度条；海报墙切换排序下拉；连按返回键逐级退；切到 OPPO 蓝主题看顶部文字</td><td>“更多”浮层为圆角卡片图标菜单，底边距进度条上沿约 24px；画质三档为玻璃卡片列表；排序下拉焦点清晰；返回键按画质→更多→关播放回库逐级退，纯播放按返回停播回库；蓝主题菜单背景压暗、顶部文字清晰，黑金和自定义主题不变；kodi.log 无新 crashlog，v5.3 自检第 20g 节皮肤检查 PASS</td><td>☐</td></tr>
+<tr><td>19</td><td>海报墙点片进详情页 + OPPO 风格界面 + Emby 旧链接清理</td><td>海报墙 / 列表视图按 OK 点电影、剧集、“..”目录；详情页按播放 / 返回 / 右上四键 / 心形收藏；切黑金主题看首页底栏与字标；切换 Emby 链接后重扫并播一部电影 / ISO</td><td>按 OK 进 DialogVideoInfo(12003) 详情页、不直接起播，默认焦点在播放键，返回保持原位，“..”返回上一级；详情页有全屏剧照、oppo CINEMA 字标、评分年份简介、格式徽标、青绿播放键、完整路径、分段进度条；右上四键可跳转，收藏可增删，无续播 / 预告 / 导演时隐藏对应按钮；首页左上白色 oppo 字标（192×30）、底部玻璃栏、黑金主题随主题染色、右上电源可开关机；kodi.log 有旧条目清理和缓存失效记录，旧链接条目消失、新链接正常起播；无缺字豆腐块、无新 crashlog</td><td>☐</td></tr>
+<tr><td>20</td><td>电视直播 / 系统运维诊断 / 设置备份恢复 / 主题扩展 / Emby 增量同步</td><td>底部导航打开电视直播看 IPTV 频道；设置→系统打开系统运维与诊断并导出诊断包、看 FastVFS 状态、试存储 / 录像目录、加一个 SMB/NFS 挂载再删、点仅清皮肤设置；做一次备份与恢复；主题切典雅银 / 中国红后看海报墙与 OSD；Emby 库无变化时开机一次，有变化时增一部片再开机；DuneRemote 1.3.8 连 Kodi 试截屏与 PVR 预约</td><td>底部导航有电视直播入口并能打开频道列表；系统运维入口可点，诊断包生成在 /storage/dune-diagnostics/*.zip、权限 600、解压含日志 / 自检 / 系统信息且无 emby_session.json、密码、token、挂载凭据；FastVFS 命中率与缓存概览正常，清缓存后约 1 秒 Kodi 重启；存储 / USB / 录像显示容量与阈值，删除仅限录像目录内普通文件；SMB/NFS 挂载成功且失败不留半成品 unit 或凭据；仅清皮肤设置先备份，重启恢复默认；备份可恢复并重启生效；典雅银 / 中国红切换后菜单、底栏、焦点、海报墙、OSD 跟随且可读，切回 OPPO 蓝不退化；Emby 无变化时开机日志不再全量 CleanupStale 或重写条目，有变化时增量更新；dune-skin-reset.service、dune-emby-writeback.timer、dune-settings-restore.service 均为 enabled；DuneRemote 截屏成功、PVR 可预约 / 取消、断网不崩溃；无新 crashlog</td><td>☐</td></tr>
+<tr><td>21</td><td>音量 OSD 0–100 百分比 + 皮肤清理</td><td>播放电影 / 音乐 / ISO 时按遥控音量键，看静音、约一半、满音量；快速连按或按住；暂停和退出播放后再调；浏览主界面、设置、详情页、OSD 文案，切 FilteredMovies 与典雅银 / 中国红主题</td><td>版本为 1.0.1R1beta73 或更高，皮肤 rc166、dune-control 1.0.14、FilteredMovies 1.6.7+0007 未回退；音量条显示 0–100 线性整数带 %，静音 0%、约一半 50% 附近、满音量 100%，无负号 / dB / 空标签 / 跳变；kodi.log 无 Player.VolumePercent 未知 infolabel 报错；清理后各页面和插件文案无空标签 / 方块 / 错位；回归第 20 条无退化</td><td>☐</td></tr>
+<tr><td>22</td><td>蓝光 ISO 双层缓存消除 / 起播加速 / 播放不卡 / PSR15 有声 + MKV 回归</td><td>播放前清空 kodi.log 或记录起点行号。分别播 39GB、59GB、91GB（emby://play/15037.iso）三个 ISO，记录从打开到出声 / 首帧的秒数；播 TrueHD Atmos / TrueHD 7.1 音轨的 ISO 试出声和切音轨；播 90GB、44.7GB、12.7GB MKV 试起播 / 拖动 / 播放；非 FastVFS 源（本地 USB/SMB ISO）抽测一条</td><td>版本 1.0.1R1beta74，皮肤 rc166、dune-control 1.0.14、FilteredMovies 0007 未回退；ISO 日志有 skip Bluray ISO cache: FastVFS already buffers source，同一会话无 CBlurayIsoCache Start/Stop 统计；起播明显快于旧版，日志有 ISO direct-range mode active、LRU direct fetch ok、close summary direct 非 0 且 direct_fail=0，不再有 tail prefetch ok mode=iso（MKV 仍有 mode=mkv/video）；播放不周期性卡顿，OSD 流畅；无第二路 FastVFS opened(udf://.../BDMV/STREAM)，无 GetDirectory - Error getting udf:// / no scannable .m2ts 刷屏，出现 skipping ISO/UDF active-area scan；TrueHD / Atmos 正常出声和切换，日志有 audio capability PSR15 ... full decoder set，HDMI sink aud_cap valid= 而非固定 0x0001；MKV 起播 / 拖动正常并保留 tail prefetch ok mode=mkv/video；非 FastVFS ISO 仍可播放；回归第 21 条无退化；无新 crashlog</td><td>☐</td></tr>
+</tbody>
+</table></div>
+<h2>判定与升级规则</h2>
+<ul>
+<li>22 条全部通过：该 beta 可进入稳定版候选。</li>
+<li>任一 FAIL：回传本表结果、dune-selftest 报告、对应 dmesg / journalctl 片段和复现步骤。</li>
+<li>第 7 条热插拔：beta11 起由 audio-hotplug.py 在 HDMI 热插拔后通过 8080 JSON-RPC 重算 passthrough；日志应出现 source=udev。若未捕获 udev 事件，回传日志供定位。</li>
+</ul>
+<h2>与自检脚本的关系</h2>
+<p>第 12 条使用发布页下载的 <code>dune-selftest.txt</code>（v5.3，SHA256：<code>9ccc348e8bcad2004180de06fe54accc4c3585947c120b6ee09011066e664309</code>）。脚本包含第 17 节 FEL 人工验收卡、第 18–25 节新增检测、20e 原生 Emby / FastVFS、20f 配置与开关机时序、20g R156–R159 修复核验、20h R164 修复核验。v5.3 增加了升级前旧 kodi.log 识别、HDMI EDID 等待期处理、boot-trace 180 秒内 /flash 可写降噪、dhd 国家码判定、字体资源检查，以及 MyVideos 查询异常类型和只读回退。</p>
+<p>第 1 / 2 / 11 条对应自检第 1、4 节；第 5 条对应第 17 节人工判据。自检为只读，只向 /storage 写报告和日志包，不刷机、不重启、不改 MTU。报告和日志包文件名带 v5.3。</p>
+<hr>
+<h1 id="dovi5-blob-provenance">dovi5 模块来源与校验</h1>
+<blockquote>
+<p>dovi5 模块来自本人原厂固件，这里固定记录来源、日期、SHA256 和内核符号版本，便于以后核对。随 1.0.1R1beta10 起提供，当前 beta74 继续使用同一内置文件。</p>
+</blockquote>
+<h2>1. 内置文件（随固件只读分发）</h2>
+<div class="card"><table>
+<tbody>
+<tr><th>文件</th><td>dovi5-blob.ko（打包路径 <code>/usr/share/dovi5/dovi5-blob.ko</code>）</td></tr>
+<tr><th>SHA256</th><td><code>ab7a1f4dd7ea328305b9545d873079bb949ed26a4e720c28aa281237a960fb20</code></td></tr>
+<tr><th>大小</th><td>471896 字节</td></tr>
+<tr><th>来源</th><td>从本人腾讯极光 4Pro 原厂固件提取的 Amlogic DV 模块</td></tr>
+<tr><th>上游内核版本</th><td>5.15.170-android14</td></tr>
+<tr><th>预处理</th><td>经 dv5-patch-dovi.py 预打到 4.9.269 vermagic / dv_compat_shim 依赖</td></tr>
+<tr><th>目标内核</th><td>4.9.269</td></tr>
+<tr><th>入库日期</th><td>2026-12-08（R12 起内置，见 package.mk）</td></tr>
+<tr><th>原厂文件</th><td>只读保留，不修改；不写入 /flash</td></tr>
+</tbody></table></div>
+<h2>2. 运行时生成物</h2>
+<div class="card"><table>
+<tbody>
+<tr><th>文件</th><td><code>/storage/.dovi5/dovi5.ko</code>（dovi5-prepare 按当前内核和 shim 生成；可选用户覆盖文件位于 /storage/.config/dovi5.ko、/flash/dovi5.ko 或 /storage/dovi5.ko）</td></tr>
+<tr><th>校验</th><td>启动时检查 STATUS=patched、shim 与内核符号、link check</td></tr>
+<tr><th>严格模式</th><td>默认 STRICT=yes：校验被跳过或没有 patched 候选时 fail-closed，不加载未校验模块</td></tr>
+<tr><th>校验日志</th><td><code>/storage/dovi5.log</code>（dovi5-prepare 主日志，校验结论以它为准；轮转文件 <code>/storage/dovi5.1.log</code>）</td></tr>
+<tr><th>参数应用日志</th><td><code>/storage/dovi5-apply.log</code>（dovi5-apply 写入 sysfs 的输出 / FEL 配置记录，不用于判定模块校验）</td></tr>
+<tr><th>回滚</th><td><code>/storage/.config/dovi5.conf</code> 设 STRICT=no 后重启，恢复宽松加载，无需重刷</td></tr>
+</tbody></table></div>
+<h2>3. 核对方法</h2>
+<pre><code># 1) 核对内置模块与发布清单一致
+sha256sum /usr/share/dovi5/dovi5-blob.ko
+# 应为 ab7a1f4dd7ea328305b9545d873079bb949ed26a4e720c28aa281237a960fb20
+
+# 2) 查看本机校验结论
+grep -iE 'STATUS=patched|symbols:|link check|STRICT' /storage/dovi5.log
+
+# 3) 需要排查输出/FEL 参数是否写入时再看
+tail -n 30 /storage/dovi5-apply.log
+
+# 4) 完整验收见自检第 8 节和第 17 节
+sh /storage/dune-selftest.txt</code></pre>
+<h2>4. 固定校验值</h2>
+<pre><code>ab7a1f4dd7ea328305b9545d873079bb949ed26a4e720c28aa281237a960fb20  dovi5-blob.ko</code></pre>
+<p>当前镜像包 SHA256 见下载页；1.0.1R1beta10 首次内置时的包校验值仅作为历史记录保留在仓库发布文档中。</p>
+</div>
+</div>
+
+  <div class="panel" id="panel-logs">
+  <div class="notice">
+    <b>取回方式</b>：SSH 登录后 <code>cat 路径</code>，本地用 <code>scp root@&lt;设备IP&gt;:&lt;路径&gt; ./</code>。
+    <b>/flash</b> 断电不丢，U 盘 FAT 分区可直接读；<b>/storage</b> 是用户数据区；<b>/run</b> 为内存态，重启后消失。
+    带 <b>.old</b> 或 .1 后缀的是轮转的上一份，对比前后日志时注意取同一口径。
+  </div>
+  <div class="logarea">
+<h2>① 启动与引导 <span class="cnt">boot-trace / 启动计数</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/flash/boot-trace/boot-1.log … boot-N.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">每次开机的完整追踪。含 M1/M2/M3 里程碑和 MILESTONE_SUMMARY（systemd→Kodi 首帧→桌面耗时），以及 kodi_alive、crashes、boot_status。N 对应启动次数。</td></tr>
+<tr><td><code>/flash/boot-trace/boot-count</code></td><td><span class="tag t-state">状态</span></td><td class="p">累计启动次数。配合 boot-trace 判断是否卡在启动循环。</td></tr>
+<tr><td><code>/storage/.config/boot.status</code></td><td><span class="tag t-state">状态</span></td><td class="p">启动阶段标记，boot-trace 每次读取并记录。</td></tr>
+<tr><td><code>/storage/.please_resize_me</code></td><td><span class="tag t-state">标记</span></td><td class="p">数据分区待扩容标记；存在表示首次扩容尚未完成。</td></tr>
+<tr><td><code>/storage/.cache/reset_hard / reset_soft</code></td><td><span class="tag t-state">标记</span></td><td class="p">硬 / 软恢复出厂触发标记，boot-trace 会记录。</td></tr>
+<tr><td><code>/run/libreelec/crashes.dat</code></td><td><span class="tag t-state">状态</span></td><td class="p">Kodi 崩溃计数，重启即失。boot-trace 据此决定是否停止追踪。</td></tr>
+</table></div>
+<h2>② Kodi 标准日志 <span class="cnt">反馈问题时最常用</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/kodi.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">Kodi 主日志，记录播放、解码、插件、DV 切换等运行信息。排查先从它看起；升级后若 Kodi 尚未启动，里面可能还是升级前旧日志，文件头可看版本。</td></tr>
+<tr><td><code>/storage/.kodi/temp/kodi.old.log</code></td><td><span class="tag t-rot">轮转</span></td><td class="p">上一轮日志。崩溃前的内容通常留在这里，崩溃后要一起取。</td></tr>
+<tr><td><code>/storage/.kodi/temp/kodi_crash.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">Kodi 崩溃栈，发生崩溃时生成。</td></tr>
+</table></div>
+<h2>③ WiFi 自愈服务 <span class="cnt">beta8 起</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/wifi-selfheal.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">开机延迟 15 秒检查 wlan0，缺失时重载 dhdpci（最多 3 次）。日志包含 OK: wlan0 appeared / already present / FAIL: 和各轮结果。</td></tr>
+<tr><td><code>/storage/.kodi/temp/wifi-selfheal.log.old</code></td><td><span class="tag t-rot">轮转</span></td><td class="p">上一份自愈日志，用于前后对比。</td></tr>
+</table></div>
+<h2>④ 音频透传策略 <span class="cnt">开机 + HDMI 热插拔</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/audio-passthrough-policy.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">HDMI aud_cap 到 passthrough 的策略结果。开机由 webserver-selfheal 写一次；HDMI 热插拔后 audio-hotplug 经 8080 JSON-RPC 重算并追加，带 source=udev/manual 触发源和 applied ok/skip/fail。</td></tr>
+<tr><td><code>/storage/.kodi/temp/audio-last-cap</code></td><td><span class="tag t-state">状态</span></td><td class="p">上次已应用的 aud_cap 摘要，用于热插拔幂等；内容不变时不重复推送。</td></tr>
+</table></div>
+<h2>⑤ 杜比视界 / dovi5 <span class="cnt">STRICT 校验与加载</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/dovi5.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">dovi5-prepare 主日志：候选探测、CRC / 符号校验、STATUS=patched、STRICT 判定和 fail-closed 决策。DV 不生效或自检第 17 节核对校验状态时看这个文件。</td></tr>
+<tr><td><code>/storage/dovi5.1.log</code></td><td><span class="tag t-rot">轮转</span></td><td class="p">上一份 dovi5 主日志。</td></tr>
+<tr><td><code>/storage/dovi5-apply.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">dovi5-apply 的应用日志，记录 FEL / 输出模式等 sysfs 参数写入；不用于判断模块校验，校验看 /storage/dovi5.log。</td></tr>
+<tr><td><code>/storage/.config/dovi5.conf</code></td><td><span class="tag t-conf">配置</span></td><td class="p">用户配置：ENABLE=yes/no、STRICT=yes/no、FEL、DV_OUTPUT、HDR10_BYPASS、DESKTOP_DV 等。</td></tr>
+<tr><td><code>/run/dovi5-path</code></td><td><span class="tag t-state">状态</span></td><td class="p">当前实际生效的 dovi.ko 路径，由 dovi5-prepare 写入。STRICT 失败时清空（fail-closed），重启即失。</td></tr>
+<tr><td><code>/run/dovi5-notify / /run/dovi5-prepare.lock</code></td><td><span class="tag t-state">状态</span></td><td class="p">通知标记和互斥锁，均为内存态。</td></tr>
+<tr><td><code>/storage/.dovi5/dovi5.ko</code></td><td><span class="tag t-state">文件</span></td><td class="p">dovi5-prepare 生成的运行时模块，由 dovi-loader 加载。</td></tr>
+<tr><td><code>/storage/.config/dovi5.ko</code></td><td><span class="tag t-live">文件</span></td><td class="p">可选的用户覆盖模块输入（优先级高于内置 blob）；原文件不会被修改。旧的部署标记 /storage/.config/.dovi5.ko_deployed 已废弃。</td></tr>
+</table></div>
+<h2>⑥ dune-control 菜单 <span class="cnt">功能入口 addon</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/log/dune-control.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">dune-control 菜单操作日志，同时落盘并同步进 kodi.log（带 [dune-control] 前缀）。可用 DUNE_MENU_LOG_DIR 覆盖目录。</td></tr>
+</table></div>
+<h2>⑦ 设备指纹与机型门禁 <span class="cnt">beta11 起；R212 增加 /run 兜底</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/flash/device-guard.status</code></td><td><span class="tag t-state">状态</span></td><td class="p">指纹绑定门禁最近一次校验状态（Kodi 可读）。软门禁，失败只记日志不锁机。</td></tr>
+<tr><td><code>/flash/device-guard.model</code></td><td><span class="tag t-state">状态</span></td><td class="p">dtb 机型白名单校验结果：OK 或 MISMATCH。不匹配只告警，不阻断。</td></tr>
+<tr><td><code>/run/device-guard.status / .model</code></td><td><span class="tag t-state">状态</span></td><td class="p">R212 增加的临时兜底：启动早期 /flash 还是只读时写到 /run；/flash 可写后仍优先写 /flash。重启后 /run 内容消失，日志包会优先采集 /flash，缺失时再取 /run。</td></tr>
+<tr><td><code>/flash/device-guard/allowlist.json</code></td><td><span class="tag t-conf">配置</span></td><td class="p">已注册的指纹白名单（efuse / SN / MAC）。</td></tr>
+</table></div>
+<h2>⑧ 自检报告与回滚 <span class="cnt">用户主动触发</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/dune-selftest-v5.3-&lt;时间戳&gt;.txt</code></td><td><span class="tag t-live">报告</span></td><td class="p">一键自检的默认输出（PASS / WARN / FAIL），可用 --out 改路径。脚本当前 v5.3（R212）：包含第 18–25 节、20e 原生 Emby / FastVFS、20f 配置与开关机时序、20g R156–R159 修复核验、20h R164 修复核验；v5.3 新增升级前旧 kodi.log 识别、HDMI EDID 等待期处理、boot-trace 180 秒内 /flash 可写降噪、dhd 国家码判定、字体资源检查，以及 MyVideos 查询异常类型和 immutable 只读回退。</td></tr>
+<tr><td><code>/storage/.config/dovi5.conf.rollback.bak</code></td><td><span class="tag t-conf">备份</span></td><td class="p">dune-rollback.sh 修改 dovi5.conf 前自动备份，可用 --restore 还原。</td></tr>
+</table></div>
+<h2>⑨ 新功能状态与配置 <span class="cnt">beta52~beta74 新增</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/skin-selfheal.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">皮肤自愈服务（skin-selfheal.sh）日志：检测并恢复默认皮肤 skin.bluray，避免换肤后卡在主页。.old 为上一份。</td></tr>
+<tr><td><code>/storage/.config/pppoe/pppoe.conf</code></td><td><span class="tag t-conf">配置</span></td><td class="p">PPPoE 备用拨号（pppoe-ctl.sh）参数，用于旁路由场景；运行态在 /run/pppoe/。</td></tr>
+<tr><td><code>/storage/.config/aipq/preset</code></td><td><span class="tag t-conf">配置</span></td><td class="p">AI PQ 画质预设：dune-control 中选定的档位写在这里。</td></tr>
+<tr><td><code>/storage/.config/vxp/preset</code></td><td><span class="tag t-conf">配置</span></td><td class="p">VXP 画质预设：vxp-engine.sh 的运行期档位配置。</td></tr>
+<tr><td><code>/storage/.kodi/temp/hdmi-state-&lt;时间戳&gt;.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">HDMI 热插拔状态快照（hdmi-state-dump.sh）。每次 aud_cap 变化留一份，最多 5 份，配合 audio-passthrough-policy.log 排查透传。</td></tr>
+</table></div>
+<h2>⑩ 新增服务与调试路径 <span class="cnt">beta74 源码 + R212 脚本核对</span></h2>
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/dtb-autoupdate.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">DTB 自动更新服务日志：记录机型 dtb 校验和更新结果；.1.log 是上一份。配合 device-guard.model 查看机型是否匹配。</td></tr>
+<tr><td><code>/storage/.kodi/temp/hdmi-watchdog.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">HDMI CTS 遥测（每 2 秒轮询）。默认关闭，需将 /storage/.config/hdmi-watchdog.enable.sample 改名为 .enable 才会启动；手动工具 hdmi-recover / hdmi-phy-cycle / hdmi-state-dump 不受此开关影响。</td></tr>
+<tr><td><code>/storage/.kodi/temp/kernel.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">内核环缓冲持久化日志（debug-capture）。只有构建时 DEBUG_CAPTURE=yes 才写，默认关闭。</td></tr>
+<tr><td><code>/storage/.config/debug-capture.conf</code></td><td><span class="tag t-conf">配置</span></td><td class="p">debug-capture 调试开关；构建值 DEBUG_CAPTURE 始终覆盖机器上的配置。</td></tr>
+<tr><td><code>/storage/.config/dune-settings/dv-tune</code></td><td><span class="tag t-conf">配置</span></td><td class="p">DV 调校偏好（dv-tune.sh）：LLDV / native / 色彩范围等档位，默认只探测不写入。</td></tr>
+<tr><td><code>/storage/dune-selftest.txt</code></td><td><span class="tag t-state">脚本</span></td><td class="p">真机一键自检脚本本体（v5.3，R212，站点用 .txt 分发；真机 sh 执行，与扩展名无关）。默认输出 /storage/dune-selftest-v5.3-&lt;时间戳&gt;.txt，第 25 节打包 /storage/dune-logs-v5.3-&lt;时间戳&gt;.tar.gz。</td></tr>
+</table></div>
+    <div class="foot">以上路径按 1.0.1R1beta74 源码和 R212 自检 v5.3 核对；对外固件版本为 <code>1.0.1R1beta74</code>。<br>
+    <a href="log-paths.html?sharecode=VJLRPHHBVY" target="_blank" rel="noopener">单独打开这一页（方便查看和打印）→</a></div>
+  </div>
+</div>
+
+  
+  <div class="foot">
+    刷机前核对 SHA256 · 升级不清空插件和媒体库<br>
+    出问题就到「日志路径」tab 找到对应文件，连同固件版本一起发回来
+  </div>
+</div>
+
+<nav class="botnav" role="tablist">
+  <button data-tab="download" class="active"><span class="ic">⬇</span>固件下载</button>
+  <button data-tab="highlights"><span class="ic">📰</span>更新亮点</button>
+  <button data-tab="features"><span class="ic">⚙</span>功能能力</button>
+  <button data-tab="guide"><span class="ic">📘</span>使用指南</button>
+  <button data-tab="logs"><span class="ic">📂</span>日志路径</button>
+</nav>
+
+<script>
+function showTab(name, btn){
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  var panel = document.getElementById('panel-'+name);
+  if(panel) panel.classList.add('active');
+  document.querySelectorAll('.botnav button').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+  try{ history.replaceState(null,'','#'+name); }catch(e){}
+}
+document.addEventListener('DOMContentLoaded', function(){
+  var tabs = ['download','highlights','features','guide','logs'];
+  var initial = (location.hash||'').replace('#','');
+  if(tabs.indexOf(initial)<0) initial='download';
+  var btns = document.querySelectorAll('.botnav button');
+  showTab(initial, document.querySelector('.botnav button[data-tab="'+initial+'"]'));
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab'), b); });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日志路径速查公告 · Dune HD Pro Vision 4K</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --card2:#20242d; --line:#2b303b;
+    --fg:#e6e8ee; --muted:#9aa2b1; --accent:#e0a740; --accent2:#4a9eff;
+    --ok:#43b581; --no:#e05a5a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;font-size:15px;padding-bottom:78px}
+  .wrap{max-width:920px;margin:0 auto;padding:26px 18px 40px}
+  .hero{background:linear-gradient(135deg,#1c2030 0%,#181b22 60%,#241d10 100%);
+    border:1px solid var(--line);border-radius:16px;padding:26px;margin-bottom:20px;position:relative;overflow:hidden}
+  .hero:before{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;
+    background:radial-gradient(circle,rgba(224,167,64,.18),transparent 70%)}
+  .brand{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:700;text-transform:uppercase}
+  .hero h1{font-size:24px;margin:8px 0 6px;line-height:1.3}
+  .ver{display:inline-block;background:rgba(224,167,64,.15);color:var(--accent);
+    border:1px solid rgba(224,167,64,.4);border-radius:999px;padding:3px 13px;font-size:12px;font-weight:600;margin:5px 5px 0 0}
+  .beta{background:rgba(74,158,255,.15);color:var(--accent2);border-color:rgba(74,158,255,.4)}
+  .meta{color:var(--muted);font-size:12.5px;margin-top:12px}
+  a{color:var(--accent2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#ffd98a;
+    background:#0c0f13;padding:2px 6px;border-radius:5px;word-break:break-all}
+  /* 面板 */
+  .panel{display:none}
+  .panel.active{display:block}
+  .downloads{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+  @media(max-width:640px){.downloads{grid-template-columns:1fr}}
+  .dl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;
+    text-decoration:none;color:inherit;display:block;transition:.2s}
+  .dl:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .dl .tag{font-size:12px;color:var(--muted)}
+  .dl .name{font-size:15px;font-weight:700;margin:8px 0;word-break:break-all}
+  .dl .use{font-size:13px;color:var(--accent2);margin-bottom:12px}
+  .dl .btn{display:inline-block;background:var(--accent);color:#1a1305;font-weight:700;
+    padding:9px 20px;border-radius:9px;font-size:14px}
+  .dl .sha{font-size:11px;color:var(--muted);margin-top:10px;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .selftest{background:linear-gradient(135deg,#18221e 0%,var(--card) 70%);
+    border:1px solid rgba(67,181,129,.35);border-radius:14px;padding:20px;margin-bottom:20px}
+  .selftest .st-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .selftest .st-title{font-size:16px;font-weight:700;color:var(--ok)}
+  .selftest .st-badge{font-size:11px;background:rgba(67,181,129,.15);color:var(--ok);
+    border:1px solid rgba(67,181,129,.4);border-radius:999px;padding:2px 10px}
+  .selftest .st-desc{font-size:13px;color:var(--muted);margin:10px 0 12px}
+  .selftest ol{margin:0 0 14px;padding-left:20px;font-size:13px}
+  .selftest li{margin:5px 0}
+  .selftest .st-btn{display:inline-block;background:var(--ok);color:#06150d;font-weight:700;
+    padding:10px 20px;border-radius:9px;font-size:14px;text-decoration:none}
+  .selftest .st-btn:hover{filter:brightness(1.1)}
+  .selftest .st-sha{font-size:11px;color:var(--muted);margin-top:10px;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+  /* markdown 正文 */
+  .content{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 24px 24px}
+  .content h1{font-size:20px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-top:18px}
+  .content h2{font-size:17px;margin-top:26px;border-left:3px solid var(--accent);padding-left:11px}
+  .content h3{font-size:15px;color:var(--accent);margin-top:20px}
+  .content blockquote{margin:14px 0;padding:10px 16px;background:var(--card2);
+    border-left:3px solid var(--accent2);border-radius:0 8px 8px 0;color:var(--muted);font-size:13.5px}
+  .content table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+  .content th,.content td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  .content th{background:var(--card2);color:var(--accent)}
+  .content pre{background:#0c0f13;padding:14px;border-radius:8px;overflow-x:auto;font-size:12.5px}
+  .content pre code{background:none;padding:0}
+  .content hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+  /* 日志路径表 */
+  .notice{background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.3);
+    border-radius:12px;padding:13px 16px;font-size:12.5px;color:#cfe0f5;margin-bottom:20px}
+  .notice b{color:var(--accent2)}
+  .logarea h2{font-size:16px;margin:24px 0 10px;padding-left:10px;border-left:3px solid var(--accent);color:var(--fg)}
+  .logarea h2 .cnt{font-size:11px;color:var(--muted);font-weight:400;margin-left:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 0;margin-bottom:10px;overflow:hidden}
+  .card table{border:0;margin:0}
+  .card th,.card td{border:0;border-bottom:1px solid var(--line);padding:9px 12px;font-size:12.5px}
+  .card tr:last-child td{border-bottom:0}
+  .card th{color:var(--muted);font-size:11px}
+  .card .p{color:#d7dbe4}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px}
+  .t-live{background:rgba(67,181,129,.15);color:var(--ok)}
+  .t-rot{background:rgba(154,162,177,.15);color:var(--muted)}
+  .t-state{background:rgba(224,167,64,.15);color:var(--accent)}
+  .t-conf{background:rgba(74,158,255,.15);color:var(--accent2)}
+  /* 底部 tab 导航 */
+  .botnav{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(18,21,27,.97);
+    border-top:1px solid var(--line);display:flex;backdrop-filter:blur(8px);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .botnav button{flex:1;background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11px;border-radius:10px;transition:.15s}
+  .botnav button .ic{font-size:20px;line-height:1}
+  .botnav button.active{color:var(--accent);background:rgba(224,167,64,.12)}
+  .botnav button:hover{color:var(--fg)}
+  .botnav button:active{background:rgba(224,167,64,.2)}
+  .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:26px;line-height:1.8}
+  /* 表格容器：WAP 下横向滚动，避免撑破视口 */
+  .card,.content{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .content table,.card table{min-width:520px}
+  .panel.active{animation:fade .18s ease-out}
+  @keyframes fade{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+  /* ---------- WAP / 移动端优化 ---------- */
+  @media(max-width:640px){
+    body{font-size:15px;-webkit-text-size-adjust:100%;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+    .wrap{padding:14px 12px 26px}
+    .hero{padding:18px 16px;border-radius:14px}
+    .hero h1{font-size:20px}
+    .hero .meta{font-size:11.5px;line-height:1.6}
+    .brand{font-size:11px}
+    .ver{font-size:11px;padding:3px 11px}
+    .content{padding:4px 12px 16px}
+    .content h1{font-size:18px}.content h2{font-size:16px}.content h3{font-size:14.5px}
+    .downloads{gap:10px}
+    .dl{padding:16px}.dl .name{font-size:14px}
+    .selftest{padding:16px}.selftest .st-title{font-size:15px}
+    .selftest ol{padding-left:18px}
+    /* 日志表在手机上允许横向滑动查看完整三列 */
+    .logarea .card table{min-width:600px}
+    .logarea .card td,.logarea .card th{white-space:normal}
+    .notice{font-size:12px;padding:11px 13px}
+    /* 底部 tab：等宽、加大触控区、文字不换行 */
+    .botnav button{font-size:10.5px;padding:7px 1px}
+    .botnav button .ic{font-size:19px}
+    /* 代码块长哈希不撑破屏幕 */
+    code{font-size:11.5px;word-break:break-all}
+    pre{font-size:11.5px}
+  }
+  @media(max-width:380px){
+    .botnav button{font-size:10px}
+    .hero h1{font-size:18px}
+    .downloads{grid-template-columns:1fr}
+  }
+
+  body{padding-bottom:0}.wrap{max-width:980px}
+  .back{display:inline-block;margin-bottom:12px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html#logs">← 返回发布页</a>
+  <div class="hero">
+    <div class="brand">Dune HD · CoreELEC 21.3</div>
+    <h1>日志路径速查</h1>
+    <span class="ver">适用于 1.0.1R1beta74 及之后</span>
+    <span class="ver beta">beta74 镜像 · 自检 v5.3</span>
+    <div class="meta">下面的路径都按当前固件源码逐条核对过，是真机上的实际写入位置。按类别找到文件，SSH cat 或 scp 取回就行。</div>
+  </div>
+  <div class="notice" style="border-color:rgba(67,181,129,.45);background:rgba(67,181,129,.07);color:#cfeadb">
+    <b style="color:var(--ok)">省事的做法：别一条条 cat，跑一次脚本自动打包</b><br>
+    真机执行 <code>sh /storage/dune-selftest.txt</code>（v5.3，只读、不改系统；SHA256 见发布页），跑完会在
+    <code>/storage/dune-logs-v5.3-时间戳.tar.gz</code> 生成一个压缩包，里面有自检报告和
+    <code>dmesg</code> / <code>ce-debug_info</code> / <code>kodi.log</code> / <code>kodi.old.log</code>
+    四件套，加上下面这些关键日志。<b style="color:var(--ok)">反馈时把这个包发回来就行</b>。
+    （脚本在发布页「固件下载」tab 下载。）
+  </div>
+  <div class="notice">
+    <b>手动取回</b>：SSH <code>cat 路径</code>，本地 <code>scp root@&lt;设备IP&gt;:&lt;路径&gt; ./</code>。
+    <b>/flash</b> 断电不丢、U 盘 FAT 分区可直接读；<b>/storage</b> 是用户数据区；<b>/run</b> 是内存态，重启即失。
+    文件名带 <b>.old</b>（或 .1）是轮转的上一份，做前后对比要取同一口径。
+  </div>
+  <div class="logarea"><h2>① 启动与引导 <span class="cnt">boot-trace / 启动计数</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/flash/boot-trace/boot-1.log … boot-N.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">每次开机的完整追踪。含 M1/M2/M3 里程碑和 MILESTONE_SUMMARY（systemd→Kodi 首帧→桌面耗时），以及 kodi_alive、crashes、boot_status。N 对应启动次数。</td></tr>
+<tr><td><code>/flash/boot-trace/boot-count</code></td><td><span class="tag t-state">状态</span></td><td class="p">累计启动次数。配合 boot-trace 判断是否卡在启动循环。</td></tr>
+<tr><td><code>/storage/.config/boot.status</code></td><td><span class="tag t-state">状态</span></td><td class="p">启动阶段标记，boot-trace 每次读取并记录。</td></tr>
+<tr><td><code>/storage/.please_resize_me</code></td><td><span class="tag t-state">标记</span></td><td class="p">数据分区待扩容标记；存在表示首次扩容尚未完成。</td></tr>
+<tr><td><code>/storage/.cache/reset_hard / reset_soft</code></td><td><span class="tag t-state">标记</span></td><td class="p">硬 / 软恢复出厂触发标记，boot-trace 会记录。</td></tr>
+<tr><td><code>/run/libreelec/crashes.dat</code></td><td><span class="tag t-state">状态</span></td><td class="p">Kodi 崩溃计数，重启即失。boot-trace 据此决定是否停止追踪。</td></tr>
+</table></div>
+
+<h2>② Kodi 标准日志 <span class="cnt">反馈问题时最常用</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/kodi.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">Kodi 主日志，记录播放、解码、插件、DV 切换等运行信息。排查先从它看起；升级后若 Kodi 尚未启动，里面可能还是升级前旧日志，文件头可看版本。</td></tr>
+<tr><td><code>/storage/.kodi/temp/kodi.old.log</code></td><td><span class="tag t-rot">轮转</span></td><td class="p">上一轮日志。崩溃前的内容通常留在这里，崩溃后要一起取。</td></tr>
+<tr><td><code>/storage/.kodi/temp/kodi_crash.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">Kodi 崩溃栈，发生崩溃时生成。</td></tr>
+</table></div>
+
+<h2>③ WiFi 自愈服务 <span class="cnt">beta8 起</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/wifi-selfheal.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">开机延迟 15 秒检查 wlan0，缺失时重载 dhdpci（最多 3 次）。日志包含 OK: wlan0 appeared / already present / FAIL: 和各轮结果。</td></tr>
+<tr><td><code>/storage/.kodi/temp/wifi-selfheal.log.old</code></td><td><span class="tag t-rot">轮转</span></td><td class="p">上一份自愈日志，用于前后对比。</td></tr>
+</table></div>
+
+<h2>④ 音频透传策略 <span class="cnt">开机 + HDMI 热插拔</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/audio-passthrough-policy.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">HDMI aud_cap 到 passthrough 的策略结果。开机由 webserver-selfheal 写一次；HDMI 热插拔后 audio-hotplug 经 8080 JSON-RPC 重算并追加，带 source=udev/manual 触发源和 applied ok/skip/fail。</td></tr>
+<tr><td><code>/storage/.kodi/temp/audio-last-cap</code></td><td><span class="tag t-state">状态</span></td><td class="p">上次已应用的 aud_cap 摘要，用于热插拔幂等；内容不变时不重复推送。</td></tr>
+</table></div>
+
+<h2>⑤ 杜比视界 / dovi5 <span class="cnt">STRICT 校验与加载</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/dovi5.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">dovi5-prepare 主日志：候选探测、CRC / 符号校验、STATUS=patched、STRICT 判定和 fail-closed 决策。DV 不生效或自检第 17 节核对校验状态时看这个文件。</td></tr>
+<tr><td><code>/storage/dovi5.1.log</code></td><td><span class="tag t-rot">轮转</span></td><td class="p">上一份 dovi5 主日志。</td></tr>
+<tr><td><code>/storage/dovi5-apply.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">dovi5-apply 的应用日志，记录 FEL / 输出模式等 sysfs 参数写入；不用于判断模块校验，校验看 /storage/dovi5.log。</td></tr>
+<tr><td><code>/storage/.config/dovi5.conf</code></td><td><span class="tag t-conf">配置</span></td><td class="p">用户配置：ENABLE=yes/no、STRICT=yes/no、FEL、DV_OUTPUT、HDR10_BYPASS、DESKTOP_DV 等。</td></tr>
+<tr><td><code>/run/dovi5-path</code></td><td><span class="tag t-state">状态</span></td><td class="p">当前实际生效的 dovi.ko 路径，由 dovi5-prepare 写入。STRICT 失败时清空（fail-closed），重启即失。</td></tr>
+<tr><td><code>/run/dovi5-notify / /run/dovi5-prepare.lock</code></td><td><span class="tag t-state">状态</span></td><td class="p">通知标记和互斥锁，均为内存态。</td></tr>
+<tr><td><code>/storage/.dovi5/dovi5.ko</code></td><td><span class="tag t-state">文件</span></td><td class="p">dovi5-prepare 生成的运行时模块，由 dovi-loader 加载。</td></tr>
+<tr><td><code>/storage/.config/dovi5.ko</code></td><td><span class="tag t-live">文件</span></td><td class="p">可选的用户覆盖模块输入（优先级高于内置 blob）；原文件不会被修改。旧的部署标记 /storage/.config/.dovi5.ko_deployed 已废弃。</td></tr>
+</table></div>
+
+<h2>⑥ dune-control 菜单 <span class="cnt">功能入口 addon</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/log/dune-control.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">dune-control 菜单操作日志，同时落盘并同步进 kodi.log（带 [dune-control] 前缀）。可用 DUNE_MENU_LOG_DIR 覆盖目录。</td></tr>
+</table></div>
+
+<h2>⑦ 设备指纹与机型门禁 <span class="cnt">beta11 起；R212 增加 /run 兜底</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/flash/device-guard.status</code></td><td><span class="tag t-state">状态</span></td><td class="p">指纹绑定门禁最近一次校验状态（Kodi 可读）。软门禁，失败只记日志不锁机。</td></tr>
+<tr><td><code>/flash/device-guard.model</code></td><td><span class="tag t-state">状态</span></td><td class="p">dtb 机型白名单校验结果：OK 或 MISMATCH。不匹配只告警，不阻断。</td></tr>
+<tr><td><code>/run/device-guard.status / .model</code></td><td><span class="tag t-state">状态</span></td><td class="p">R212 增加的临时兜底：启动早期 /flash 还是只读时写到 /run；/flash 可写后仍优先写 /flash。重启后 /run 内容消失，日志包会优先采集 /flash，缺失时再取 /run。</td></tr>
+<tr><td><code>/flash/device-guard/allowlist.json</code></td><td><span class="tag t-conf">配置</span></td><td class="p">已注册的指纹白名单（efuse / SN / MAC）。</td></tr>
+</table></div>
+
+<h2>⑧ 自检报告与回滚 <span class="cnt">用户主动触发</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/dune-selftest-v5.3-&lt;时间戳&gt;.txt</code></td><td><span class="tag t-live">报告</span></td><td class="p">一键自检的默认输出（PASS / WARN / FAIL），可用 --out 改路径。脚本当前 v5.3（R212）：包含第 18–25 节、20e 原生 Emby / FastVFS、20f 配置与开关机时序、20g R156–R159 修复核验、20h R164 修复核验；v5.3 新增升级前旧 kodi.log 识别、HDMI EDID 等待期处理、boot-trace 180 秒内 /flash 可写降噪、dhd 国家码判定、字体资源检查，以及 MyVideos 查询异常类型和 immutable 只读回退。</td></tr>
+<tr><td><code>/storage/.config/dovi5.conf.rollback.bak</code></td><td><span class="tag t-conf">备份</span></td><td class="p">dune-rollback.sh 修改 dovi5.conf 前自动备份，可用 --restore 还原。</td></tr>
+</table></div>
+
+<h2>⑨ 新功能状态与配置 <span class="cnt">beta52~beta74 新增</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/.kodi/temp/skin-selfheal.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">皮肤自愈服务（skin-selfheal.sh）日志：检测并恢复默认皮肤 skin.bluray，避免换肤后卡在主页。.old 为上一份。</td></tr>
+<tr><td><code>/storage/.config/pppoe/pppoe.conf</code></td><td><span class="tag t-conf">配置</span></td><td class="p">PPPoE 备用拨号（pppoe-ctl.sh）参数，用于旁路由场景；运行态在 /run/pppoe/。</td></tr>
+<tr><td><code>/storage/.config/aipq/preset</code></td><td><span class="tag t-conf">配置</span></td><td class="p">AI PQ 画质预设：dune-control 中选定的档位写在这里。</td></tr>
+<tr><td><code>/storage/.config/vxp/preset</code></td><td><span class="tag t-conf">配置</span></td><td class="p">VXP 画质预设：vxp-engine.sh 的运行期档位配置。</td></tr>
+<tr><td><code>/storage/.kodi/temp/hdmi-state-&lt;时间戳&gt;.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">HDMI 热插拔状态快照（hdmi-state-dump.sh）。每次 aud_cap 变化留一份，最多 5 份，配合 audio-passthrough-policy.log 排查透传。</td></tr>
+</table></div>
+
+<h2>⑩ 新增服务与调试路径 <span class="cnt">beta74 源码 + R212 脚本核对</span></h2>
+
+<div class="card"><table>
+<tr><th style="width:40%">路径</th><th style="width:11%">类型</th><th>作用 / 何时产生</th></tr>
+<tr><td><code>/storage/dtb-autoupdate.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">DTB 自动更新服务日志：记录机型 dtb 校验和更新结果；.1.log 是上一份。配合 device-guard.model 查看机型是否匹配。</td></tr>
+<tr><td><code>/storage/.kodi/temp/hdmi-watchdog.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">HDMI CTS 遥测（每 2 秒轮询）。默认关闭，需将 /storage/.config/hdmi-watchdog.enable.sample 改名为 .enable 才会启动；手动工具 hdmi-recover / hdmi-phy-cycle / hdmi-state-dump 不受此开关影响。</td></tr>
+<tr><td><code>/storage/.kodi/temp/kernel.log</code></td><td><span class="tag t-live">日志</span></td><td class="p">内核环缓冲持久化日志（debug-capture）。只有构建时 DEBUG_CAPTURE=yes 才写，默认关闭。</td></tr>
+<tr><td><code>/storage/.config/debug-capture.conf</code></td><td><span class="tag t-conf">配置</span></td><td class="p">debug-capture 调试开关；构建值 DEBUG_CAPTURE 始终覆盖机器上的配置。</td></tr>
+<tr><td><code>/storage/.config/dune-settings/dv-tune</code></td><td><span class="tag t-conf">配置</span></td><td class="p">DV 调校偏好（dv-tune.sh）：LLDV / native / 色彩范围等档位，默认只探测不写入。</td></tr>
+<tr><td><code>/storage/dune-selftest.txt</code></td><td><span class="tag t-state">脚本</span></td><td class="p">真机一键自检脚本本体（v5.3，R212，站点用 .txt 分发；真机 sh 执行，与扩展名无关）。默认输出 /storage/dune-selftest-v5.3-&lt;时间戳&gt;.txt，第 25 节打包 /storage/dune-logs-v5.3-&lt;时间戳&gt;.tar.gz。</td></tr>
+</table></div>
+    
+    <div class="foot">以上路径按 1.0.1R1beta74 源码和 R212 自检 v5.3 核对；对外固件版本为 <code>1.0.1R1beta74</code>。</div>
+  </div>
+</div>
+</body>
+</html>
