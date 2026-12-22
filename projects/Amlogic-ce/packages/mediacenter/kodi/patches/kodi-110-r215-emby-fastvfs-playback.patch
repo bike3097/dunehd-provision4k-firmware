@@ -1,0 +1,209 @@
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
+index cc7b6e7..e9e9b31 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
+@@ -10,6 +10,7 @@
+ 
+ #include "filesystem/File.h"
+ #include "filesystem/FastCurlFile.h"
++#include "filesystem/Emby/EmbyFile.h"
+ #include "filesystem/IFile.h"
+ #include "utils/URIUtils.h"
+ #include "utils/log.h"
+@@ -35,8 +36,15 @@ bool CDVDInputStreamFile::IsEOF()
+ 
+ bool CDVDInputStreamFile::IsFastVFS() const
+ {
+-  // File::Open 对 FastVFS 命中的 URL 会绕开 CFileCache，m_pFile 直接是 CFastCurlFile。
+-  return m_pFile && dynamic_cast<CFastCurlFile*>(m_pFile->GetImplementation()) != nullptr;
++  // File::Open 对 FastVFS 命中的 URL 会绕开 CFileCache：直链时 m_pFile 直接是
++  // CFastCurlFile；Emby 播放时 m_pFile 是 CEmbyFile（内部 CFile 再打开 HTTP 直链），
++  // 必须穿透 Emby VFS 一层判断，否则 ISO 双层缓存旁路会失效。
++  XFILE::IFile* impl = m_pFile ? m_pFile->GetImplementation() : nullptr;
++  if (dynamic_cast<CFastCurlFile*>(impl))
++    return true;
++  if (auto* emby = dynamic_cast<CEmbyFile*>(impl))
++    return emby->IsFastVFS();
++  return false;
+ }
+ 
+ bool CDVDInputStreamFile::Open()
+diff --git a/xbmc/cores/VideoPlayer/VideoPlayer.cpp b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+index 1ea7843..680bae9 100644
+--- a/xbmc/cores/VideoPlayer/VideoPlayer.cpp
++++ b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+@@ -1021,7 +1021,8 @@ bool CVideoPlayer::OpenInputStream()
+     // find any available external subtitles
+     std::vector<std::string> filenames;
+ 
+-    if (!URIUtils::IsUPnP(m_item.GetPath()) &&
++    const bool isEmbyVfs = StringUtils::StartsWithNoCase(m_item.GetDynPath(), "emby://");
++    if (!URIUtils::IsUPnP(m_item.GetPath()) && !isEmbyVfs &&
+         !m_item.GetProperty("no-ext-subs-scan").asBoolean(false))
+       CUtil::ScanForExternalSubtitles(m_item.GetDynPath(), filenames);
+ 
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
+index 54f1d1f..1a78681 100644
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
+@@ -14,6 +14,7 @@
+ #include "application/Application.h"
+ #include "filesystem/Directory.h"
+ #include "filesystem/File.h"
++#include "filesystem/FastCurlFile.h"
+ #include "utils/URIUtils.h"
+ #include "utils/log.h"
+ 
+@@ -247,6 +248,17 @@ ScanResult ScanFileForActiveArea(const std::string& filePath,
+     return out;
+   }
+ 
++  // R215: Emby 与 FastVFS 命中的 HTTP(S) 视频由播放会话独占 100MB Ring + LRU。
++  // 黑边扫描会另开一条 CFile/FastVFS 会话并按 5%~88% 远距 seek，触发 worker reset
++  // 并抢占播放带宽（beta75 MKV 两路会话/11 次 reset、OutputPicture 超时即此原因）。
++  if (filePath.compare(0, 7, "emby://") == 0 ||
++      CFastCurlFile::IsEligible(CURL(filePath)))
++  {
++    logM(LOGINFO, "skipping Emby/FastVFS active-area scan: {}", CURL::GetRedacted(filePath));
++    out.reason = "unsupported-fastvfs";
++    return out;
++  }
++
+   // R192/R211: ISO/IMG（含 udf:// 包装的 Emby ISO）禁止走 UDF 全盘扫描：扫描线程会新建一条
+   // FastVFS 会话，按 5%~88% 多个采样点对整盘发远距 Range 请求，91GB ISO 会触发
+   // 数十次 worker reset 并抢占播放带宽，导致正片读超时/卡死。黑边检测交给 L5
+@@ -703,6 +715,7 @@ void CActiveAreaDetector::Start(const std::string& filePath, bool runInitialScan
+   m_l5TransitionScans.store(0, std::memory_order_release);
+   m_detectedArea.store(0, std::memory_order_relaxed);
+   m_stop.store(false, std::memory_order_release);
++  m_permanentSkip.store(false, std::memory_order_release);
+   m_runInitialScan = runInitialScan;
+ 
+   m_thread = std::thread(&CActiveAreaDetector::ThreadProc, this);
+@@ -906,7 +919,8 @@ void CActiveAreaDetector::ThreadProc()
+       m_overlayGenSeen = m_overlayGen.load(std::memory_order_acquire);
+     }
+ 
+-    if (m_stop.load(std::memory_order_acquire))
++    if (m_stop.load(std::memory_order_acquire) ||
++        m_permanentSkip.load(std::memory_order_acquire))
+       return;
+ 
+     if (m_suspended.load(std::memory_order_acquire))
+@@ -961,6 +975,9 @@ void CActiveAreaDetector::ThreadProc()
+ 
+ bool CActiveAreaDetector::RunOneScan(bool periodic, bool l5Transition)
+ {
++  if (m_permanentSkip.load(std::memory_order_acquire))
++    return false;
++
+   std::string filePath;
+   {
+     std::lock_guard<std::mutex> lock(m_mutex);
+@@ -1002,11 +1019,14 @@ bool CActiveAreaDetector::RunOneScan(bool periodic, bool l5Transition)
+                 m_l5Available.load(std::memory_order_acquire), result.reason);
+   if (!result.valid)
+   {
+-    if (std::strcmp(result.reason, "unsupported-iso") == 0)
++    if (std::strcmp(result.reason, "unsupported-iso") == 0 ||
++        std::strcmp(result.reason, "unsupported-fastvfs") == 0)
+     {
+-      // ISO 永久跳过：直接停用周期扫描，避免反复打开 udf:// 刷日志
++      // ISO / Emby+FastVFS 永久跳过：直接停用后续扫描（含 L5 transition 唤醒），
++      // 避免反复打开 udf:// 或另开 FastVFS 会话刷日志/抢占带宽。
+       m_consecFailedScans = 20;
+       m_periodicEnabled.store(false, std::memory_order_release);
++      m_permanentSkip.store(true, std::memory_order_release);
+       return false;
+     }
+     m_scanRetryOffset = (m_scanRetryOffset + 5) % 90;
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.h b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.h
+index 5a49bb8..31f94f4 100644
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.h
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.h
+@@ -84,6 +84,7 @@ private:
+   bool m_variableAR{false};
+   int m_pendingMatchCount{0};
+   std::atomic<bool> m_abort{false};
++  std::atomic<bool> m_permanentSkip{false};
+   std::unique_ptr<ActiveAreaScanContext> m_scanCtx;
+ };
+ 
+diff --git a/xbmc/filesystem/DirectoryFactory.cpp b/xbmc/filesystem/DirectoryFactory.cpp
+index b5fda0c..b8e5084 100644
+--- a/xbmc/filesystem/DirectoryFactory.cpp
++++ b/xbmc/filesystem/DirectoryFactory.cpp
+@@ -118,6 +118,12 @@ IDirectory* CDirectoryFactory::Create(const CURL& url)
+   if (!CWakeOnAccess::GetInstance().WakeUpHost(url))
+     return nullptr;
+ 
++  // R215: emby:// is a file-only VFS (CEmbyFile resolves playback/artwork on open).
++  // PlayFile probes Create(item) for URL resolvers; return nullptr silently instead
++  // of logging "unsupported protocol(emby)" on every playback start/subtitle scan.
++  if (url.IsProtocol("emby"))
++    return nullptr;
++
+   CFileItem item(url.Get(), true);
+   IFileDirectory* pDir = CFileDirectoryFactory::Create(url, &item);
+   if (pDir)
+diff --git a/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
+index 61c5054..227e77f 100644
+--- a/xbmc/filesystem/Emby/EmbyFile.cpp
++++ b/xbmc/filesystem/Emby/EmbyFile.cpp
+@@ -8,6 +8,7 @@
+ #include "EmbyFile.h"
+ 
+ #include "EmbyService.h"
++#include "filesystem/FastCurlFile.h"
+ #include "URL.h"
+ #include "utils/StringUtils.h"
+ #include "utils/log.h"
+@@ -151,6 +152,15 @@ void CEmbyFile::Close()
+   CloseHandles();
+ }
+ 
++bool CEmbyFile::IsFastVFS() const
++{
++  // Playback opens the resolved HTTP(S) URL through CFile; FastVFS (when eligible)
++  // becomes the inner IFile directly. IMAGE mode uses CCurlFile and never counts.
++  if (m_mode != Mode::PLAYBACK)
++    return false;
++  return dynamic_cast<XFILE::CFastCurlFile*>(m_file.GetImplementation()) != nullptr;
++}
++
+ bool CEmbyFile::Open(const CURL& url)
+ {
+   Close();
+diff --git a/xbmc/filesystem/Emby/EmbyFile.h b/xbmc/filesystem/Emby/EmbyFile.h
+index d9d9bbc..043d7e1 100644
+--- a/xbmc/filesystem/Emby/EmbyFile.h
++++ b/xbmc/filesystem/Emby/EmbyFile.h
+@@ -35,6 +35,7 @@ public:
+   int64_t GetLength() override;
+   int GetChunkSize() override;
+   int IoControl(EIoControl request, void* param) override;
++  bool IsFastVFS() const;
+ 
+ private:
+   enum class Mode
+diff --git a/xbmc/video/dialogs/GUIDialogVideoBookmarks.cpp b/xbmc/video/dialogs/GUIDialogVideoBookmarks.cpp
+index b25fc0f..2299c62 100644
+--- a/xbmc/video/dialogs/GUIDialogVideoBookmarks.cpp
++++ b/xbmc/video/dialogs/GUIDialogVideoBookmarks.cpp
+@@ -282,8 +282,14 @@ void CGUIDialogVideoBookmarks::OnRefreshList()
+     CFileItemPtr item(new CFileItem(chapterName));
+     item->SetLabel2(time);
+ 
+-    if (CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
+-            CSettings::SETTING_MYVIDEOS_EXTRACTCHAPTERTHUMBS))
++    // R215: Emby VFS streams have no seekable local file for chapter thumbnails;
++    // chapter://... would log unsupported protocol warnings and may open a second
++    // network stream while playing. Keep chapter entries, skip thumbnail extraction.
++    const bool hasChapterThumbs =
++        CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
++            CSettings::SETTING_MYVIDEOS_EXTRACTCHAPTERTHUMBS) &&
++        !StringUtils::StartsWithNoCase(m_filePath, "emby://");
++    if (hasChapterThumbs)
+     {
+       std::string chapterPath = StringUtils::Format("chapter://{}/{}", m_filePath, i);
+       item->SetArt("thumb", chapterPath);

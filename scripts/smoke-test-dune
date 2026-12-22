@@ -4375,7 +4375,7 @@ kdk_wrapper = open(os.path.join(root, "scripts/verify-kdk"), encoding="utf-8").r
 assert 'CUSTOM_KODI_INFOS = {"Player.VolumePercent"}' in kdk_wrapper, "verify-kdk 未登记补丁 108 自定义标签"
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta75"' in options, "beta75 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta76"' in options, "beta76 release tag"
 notes73 = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
 assert os.path.isfile(notes73), "beta73 release notes missing"
 ntext73 = open(notes73, encoding="utf-8").read()
@@ -4442,7 +4442,7 @@ import sys
 
 root = sys.argv[1]
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta75"' in options, "beta75 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta76"' in options, "beta76 release tag"
 notes74 = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74"), encoding="utf-8").read()
 for tok in ("R211", "补丁 109", "CBlurayIsoCache", "direct-range", "PSR15", "R192", "beta74"):
     assert tok in notes74 or tok == "beta74" and "beta74" in notes74, tok
@@ -7089,6 +7089,52 @@ then
   ok "R189 OPPO 字标全页统一：公共 OppoWordmark 三页调用/加载页居中/详情页 CINEMA/旧图清理全部通过"
 else
   ng "R189 OPPO 字标全页统一断言失败"
+fi
+
+# R215: Emby FastVFS ISO 单层缓存 / 黑边扫描重复会话 / 日志降噪 / FilteredMovies 焦点
+if python3 -B - "$ROOT" <<'PYR215'
+import os
+import sys
+
+root = sys.argv[1]
+p = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-110-r215-emby-fastvfs-playback.patch"), encoding="utf-8").read()
+for tok in (
+    "CEmbyFile::IsFastVFS()",
+    "emby->IsFastVFS()",
+    "CFastCurlFile::IsEligible(CURL(filePath))",
+    "unsupported-fastvfs",
+    "m_permanentSkip",
+    "skipping Emby/FastVFS active-area scan",
+    'url.IsProtocol("emby")',
+    "isEmbyVfs",
+    "hasChapterThumbs",
+):
+    assert tok in p, tok
+assert p.index("emby->IsFastVFS()") < p.index("return false;"), "IsFastVFS Emby traversal missing"
+cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
+assert "kodi-110-r215-emby-fastvfs-playback.patch" in cc
+assert cc.index("P_ISO=") < cc.index("P_R215="), "R215 patch order"
+assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_ISO"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R215"')
+assert '--patch "$P_R215"' in cc
+fp = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/patches/0008-filteredmovies-r215-selector-default-focus.patch"), encoding="utf-8").read()
+assert "+    <defaultcontrol>10</defaultcontrol>" in fp and "-    <defaultcontrol>100</defaultcontrol>" in fp
+assert os.path.basename(fp) > "0007-filteredmovies-r207-p1-filter-presets.patch"
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+for tok in ("incremental sync no changes", "skip Bluray ISO cache: FastVFS already buffers source"):
+    assert tok in st, tok
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta76"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta76"), encoding="utf-8").read()
+for tok in ("R215", "R211", "R212", "R214", "beta76", "v5.3", "补丁 110", "0008"):
+    assert tok in nt, tok
+for doc in ("docs/fix/R215_beta75_playback_fix.md", "docs/wb-followup-R215.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+print("R215 Emby/FastVFS playback fix assertions OK")
+PYR215
+then
+  ok "R215：Emby ISO 单层缓存/黑边扫描跳过/日志降噪/FilteredMovies 焦点/文档门禁通过"
+else
+  ng "R215 Emby/FastVFS 播放修复门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

@@ -1,0 +1,22 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta76（皮肤 2.0.0~rc166，dune-control 1.0.14，dune-selftest v5.3）
+
+一、本版重点：Emby 播放链路 FastVFS 单层缓存修复、黑边扫描重复会话修复与日志降噪（R215）
+
+beta75 已验证 R212/R214 生效：HDMI EDID 正常（14 个模式）、Loaded 12 TTF font file(s)、无 ProbeResolutions failed；本版针对 beta75 真机日志中仍暴露的播放与日志问题修复。
+
+  - 修复 Emby ISO 恢复双层缓存（R215 / Kodi 补丁 110）：R211 的 CDVDInputStreamFile::IsFastVFS() 只识别顶层 CFastCurlFile，而 Emby 播放顶层是 CEmbyFile（内部 CFile 再打开 HTTP 直链），导致 skip Bluray ISO cache 分支未命中，beta75 日志出现 enable Bluray ISO cache + CBlurayIsoCache::Start（126793 reads / 2875 pfLoads / 2634 evicts）与 FastVFS ISO direct-range 并存。补丁 110 让 IsFastVFS() 穿透 CEmbyFile（新增 CEmbyFile::IsFastVFS()），命中后直接跳过 CBlurayIsoCache，仅保留 FastVFS 单层 100MB Ring + LRU；本地/SMB 等非 FastVFS 源行为不变。
+  - 修复 MKV 同一影片并发两路 FastVFS 会话与 11 次 worker reset（R215 / 补丁 110）：ActiveAreaDetector 黑边扫描另开 CFile(emby://play/...)、解析出第二条 FastVFS 会话并按 5%~88% 远距 seek，抢占播放带宽并触发 OutputPicture timeout。补丁 110 对 emby:// 与 FastVFS 命中的 HTTP(S) 源跳过黑边扫描（unsupported-fastvfs），并设置永久跳过标记，L5 切换唤醒也不再重开（同时消除 ISO 跳过日志重复两次）。
+  - 清理 Emby 播放日志噪声（R215 / 补丁 110）：DirectoryFactory 对 emby:// 静默返回空目录（消除 Create - unsupported protocol(emby)）；CVideoPlayer 跳过 emby:// 外挂字幕目录扫描（消除 emby://play/ 警告）；Emby 流不生成 chapter:// 章节缩略图（章节列表保留，消除 CreateLoader - unsupported protocol(chapter) 6 连警告及潜在二次打开网络流）。
+  - 修复字幕/音轨选择器焦点报错（R215 / FilteredMovies 补丁 0008）：Custom_1112_MediaSelect.xml 的 defaultcontrol 从字幕列表 100 改为始终可见的字幕 Tab 按钮 10，消除音频选择器场景 Control 100 in window 13001 has been asked to focus, but it can't；onInit 仍会聚焦当前 Tab 对应列表。
+  - 自检 v5.3 识别 Emby 增量同步日志（incremental sync complete / incremental sync no changes）与 FastVFS 单层缓存日志（skip Bluray ISO cache / ISO direct-range mode active）。
+
+二、beta75 真机日志确认已修复项（保留）
+  - R214/R212：HDMI EDID 由 0 恢复为 14 行模式；Kodi 正常加载 12 个 TTF；无 ProbeResolutions failed；GUI 1920x1080@60Hz。
+  - R211：FastVFS ISO direct-range mode active、PSR15 全解码能力、跳过 UDF 全盘扫描继续生效（R215 修正其在 Emby 路径下的旁路判断）。
+
+三、验证情况
+  - 本机：kodi-110 补丁对 108+dovi+109 基线零 fuzz 应用通过；sh -n / lint / verify-kdk / smoke-test-dune（含新增 R215 断言）等离线门禁通过（详见 docs/fix/R215_beta75_playback_fix.md、docs/wb-followup-R215.md）。
+  - 需 WB 构建机 clean/增量重编 kodi.bin（Kodi 补丁 109→110）与 FilteredMovies（补丁 0007→0008）；本机无完整 CoreELEC 交叉构建树，未生成本版镜像。
+  - 真机仍待验收：Emby ISO 播放日志应出现 skip Bluray ISO cache 且不再出现 CBlurayIsoCache::Start/LogStats；MKV 只应有一路 FastVFS opened；无 unsupported protocol(emby/chapter)、Control 100 focus 报错；复测 CAMLCodec::GetPicture decoder timeout 是否随双层缓存消除而消失。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

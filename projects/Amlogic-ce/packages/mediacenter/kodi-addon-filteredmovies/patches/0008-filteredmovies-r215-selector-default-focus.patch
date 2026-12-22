@@ -1,0 +1,20 @@
+Subject: [PATCH] R215: focus stable tab control instead of hidden subtitle list
+
+Custom_1112_MediaSelect's defaultcontrol was 100 (subtitle list), but the
+subtitle group is hidden while the audio tab is active. Opening the audio
+selector logged "Control 100 in window 13001 has been asked to focus, but
+it can't" before onInit focused the audio list. Use the always visible
+subtitle tab button (id 10) as the XML default control; onInit still moves
+focus to the active list.
+
+--- a/resources/skins/Default/1080i/Custom_1112_MediaSelect.xml
++++ b/resources/skins/Default/1080i/Custom_1112_MediaSelect.xml
+@@ -7,7 +7,7 @@
+     - 磨砂玻璃深色背景，可选圆角
+ -->
+ <window type="dialog" id="1112">
+-    <defaultcontrol>100</defaultcontrol>
++    <defaultcontrol>10</defaultcontrol>
+     <controls>
+         <control type="group">
+             <right>0</right>
