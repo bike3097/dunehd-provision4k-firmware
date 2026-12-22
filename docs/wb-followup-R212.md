@@ -114,3 +114,20 @@
 - v5.3 mock 验证基于从日志包重建的最小 sysroot，不等价于真机 full image 验证；真机最终结论以 WB/用户回传的 v5.3 日志包为准。
 - 发布站源文件不在本 VM，无法直接部署；§四清单交 WB 在 `/workspace/firmware-site/` 修改并重建站点。当前站点仍是 beta74 + selftest v5.2，属已发布事实，不虚报为已更新。
 - DuneRemote APK 仍按用户红线未处理；此前 beta72 遗留项（OTA 说明、保留影库恢复出厂、HDMI-CEC/休眠定时/家长锁、海报墙密度等）不在本轮范围。
+
+## 五、WB 构建回填（2026-12-22，beta75 增量编译完成）
+
+> 完整构建事实见 `docs/fix/BETA75_WB_BUILD_RECEIPT.md`，日志在 `cache/incremental-beta75-20261222/`。本轮为**增量编译**（重装 dune-features/opentee_linuxdriver/kodi 三包），非全量 clean build。
+
+| §三 项 | WB 回填 |
+|---|---|
+| 构建机 / 时间 | WB 构建机，2026-12-22 21:19–21:43 |
+| 拉取的 commit | `1c0686dcb2`（R214 源码；含 R212 `ebc4074b22`、R213 `4e27965437`） |
+| 是否沿用 beta74 kodi.bin/rc166/control/FilteredMovies | 皮肤/control/FilteredMovies 沿用 beta74 未回退；**kodi.bin 因删 install_target stamp 被重编**（`3e8b39d7`→`52d2949f`），补丁 109 五字符串完整、ABI `0x12887d8` 不变，同源码重建、无功能变更 |
+| 安装树校验（beta75 / v5.3 / STATUS_FALLBACK / vendor 守卫） | 全部通过（脚本实际在 `/usr/lib/coreelec/`）：dune-selftest `SELFTEST_VER=5.3` + R214 检查 2 处、SHA `0d839cfb...48275`；device-guard STATUS_FALLBACK 5 处；dovi-loader vendor 守卫 3 处；release-notes beta75 + R212/R214 |
+| smoke / lint / verify-kdk / 皮肤门禁 | PASS=438 FAIL=0 SKIP=29；FAIL=0 SKIP=0 ×2；0/0/0 PASS；skin_audit 全过 / verify-skin-clean PASS / skin_button_contract PASS 78 |
+| scripts/image release RC / mkimage RC | 0（增量 14m52s）/ 0（1m16s） |
+| 镜像 tar / img.gz 大小与 SHA-256 | tar 258M `af9bad1a...d0ea`；img.gz 236M `8db9208d...8d01` |
+| 站点主页面 + log-paths.html：beta75 / v5.3 / §四问题清单修复 | 已同步：以 R213 重写稿为源升级 beta75，去口语化/状态统一/去明文弱口令/v5.3/矩阵/dovi5 路径修正全部落实；selftest.txt 换 v5.3（`0d839cfb...48275`），站点 SHA 与文件一致；§四 A1–A8/B1–B5/C 全项核对无旧口径 |
+| selftest SHA 差异说明 | 交接单 `9ccc348e...664309` 为 R212 阶段值；R214 加「disp_cap 兜底 R214」检查后源码 SHA 变 `0d839cfb...48275`，站点/安装树/源码统一用实际值 |
+| 真机版本 / journal / dovi5 / 状态文件 / selftest v5.3 | 待用户真机执行（§二、矩阵第 23 条） |

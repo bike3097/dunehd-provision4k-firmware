@@ -68,3 +68,14 @@
 - lxml 解析通过；五个 panel 齐全（download/highlights/features/guide/logs）；`#guide` 回归矩阵表体 22 行；内联 JS `node --check` 通过。
 - 全页检索：`v5.2`、旧自检 SHA、`全部 20 条`、错误 `dovi5-apply.log` 校验路径、`rc138` 当前口径均清零；`#highlights` 无 `设计红线延续` 模板句；无 `kodi/kodi` 默认口令文案。
 - 未在浏览器做视觉截图，未发布到 workbuddy.host；发布后由 WB 或用户确认线上页面。
+
+## 四、WB 合入与发布回填（2026-12-22，beta75）
+
+> 完整构建事实见 `docs/fix/BETA75_WB_BUILD_RECEIPT.md`。
+
+- 已把 `docs/site/r213/index.html` 与 `log-paths.html` 作为站点新基底合入 `/workspace/firmware-site/`，并在此基础上升级为 beta75：标题/hero/下载链接/SHA/交付表/更新日志/功能总览/决策树/日志路径全部 beta75；#highlights 新增 beta75 段、beta74 改历史；写入 beta75 实际镜像 SHA。
+- 站点 `dune-selftest.txt` 已替换为源码 v5.3（R214 后），SHA `0d839cfb...48275`，与页面标注一致（注：交接单中的 `9ccc348e...664309` 为 R212 阶段值，R214 后已变化）。
+- beta75 镜像包入下载区，tar/img.gz SHA 三方一致。
+- 发布一致性：`beta74`/`v5.2`/旧 selftest SHA/`fa2d0ae5`/`全部 20 条`/`设计红线延续`/明文弱口令 均清零；五个 tab 锚点齐全、sharecode 外链保留、内联 JS `node --check` 通过；rc138 仅存于 beta61 历史章节（当时皮肤升级事实）。
+- `build.py` 为 R213 前旧生成器，运行会覆盖静态稿，已在文件头加「保留存档、发布前勿执行」说明；站点源以 R213 静态 HTML 为准。
+- 更新日志 MD 新增 beta75 段（用户视角/去 AI 味）、beta74 归档；真机矩阵扩到 23 条（第 23 条 R212/R214）。

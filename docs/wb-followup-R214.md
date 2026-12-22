@@ -41,3 +41,13 @@
 
 - 本机无完整 CoreELEC 构建树，未重编 beta75 镜像；真机 beta74 仅做了临时 `userdata/disp_cap` 验证（12 TTF 恢复），真实 EDID 恢复后的自动清除与 ISO/MKV 解码超时是否消失需升级 beta75 后复测。
 - DuneRemote 无 git 仓库，APK 已构建并签名，发布流程仍按用户红线由用户自行提交 GitHub Release。
+
+## 五、WB 构建回填（2026-12-22，beta75）
+
+> 完整构建事实见 `docs/fix/BETA75_WB_BUILD_RECEIPT.md`。
+
+- 增量编译 beta75：确认安装树 `aml-wait-for-dispcap.sh` 含 FALLBACK_MARK 5 处（R214 无 EDID 兜底）；dune-selftest v5.3 含 `disp_cap 兜底 R214` 检查 2 处（SHA `0d839cfb...48275`）；release-notes-1.0.1R1beta75 含 R214 条目。
+- 门禁：smoke-test-dune PASS=438 FAIL=0 SKIP=29（R214 断言纳入）；lint.sh -v FAIL=0 SKIP=0 ×2；verify-kdk --strict 0/0/0；compile_check_all rc=0；ABI PASS `0x12887d8`。
+- 镜像 tar `af9bad1a...d0ea` / img.gz `8db9208d...8d01`；站点/更新日志/矩阵（23 条）beta75 同步完成。
+- **DuneRemote v1.3.9 APK 未处理**：按用户红线「只搞固件、不搞 APK」，由用户自行提交 GitHub Release；本回执不代表 APK 已发布。
+- 真机验收待用户执行（§二）：无 EDID 字体兜底、EDID 恢复自动清除、真实 EDID 下 ISO/MKV 解码、MKV 两路 FastVFS 排查、DuneRemote 监控页。
