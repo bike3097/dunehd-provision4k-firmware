@@ -127,6 +127,7 @@
 - `scripts/verify-kdk --strict`：**errors=0 warnings=0**。
 - 真实上游 `service.coreelec.settings` commit `533453227da6930d7f192788c602a6a14553defa` 源码 fixture 上验证：`patch-r217-shutdown.py` 四个文件均匹配并应用、二次执行幂等；`service.py`、`bluetooth.py`、`dbus_utils.py` 通过 `python3 -W error -m py_compile`（`connman.py` 上游原有无效转义由 R159 补丁在构建期处理）。
 - 本机无完整 CoreELEC 交叉构建树，未能本机编译镜像；由 WB 按 `docs/wb-followup-R217.md` 构建 beta78 并真机验收。
+- 固件 R217 修复已提交并推送：`coreelec-21-cpm` @ `08b5511047`（fix(r217): beta78 clean stale filteredmovies addon and bound settings shutdown）。
 
 ### 5.2 需 WB 构建机与真机验收
 
