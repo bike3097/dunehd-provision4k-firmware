@@ -41,7 +41,7 @@
       <!-- 31：当前任务/正文（如 添加媒体库 / 查询内容变更） -->
       <control type="label" id="31">
         <posx>30</posx><posy>52</posy><width>464</width><height>34</height>
-        <font>Small</font>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
         <aligny>center</aligny>
       </control>
       <!-- 32：细进度条 -->

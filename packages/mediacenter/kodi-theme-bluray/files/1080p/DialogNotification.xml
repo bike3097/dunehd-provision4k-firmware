@@ -10,6 +10,11 @@
       <param name="x" value="1320"/><param name="y" value="60"/>
       <param name="w" value="520"/><param name="h" value="180"/><param name="color" value="$VAR[ThemePanelVar]"/>
     </include>
+    <!-- R207 P1-6：通知条左侧强调竖条，与加载/空态/弹窗同一主题识别 -->
+    <include content="SolidRect">
+      <param name="x" value="1320"/><param name="y" value="60"/>
+      <param name="w" value="4"/><param name="h" value="180"/><param name="color" value="$VAR[ThemeAccentVar]"/>
+    </include>
     <!-- 内核按 id 注入图标纹理（400），无图标时留空不影响布局 -->
     <control type="image" id="400">
       <posx>1340</posx><posy>88</posy><width>96</width><height>96</height>

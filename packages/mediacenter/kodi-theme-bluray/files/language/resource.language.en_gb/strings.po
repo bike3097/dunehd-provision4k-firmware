@@ -1103,3 +1103,37 @@ msgstr "Backup & restore"
 msgctxt "#31631"
 msgid "DuneHD Enhancements add-on is not enabled"
 msgstr "DuneHD Enhancements add-on is not enabled"
+
+# --- R207 P1 直播助手 / Emby 回写 / 播放器记忆入口 ---
+
+msgctxt "#31860"
+msgid "Live assistant"
+msgstr "Live assistant"
+
+msgctxt "#31861"
+msgid "Sync now"
+msgstr "Sync now"
+
+msgctxt "#31862"
+msgid "Sync status"
+msgstr "Sync status"
+
+msgctxt "#31863"
+msgid "Emby concert rules"
+msgstr "Emby concert rules"
+
+msgctxt "#31864"
+msgid "Player memory"
+msgstr "Player memory"
+
+msgctxt "#31865"
+msgid "Network unavailable · Check your connection and try again"
+msgstr "Network unavailable · Check your connection and try again"
+
+msgctxt "#31866"
+msgid "Required add-on is missing or disabled · Enable it in Settings and try again"
+msgstr "Required add-on is missing or disabled · Enable it in Settings and try again"
+
+msgctxt "#31870"
+msgid "Large fonts"
+msgstr "Large fonts"

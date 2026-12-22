@@ -376,6 +376,36 @@ if patch_applied >= 6:
     else:
         print("PASS R202 SQLite genre 属性与混合/纪录片电视剧 playcount 断言")
 
+# 4.11 R207：P1-4 FilteredMovies 增强（时长/A-Z/关键词、方案/最近搜索持久化、排序记忆）
+if patch_applied >= 7:
+    r207_errors = []
+    addon_xml = open(os.path.join(src, "addon.xml"), encoding="utf-8", errors="replace").read()
+    if "R207 adds saved filter presets, recent title search, A-Z quick jump and runtime filters." not in addon_xml:
+        r207_errors.append("addon.xml 缺少 R207 标记")
+    wh = open(os.path.join(src, "lib/window_handler.py"), encoding="utf-8", errors="replace").read()
+    for token in ("AZ_BUTTON_ID", "PRESET_BUTTON_ID", "SEARCH_BUTTON_ID", "MFG.Presets",
+                  "MFG.RecentSearch", "filter.duration", "_open_az_picker", "_open_preset_picker",
+                  "_open_search_picker"):
+        if token not in wh:
+            r207_errors.append(f"window_handler.py 缺少 {token}")
+    vl = open(os.path.join(src, "lib/video_library.py"), encoding="utf-8", errors="replace").read()
+    for token in ('"filter.duration"', '"filter.keyword"', '"startswith"', '"greaterthan"'):
+        if token not in vl:
+            r207_errors.append(f"video_library.py 缺少 {token}")
+    sq = open(os.path.join(src, "lib/sqlite_library.py"), encoding="utf-8", errors="replace").read()
+    for token in ('"year", "rating", "runtime"', '"greaterthan": ">"'):
+        if token not in sq:
+            r207_errors.append(f"sqlite_library.py 缺少 {token}")
+    f5111 = open(os.path.join(skin_dir, "Custom_5111_MovieFilter.xml"), encoding="utf-8").read()
+    for token in ('id="7001"', 'id="7002"', 'id="7003"', 'id="8001"', 'id="8006"',
+                  "MFG.AZLabel", "MFG.SearchLabel", "120分钟以上"):
+        if token not in f5111:
+            r207_errors.append(f"Custom_5111_MovieFilter.xml 缺少 {token}")
+    if r207_errors:
+        fail.extend(r207_errors)
+    else:
+        print("PASS R207 FilteredMovies 时长/A-Z/关键词/方案/最近搜索静态断言")
+
 # 5. 可安装性：目录结构必须是 addon_id/addon.xml
 if fail:
     for f in fail:
@@ -403,6 +433,15 @@ if [ -f "$ROOT/tools/filteredmovies-r199/test_r199.py" ]; then
   fi
 else
   echo "FAIL: 缺少 tools/filteredmovies-r199/test_r199.py"; exit 1
+fi
+if [ -f "$ROOT/tools/filteredmovies-r207/test_r207.py" ]; then
+  if python3 "$ROOT/tools/filteredmovies-r207/test_r207.py" "$SRC"; then
+    echo "PASS R207 FilteredMovies P1-4 行为单测（时长/A-Z/关键词/方案/最近搜索）"
+  else
+    echo "FAIL: R207 FilteredMovies P1-4 行为单测失败"; exit 1
+  fi
+else
+  echo "FAIL: 缺少 tools/filteredmovies-r207/test_r207.py"; exit 1
 fi
 if [ -f "$ROOT/tools/filteredmovies-r199/check_plugin.py" ]; then
   if python3 "$ROOT/tools/filteredmovies-r199/check_plugin.py" "$SRC" >/tmp/fm-r199-audit.log 2>&1; then

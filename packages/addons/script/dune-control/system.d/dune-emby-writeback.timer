@@ -1,0 +1,12 @@
+# R207: 开机 90 秒后启动，之后每 2 分钟回写一次；离线队列在下次联网时自动重试。
+[Unit]
+Description=Dune Emby writeback timer
+
+[Timer]
+OnBootSec=90s
+OnUnitActiveSec=2min
+AccuracySec=30s
+Unit=dune-emby-writeback.service
+
+[Install]
+WantedBy=timers.target

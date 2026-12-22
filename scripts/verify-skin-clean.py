@@ -279,6 +279,85 @@ def check_transparent_texture(xml_files: dict[str, ET.Element]) -> list[str]:
     return errs
 
 
+def check_p1_states(files_dir: Path, raw: dict[str, str]) -> list[str]:
+    """R207 P1-6：空态/网络失败/插件缺失/加载中统一主题，字体缩放，PO 无重复 id。"""
+    errs: list[str] = []
+    need_notice = (
+        "MyVideoNav.xml",
+        "AddonBrowser.xml",
+        "MyPVRChannels.xml",
+        "MyPVRRecordings.xml",
+        "MyPVRTimers.xml",
+        "MyPVRSearch.xml",
+        "MyMusicNav.xml",
+        "MyPrograms.xml",
+        "MyFavourites.xml",
+        "MyPics.xml",
+    )
+    for name in need_notice:
+        txt = raw.get(f"1080p/{name}", "")
+        if 'content="StateNotice"' not in txt:
+            errs.append(f"{name}: 空态未调用公用 StateNotice")
+    video_nav = raw.get("1080p/MyVideoNav.xml", "")
+    if "System.HasNetwork" not in video_nav or "$LOCALIZE[31865]" not in video_nav:
+        errs.append("MyVideoNav.xml: 缺少网络失败态文案/条件")
+    pvr = raw.get("1080p/MyPVRChannels.xml", "")
+    if "System.HasPVRAddon" not in pvr or "$LOCALIZE[31866]" not in pvr:
+        errs.append("MyPVRChannels.xml: 缺少插件缺失态文案/条件")
+    defaults = raw.get("1080p/Defaults.xml", "")
+    for token in (
+        '<default type="textbox">',
+        "<font>Body</font>",
+        "<textcolor>$VAR[ThemePrimaryVar]</textcolor>",
+        '<midtexture colordiffuse="$VAR[ThemeAccentVar]">solid.png</midtexture>',
+    ):
+        if token not in defaults:
+            errs.append("Defaults.xml: 公用控件主题默认值缺失 " + token)
+    emby = raw.get("1080p/customEmby.xml", "")
+    idx = emby.find('id="101"')
+    if idx < 0 or "texturebg" not in emby[idx : idx + 500]:
+        errs.append("customEmby.xml: 同步进度条 101 缺少主题底纹")
+    if "textcolor" not in emby[emby.find('id="100"') - 100 : emby.find('id="100"') + 300]:
+        errs.append("customEmby.xml: 同步状态 label 100 缺少主题文字色")
+    confirm = raw.get("1080p/DialogConfirm.xml", "")
+    if 'id="9"' not in confirm or 'id="11"' not in confirm:
+        errs.append("DialogConfirm.xml: 缺少正文/按钮主题契约控件")
+    notif = raw.get("1080p/DialogNotification.xml", "")
+    if "ThemeAccentVar" not in notif or 'id="402"' not in notif:
+        errs.append("DialogNotification.xml: 通知条未接入主题强调色/正文")
+    ext = raw.get("1080p/DialogExtendedProgressBar.xml", "")
+    if "ThemeSecondaryVar" not in ext or 'id="32"' not in ext:
+        errs.append("DialogExtendedProgressBar.xml: 进度条/任务文字未统一主题")
+    fonts = ET.fromstring(raw["1080p/Font.xml"])
+    fsets = {f.get("id"): f for f in fonts.findall("fontset")}
+    if "Large" not in fsets:
+        errs.append("Font.xml: 缺少 Large 大字体集（字体缩放）")
+    else:
+
+        def sizes(fs):
+            out = {}
+            for f in fs.findall("font"):
+                n, sz = f.findtext("name"), f.findtext("size")
+                if n and sz:
+                    out[n.strip()] = int(sz)
+            return out
+
+        base, large = sizes(fsets.get("Default", fsets["Large"])), sizes(fsets["Large"])
+        for name in ("Body", "Menu", "Title", "Small"):
+            if name in base and large.get(name, 0) <= base[name]:
+                errs.append(f"Font.xml: Large 字体 {name} 未放大")
+    # 皮肤 PO 重复 id（Kodi 会丢弃后一条）
+    for po in sorted((files_dir / "language").glob("*/strings.po")):
+        seen: set[str] = set()
+        for line in po.read_text(encoding="utf-8", errors="ignore").splitlines():
+            mm = re.match(r'\s*msgctxt\s+"#(\d+)"', line)
+            if mm:
+                if mm.group(1) in seen:
+                    errs.append(f"{po}: 重复 msgctxt #{mm.group(1)}")
+                seen.add(mm.group(1))
+    return errs
+
+
 def check_version(pkg: Path) -> list[str]:
     """版本一致 + news 长度。"""
     errs: list[str] = []
@@ -338,6 +417,7 @@ def main() -> int:
     errs += check_shared_classes(raw)
     errs += check_fonts(files_dir, raw, expanded_texts)
     errs += check_version(pkg)
+    errs += check_p1_states(files_dir, raw)
     if errs:
         print(f"皮肤清理门禁 FAIL: {len(errs)} 项")
         for e in errs:
@@ -346,7 +426,7 @@ def main() -> int:
     print(
         "皮肤清理门禁 PASS: include %d 个全部被使用且参数契约完整；variable 无死项；"
         "控件 id 无重复；media %d 个全部被引用；透明误用 0；公用类收口达标；内联可收口按钮 0；"
-        "kdk-ignore 0；字体引用完整；版本一致"
+        "kdk-ignore 0；字体引用完整；版本一致；P1-6 空态/网络/插件/字体缩放统一"
         % (len(defs), len({p.name for p in (files_dir / "media").rglob("*") if p.is_file()}))
     )
     return 0

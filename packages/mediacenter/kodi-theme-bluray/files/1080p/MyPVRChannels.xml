@@ -68,6 +68,12 @@
           <posx>0</posx><posy>0</posy><width>1470</width><height>64</height>
           <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
         </control>
+        <!-- R207：台标缺失兜底（底层通用 PVR 图标，有台标时被 RowIcon 覆盖） -->
+        <control type="image">
+          <posx>10</posx><posy>8</posy><width>48</width><height>48</height>
+          <texture colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr.png</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
         <include content="RowIcon">
           <param name="x" value="10"/><param name="y" value="8"/><param name="w" value="48"/><param name="h" value="48"/>
         </include>
@@ -95,6 +101,12 @@
         <control type="image">
           <posx>0</posx><posy>12</posy><width>3</width><height>40</height>
           <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <!-- R207：台标缺失兜底（底层通用 PVR 图标，有台标时被 RowIcon 覆盖） -->
+        <control type="image">
+          <posx>10</posx><posy>8</posy><width>48</width><height>48</height>
+          <texture colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr.png</texture>
+          <aspectratio>keep</aspectratio>
         </control>
         <include content="RowIcon">
           <param name="x" value="10"/><param name="y" value="8"/><param name="w" value="48"/><param name="h" value="48"/>
@@ -163,8 +175,28 @@
         <param name="label" value="$LOCALIZE[584]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
+      <!-- R207：直播助手入口（频道号直输/分组切换/节目详情/录制提示） -->
+      <include content="DuneControlButton">
+        <param name="id" value="9901"/><param name="w" value="200"/><param name="h" value="56"/>
+        <param name="label" value="$LOCALIZE[31860]"/><param name="cmd" value="live"/>
+      </include>
     </control>
 
+    <include content="StateNotice">
+      <param name="x" value="380"/><param name="y" value="420"/>
+      <param name="w" value="1470"/><param name="tw" value="1398"/><param name="h" value="120"/>
+      <param name="title" value="$LOCALIZE[31866]"/><param name="visible" value="Integer.IsLess(Container(50).NumItems,1) + !System.HasPVRAddon"/>
+    </include>
+    <include content="StateNotice">
+      <param name="x" value="380"/><param name="y" value="420"/>
+      <param name="w" value="1470"/><param name="tw" value="1398"/><param name="h" value="120"/>
+      <param name="title" value="$LOCALIZE[31865]"/><param name="visible" value="Integer.IsLess(Container(50).NumItems,1) + System.HasPVRAddon + !System.HasNetwork"/>
+    </include>
+    <include content="StateNotice">
+      <param name="x" value="380"/><param name="y" value="420"/>
+      <param name="w" value="1470"/><param name="tw" value="1398"/><param name="h" value="120"/>
+      <param name="title" value="$LOCALIZE[31598]"/><param name="visible" value="Integer.IsLess(Container(50).NumItems,1) + System.HasPVRAddon + System.HasNetwork"/>
+    </include>
     <include content="BottomNav">
       <param name="up" value="20"/>
     </include>

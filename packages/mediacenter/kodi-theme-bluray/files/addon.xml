@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc162" provider-name="WorkBuddy">
+<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc163" provider-name="WorkBuddy">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
   </requires>
@@ -24,6 +24,7 @@
     <disclaimer lang="en_GB">Please set Kodi language to Simplified Chinese for full Chinese UI. Some dialogs may fall back to Estuary.</disclaimer>
     <disclaimer lang="zh_CN">请将 Kodi 语言设为简体中文以获得完整的中文界面；部分对话框可能回退到 Estuary。</disclaimer>
     <news>
+v2.0.0~rc163 - 【R207】P1：直播助手入口与台标兜底、Emby 立即同步/状态/归类规则、播放器记忆入口（dune-control 1.0.13）；空态 StateNotice 网络/插件缺失提示、弹窗/进度条主题统一、Large 大字体集、修复皮肤字符串重复 ID。
 v2.0.0~rc162 - 【R206】设置→系统新增「备份与恢复」（dune-control 1.0.12）。
 v2.0.0~rc161 - 【R205】设置新增「直播电视」分类（IPTV 源/直播设置/频道管理/分组/节目单/录制/定时/打开直播）；底部导航槽位改为原生选择面板（含名称与当前项标记），插件未启用时保留原循环兜底。
 v2.0.0~rc160 - 【R204】按反馈移除音乐页「音乐会」入口；底部导航「电视」更名「电视直播」并前移到「音乐」之后，设置里从音乐槽位点一次即可切换为 IPTV 直播入口。
@@ -36,7 +37,6 @@ v2.0.0~rc154 - 【R193 OSD/详情页修复】OSD「更多/画质」与海报排�
 v2.0.0~rc153 - 【R190 审计清理】移除 TopBar 内 Home 不再调用的死品牌控件；更新皮肤元数据描述为当前主界面/详情页/双主题；compile_check_all 纳入 R185 容器点击补丁全量编译门禁。
 v2.0.0~rc152 - 【R189 OPPO 字标全页统一】新增公共类 OppoWordmark（192×30 官方比例字标），主页、起播加载页、影片详情页统一调用；起播页改居中 192×30，详情页改为公共字标 + CINEMA 标签，删除旧烘焙字标 detail_brand_oppo_cinema.png。
 v2.0.0~rc151 - 【R188 oppo 字标官方尺寸】左上 oppo_wordmark.png 按 UDP-203 官方主页实测比例重绘为 192×30、位置 (80,60)，字标字形与比例对齐官方截图；旧 160×45 通用字体字标替换。
-v2.0.0~rc150 - 【R187 主界面真实布局】左上仅白色 oppo 字标，移除旧品牌/水印/版本字与顶部暗幕；右上时间日期弱化并换 64×64 圆形玻璃电源（失焦细白环 / 聚焦蓝渐变发光）；半透明玻璃底栏 + 260×300 主题色抬升焦点块、白图标白字；删旧 _f_neutral 焦点图与金边电源贴图。
 </news>
   </extension>
 </addon>

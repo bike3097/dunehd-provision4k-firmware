@@ -45,13 +45,10 @@
       <param name="rule" value="false"/>
     </include>
 
-    <!-- 空库提示：容器为空时给一句话，避免整页只有背景（明克斯同类页也有此提示） -->
-    <control type="label">
-      <posx>70</posx><posy>506</posy><width>1780</width><height>60</height>
-      <font>Menu</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
-      <align>center</align><aligny>center</aligny>
-      <label>$LOCALIZE[31598]</label>
-      <visible>Integer.IsLess(Container(50).NumItems,1)</visible>
-    </control>
+    <include content="StateNotice">
+      <param name="x" value="70"/><param name="y" value="470"/>
+      <param name="w" value="1780"/><param name="tw" value="1708"/><param name="h" value="120"/>
+      <param name="title" value="$LOCALIZE[31598]"/><param name="visible" value="Integer.IsLess(Container(50).NumItems,1)"/>
+    </include>
   </controls>
 </window>

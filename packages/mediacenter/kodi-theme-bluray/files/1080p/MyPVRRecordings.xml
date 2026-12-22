@@ -138,6 +138,16 @@
       </include>
     </control>
 
+    <include content="StateNotice">
+      <param name="x" value="70"/><param name="y" value="420"/>
+      <param name="w" value="1780"/><param name="tw" value="1708"/><param name="h" value="120"/>
+      <param name="title" value="$LOCALIZE[31866]"/><param name="visible" value="Integer.IsLess(Container(50).NumItems,1) + !System.HasPVRAddon"/>
+    </include>
+    <include content="StateNotice">
+      <param name="x" value="70"/><param name="y" value="420"/>
+      <param name="w" value="1780"/><param name="tw" value="1708"/><param name="h" value="120"/>
+      <param name="title" value="$LOCALIZE[31598]"/><param name="visible" value="Integer.IsLess(Container(50).NumItems,1) + System.HasPVRAddon"/>
+    </include>
     <include content="BottomNav">
       <param name="up" value="20"/>
     </include>

@@ -1106,3 +1106,37 @@ msgstr "备份与恢复"
 msgctxt "#31631"
 msgid "DuneHD Enhancements add-on is not enabled"
 msgstr "DuneHD 增强功能插件未启用"
+
+# --- R207 P1 直播助手 / Emby 回写 / 播放器记忆入口 ---
+
+msgctxt "#31860"
+msgid "Live assistant"
+msgstr "直播助手"
+
+msgctxt "#31861"
+msgid "Sync now"
+msgstr "立即同步"
+
+msgctxt "#31862"
+msgid "Sync status"
+msgstr "同步状态"
+
+msgctxt "#31863"
+msgid "Emby concert rules"
+msgstr "Emby 归类规则"
+
+msgctxt "#31864"
+msgid "Player memory"
+msgstr "播放器记忆"
+
+msgctxt "#31865"
+msgid "Network unavailable · Check your connection and try again"
+msgstr "网络未连接 · 请检查网络连接后重试"
+
+msgctxt "#31866"
+msgid "Required add-on is missing or disabled · Enable it in Settings and try again"
+msgstr "所需插件缺失或未启用 · 请在设置中启用后重试"
+
+msgctxt "#31870"
+msgid "Large fonts"
+msgstr "大字体"

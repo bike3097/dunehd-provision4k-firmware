@@ -29,7 +29,8 @@ P_FAST="$PATCH_DIR/kodi-101.50-builtin-fastvfs.patch"
 P_EMBY="$PATCH_DIR/kodi-102-native-emby.patch"
 P_NAV="$PATCH_DIR/kodi-105-video-nav-info-click.patch"
 P_CONCERT="$PATCH_DIR/kodi-106-r203-concert-musicvideo.patch"
-for p in "$P_FAST" "$P_EMBY" "$P_NAV" "$P_CONCERT"; do
+P_RULES="$PATCH_DIR/kodi-107-r207-concert-rules.patch"
+for p in "$P_FAST" "$P_EMBY" "$P_NAV" "$P_CONCERT" "$P_RULES"; do
   [ -f "$p" ] || { echo "FAIL: 补丁不存在 $p"; exit 1; }
 done
 
@@ -40,17 +41,18 @@ tar -xzf "$TAR" -C "$TMP" || { echo "FAIL: 解包权威基线失败"; exit 1; }
 SRC=$(find "$TMP" -maxdepth 1 -type d -name 'xbmc-*' | head -1)
 [ -n "$SRC" ] || { echo "FAIL: 解包后找不到 xbmc 源码目录"; exit 1; }
 
-echo "== 干净基线零 fuzz 应用四个内置补丁 =="
+echo "== 干净基线零 fuzz 应用五个内置补丁 =="
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_FAST") || { echo "FAIL: FastVFS 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_EMBY") || { echo "FAIL: Emby 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_NAV") || { echo "FAIL: R185 容器点击补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_CONCERT") || { echo "FAIL: R203 音乐会 musicvideo 补丁应用失败"; exit 1; }
+(cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_RULES") || { echo "FAIL: R207 音乐会归类规则补丁应用失败"; exit 1; }
 REJ=$(find "$SRC" \( -name '*.rej' -o -name '*.orig' \) | wc -l)
 [ "$REJ" -eq 0 ] || { echo "FAIL: 检测到 $REJ 个 .rej/.orig"; exit 1; }
 
-echo "== 四补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
+echo "== 五补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
 python3 tools/emby-r146/compile_check.py \
   --build-dir "$BUILD_DIR" --kodi-src "$SRC" \
   --outdir "$TMP/obj" \
-  --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT"
+  --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES"
 exit $?

@@ -360,6 +360,8 @@
         <item><label>$LOCALIZE[31210]</label><onclick>ActivateWindow(Profiles)</onclick></item>
         <!-- R206：备份/恢复入口；dune-control 未启用时给提示，避免确认键死键 -->
         <item><label>$LOCALIZE[31630]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,backup)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
+        <!-- R207：播放器记忆入口（按剧集/电影/频道记忆音轨、字幕与延迟） -->
+        <item><label>$LOCALIZE[31864]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,player-memory)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
       </content>
     </control>
 
@@ -394,6 +396,10 @@
       </focusedlayout>
       <content>
         <item><label>$LOCALIZE[31855]</label><onclick>ActivateWindow(1118)</onclick></item>
+        <!-- R207：Emby 回写（Kodi→Emby）立即同步 / 状态 / 音乐会归类规则 -->
+        <item><label>$LOCALIZE[31861]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,emby-sync)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
+        <item><label>$LOCALIZE[31862]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,emby-status)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
+        <item><label>$LOCALIZE[31863]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,emby-rules)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
       </content>
     </control>
 
@@ -409,6 +415,8 @@
         <include content="SettingOptionItemFocusedR"><param name="tw" value="874"/><param name="col" value="56"/></include>
       </focusedlayout>
       <content>
+        <!-- R207：直播助手（频道号直输/分组/上次频道/EPG/录制提示/直播流信息） -->
+        <item><label>$LOCALIZE[31860]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,live)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
         <item><label>$LOCALIZE[31629]</label><onclick>ActivateWindow(TVChannels)</onclick></item>
         <!-- IPTV Simple 是预装客户端；未安装/未启用时打开插件浏览器，避免确认键死键 -->
         <item><label>$LOCALIZE[31622]</label><onclick condition="System.AddonIsEnabled(pvr.iptvsimple)">Addon.OpenSettings(pvr.iptvsimple)</onclick><onclick condition="!System.AddonIsEnabled(pvr.iptvsimple)">ActivateWindow(AddonBrowser)</onclick></item>

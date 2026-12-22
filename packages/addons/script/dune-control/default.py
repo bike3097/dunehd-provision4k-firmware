@@ -779,6 +779,604 @@ def menu_backup():
             _restore_from_backup(manager, error_cls)
 
 
+# [R207] P1：直播助手 / Emby 双向同步与归类规则 / 播放器记忆。
+LIVE_COMMAND = "live"
+EMBY_SYNC_COMMAND = "emby-sync"
+EMBY_STATUS_COMMAND = "emby-status"
+EMBY_RULES_COMMAND = "emby-rules"
+EMBY_MENU_COMMAND = "emby"
+PLAYER_MEMORY_COMMAND = "player-memory"
+
+_EMBY_STATUS_IDS = {
+    "ok": 30749,
+    "queued": 30751,
+    "auth_error": 30752,
+    "no_session": 30753,
+    "busy": 30750,
+}
+_EMBY_STATUS_FALLBACK_ID = 30754
+_LIVE_ITEM_IDS = [30682, 30683, 30684, 30685, 30687, 30694, 30696]
+_RULE_ADD_ITEMS = [
+    ("include_keywords", 30714),
+    ("include_genres", 30715),
+    ("exclude_keywords", 30716),
+    ("exclude_genres", 30717),
+    ("force_concert", 30735),
+    ("force_not_concert", 30736),
+]
+_RULE_FIELDS = [
+    ("mode", 30710),
+    ("include_keywords", 30714),
+    ("include_genres", 30715),
+    ("exclude_keywords", 30716),
+    ("exclude_genres", 30717),
+    ("force_concert", 30735),
+    ("force_not_concert", 30736),
+]
+
+
+def _live_module():
+    import live_assistant  # pylint: disable=import-error,import-outside-toplevel
+
+    return live_assistant
+
+
+def _emby_module():
+    import emby_writeback  # pylint: disable=import-error,import-outside-toplevel
+
+    return emby_writeback
+
+
+def _rules_module():
+    import emby_rules  # pylint: disable=import-error,import-outside-toplevel
+
+    return emby_rules
+
+
+def _player_memory_module():
+    import player_memory  # pylint: disable=import-error,import-outside-toplevel
+
+    return player_memory
+
+
+def _jsonrpc_raw(method, params):
+    req = json.dumps({"jsonrpc": "2.0", "method": method, "params": params, "id": 1})
+    try:
+        return json.loads(xbmc.executeJSONRPC(req) or "{}")
+    except Exception as exc:  # noqa: BLE001 - RPC 失败按错误响应返回
+        return {"error": {"message": str(exc)}}
+
+
+def _info_label(name):
+    try:
+        return str(xbmc.getInfoLabel(name) or "").strip()
+    except Exception:  # noqa: BLE001 - 旧 mock/无 GUI 环境标签不可用
+        return ""
+
+
+def _live_current_channel(mod, channels):
+    number = _info_label("VideoPlayer.ChannelNumberLabel") or _info_label(
+        "Player.ChannelNumberLabel"
+    )
+    name = _info_label("VideoPlayer.ChannelName") or _info_label("Player.ChannelName")
+    for item in channels or []:
+        if number and mod.number_label(item) == number:
+            return item
+        if name and mod.channel_name(item) == name:
+            return item
+    return None
+
+
+def _live_open_channel(assistant, mod, channel):
+    name = mod.channel_name(channel)
+    try:
+        channels = assistant.all_channels()
+        current = _live_current_channel(mod, channels)
+        if current:
+            if current.get("channelid") == channel.get("channelid"):
+                _notify(L(30699).format(name=name))
+                return True
+            assistant.remember_channel(current)
+    except mod.LiveError:
+        pass
+    response = _jsonrpc_raw("Player.Open", {"item": {"channelid": channel.get("channelid")}})
+    if response.get("error"):
+        LOG.warn("LIVE", f"Player.Open failed: {response.get('error')}")
+        _notify(L(30699).format(name=name), error=True)
+        return False
+    _notify(L(30699).format(name=name))
+    return True
+
+
+def _live_format_line(mod, channel, current_id=None):
+    return mod.format_channel_line(
+        channel,
+        current_id=current_id,
+        now_prefix=f"{L(30691)}: ",
+        next_prefix=f"{L(30692)}: ",
+        recording_text=L(30702),
+        scheduled_text=L(30701),
+        current_text=L(30005),
+    )
+
+
+def _live_pick_channel(assistant, mod, group_id):
+    try:
+        channels = assistant.channels(group_id)
+    except mod.LiveError as exc:
+        LOG.warn("LIVE", f"PVR.GetChannels failed: {exc}")
+        _notify(L(30700), error=True)
+        return
+    if not channels:
+        _notify(L(30688), error=True)
+        return
+    current = _live_current_channel(mod, channels)
+    current_id = current.get("channelid") if current else None
+    labels = [_live_format_line(mod, item, current_id) for item in channels]
+    idx = xbmcgui.Dialog().select(L(30683), labels)
+    if idx < 0 or idx >= len(channels):
+        return
+    _live_open_channel(assistant, mod, channels[idx])
+
+
+def _live_input_channel(assistant, mod):
+    keyboard_type = getattr(xbmcgui, "INPUT_NUMERIC", 1)
+    text = xbmcgui.Dialog().input(L(30690), "", type=keyboard_type)
+    if not text:
+        return
+    try:
+        channels = assistant.all_channels()
+    except mod.LiveError as exc:
+        LOG.warn("LIVE", f"all_channels failed: {exc}")
+        _notify(L(30700), error=True)
+        return
+    matches = mod.find_by_number(channels, text)
+    if not matches:
+        _notify(L(30689), error=True)
+        return
+    chosen = matches[0]
+    if len(matches) > 1:
+        labels = [_live_format_line(mod, item) for item in matches]
+        idx = xbmcgui.Dialog().select(L(30682), labels)
+        if idx < 0 or idx >= len(matches):
+            return
+        chosen = matches[idx]
+    _live_open_channel(assistant, mod, chosen)
+
+
+def _live_pick_group(assistant, mod):
+    try:
+        groups = assistant.groups()
+    except mod.LiveError as exc:
+        LOG.warn("LIVE", f"PVR.GetChannelGroups failed: {exc}")
+        _notify(L(30700), error=True)
+        return
+    if not groups:
+        _notify(L(30688), error=True)
+        return
+    current_gid = assistant.group_id()
+    labels = []
+    preselect = 0
+    for idx, group in enumerate(groups):
+        gid = group.get("channelgroupid", -1)
+        label = str(group.get("label") or group.get("channelgroupname") or gid)
+        if gid == current_gid:
+            label = f"{label} {L(30005)}"
+            preselect = idx
+        labels.append(label)
+    idx = xbmcgui.Dialog().select(L(30684), labels, preselect=preselect)
+    if idx < 0 or idx >= len(groups):
+        return
+    gid = groups[idx].get("channelgroupid", -1)
+    assistant.remember_group(gid)
+    LOG.info("LIVE", f"group selected id={gid}")
+    _live_pick_channel(assistant, mod, gid)
+
+
+def _live_open_last(assistant, mod):
+    last = assistant.last_channel()
+    if not isinstance(last, dict) or last.get("channelid") is None:
+        _notify(L(30693), error=True)
+        return
+    try:
+        current = _live_current_channel(mod, assistant.all_channels())
+        if current:
+            assistant.remember_channel(current)
+    except mod.LiveError:
+        pass
+    response = _jsonrpc_raw("Player.Open", {"item": {"channelid": last.get("channelid")}})
+    if response.get("error"):
+        LOG.warn("LIVE", f"open last failed: {response.get('error')}")
+        _notify(L(30699).format(name=last.get("label") or last.get("number") or ""), error=True)
+        return
+    _notify(L(30699).format(name=last.get("label") or last.get("number") or ""))
+
+
+def _live_current_details_channel(assistant, mod):
+    channels = assistant.all_channels()
+    current = _live_current_channel(mod, channels)
+    if current:
+        return channels, current
+    last = assistant.last_channel()
+    if isinstance(last, dict) and last.get("channelid") is not None:
+        for item in channels:
+            if item.get("channelid") == last.get("channelid"):
+                return channels, item
+    return channels, None
+
+
+def _live_epg_details(assistant, mod):
+    try:
+        _channels, channel = _live_current_details_channel(assistant, mod)
+    except mod.LiveError as exc:
+        LOG.warn("LIVE", f"epg details failed: {exc}")
+        _notify(L(30700), error=True)
+        return
+    if not channel:
+        _notify(L(30688), error=True)
+        return
+    text = mod.epg_text(channel, L(30691), L(30692), L(30702), L(30701))
+    conflicts = []
+    try:
+        timers = assistant.timers()
+        for key in ("broadcastnow", "broadcastnext"):
+            for timer in mod.find_timer_conflicts(channel, timers, key):
+                title = str(timer.get("title") or timer.get("label") or "").strip()
+                if title and title not in conflicts:
+                    conflicts.append(title)
+    except mod.LiveError:
+        pass
+    if conflicts:
+        text += "\n\n" + L(30756).format(titles=" / ".join(conflicts))
+    _show(30687, text)
+
+
+def _live_stream_info():
+    try:
+        playing = xbmc.Player().isPlayingVideo()
+    except Exception:  # noqa: BLE001 - 无播放器实例时按未播放处理
+        playing = False
+    if not playing:
+        _notify(L(30695), error=True)
+        return
+    xbmc.executebuiltin("Action(PlayerProcessInfo)")
+
+
+def _live_record_current(assistant, mod):
+    try:
+        _channels, channel = _live_current_details_channel(assistant, mod)
+    except mod.LiveError as exc:
+        LOG.warn("LIVE", f"record lookup failed: {exc}")
+        _notify(L(30700), error=True)
+        return
+    if not channel:
+        _notify(L(30755), error=True)
+        return
+    titles = []
+    try:
+        for timer in mod.find_timer_conflicts(channel, assistant.timers(), "broadcastnow"):
+            title = str(timer.get("title") or timer.get("label") or "").strip()
+            if title and title not in titles:
+                titles.append(title)
+    except mod.LiveError:
+        pass
+    if titles and not xbmcgui.Dialog().yesno(L(30698), L(30703).format(titles=" / ".join(titles))):
+        return
+    try:
+        assistant.record("toggle")
+    except mod.LiveError as exc:
+        LOG.warn("LIVE", f"PVR.Record failed: {exc}")
+        _notify(L(30700), error=True)
+        return
+    _notify(L(30697))
+
+
+def handle_live_command(_args=None):
+    mod = _live_module()
+    assistant = mod.LiveAssistant(_jsonrpc_raw)
+    items = [L(item_id) for item_id in _LIVE_ITEM_IDS]
+    while True:
+        idx = xbmcgui.Dialog().select(L(30681), items)
+        LOG.info("LIVE", f"menu select idx={idx}")
+        if idx < 0:
+            return
+        try:
+            if idx == 0:
+                _live_input_channel(assistant, mod)
+            elif idx == 1:
+                _live_pick_channel(assistant, mod, assistant.group_id())
+            elif idx == 2:
+                _live_pick_group(assistant, mod)
+            elif idx == 3:
+                _live_open_last(assistant, mod)
+            elif idx == 4:
+                _live_epg_details(assistant, mod)
+            elif idx == 5:
+                _live_stream_info()
+            elif idx == 6:
+                _live_record_current(assistant, mod)
+        except Exception as exc:  # noqa: BLE001 - 顶层兜底不中断菜单
+            LOG.error("LIVE", f"action idx={idx} failed: {exc}")
+            _notify(L(30700), error=True)
+
+
+def _emby_status_label(status):
+    return L(_EMBY_STATUS_IDS.get(str(status or ""), _EMBY_STATUS_FALLBACK_ID))
+
+
+def _format_timestamp(value):
+    try:
+        number = int(value or 0)
+    except (TypeError, ValueError):
+        number = 0
+    if number <= 0:
+        return "—"
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(number))
+
+
+def _emby_status_text(state):
+    lines = [
+        L(30748).format(status=_emby_status_label(state.get("last_result") or "")),
+        L(30743).format(value=_format_timestamp(state.get("last_run"))),
+        L(30744).format(value=_format_timestamp(state.get("last_success"))),
+        L(30745).format(
+            changes=int(state.get("last_changes") or 0),
+            pushed=int(state.get("last_pushed") or 0),
+        ),
+        L(30746).format(pending=len(state.get("pending") or {})),
+    ]
+    if state.get("last_error"):
+        lines.append(L(30747).format(error=state["last_error"]))
+    return "\n".join(lines)
+
+
+def _emby_sync_and_show(verbose=True):
+    mod = _emby_module()
+    try:
+        result = mod.sync_once()
+    except Exception as exc:  # noqa: BLE001 - 同步异常反馈到 UI
+        LOG.error("EMBY", f"sync_once exception: {exc}")
+        _notify(L(30742).format(error=exc), error=True)
+        return
+    status = str(result.get("status") or "")
+    if status == "no_session":
+        if verbose:
+            _show(30705, L(30708))
+        else:
+            _notify(L(30708), error=True)
+        return
+    if status == "busy":
+        _notify(L(30750), error=True)
+        return
+    summary = L(30741).format(
+        status=_emby_status_label(status),
+        pushed=int(result.get("pushed") or 0),
+        pending=int(result.get("pending") or 0),
+        failed=int(result.get("failed") or 0),
+    )
+    LOG.info(
+        "EMBY",
+        f"sync result status={status} pushed={result.get('pushed')} pending={result.get('pending')}",
+    )
+    if verbose:
+        state = mod.load_state()
+        _show(30705, summary + "\n\n" + _emby_status_text(state))
+    elif status == "ok":
+        _notify(summary)
+    else:
+        _notify(summary, error=True)
+
+
+def handle_emby_sync_command(_args=None):
+    _emby_sync_and_show(True)
+
+
+def handle_emby_status_command(_args=None):
+    mod = _emby_module()
+    state = mod.load_state()
+    text = _emby_status_text(state)
+    if mod.load_session() is None:
+        text += "\n\n" + L(30708)
+    _show(30706, text)
+
+
+def _rules_detail(rules):
+    lines = [L(30739)]
+    mode_labels = {"auto": 30711, "strict": 30712, "off": 30713}
+    for field, label_id in _RULE_FIELDS:
+        if field == "mode":
+            lines.append(f"{L(label_id)}：{L(mode_labels.get(rules.get('mode'), 30711))}")
+            continue
+        values = rules.get(field) or []
+        if values:
+            lines.append(f"{L(label_id)}：{' / '.join(values)}")
+        else:
+            lines.append(f"{L(label_id)}：（—）")
+    return "\n".join(lines)
+
+
+def _save_rules(mod, rules):
+    try:
+        mod.save_rules(rules)
+    except Exception as exc:  # noqa: BLE001 - 文件写入失败反馈 UI
+        LOG.error("RULES", f"save_rules failed: {exc}")
+        _notify(L(30740), error=True)
+        return False
+    _notify(L(30720))
+    return True
+
+
+def menu_emby_rules():
+    mod = _rules_module()
+    items = [
+        L(30724),
+        L(30710),
+        L(30714),
+        L(30715),
+        L(30716),
+        L(30717),
+        L(30735),
+        L(30736),
+        L(30718),
+        L(30721),
+        L(30739),
+    ]
+    while True:
+        rules = mod.load_rules()
+        idx = xbmcgui.Dialog().select(L(30709), items)
+        LOG.info("RULES", f"menu select idx={idx}")
+        if idx < 0:
+            return
+        if idx == 0:
+            _show(30724, _rules_detail(rules))
+        elif idx == 1:
+            modes = ["auto", "strict", "off"]
+            labels = [L(30711), L(30712), L(30713)]
+            current = modes.index(rules.get("mode")) if rules.get("mode") in modes else 0
+            choice = xbmcgui.Dialog().select(L(30710), labels, preselect=current)
+            if 0 <= choice < len(modes):
+                rules["mode"] = modes[choice]
+                _save_rules(mod, rules)
+        elif 2 <= idx <= 7:
+            field, label_id = _RULE_ADD_ITEMS[idx - 2]
+            value = _keyboard_input(L(label_id))
+            if value is None:
+                continue
+            try:
+                rules = mod.add_rule(rules, field, value)
+            except ValueError as exc:
+                LOG.warn("RULES", f"add invalid field={field}: {exc}")
+                _notify(L(30723), error=True)
+                continue
+            _save_rules(mod, rules)
+        elif idx == 8:
+            entries = []
+            for field, label_id in _RULE_FIELDS:
+                if field == "mode":
+                    continue
+                for rule_idx, value in enumerate(rules.get(field) or []):
+                    entries.append((field, rule_idx, f"{L(label_id)}：{value}"))
+            if not entries:
+                _notify(L(30722), error=True)
+                continue
+            choice = xbmcgui.Dialog().select(
+                L(30718), [label for _field, _rule_idx, label in entries]
+            )
+            if 0 <= choice < len(entries):
+                field, rule_idx, _label = entries[choice]
+                rules = mod.remove_rule(rules, field, rule_idx)
+                _save_rules(mod, rules)
+        elif idx == 9:
+            if xbmcgui.Dialog().yesno(L(30721), L(30739)):
+                _save_rules(mod, mod.default_rules())
+        elif idx == 10:
+            _show(30739, L(30739))
+
+
+def handle_emby_menu_command(_args=None):
+    mod = _emby_module()
+    while True:
+        state = mod.load_state()
+        status_line = L(30748).format(status=_emby_status_label(state.get("last_result") or ""))
+        items = [status_line, L(30705), L(30709)]
+        idx = xbmcgui.Dialog().select(L(30704), items)
+        LOG.info("EMBY", f"menu select idx={idx}")
+        if idx < 0:
+            return
+        if idx == 0:
+            handle_emby_status_command()
+        elif idx == 1:
+            _emby_sync_and_show(True)
+        elif idx == 2:
+            menu_emby_rules()
+
+
+def _pm_format_entry(key, entry):
+    audio = entry.get("audio") if isinstance(entry.get("audio"), dict) else {}
+    audio_label = audio.get("language") or audio.get("name") or "?"
+    if entry.get("subtitle_enabled"):
+        subtitle = entry.get("subtitle") if isinstance(entry.get("subtitle"), dict) else {}
+        sub_label = subtitle.get("language") or subtitle.get("name") or "ON"
+    else:
+        sub_label = "OFF"
+    title = str(entry.get("title") or key)
+    return (
+        f"{title}\n  AUDIO: {audio_label}  SUB: {sub_label}  "
+        f"AD: {float(entry.get('audio_delay') or 0):+.2f}s  "
+        f"SD: {float(entry.get('subtitle_delay') or 0):+.2f}s"
+    )
+
+
+def _pm_sorted_items(state):
+    items = state.get("items") if isinstance(state.get("items"), dict) else {}
+    return sorted(
+        items.items(), key=lambda kv: int((kv[1] or {}).get("updated") or 0), reverse=True
+    )
+
+
+def menu_player_memory():
+    mod = _player_memory_module()
+    while True:
+        state = mod.load_state()
+        enabled = bool(state.get("enabled", True))
+        count = len(state.get("items") or {})
+        toggle_label = L(30728) if enabled else L(30727)
+        items = [toggle_label, L(30729), L(30730), L(30731)]
+        heading = L(30726).format(state=L(30737) if enabled else L(30738), count=count)
+        idx = xbmcgui.Dialog().select(heading, items)
+        LOG.info("PMEM", f"menu select idx={idx}")
+        if idx < 0:
+            return
+        if idx == 0:
+            state["enabled"] = not enabled
+            try:
+                mod.save_state(state)
+            except OSError as exc:
+                LOG.error("PMEM", f"save enabled failed: {exc}")
+                _notify(L(30757), error=True)
+                continue
+            _notify(L(30737) if state["enabled"] else L(30738))
+        elif idx == 1:
+            ordered = _pm_sorted_items(state)
+            if not ordered:
+                _notify(L(30732), error=True)
+                continue
+            text = "\n\n".join(_pm_format_entry(key, entry) for key, entry in ordered[:100])
+            _show(30725, text)
+        elif idx == 2:
+            ordered = _pm_sorted_items(state)
+            if not ordered:
+                _notify(L(30732), error=True)
+                continue
+            labels = [str((entry or {}).get("title") or key) for key, entry in ordered]
+            choice = xbmcgui.Dialog().select(L(30730), labels)
+            if 0 <= choice < len(ordered):
+                key = ordered[choice][0]
+                removed = mod.clear_items(state, [key])
+                try:
+                    mod.save_state(state)
+                except OSError as exc:
+                    LOG.error("PMEM", f"save remove failed: {exc}")
+                    _notify(L(30757), error=True)
+                    continue
+                if removed:
+                    _notify(L(30734).format(count=removed))
+        elif idx == 3:
+            count = len(state.get("items") or {})
+            if count == 0:
+                _notify(L(30732), error=True)
+                continue
+            if xbmcgui.Dialog().yesno(L(30731), L(30733).format(count=count)):
+                removed = mod.clear_items(state)
+                try:
+                    mod.save_state(state)
+                except OSError as exc:
+                    LOG.error("PMEM", f"save clear failed: {exc}")
+                    _notify(L(30757), error=True)
+                    continue
+                _notify(L(30734).format(count=removed))
+
+
 def menu_advanced():
     """高级 → 硬件探测（USB VFD 为主；ESS DAC 本机无硬件）。"""
     items = [L(30400), L(30401)]  # 硬件探测/USB VFD 状态
@@ -1392,6 +1990,24 @@ def main():
         return
     if cmd == FAVORITE_COMMAND:
         handle_favorite_command(sys.argv[2:])
+        return
+    if cmd == LIVE_COMMAND:
+        handle_live_command(sys.argv[2:])
+        return
+    if cmd == EMBY_SYNC_COMMAND:
+        handle_emby_sync_command(sys.argv[2:])
+        return
+    if cmd == EMBY_STATUS_COMMAND:
+        handle_emby_status_command(sys.argv[2:])
+        return
+    if cmd == EMBY_RULES_COMMAND:
+        menu_emby_rules()
+        return
+    if cmd == EMBY_MENU_COMMAND:
+        handle_emby_menu_command(sys.argv[2:])
+        return
+    if cmd == PLAYER_MEMORY_COMMAND:
+        menu_player_memory()
         return
     version = _addon.getAddonInfo("version")
     LOG.banner(version, extra=f"language={_addon.getLocalizedString(30000)!r}")

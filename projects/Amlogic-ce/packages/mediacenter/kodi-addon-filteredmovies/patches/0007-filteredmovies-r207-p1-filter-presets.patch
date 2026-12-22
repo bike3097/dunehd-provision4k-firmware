@@ -1,0 +1,697 @@
+diff -ruN a/addon.xml b/addon.xml
+--- a/addon.xml	2026-12-22 07:44:08.757753677 +0800
++++ b/addon.xml	2026-12-22 08:01:51.740364312 +0800
+@@ -50,7 +50,7 @@
+ 6. Set movie fanart as the global Kodi background.
+ 7. System-level actions to restart Kodi, switch VS10 mode, or reboot to Android; bind them to keys with controller switcher.</description>
+         <license>GPL-2.0-only</license>
+-        <news>1.6.7: fetch genre names in direct SQLite mode so the concert tab works; include TV show playcount in mixed/documentary sorting.
++        <news>1.6.7: fetch genre names in direct SQLite mode so the concert tab works; include TV show playcount in mixed/documentary sorting; R207 adds saved filter presets, recent title search, A-Z quick jump and runtime filters.
+ 1.6.6: show the fanart global-background menu on skin.bluray and save it as the skin.bluray custom wallpaper/global menu backdrop.
+ 1.6.5: invalidate progress query cache on SQLite WAL commits; unique cache temp files for concurrent refreshes.
+ 1.6.4: full Python/XML cleanup; shared OSD selector styling; filter result count and reset hint; faster cached progress queries; safer mixed/documentary TV progress and rating ranges.</news>
+diff -ruN a/lib/default_entry.py b/lib/default_entry.py
+--- a/lib/default_entry.py	2026-12-22 07:44:08.753753659 +0800
++++ b/lib/default_entry.py	2026-12-22 07:58:34.035506339 +0800
+@@ -825,6 +825,8 @@
+     home = xbmcgui.Window(10000)
+     home.clearProperty("MFG.IsRefreshing")
+     home.setProperty("MFG.ResultCount", "0")
++    home.setProperty("MFG.AZLabel", "A-Z")
++    home.setProperty("MFG.SearchLabel", "搜索")
+     reload_id = "first_" + uuid.uuid4().hex
+     access = library_access.get_access()
+     if access.available:
+@@ -862,7 +864,7 @@
+                         filters[f"{group}.{val}"] = True
+             elif isinstance(item, dict):
+                 val = item.get("value")
+-                if val is not None:
++                if val:
+                     filters[group] = val
+ 
+     try:
+diff -ruN a/lib/sqlite_library.py b/lib/sqlite_library.py
+--- a/lib/sqlite_library.py	2026-12-22 07:44:08.757753677 +0800
++++ b/lib/sqlite_library.py	2026-12-22 07:58:45.475555986 +0800
+@@ -127,10 +127,15 @@
+     else:
+         expression = _FIELDS[media][field]
+ 
+-    if field in ("year", "rating"):
++    if field in ("year", "rating", "runtime"):
+         if operator == "between":
+             return f"{expression} BETWEEN ? AND ?", [float(bound) for bound in value]
+-        comparison = {"is": "=", "lessthan": "<"}[operator]
++        comparison = {
++            "is": "=",
++            "isnot": "!=",
++            "lessthan": "<",
++            "greaterthan": ">",
++        }[operator]
+         return f"{expression} {comparison} ?", [float(value)]
+     comparison, pattern = _TEXT_OPERATORS[operator]
+     return f"{expression} {comparison} ?", [pattern.format(value)]
+diff -ruN a/lib/video_library.py b/lib/video_library.py
+--- a/lib/video_library.py	2026-12-22 07:44:08.757753677 +0800
++++ b/lib/video_library.py	2026-12-22 08:00:33.975026835 +0800
+@@ -217,6 +217,37 @@
+         elif year_val == "更早":
+             rules.append({"field": "year", "operator": "lessthan", "value": "1960"})
+ 
++    # 时长（duration，仅电影/演唱会/纪录片中的电影条目支持 runtime）
++    duration_val = get_filter_val(filters, "filter.duration")
++    if duration_val and duration_val != "时长" and media_type == "movie":
++        if duration_val == "30分钟以内":
++            rules.append({"field": "runtime", "operator": "lessthan", "value": "30"})
++        elif duration_val == "30-60分钟":
++            rules.append({"field": "runtime", "operator": "between", "value": ["30", "60"]})
++        elif duration_val == "60-90分钟":
++            rules.append({"field": "runtime", "operator": "between", "value": ["60", "90"]})
++        elif duration_val == "90-120分钟":
++            rules.append({"field": "runtime", "operator": "between", "value": ["90", "120"]})
++        elif duration_val == "120分钟以上":
++            rules.append({"field": "runtime", "operator": "greaterthan", "value": "120"})
++
++    # A-Z 首字母快速定位 / 标题关键词筛选（电影与剧集；系列电影在 get_set_items 按合集标题后过滤）
++    az_val = get_filter_val(filters, "filter.az")
++    keyword_val = get_filter_val(filters, "filter.keyword")
++    if media_type in ("movie", "tvshow"):
++        if az_val and str(az_val).strip():
++            rules.append(
++                {
++                    "field": "title",
++                    "operator": "startswith",
++                    "value": str(az_val).strip()[:1].upper(),
++                }
++            )
++        if keyword_val and str(keyword_val).strip():
++            rules.append(
++                {"field": "title", "operator": "contains", "value": str(keyword_val).strip()[:80]}
++            )
++
+     # 评分 (rating) - Multi-select
+     def check_rating(key):
+         if filters and key in filters:
+@@ -558,12 +589,14 @@
+     rating_active = any(k.startswith("filter.rating") for k in filters.keys()) if filters else False
+     genre_val = get_filter_val(filters, "filter.genre")
+     year_val = get_filter_val(filters, "filter.year")
++    duration_val = get_filter_val(filters, "filter.duration")
+ 
+     has_complex = (
+         (region_val and region_val != "地区")
+         or rating_active
+         or (genre_val and genre_val != "类型")
+         or (year_val and year_val != "年份")
++        or (duration_val and duration_val != "时长")
+     )
+ 
+     # Initial fetch
+@@ -589,6 +622,8 @@
+     if has_complex:
+         try:
+             movie_filters_dict = filters.copy() if filters else {}
++            movie_filters_dict.pop("filter.az", None)
++            movie_filters_dict.pop("filter.keyword", None)
+ 
+             movie_filter = build_filter(movie_filters_dict, media_type="movie")
+             set_rule = {"field": "set", "operator": "isnot", "value": ""}
+@@ -646,6 +681,14 @@
+             filtered_items.append(item)
+ 
+     items = filtered_items
++    az_val = get_filter_val(filters, "filter.az")
++    keyword_val = get_filter_val(filters, "filter.keyword")
++    if az_val and str(az_val).strip():
++        az_letter = str(az_val).strip()[:1].upper()
++        items = [x for x in items if str(x.get("title", "")).upper().startswith(az_letter)]
++    if keyword_val and str(keyword_val).strip():
++        needle = str(keyword_val).strip()[:80].lower()
++        items = [x for x in items if needle in str(x.get("title", "")).lower()]
+ 
+     return sort_items_locally(items, sort_obj)[:limit]
+ 
+diff -ruN a/lib/window_handler.py b/lib/window_handler.py
+--- a/lib/window_handler.py	2026-12-22 07:44:08.743753616 +0800
++++ b/lib/window_handler.py	2026-12-22 08:01:45.829338658 +0800
+@@ -10,7 +10,15 @@
+ import xbmcgui
+ import xbmcvfs
+ 
+-from .common import ADDON_PATH, apply_theme_properties, log
++from .common import ADDON_PATH, apply_theme_properties, get_addon, log
++
++
++def _loc(code):
++    try:
++        return get_addon().getLocalizedString(code)
++    except Exception:
++        return ""
++
+ 
+ FILTER_MAP: Dict[str, Dict[str, Any]] = {
+     "filter.sort": {
+@@ -83,6 +91,16 @@
+         "mapping": {"10-9": 5002, "9-8": 5003, "8-7": 5004, "7-6": 5005, "6分以下": 5006},
+         "default": 5001,  # 评分
+     },
++    "filter.duration": {
++        "mapping": {
++            "30分钟以内": 8002,
++            "30-60分钟": 8003,
++            "60-90分钟": 8004,
++            "90-120分钟": 8005,
++            "120分钟以上": 8006,
++        },
++        "default": 8001,  # 时长
++    },
+ }
+ 
+ # 构建 ID -> (组, 值) 的反向查找映射
+@@ -104,6 +122,11 @@
+ 
+     RESET_BUTTON_ID = 6999
+     MIXED_TYPE_IDS = (6001, 6006)
++    AZ_BUTTON_ID = 7001
++    PRESET_BUTTON_ID = 7002
++    SEARCH_BUTTON_ID = 7003
++    MAX_PRESETS = 8
++    MAX_RECENT_SEARCHES = 8
+ 
+     def _accent_color(self):
+         return xbmcgui.Window(10000).getProperty("MFG.AccentColor") or "FF7FB4E0"
+@@ -119,6 +142,8 @@
+             _, default_val = FILTER_ID_TO_INFO_MAP[default_id]
+             default_obj = {"id": default_id, "value": default_val}
+             state[group] = [default_obj] if group == "filter.rating" else default_obj
++        state["filter.az"] = {"id": self.AZ_BUTTON_ID, "value": ""}
++        state["filter.keyword"] = {"id": self.SEARCH_BUTTON_ID, "value": ""}
+         return state
+ 
+     def _sanitize_loaded_state(self, loaded_state):
+@@ -141,6 +166,13 @@
+             elif isinstance(value, dict):
+                 if FILTER_ID_TO_INFO_MAP.get(value.get("id"), (None,))[0] == group:
+                     state[group] = value
++        for group, btn_id in (
++            ("filter.az", self.AZ_BUTTON_ID),
++            ("filter.keyword", self.SEARCH_BUTTON_ID),
++        ):
++            value = loaded_state.get(group)
++            if isinstance(value, dict) and isinstance(value.get("value"), str):
++                state[group] = {"id": btn_id, "value": value["value"].strip()[:80]}
+         return state
+ 
+     def _load_state_from_skin(self):
+@@ -168,6 +200,12 @@
+ 
+     def _update_reset_color(self):
+         home = xbmcgui.Window(10000)
++        az = (self.filter_state.get("filter.az") or {}).get("value", "")
++        keyword = (self.filter_state.get("filter.keyword") or {}).get("value", "")
++        self._set_button_state(self.AZ_BUTTON_ID, bool(az))
++        self._set_button_state(self.SEARCH_BUTTON_ID, bool(keyword))
++        home.setProperty("MFG.AZLabel", f"A-Z: {az}" if az else "A-Z")
++        home.setProperty("MFG.SearchLabel", f"搜索: {keyword[:10]}" if keyword else "搜索")
+         if self._is_default_state():
+             reset_color = home.getProperty("MFG.SecondaryColor") or "FFD6DEE8"
+         else:
+@@ -196,12 +234,182 @@
+             mt_state = self.filter_state.get("filter.mediatype", {})
+             show_icons = mt_state.get("id") in self.MIXED_TYPE_IDS
+             home.setProperty("MFG.ShowMediaIcons", "true" if show_icons else "false")
++        az = (self.filter_state.get("filter.az") or {}).get("value", "")
++        keyword = (self.filter_state.get("filter.keyword") or {}).get("value", "")
++        self._set_button_state(self.AZ_BUTTON_ID, bool(az))
++        self._set_button_state(self.SEARCH_BUTTON_ID, bool(keyword))
++        home.setProperty("MFG.AZLabel", f"A-Z: {az}" if az else "A-Z")
++        home.setProperty("MFG.SearchLabel", f"搜索: {keyword[:10]}" if keyword else "搜索")
+         if self._is_default_state():
+             reset_color = home.getProperty("MFG.SecondaryColor") or "FFD6DEE8"
+         else:
+             reset_color = self._accent_color()
+         home.setProperty("MFG.ResetColor", reset_color)
+ 
++    def _encode_skin_json(self, value):
++        raw = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
++        return base64.b64encode(raw.encode("utf-8")).decode("utf-8")
++
++    def _decode_skin_json(self, key):
++        blob = xbmc.getInfoLabel(f"Skin.String({key})")
++        if not blob:
++            return None
++        try:
++            return json.loads(base64.b64decode(blob).decode("utf-8"))
++        except Exception as e:
++            log(f"Error decoding skin string {key}: {e}", xbmc.LOGWARNING)
++            return None
++
++    def _load_presets(self):
++        loaded = self._decode_skin_json("MFG.Presets")
++        if not isinstance(loaded, list):
++            return []
++        presets = []
++        for entry in loaded[: self.MAX_PRESETS]:
++            if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
++                continue
++            presets.append(
++                {
++                    "name": entry["name"].strip()[:24] or _loc(32064),
++                    "state": self._sanitize_loaded_state(entry.get("state")),
++                    "updated": int(entry.get("updated", 0) or 0),
++                }
++            )
++        return presets
++
++    def _save_presets(self, presets):
++        try:
++            encoded = self._encode_skin_json(presets[: self.MAX_PRESETS])
++            xbmc.executebuiltin(f"Skin.SetString(MFG.Presets,{encoded})")
++        except Exception as e:
++            log(f"Error saving filter presets: {e}", xbmc.LOGERROR)
++
++    def _load_recent_searches(self):
++        loaded = self._decode_skin_json("MFG.RecentSearch")
++        if not isinstance(loaded, list):
++            return []
++        terms = []
++        for term in loaded:
++            if isinstance(term, str) and term.strip():
++                term = term.strip()[:80]
++                if term.lower() not in {x.lower() for x in terms}:
++                    terms.append(term)
++        return terms[: self.MAX_RECENT_SEARCHES]
++
++    def _save_recent_searches(self, terms):
++        try:
++            encoded = self._encode_skin_json(terms[: self.MAX_RECENT_SEARCHES])
++            xbmc.executebuiltin(f"Skin.SetString(MFG.RecentSearch,{encoded})")
++        except Exception as e:
++            log(f"Error saving recent searches: {e}", xbmc.LOGERROR)
++
++    def _remember_search(self, term):
++        term = (term or "").strip()[:80]
++        if not term:
++            return
++        terms = [x for x in self._load_recent_searches() if x.lower() != term.lower()]
++        terms.insert(0, term)
++        self._save_recent_searches(terms)
++
++    def _set_text_filter(self, group, btn_id, value):
++        self.filter_state[group] = {"id": btn_id, "value": value}
++        self.update_highlights()
++        self.refresh_container()
++
++    def _open_az_picker(self):
++        letters = [_loc(32053)] + [chr(ord("A") + i) for i in range(26)]
++        current = (self.filter_state.get("filter.az") or {}).get("value", "")
++        preselect = letters.index(current) if current in letters else 0
++        try:
++            idx = xbmcgui.Dialog().select(_loc(32052), letters, preselect=preselect)
++        except TypeError:
++            idx = xbmcgui.Dialog().select(_loc(32052), letters)
++        if idx < 0:
++            return
++        self._set_text_filter("filter.az", self.AZ_BUTTON_ID, "" if idx == 0 else letters[idx])
++
++    def _open_search_picker(self):
++        recent = self._load_recent_searches()
++        current = (self.filter_state.get("filter.keyword") or {}).get("value", "")
++        recent_prefix = _loc(32058)
++        items = [recent_prefix.replace("%s", term) for term in recent]
++        input_idx = len(items)
++        items.append(_loc(32056))
++        clear_idx = len(items) if current else -1
++        if current:
++            items.append(_loc(32057))
++        try:
++            idx = xbmcgui.Dialog().select(_loc(32054), items)
++        except Exception as e:
++            log(f"Search picker failed: {e}", xbmc.LOGWARNING)
++            return
++        if idx < 0:
++            return
++        if idx == input_idx:
++            try:
++                term = xbmcgui.Dialog().input(_loc(32055), default=current)
++            except Exception as e:
++                log(f"Search input failed: {e}", xbmc.LOGWARNING)
++                return
++            if term is None:
++                return
++            term = term.strip()[:80]
++            if not term:
++                self._set_text_filter("filter.keyword", self.SEARCH_BUTTON_ID, "")
++                return
++            self._remember_search(term)
++            self._set_text_filter("filter.keyword", self.SEARCH_BUTTON_ID, term)
++        elif idx == clear_idx:
++            self._set_text_filter("filter.keyword", self.SEARCH_BUTTON_ID, "")
++        elif 0 <= idx < len(recent):
++            self._set_text_filter("filter.keyword", self.SEARCH_BUTTON_ID, recent[idx])
++
++    def _open_preset_picker(self):
++        presets = self._load_presets()
++        items = [_loc(32060)] + [p["name"] for p in presets]
++        delete_idx = len(items) if presets else -1
++        if presets:
++            items.append(_loc(32062))
++        try:
++            idx = xbmcgui.Dialog().select(_loc(32059), items)
++        except Exception as e:
++            log(f"Preset picker failed: {e}", xbmc.LOGWARNING)
++            return
++        if idx < 0:
++            return
++        if idx == 0:
++            try:
++                name = xbmcgui.Dialog().input(_loc(32061), default=time.strftime("%m-%d %H:%M"))
++            except Exception as e:
++                log(f"Preset name input failed: {e}", xbmc.LOGWARNING)
++                return
++            name = (name or "").strip()[:24]
++            if not name:
++                return
++            entry = {
++                "name": name,
++                "state": json.loads(json.dumps(self.filter_state)),
++                "updated": int(time.time()),
++            }
++            presets = [p for p in presets if p["name"] != name]
++            presets.insert(0, entry)
++            self._save_presets(presets)
++            return
++        if idx == delete_idx:
++            try:
++                del_idx = xbmcgui.Dialog().select(_loc(32063), [p["name"] for p in presets])
++            except Exception as e:
++                log(f"Preset delete picker failed: {e}", xbmc.LOGWARNING)
++                return
++            if 0 <= del_idx < len(presets):
++                del presets[del_idx]
++                self._save_presets(presets)
++            return
++        selected = presets[idx - 1]
++        self.filter_state = self._sanitize_loaded_state(selected.get("state"))
++        self.update_highlights()
++        self.refresh_container()
++
+     def _fav_from_custom_keymaps(self):
+         """解析用户 keymap，找出绑定 toggle_favourite 的自定义按键码。"""
+         global_keyboard_map = {}
+@@ -340,7 +548,16 @@
+             log("Resetting all FilteredMovies filters")
+             self._reset_filters()
+             return
+-        if 1000 <= controlId <= 6999:
++        if controlId == self.AZ_BUTTON_ID:
++            self._open_az_picker()
++            return
++        if controlId == self.PRESET_BUTTON_ID:
++            self._open_preset_picker()
++            return
++        if controlId == self.SEARCH_BUTTON_ID:
++            self._open_search_picker()
++            return
++        if 1000 <= controlId <= 8999:
+             self._handle_filter_click(controlId)
+ 
+     def refresh_container(self):
+diff -ruN a/resources/language/resource.language.en_gb/strings.po b/resources/language/resource.language.en_gb/strings.po
+--- a/resources/language/resource.language.en_gb/strings.po	2026-12-22 07:44:08.743753616 +0800
++++ b/resources/language/resource.language.en_gb/strings.po	2026-12-22 08:00:12.492933608 +0800
+@@ -153,3 +153,56 @@
+ msgctxt "#32051"
+ msgid "Back"
+ msgstr ""
++
++msgctxt "#32052"
++msgid "A-Z quick jump"
++msgstr "A-Z quick jump"
++
++msgctxt "#32053"
++msgid "All"
++msgstr "All"
++
++msgctxt "#32054"
++msgid "Search title keyword"
++msgstr "Search title keyword"
++
++msgctxt "#32055"
++msgid "Enter title keyword"
++msgstr "Enter title keyword"
++
++msgctxt "#32056"
++msgid "Enter a new search…"
++msgstr "Enter a new search…"
++
++msgctxt "#32057"
++msgid "Clear keyword filter"
++msgstr "Clear keyword filter"
++
++msgctxt "#32058"
++msgid "Recent: %s"
++msgstr "Recent: %s"
++
++msgctxt "#32059"
++msgid "Filter presets"
++msgstr "Filter presets"
++
++msgctxt "#32060"
++msgid "Save current filters as preset…"
++msgstr "Save current filters as preset…"
++
++msgctxt "#32061"
++msgid "Preset name"
++msgstr "Preset name"
++
++msgctxt "#32062"
++msgid "Delete preset…"
++msgstr "Delete preset…"
++
++msgctxt "#32063"
++msgid "Delete filter preset"
++msgstr "Delete filter preset"
++
++msgctxt "#32064"
++msgid "Unnamed preset"
++msgstr "Unnamed preset"
++
+diff -ruN a/resources/language/resource.language.zh_cn/strings.po b/resources/language/resource.language.zh_cn/strings.po
+--- a/resources/language/resource.language.zh_cn/strings.po	2026-12-22 07:44:08.743753616 +0800
++++ b/resources/language/resource.language.zh_cn/strings.po	2026-12-22 08:00:12.492933608 +0800
+@@ -153,3 +153,56 @@
+ msgctxt "#32051"
+ msgid "Back"
+ msgstr "返回"
++
++msgctxt "#32052"
++msgid "A-Z quick jump"
++msgstr "A-Z 快速定位"
++
++msgctxt "#32053"
++msgid "All"
++msgstr "全部"
++
++msgctxt "#32054"
++msgid "Search title keyword"
++msgstr "搜索标题关键词"
++
++msgctxt "#32055"
++msgid "Enter title keyword"
++msgstr "输入标题关键词"
++
++msgctxt "#32056"
++msgid "Enter a new search…"
++msgstr "输入新搜索词…"
++
++msgctxt "#32057"
++msgid "Clear keyword filter"
++msgstr "清除关键词筛选"
++
++msgctxt "#32058"
++msgid "Recent: %s"
++msgstr "最近: %s"
++
++msgctxt "#32059"
++msgid "Filter presets"
++msgstr "筛选方案"
++
++msgctxt "#32060"
++msgid "Save current filters as preset…"
++msgstr "保存当前筛选为方案…"
++
++msgctxt "#32061"
++msgid "Preset name"
++msgstr "方案名称"
++
++msgctxt "#32062"
++msgid "Delete preset…"
++msgstr "删除方案…"
++
++msgctxt "#32063"
++msgid "Delete filter preset"
++msgstr "删除筛选方案"
++
++msgctxt "#32064"
++msgid "Unnamed preset"
++msgstr "未命名方案"
++
+diff -ruN a/resources/skins/Default/1080i/Custom_5111_MovieFilter.xml b/resources/skins/Default/1080i/Custom_5111_MovieFilter.xml
+--- a/resources/skins/Default/1080i/Custom_5111_MovieFilter.xml	2026-12-22 07:44:08.743753616 +0800
++++ b/resources/skins/Default/1080i/Custom_5111_MovieFilter.xml	2026-12-22 08:02:22.423497467 +0800
+@@ -102,6 +102,49 @@
+                     <label>影片评分</label>
+                 </control>
+                 <!-- 影片评分 (Rating) - Selected -->
++                <control type="button" id="7001">
++                    <width>110</width>
++                    <height>32</height>
++                    <font>font13</font>
++                    <textcolor>$INFO[Window(Home).Property(MFG.FilterColor.7001)]</textcolor>
++                    <focusedcolor>$INFO[Window(Home).Property(MFG.FocusColor)]</focusedcolor>
++                    <texturefocus colordiffuse="$INFO[Window(Home).Property(MFG.FilterFocusBgColor)]">colors/fm_white.png</texturefocus>
++                    <texturenofocus></texturenofocus>
++                    <textoffsetx>5</textoffsetx>
++                    <align>left</align>
++                    <label>$INFO[Window(Home).Property(MFG.AZLabel)]</label>
++                    <ondown>1006</ondown>
++                    <onup>noop</onup>
++                    <onleft>1012</onleft>
++                </control>
++                <control type="button" id="7002">
++                    <width>110</width>
++                    <height>32</height>
++                    <font>font13</font>
++                    <textcolor>$INFO[Window(Home).Property(MFG.FilterColor.7002)]</textcolor>
++                    <focusedcolor>$INFO[Window(Home).Property(MFG.FocusColor)]</focusedcolor>
++                    <texturefocus colordiffuse="$INFO[Window(Home).Property(MFG.FilterFocusBgColor)]">colors/fm_white.png</texturefocus>
++                    <texturenofocus></texturenofocus>
++                    <textoffsetx>5</textoffsetx>
++                    <align>left</align>
++                    <label>方案</label>
++                    <ondown>1006</ondown>
++                    <onup>noop</onup>
++                </control>
++                <control type="button" id="7003">
++                    <width>130</width>
++                    <height>32</height>
++                    <font>font13</font>
++                    <textcolor>$INFO[Window(Home).Property(MFG.FilterColor.7003)]</textcolor>
++                    <focusedcolor>$INFO[Window(Home).Property(MFG.FocusColor)]</focusedcolor>
++                    <texturefocus colordiffuse="$INFO[Window(Home).Property(MFG.FilterFocusBgColor)]">colors/fm_white.png</texturefocus>
++                    <texturenofocus></texturenofocus>
++                    <textoffsetx>5</textoffsetx>
++                    <align>left</align>
++                    <label>$INFO[Window(Home).Property(MFG.SearchLabel)]</label>
++                    <ondown>1006</ondown>
++                    <onup>noop</onup>
++                </control>
+             </control>
+             <!-- R199: result count summary -->
+             <control type="label">
+@@ -1058,6 +1101,103 @@
+                     <textoffsetx>5</textoffsetx>
+                     <align>left</align>
+                     <label>6分以下</label>
++                    <onright>8001</onright>
++                </control>
++                <control type="button" id="8001">
++                    <width>100</width>
++                    <height>32</height>
++                    <font>font13</font>
++                    <textcolor>$INFO[Window(Home).Property(MFG.FilterColor.8001)]</textcolor>
++                    <focusedcolor>$INFO[Window(Home).Property(MFG.FocusColor)]</focusedcolor>
++                    <texturefocus colordiffuse="$INFO[Window(Home).Property(MFG.FilterFocusBgColor)]">colors/fm_white.png</texturefocus>
++                    <texturenofocus></texturenofocus>
++                    <textoffsetx>5</textoffsetx>
++                    <align>left</align>
++                    <label>时长</label>
++                    <onup>4001</onup>
++                    <ondown>SetFocus(9999,1)</ondown>
++                    <onleft>noop</onleft>
++                    <onright>8002</onright>
++                </control>
++                <control type="button" id="8002">
++                    <width>150</width>
++                    <height>32</height>
++                    <font>font13</font>
++                    <textcolor>$INFO[Window(Home).Property(MFG.FilterColor.8002)]</textcolor>
++                    <focusedcolor>$INFO[Window(Home).Property(MFG.FocusColor)]</focusedcolor>
++                    <texturefocus colordiffuse="$INFO[Window(Home).Property(MFG.FilterFocusBgColor)]">colors/fm_white.png</texturefocus>
++                    <texturenofocus></texturenofocus>
++                    <textoffsetx>5</textoffsetx>
++                    <align>left</align>
++                    <label>30分钟以内</label>
++                    <onup>4001</onup>
++                    <ondown>SetFocus(9999,1)</ondown>
++                    <onleft>8001</onleft>
++                    <onright>8003</onright>
++                </control>
++                <control type="button" id="8003">
++                    <width>130</width>
++                    <height>32</height>
++                    <font>font13</font>
++                    <textcolor>$INFO[Window(Home).Property(MFG.FilterColor.8003)]</textcolor>
++                    <focusedcolor>$INFO[Window(Home).Property(MFG.FocusColor)]</focusedcolor>
++                    <texturefocus colordiffuse="$INFO[Window(Home).Property(MFG.FilterFocusBgColor)]">colors/fm_white.png</texturefocus>
++                    <texturenofocus></texturenofocus>
++                    <textoffsetx>5</textoffsetx>
++                    <align>left</align>
++                    <label>30-60分钟</label>
++                    <onup>4001</onup>
++                    <ondown>SetFocus(9999,1)</ondown>
++                    <onleft>8002</onleft>
++                    <onright>8004</onright>
++                </control>
++                <control type="button" id="8004">
++                    <width>130</width>
++                    <height>32</height>
++                    <font>font13</font>
++                    <textcolor>$INFO[Window(Home).Property(MFG.FilterColor.8004)]</textcolor>
++                    <focusedcolor>$INFO[Window(Home).Property(MFG.FocusColor)]</focusedcolor>
++                    <texturefocus colordiffuse="$INFO[Window(Home).Property(MFG.FilterFocusBgColor)]">colors/fm_white.png</texturefocus>
++                    <texturenofocus></texturenofocus>
++                    <textoffsetx>5</textoffsetx>
++                    <align>left</align>
++                    <label>60-90分钟</label>
++                    <onup>4001</onup>
++                    <ondown>SetFocus(9999,1)</ondown>
++                    <onleft>8003</onleft>
++                    <onright>8005</onright>
++                </control>
++                <control type="button" id="8005">
++                    <width>130</width>
++                    <height>32</height>
++                    <font>font13</font>
++                    <textcolor>$INFO[Window(Home).Property(MFG.FilterColor.8005)]</textcolor>
++                    <focusedcolor>$INFO[Window(Home).Property(MFG.FocusColor)]</focusedcolor>
++                    <texturefocus colordiffuse="$INFO[Window(Home).Property(MFG.FilterFocusBgColor)]">colors/fm_white.png</texturefocus>
++                    <texturenofocus></texturenofocus>
++                    <textoffsetx>5</textoffsetx>
++                    <align>left</align>
++                    <label>90-120分钟</label>
++                    <onup>4001</onup>
++                    <ondown>SetFocus(9999,1)</ondown>
++                    <onleft>8004</onleft>
++                    <onright>8006</onright>
++                </control>
++                <control type="button" id="8006">
++                    <width>145</width>
++                    <height>32</height>
++                    <font>font13</font>
++                    <textcolor>$INFO[Window(Home).Property(MFG.FilterColor.8006)]</textcolor>
++                    <focusedcolor>$INFO[Window(Home).Property(MFG.FocusColor)]</focusedcolor>
++                    <texturefocus colordiffuse="$INFO[Window(Home).Property(MFG.FilterFocusBgColor)]">colors/fm_white.png</texturefocus>
++                    <texturenofocus></texturenofocus>
++                    <textoffsetx>5</textoffsetx>
++                    <align>left</align>
++                    <label>120分钟以上</label>
++                    <onup>4001</onup>
++                    <ondown>SetFocus(9999,1)</ondown>
++                    <onleft>8005</onleft>
++                    <onright>noop</onright>
+                 </control>
+             </control>
+         </control>

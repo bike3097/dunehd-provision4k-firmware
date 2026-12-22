@@ -2,6 +2,11 @@
 # 由 lint.sh 读取；新增自研文件时同步追加。
 # --- Python ---
 py: packages/addons/script/dune-control/default.py
+py: packages/addons/script/dune-control/live_assistant.py
+py: packages/addons/script/dune-control/player_memory.py
+py: packages/addons/script/dune-control/service.py
+py: packages/addons/script/dune-control/emby_rules.py
+py: packages/addons/script/dune-control/emby_writeback.py
 py: packages/addons/script/dune-control/dune_menu_log.py
 py: packages/addons/script/dune-control/settings_backup.py
 py: packages/addons/script/dune-features/scripts/audio-hotplug.py
@@ -37,6 +42,8 @@ py: tools/filteredmovies-r199/check_plugin.py
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r195-release-hint.py
 py: tools/filteredmovies-r198/test_filter_window.py
 py: tools/filteredmovies-r199/test_r199.py
+py: tools/filteredmovies-r207/test_r207.py
+py: tools/dune-control-r207/test_p1.py
 # --- Shell ---
 sh: scripts/ci-local.sh
 sh: scripts/lint.sh

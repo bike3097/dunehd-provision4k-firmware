@@ -1,3 +1,15 @@
+2.0.0~rc163 (2026-12-22) R207 P1 直播助手 / Emby 回写与规则 / 播放器记忆 / 界面一致性：
+  1) Settings.xml：直播电视列表新增「直播助手」（#31860），调用 dune-control live；
+     系统列表新增「播放器记忆」（#31864）；Emby 列表新增「立即同步」「同步状态」
+     「Emby 归类规则」（#31861/#31862/#31863），插件未启用时统一提示 #31631。
+  2) MyPVRChannels.xml 底部工具条调用公用类 DuneControlButton 新增直播助手按钮；
+     频道列表与 DialogPVRChannelsOSD 增加台标列及缺失兜底（底层 icon_pvr.png）。
+  3) Includes.xml 新增公用类 DuneControlButton（统一蓝金按钮样式 + 插件禁用兜底）；
+     配套 dune-control 1.0.13 新增 live_assistant/emby_writeback/emby_rules/
+     player_memory/service.py 与 Emby 回写 systemd timer。
+  4) 界面一致性：新增公用空态 StateNotice（普通空态/网络失败 #31865/插件缺失 #31866）
+     接入 10 个窗口；同步进度条/确认框/通知/扩展进度条主题统一；Font.xml 新增大字体集
+     Large（#31870）；修复皮肤 PO #31632-#31636 重复 ID，新字符串改号 #31860-#31864。
 2.0.0~rc162 (2026-12-22) R206 设置备份与恢复入口：
   1) Settings.xml「系统」右列新增「备份与恢复」（#31630），调用
      script.dune-control backup；插件未启用时弹出 #31631 提示，避免确认键死键。

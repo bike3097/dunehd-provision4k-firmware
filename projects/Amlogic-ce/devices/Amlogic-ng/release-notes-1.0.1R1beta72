@@ -1,6 +1,6 @@
-DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta72（皮肤 2.0.0~rc162，dune-control 1.0.12，dune-selftest v5.2）
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta72（皮肤 2.0.0~rc163，dune-control 1.0.13，dune-selftest v5.2）
 
-一、本版重点：ISO 播放修复 + OSD/详情页显示修复 + v5.1/后续日志复查修复（R192–R206）
+一、本版重点：ISO 播放修复 + OSD/详情页显示修复 + v5.1/后续日志复查修复（R192–R207）
 
 beta71 之后这一版继续修播放和界面细节，beta71 及之前的修复全部保留。
 
@@ -20,12 +20,13 @@ beta71 之后这一版继续修播放和界面细节，beta71 及之前的修复
   - Emby 音乐会归类（R203，需随 Kodi 补丁 106 与皮肤 rc160 及以上重编生效）：Emby 中以 Series/Episode 存在的音乐会/演唱会（类型或标题含音乐会/演唱会/演奏会/concert，或仅一个「音乐」类型）改写入 Kodi 音乐视频库并删除旧连续剧/分集行，主界面「连续剧」不再混入。已有设备因同步状态版本升级为 2，首次启动自动全量迁移一次。
   - 直播电视设置分类与导航入口选择面板（R205，皮肤 rc161 + dune-control 1.0.11）：设置新增「直播电视」分类，直达打开电视直播、IPTV 源设置（pvr.iptvsimple，未启用回退插件浏览器）、直播电视设置、频道管理、频道分组、电视节目单、录制列表与定时录制；底部导航 7 个槽位点击后改为弹出原生选择面板（影片/连续剧/音乐/电视直播/视频/图片/网络/设置/收藏/留空，标记当前项），一次选中，不再盲点循环；dune-control 未启用时自动回退原有循环动作。
   - 设置备份与恢复（R206，皮肤 rc162 + dune-control 1.0.12）：设置 → 系统新增「备份与恢复」，可一键备份/选择恢复 Kodi 核心、皮肤、插件、键位与 Dune 增强配置；备份为带 sha256 清单的 zip，恢复前自动保存快照，仅覆盖配置不碰媒体库/缩略图/播放记录，写入失败回滚；Kodi 启动前由 dune-settings-restore.service 再次应用待生效恢复；默认保留最新 10 份备份和 5 份自动快照。
+  - P1 体验补全（R207，皮肤 rc163 + dune-control 1.0.13 + Kodi 补丁 107 + FilteredMovies 补丁 0007）：直播助手（频道号直输如 5/5.1、分组切换与记忆、上次频道、当前/下一节目详情、录制冲突提示、直播流信息、录制开关）；Emby 双向回写（Kodi 已播/续播进度/收藏回写 Emby，离线队列指数退避与每 2 分钟定时器，设置内立即同步/同步状态/本地优先冲突规则）；Emby 音乐会归类规则可配置（自动/严格/关闭，包含/排除关键词与类型，强制归入/排除，配置 `/storage/.config/dune-settings/emby_rules.json`）；FilteredMovies 保存常用筛选方案、最近搜索、A-Z 快速定位、时长/年份/类型/评分组合筛选与排序记忆（不含 T9）；播放器记忆常驻服务按剧集/电影/频道自动记忆并应用音轨、字幕与音频/字幕延迟（设置内可查看/清理）；皮肤统一空态/网络失败/插件缺失提示、弹窗与进度条主题、新增大字体集并修复重复字符串 ID。
   - 电视直播入口与撤销音乐页音乐会入口（R204，皮肤 rc160）：按反馈删除主界面「音乐」左侧「音乐会」入口与对应字符串；底部导航槽位「电视」更名为「电视直播」，并把循环顺序前移到「音乐」之后（影片→连续剧→音乐→电视直播→视频→图片→网络→设置→收藏→无），在皮肤设置里点一次「音乐」槽位即可切成「电视直播」，点击进入 IPTV 频道列表。
 
 二、验证情况
   - 皮肤 kdk：0 error / 0 warning / 0 muted；皮肤清理门禁 111 个贴图全部被引用、透明贴图误用 0、公用类契约通过；按钮契约 78 项通过；全量冒烟与静态门禁已复跑。
   - DuneRemote：单元测试 63/63 通过；Detekt 0 issues、Android Lint 0 issues（No issues found）、Release 构建与 v2 签名校验通过；v1.3.7 APK SHA-256 `eff1e1667812fbe1720ed15f72b6e554c0afe311d7a88973d0ea07ed63a41596`。
-  - 固件镜像未在云主机编译，需 WB 按 docs/wb-followup-R193.md、docs/wb-followup-R195.md、docs/wb-followup-R196.md、docs/wb-followup-R197.md、docs/wb-followup-R198.md、docs/wb-followup-R199.md、docs/wb-followup-R200.md、docs/wb-followup-R201.md、docs/wb-followup-R202.md、docs/wb-followup-R203.md、docs/wb-followup-R204.md、docs/wb-followup-R205.md、docs/wb-followup-R206.md 合入 R192/R203 Kodi 补丁、重编 beta72，并在真机删除 /storage/.kodi/addons/plugin.video.filteredmovies 残留 overlay 后验证（最新需 clean 重编 kodi-addon-filteredmovies 1.6.7、Kodi 含 106 补丁、skin.bluray rc162 与 dune-control 1.0.12）。
+  - 固件镜像未在云主机编译，需 WB 按 docs/wb-followup-R193.md、docs/wb-followup-R195.md、docs/wb-followup-R196.md、docs/wb-followup-R197.md、docs/wb-followup-R198.md、docs/wb-followup-R199.md、docs/wb-followup-R200.md、docs/wb-followup-R201.md、docs/wb-followup-R202.md、docs/wb-followup-R203.md、docs/wb-followup-R204.md、docs/wb-followup-R205.md、docs/wb-followup-R206.md、docs/wb-followup-R207.md 合入 R192/R203/R207 Kodi 补丁（101→107 按序）、重编 beta72，并在真机删除 /storage/.kodi/addons/plugin.video.filteredmovies 残留 overlay 后验证（最新需 clean 重编 kodi-addon-filteredmovies 1.6.7 含 0007 补丁、Kodi 含 106+107 补丁、skin.bluray rc163 与 dune-control 1.0.13，并启用 dune-emby-writeback.timer）。
 
 三、仍需真机确认
   - 播放 OSD「更多/画质」浮层深色底与白细框、详情页长简介自动上滚、监控页三项视频信息显示。
@@ -35,6 +36,7 @@ beta71 之后这一版继续修播放和界面细节，beta71 及之前的修复
   - 影片详情页/上下文菜单「设为全局背景」在 skin.bluray 显示与落盘、主界面自定义壁纸不再被七图联动覆盖、重置回复默认主题背景需 WB 重编 skin.bluray rc158 与插件 1.6.6 后真机确认；R202 SQLite 演唱会筛选与混合/纪录片电视剧热度排序需随插件 1.6.7 重编后真机复核。
   - R203/R204 Emby 音乐会/演唱会不再出现在「连续剧」、首次启动迁移旧 tvshow/episode 行与音乐视频播放/有声需 WB 重编 Kodi 106 补丁与 skin.bluray rc161 后真机复核；主界面底部导航进入皮肤设置点「音乐」槽位弹出选择面板选「电视直播」，确认显示「电视直播」按钮且点击可打开 IPTV 频道列表。
   - R206 设置 → 系统「备份与恢复」立即备份、选择恢复、取消、插件未启用提示与恢复后重启生效需 WB 重编 skin.bluray rc162 + dune-control 1.0.12 后真机确认。
+  - R207 直播助手频道号直输/分组/上次频道/EPG/录制冲突与直播流信息；设置 → Emby 立即同步/同步状态/归类规则；FilteredMovies 筛选方案/最近搜索/A-Z/时长筛选与排序记忆；播放器记忆跨集续用音轨字幕及延迟；空态与主题/大字体显示需 WB 重编 Kodi 107、皮肤 rc163、dune-control 1.0.13 与 FilteredMovies 1.6.7（含 0007）后真机复核。
   - R205 设置「直播电视」分类可直达 IPTV 源配置（pvr.iptvsimple 未启用回退插件浏览器）、频道列表/管理/分组/节目单/录制/定时，且 7 槽位选择面板选择后立即生效、取消不改原值、插件禁用时循环兜底可用。
 
 > beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

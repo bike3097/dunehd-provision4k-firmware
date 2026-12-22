@@ -432,4 +432,77 @@
       <size>36</size>
     </font>
   </fontset>
+  <!-- R207 P1-6：大字体集，可在 Kodi 设置 → 界面 → 皮肤 → 字体 选择「大字体」实现全皮肤字体缩放。 -->
+  <fontset id="Large" idloc="31870">
+    <font>
+      <name>font23_narrow</name>
+      <filename>special://xbmc/media/Fonts/arial.ttf</filename>
+      <size>21</size>
+    </font>
+    <font>
+      <name>font32</name>
+      <filename>special://xbmc/media/Fonts/arial.ttf</filename>
+      <size>32</size>
+    </font>
+    <font>
+      <name>font13</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>32</size>
+    </font>
+    <font>
+      <name>Header</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>55</size>
+    </font>
+    <font>
+      <name>Title</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>44</size>
+    </font>
+    <font>
+      <name>Menu</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>34</size>
+    </font>
+    <font>
+      <name>Body</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>31</size>
+    </font>
+    <font>
+      <name>Small</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>26</size>
+    </font>
+    <font>
+      <name>Clock</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>71</size>
+    </font>
+    <font>
+      <name>font10</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>21</size>
+    </font>
+    <font>
+      <name>font12</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>28</size>
+    </font>
+    <font>
+      <name>font12_title</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>28</size>
+    </font>
+    <font>
+      <name>font13_title</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>32</size>
+    </font>
+    <font>
+      <name>font24_title</name>
+      <filename>fzltdhk.ttf</filename>
+      <size>41</size>
+    </font>
+  </fontset>
 </fonts>

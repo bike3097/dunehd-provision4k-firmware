@@ -236,6 +236,39 @@
     </definition>
   </include>
 
+  <!-- R207 P1-6：空状态 / 网络失败 / 插件缺失统一提示。深蓝玻璃面板 + 主题强调竖条 + 主题正文色，
+       所有窗口只传位置/标题/显隐，不各写一套白底或 Estuary 回退样式。 -->
+  <include name="StateNotice">
+    <param name="x">70</param>
+    <param name="y">430</param>
+    <param name="w">1780</param>
+    <param name="tw">1708</param>
+    <param name="h">120</param>
+    <param name="title"></param>
+    <param name="visible">true</param>
+    <definition>
+      <control type="group">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <visible>$PARAM[visible]</visible>
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>$PARAM[w]</width><height>$PARAM[h]</height>
+          <texture colordiffuse="$VAR[ThemePanelNoFocusVar]">solid.png</texture>
+        </control>
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>4</width><height>$PARAM[h]</height>
+          <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <control type="label">
+          <posx>36</posx><posy>0</posy><width>$PARAM[tw]</width><height>$PARAM[h]</height>
+          <font>Body</font><textcolor>$VAR[ThemePrimaryVar]</textcolor>
+          <align>left</align><aligny>center</aligny>
+          <label>$PARAM[title]</label>
+        </control>
+      </control>
+    </definition>
+  </include>
+
   <!-- 分类项焦点态（蓝光机整框高亮 + 文字）：一次定义，设置菜单左栏/筛选栏统一调用 -->
   <include name="CategoryItemFocused">
     <param name="w">520</param>
@@ -326,6 +359,27 @@
         <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
         <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- R207：插件命令按钮（统一样式 + 未启用兜底通知）；cmd 为 script.dune-control 子命令。 -->
+  <include name="DuneControlButton">
+    <param name="id">9901</param>
+    <param name="w">200</param><param name="h">56</param>
+    <param name="label"></param>
+    <param name="cmd"></param>
+    <param name="font">Small</param>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>$PARAM[w]</width><height>$PARAM[h]</height>
+        <label>$PARAM[label]</label>
+        <font>$PARAM[font]</font><align>center</align><aligny>center</aligny>
+        <textcolor>$VAR[ThemePrimaryVar]</textcolor><focusedcolor>$VAR[ThemeFocusVar]</focusedcolor>
+        <texturefocus colordiffuse="$VAR[ThemeBrightVar]">button_action_focus.png</texturefocus>
+        <texturenofocus colordiffuse="$VAR[ThemeAccentDimVar]">button_action.png</texturenofocus>
+        <onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,$PARAM[cmd])</onclick>
+        <onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick>
       </control>
     </definition>
   </include>

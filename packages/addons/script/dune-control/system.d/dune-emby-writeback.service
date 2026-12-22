@@ -1,0 +1,13 @@
+# R207: Emby 回写一次性任务（已播/续播进度/收藏 → Emby）。
+# 未登录 Emby（无 session 文件）直接跳过；ExecStart 前缀 '-' 保证失败不刷屏/不阻塞。
+[Unit]
+Description=Dune Emby writeback (Kodi to Emby)
+After=network-online.target kodi.service
+Wants=network-online.target
+ConditionPathExists=/storage/.kodi/userdata/emby_session.json
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/python3 /usr/share/kodi/addons/script.dune-control/emby_writeback.py --sync
+TimeoutStartSec=60
+Nice=10

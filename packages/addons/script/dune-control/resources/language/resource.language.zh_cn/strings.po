@@ -427,3 +427,307 @@ msgstr "恢复前自动快照"
 msgctxt "#30680"
 msgid "Failed to read or write settings files"
 msgstr "读写设置文件失败"
+
+msgctxt "#30681"
+msgid "Live assistant"
+msgstr "直播助手"
+
+msgctxt "#30682"
+msgid "Enter channel number"
+msgstr "输入频道号"
+
+msgctxt "#30683"
+msgid "Choose channel (current group)"
+msgstr "选择频道（当前分组）"
+
+msgctxt "#30684"
+msgid "Switch channel group"
+msgstr "切换频道分组"
+
+msgctxt "#30685"
+msgid "Back to previous channel"
+msgstr "返回上次频道"
+
+msgctxt "#30687"
+msgid "Current / next programme"
+msgstr "当前/下一节目"
+
+msgctxt "#30688"
+msgid "No channels found"
+msgstr "未找到频道或频道列表为空"
+
+msgctxt "#30689"
+msgid "No channel matches that number"
+msgstr "未找到匹配的频道号"
+
+msgctxt "#30690"
+msgid "Channel number (e.g. 5 or 5.1)"
+msgstr "频道号（如 5 或 5.1）"
+
+msgctxt "#30691"
+msgid "Now"
+msgstr "当前"
+
+msgctxt "#30692"
+msgid "Next"
+msgstr "下一节目"
+
+msgctxt "#30693"
+msgid "No previous channel recorded"
+msgstr "没有上次频道记录"
+
+msgctxt "#30694"
+msgid "Live stream information"
+msgstr "直播流信息"
+
+msgctxt "#30695"
+msgid "No video is playing"
+msgstr "当前没有播放视频"
+
+msgctxt "#30696"
+msgid "Record / stop recording current channel"
+msgstr "录制/取消录制当前频道"
+
+msgctxt "#30697"
+msgid "Recording toggle sent"
+msgstr "已发送录制切换请求"
+
+msgctxt "#30698"
+msgid "Recording timer conflict"
+msgstr "录制/定时冲突"
+
+msgctxt "#30699"
+msgid "Switching channel: {name}"
+msgstr "正在切换频道：{name}"
+
+msgctxt "#30700"
+msgid "Live TV is unavailable. Check the PVR client and channel configuration."
+msgstr "直播电视不可用，请检查 PVR 客户端或频道配置"
+
+msgctxt "#30701"
+msgid "Scheduled"
+msgstr "已预约"
+
+msgctxt "#30702"
+msgid "Recording"
+msgstr "录制中"
+
+msgctxt "#30703"
+msgid "Conflicts with these recording timers: {titles}\nRecord the current channel anyway?"
+msgstr "与以下定时录制冲突：{titles}\n是否仍要录制当前频道？"
+
+msgctxt "#30704"
+msgid "Emby writeback & sync"
+msgstr "Emby 回写与同步"
+
+msgctxt "#30705"
+msgid "Sync now"
+msgstr "立即同步"
+
+msgctxt "#30706"
+msgid "Sync status"
+msgstr "同步状态"
+
+msgctxt "#30707"
+msgid "Syncing…"
+msgstr "正在同步，请稍候…"
+
+msgctxt "#30708"
+msgid "Not signed in to Emby or the session file is invalid"
+msgstr "未登录 Emby 或会话文件无效"
+
+msgctxt "#30709"
+msgid "Emby concert rules"
+msgstr "Emby 归类规则"
+
+msgctxt "#30710"
+msgid "Rule mode"
+msgstr "规则模式"
+
+msgctxt "#30711"
+msgid "Auto (heuristic + custom rules)"
+msgstr "自动（启发式 + 自定义）"
+
+msgctxt "#30712"
+msgid "Strict (custom rules only)"
+msgstr "严格（仅自定义规则）"
+
+msgctxt "#30713"
+msgid "Off"
+msgstr "关闭归类"
+
+msgctxt "#30714"
+msgid "Include keywords"
+msgstr "包含关键词"
+
+msgctxt "#30715"
+msgid "Include genres"
+msgstr "包含类型"
+
+msgctxt "#30716"
+msgid "Exclude keywords"
+msgstr "排除关键词"
+
+msgctxt "#30717"
+msgid "Exclude genres"
+msgstr "排除类型"
+
+msgctxt "#30718"
+msgid "Remove rule item"
+msgstr "移除规则项"
+
+msgctxt "#30719"
+msgid "Enter rule value"
+msgstr "输入规则内容"
+
+msgctxt "#30720"
+msgid "Rules saved"
+msgstr "规则已保存"
+
+msgctxt "#30721"
+msgid "Reset to default rules"
+msgstr "恢复默认规则"
+
+msgctxt "#30722"
+msgid "No rules to remove"
+msgstr "没有可移除的规则"
+
+msgctxt "#30723"
+msgid "Rule value cannot be empty"
+msgstr "规则内容不能为空"
+
+msgctxt "#30724"
+msgid "Current rule status"
+msgstr "归类规则当前状态"
+
+msgctxt "#30725"
+msgid "Player memory"
+msgstr "播放器记忆"
+
+msgctxt "#30726"
+msgid "Memory: {state} · {count} saved"
+msgstr "记忆功能：{state} · 已记录 {count} 条"
+
+msgctxt "#30727"
+msgid "Enable player memory"
+msgstr "开启播放器记忆"
+
+msgctxt "#30728"
+msgid "Disable player memory"
+msgstr "关闭播放器记忆"
+
+msgctxt "#30729"
+msgid "View saved preferences"
+msgstr "查看已记录偏好"
+
+msgctxt "#30730"
+msgid "Delete one saved preference"
+msgstr "清除单条记忆"
+
+msgctxt "#30731"
+msgid "Clear all player memory"
+msgstr "清除全部记忆"
+
+msgctxt "#30732"
+msgid "No saved player preferences"
+msgstr "没有已记录的播放器偏好"
+
+msgctxt "#30733"
+msgid "Clear all player memory? {count} items, this cannot be undone."
+msgstr "清除全部播放器记忆？共 {count} 条，此操作不可恢复。"
+
+msgctxt "#30734"
+msgid "Cleared {count} player memory items"
+msgstr "已清除 {count} 条播放器记忆"
+
+msgctxt "#30735"
+msgid "Force as concert (ID or name)"
+msgstr "强制归为音乐会（ID 或名称）"
+
+msgctxt "#30736"
+msgid "Force not concert (ID or name)"
+msgstr "强制不归类（ID 或名称）"
+
+msgctxt "#30737"
+msgid "Player memory enabled"
+msgstr "播放器记忆已开启"
+
+msgctxt "#30738"
+msgid "Player memory disabled"
+msgstr "播放器记忆已关闭"
+
+msgctxt "#30739"
+msgid "Priority: Off > Force not concert > Force concert > Exclude > Include/heuristic. Changes apply on the next Emby sync."
+msgstr "规则说明：优先级 关闭 > 强制不归类 > 强制归类 > 排除 > 包含/启发式；修改后下次 Emby 同步生效。"
+
+msgctxt "#30740"
+msgid "Failed to save rules"
+msgstr "归类规则保存失败"
+
+msgctxt "#30741"
+msgid "Sync finished: {status} · pushed {pushed} · pending {pending} · failed {failed}"
+msgstr "立即同步完成：状态 {status} · 回写 {pushed} 项 · 待重试 {pending} 项 · 失败 {failed} 项"
+
+msgctxt "#30742"
+msgid "Sync failed: {error}"
+msgstr "立即同步失败：{error}"
+
+msgctxt "#30743"
+msgid "Last attempt: {value}"
+msgstr "上次尝试：{value}"
+
+msgctxt "#30744"
+msgid "Last success: {value}"
+msgstr "上次成功：{value}"
+
+msgctxt "#30745"
+msgid "Last changes: {changes} (pushed {pushed})"
+msgstr "上次变化：{changes}（成功回写 {pushed} 项）"
+
+msgctxt "#30746"
+msgid "Pending queue: {pending}"
+msgstr "待重试队列：{pending} 项"
+
+msgctxt "#30747"
+msgid "Last error: {error}"
+msgstr "最近错误：{error}"
+
+msgctxt "#30748"
+msgid "Current status: {status}"
+msgstr "当前状态：{status}"
+
+msgctxt "#30749"
+msgid "OK"
+msgstr "正常"
+
+msgctxt "#30750"
+msgid "Sync already running"
+msgstr "正在同步（忙碌）"
+
+msgctxt "#30751"
+msgid "Queued for retry"
+msgstr "排队重试"
+
+msgctxt "#30752"
+msgid "Sign-in expired"
+msgstr "登录失效"
+
+msgctxt "#30753"
+msgid "Not signed in to Emby"
+msgstr "未登录 Emby"
+
+msgctxt "#30754"
+msgid "Unknown"
+msgstr "未知"
+
+msgctxt "#30755"
+msgid "No live channel is playing"
+msgstr "当前没有正在播放的直播频道"
+
+msgctxt "#30756"
+msgid "Conflicts with these recording timers: {titles}"
+msgstr "与以下定时录制冲突：{titles}"
+
+msgctxt "#30757"
+msgid "Failed to save player memory"
+msgstr "保存播放器记忆失败"

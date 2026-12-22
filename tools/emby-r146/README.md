@@ -70,9 +70,9 @@ python3 tools/emby-r146/compile_check.py --build-dir <含 compile_commands.json 
 
 ### `compile_check_all.sh`
 
-构建后门禁（R154/R155/R203）：从 `sources/kodi/kodi-e0614*.tar.gz` 解出干净权威基线，
-依次 `patch -p1 --fuzz=0 --batch` 应用内置 FastVFS、原生 Emby、R185 导航点击与 R203 音乐会
-musicvideo 补丁，确认无 `.rej/.orig` 后，用构建目录的 `compile_commands.json` 对补丁改到的全部 cpp 做编译检查；
+构建后门禁（R154/R155/R203/R207）：从 `sources/kodi/kodi-e0614*.tar.gz` 解出干净权威基线，
+依次 `patch -p1 --fuzz=0 --batch` 应用内置 FastVFS、原生 Emby、R185 导航点击、R203 音乐会
+musicvideo 与 R207 音乐会归类规则补丁，确认无 `.rej/.orig` 后，用构建目录的 `compile_commands.json` 对补丁改到的全部 cpp 做编译检查；
 产物写入临时目录，不污染仓库与 build 树。缺少基线 tar 或构建目录时 exit 3（ci-local 记 SKIP）。
 
 ```bash
@@ -80,7 +80,7 @@ bash tools/emby-r146/compile_check_all.sh
 ```
 
 已接入 `scripts/ci-local.sh` 的 `compile-check-all` 步骤，并由 `scripts/smoke-test-dune` 断言其
-`--fuzz=0` 双补丁顺序、`.rej/.orig` 检查与 0/0 拒绝逻辑。
+`--fuzz=0` 多补丁顺序、`.rej/.orig` 检查与 0/0 拒绝逻辑。
 
 ## 前提
 

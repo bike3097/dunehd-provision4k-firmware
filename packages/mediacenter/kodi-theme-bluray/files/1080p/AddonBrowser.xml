@@ -47,13 +47,15 @@
 
     <include content="BottomNav"/>
 
-    <!-- 空库提示：容器为空时给一句话，避免整页只有背景（明克斯同类页也有此提示） -->
-    <control type="label">
-      <posx>120</posx><posy>515</posy><width>1680</width><height>60</height>
-      <font>Menu</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
-      <align>center</align><aligny>center</aligny>
-      <label>$LOCALIZE[31598]</label>
-      <visible>Integer.IsLess(Container(50).NumItems,1)</visible>
-    </control>
+    <include content="StateNotice">
+      <param name="x" value="120"/><param name="y" value="480"/>
+      <param name="w" value="1680"/><param name="tw" value="1608"/><param name="h" value="120"/>
+      <param name="title" value="$LOCALIZE[31598]"/><param name="visible" value="Integer.IsLess(Container(50).NumItems,1) + System.HasNetwork"/>
+    </include>
+    <include content="StateNotice">
+      <param name="x" value="120"/><param name="y" value="480"/>
+      <param name="w" value="1680"/><param name="tw" value="1608"/><param name="h" value="120"/>
+      <param name="title" value="$LOCALIZE[31865]"/><param name="visible" value="Integer.IsLess(Container(50).NumItems,1) + !System.HasNetwork"/>
+    </include>
   </controls>
 </window>

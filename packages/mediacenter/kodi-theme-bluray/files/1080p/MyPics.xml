@@ -41,6 +41,11 @@
         </control>
       </focusedlayout>
     </control>
+    <include content="StateNotice">
+      <param name="x" value="56"/><param name="y" value="480"/>
+      <param name="w" value="1808"/><param name="tw" value="1736"/><param name="h" value="120"/>
+      <param name="title" value="$LOCALIZE[31598]"/><param name="visible" value="Integer.IsLess(Container(50).NumItems,1)"/>
+    </include>
     <include content="BottomNav"/>
     <include content="KeyHintBar">
       <param name="rule" value="false"/>

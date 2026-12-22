@@ -122,10 +122,11 @@
       </control>
       <control type="label" id="100">
         <posx>60</posx><posy>664</posy><width>1280</width><height>34</height>
-        <font>Small</font><aligny>center</aligny>
+        <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><aligny>center</aligny>
       </control>
       <control type="progress" id="101">
         <posx>60</posx><posy>712</posy><width>1280</width><height>8</height>
+        <texturebg colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texturebg>
       </control>
 
       <!-- 底部按钮分区：仅显示 28（关闭），29/30 由 C++ 隐藏；不写 onclick，交回 C++ 按 id 派发 -->

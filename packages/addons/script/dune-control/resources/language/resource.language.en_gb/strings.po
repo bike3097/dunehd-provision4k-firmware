@@ -427,3 +427,307 @@ msgstr "Automatic pre-restore snapshot"
 msgctxt "#30680"
 msgid "Failed to read or write settings files"
 msgstr "Failed to read or write settings files"
+
+msgctxt "#30681"
+msgid "Live assistant"
+msgstr "Live assistant"
+
+msgctxt "#30682"
+msgid "Enter channel number"
+msgstr "Enter channel number"
+
+msgctxt "#30683"
+msgid "Choose channel (current group)"
+msgstr "Choose channel (current group)"
+
+msgctxt "#30684"
+msgid "Switch channel group"
+msgstr "Switch channel group"
+
+msgctxt "#30685"
+msgid "Back to previous channel"
+msgstr "Back to previous channel"
+
+msgctxt "#30687"
+msgid "Current / next programme"
+msgstr "Current / next programme"
+
+msgctxt "#30688"
+msgid "No channels found"
+msgstr "No channels found"
+
+msgctxt "#30689"
+msgid "No channel matches that number"
+msgstr "No channel matches that number"
+
+msgctxt "#30690"
+msgid "Channel number (e.g. 5 or 5.1)"
+msgstr "Channel number (e.g. 5 or 5.1)"
+
+msgctxt "#30691"
+msgid "Now"
+msgstr "Now"
+
+msgctxt "#30692"
+msgid "Next"
+msgstr "Next"
+
+msgctxt "#30693"
+msgid "No previous channel recorded"
+msgstr "No previous channel recorded"
+
+msgctxt "#30694"
+msgid "Live stream information"
+msgstr "Live stream information"
+
+msgctxt "#30695"
+msgid "No video is playing"
+msgstr "No video is playing"
+
+msgctxt "#30696"
+msgid "Record / stop recording current channel"
+msgstr "Record / stop recording current channel"
+
+msgctxt "#30697"
+msgid "Recording toggle sent"
+msgstr "Recording toggle sent"
+
+msgctxt "#30698"
+msgid "Recording timer conflict"
+msgstr "Recording timer conflict"
+
+msgctxt "#30699"
+msgid "Switching channel: {name}"
+msgstr "Switching channel: {name}"
+
+msgctxt "#30700"
+msgid "Live TV is unavailable. Check the PVR client and channel configuration."
+msgstr "Live TV is unavailable. Check the PVR client and channel configuration."
+
+msgctxt "#30701"
+msgid "Scheduled"
+msgstr "Scheduled"
+
+msgctxt "#30702"
+msgid "Recording"
+msgstr "Recording"
+
+msgctxt "#30703"
+msgid "Conflicts with these recording timers: {titles}\nRecord the current channel anyway?"
+msgstr "Conflicts with these recording timers: {titles}\nRecord the current channel anyway?"
+
+msgctxt "#30704"
+msgid "Emby writeback & sync"
+msgstr "Emby writeback & sync"
+
+msgctxt "#30705"
+msgid "Sync now"
+msgstr "Sync now"
+
+msgctxt "#30706"
+msgid "Sync status"
+msgstr "Sync status"
+
+msgctxt "#30707"
+msgid "Syncing…"
+msgstr "Syncing…"
+
+msgctxt "#30708"
+msgid "Not signed in to Emby or the session file is invalid"
+msgstr "Not signed in to Emby or the session file is invalid"
+
+msgctxt "#30709"
+msgid "Emby concert rules"
+msgstr "Emby concert rules"
+
+msgctxt "#30710"
+msgid "Rule mode"
+msgstr "Rule mode"
+
+msgctxt "#30711"
+msgid "Auto (heuristic + custom rules)"
+msgstr "Auto (heuristic + custom rules)"
+
+msgctxt "#30712"
+msgid "Strict (custom rules only)"
+msgstr "Strict (custom rules only)"
+
+msgctxt "#30713"
+msgid "Off"
+msgstr "Off"
+
+msgctxt "#30714"
+msgid "Include keywords"
+msgstr "Include keywords"
+
+msgctxt "#30715"
+msgid "Include genres"
+msgstr "Include genres"
+
+msgctxt "#30716"
+msgid "Exclude keywords"
+msgstr "Exclude keywords"
+
+msgctxt "#30717"
+msgid "Exclude genres"
+msgstr "Exclude genres"
+
+msgctxt "#30718"
+msgid "Remove rule item"
+msgstr "Remove rule item"
+
+msgctxt "#30719"
+msgid "Enter rule value"
+msgstr "Enter rule value"
+
+msgctxt "#30720"
+msgid "Rules saved"
+msgstr "Rules saved"
+
+msgctxt "#30721"
+msgid "Reset to default rules"
+msgstr "Reset to default rules"
+
+msgctxt "#30722"
+msgid "No rules to remove"
+msgstr "No rules to remove"
+
+msgctxt "#30723"
+msgid "Rule value cannot be empty"
+msgstr "Rule value cannot be empty"
+
+msgctxt "#30724"
+msgid "Current rule status"
+msgstr "Current rule status"
+
+msgctxt "#30725"
+msgid "Player memory"
+msgstr "Player memory"
+
+msgctxt "#30726"
+msgid "Memory: {state} · {count} saved"
+msgstr "Memory: {state} · {count} saved"
+
+msgctxt "#30727"
+msgid "Enable player memory"
+msgstr "Enable player memory"
+
+msgctxt "#30728"
+msgid "Disable player memory"
+msgstr "Disable player memory"
+
+msgctxt "#30729"
+msgid "View saved preferences"
+msgstr "View saved preferences"
+
+msgctxt "#30730"
+msgid "Delete one saved preference"
+msgstr "Delete one saved preference"
+
+msgctxt "#30731"
+msgid "Clear all player memory"
+msgstr "Clear all player memory"
+
+msgctxt "#30732"
+msgid "No saved player preferences"
+msgstr "No saved player preferences"
+
+msgctxt "#30733"
+msgid "Clear all player memory? {count} items, this cannot be undone."
+msgstr "Clear all player memory? {count} items, this cannot be undone."
+
+msgctxt "#30734"
+msgid "Cleared {count} player memory items"
+msgstr "Cleared {count} player memory items"
+
+msgctxt "#30735"
+msgid "Force as concert (ID or name)"
+msgstr "Force as concert (ID or name)"
+
+msgctxt "#30736"
+msgid "Force not concert (ID or name)"
+msgstr "Force not concert (ID or name)"
+
+msgctxt "#30737"
+msgid "Player memory enabled"
+msgstr "Player memory enabled"
+
+msgctxt "#30738"
+msgid "Player memory disabled"
+msgstr "Player memory disabled"
+
+msgctxt "#30739"
+msgid "Priority: Off > Force not concert > Force concert > Exclude > Include/heuristic. Changes apply on the next Emby sync."
+msgstr "Priority: Off > Force not concert > Force concert > Exclude > Include/heuristic. Changes apply on the next Emby sync."
+
+msgctxt "#30740"
+msgid "Failed to save rules"
+msgstr "Failed to save rules"
+
+msgctxt "#30741"
+msgid "Sync finished: {status} · pushed {pushed} · pending {pending} · failed {failed}"
+msgstr "Sync finished: {status} · pushed {pushed} · pending {pending} · failed {failed}"
+
+msgctxt "#30742"
+msgid "Sync failed: {error}"
+msgstr "Sync failed: {error}"
+
+msgctxt "#30743"
+msgid "Last attempt: {value}"
+msgstr "Last attempt: {value}"
+
+msgctxt "#30744"
+msgid "Last success: {value}"
+msgstr "Last success: {value}"
+
+msgctxt "#30745"
+msgid "Last changes: {changes} (pushed {pushed})"
+msgstr "Last changes: {changes} (pushed {pushed})"
+
+msgctxt "#30746"
+msgid "Pending queue: {pending}"
+msgstr "Pending queue: {pending}"
+
+msgctxt "#30747"
+msgid "Last error: {error}"
+msgstr "Last error: {error}"
+
+msgctxt "#30748"
+msgid "Current status: {status}"
+msgstr "Current status: {status}"
+
+msgctxt "#30749"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "#30750"
+msgid "Sync already running"
+msgstr "Sync already running"
+
+msgctxt "#30751"
+msgid "Queued for retry"
+msgstr "Queued for retry"
+
+msgctxt "#30752"
+msgid "Sign-in expired"
+msgstr "Sign-in expired"
+
+msgctxt "#30753"
+msgid "Not signed in to Emby"
+msgstr "Not signed in to Emby"
+
+msgctxt "#30754"
+msgid "Unknown"
+msgstr "Unknown"
+
+msgctxt "#30755"
+msgid "No live channel is playing"
+msgstr "No live channel is playing"
+
+msgctxt "#30756"
+msgid "Conflicts with these recording timers: {titles}"
+msgstr "Conflicts with these recording timers: {titles}"
+
+msgctxt "#30757"
+msgid "Failed to save player memory"
+msgstr "Failed to save player memory"

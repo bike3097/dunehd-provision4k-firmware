@@ -1,0 +1,252 @@
+--- a/xbmc/filesystem/Emby/EmbyLibrary.cpp
++++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
+@@ -34,9 +34,12 @@
+ #include <cstdlib>
+ #include <cstring>
+ #include <ctime>
++#include <fstream>
++#include <iterator>
+ #include <limits>
+ #include <map>
+ #include <memory>
++#include <mutex>
+ #include <set>
+ #include <vector>
+ 
+@@ -132,7 +135,8 @@
+ std::string NormalizedTag(std::string value)
+ {
+   StringUtils::Trim(value);
+-  return StringUtils::ToLower(value);
++  StringUtils::ToLower(value);
++  return value;
+ }
+ 
+ bool IsConcertGenre(const std::string& value)
+@@ -179,11 +183,193 @@
+          text.find("concert") != std::string::npos;
+ }
+ 
++// [R207 P1-3] Optional user-configurable concert classification rules.
++// File: /storage/.config/dune-settings/emby_rules.json (env DUNE_EMBY_RULES_FILE overrides;
++// written by script.dune-control emby_rules.py). Reloaded when mtime/size changes.
++struct ConcertRuleSet
++{
++  std::string mode{"auto"};
++  std::vector<std::string> includeKeywords;
++  std::vector<std::string> includeGenres;
++  std::vector<std::string> excludeKeywords;
++  std::vector<std::string> excludeGenres;
++  std::vector<std::string> forceConcert;
++  std::vector<std::string> forceNotConcert;
++};
++
++std::string TrimRuleText(const std::string& value)
++{
++  std::string result = value;
++  StringUtils::Trim(result);
++  return result;
++}
++
++std::string GetRuleString(const rapidjson::Value& obj, const char* key)
++{
++  if (!obj.IsObject() || !obj.HasMember(key) || !obj[key].IsString())
++    return {};
++  return TrimRuleText(obj[key].GetString());
++}
++
++std::vector<std::string> GetRuleStringArray(const rapidjson::Value& obj, const char* key)
++{
++  std::vector<std::string> result;
++  if (!obj.IsObject() || !obj.HasMember(key) || !obj[key].IsArray())
++    return result;
++  for (const auto& item : obj[key].GetArray())
++  {
++    if (!item.IsString())
++      continue;
++    std::string text = TrimRuleText(item.GetString());
++    if (text.empty() || text.size() > 80)
++      continue;
++    std::string folded = text;
++    StringUtils::ToLower(folded);
++    const bool duplicate =
++        std::any_of(result.begin(), result.end(), [&](const std::string& existing) {
++          return StringUtils::ToLower(existing) == folded;
++        });
++    if (!duplicate)
++      result.push_back(std::move(text));
++    if (result.size() >= 64)
++      break;
++  }
++  return result;
++}
++
++ConcertRuleSet ParseConcertRules(const std::string& json)
++{
++  ConcertRuleSet rules;
++  if (json.empty())
++    return rules;
++  rapidjson::Document doc;
++  doc.Parse(json.c_str());
++  if (doc.HasParseError() || !doc.IsObject())
++    return rules;
++  const std::string mode = StringUtils::ToLower(GetRuleString(doc, "mode"));
++  rules.mode = (mode == "strict" || mode == "off" || mode == "auto") ? mode : "auto";
++  rules.includeKeywords = GetRuleStringArray(doc, "include_keywords");
++  rules.includeGenres = GetRuleStringArray(doc, "include_genres");
++  rules.excludeKeywords = GetRuleStringArray(doc, "exclude_keywords");
++  rules.excludeGenres = GetRuleStringArray(doc, "exclude_genres");
++  rules.forceConcert = GetRuleStringArray(doc, "force_concert");
++  rules.forceNotConcert = GetRuleStringArray(doc, "force_not_concert");
++  return rules;
++}
++
++std::string ReadConcertRulesText(const std::string& path)
++{
++  std::ifstream input(path, std::ios::binary);
++  if (!input)
++    return {};
++  return std::string(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
++}
++
++ConcertRuleSet GetConcertRules()
++{
++  static std::mutex cacheMutex;
++  static bool loaded = false;
++  static std::string cachedPath;
++  static time_t cachedMtime = 0;
++  static long long cachedSize = -1;
++  static ConcertRuleSet cached;
++  const char* envPath = std::getenv("DUNE_EMBY_RULES_FILE");
++  const std::string path =
++      (envPath && *envPath) ? envPath : "/storage/.config/dune-settings/emby_rules.json";
++  std::lock_guard<std::mutex> lock(cacheMutex);
++  struct stat st{};
++  const bool exists = (stat(path.c_str(), &st) == 0);
++  const time_t mtime = exists ? st.st_mtime : 0;
++  const long long size = exists ? static_cast<long long>(st.st_size) : -1;
++  if (!loaded || path != cachedPath || mtime != cachedMtime || size != cachedSize)
++  {
++    cached = exists ? ParseConcertRules(ReadConcertRulesText(path)) : ConcertRuleSet{};
++    cachedPath = path;
++    cachedMtime = mtime;
++    cachedSize = size;
++    loaded = true;
++  }
++  return cached;
++}
++
++bool RuleListMatches(const std::vector<std::string>& values, const std::string& text)
++{
++  const std::string target = NormalizedTag(text);
++  if (target.empty())
++    return false;
++  return std::any_of(values.begin(), values.end(), [&](const std::string& value) {
++    return target == NormalizedTag(value);
++  });
++}
++
++bool RuleKeywordMatches(const std::vector<std::string>& keywords, const std::string& text)
++{
++  const std::string haystack = NormalizedTag(text);
++  if (haystack.empty())
++    return false;
++  return std::any_of(keywords.begin(), keywords.end(), [&](const std::string& keyword) {
++    const std::string needle = NormalizedTag(keyword);
++    return !needle.empty() && haystack.find(needle) != std::string::npos;
++  });
++}
++
++bool RuleForced(const EmbyItem& show, const std::vector<std::string>& values)
++{
++  const std::string id = NormalizedTag(show.id);
++  const std::string name = NormalizedTag(show.name);
++  const std::string original = NormalizedTag(show.originalTitle);
++  for (const auto& value : values)
++  {
++    const std::string needle = NormalizedTag(value);
++    if (needle.empty())
++      continue;
++    if (!id.empty() && needle == id)
++      return true;
++    if (needle == name || needle == original)
++      return true;
++  }
++  return false;
++}
++
+ // Emby stores concert films as Series/Episode when the library uses a TV-show
+ // scanner. Kodi's "Music" hub has a dedicated Music Videos section, so route
+ // those items there instead of leaving them among regular TV shows.
++// [R207] Now honors optional user rules: force_not > force > exclude > include/strict/auto.
+ bool IsConcertSeries(const EmbyItem& show)
+ {
++  const ConcertRuleSet rules = GetConcertRules();
++  if (rules.mode == "off")
++    return false;
++  if (RuleForced(show, rules.forceNotConcert))
++    return false;
++  if (RuleForced(show, rules.forceConcert))
++    return true;
++  for (const auto& genre : show.genres)
++  {
++    if (RuleListMatches(rules.excludeGenres, genre))
++      return false;
++  }
++  if (RuleKeywordMatches(rules.excludeKeywords, show.name) ||
++      RuleKeywordMatches(rules.excludeKeywords, show.originalTitle))
++    return false;
++  bool includeHit = false;
++  for (const auto& genre : show.genres)
++  {
++    if (RuleListMatches(rules.includeGenres, genre))
++    {
++      includeHit = true;
++      break;
++    }
++  }
++  if (!includeHit)
++  {
++    includeHit = RuleKeywordMatches(rules.includeKeywords, show.name) ||
++                 RuleKeywordMatches(rules.includeKeywords, show.originalTitle);
++  }
++  if (includeHit)
++    return true;
++  if (rules.mode == "strict")
++    return false;
+   for (const auto& genre : show.genres)
+   {
+     if (IsConcertGenre(genre))
+@@ -1013,6 +1199,14 @@
+   return removed;
+ }
+ 
++int FindMusicVideoId(CVideoDatabase& db, const std::string& path)
++{
++  CVideoInfoTag tag;
++  if (!db.GetMusicVideoInfo(path, tag, -1, VideoDbDetailsNone))
++    return -1;
++  return tag.m_iDbId;
++}
++
+ bool DeleteMusicVideoRowById(CVideoDatabase& db, const std::string& itemId)
+ {
+   if (itemId.empty())
+@@ -1022,7 +1216,7 @@
+   const std::string candidates[] = {base, base + ".iso"};
+   for (const auto& candidate : candidates)
+   {
+-    const int idMusicVideo = db.GetMusicVideoId(candidate);
++    const int idMusicVideo = FindMusicVideoId(db, candidate);
+     if (idMusicVideo < 0)
+       continue;
+     CLog::Log(LOGINFO, "EmbyLibrary: removing music video row {} (idMVideo={})", candidate,
+@@ -1179,7 +1373,7 @@
+     }
+     if (candidate != playPath)
+     {
+-      const int oldMusicVideo = db.GetMusicVideoId(candidate);
++      const int oldMusicVideo = FindMusicVideoId(db, candidate);
+       if (oldMusicVideo >= 0)
+       {
+         CLog::Log(LOGINFO,

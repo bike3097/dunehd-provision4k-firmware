@@ -13,11 +13,42 @@
       <param name="x" value="160"/><param name="y" value="150"/><param name="w" value="1200"/>
       <param name="label" value=""/>
     </include>
-    <include content="SimpleList">
-      <param name="id" value="11"/>
-      <param name="x" value="160"/><param name="y" value="220"/>
-      <param name="w" value="1600"/><param name="h" value="700"/>
-      <param name="itemw" value="1600"/><param name="labelw" value="1568"/>
-    </include>
+    <!-- R207：频道列表增加台标列与缺失兜底（底层 icon_pvr.png，上层 ListItem.Icon） -->
+    <control type="list" id="11">
+      <posx>160</posx><posy>220</posy><width>1600</width><height>700</height>
+      <itemlayout width="1600" height="64">
+        <control type="image">
+          <posx>16</posx><posy>8</posy><width>48</width><height>48</height>
+          <texture colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr.png</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <include content="RowIcon">
+          <param name="x" value="16"/><param name="y" value="8"/><param name="w" value="48"/><param name="h" value="48"/>
+        </include>
+        <control type="label">
+          <posx>80</posx><posy>8</posy><width>1500</width><height>48</height>
+          <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="1600" height="64">
+        <include content="HighlightBox">
+          <param name="w" value="1600"/><param name="h" value="64"/>
+        </include>
+        <control type="image">
+          <posx>16</posx><posy>8</posy><width>48</width><height>48</height>
+          <texture colordiffuse="$VAR[ThemeSecondaryVar]">icon_pvr.png</texture>
+          <aspectratio>keep</aspectratio>
+        </control>
+        <include content="RowIcon">
+          <param name="x" value="16"/><param name="y" value="8"/><param name="w" value="48"/><param name="h" value="48"/>
+        </include>
+        <control type="label">
+          <posx>80</posx><posy>8</posy><width>1500</width><height>48</height>
+          <font>Menu</font><aligny>center</aligny><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+    </control>
   </controls>
 </window>
