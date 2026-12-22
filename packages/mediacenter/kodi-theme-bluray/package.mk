@@ -5,13 +5,13 @@
 # 自带中文字体(fzltdhk.ttf)与双语语言包，零外部 addon 依赖。源码随项目本地提供(PKG_URL="")。
 # 设备级 options: SKIN_DEFAULT="bluray"  SKINS="bluray"
 PKG_NAME="kodi-theme-bluray"
-PKG_VERSION="2.0.0~rc165"
+PKG_VERSION="2.0.0~rc166"
 PKG_LICENSE="GPL-2.0-or-later"
 PKG_SITE="https://github.com/workbuddy/skin.bluray"
 PKG_URL=""
 PKG_DEPENDS_TARGET="toolchain kodi"
 PKG_DEPENDS_UNPACK="kodi"
-PKG_LONGDESC="BluRay skin - OPPO-style minimalist black&gold skin for Kodi 21.3, full Simplified Chinese, self-contained fonts."
+PKG_LONGDESC="BluRay skin - OPPO UDP-203 inspired 1080p UI for Kodi 21.3 with OPPO blue, classic black&gold, silver and red themes, full Simplified Chinese and self-contained fonts."
 PKG_TOOLCHAIN="manual"
 
 makeinstall_target() {

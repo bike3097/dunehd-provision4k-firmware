@@ -1,3 +1,10 @@
+2.0.0~rc166 (2026-12-22) R210 皮肤清理与死字符串门禁：
+  1) 双语 strings.po 删除 22 个未引用字符串（#31000/#31197/#31425/#31426/#31632/
+     #31652/#31700-#31713/#31830/#31851，双语各 22 条，282→260）；保留 fontset
+     idloc 引用的 #31644/#31870。
+  2) verify-skin-clean.py 新增 check_strings：skin PO 未被 $LOCALIZE 或 idloc 引用的
+     条目直接失败；include/variable/media/color/font 全量复核无未引用项。
+  3) FilteredMovies 插件窗口仍引用 font13，作为插件兼容字体保留（14→14 定义）。
 2.0.0~rc165 (2026-12-22) R209 音量 OSD 线性百分比：
   1) DialogVolumeBar.xml 改用 Player.VolumePercent 并显示百分号，0=静音、100=满音量，
      不再显示 dB 负值；配套 Kodi 补丁 108 新增 volumepercent / PLAYER_VOLUME_PERCENT。

@@ -8,12 +8,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-# 品牌与副标题
-
-msgctxt "#31000"
-msgid "BluRay"
-msgstr "蓝光"
-
 msgctxt "#31001"
 msgid "Back"
 msgstr "返回"
@@ -302,10 +296,6 @@ msgctxt "#31196"
 msgid "Video Queue Data"
 msgstr "视频队列数据"
 
-msgctxt "#31197"
-msgid "Video Engine"
-msgstr "画质引擎"
-
 msgctxt "#31198"
 msgid "TinyPPI Pro Info"
 msgstr "TinyPPI"
@@ -487,14 +477,6 @@ msgstr "视频设置"
 msgctxt "#31424"
 msgid "Audio track"
 msgstr "音轨"
-
-msgctxt "#31425"
-msgid "Subtitle"
-msgstr "字幕轨"
-
-msgctxt "#31426"
-msgid "Audio / Subtitle: press UP to select"
-msgstr "音轨/字幕：按上键选择"
 
 msgctxt "#31500"
 msgid "Home Navigation"
@@ -780,10 +762,6 @@ msgctxt "#31620"
 msgid "Cancel"
 msgstr "取消"
 
-msgctxt "#31632"
-msgid "OPPO"
-msgstr "OPPO"
-
 msgctxt "#31633"
 msgid "Movie"
 msgstr "电影"
@@ -812,69 +790,9 @@ msgctxt "#31651"
 msgid "OPPO style"
 msgstr "OPPO 蓝光机"
 
-msgctxt "#31652"
-msgid "Skin version"
-msgstr "皮肤版本"
-
 msgctxt "#31653"
 msgid "General"
 msgstr "常规"
-
-msgctxt "#31700"
-msgid "Prev chapter / title"
-msgstr "上一段：跳到上一章节或上一集"
-
-msgctxt "#31701"
-msgid "Rewind"
-msgstr "快退：倒退播放进度"
-
-msgctxt "#31702"
-msgid "Play / Pause"
-msgstr "播放 / 暂停：控制播放状态"
-
-msgctxt "#31703"
-msgid "Stop"
-msgstr "停止：结束当前播放"
-
-msgctxt "#31704"
-msgid "Fast forward"
-msgstr "快进：前进播放进度"
-
-msgctxt "#31705"
-msgid "Next chapter / title"
-msgstr "下一段：跳到下一章节或下一集"
-
-msgctxt "#31706"
-msgid "Audio track - press UP to select"
-msgstr "音轨：按上键选择语言/编码"
-
-msgctxt "#31707"
-msgid "Subtitle - press UP to select"
-msgstr "字幕：按上键选择语言或关闭"
-
-msgctxt "#31708"
-msgid "Bookmarks"
-msgstr "书签：查看/跳转到收藏的播放位置"
-
-msgctxt "#31709"
-msgid "Video information"
-msgstr "播放信息：查看分辨率/码率/解码状态"
-
-msgctxt "#31710"
-msgid "Playback settings"
-msgstr "播放设置：调整音频/字幕延迟等播放选项"
-
-msgctxt "#31711"
-msgid "Video settings - picture"
-msgstr "视频设置：调整画面比例/色彩/缩放"
-
-msgctxt "#31712"
-msgid "Menu"
-msgstr "菜单：打开碟片/文件的播放菜单"
-
-msgctxt "#31713"
-msgid "Playlist"
-msgstr "播放列表：查看当前队列"
 
 msgctxt "#31800"
 msgid "Total "
@@ -949,10 +867,6 @@ msgctxt "#31819"
 msgid "Navigation style"
 msgstr "导航风格"
 
-msgctxt "#31830"
-msgid "HDR"
-msgstr "HDR"
-
 msgctxt "#31840"
 msgid "Appearance"
 msgstr "外观"
@@ -992,10 +906,6 @@ msgstr "播放"
 msgctxt "#31850"
 msgid "CoreELEC Settings"
 msgstr "CoreELEC 设置"
-
-msgctxt "#31851"
-msgid "Weather data:"
-msgstr "天气数据："
 
 msgctxt "#31852"
 msgid "Live TV"

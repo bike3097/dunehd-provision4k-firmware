@@ -9,6 +9,7 @@
   - 公用类收口数量：HomeNavButton / OsdMenuRow / OsdQualityRow / PosterSortRow /
     GlassDivider，以及可转换的内联动作按钮必须为 0
   - 字体：kdk-ignore 必须为 0，兼容字体名必须由真实控件引用
+  - 字符串：strings.po 条目必须被 $LOCALIZE[] 或 fontset idloc 引用（清理死字符串）
   - 版本：package.mk / addon.xml 一致，news 不超 1500 字符
 
 用法: python3 scripts/verify-skin-clean.py [--root packages/mediacenter/kodi-theme-bluray]
@@ -148,6 +149,24 @@ def check_variables(xml_files: dict[str, ET.Element], raw: dict[str, str]) -> li
         errs.append(f"variable 未使用（死代码）: {n}")
     for n in sorted(refs - seen):
         errs.append(f"variable 未定义: {n}")
+    return errs
+
+
+def check_strings(files_dir: Path, raw: dict[str, str]) -> list[str]:
+    """strings.po 条目闭环：皮肤保留区字符串必须被 $LOCALIZE 或 idloc 引用。"""
+    errs: list[str] = []
+    refs: set[str] = set()
+    for txt in raw.values():
+        refs.update(re.findall(r"\$LOCALIZE\[(\d+)\]", txt))
+        refs.update(re.findall(r'\bidloc="(\d+)"', txt))
+    for po_path in sorted((files_dir / "language").glob("*/strings.po")):
+        ids: list[str] = []
+        for line in po_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            mm = re.match(r'\s*msgctxt\s+"#(\d+)"', line)
+            if mm:
+                ids.append(mm.group(1))
+        for sid in sorted(set(ids) - refs, key=int):
+            errs.append(f"{po_path.parent.name}: 字符串 #{sid} 未引用（死字符串）")
     return errs
 
 
@@ -411,6 +430,7 @@ def main() -> int:
         expanded_roots[f"1080p/{rel}"] = root
     errs += check_include_contracts(xml_files, defs)
     errs += check_variables(xml_files, raw)
+    errs += check_strings(files_dir, raw)
     errs += check_transparent_texture(xml_files)
     errs += check_duplicate_ids(expanded_roots)
     errs += check_media(files_dir, expanded_texts)
@@ -425,7 +445,7 @@ def main() -> int:
         return 1
     print(
         "皮肤清理门禁 PASS: include %d 个全部被使用且参数契约完整；variable 无死项；"
-        "控件 id 无重复；media %d 个全部被引用；透明误用 0；公用类收口达标；内联可收口按钮 0；"
+        "控件 id 无重复；media %d 个全部被引用；字符串无死项；透明误用 0；公用类收口达标；内联可收口按钮 0；"
         "kdk-ignore 0；字体引用完整；版本一致；P1-6 空态/网络/插件/字体缩放统一"
         % (len(defs), len({p.name for p in (files_dir / "media").rglob("*") if p.is_file()}))
     )

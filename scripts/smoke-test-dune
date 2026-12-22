@@ -249,9 +249,9 @@ echo "--- 5. R31 汉化完整性(源码级) ---"
 SKIN="$ROOT/packages/mediacenter/kodi-theme-bluray"
 ZHSRC="$SKIN/files/language/resource.language.zh_cn/strings.po"
 ENSRC="$SKIN/files/language/resource.language.en_gb/strings.po"
-# [R93/beta30] bluray zh_cn 的 DV/VS10 label 编号段为 31000/31001/31011 段（非 modv2 的 31700 段）
+# [R93/beta30/R210] bluray zh_cn 关键 label（31001/31011）；31000 已作为未引用字符串清理
 # 5a: zh_cn 关键 label 齐全(VS10/DV)
-for id in 31000 31001 31011; do
+for id in 31001 31011; do
   grep -q "msgctxt \"#$id\"" "$ZHSRC" 2>/dev/null && \
     ok "zh_cn 含 #$id label" || ng "zh_cn 缺 #$id label"
 done
@@ -2073,18 +2073,6 @@ if [ -f "$SKIN_VARDIR/1080p/MyGames.xml" ]; then
   fi
 fi
 
-# 回归锁定 3：新增的 31851 双语条目必须成对存在
-PO_MISS=""
-for L in zh_cn en_gb; do
-  P="$SKIN_VARDIR/language/resource.language.$L/strings.po"
-  if [ -f "$P" ] && grep -q '#31851' "$P"; then :; else PO_MISS="$PO_MISS $L"; fi
-done
-if [ -z "$PO_MISS" ]; then
-  ok "语言包 #31851 双语齐备"
-else
-  ng "语言包缺 #31851:$PO_MISS"
-fi
-
 # ---------- 24. R102 — OPPO UDP-203 一致性（焦点块 / 配色 / 默认七项）----------
 echo "--- 24. OPPO UDP-203 一致性 ---"
 
@@ -3046,7 +3034,7 @@ assert "xbmcgui.Window(HOME_WINDOW_ID)" in dc
 skin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(addon))), "mediacenter", "kodi-theme-bluray")
 for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
-    assert "2.0.0~rc165" in t, "skin version not bumped in " + f
+    assert "2.0.0~rc166" in t, "skin version not bumped in " + f
 PY
 then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.14 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
@@ -3823,7 +3811,7 @@ for po in (dc_zh, dc_en):
                        (30672, "{snapshot}"), (30677, "{size}")):
         m = re.search(r'msgctxt "#%d"\n(?:.*\n)*?msgstr "(.*?)"\n' % sid, t)
         assert m and token in m.group(1), "placeholder %s missing in #%d" % (token, sid)
-assert 'version="2.0.0~rc165"' in open(skin_addon, encoding="utf-8").read()
+assert 'version="2.0.0~rc166"' in open(skin_addon, encoding="utf-8").read()
 assert 'version="1.0.14"' in open(dc_addon, encoding="utf-8").read()
 pkg = open(dc_pkg, encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.14"' in pkg and "settings_backup.py" in pkg
@@ -4328,7 +4316,7 @@ for lang in ("zh_cn", "en_gb"):
 
 skin_ax = open(os.path.join(skin, "files/addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(skin, "package.mk"), encoding="utf-8").read()
-assert 'version="2.0.0~rc165"' in skin_ax and 'PKG_VERSION="2.0.0~rc165"' in skin_pkg, "skin version"
+assert 'version="2.0.0~rc166"' in skin_ax and 'PKG_VERSION="2.0.0~rc166"' in skin_pkg, "skin version"
 settings = open(os.path.join(skin, "files/1080p/Settings.xml"), encoding="utf-8").read()
 assert "$LOCALIZE[31871]" in settings and "RunScript(script.dune-control,ops)" in settings, "settings ops entry"
 skin_settings = open(os.path.join(skin, "files/1080p/SkinSettings.xml"), encoding="utf-8").read()
@@ -4348,7 +4336,7 @@ else
   ng "R208 P2 单测或静态门禁失败"
 fi
 
-# 30s. R209：音量 OSD 0–100 线性百分比（Kodi 补丁 108 + 皮肤 rc165）
+# 30s. R209：音量 OSD 0–100 线性百分比（Kodi 补丁 108 + 皮肤 rc166）
 if python3 -B - "$ROOT" <<'PYR209'
 import os
 import sys
@@ -4374,13 +4362,13 @@ assert "+#define PLAYER_VOLUME_PERCENT 87" in patch
 skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray")
 skin_ax = open(os.path.join(skin, "files/addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(skin, "package.mk"), encoding="utf-8").read()
-assert 'version="2.0.0~rc165"' in skin_ax, "skin addon version"
-assert 'PKG_VERSION="2.0.0~rc165"' in skin_pkg, "skin package version"
+assert 'version="2.0.0~rc166"' in skin_ax, "skin addon version"
+assert 'PKG_VERSION="2.0.0~rc166"' in skin_pkg, "skin package version"
 bar = open(os.path.join(skin, "files/1080p/DialogVolumeBar.xml"), encoding="utf-8").read()
 assert "$INFO[Player.VolumePercent]%" in bar, "DialogVolumeBar 未使用 VolumePercent"
 assert "$INFO[Player.Volume]" not in bar, "DialogVolumeBar 仍保留 dB Volume 标签"
 changelog = open(os.path.join(skin, "files/changelog.txt"), encoding="utf-8").read()
-assert changelog.startswith("2.0.0~rc165") and "R209" in changelog
+assert changelog.startswith("2.0.0~rc166") and "R209" in changelog
 infos = open(os.path.join(skin, "verify/infolabels.txt"), encoding="utf-8").read()
 assert "\nvolumepercent\n" in infos, "皮肤 infolabels 白名单缺 volumepercent"
 kdk_wrapper = open(os.path.join(root, "scripts/verify-kdk"), encoding="utf-8").read()
@@ -4391,13 +4379,56 @@ assert 'DUNE_RELEASE_TAG="1.0.1R1beta73"' in options, "beta73 release tag"
 notes = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
 assert os.path.isfile(notes), "beta73 release notes missing"
 ntext = open(notes, encoding="utf-8").read()
-assert "R209" in ntext and "rc165" in ntext and "0–100" in ntext, "beta73 notes content"
+assert "R209" in ntext and "rc166" in ntext and "0–100" in ntext, "beta73 notes content"
 print("R209 volume percent smoke assertions OK")
 PYR209
 then
-  ok "R209：音量 OSD 百分比补丁/皮肤 rc165/发布说明门禁全通过"
+  ok "R209：音量 OSD 百分比补丁/皮肤 rc166/发布说明门禁全通过"
 else
   ng "R209 音量 OSD 百分比门禁失败"
+fi
+
+# 30t. R210：皮肤死字符串清理与门禁闭环
+if python3 -B - "$ROOT" <<'PYR210'
+import os
+import re
+import sys
+
+root = sys.argv[1]
+skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray")
+files = os.path.join(skin, "files")
+alltxt = ""
+for name in sorted(os.listdir(os.path.join(files, "1080p"))):
+    if name.endswith(".xml"):
+        txt = open(os.path.join(files, "1080p", name), encoding="utf-8").read()
+        alltxt += re.sub(r"<!--.*?-->", "", txt, flags=re.S)
+refs = set(re.findall(r"\$LOCALIZE\[(\d+)\]", alltxt)) | set(
+    re.findall(r'\bidloc="(\d+)"', alltxt)
+)
+for lang in ("zh_cn", "en_gb"):
+    po = open(
+        os.path.join(files, "language", "resource.language.%s" % lang, "strings.po"),
+        encoding="utf-8",
+    ).read()
+    ids = re.findall(r'msgctxt\s+"#(\d+)"', po)
+    assert len(ids) == 260 and len(set(ids)) == 260, (lang, len(ids))
+    assert not (set(ids) - refs), (lang, sorted(set(ids) - refs, key=int))
+    assert "31644" in ids and "31870" in ids, (lang, "idloc strings kept")
+    for gone in ("31000", "31700", "31830", "31851"):
+        assert gone not in ids, (lang, gone)
+checker = open(os.path.join(root, "scripts/verify-skin-clean.py"), encoding="utf-8").read()
+assert "def check_strings" in checker and "字符串无死项" in checker, "verify-skin-clean 死字符串门禁缺失"
+notes = open(
+    os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73"),
+    encoding="utf-8",
+).read()
+assert "R210" in notes and "rc166" in notes, "beta73 notes R210"
+print("R210 skin cleanup assertions OK")
+PYR210
+then
+  ok "R210：皮肤死字符串清理/门禁/beta73 发布说明全通过"
+else
+  ng "R210 皮肤清理门禁失败"
 fi
 
 # 30d. R135 Kodi 21.3 版本线：通用包对齐官方 21.3-Omega；Amlogic-ce 项目包走 avdvplus 21.3-cpm 分支
@@ -5201,7 +5232,7 @@ fi
 
 # v4.9 负向：旧皮肤/旧 dune-control/缺 SSH 标记/旧回滚/旧调校/旧 tmpfs 路径/未对齐向导/缺 reply 必须 WARN
 cp -a "$_ST49" "$_ST49_NEG"
-sed -i 's/2.0.0~rc165/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
+sed -i 's/2.0.0~rc166/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
 sed -i 's/version="1.0.14"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"

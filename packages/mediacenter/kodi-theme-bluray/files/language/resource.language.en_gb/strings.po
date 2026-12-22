@@ -7,10 +7,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgctxt "#31000"
-msgid "BluRay"
-msgstr "BluRay"
-
 msgctxt "#31001"
 msgid "Back"
 msgstr "Back"
@@ -299,10 +295,6 @@ msgctxt "#31196"
 msgid "Video Queue Data"
 msgstr "Video Queue Data"
 
-msgctxt "#31197"
-msgid "Video Engine"
-msgstr "Video Engine"
-
 msgctxt "#31198"
 msgid "TinyPPI Pro Info"
 msgstr "TinyPPI"
@@ -484,14 +476,6 @@ msgstr "Video Settings"
 msgctxt "#31424"
 msgid "Audio track"
 msgstr "Audio"
-
-msgctxt "#31425"
-msgid "Subtitle"
-msgstr "Subtitle"
-
-msgctxt "#31426"
-msgid "Audio / Subtitle: press UP to select"
-msgstr "Audio / Subtitle: press UP to select"
 
 msgctxt "#31500"
 msgid "Home Navigation"
@@ -777,10 +761,6 @@ msgctxt "#31620"
 msgid "Cancel"
 msgstr "Cancel"
 
-msgctxt "#31632"
-msgid "OPPO"
-msgstr "OPPO"
-
 msgctxt "#31633"
 msgid "Movie"
 msgstr "Movie"
@@ -809,69 +789,9 @@ msgctxt "#31651"
 msgid "OPPO style"
 msgstr "OPPO Blu-ray"
 
-msgctxt "#31652"
-msgid "Skin version"
-msgstr "Skin version"
-
 msgctxt "#31653"
 msgid "General"
 msgstr "General"
-
-msgctxt "#31700"
-msgid "Prev chapter / title"
-msgstr "Previous chapter or title"
-
-msgctxt "#31701"
-msgid "Rewind"
-msgstr "Rewind playback"
-
-msgctxt "#31702"
-msgid "Play / Pause"
-msgstr "Play or pause playback"
-
-msgctxt "#31703"
-msgid "Stop"
-msgstr "Stop playback"
-
-msgctxt "#31704"
-msgid "Fast forward"
-msgstr "Fast forward playback"
-
-msgctxt "#31705"
-msgid "Next chapter / title"
-msgstr "Next chapter or title"
-
-msgctxt "#31706"
-msgid "Audio track - press UP to select"
-msgstr "Audio track - press UP to select language/codec"
-
-msgctxt "#31707"
-msgid "Subtitle - press UP to select"
-msgstr "Subtitle - press UP to select language or off"
-
-msgctxt "#31708"
-msgid "Bookmarks"
-msgstr "Bookmarks - jump to saved positions"
-
-msgctxt "#31709"
-msgid "Video information"
-msgstr "Playback info - resolution/bitrate/decoder"
-
-msgctxt "#31710"
-msgid "Playback settings"
-msgstr "Playback settings - audio/subtitle delay, etc."
-
-msgctxt "#31711"
-msgid "Video settings - picture"
-msgstr "Video settings - aspect ratio/color/zoom"
-
-msgctxt "#31712"
-msgid "Menu"
-msgstr "Menu - open disc/file playback menu"
-
-msgctxt "#31713"
-msgid "Playlist"
-msgstr "Playlist - view current queue"
 
 msgctxt "#31800"
 msgid "Total "
@@ -946,10 +866,6 @@ msgctxt "#31819"
 msgid "Navigation style"
 msgstr "Navigation style"
 
-msgctxt "#31830"
-msgid "HDR"
-msgstr "HDR"
-
 msgctxt "#31840"
 msgid "Appearance"
 msgstr "Appearance"
@@ -989,10 +905,6 @@ msgstr "Playback"
 msgctxt "#31850"
 msgid "CoreELEC Settings"
 msgstr "CoreELEC Settings"
-
-msgctxt "#31851"
-msgid "Weather data:"
-msgstr "Weather data:"
 
 msgctxt "#31852"
 msgid "Live TV"
