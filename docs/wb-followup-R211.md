@@ -119,3 +119,21 @@
 - `docs/fix/patches/R192-iso-playback.patch` 保留为历史记录，不再纳入构建；其内容已全部并入 109。若 WB 现有脚本曾单独应用 R192，必须在 beta74 流水线中移除，否则可能与 109 冲突或重复修改。
 - beta73 已由 WB 于 2026-12-22 构建完成（`docs/fix/BETA73_WB_BUILD_RECEIPT.md`）；beta74 为新的构建与发布版本，需重新出镜像并更新站点，不复用 beta73 镜像。
 - 前期已交付的 beta72 回执 §八 后期项（DuneRemote APK、OTA 更新说明、保留影库恢复出厂、HDMI-CEC/休眠定时/家长锁、FilteredMovies 海报墙密度、DuneRemote 字幕推送/全键盘、站点整目录归档）不在 R211 范围；DuneRemote APK 按用户红线「只搞固件、不搞 APK」未处理。
+## 五、WB 构建回填（2026-12-22，beta74 增量编译完成）
+
+> 对应 §三 表格 WB 栏；完整构建事实见 `docs/fix/BETA74_WB_BUILD_RECEIPT.md`，日志在 `cache/incremental-beta74-20261222/`。本轮为**增量编译**（只重编 kodi 主包，其余复用），非全量 clean build。
+
+| §三 项 | WB 回填 |
+|---|---|
+| 构建机 / 时间 | WB 构建机，2026-12-22 17:06–17:30 |
+| 拉取的 commit | `ee99d36b24`（R211 源码 `cce937e4f5`；前置 beta73 发布 `78f3e0ae9b`） |
+| 是否 clean 重编 Kodi（101.50→109+dovi） | 是（增量方式）：只删 kodi 旧解压树 446M + stamp，从干净基线 `e0614...` 重新解包并应用 101.50→109→dovi；其余 233 包 stamp 复用 |
+| 109 在 108 后零 fuzz 应用、无 `.rej/.orig` | 是。补丁序列日志确认 108→109→dovi 顺序正确，`.rej/.orig`=0；未重复应用 R192 |
+| 构建日志：109 应用 / kodi.bin 编译 / 皮肤 rc166 安装 | 全部通过。kodi.bin SHA `3e8b39d7...51cc8`（beta73 `dc759789...651b`，确认重编）；皮肤 rc166 复用 beta73 产物 |
+| 安装树校验（beta74 / rc166 / 109 五字符串 / 无回退） | 全部通过：release-notes 首行 beta74 + R211 段；skin rc166；`$INFO[Player.VolumePercent]%` 保留；`strings kodi.bin` 命中 5 项 109 字符串；ABI `PersistSettings=0x12887d8` |
+| compile_check_all（七补丁真实 PASS）/ lint / verify-kdk / skin_audit / verify-skin-clean / skin_button_contract / smoke FAIL=0 | rc=0（七补丁零 fuzz）；FAIL=0 SKIP=0 ×2；0/0/0 PASS；全通过 focus 203/0；PASS（字符串无死项/版本一致）；PASS 78；**PASS=436 FAIL=0 SKIP=29** |
+| FastVFS harness 内置 PASS=68 / 独立 PASS=42 | 内置 PASS=68 FAIL=0；独立 PASS=42 FAIL=0（构建机 libcurl 满足要求，真实执行） |
+| scripts/image release RC / mkimage RC | 0（增量 15m24s）/ 0（1m20s） |
+| 镜像 tar / img.gz 大小与 SHA-256 | tar 258M `6d5af90c...612c`；img.gz 236M `b154e3ac...6ac8` |
+| 站点/更新日志 beta74 段 / selftest SHA 同步 | **本轮未做**：用户本轮仅要求拉取+增量编译+回执，站点/更新日志发布与推送待后续授权 |
+| 真机 ISO/MKV/回归验收结论 | 待用户真机执行（交接单 §二）；矩阵与真机验收项见 §一/§二 |
