@@ -2627,6 +2627,9 @@ if [ "$BUNDLE" -eq 1 ]; then
     _lp_add_file "${ROOT}/storage/.kodi/temp/skin-selfheal.log"            skin-selfheal.log            "皮肤自愈"
     _lp_add_file "${ROOT}/storage/.kodi/temp/skin-selfheal.log.old"        skin-selfheal.log.old        "皮肤自愈(轮转)"
     _lp_add_file "${ROOT}/storage/.kodi/temp/audio-passthrough-policy.log" audio-passthrough-policy.log "音频透传策略"
+    # [R217] 仅在确有清理动作时存在，可选采集，缺失不计入 MISS 噪音
+    [ -r "${ROOT}/storage/.kodi/temp/filteredmovies-stale-cleanup.log" ] && \
+      _lp_add_file "${ROOT}/storage/.kodi/temp/filteredmovies-stale-cleanup.log" filteredmovies-stale-cleanup.log "旧版 filteredmovies 清理"
     _lp_add_file "${ROOT}/storage/.config/aipq/preset"                     aipq_preset.txt              "AI PQ 持久化档位"
     # 安全：不打包 /storage/.config/pppoe/pppoe.conf 与 /run/pppoe/*（含宽带密码）
     _lp_add_file "${ROOT}/storage/dovi5.log"                               dovi5.log                    "dovi5 主日志"

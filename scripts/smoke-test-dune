@@ -4391,7 +4391,7 @@ kdk_wrapper = open(os.path.join(root, "scripts/verify-kdk"), encoding="utf-8").r
 assert 'CUSTOM_KODI_INFOS = {"Player.VolumePercent"}' in kdk_wrapper, "verify-kdk 未登记补丁 108 自定义标签"
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta77"' in options, "beta77 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta78"' in options, "beta78 release tag"
 notes73 = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
 assert os.path.isfile(notes73), "beta73 release notes missing"
 ntext73 = open(notes73, encoding="utf-8").read()
@@ -4458,7 +4458,7 @@ import sys
 
 root = sys.argv[1]
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta77"' in options, "beta77 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta78"' in options, "beta78 release tag"
 notes74 = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74"), encoding="utf-8").read()
 for tok in ("R211", "补丁 109", "CBlurayIsoCache", "direct-range", "PSR15", "R192", "beta74"):
     assert tok in notes74 or tok == "beta74" and "beta74" in notes74, tok
@@ -7139,9 +7139,9 @@ st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-
 for tok in ("incremental sync no changes", "skip Bluray ISO cache: FastVFS already buffers source"):
     assert tok in st, tok
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta77"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta77"), encoding="utf-8").read()
-for tok in ("R216", "R215", "R211", "R212", "R214", "beta77", "v5.3", "补丁 110", "0008"):
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta78"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta78"), encoding="utf-8").read()
+for tok in ("R216", "R215", "R211", "R212", "R214", "beta78", "v5.3", "补丁 110", "0008"):
     assert tok in nt, tok
 for doc in ("docs/fix/R215_beta75_playback_fix.md", "docs/wb-followup-R215.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
@@ -7186,7 +7186,7 @@ di = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p
 assert "<posx>40</posx><posy>252</posy><width>956</width><height>390</height>" in di
 assert "<posx>40</posx><posy>654</posy><width>956</width><height>150</height>" in di
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta77"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta78"' in options
 for doc in ("docs/fix/R216_beta75_control_ui_fix.md", "docs/wb-followup-R216.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
 print("R216 control/UI/App fix assertions OK")
@@ -7196,6 +7196,158 @@ then
 else
   ng "R216 控制页面板/OSD/super/AC3 修复门禁失败"
 fi
+
+# R217: beta75 日志复查剩余项（filteredmovies 旧副本清理 / settings 关机 5s 超时）
+if python3 -B - "$ROOT" <<'PYR217'
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+root = sys.argv[1]
+fm_pkg = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/package.mk")
+fm_sh = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/scripts/filteredmovies-stale-cleanup")
+kcfg = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/scripts/kodi-config")
+fm = open(fm_pkg, encoding="utf-8").read()
+assert "filteredmovies-stale-cleanup" in fm and "chmod 755" in fm
+kc = open(kcfg, encoding="utf-8").read()
+assert "/usr/lib/coreelec/filteredmovies-stale-cleanup" in kc
+assert os.access(fm_sh, os.X_OK), "cleanup script must be executable"
+
+# 1) 旧用户目录（1.6.3）被系统 1.6.7 覆盖：备份移走、日志、幂等
+tmp = tempfile.mkdtemp()
+try:
+    sysd = os.path.join(tmp, "sys"); userd = os.path.join(tmp, "user")
+    backup = os.path.join(tmp, "backup"); logf = os.path.join(tmp, "cleanup.log")
+    os.makedirs(sysd); os.makedirs(userd)
+    open(os.path.join(sysd, "addon.xml"), "w", encoding="utf-8").write(
+        '<?xml version="1.0"?>\n<addon id="plugin.video.filteredmovies"\n       name="x"\n       version="1.6.7"\n       provider-name="x">\n</addon>\n')
+    open(os.path.join(userd, "addon.xml"), "w", encoding="utf-8").write(
+        '<addon id="plugin.video.filteredmovies" version="1.6.3" name="x">\n</addon>\n')
+    env = dict(os.environ, FM_SYS_ADDON_DIR=sysd, FM_USER_ADDON_DIR=userd,
+               FM_BACKUP_ROOT=backup, FM_CLEANUP_LOG=logf)
+    subprocess.run(["sh", fm_sh], env=env, check=True)
+    assert not os.path.exists(userd), "stale user addon not moved"
+    moved = os.listdir(backup)
+    assert len(moved) == 1 and moved[0].startswith("plugin.video.filteredmovies-1.6.3-"), moved
+    assert os.path.isfile(os.path.join(backup, moved[0], "addon.xml"))
+    assert "moved stale user plugin.video.filteredmovies 1.6.3 (system 1.6.7)" in open(logf, encoding="utf-8").read()
+    subprocess.run(["sh", fm_sh], env=env, check=True)
+    assert len(os.listdir(backup)) == 1, "second run must be a no-op"
+    # 2) 用户版本更高：不处理
+    sys2 = os.path.join(tmp, "sys2"); user2 = os.path.join(tmp, "user2")
+    os.makedirs(sys2); os.makedirs(user2)
+    open(os.path.join(sys2, "addon.xml"), "w", encoding="utf-8").write('<addon id="x" version="1.6.3">\n</addon>\n')
+    open(os.path.join(user2, "addon.xml"), "w", encoding="utf-8").write('<addon id="x" version="1.6.9">\n</addon>\n')
+    env2 = dict(env, FM_SYS_ADDON_DIR=sys2, FM_USER_ADDON_DIR=user2)
+    subprocess.run(["sh", fm_sh], env=env2, check=True)
+    assert os.path.isdir(user2), "newer user addon must be kept"
+    assert "keep user plugin.video.filteredmovies 1.6.9 (newer than system 1.6.3)" in open(logf, encoding="utf-8").read()
+    # 3) 系统版不存在（用户自装唯一副本）：不处理
+    env3 = dict(env2, FM_SYS_ADDON_DIR=os.path.join(tmp, "nonexistent_sys"))
+    subprocess.run(["sh", fm_sh], env=env3, check=True)
+    assert os.path.isdir(user2)
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+# 4) CoreELEC-settings 关机补丁：完整锚点 fixture，应用/幂等/可编译
+patch_py = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r217-shutdown.py")
+cs_mk = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/package.mk"), encoding="utf-8").read()
+assert "patch-r217-shutdown.py" in cs_mk
+svc_fixture = """class service_thread:
+    def stop(self):
+        try:
+            self.stopped = True
+            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            sock.connect(self.socket_file)
+            sock.send(bytes('exit', 'utf-8'))
+            sock.close()
+            self.sock.close()
+        except Exception as e:
+            pass
+
+
+if hasattr(oe, 'winOeMain') and hasattr(oe.winOeMain, 'visible'):
+    if oe.winOeMain.visible == True:
+        oe.winOeMain.close()
+
+try:
+    def _cancel_all_tasks():
+        for task in asyncio.all_tasks(dbus_utils.LOOP):
+            task.cancel()
+    dbus_utils.LOOP.call_soon_threadsafe(_cancel_all_tasks)
+except Exception:
+    pass
+oe.stop_service()
+monitor.stop()
+try:
+    dbus_utils.LOOP.call_soon_threadsafe(dbus_utils.LOOP.stop)
+    dbus_utils.LOOP_THREAD.stop()
+except Exception:
+    pass
+try:
+    import dbussy
+    conn = dbus_utils.BUS.connection
+    if conn._dbobj is not None and conn.loop is not None:
+        dbussy.dbus.dbus_connection_set_watch_functions(
+            conn._dbobj, None, None, None, None, None)
+        dbussy.dbus.dbus_connection_set_timeout_functions(
+            conn._dbobj, None, None, None, None, None)
+        conn.loop = None
+    dbus_utils.BUS._server_dispatch = None
+    dbus_utils.BUS._client_dispatch = None
+except Exception:
+    pass
+"""
+tmp = tempfile.mkdtemp()
+try:
+    src = os.path.join(tmp, "src")
+    os.makedirs(os.path.join(src, "resources/lib/modules"))
+    open(os.path.join(src, "service.py"), "w", encoding="utf-8").write(svc_fixture)
+    open(os.path.join(src, "resources/lib/modules/bluetooth.py"), "w", encoding="utf-8").write(
+        "class x:\n    def stop_service(self):\n        t.join(timeout=2)\n        self.connection_thread.join(timeout=2)\n        self.discovery_thread.join(timeout=2)\n")
+    open(os.path.join(src, "resources/lib/modules/connman.py"), "w", encoding="utf-8").write(
+        "class x:\n    def stop_service(self):\n        t.join(timeout=2)\n")
+    open(os.path.join(src, "resources/lib/dbus_utils.py"), "w", encoding="utf-8").write(
+        "class LoopThread:\n    def stop(self):\n        self.join(timeout=2)\n")
+    subprocess.run([sys.executable, patch_py, src], check=True)
+    snap = {}
+    for rel in ("service.py", "resources/lib/modules/bluetooth.py", "resources/lib/modules/connman.py", "resources/lib/dbus_utils.py"):
+        snap[rel] = open(os.path.join(src, rel), encoding="utf-8").read()
+    subprocess.run([sys.executable, patch_py, src], check=True)
+    for rel, content in snap.items():
+        assert open(os.path.join(src, rel), encoding="utf-8").read() == content, "non-idempotent: " + rel
+    svc = snap["service.py"]
+    for tok in ("R217_SHUTDOWN_FIX", "sock.settimeout(1.0)", "_r217_shutdown_log", "tasks_cancelled",
+                "stop_service_done", "monitor_stopped", "loop_stopped", "'done'"):
+        assert tok in svc, tok
+    assert "dbus_connection_set_watch_functions" not in svc and "dbus_connection_set_timeout_functions" not in svc
+    assert "_server_dispatch = None" in svc and "_client_dispatch = None" in svc
+    assert snap["resources/lib/modules/bluetooth.py"].count("join(timeout=0.25)") == 3
+    assert snap["resources/lib/modules/connman.py"].count("join(timeout=0.25)") == 1
+    assert "self.join(timeout=0.5)" in snap["resources/lib/dbus_utils.py"]
+    for rel in snap:
+        compile(snap[rel], rel, "exec")
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+# 5) 发布版本与文档
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta78"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta78"), encoding="utf-8").read()
+for tok in ("R217", "R215", "R216", "R211", "R212", "R214", "beta78", "v5.3", "补丁 110", "0008", "filteredmovies-stale-cleanup", "R217_SHUTDOWN"):
+    assert tok in nt, tok
+for doc in ("docs/fix/R217_log_audit_fix.md", "docs/wb-followup-R217.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+print("R217 log audit follow-up assertions OK")
+PYR217
+then
+  ok "R217：filteredmovies 旧副本清理（备份/版本比较/幂等）、settings 关机 5s 超时补丁、beta78 文档门禁通过"
+else
+  ng "R217 日志复查修复门禁失败"
+fi
+
 
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"

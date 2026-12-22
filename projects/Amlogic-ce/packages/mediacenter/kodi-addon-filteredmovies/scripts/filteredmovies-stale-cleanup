@@ -1,0 +1,86 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# [R217] 清理 /storage/.kodi/addons 下被系统预装高版本覆盖的
+# plugin.video.filteredmovies 旧副本。
+#
+# 背景（beta75 kodi.log/kodi.old.log）：
+#   CAddonMgr::FindAddons: Addon 'plugin.video.filteredmovies' already present
+#   with higher version 1.6.7 at '/usr/share/kodi/addons/...' - other version
+#   1.6.3 at '/storage/.kodi/addons/...' will be ignored
+# 系统预装版本 >= 用户目录旧版本时，Kodi 会忽略用户副本但每次启动都报 warning；
+# 本脚本在 Kodi 启动前比较两者 version，仅当系统版 >= 用户版时把旧目录移到
+# /storage/.kodi/addons-backup-stale/（保留可回滚，addon_data 不动）；用户手动
+# 安装了更高版本时保持原样，不干预。
+
+SYS_DIR="${FM_SYS_ADDON_DIR:-/usr/share/kodi/addons/plugin.video.filteredmovies}"
+USER_DIR="${FM_USER_ADDON_DIR:-/storage/.kodi/addons/plugin.video.filteredmovies}"
+BACKUP_ROOT="${FM_BACKUP_ROOT:-/storage/.kodi/addons-backup-stale}"
+LOG_FILE="${FM_CLEANUP_LOG:-/storage/.kodi/temp/filteredmovies-stale-cleanup.log}"
+
+log_msg() {
+  [ -n "$LOG_FILE" ] || return 0
+  mkdir -p "$(dirname "$LOG_FILE")" 2>/dev/null || return 0
+  if [ -f "$LOG_FILE" ] && [ "$(wc -c < "$LOG_FILE" 2>/dev/null || echo 0)" -gt 262144 ]; then
+    mv -f "$LOG_FILE" "${LOG_FILE}.old" 2>/dev/null || true
+  fi
+  echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+# 读取 addon.xml 根 <addon ...> 标签里的 version 属性（属性可跨多行）。
+read_version() {
+  [ -f "$1/addon.xml" ] || return 1
+  awk 'BEGIN { RS = "<" }
+       /^addon[[:space:]]/ {
+         if (match($0, /version="[^"]*"/)) {
+           v = substr($0, RSTART + 9, RLENGTH - 10)
+           print v
+           exit
+         }
+       }' "$1/addon.xml" 2>/dev/null
+}
+
+# 返回 0 表示 $1 >= $2（按点分数字逐段比较，缺段按 0）。
+version_ge() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+         na = split(a, A, "."); nb = split(b, B, ".");
+         n = (na > nb) ? na : nb;
+         for (i = 1; i <= n; i++) {
+           x = A[i] + 0; y = B[i] + 0;
+           if (x > y) exit 0;
+           if (x < y) exit 1;
+         }
+         exit 0;
+       }' 2>/dev/null
+}
+
+# 系统版不存在 => 用户目录是唯一副本，不处理。
+[ -f "$SYS_DIR/addon.xml" ] || exit 0
+# 用户目录不存在（或为符号链接，指向用户自己的外部目录）=> 不处理。
+[ -d "$USER_DIR" ] || exit 0
+[ ! -L "$USER_DIR" ] || exit 0
+[ -f "$USER_DIR/addon.xml" ] || exit 0
+
+SYS_VER="$(read_version "$SYS_DIR")"
+USER_VER="$(read_version "$USER_DIR")"
+if [ -z "$SYS_VER" ] || [ -z "$USER_VER" ]; then
+  log_msg "skip plugin.video.filteredmovies: cannot parse version (sys='${SYS_VER}' user='${USER_VER}')"
+  exit 0
+fi
+
+if ! version_ge "$SYS_VER" "$USER_VER"; then
+  log_msg "keep user plugin.video.filteredmovies ${USER_VER} (newer than system ${SYS_VER})"
+  exit 0
+fi
+
+mkdir -p "$BACKUP_ROOT" 2>/dev/null || {
+  log_msg "fail plugin.video.filteredmovies ${USER_VER}: cannot create ${BACKUP_ROOT}"
+  exit 0
+}
+TS="$(date '+%Y%m%d-%H%M%S')"
+DEST="${BACKUP_ROOT}/plugin.video.filteredmovies-${USER_VER}-${TS}-$$"
+if mv "$USER_DIR" "$DEST" 2>/dev/null; then
+  log_msg "moved stale user plugin.video.filteredmovies ${USER_VER} (system ${SYS_VER}) -> ${DEST}"
+else
+  log_msg "fail plugin.video.filteredmovies ${USER_VER}: move to ${DEST} failed"
+fi
+exit 0

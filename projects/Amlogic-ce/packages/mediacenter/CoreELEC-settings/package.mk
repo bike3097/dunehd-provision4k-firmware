@@ -71,6 +71,13 @@ post_patch() {
     python3 ${PKG_DIR}/scripts/patch-r195-release-hint.py "${PKG_BUILD}/src/service.py" || \
       echo "[R195][WARN] release-hint patch failed" >&2
   fi
+
+  # [R217] 关机/重启时 service.py 未在 Kodi 5 秒内退出：移除 loop 停止后的
+  # dbussy 原生 watch/timeout 解绑（真机阻塞到被 kill），并收紧模块线程 join 上限。
+  if [ -d "${PKG_BUILD}/src" ]; then
+    python3 ${PKG_DIR}/scripts/patch-r217-shutdown.py "${PKG_BUILD}/src" || \
+      echo "[R217][WARN] shutdown patch failed" >&2
+  fi
 }
 
 if [ "${DISPLAYSERVER}" = "x11" ]; then

@@ -15,6 +15,11 @@ PKG_LONGDESC="Filtered Movies: movie/TV filter page, subtitle & audio selector, 
 PKG_TOOLCHAIN="manual"
 
 makeinstall_target() {
+  # [R217] Kodi 启动前清理被系统高版本覆盖的旧用户副本（见脚本头注释）
+  mkdir -p ${INSTALL}/usr/lib/coreelec
+  cp ${PKG_DIR}/scripts/filteredmovies-stale-cleanup ${INSTALL}/usr/lib/coreelec/filteredmovies-stale-cleanup
+  chmod 755 ${INSTALL}/usr/lib/coreelec/filteredmovies-stale-cleanup
+
   mkdir -p ${INSTALL}/usr/share/kodi/addons/plugin.video.filteredmovies
   cp -PR * ${INSTALL}/usr/share/kodi/addons/plugin.video.filteredmovies/
   # [R193/beta72] 上游 lib/common.py 把 ADDON_PATH 固定成 special://home/addons/<id>/，

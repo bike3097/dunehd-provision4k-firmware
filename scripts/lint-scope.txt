@@ -25,6 +25,7 @@ py: scripts/skin_button_contract.py
 py: scripts/skin_xml_expand.py
 py: scripts/verify-skin-clean.py
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r26-fixes.py
+py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r217-shutdown.py
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r158-wizard-ui.py
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r159-upstream-audit.py
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r164-wizard-focus.py
@@ -95,6 +96,7 @@ sh: projects/Amlogic-ce/packages/mediacenter/kodi/scripts/aml-wait-for-dispcap.s
 sh: scripts/check-logging-convention.sh
 sh: scripts/smoke-test-dune
 sh: scripts/verify-addon-filteredmovies
+sh: projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/scripts/filteredmovies-stale-cleanup
 sh: scripts/verify-kdk
 sh: packages/linux-drivers/uas/scripts/uas-boot
 sh: packages/linux-drivers/uas/scripts/uas-rebind
