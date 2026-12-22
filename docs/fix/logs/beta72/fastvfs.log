@@ -1,0 +1,73 @@
+[1/4] 编译 harness (g++ c++17 + libcurl >= 7.83)...
+      libcurl: 8.5.0  (CURL_CFLAGS='-I/usr/include/x86_64-linux-gnu ' CURL_LIBS='-lcurl ')
+[2/4] 启动本地 HTTP 测试服务 (端口 18923)...
+[3/4] 运行场景 (206Range / 302 / 无Range / 慢速 / 小文件 / 边界重开 / Seek 压测 / 403刷新 / 403有界失败)...
+========== FastVFS P1 harness ==========
+
+=== 场景1: 206 Range (final.iso) ===
+  [PASS] Open(final.iso) 成功
+  info: length=4194304 range=1 seekable=1
+  [PASS] GetLength == 4MB
+  [PASS] IsRangeSupported == true
+  info: first Read=65536
+  [PASS] 首次 Read 返回 >0
+  [PASS] 首次 Read 数据内容正确
+  info: Seek(2097152) -> 2097152
+  [PASS] Seek 返回目标位置
+  [PASS] Seek 后 Read 数据内容正确
+  [PASS] Close 正常返回
+
+=== 场景2: HTTP 302 跟随 (redirect.iso) ===
+  [PASS] Open(redirect.iso) 成功
+  info: effective length=4194304
+  [PASS] 302 后 Read 返回 >0
+
+=== 场景3: 无 Range 支持 (norange.iso) ===
+  [PASS] Open(norange.iso) 成功
+  info: range=0 seekable=0 length=4194304
+  [PASS] 无 Range 拒绝非零 Seek
+  [PASS] 无 Range 允许 Seek(0)
+  [PASS] 无 Range 场景 Read 返回 >0
+
+=== 场景4: 慢速响应 (slow.iso) ===
+  [PASS] Open(slow.iso) 成功
+  [PASS] 慢速场景 Read 未崩溃且返回 >=0 (n=8192)
+
+=== 场景5: 小文件 LRU (small.iso) ===
+  [PASS] Open(small.iso) 成功
+  [PASS] 小文件 GetLength == 256KB
+  [PASS] 小文件首读内容正确
+  [PASS] 小文件 Seek 生效
+  [PASS] 小文件 Seek 后内容正确
+
+=== 场景6: 边界与重开 ===
+  [PASS] 空 URL 被安全拒绝
+  [PASS] Open 用于边界测试
+  [PASS] Read(nullptr,0) 返回 0
+  [PASS] Read(nullptr,16) 返回 -1
+  [PASS] 非法 whence 返回 -1
+  [PASS] Seek(0) 恢复位置
+  [PASS] SEEK_CUR 溢出被钳制到 EOF
+  [PASS] SEEK_END 溢出被钳制到 0
+  [PASS] 只读对象 Write 返回 -1
+  [PASS] Truncate 返回 -1
+  [PASS] Seek 归零后读取内容正确
+  [PASS] Close 后同对象再次 Open 成功
+  [PASS] 重开后首读内容正确
+
+=== 场景7: Seek/Read 压力 ===
+  [PASS] Open(final.iso) 压测
+  [PASS] 48 次随机 Seek+Read 数据一致且无崩溃/死锁
+
+=== 场景8: 302 签名直链 403 刷新重试 (expired-redirect.iso) ===
+  [PASS] Open(expired-redirect.iso) 成功（Stat 缓存的是旧签名直链）
+  [PASS] 旧签名 403 后回原始 URL 重试并读出正确数据 (n=65536)
+  [PASS] 刷新后 Seek 2MB 成功
+  [PASS] 刷新后的新签名地址可继续 Seek 读取
+
+=== 场景9: 持续 403 有界重试 (always-403.iso) ===
+  [PASS] Open(always-403.iso) 成功（HEAD 可用）
+  [PASS] 持续 403 达重试上限后 Read 返回错误（不挂起）: n=-1
+
+========== 结果: PASS=42 FAIL=0 ==========
+[4/4] 完成，退出码=0 (0=全通过)

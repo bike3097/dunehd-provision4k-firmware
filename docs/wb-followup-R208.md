@@ -116,3 +116,24 @@
 - DuneRemote 只在本机 JVM/Compose 离线构建与单测验证，未连接真实 Kodi JSON-RPC/PVR 服务；`PVR.GetChannels` 使用 `channelgroupid:"alltv"`，截屏使用 `Input.ExecuteAction {"action":"screenshot"}`，真实 Kodi 版本行为与 PVR 配置需真机确认；DuneRemote 目录非 git 仓库，APK/源码交付流程由 WB/发布侧接管。
 - 剩余 P2 差异化项未在本轮实现：OTA/更新说明（CoreELEC-settings 模块边界需 WB 源码确认）、保留影库配置的恢复出厂、HDMI-CEC、休眠定时、家长锁/儿童模式、FilteredMovies 海报墙密度、DuneRemote 字幕文件推送与全键盘输入；已作为后续 P2 路线项保留，不虚报完成。
 - 请勿将 `emby_session.json`、挂载凭据、诊断包原文、签名密钥或未脱敏日志发到公开位置。
+---
+
+## 五、WB 构建回填（2026-12-22，构建完成）
+
+> 对应 §三 表格 WB 栏；逐格回填，完整构建事实见 `docs/fix/BETA72_WB_BUILD_RECEIPT.md`，日志在 `docs/fix/logs/beta72/`。
+
+| §三 项 | WB 回填 |
+|---|---|
+| 构建机 / 时间 | 本机构建机；clean build 2026-12-22 11:40–11:54，最终 mkimage 12:02 |
+| 拉取的 coreelec-21-cpm commit | `beb493d50c`（R208 docs；源码 `eca73a4e23`，R207 源码 `b1e5f268fc`） |
+| 是否 clean 重编 dune-control 1.0.14 / skin rc164 / beta72 | 是。三包 + Kodi + FilteredMovies 全清后 clean build；kodi.bin 11:54 新编（ABI `0x1287a28`→`0x1288cc0`），rc164/1.0.14 入镜像 |
+| 安装树校验（dune-control/skin/ops_tools/服务/纹理/PO/无 pycache） | 全部通过；6 张主题纹理、Settings/SkinSettings/Variables/PO、ops_tools.py 均在；无 `__pycache__` |
+| 安装树校验（skin-reset 启用、emby-writeback、settings-restore 未受影响） | 通过。`kodi.service.wants/dune-skin-reset.service`、`kodi.service.wants/dune-settings-restore.service`、`timers.target.wants/dune-emby-writeback.timer` 三个软链均在 `/usr/lib/systemd/system/` |
+| test_p2 / lint / verify-kdk --strict / verify-skin-clean / skin_button_contract / skin_audit / smoke | 11/11；FAIL=0 SKIP=0；0/0/0 PASS；PASS(include 58/media 117)；PASS 78；全通过( focus 203/0)；PASS=434 FAIL=0 SKIP=29 |
+| scripts/image release RC / mkimage RC | 0 / 0（clean build release 13m45s；增量 release + 最终 mkimage 均 rc=0） |
+| 镜像 tar / img.gz 大小与 SHA-256 | tar 258M `9f1f0fc4...6302`；img.gz 236M `0ae97700...6016` |
+| DuneRemote 1.3.8 APK 构建/签名/分发 | 未处理（用户红线：只搞固件、不搞 APK）；仅记录开发侧离线产物 SHA `639c9248...` |
+| 真机版本/服务/运维/主题/DuneRemote/回归/日志/结论 | 待用户真机执行；矩阵已扩到 20 条，重点第 20 条；日志脱敏回传 |
+| 站点/更新日志/selftest.txt SHA 同步结果 | 已同步：站点下载区/SHA/标题/徽章/日期/日志路径、selftest v5.2 `fa2d0ae5...893d`；更新日志新增 beta72 段、beta71 归档；真机矩阵新增第 20 条；index.html/log-paths.html 重生成，beta71 旧链接 0 |
+
+补充：修正 `release-notes-1.0.1R1beta72` 首行 R207 遗留的 rc163/1.0.13 口径为 rc164/1.0.14，并增量重编进镜像（正文 R208 段本已正确）。
