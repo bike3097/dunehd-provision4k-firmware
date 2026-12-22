@@ -78,7 +78,9 @@
 - `scripts/lint.sh -v`：**FAIL=0 SKIP=1**（Python/Shell/C/kdk 全通过；仅交叉 aarch64 ASan 因工具链未安装 SKIP）。
 - `scripts/verify-kdk --strict`：**errors=0 warnings=0**。
 - device-guard.sh mock 回归：ro `/flash` 场景下 enroll→status(enrolled)→reset→status 全部通过，mock 模式不调用 mount。
-- DuneRemote v1.3.11：`testDebugUnitTest`、`detekt`、`lintDebug`、`assembleRelease` 结果见下节与 `apk/CHANGELOG.md`。
+- DuneRemote v1.3.11（versionCode 23）：`testDebugUnitTest` **76/76 PASS**（0 failures / 0 errors / 0 skipped）；`detekt` **0 issues**；`lintDebug` **No issues found**；`assembleRelease` 成功并通过 APK Signature Scheme v2 校验，包名 `com.dunehd.remote`，versionName 1.3.11。
+- DuneRemote APK：`DuneRemote/apk/DuneRemote-v1.3.11.apk`（2,288,524 字节），SHA-256 `ec12a778a34589954e00c2e0ead5f3134e30a2d8dce7998e33d021385393cda7`。
+- 固件 R216 已提交并推送：`coreelec-21-cpm` @ `7fa16d8d80`（fix(control): R216 beta77 /flash allowlist, OSD/TinyPPI, addon info, super scan & AC3）。
 
 
 - 本机可验证：device-guard mock 注册/查询/重置；`sh -n`、Python 语法、XML 解析；`scripts/smoke-test-dune`；`scripts/lint.sh -v`；`scripts/verify-kdk --strict`；DuneRemote `testDebugUnitTest`、`detekt`、`lintDebug`、`assembleRelease`。
