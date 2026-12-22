@@ -70,4 +70,37 @@ R208 交接第 5 项 DuneRemote 1.3.8 APK 的构建/签名/分发属 APK 范畴�
 
 真机 20 条，重点第 20 条：电视直播入口、系统运维诊断包（脱敏/600/不含 session）、FastVFS 与清缓存、存储/USB/录像删除边界、SMB/NFS 挂载与失败回滚、仅清皮肤设置备份与 pending 生效、典雅银/中国红主题、Emby 无变化开机不全量重写、DuneRemote 截屏与 PVR 预约；同时回归 R198–R207。日志脱敏后回传（去 token / 密码 / api_key / 签名 URL / emby_session.json）。
 
+## 八、后期优化清单（本轮未改代码，待后续版本）
+
+> 以下为已知问题与未实现项，来源为真机反馈与 R208 交接文档。本轮 beta72 不改动代码、不重编镜像、不影响已发布产物与 SHA；仅登记入回执，供后续版本排期。
+
+### 8.1 音量 OSD 显示 dB 负值，期望 0–100 线性百分比
+
+- **现象**：真机按遥控音量键弹出的音量条（`DialogVolumeBar`，窗口 10104）显示 dB 数值（形如 `-6.0 dB`）并带负号；静音时为最低 dB。期望与蓝光机一致，显示 `0–100` 线性刻度，`0` 为静音，不出现负号。
+- **定位结论（已查源码，本轮未改）**：
+  - 皮肤 `packages/mediacenter/kodi-theme-bluray/files/1080p/DialogVolumeBar.xml` 第 11 行直接绑定 `<label>$INFO[Player.Volume]</label>`。
+  - Kodi 21 上游 `xbmc/GUIInfoManager.cpp` 中 `Player.Volume` 对应 `PLAYER_VOLUME`，返回值格式固定为 `%2.1f` dB（源码注释原文：`The current player volume with the format %2.1f dB`）；skin 引擎内 `volume` 仅映射该 infolabel，无百分比变体。
+  - 负号来自 dB 刻度本身（满音量 0 dB，往下为负），不是皮肤写死的符号；仅改皮肤 label 无法得到准确线性百分比。
+- **期望口径**：`0` = 静音，`100` = 满音量，中间线性整数，不显示 `dB` 与负号。
+- **后期方案（需单独排期，含 clean build + 全门禁 + 冒烟，beta72 不实施）**：
+  1. 首选：Kodi 侧新增一个返回百分比的 infolabel（如 `Player.VolumePercent`，取 `g_application.GetVolume()*100` 取整），皮肤 `DialogVolumeBar.xml` 改用它；属固件源码范畴，可随后续版本做 Kodi 补丁重编。
+  2. 备选：直接改 `PLAYER_VOLUME` 分支返回百分比——皮肤/插件可能依赖 dB 语义，影响面大，不优先。
+  3. 不采用：皮肤层用字符串截取把 dB 换算成百分比（`$INFO` 无法做 dB→线性换算，结果不准）。
+- **状态**：列入后期优化；beta72 镜像、SHA、站点、更新日志均不受影响，无需重编。
+- **验收口径**：改后真机按音量键，OSD 显示 `0–100`，`0` 为静音、无负号；同时回归 R198–R208 与 20 条真机矩阵。
+
+### 8.2 其余后期优化项（承接 R208 交接，未在本轮实现）
+
+| 项 | 归属 | 说明 |
+|---|---|---|
+| DuneRemote 1.3.8 APK 构建/签名/分发 | APK | 用户红线「只搞固件、不搞 APK」，需另行授权 |
+| OTA / 更新说明模块 | P2 | CoreELEC-settings 模块边界待源码确认（R208 §四） |
+| 保留影库配置的恢复出厂 | P2 | 待排期（R208 §四） |
+| HDMI-CEC、休眠定时、家长锁/儿童模式 | P2 | 待排期（R208 §四） |
+| FilteredMovies 海报墙密度 | P2 | 待排期（R208 §四） |
+| DuneRemote 字幕文件推送、全键盘输入 | P2 | 待排期（R208 §四） |
+| 站点归档升级为整目录打包 | 文档 | R191 遗留建议，便于独立复跑校验 |
+
+---
+
 > 本回执为构建事实记录，重要决策请经专业人员核验；固件为 beta 版，稳定后再发布 1.0.1R1。
