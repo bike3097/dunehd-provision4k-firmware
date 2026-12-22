@@ -1,3 +1,5 @@
+> 注（R210 更新）：`skin.bluray` 已完成清理并升至 `2.0.0~rc166`，beta73 最终构建以皮肤 rc166 + 本文 R209 的 Kodi 补丁 108 为准；请同时遵循 `docs/fix/R210_skin_cleanup.md` 与 `docs/wb-followup-R210.md`，本文件保留 R209 原始记录。
+
 # WB 交接与构建回执：beta73 合入 R209（音量 OSD 0–100 线性百分比）
 
 日期：2026-12-22  
