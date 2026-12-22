@@ -27,6 +27,7 @@ import fcntl
 import json
 import os
 import re
+import signal
 import subprocess
 import sys  # nosec B404 - 固定脚本+固定参数，无外部拼接
 import time
@@ -134,16 +135,18 @@ def _run(key, args, timeout=20):
             # --current 因输出英文侥幸成功。errors="replace" 兜底异常字节不中断。
             encoding="utf-8",
             errors="replace",
+            start_new_session=True,
         )
         try:
             out, _ = p.communicate(timeout=timeout)
             ok = p.returncode == 0
         except subprocess.TimeoutExpired:
-            # [R57 审计] 超时必须 kill + 回收，否则子进程与 stdout pipe fd 泄漏、
-            # 累积僵尸进程；嵌入式设备长期运行会耗尽 fd。
+            # [R57 审计] 超时必须 kill + 回收；R216 改为杀进程组 + 有限等待，
+            # 避免内核 I/O 阻塞时 communicate() 再次无限卡住 UI 线程。
             LOG.error("SCRIPT", f"[{key}] 超时 {timeout}s，终止子进程")
-            p.kill()
-            out, _ = p.communicate()
+            reaped, out = _kill_process_tree(p)
+            if not reaped:
+                LOG.error("SCRIPT", f"[{key}] 子进程未在 3s 内退出，已放弃等待")
             ok = False
             out = (out or "") + "\n[timeout]"
         LOG.info(
@@ -157,8 +160,42 @@ def _run(key, args, timeout=20):
         return False, str(exc)
 
 
-def _run_super(args, timeout=90):
-    """运行只读 android-super.py features（Python 脚本，固定参数，不经过 shell）。"""
+def _kill_process_tree(p, timeout=3):
+    """[R216] 超时终止：先杀进程组，再有限等待回收；子进程卡 D 状态时绝不无限
+    communicate() 阻塞 Kodi 主线程（旧实现 p.kill + communicate() 会二次卡住）。"""
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except OSError:
+        try:
+            p.kill()
+        except OSError:
+            pass
+    try:
+        p.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if p.stdout is not None:
+            try:
+                p.stdout.close()
+            except OSError:
+                pass
+        return False, ""
+    out = ""
+    if p.stdout is not None:
+        try:
+            out = p.stdout.read()
+        except (OSError, ValueError):
+            out = ""
+        try:
+            p.stdout.close()
+        except OSError:
+            pass
+    return True, out
+
+
+def _run_super(args, timeout=240):
+    """运行只读 android-super.py features（Python 脚本，固定参数，不经过 shell）。
+    [R216] 真机首次 features 需导出 ~1.2GB 多段 ext4 镜像并扫描，耗时可能 90-180s；
+    超时从 90s 调至 240s，android-super.py 自带单实例锁防止并发重复导出。"""
     LOG.debug("SUPER", f"exec {ANDROID_SUPER_SCRIPT} args={list(args)}")
     if not os.path.isfile(ANDROID_SUPER_SCRIPT):
         LOG.error("SUPER", f"缺失脚本: {ANDROID_SUPER_SCRIPT}")
@@ -170,14 +207,16 @@ def _run_super(args, timeout=90):
             stderr=subprocess.STDOUT,
             encoding="utf-8",
             errors="replace",
+            start_new_session=True,
         )
         try:
             out, _ = p.communicate(timeout=timeout)
             ok = p.returncode == 0
         except subprocess.TimeoutExpired:
-            LOG.error("SUPER", f"超时 {timeout}s，终止子进程")
-            p.kill()
-            out, _ = p.communicate()
+            LOG.error("SUPER", f"超时 {timeout}s，终止子进程组")
+            reaped, out = _kill_process_tree(p)
+            if not reaped:
+                LOG.error("SUPER", "子进程未在 3s 内退出（可能阻塞在内核 I/O），已放弃等待")
             ok = False
             out = (out or "") + "\n[timeout]"
         LOG.info("SUPER", f"rc={p.returncode} ok={ok} out={(out or '').strip()[:200]}")
@@ -226,6 +265,8 @@ def _setting_bool_get(setting):
     data = _rpc("Settings.GetSettingValue", {"setting": setting})
     result = data.get("result")
     if not isinstance(result, dict) or "value" not in result:
+        if "error" in data:
+            LOG.warn("RPC", f"GetSettingValue {setting} failed: {data.get('error')!r}")
         return None
     value = result.get("value")
     if isinstance(value, bool):
@@ -239,10 +280,19 @@ def _setting_bool_get(setting):
     return None
 
 
+def _setting_bool_set_detail(setting, value):
+    """[R216] 写入布尔设置并返回 (ok, 详情)，用于失败时把 RPC 原始错误展示/记日志。"""
+    data = _rpc("Settings.SetSettingValue", {"setting": setting, "value": bool(value)})
+    ok = "error" not in data and data.get("result") is not None
+    if not ok:
+        LOG.warn("RPC", f"SetSettingValue {setting}={bool(value)} failed: {data.get('error')!r}")
+    return ok, json.dumps(data, ensure_ascii=False)
+
+
 def _setting_bool_set(setting, value):
     """写入布尔设置；与 _charset_set 同判据：无 error 且 result 非空才算成功。"""
-    data = _rpc("Settings.SetSettingValue", {"setting": setting, "value": bool(value)})
-    return "error" not in data and data.get("result") is not None
+    ok, _ = _setting_bool_set_detail(setting, value)
+    return ok
 
 
 def _show(title_id, text):
@@ -330,22 +380,28 @@ def _pick_ac3_transcode():
     """[R77] AC3 转码开关：读当前值 -> 开启/关闭列表 -> SetSettingValue。"""
     current = _setting_bool_get(AUDIO_SETTING_AC3_TRANSCODE)
     LOG.info("AUDIO", f"当前 AC3 转码={current!r}")
-    if current is None:
-        _notify(L(30004), error=True)
-        return
     options = [(True, 30511), (False, 30512)]
-    labels = [_choice_label(tid, val == current) for val, tid in options]
+    if current is None:
+        # [R216] 真机日志显示 GetSettingValue 返回失败，旧逻辑直接弹「失败」导致音频
+        # 菜单三项全不可用；这里仍允许用户手动选择目标值并尝试写入，失败时展示
+        # RPC 原始错误，便于定位是设置项不可用还是写入被拒。
+        LOG.warn("AUDIO", "读取当前 AC3 转码失败，允许手动选择目标值")
+        labels = [L(tid) for _, tid in options]
+    else:
+        labels = [_choice_label(tid, val == current) for val, tid in options]
     idx = xbmcgui.Dialog().select(L(30510), labels)
     if idx < 0:
         LOG.info("AUDIO", "用户取消（未修改）")
         return
     target, state_id = options[idx]
-    if target == current:
+    if current is not None and target == current:
         LOG.info("AUDIO", f"AC3 转码保持 {target}（无需写入）")
         return
-    ok = _setting_bool_set(AUDIO_SETTING_AC3_TRANSCODE, target)
-    LOG.info("AUDIO", f"设置 AC3 转码={target} -> {'成功' if ok else '失败'}")
+    ok, detail = _setting_bool_set_detail(AUDIO_SETTING_AC3_TRANSCODE, target)
+    LOG.info("AUDIO", f"设置 AC3 转码={target} -> {'成功' if ok else '失败'} | {detail[:200]}")
     _notify(L(30513) % L(state_id) if ok else L(30004), error=not ok)
+    if not ok:
+        _show(30510, detail or L(30004))
 
 
 def menu_audio():

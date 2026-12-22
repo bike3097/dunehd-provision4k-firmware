@@ -10,6 +10,9 @@
   6/7/8/12 的文案由 C++ 依状态写入（SET_CONTROL_LABEL + CONTROL_ENABLE_ON_CONDITION），
   皮肤给数字 label 占位即可，不能写 onclick（会干扰 id 驱动的点击派发）。
 
+  【R216 布局修复】简介字号 Small 实际行高约 50px，旧描述框高 230 只能显示 4 行，
+    DuneHD Enhancements 第 5 行「硬件。」被裁掉；描述框增至 390（约 7 行，保留缓慢
+    autoscroll 兜底超长文案），截图面板下移到 654 并缩至 150 高，避免与描述重叠。
   【v1.0.1~rc04 修复 / 对照明大皮肤 skin.confluence.minsk】
   旧版动作按钮走 DlgActionButton 组件，注入了 onclick=noop + 空 texturenofocus，
   导致部分固件（CPM/CoreELEC）上按钮灰显不可用、焦点无法落入。本版按明大黄金
@@ -64,7 +67,7 @@
       </control>
 
       <control type="textbox">
-        <posx>40</posx><posy>252</posy><width>956</width><height>230</height>
+        <posx>40</posx><posy>252</posy><width>956</width><height>390</height>
         <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
         <autoscroll time="5000" delay="6000" repeat="7000">true</autoscroll>
         <label>$INFO[ListItem.AddonDescription]</label>
@@ -72,22 +75,22 @@
 
       <!-- 截图 -->
       <control type="panel" id="50">
-        <posx>40</posx><posy>500</posy><width>956</width><height>200</height>
+        <posx>40</posx><posy>654</posy><width>956</width><height>150</height>
         <orientation>horizontal</orientation>
         <scrolltime tween="sine">200</scrolltime>
-        <itemlayout width="300" height="190">
+        <itemlayout width="300" height="140">
           <control type="image">
-            <posx>0</posx><posy>0</posy><width>300</width><height>190</height>
+            <posx>0</posx><posy>0</posy><width>300</width><height>140</height>
             <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
           </control>
           <control type="image">
-            <posx>4</posx><posy>4</posy><width>292</width><height>182</height>
+            <posx>4</posx><posy>4</posy><width>292</width><height>132</height>
             <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
           </control>
         </itemlayout>
-        <focusedlayout width="300" height="190">
+        <focusedlayout width="300" height="140">
           <control type="image">
-            <posx>0</posx><posy>0</posy><width>300</width><height>190</height>
+            <posx>0</posx><posy>0</posy><width>300</width><height>140</height>
             <texture colordiffuse="$VAR[ThemePanelHiVar]">solid.png</texture>
           </control>
           <control type="image">
@@ -95,7 +98,7 @@
             <texture colordiffuse="$VAR[ThemeBrightVar]">solid.png</texture>
           </control>
           <control type="image">
-            <posx>4</posx><posy>6</posy><width>292</width><height>178</height>
+            <posx>4</posx><posy>6</posy><width>292</width><height>128</height>
             <texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio>
           </control>
         </focusedlayout>

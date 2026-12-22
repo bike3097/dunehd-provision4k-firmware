@@ -81,6 +81,36 @@ write_status() {
   log "状态: $1 - $2"
 }
 
+# [R216] /flash 运行时通常为 ro（boot-trace 只在取证窗口临时 remount rw）。
+#   --enroll/--reset 需要持久写 /flash/device-guard/allowlist.json，必须在真实系统
+#   （SYSROOT 为空）临时 remount rw，写完后立即恢复 ro；SYSROOT mock 模式绝不调用 mount。
+FLASH_REMOUNTED=0
+flash_is_ro() {
+  awk '$2 == "/flash" {
+    n = split($4, a, ",")
+    for (i = 1; i <= n; i++) if (a[i] == "ro") { found = 1 }
+  } END { exit(found ? 0 : 1) }' /proc/mounts 2>/dev/null
+}
+flash_begin_rw() {
+  [ -n "$SYSROOT" ] && return 0
+  flash_is_ro || return 0
+  if mount -o remount,rw /flash 2>/dev/null; then
+    FLASH_REMOUNTED=1
+    return 0
+  fi
+  log "错误: /flash 为只读且重新挂载为可写失败，无法写入 allowlist"
+  return 1
+}
+flash_end_rw() {
+  if [ "$FLASH_REMOUNTED" = "1" ]; then
+    sync 2>/dev/null || true
+    if ! mount -o remount,ro /flash 2>/dev/null; then
+      log "警告: 写入完成但恢复 /flash 只读失败"
+    fi
+  fi
+  FLASH_REMOUNTED=0
+}
+
 do_enroll() {
   ID=$(get_id)
   if [ -z "$ID" ] || [ "$ID" = "$INVALID_ID" ] || [ "$ID" = "unavailable" ]; then
@@ -91,8 +121,10 @@ do_enroll() {
     write_status ENROLLED "$ID"
     return 0
   fi
+  flash_begin_rw || return 1
   mkdir -p "$GUARD_DIR" 2>/dev/null
-  if ! cat > "$ALLOWLIST" <<EOF
+  _tmp="${ALLOWLIST}.tmp.$$"
+  if ! cat > "$_tmp" <<EOF
 {
   "schema": "dunehd-device-guard-allowlist/v1",
   "enrolled_at": "$(date '+%Y-%m-%dT%H:%M:%S%z')",
@@ -100,9 +132,19 @@ do_enroll() {
 }
 EOF
   then
+    rm -f "$_tmp" 2>/dev/null
+    flash_end_rw
     log "错误: 写入 allowlist 失败: $ALLOWLIST"
     return 1
   fi
+  sync 2>/dev/null || true
+  if ! mv -f "$_tmp" "$ALLOWLIST" 2>/dev/null; then
+    rm -f "$_tmp" 2>/dev/null
+    flash_end_rw
+    log "错误: 写入 allowlist 失败: $ALLOWLIST"
+    return 1
+  fi
+  sync 2>/dev/null || true
   log "已注册设备指纹: ${ID}"
   if python3 -m json.tool "$ALLOWLIST" >/dev/null 2>&1; then
     log "allowlist JSON 合法"
@@ -110,6 +152,7 @@ EOF
     log "警告: 无 python3 或 JSON 非法，跳过 JSON 校验"
   fi
   write_status ENROLLED "$ID"
+  flash_end_rw
   return 0
 }
 
@@ -192,8 +235,16 @@ do_status() {
 }
 
 do_reset() {
+  flash_begin_rw || return 1
   rm -f "$ALLOWLIST" "$STATUS" "$MODEL_STATUS" "$STATUS_FALLBACK" "$MODEL_FALLBACK" 2>/dev/null
+  _rc=$?
+  flash_end_rw
+  if [ "$_rc" -ne 0 ]; then
+    log "错误: 清除 allowlist 失败"
+    return 1
+  fi
   log "已清除 allowlist 与状态（设备回到观察模式）"
+  return 0
 }
 
 while [ $# -gt 0 ]; do

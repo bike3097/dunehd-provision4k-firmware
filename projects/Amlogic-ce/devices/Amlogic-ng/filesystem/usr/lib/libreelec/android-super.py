@@ -1109,6 +1109,40 @@ def print_features_text(report):
         print("NOTE   : %s" % note)
 
 
+def acquire_features_lock(dest):
+    """[R216] features 单实例锁：并发触发会共用同一批 .features-*.img 与挂载点，
+    导致两个进程互相干扰并卡在 D 状态。返回 (fd, busy)：
+      - 拿到锁: (fd, False)
+      - 锁被占用: (None, True) —— 调用方立即返回 busy
+      - dest 不可创建/不可写（如离线测试环境没有 /storage）: (None, False) ——
+        不误报 busy，继续走原来的优雅降级路径。"""
+    try:
+        os.makedirs(dest, exist_ok=True)
+        fd = os.open(os.path.join(dest, ".features.lock"), os.O_CREAT | os.O_RDWR, 0o600)
+    except OSError:
+        return None, False
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        return None, True
+    return fd, False
+
+
+def cleanup_stale_features_files(dest):
+    """[R216] 上一次扫描被强杀可能留下未删的 .features-*.img；持锁后先清理。"""
+    try:
+        names = os.listdir(dest)
+    except OSError:
+        return
+    for name in names:
+        if name.startswith(".features-") and name.endswith(".img"):
+            try:
+                os.unlink(os.path.join(dest, name))
+            except OSError:
+                pass
+
+
 def auto_mount_roots(dev, meta, dest):
     """尝试只读挂载可扫描的 ext4 逻辑分区并返回 (roots, cleanup, notes)。"""
     roots = []
@@ -1147,6 +1181,12 @@ def auto_mount_roots(dev, meta, dest):
                 start = part["extents"][0]["target_data"]
                 loop = mount_ro(dev, start, sectors, tgt, "ext4", quiet=True)
             else:
+                print(
+                    "[features] 导出多段分区 %s (%d extents, %d MiB)..."
+                    % (name, len(part["extents"]), sectors * SECTOR // (1 << 20)),
+                    file=sys.stderr,
+                    flush=True,
+                )
                 need = sectors * SECTOR + (32 << 20)
                 try:
                     free = shutil.disk_usage(dest).free
@@ -1243,18 +1283,28 @@ def cmd_features(args, cli_slot=None):
             parsed_roots.append((label, path))
         report = scan_features(parsed_roots, local_root)
     else:
-        dev = open_super()
-        with open(dev, "rb") as f:
-            meta = parse_meta(f, cli_slot)
-        roots, cleanup, notes = auto_mount_roots(dev, meta, dest)
+        lock_fd, lock_busy = acquire_features_lock(dest)
+        if lock_busy:
+            print("[busy] 另一个 Android 特性扫描正在进行，请稍后重试")
+            return 3
         try:
-            report = scan_features(roots, local_root)
+            if lock_fd is not None:
+                cleanup_stale_features_files(dest)
+            dev = open_super()
+            with open(dev, "rb") as f:
+                meta = parse_meta(f, cli_slot)
+            roots, cleanup, notes = auto_mount_roots(dev, meta, dest)
+            try:
+                report = scan_features(roots, local_root)
+            finally:
+                release_roots(cleanup)
+            report["device"] = dev
+            report["slot"] = meta["slot"]
+            report["slot_source"] = meta["_slot_source"]
+            report["notes"] = notes + report["notes"]
         finally:
-            release_roots(cleanup)
-        report["device"] = dev
-        report["slot"] = meta["slot"]
-        report["slot_source"] = meta["_slot_source"]
-        report["notes"] = notes + report["notes"]
+            if lock_fd is not None:
+                os.close(lock_fd)
     if as_json:
         import json
 

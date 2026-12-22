@@ -1,0 +1,23 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta77（皮肤 2.0.0~rc166，dune-control 1.0.15，dune-selftest v5.3）
+
+一、本版重点：beta75 真机控制页面板/OSD/TinyPPI 链接与 Android 特性扫描修复（R216）
+
+beta75 用户反馈与 dune-control.log（2026-12-22 22:10–22:16）暴露出以下问题，本版逐项修复：
+
+  - 修复设备注册写入 /flash/device-guard/allowlist.json 报 No such file or directory（R216 / device-guard.sh）：真机 /flash 运行时为 ro，旧 do_enroll 只 mkdir 后直接重定向写入失败；do_reset 在 ro 下也会静默假成功。新增 flash_begin_rw/flash_end_rw：真实系统（SYSROOT 为空）检测 /flash 只读后临时 remount rw，创建目录、写临时文件并 mv 成 allowlist.json、sync，写完立即恢复 ro；remount 失败明确报错，SYSROOT mock 模式不调用 mount。
+  - 修复播放 OSD「更多」浮层显示不全、TinyPPI 行落到面板外（R216 / VideoOSD.xml）：旧背景高度依赖 Control.IsVisible(70018/70019/70023)，grouplist 行不可见时该判定把 9 行菜单按 8 行算成 416 高，第 9 行 TinyPPI 被裁掉。改为与菜单行完全相同的原始条件 P=播放列表 / D=碟片菜单 / T=TinyPPI 计算 416/462/508/554 四档高度；画质三档子面板的播放列表跟随条件同步替换。
+  - 修复插件信息页描述第 5 行“硬件。”被裁（R216 / DialogAddonInfo.xml）：Small 字号行高约 50px，描述框 230 高只能放 4 行；增至 390 高（约 7 行，保留 autoscroll 兜底），截图面板下移到 654 并缩至 150 高。
+  - 修复系统 → 安卓分区特性 features 并发/超时卡死（R216 / android-super.py + dune-control）：首次扫描需导出 ~1.2GB 多段 ext4 镜像，旧 90s 超时后反复触发出现两路并发共用 .features-*.img 与挂载点；dune-control 超时后二次 communicate() 阻塞到 22:15:41。android-super.py 增加 /storage/super/.features.lock 单实例 flock 与残留镜像清理，并输出导出进度；dune-control 超时提高到 240s，超时改为杀进程组 + 3s 有限等待后返回，不再阻塞 UI。
+  - 修复音频 → AC3 转码在 GetSettingValue 失败时直接弹“失败”且无法操作（R216 / dune-control）：记录 RPC 原始错误并允许手动选择开启/关闭后尝试写入，失败时展示 RPC 详情。
+  - TinyPPI App 连接体验（R216 / DuneRemote v1.3.11）：访问令牌输入可见、去空格并自动转大写，客户端 401 时按大写令牌重试一次；弹窗显示仪表板地址并提供“打开网页仪表板”入口。
+
+二、beta75/beta76 既有修复保留（R214/R215）
+  - R214/R212/R211：HDMI EDID 14 行模式、12 个 TTF 字体加载、无 ProbeResolutions failed、GUI 1920x1080@60Hz 保持生效。
+  - R215 / Kodi 补丁 110：Emby ISO 跳过 CBlurayIsoCache 走 FastVFS 单层缓存、Emby/FastVFS 跳过黑边扫描、emby/chapter 日志降噪；FilteredMovies 补丁 0008 选择器焦点修复；v5.3 自检日志识别保持生效。
+
+三、验证情况
+  - 本机：device-guard mock 注册/查询/重置、sh -n、Python 语法、XML 解析、lint / verify-kdk / smoke-test-dune（含 R216 断言）通过（详见 docs/fix/R216_beta75_control_ui_fix.md、docs/wb-followup-R216.md）。
+  - 本机无完整 CoreELEC 交叉构建树，需 WB 构建机重编镜像与 dune-control/dune-features 插件包；请 WB 在 beta77 镜像构建后回传构建日志。
+  - 真机验收：设备注册应成功生成 /flash/device-guard/allowlist.json 且 /flash 恢复 ro；OSD“更多”菜单应完整显示 TinyPPI 行；插件信息页描述完整显示；安卓分区特性首次扫描应在 240s 内显示结果，重复点击立即提示 busy 不并发；音频 AC3 菜单不再直接失败。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

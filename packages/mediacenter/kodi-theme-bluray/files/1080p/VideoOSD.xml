@@ -185,8 +185,10 @@
     <!-- ================= 二级：更多浮层（OPPO 官方玻璃列表） =================
          R181：面板/标题/列表行全部调用 Includes.xml 公用类 OsdGlassSurface / OsdGlassTitle /
          OsdMenuRow，不在窗口内重复控件定义。380 宽 / 标题 48 高（Body 27px）/ 行 380×46
-         （Small 23px、图标 24、row_focus_l 扁平焦点条）；8 个互斥条件组按播放列表(70018)/
-         碟片菜单(70019)/TinyPPI(70023) 显隐切 416/462/508/554 四档高度。
+         （Small 23px、图标 24、row_focus_l 扁平焦点条）；R216：8 个互斥背景高度组改用与行
+         显隐相同的原始条件（P=播放列表 / D=碟片菜单 / T=TinyPPI）算 416/462/508/554，
+         不再用 Control.IsVisible(70018/70019/70023)（grouplist 项不可见时该判定少算一行，
+         会把 TinyPPI 行放到面板外）。
          R182：顶层 y=250，最大底 804，距进度条上沿 828 保留 24px 安全距；焦点在星号、
          菜单行或三档子项时显示。
          行序与动作保持 R180：停止/静音/播放列表/音轨/视频设置/画质/播放信息/书签/
@@ -195,35 +197,35 @@
       <posx>1100</posx><posy>250</posy><width>380</width><height>554</height>
       <visible>Control.HasFocus(70042) | Control.HasFocus(70046) | Control.HasFocus(70010) | Control.HasFocus(70027) | Control.HasFocus(70021) | Control.HasFocus(70028) | Control.HasFocus(70018) | Control.HasFocus(70012) | Control.HasFocus(70041) | Control.HasFocus(70019) | Control.HasFocus(70020) | Control.HasFocus(70013) | Control.HasFocus(70023) | Control.HasFocus(70024) | Control.HasFocus(70025) | Control.HasFocus(70026) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
       <control type="group">
-        <visible>!Control.IsVisible(70018) + !Control.IsVisible(70019) + !Control.IsVisible(70023)</visible>
+        <visible>![Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)] + ![VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)] + ![System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)]</visible>
         <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="416"/><param name="border" value="osd_menu_border_416.png"/></include>
       </control>
       <control type="group">
-        <visible>Control.IsVisible(70023) + !Control.IsVisible(70018) + !Control.IsVisible(70019)</visible>
+        <visible>[System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)] + ![Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)] + ![VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)]</visible>
         <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="462"/><param name="border" value="osd_menu_border_462.png"/></include>
       </control>
       <control type="group">
-        <visible>Control.IsVisible(70018) + !Control.IsVisible(70019) + !Control.IsVisible(70023)</visible>
+        <visible>[Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)] + ![VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)] + ![System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)]</visible>
         <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="462"/><param name="border" value="osd_menu_border_462.png"/></include>
       </control>
       <control type="group">
-        <visible>Control.IsVisible(70019) + !Control.IsVisible(70018) + !Control.IsVisible(70023)</visible>
+        <visible>[VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)] + ![Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)] + ![System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)]</visible>
         <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="462"/><param name="border" value="osd_menu_border_462.png"/></include>
       </control>
       <control type="group">
-        <visible>Control.IsVisible(70018) + Control.IsVisible(70023) + !Control.IsVisible(70019)</visible>
+        <visible>[Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)] + [System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)] + ![VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)]</visible>
         <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="508"/><param name="border" value="osd_menu_border_508.png"/></include>
       </control>
       <control type="group">
-        <visible>Control.IsVisible(70019) + Control.IsVisible(70023) + !Control.IsVisible(70018)</visible>
+        <visible>[VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)] + [System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)] + ![Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)]</visible>
         <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="508"/><param name="border" value="osd_menu_border_508.png"/></include>
       </control>
       <control type="group">
-        <visible>Control.IsVisible(70018) + Control.IsVisible(70019) + !Control.IsVisible(70023)</visible>
+        <visible>[Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)] + [VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)] + ![System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)]</visible>
         <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="508"/><param name="border" value="osd_menu_border_508.png"/></include>
       </control>
       <control type="group">
-        <visible>Control.IsVisible(70018) + Control.IsVisible(70019) + Control.IsVisible(70023)</visible>
+        <visible>[Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)] + [VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)] + [System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)]</visible>
         <include content="OsdGlassSurface"><param name="w" value="380"/><param name="h" value="554"/><param name="border" value="osd_menu_border_554.png"/></include>
       </control>
       <include content="OsdGlassTitle">
@@ -323,12 +325,14 @@
          R181：背景/标题/三行全部调用公用类 OsdGlassSurface / OsdGlassTitle / OsdQualityRow。
          220×186 / 标题 48（Body 27px）/ 行 220×46（Small 23、图标 24）；x=1492 与主面板距 12，
          R182 随主面板上移 68：y 默认 412，LiveTV 条件 -92 → 320，播放列表可见 +46 → 458。
+         R216：播放列表条件改用 Integer.IsGreater(Playlist.Length(video),1)，
+         不再用 Control.IsVisible(70018)。
          焦点在画质行或三档内显示，离开即收。 -->
     <control type="group" id="70104">
       <posx>1492</posx><posy>412</posy><width>220</width><height>186</height>
       <visible>Control.HasFocus(70013) | Control.HasFocus(70031) | Control.HasFocus(70032) | Control.HasFocus(70033)</visible>
       <animation effect="slide" start="0,-92" end="0,-92" time="0" condition="VideoPlayer.Content(LiveTV)">conditional</animation>
-      <animation effect="slide" start="0,46" end="0,46" time="0" condition="!VideoPlayer.Content(LiveTV) + Control.IsVisible(70018)">conditional</animation>
+      <animation effect="slide" start="0,46" end="0,46" time="0" condition="!VideoPlayer.Content(LiveTV) + Integer.IsGreater(Playlist.Length(video),1)">conditional</animation>
       <include content="OsdGlassSurface">
         <param name="w" value="220"/><param name="h" value="186"/><param name="border" value="osd_quality_border_186.png"/>
       </include>

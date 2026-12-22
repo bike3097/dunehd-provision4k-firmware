@@ -580,14 +580,25 @@ with tempfile.TemporaryDirectory() as tmpdir:
     assert notices == [("L30004", True)], notices
     state["set_ok"] = {"result": "OK"}
 
-    # 读取失败：直接报错，不进选择框
+    # 读取失败（R216）：仍允许手动选择目标值写入，不再直接报失败锁死菜单
     state["get_fail"] = True
+    state["value"] = False
     notices.clear()
-    calls_before = len(calls)
+    calls.clear()
+    FakeDialog.select_queue = [0]
+    mod._pick_ac3_transcode()
+    assert ("Settings.SetSettingValue", {"setting": "audiooutput.ac3transcode", "value": True}) in calls
+    assert notices == [("L30513:L30511", False)], notices
+    # 读取失败且写入失败：报错并展示 RPC 详情（textviewer）
+    shown = []
+    mod._show = lambda title, text: shown.append((title, text))
+    state["set_ok"] = {"error": {"code": -1, "message": "denied"}}
+    notices.clear()
     FakeDialog.select_queue = [0]
     mod._pick_ac3_transcode()
     assert notices == [("L30004", True)], notices
-    assert not [c for c in calls[calls_before:] if c[0] == "Settings.SetSettingValue"]
+    assert shown and "denied" in shown[-1][1], shown
+    state["set_ok"] = {"result": "OK"}
     state["get_fail"] = False
 
     # 音频菜单标题 30104；顶层菜单 index 1 路由到 menu_audio
@@ -2458,10 +2469,14 @@ ok=('<posx>1100</posx><posy>250</posy><width>380</width><height>554</height>' in
     and 'Control.HasFocus(70031)' in b and 'Control.HasFocus(70032)' in b and 'Control.HasFocus(70033)' in b
     and b.count('OsdMenuGlassVar')==8
     and all(f in b for f in borders) and all(os.path.isfile(os.path.join(media,f)) for f in borders)
-    and all(f'Control.IsVisible({i})' in b for i in (70018,70019,70023))
-    and b.count('Control.IsVisible(70018)')==8
-    and b.count('Control.IsVisible(70019)')==8
-    and b.count('Control.IsVisible(70023)')==8)
+    and all(x not in b for x in ('Control.IsVisible(70018)','Control.IsVisible(70019)','Control.IsVisible(70023)'))
+    and b.count('Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)')==8
+    and b.count('VideoPlayer.HasMenu + !VideoPlayer.Content(LiveTV)')==8
+    and b.count('System.AddonIsEnabled(script.tinyppi) | String.IsEqual(Window(home).Property(TinyPPI.Service),1)')==8
+    and b.count('<param name="h" value="416"/>')==1
+    and b.count('<param name="h" value="462"/>')==3
+    and b.count('<param name="h" value="508"/>')==3
+    and b.count('<param name="h" value="554"/>')==1)
 print("OK" if ok else "BAD")
 PYEOF
   then
@@ -2492,7 +2507,8 @@ ok=(ids==["70031","70032","70033"] and posx==1492
     and 'effect="slide" start="0,-92" end="0,-92" time="0"' in b
     and 'condition="VideoPlayer.Content(LiveTV)"' in b
     and 'effect="slide" start="0,46" end="0,46" time="0"' in b
-    and '!VideoPlayer.Content(LiveTV) + Control.IsVisible(70018)' in b)
+    and '!VideoPlayer.Content(LiveTV) + Integer.IsGreater(Playlist.Length(video),1)' in b
+    and 'Control.IsVisible(70018)' not in b)
 print("OK" if ok else "BAD")
 PYEOF
   then
@@ -3025,7 +3041,7 @@ assert "Window(home).Property(home.section)" in variables
 assert "Window(home).Property(media.root)" in variables
 for f in ("addon.xml", "package.mk"):
     t = open(os.path.join(addon, f), encoding="utf-8").read()
-    assert "1.0.14" in t, "dune-control version not bumped in " + f
+    assert "1.0.15" in t, "dune-control version not bumped in " + f
 dc = open(os.path.join(addon, "default.py"), encoding="utf-8").read()
 assert "import fcntl" in dc and "fcntl.flock" in dc and "_acquire_playback_slot" in dc
 assert "DUNE_CONTROL_LOCK_DIR" in dc and "_PLAYBACK_COOLDOWNS" in dc
@@ -3036,7 +3052,7 @@ for f in ("files/addon.xml", "package.mk"):
     t = open(os.path.join(skin, f), encoding="utf-8").read()
     assert "2.0.0~rc166" in t, "skin version not bumped in " + f
 PY
-then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.14 跨进程锁/防抖)"
+then ok "R156 快速操作稳定性门禁(Home/Settings 窗口属性不写盘 + dune-control 1.0.15 跨进程锁/防抖)"
 else ng "R156 快速操作稳定性门禁失败(高频 Skin.SetString 或播放命令缺少防连按保护)"
 fi
 # 29g-6 R132 dune-control AI PQ 插件 Python 路径 mock：三档菜单/勾选标签无空[]/应用失败展示输出
@@ -3054,15 +3070,15 @@ addon_dir = os.path.dirname(script_path)
 sys.path.insert(0, addon_dir)
 os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r132_")
 
-# 版本一致性：addon.xml / package.mk 同步 1.0.14
+# 版本一致性：addon.xml / package.mk 同步 1.0.15
 ax = open(addon_xml, encoding="utf-8").read()
 pm = open(pkg_mk, encoding="utf-8").read()
-assert 'version="1.0.14"' in ax and 'PKG_VERSION="1.0.14"' in pm, "dune-control version mismatch"
+assert 'version="1.0.15"' in ax and 'PKG_VERSION="1.0.15"' in pm, "dune-control version mismatch"
 
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.14" if key == "version" else addon_dir
+        return "1.0.15" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3219,7 +3235,7 @@ assert runs == [
 notes = [c for c in FakeDialog.calls if c[0] == "notify"]
 assert notes and notes[-1][1][1] == "L30207" and notes[-1][2].get("icon") == "info", notes
 PY
-then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.14）"
+then ok "R132/R171 dune-control AI PQ 与 Vivid+ 插件路径 mock（三档/无空[]/失败展示/Vivid+开关/版本1.0.15）"
 else ng "R132 dune-control AI PQ 插件路径 mock 失败"
 fi
 
@@ -3243,7 +3259,7 @@ os.environ["DUNE_CONTROL_LOCK_DIR"] = tempfile.mkdtemp(prefix="dc_r124_lock_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.14" if key == "version" else addon_dir
+        return "1.0.15" if key == "version" else addon_dir
 
     def getLocalizedString(self, sid):
         return "L%d" % sid
@@ -3625,7 +3641,7 @@ else
   ng "R203/R204 音乐会 musicvideo 补丁、音乐页去入口或电视直播槽位/字符串缺项"
 fi
 
-# 30o. R205：设置直播电视分类 + 底部导航槽位原生选择面板（skin rc161 + dune-control 1.0.14）
+# 30o. R205：设置直播电视分类 + 底部导航槽位原生选择面板（skin rc161 + dune-control 1.0.15）
 SKIN_ROOT_R205="$ROOT/packages/mediacenter/kodi-theme-bluray"
 if python3 -B - "$SKIN_ROOT_R205/files/1080p/Settings.xml" \
      "$SKIN_ROOT_R205/files/1080p/SkinSettings.xml" \
@@ -3681,7 +3697,7 @@ os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r205_")
 commands = []
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.14" if key == "version" else addon_dir
+        return "1.0.15" if key == "version" else addon_dir
     def getLocalizedString(self, sid):
         return "L%d" % sid
 
@@ -3746,7 +3762,7 @@ else
   ng "R205 直播电视分类、槽位选择面板或 dune-control slot mock 失败"
 fi
 
-# 30p. R206：设置备份/恢复（skin rc163 + dune-control 1.0.14）
+# 30p. R206：设置备份/恢复（skin rc163 + dune-control 1.0.15）
 SKIN_ROOT_R206="$ROOT/packages/mediacenter/kodi-theme-bluray"
 if python3 -B - "$SKIN_ROOT_R206/files/1080p/Settings.xml" \
      "$SKIN_ROOT_R206/files/addon.xml" \
@@ -3812,9 +3828,9 @@ for po in (dc_zh, dc_en):
         m = re.search(r'msgctxt "#%d"\n(?:.*\n)*?msgstr "(.*?)"\n' % sid, t)
         assert m and token in m.group(1), "placeholder %s missing in #%d" % (token, sid)
 assert 'version="2.0.0~rc166"' in open(skin_addon, encoding="utf-8").read()
-assert 'version="1.0.14"' in open(dc_addon, encoding="utf-8").read()
+assert 'version="1.0.15"' in open(dc_addon, encoding="utf-8").read()
 pkg = open(dc_pkg, encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.14"' in pkg and "settings_backup.py" in pkg
+assert 'PKG_VERSION="1.0.15"' in pkg and "settings_backup.py" in pkg
 assert "dune-settings-restore.service" in pkg and "enable_service dune-settings-restore.service" in pkg
 svc = open(dc_service, encoding="utf-8").read()
 for token in ("Before=kodi.service", "After=local-fs.target", "ConditionPathExists=/storage/.dune-settings-restore/pending.zip", "WantedBy=kodi.service", "ExecStart=-/usr/bin/python3 /usr/share/kodi/addons/script.dune-control/settings_backup.py --apply-pending"):
@@ -3869,7 +3885,7 @@ with tempfile.TemporaryDirectory(prefix="dc_r206_") as td:
     os.symlink(outside, os.path.join(userdata, "addon_data", "evil", "settings.xml"))
 
     mgr = sb.SettingsBackup(root)
-    res = mgr.create_backup(app_version="1.0.14", kodi_version="21.3")
+    res = mgr.create_backup(app_version="1.0.15", kodi_version="21.3")
     assert res["files"] == 12, res
     assert oct(os.stat(res["path"]).st_mode & 0o777) == "0o600"
     assert oct(os.stat(mgr.backup_dir).st_mode & 0o777) == "0o700"
@@ -3877,7 +3893,7 @@ with tempfile.TemporaryDirectory(prefix="dc_r206_") as td:
         names = set(zf.namelist())
         manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
     assert manifest["format"] == "dune-settings-backup" and manifest["format_version"] == 1
-    assert manifest["app_version"] == "1.0.14" and manifest["kodi_version"] == "21.3"
+    assert manifest["app_version"] == "1.0.15" and manifest["kodi_version"] == "21.3"
     for expected in (
         "files/userdata/guisettings.xml",
         "files/userdata/sources.xml",
@@ -3907,7 +3923,7 @@ with tempfile.TemporaryDirectory(prefix="dc_r206_") as td:
     os.unlink(os.path.join(userdata, "sources.xml"))
     write_file(os.path.join(userdata, "keymaps", "extra.xml"), "<extra/>")
     write_file(os.path.join(config, "pppoe", "pppoe.conf"), "PPPOE_USER=changed\n", 0o600)
-    rr = mgr.restore_backup(orig_zip, app_version="1.0.14", kodi_version="21.3")
+    rr = mgr.restore_backup(orig_zip, app_version="1.0.15", kodi_version="21.3")
     assert rr["restored"] == 12 and rr["safety_backup"].startswith("pre-restore-")
     assert open(os.path.join(userdata, "guisettings.xml"), encoding="utf-8").read() == "<settings><lang>zh</lang></settings>"
     assert open(os.path.join(userdata, "sources.xml"), encoding="utf-8").read() == "<sources/>"
@@ -4103,7 +4119,7 @@ os.environ["DUNE_MENU_LOG_DIR"] = tempfile.mkdtemp(prefix="dc_r206_log_")
 
 class FakeAddon:
     def getAddonInfo(self, key):
-        return "1.0.14" if key == "version" else addon_dir
+        return "1.0.15" if key == "version" else addon_dir
     def getLocalizedString(self, sid):
         return "L%d" % sid
 
@@ -4245,7 +4261,7 @@ includes = sys.argv[3]
 ET.parse(os.path.join(addon, "addon.xml"))
 ax = open(os.path.join(addon, "addon.xml"), encoding="utf-8").read()
 pkg = open(os.path.join(addon, "package.mk"), encoding="utf-8").read()
-assert 'version="1.0.14"' in ax, "addon version"
+assert 'version="1.0.15"' in ax, "addon version"
 assert 'point="xbmc.service" library="service.py"' in ax, "xbmc.service"
 for name in (
     "live_assistant.py",
@@ -4296,7 +4312,7 @@ import xml.etree.ElementTree as ET
 addon, skin, notes = sys.argv[1:4]
 ax = open(os.path.join(addon, "addon.xml"), encoding="utf-8").read()
 pkg = open(os.path.join(addon, "package.mk"), encoding="utf-8").read()
-assert 'version="1.0.14"' in ax and 'PKG_VERSION="1.0.14"' in pkg, "dune-control version"
+assert 'version="1.0.15"' in ax and 'PKG_VERSION="1.0.15"' in pkg, "dune-control version"
 assert 'point="xbmc.python.script" library="default.py"' in ax, "script entry"
 for name in ("ops_tools.py", "system.d/dune-skin-reset.service"):
     assert os.path.basename(name) in pkg, name
@@ -4375,7 +4391,7 @@ kdk_wrapper = open(os.path.join(root, "scripts/verify-kdk"), encoding="utf-8").r
 assert 'CUSTOM_KODI_INFOS = {"Player.VolumePercent"}' in kdk_wrapper, "verify-kdk 未登记补丁 108 自定义标签"
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta76"' in options, "beta76 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta77"' in options, "beta77 release tag"
 notes73 = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
 assert os.path.isfile(notes73), "beta73 release notes missing"
 ntext73 = open(notes73, encoding="utf-8").read()
@@ -4442,7 +4458,7 @@ import sys
 
 root = sys.argv[1]
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta76"' in options, "beta76 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta77"' in options, "beta77 release tag"
 notes74 = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74"), encoding="utf-8").read()
 for tok in ("R211", "补丁 109", "CBlurayIsoCache", "direct-range", "PSR15", "R192", "beta74"):
     assert tok in notes74 or tok == "beta74" and "beta74" in notes74, tok
@@ -5290,7 +5306,7 @@ fi
 cp -a "$_ST49" "$_ST49_NEG"
 sed -i 's/2.0.0~rc166/2.0.0~rc138/' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/addon.xml"
 sed -i 's|</controls>|<control type="button"><onfocus>Skin.SetString(home.section,bad,home)</onfocus></control></controls>|' "$_ST49_NEG/usr/share/kodi/addons/skin.bluray/1080p/Home.xml"
-sed -i 's/version="1.0.14"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
+sed -i 's/version="1.0.15"/version="1.0.6"/' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/addon.xml"
 sed -i '/fcntl.flock/d' "$_ST49_NEG/usr/share/kodi/addons/script.dune-control/default.py"
 sed -i 's/sshd.default-created/NOPE/g' "$_ST49_NEG/usr/lib/libreelec/sshd-default-on.sh"
 sed -i 's/exit \$?/exit 0/g' "$_ST49_NEG/usr/lib/coreelec/dune-rollback.sh"
@@ -6821,7 +6837,7 @@ xbmc = types.ModuleType("xbmc")
 class FakeAddon:
     def getLocalizedString(self, i): return f"L{i}"
     def getAddonInfo(self, k):
-        return "1.0.14" if k == "version" else os.path.dirname(dc_path)
+        return "1.0.15" if k == "version" else os.path.dirname(dc_path)
 addon = FakeAddon()
 xbmcaddon = types.ModuleType("xbmcaddon"); xbmcaddon.Addon = lambda: addon
 xbmcgui = types.ModuleType("xbmcgui")
@@ -7123,9 +7139,9 @@ st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-
 for tok in ("incremental sync no changes", "skip Bluray ISO cache: FastVFS already buffers source"):
     assert tok in st, tok
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta76"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta76"), encoding="utf-8").read()
-for tok in ("R215", "R211", "R212", "R214", "beta76", "v5.3", "补丁 110", "0008"):
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta77"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta77"), encoding="utf-8").read()
+for tok in ("R216", "R215", "R211", "R212", "R214", "beta77", "v5.3", "补丁 110", "0008"):
     assert tok in nt, tok
 for doc in ("docs/fix/R215_beta75_playback_fix.md", "docs/wb-followup-R215.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
@@ -7135,6 +7151,50 @@ then
   ok "R215：Emby ISO 单层缓存/黑边扫描跳过/日志降噪/FilteredMovies 焦点/文档门禁通过"
 else
   ng "R215 Emby/FastVFS 播放修复门禁失败"
+fi
+
+
+# R216: beta75 真机控制页面板/OSD/TinyPPI/Android 特性与 AC3 读取修复
+if python3 -B - "$ROOT" <<'PYR216'
+import os
+import sys
+
+root = sys.argv[1]
+og = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
+for tok in (
+    "flash_is_ro",
+    "flash_begin_rw",
+    "flash_end_rw",
+    "mount -o remount,rw /flash",
+    "mount -o remount,ro /flash",
+    'ALLOWLIST}.tmp.$$',
+    "do_reset",
+):
+    assert tok in og, tok
+su = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py"), encoding="utf-8").read()
+for tok in ("acquire_features_lock", "fcntl.flock", "cleanup_stale_features_files", "[busy] 另一个 Android 特性扫描正在进行"):
+    assert tok in su, tok
+dc = open(os.path.join(root, "packages/addons/script/dune-control/default.py"), encoding="utf-8").read()
+for tok in ("_kill_process_tree", "timeout=240", "_setting_bool_set_detail", "读取当前 AC3 转码失败", "start_new_session=True"):
+    assert tok in dc, tok
+import re as _re
+osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/VideoOSD.xml"), encoding="utf-8").read()
+osd = _re.sub(r"<!--.*?-->", "", osd, flags=_re.S)
+assert "Control.IsVisible(70018)" not in osd and "Control.IsVisible(70019)" not in osd and "Control.IsVisible(70023)" not in osd
+assert "Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)" in osd
+di = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/DialogAddonInfo.xml"), encoding="utf-8").read()
+assert "<posx>40</posx><posy>252</posy><width>956</width><height>390</height>" in di
+assert "<posx>40</posx><posy>654</posy><width>956</width><height>150</height>" in di
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta77"' in options
+for doc in ("docs/fix/R216_beta75_control_ui_fix.md", "docs/wb-followup-R216.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+print("R216 control/UI/App fix assertions OK")
+PYR216
+then
+  ok "R216：device-guard 只读 /flash 注册、OSD 背景高度、插件信息页、super 锁/超时、AC3 读取与文档门禁通过"
+else
+  ng "R216 控制页面板/OSD/super/AC3 修复门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
