@@ -89,3 +89,20 @@
 - `Player.VolumePercent` 为项目 Kodi 补丁新增标签，第三方 infolabel 校验器 kdk 3.4.0 的 Kodi Omega 快照不认识它；仓库包装脚本仅精确放行该标签，未屏蔽其他 unknown-infolabel；`verify-skin-clean.py` 仍要求 kdk-ignore=0。若后续升级 kdk 或 Kodi 上游已内置同名标签，应移除该放行并改用官方实现核对。
 - 皮肤 `DialogVolumeBar.xml` 显示带 `%` 的整数（如 `50%`）；若真机设计要求无 `%` 符号，只改皮肤该标签为 `$INFO[Player.VolumePercent]` 即可，仍保持 0–100 整数与无负号。需真机按验收口径确认。
 - beta72 回执 §八 8.2 其余后期项（DuneRemote APK、OTA/更新说明、保留影库恢复出厂、HDMI-CEC/休眠定时/家长锁、FilteredMovies 海报墙密度、DuneRemote 字幕推送/全键盘、站点整目录归档）本轮未实现，仍按后续版本排期；DuneRemote APK 按用户红线「只搞固件、不搞 APK」未处理。
+
+## 五、WB 构建回填（2026-12-22，构建完成）
+
+> 对应 §三 表格 WB 栏；完整构建事实见 `docs/fix/BETA73_WB_BUILD_RECEIPT.md`，日志在 `cache/cleanbuild-beta73-20261222/`。
+
+| §三 项 | WB 回填 |
+|---|---|
+| 拉取的 commit | `9365dcb0f0`（R209 源码 `596f8acb5b` + R210 源码 `7fd6ba286a` 及 docs） |
+| 拉取/清树 | 删除 27G 构建目录 `build.DuneHD-Amlogic-ng.arm-21` + 老 `kodi-21.3-Omega.tar.gz`；ccache/sources 保留；从零 clean build |
+| 是否 clean 重编 Kodi（101.50→108+dovi）与皮肤 | 是。kodi.bin 从零新编，含 `volumepercent`；补丁 108 在 107 之后应用成功、零 fuzz；皮肤 rc166 |
+| 构建日志补丁序列 | 101.50→102→103→104→105→106→107→108→dovi-cmv40-compat 全序应用成功 |
+| 安装树校验（rc166 / VolumePercent / 无旧 Player.Volume / kodi.bin 含 volumepercent / beta73 一致） | 全部通过：addon.xml=rc166、DialogVolumeBar 用 `$INFO[Player.VolumePercent]%`、双语 PO 各 260、kodi.bin 含 `volumepercent`、release-notes 首行 beta73/rc166 |
+| compile_check_all / lint / verify-kdk / skin_audit / verify-skin-clean / skin_button_contract / smoke | 0 FAIL；FAIL=0 SKIP=0×2；0/0/0 PASS；全通过(focus 203/0)；PASS(字符串无死项)；PASS 78；PASS=434 FAIL=0 SKIP=29 |
+| scripts/image release RC / mkimage RC | 0 / 0（release 1h35m clean build；mkimage 2m8s） |
+| 镜像 tar / img.gz SHA-256 | tar 258M `112bc6a9...8935`；img.gz 236M `b18f554e...5ca7` |
+| 真机版本/音量 OSD/回归/日志/结论 | 待用户真机执行；矩阵扩到 21 条，重点第 21 条；日志脱敏回传 |
+| 站点/更新日志/selftest SHA 同步 | 已同步：站点下载区/SHA/标题/徽章/日期/日志路径 beta73；beta73 包入下载区、SHA 三方一致；更新日志新增 beta73 段、beta72 归档；矩阵第 21 条；index.html/log-paths.html 重生成，beta72 旧链接 0；selftest v5.2 SHA 保持 |

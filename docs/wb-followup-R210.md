@@ -103,3 +103,18 @@
 - 本轮 R210 为纯皮肤资源/字符串/门禁改动，无 C/C++ 补丁变更；R209 的 Kodi 补丁 108 仍需 WB 按 `docs/wb-followup-R209.md` 构建链应用并验证（若 beta73 尚未构建，必须将 Kodi 108 与皮肤 rc166 一起打包；若此前已构建过 beta73-rc165，需重打皮肤 rc166 并重新生成镜像）。
 - `font13` 在皮肤 XML 无引用，但 FilteredMovies 插件窗口仍使用该字体名；Kodi 皮肤缺少插件引用字体时会导致插件文字显示空白，因此明确保留，未纳入清理。若后续 FilteredMovies 改成其他字体，再单独评估。
 - beta72 回执 §八 8.2 其余后期项（DuneRemote APK、OTA/更新说明、保留影库恢复出厂、HDMI-CEC/休眠定时/家长锁、FilteredMovies 海报墙密度、DuneRemote 字幕推送/全键盘、站点整目录归档）本轮未实现，仍按后续版本排期；DuneRemote APK 按用户红线「只搞固件、不搞 APK」未处理。
+## 五、WB 构建回填（2026-12-22，构建完成）
+
+> 对应 §三 表格 WB 栏；完整构建事实见 `docs/fix/BETA73_WB_BUILD_RECEIPT.md`，日志在 `cache/cleanbuild-beta73-20261222/`。R210 与 R209 同批构建，Skin rc166 与 Kodi 补丁 108 一起打包为 beta73。
+
+| §三 项 | WB 回填 |
+|---|---|
+| 拉取的 commit | `9365dcb0f0`（R210 源码 `7fd6ba286a`；前置 R209 `596f8acb5b`） |
+| 是否 clean 重编皮肤 rc166（或复用 rc165） | 从零 clean build，皮肤 rc166 新编入镜像；无 rc165 残留（R209 未单独出过 rc165 镜像，直接以 rc166 打包） |
+| 构建日志：皮肤 rc166 安装成功 | addon.xml=rc166、changelog=rc166、无 rc165 |
+| 安装树校验（rc166/双语 PO 各 260/无已删 ID/VolumePercent/volumepercent/beta73） | 全部通过；双语 PO 各 260 条、死字符串 ID 已移除、DialogVolumeBar 用 `Player.VolumePercent`、kodi.bin 含 `volumepercent`、release-notes beta73 |
+| compile_check_all / lint / verify-kdk / skin_audit(po260) / verify-skin-clean / skin_button_contract / smoke | 0 FAIL；FAIL=0 SKIP=0×2；0/0/0 PASS；全通过(po260)；PASS(字符串无死项/版本一致)；PASS 78；PASS=434 FAIL=0 SKIP=29 |
+| scripts/image release RC / mkimage RC | 0 / 0 |
+| 镜像 tar / img.gz SHA-256 | tar 258M `112bc6a9...8935`；img.gz 236M `b18f554e...5ca7` |
+| 真机 R210 回归/音量 OSD/矩阵/结论 | 待用户真机执行；矩阵扩到 21 条，重点第 21 条（R209+R210 合并验收） |
+| 站点/更新日志/selftest SHA 同步 | 已同步：beta73 段含 R210 皮肤清理说明与 R209 音量 OSD 说明（用户视角）；selftest v5.2 SHA 保持；beta72 归档；矩阵第 21 条 |
