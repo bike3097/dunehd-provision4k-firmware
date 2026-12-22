@@ -60,7 +60,7 @@ cache：`cache/incremental-beta74-20261222/`（清理清单 `cleanup-manifest.tx
 
 门禁异常闭环：smoke 首跑出现 1 项 FAIL「固件包缺失」——mkimage 前跑，镜像尚未生成；mkimage 后重跑即 PASS=436 FAIL=0。非代码问题。本轮 lint 直接用系统默认 sysroot（`/usr/aarch64-linux-gnu`），未复现 beta73 那次误传 `AARCH64_SYSROOT` 的环境问题。
 
-## 六、产物
+## 六、产物与发布
 
 | 产物 | 大小 | SHA-256 |
 |---|---|---|
@@ -69,12 +69,17 @@ cache：`cache/incremental-beta74-20261222/`（清理清单 `cleanup-manifest.tx
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta74.system` | 237M | — |
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta74.kernel` | 19M | — |
 
-## 七、本轮范围与未做事项
+发布同步（2026-12-22）：
+- **站点** `/workspace/firmware-site`：下载链接、tar/img.gz SHA、标题、徽章、日期、日志路径全部 beta74；`index.html` / `log-paths.html` 重生成；beta73 旧下载链接与旧 SHA 均为 0；selftest v5.2 描述与 SHA 保持（脚本未升级）。
+- **镜像包入下载区**：tar / img.gz / 各自 .sha256 复制到站点，SHA 三方一致（构建产物 / 站点文件 / 页面）。
+- **更新日志** `/workspace/DuneHD-ProVision4K-更新日志.md`：新增 beta74 段（用户视角、去 AI 味，讲打开快/播放顺/该出声，不写补丁与编译细节），beta73 归档；顶部版本口径、beta67/beta58 提示、版本对应关系同步。
+- **真机回归矩阵** `DuneHD-真机回归矩阵.md`：扩到 22 条，新增第 22 条 R211 ISO/MKV 验收。
 
-- 本轮按用户指令仅完成：拉取最新 → 增量编译 → 回执。
-- **未发布站点/更新日志**（beta74 站点段、下载链接/SHA、真机矩阵、beta73 归档待后续发布指令）。
-- **未推送远端**（GitHub/Gitee 推送需另行授权）。
+## 七、范围补充说明
+
+- 本轮按用户指令完成：拉取最新 → 增量编译 → 发布（站点/更新日志/矩阵）→ 回执 → 推送源码。
 - **未处理 DuneRemote APK**（用户红线：只搞固件、不搞 APK）。
-- 真机验收待用户执行：重点交接单 §二 第 2–6 条——ISO 双层缓存消除（日志出现 `skip Bluray ISO cache`、无 `CBlurayIsoCache` 统计）、起播加速（39/59/91GB ISO 对比旧 4.5–7.8s、出现 `ISO direct-range mode active`、无 `tail prefetch ok mode=iso`）、播放不卡顿（无第二路 ActiveArea FastVFS、批量 worker reset 明显下降）、PSR15 有声（`full decoder set; HDMI sink aud_cap valid=`）、MKV 回归（保留 `tail prefetch ok mode=mkv/video`），以及 R209/R210/beta72 回归矩阵。
+- **未改 selftest v5.2**（脚本本轮未升级，SHA 与检查项不变）。
+- 真机验收待用户执行：重点交接单 §二 第 2–6 条——ISO 双层缓存消除（日志出现 `skip Bluray ISO cache`、无 `CBlurayIsoCache` 统计）、起播加速（39/59/91GB ISO 对比旧 4.5–7.8s、出现 `ISO direct-range mode active`、无 `tail prefetch ok mode=iso`）、播放不卡顿（无第二路 ActiveArea FastVFS、批量 worker reset 明显下降）、PSR15 有声（`full decoder set; HDMI sink aud_cap valid=`）、MKV 回归（保留 `tail prefetch ok mode=mkv/video`），以及 R209/R210/beta72 回归矩阵（矩阵第 21、22 条）。
 
 > 本回执为构建事实记录，重要决策请经专业人员核验；固件为 beta 版，稳定后再发布 1.0.1R1。

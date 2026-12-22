@@ -135,5 +135,5 @@
 | FastVFS harness 内置 PASS=68 / 独立 PASS=42 | 内置 PASS=68 FAIL=0；独立 PASS=42 FAIL=0（构建机 libcurl 满足要求，真实执行） |
 | scripts/image release RC / mkimage RC | 0（增量 15m24s）/ 0（1m20s） |
 | 镜像 tar / img.gz 大小与 SHA-256 | tar 258M `6d5af90c...612c`；img.gz 236M `b154e3ac...6ac8` |
-| 站点/更新日志 beta74 段 / selftest SHA 同步 | **本轮未做**：用户本轮仅要求拉取+增量编译+回执，站点/更新日志发布与推送待后续授权 |
+| 站点/更新日志 beta74 段 / selftest SHA 同步 | 已同步：站点下载链接/SHA/标题/徽章/日期/日志路径 beta74，beta73 旧链接与旧 SHA 归零，index.html/log-paths.html 重生成，镜像包入下载区 SHA 三方一致；更新日志新增 beta74 段（用户视角/去 AI 味）、beta73 归档；真机矩阵扩到 22 条（第 22 条 R211）；selftest v5.2 SHA 保持 |
 | 真机 ISO/MKV/回归验收结论 | 待用户真机执行（交接单 §二）；矩阵与真机验收项见 §一/§二 |
