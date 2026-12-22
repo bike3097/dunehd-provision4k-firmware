@@ -70,10 +70,15 @@ python3 tools/emby-r146/compile_check.py --build-dir <含 compile_commands.json 
 
 ### `compile_check_all.sh`
 
-构建后门禁（R154/R155/R203/R207）：从 `sources/kodi/kodi-e0614*.tar.gz` 解出干净权威基线，
-依次 `patch -p1 --fuzz=0 --batch` 应用内置 FastVFS、原生 Emby、R185 导航点击、R203 音乐会
-musicvideo 与 R207 音乐会归类规则补丁，确认无 `.rej/.orig` 后，用构建目录的 `compile_commands.json` 对补丁改到的全部 cpp 做编译检查；
+构建后门禁（R154/R155/R203/R207/R209/R211）：从 `sources/kodi/kodi-e0614*.tar.gz` 解出干净权威基线，
+依次 `patch -p1 --fuzz=0 --batch` 应用七个内置补丁：
+`kodi-101.50-builtin-fastvfs`、`kodi-102-native-emby`、`kodi-105-video-nav-info-click`、
+`kodi-106-r203-concert-musicvideo`、`kodi-107-r207-concert-rules`、
+`kodi-108-r209-volume-percent`、`kodi-109-r211-fastvfs-iso-stream`；
+确认无 `.rej/.orig` 后，用构建目录的 `compile_commands.json` 对补丁改到的全部 cpp 做编译检查；
 产物写入临时目录，不污染仓库与 build 树。缺少基线 tar 或构建目录时 exit 3（ci-local 记 SKIP）。
+官方完整构建补丁序列还包含 `103-dv-l5`、`104-dovi-rpu` 与 `dovi-cmv40-compat`，对应门禁见
+`compile_check_dvl5.sh` 与 WB 构建回执。
 
 ```bash
 bash tools/emby-r146/compile_check_all.sh
@@ -128,16 +133,17 @@ EMBY_SRC_DIR=/path/to/patched/kodi EMBY_RAPIDJSON_INCLUDE=/path/to/rapidjson/inc
 `ci-local.sh` 通过 `run_step emby-r146-tests bash tools/emby-r146/run_tests.sh` 接入；
 依赖缺失时脚本 exit 3，ci-local 记作 SKIP 不阻断。
 
-### 覆盖场景（真实运行 PASS=78 FAIL=0）
+### 覆盖场景（2026-12-22 本地实测 PASS=99 FAIL=0）
 
 登录成功取 token/userId/serverName、401 文案、登录响应缺字段；分页正常 2 页取全 205 条、
 服务端忽略 StartIndex 时仅翻 2 页即退出且重复页不落入结果（R147 `lastFirstId` + R148 丢弃保护）；
 整页对象全无 Id 时只请求 1 页即退出；PlaybackInfo 本地 path / 外部 https path 两分支；
 坏 JSON / 非对象 JSON / >32MB 响应 / 字段缺失不崩；数值边界（double 布尔、超大整数/浮点、
-数字字符串、非法字符串、INT_MAX/INT64_MAX 钳制）。
+数字字符串、非法字符串、INT_MAX/INT64_MAX 钳制）；ScheduledTasks、ByIds、WebSocket 连接与消息解析
+（R197/R168 等后续回归，最终断言数以脚本实测为准）。
 
-断言"确实会失败"：把 401 文案期望值临时改为 `WRONG-EXPECTED-TEXT` 后重跑，得到
-`PASS=53 FAIL=1` 并打印 expected/actual，恢复后回到 54/0。
+断言"确实会失败"：把 401 文案期望值临时改为 `WRONG-EXPECTED-TEXT` 后重跑，应出现 `FAIL=1`
+并打印 expected/actual，恢复后回到 `PASS=99 FAIL=0`。
 
 ### 已知限制
 

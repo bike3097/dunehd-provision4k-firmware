@@ -1,19 +1,123 @@
-# CoreELEC
+# DuneHD Pro Vision 4K / 腾讯极光 4 Pro 定制 CoreELEC 固件
 
-CoreELEC is a 'Just enough OS' Linux distribution for running the award-winning [Kodi](https://kodi.tv) software on popular low-cost hardware. CoreELEC is a minor fork of [LibreELEC](https://libreelec.tv), it's built by the community for the community. [CoreELEC website](http://coreelec.org).
+面向 **腾讯极光 4 Pro（Dune HD Pro Vision 4K，Amlogic S905X4-J）** 的 CoreELEC 21 + Kodi 21.3 定制固件源码树。固件基于 CoreELEC / LibreELEC 构建体系，长期维护 OPPO UDP-203 风格皮肤 `skin.bluray`、FastVFS / 原生 Emby 播放链路、蓝光原盘与音频能力、系统工具及真机自检。
 
-**Issues & Support**
+> 本 README 已替换为当前定制固件说明，不再沿用上游 CoreELEC 通用模板。固件仍遵循上游 GPLv2 许可与版权声明（见文末）。
 
-Please report issues via the CoreELEC [Forum](https://discourse.coreelec.org).
+## 当前版本
 
-**Donations**
+| 项目 | 当前值 |
+|---|---|
+| 固件版本 | `1.0.1R1beta74`（2026-12-22 构建；beta 版，稳定后发布 `1.0.1R1`） |
+| 分支 / 远端 | `coreelec-21-cpm` → `origin`（`dunehd-provision4k-firmware`） |
+| Kodi | 21.3 Omega（CPM / Dolby Vision 兼容补丁） |
+| Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → dovi-cmv40-compat` |
+| 皮肤 | `skin.bluray 2.0.0~rc166` |
+| 系统脚本 / 插件 | `script.dune-control 1.0.14`；`plugin.video.filteredmovies 1.6.7 + 0007`；`dune-selftest v5.2` |
 
-At this moment we do not accept Donations. We are doing this for fun not for profit.
+> 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。
+>
+> 最新构建事实与发布同步记录见 `docs/fix/BETA74_WB_BUILD_RECEIPT.md`；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74`。
 
-**License**
+## 主要特性
 
-CoreELEC original code is released under [GPLv2](https://www.gnu.org/licenses/gpl-2.0.html).
+- **播放与缓存链路**
+  - 内置 FastVFS（`vfs.stream.fast` 2.2.0 移植）：HTTP/HTTPS/Emby 视频流 Range 预读、2MB LRU、100MB RingBuffer、403 错误页隔离与签名刷新、URL 日志脱敏；命中 FastVFS 时在 `CFile::Open` 旁路 Kodi `CFileCache`。
+  - R211 / 补丁 109：FastVFS 接管 ISO 时跳过 `CBlurayIsoCache` 双层缓存；ISO 随机元数据读改为 2MB 块直取，仅相邻顺序块延迟启动 Worker；跳过阻塞尾块预取与 ISO/UDF ActiveArea 扫描。
+  - 原生 Emby：登录、分页容错、播放地址解析、增量同步与 WebSocket 变化监听；`emby://` ISO 虚拟目录支持。
+  - 蓝光/音频：PSR15 完整蓝光解码能力声明、Dolby Vision L5 字幕信号模式、TrueHD/EAC3 等音频与转码开关。
+- **皮肤与交互**
+  - `skin.bluray`：OPPO UDP-203 风格四主题（OPPO 蓝 / 黑金 / 银 / 红），主界面七项导航（含电视直播入口），音乐会/音乐视频归类到音乐，详情页、搜索、播放 OSD 与音量 0–100 线性百分比。
+  - 公共类收口、死字符串/未引用资源门禁、KDK 严格校验。
+- **插件与系统工具**
+  - FilteredMovies：电影/剧集筛选、字幕/音轨选择、VS10 切换、片头片尾跳过、筛选预设；去 T9，保持 OPPO 统一 UI。
+  - `dune-control`：服务/诊断/系统运维与主题扩展；设置备份恢复；Emby 增量同步控制。
+  - 真机自检 `dune-selftest v5.2`：只读硬件/驱动/固件/服务/字体/ABI/焦点检测与日志打包。
+  - 其他：AI PQ 探测链路、PPPoE 备用拨号、开机自愈与关机/待机/重启链路加固。
 
-**Copyright**
+## 仓库结构
 
-As CoreELEC includes code from many upstream projects it includes many copyright owners. CoreELEC makes NO claim of copyright on any upstream code. Patches to upstream code have the same license as the upstream project, unless specified otherwise. For a complete copyright list please checkout the source code to examine license headers. Unless expressly stated otherwise all code submitted to the CoreELEC project (in any form) is licensed under [GPLv2](https://www.gnu.org/licenses/gpl-2.0.html). You are absolutely free to retain copyright. To retain copyright simply add a copyright header to each submitted code page. If you submit code that is not your own work it is your responsibility to place a header stating the copyright.
+| 路径 | 说明 |
+|---|---|
+| `projects/Amlogic-ce/devices/Amlogic-ng/` | 设备配置、`options` 版本单点、`release-notes-*` 与固件安装文件 |
+| `projects/Amlogic-ce/packages/mediacenter/kodi/patches/` | Kodi 官方补丁序列（101.50–109 + dovi）；补丁只追加不修改旧补丁 |
+| `projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/` | FilteredMovies 打包与 0001–0007 补丁 |
+| `packages/mediacenter/kodi-theme-bluray/` | `skin.bluray` 源码、双语语言包、验证脚本（`verify/`） |
+| `packages/addons/script/dune-control/` | `script.dune-control` 源码 |
+| `packages/addons/script/dune-features/` | `dune-selftest.sh` 与固件配套脚本 |
+| `scripts/` | 本地 CI、lint、smoke、皮肤审计、门禁脚本 |
+| `tools/fastvfs-harness/` | FastVFS 独立引擎与内置层原生 harness（见 `tools/fastvfs-harness/README.md`） |
+| `tools/emby-r146/` | Kodi 补丁单文件编译检查、Emby mock 单测（见 `tools/emby-r146/README.md`） |
+| `docs/fix/` | 各轮修复/审计报告、WB 构建回执、历史补丁 |
+| `docs/wb-followup-*.md` | 每轮 WB 交接单、构建回执与真机验收表 |
+
+## 构建与发布
+
+标准 CoreELEC 构建入口：
+
+```bash
+PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
+# 或按 WB 构建机流程：scripts/image release + mkimage
+```
+
+- 构建需要在 Linux x86_64 构建机上具备完整 CoreELEC 交叉工具链与依赖；本仓库开发/审计环境不包含交叉工具链，**实际 `kodi.bin`/镜像编译由 WB 构建机执行**。
+- 补丁必须从干净 Kodi 基线（`e0614d7a6713369bbcfe42152223f1cdaec3dbf1`）按 `101.50 → 109 → dovi` 顺序 `patch -p1 --fuzz=0 --batch` 应用，确认无 `.rej/.orig` 后 clean 编译 Kodi。
+- 增量构建若需更新 Kodi：删除旧 Kodi 解压目录与 `image/.stamps/kodi` 后重跑 release；其余包可复用 stamp（参见 `BETA74_WB_BUILD_RECEIPT.md`）。
+- **不要重复应用 `docs/fix/patches/R192-iso-playback.patch`**：其 C++ 修复已并入补丁 109。
+- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R211.md`。
+
+### Kodi 补丁序列
+
+| 顺序 | 补丁 | 用途 |
+|---|---|---|
+| 1 | `kodi-101.50-builtin-fastvfs.patch` | 内置 FastVFS（VFS 引擎、LRU/RingBuffer、日志脱敏） |
+| 2 | `kodi-102-native-emby.patch` | 原生 Emby 协议、Emby 设置与同步支持 |
+| 3 | `kodi-103-dv-l5-subtitle-signal-mode.patch` | Dolby Vision L5 字幕信号模式 |
+| 4 | `kodi-104-fix-dovi-rpu-writen-uint64.patch` | DoVi RPU 写入类型修复 |
+| 5 | `kodi-105-video-nav-info-click.patch` | 详情页/容器点击与导航修复 |
+| 6 | `kodi-106-r203-concert-musicvideo.patch` | 音乐会/音乐视频归类（Emby musicvideo → 音乐） |
+| 7 | `kodi-107-r207-concert-rules.patch` | 音乐会归类规则扩展 |
+| 8 | `kodi-108-r209-volume-percent.patch` | 音量 OSD 0–100 线性百分比 `Player.VolumePercent` |
+| 9 | `kodi-109-r211-fastvfs-iso-stream.patch` | FastVFS ISO 直取、双层缓存旁路、R192 的 PSR15/ActiveArea/RenderManager 修复合入 |
+| 10 | `kodi-dovi-cmv40-compat.patch` | CPM / Dolby Vision CM v4.0 兼容 |
+
+## 验证门禁
+
+常用本地门禁（开发机无镜像/交叉工具链时部分步骤为 SKIP，属预期）：
+
+```bash
+bash scripts/lint.sh -v
+bash scripts/verify-kdk --strict
+python3 packages/mediacenter/kodi-theme-bluray/verify/skin_audit.py \
+  --root packages/mediacenter/kodi-theme-bluray
+python3 scripts/verify-skin-clean.py
+python3 scripts/skin_button_contract.py
+bash scripts/smoke-test-dune
+bash tools/emby-r146/compile_check_all.sh          # 需基线 tar + compile_commands.json，缺失退出 3
+bash tools/fastvfs-harness/build_and_run_builtin.sh  # 需 libcurl >= 7.83
+bash tools/fastvfs-harness/build_and_run.sh
+EMBY_SRC_DIR=<已打补丁 Kodi 源码> EMBY_RAPIDJSON_INCLUDE=<rapidjson/include> \
+  bash tools/emby-r146/run_tests.sh
+```
+
+- 当前基线（2026-12-22）：`lint.sh -v` FAIL=0；皮肤/kdk/clean/按钮契约全过；`smoke-test-dune` 开发机 `PASS=318 FAIL=0 SKIP=113`，WB 构建机含镜像 `PASS=436 FAIL=0 SKIP=29`；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
+- 完整构建后必跑 `scripts/ci-local.sh` 与 `compile_check_all.sh`；WB 构建回执中要求 `compile_check_all.sh` 真实 PASS（开发机缺依赖时 SKIP，不得当作通过）。
+
+## 文档导航
+
+- 最新一轮：`docs/fix/R211_fastvfs_iso_stream.md`（ISO/MKV 缓存审计与修复）、`docs/wb-followup-R211.md`（WB 交接与回执）、`docs/fix/BETA74_WB_BUILD_RECEIPT.md`（beta74 构建事实）
+- 上一轮：`docs/fix/R210_skin_cleanup.md`（皮肤清理）、`docs/fix/R209_volume_osd_percent.md`（音量 OSD）、`docs/fix/BETA73_WB_BUILD_RECEIPT.md`
+- 历史报告与交接单：`docs/fix/`、`docs/wb-followup-R1xx/R2xx.md`；历史日志归档在 `docs/fix/logs/`
+
+## 维护约定与历史口径修订
+
+- **历史文档只归档、不改写**：各 R 轮次报告与 `release-notes-1.0.1R1beta*` 记录当时版本事实；当前有效版本一律以 `options`、最新 `release-notes-<tag>` 与最新构建回执为准。
+- 旧版根 README 是上游 CoreELEC 通用模板（论坛支持、捐赠说明等），不适用于本定制固件；本仓库问题排查以 `docs/` 内报告和交接单为准。
+- 早期 `R22–R29_双包_SHA256校验清单.txt`、旧版 `docs/*rc129*` 文档与旧 beta（beta70–beta73 等）仅作历史留档，不代表当前镜像与 SHA；当前镜像 SHA 见最新构建回执。
+- `docs/fix/patches/R192-iso-playback.patch` 为历史补丁，不再单独应用；其修复已包含在补丁 109 中。
+- 固件维护范围以固件、皮肤、插件与系统脚本为主；DuneRemote APK 不随本仓库修改。界面/交互保持 OPPO 统一风格，不引入 T9 搜索。
+- 可直接修复的源码问题直接修复并补门禁；需构建机/真机闭环的事项写入 `docs/wb-followup-RXXX.md` 并附完整回执表。
+
+## 许可与致谢
+
+本项目基于 [CoreELEC](https://coreelec.org) / [LibreELEC](https://libreelec.tv) 与 [Kodi](https://kodi.tv) 构建体系，包含众多上游开源项目代码。CoreELEC / LibreELEC / Kodi 及其上游代码版权归各自作者所有；上游代码与补丁沿用其原始许可（除非另有说明），本项目新增代码按 [GPLv2](https://www.gnu.org/licenses/gpl-2.0.html) 发布。完整版权信息请查阅源码文件头与 `licenses/` 目录。

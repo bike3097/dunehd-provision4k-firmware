@@ -11,9 +11,9 @@
 ```
 fastvfs-harness/
 ├── build_and_run.sh          # 引擎层一键：编译 + 起服务 + 跑 + 清理
-├── build_and_run_builtin.sh  # 内置层一键：从补丁提取 + stub 编译 + 运行
-├── gen_builtin_test_tree.py  # 从 fastvfs 补丁解析 new file 到临时树
-├── test_server.py            # 本地 HTTP 服务，覆盖 5 种响应（含 /small.iso）
+├── build_and_run_builtin.sh  # 内置层一键：提取 101.50 + 叠加 109 + stub 编译 + 运行
+├── gen_builtin_test_tree.py  # 从 fastvfs 补丁解析 new file 到临时树（支持 overlay 后续补丁）
+├── test_server.py            # 本地 HTTP 服务：Range/302/慢速/403 等端点及 32MB /big.iso
 ├── harness                   # 编译产物（gitignore，勿提交）
 ├── builtin/                  # 内置层测试的轻量 Kodi stub + main.cpp
 │   ├── URL.h / IFile.h / SpecialProtocol.h
@@ -27,7 +27,7 @@ fastvfs-harness/
     ├── CurlBuffer.{h,cpp}    # 上游 v2.2.0 核心引擎（仅关闭 CURLOPT_VERBOSE 调试日志）
     ├── tinyxml2.{h,cpp}      # 上游依赖（读 guisettings.xml 代理配置）
     ├── client.h              # stub，原插件入口类，引擎不依赖
-    └── harness.cpp           # 主程序：7 场景断言
+    └── harness.cpp           # 主程序：9 场景断言
 ```
 
 ## 依赖
@@ -42,9 +42,13 @@ fastvfs-harness/
 
 ```sh
 cd tools/fastvfs-harness
-chmod +x build_and_run.sh
-./build_and_run.sh
+chmod +x build_and_run.sh build_and_run_builtin.sh
+./build_and_run.sh           # 引擎层（上游 2.2.0 副本）
+./build_and_run_builtin.sh   # 内置层（自动叠加 101.50 + 109）
 ```
+
+`build_and_run_builtin.sh` 在 `kodi-109-r211-fastvfs-iso-stream.patch` 存在时会自动把它
+overlay 到已提取的 101.50 源码树，因此内置层回归始终覆盖当前 ISO 直取修复。
 
 退出码 0 表示全部场景通过。断言输出形如 `[PASS] ...` / `[FAIL] ...`，
 末尾汇总 `PASS=N FAIL=0`。
@@ -62,6 +66,8 @@ chmod +x build_and_run.sh
 | Seek/Read 压力 | `/final.iso` | 48 次随机 Seek+Read，覆盖 reset 信号并发路径，内容一致且不死锁 |
 | 过期签名 403 刷新 | `/expired-redirect.iso` → `/signed/1.iso`(403) → 原始 URL → `/signed/2.iso` | 清缓存回原始 URL 重新 302 换签名，读取与 Seek 数据正确 |
 | 持续 403 有界失败 | `/always-403.iso` | 重试达到上限后 Read 返回错误，不永久挂起 |
+| 异常 Range 防护 | `/liar200.iso`、`/liar206.iso`、`/short206.iso`、`/capped.iso` | 服务器忽略 Range、起点错误、短读、CDN capped 206 不污染 LRU，跨段读取内容正确 |
+| 大文件限速顺序流 | `/big.iso`（32MB） | 显式区间直取立即返回；开区间顺序流限速，用于验证内置层随机读不打断 Worker |
 
 ## 内置层原生测试（VFS 原生支持）
 
@@ -75,17 +81,22 @@ chmod +x build_and_run.sh
 - SMB/NFS 本地 NAS 不命中 FastVFS（`IsEligible=false`），由 Kodi 原生缓存负责；
   命中 FastVFS 的 HTTP/HTTPS/DAV 视频在 `CFile::Open` 自动旁路 `CFileCache`，见
   `docs/fix/R151_CACHE_DEFAULT_AND_FASTVFS_BYPASS.md`
+- R211（补丁 109）ISO 直取模式：ISO 首块/远端随机块走 2MB `FetchBlockDirect` 不启动 Worker；
+  连续相邻块才延迟启动流式 Worker（`worker start pos=2097152`）；远端随机块直取后
+  close summary 断言 `resets=0 direct=2`；ISO 跳过阻塞尾块预取，MKV 仍保留尾块预取；
+  日志断言覆盖 `ISO direct-range mode active`、`source=direct-range`、`direct=%llu direct_fail=%llu`。
 
-## 当前结果（2026-12-21，本机 g++ 11.4 + 静态 libcurl 8.6.0）
+## 当前结果（2026-12-22，本机 g++ 11.4 + 静态 libcurl 8.6.0）
 
 ```
 引擎层:  ========== 结果: PASS=42 FAIL=0 ==========
-内置层:  RESULT PASS=55 FAIL=0
+内置层:  RESULT PASS=68 FAIL=0
 ```
 
-本轮新增 302 签名直链过期 403 刷新重试、持续 403 有界失败（不挂起）回归用例；引擎层与内置层
-在宿主 ASan+UBSan 下同样通过。此前 2026-12-18 在宿主与 aarch64（gcc 11.4 + qemu-aarch64）
-ASan+UBSan 下基线 PASS=36 / PASS=26。日志侧确认引擎真实执行了 `Stat Success`、
+内置层 68 条断言含 R211 新增的 ISO 直取、延迟 Worker、随机直取不重置 Worker、MKV 尾预取保留
+与 summary `direct=` 日志断言；WB 构建机（系统 libcurl 满足 >= 7.83）同样实测 `68/0` 与 `42/0`。
+引擎层与内置层在宿主 ASan+UBSan 下通过。历史基线：2026-12-18 宿主/ aarch64 qemu 为 PASS=36 / 26；
+2026-12-21 内置层为 PASS=55；2026-12-22 R211 后为 PASS=68。日志侧确认引擎真实执行了 `Stat Success`、
 `DownloadRange 发送 Range`、`Accept-Ranges` 探测、302 `Effective URL` 更新等路径，非空跑。
 
 ## 上游版本
