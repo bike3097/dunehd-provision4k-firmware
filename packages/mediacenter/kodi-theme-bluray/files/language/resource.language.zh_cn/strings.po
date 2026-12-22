@@ -1140,3 +1140,7 @@ msgstr "所需插件缺失或未启用 · 请在设置中启用后重试"
 msgctxt "#31870"
 msgid "Large fonts"
 msgstr "大字体"
+
+msgctxt "#31871"
+msgid "System ops & diagnostics"
+msgstr "系统运维与诊断"

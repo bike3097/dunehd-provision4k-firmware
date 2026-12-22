@@ -9,6 +9,7 @@ py: packages/addons/script/dune-control/emby_rules.py
 py: packages/addons/script/dune-control/emby_writeback.py
 py: packages/addons/script/dune-control/dune_menu_log.py
 py: packages/addons/script/dune-control/settings_backup.py
+py: packages/addons/script/dune-control/ops_tools.py
 py: packages/addons/script/dune-features/scripts/audio-hotplug.py
 py: packages/mediacenter/kodi-theme-bluray/verify/skin_audit.py
 py: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py
@@ -44,6 +45,7 @@ py: tools/filteredmovies-r198/test_filter_window.py
 py: tools/filteredmovies-r199/test_r199.py
 py: tools/filteredmovies-r207/test_r207.py
 py: tools/dune-control-r207/test_p1.py
+py: tools/dune-control-r208/test_p2.py
 # --- Shell ---
 sh: scripts/ci-local.sh
 sh: scripts/lint.sh

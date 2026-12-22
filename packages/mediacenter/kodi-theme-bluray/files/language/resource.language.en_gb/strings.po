@@ -1137,3 +1137,7 @@ msgstr "Required add-on is missing or disabled · Enable it in Settings and try 
 msgctxt "#31870"
 msgid "Large fonts"
 msgstr "Large fonts"
+
+msgctxt "#31871"
+msgid "System ops & diagnostics"
+msgstr "System ops & diagnostics"

@@ -1,0 +1,16 @@
+# R208: Kodi 启动前执行“仅清皮肤设置”（先由皮肤设置页写入 pending 标记）。
+# 标记不存在时直接跳过；ExecStart 前缀 '-' 保证异常不阻断 Kodi 启动。
+[Unit]
+Description=Dune skin settings reset before Kodi
+DefaultDependencies=no
+After=local-fs.target
+Before=kodi.service
+ConditionPathExists=/storage/.dune-skin-reset.pending
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/python3 /usr/share/kodi/addons/script.dune-control/ops_tools.py --apply-skin-reset --storage-root /storage
+TimeoutStartSec=30
+
+[Install]
+WantedBy=kodi.service

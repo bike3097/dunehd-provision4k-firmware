@@ -617,7 +617,7 @@ def menu_pppoe():
 
 def menu_system():
     """系统 → 指纹/绑定/注册/安卓特性/PPPoE 备用拨号/设置备份与恢复。"""
-    items = [L(30300), L(30301), L(30302), L(30306), L(30309), L(30600), L(30660)]
+    items = [L(30300), L(30301), L(30302), L(30306), L(30309), L(30600), L(30660), L(30758)]
     while True:
         idx = xbmcgui.Dialog().select(L(30102), items)  # 系统
         LOG.info("NAV", f"系统菜单选择 idx={idx}")
@@ -640,6 +640,8 @@ def menu_system():
             menu_pppoe()
         elif idx == 6:
             menu_backup()
+        elif idx == 7:
+            menu_ops()
 
 
 # [R206] 设置备份/恢复：皮肤设置页/系统菜单调用；纯标准库模块，文件校验+恢复前快照+回滚。
@@ -1976,6 +1978,283 @@ def handle_slot_command(args):
     return True
 
 
+# [R208] P2：系统运维与可观测（诊断包 / FastVFS / 存储 USB 录像 / SMB NFS 挂载 / 仅清皮肤设置）。
+OPS_COMMAND = "ops"
+
+
+def _ops_module():
+    """延迟导入，避免离线单测 mock 时受牵连。"""
+    import ops_tools  # pylint: disable=import-error,import-outside-toplevel
+
+    return ops_tools
+
+
+def _ops_root():
+    return os.environ.get("DUNE_STORAGE_ROOT") or "/storage"
+
+
+def _ops_ask(title_id, default=""):
+    """读取文本输入，返回 None 表示取消。"""
+    return _keyboard_input(L(title_id), default)
+
+
+def _ops_error(exc):
+    detail = str(exc) or exc.__class__.__name__
+    LOG.warn("OPS", detail)
+    _show(30783, L(30783).format(detail=detail))
+
+
+def _ops_export_diagnostics():
+    ops = _ops_module()
+    _notify(L(30760))
+    try:
+        result = ops.export_diagnostics(_ops_root())
+    except Exception as exc:  # noqa: BLE001 - 菜单必须兜底
+        _ops_error(exc)
+        return
+    text = L(30761).format(
+        path=result["path"],
+        size=ops.human_size(result["bytes"]),
+        files=result["files"],
+    )
+    text += "\n" + L(30798).format(status=result.get("selftest", "unknown"))
+    _show(30759, text)
+
+
+def _ops_fastvfs_menu():
+    ops = _ops_module()
+    try:
+        stats = ops.fastvfs_stats(_ops_root())
+    except Exception as exc:  # noqa: BLE001
+        _ops_error(exc)
+        return
+    _show(30763, ops.format_fastvfs_report(stats))
+    if not xbmcgui.Dialog().yesno(L(30764), L(30765)):
+        return
+    try:
+        ops.restart_kodi()
+    except Exception as exc:  # noqa: BLE001
+        _ops_error(exc)
+        return
+    _notify(L(30766))
+
+
+def _ops_storage_report():
+    ops = _ops_module()
+    root = _ops_root()
+    paths = [root, os.path.join(root, "recordings")]
+    mounts_dir = os.path.join(root, "mounts")
+    if os.path.isdir(mounts_dir):
+        for name in sorted(os.listdir(mounts_dir)):
+            paths.append(os.path.join(mounts_dir, name))
+    text = ops.format_disk_report(ops.disk_snapshot(paths))
+    text += "\n\n" + ops.format_usb_report(ops.usb_storage_snapshot())
+    _show(30767, text)
+
+
+def _ops_recordings_menu():
+    ops = _ops_module()
+    root = os.environ.get("DUNE_RECORDINGS_DIR") or os.path.join(_ops_root(), "recordings")
+    while True:
+        try:
+            info = ops.recordings_snapshot(root)
+        except Exception as exc:  # noqa: BLE001
+            _ops_error(exc)
+            return
+        if not info["files"]:
+            _show(30768, ops.format_recordings_report(info))
+            return
+        labels = [
+            "{}  {}".format(ops.human_size(item["bytes"]), os.path.basename(item["path"]))
+            for item in info["files"]
+        ]
+        labels.append(L(30005))
+        idx = xbmcgui.Dialog().select(L(30768), labels)
+        LOG.info("OPS", f"录制菜单选择 idx={idx}")
+        if idx < 0:
+            return
+        if idx == len(info["files"]):
+            _show(30768, ops.format_recordings_report(info))
+            continue
+        chosen = info["files"][idx]
+        confirm = L(30800).format(
+            name=os.path.basename(chosen["path"]), size=ops.human_size(chosen["bytes"])
+        )
+        if not xbmcgui.Dialog().yesno(L(30768), confirm):
+            continue
+        try:
+            freed = ops.delete_recording(chosen["path"], root)
+        except Exception as exc:  # noqa: BLE001
+            _ops_error(exc)
+            continue
+        _notify(L(30792).format(name=os.path.basename(chosen["path"]), size=ops.human_size(freed)))
+
+
+def _ops_mounts_report(mounts):
+    if not mounts:
+        return L(30770)
+    return "\n".join(
+        "{} [{}] {} → {}".format(item["name"], item["type"], item["what"], item["where"])
+        for item in mounts
+    )
+
+
+def _ops_add_mount(kind):
+    ops = _ops_module()
+    root = _ops_root()
+    name = _ops_ask(30775)
+    if name is None:
+        return
+    host = _ops_ask(30776)
+    if host is None:
+        return
+    share = _ops_ask(30777)
+    if share is None:
+        return
+    username = ""
+    password = ""
+    domain = ""
+    if kind == "smb":
+        username = _ops_ask(30778)
+        if username is None:
+            return
+        password = _keyboard_input(L(30779), "", hidden=True)
+        if password is None:
+            return
+        domain = _keyboard_input(L(30780), "", hidden=False)
+        if domain is None:
+            return
+    read_only = xbmcgui.Dialog().yesno(L(30781), L(30781))
+    try:
+        spec = ops.MountSpec(
+            kind=kind,
+            name=name,
+            host=host,
+            share=share,
+            username=username,
+            password=password,
+            domain=domain,
+            read_only=read_only,
+        )
+        result = ops.apply_mount(spec, root)
+    except Exception as exc:  # noqa: BLE001
+        _ops_error(exc)
+        return
+    LOG.info("OPS", f"挂载已添加 unit={result['unit']} where={result['where']}")
+    _show(30782, L(30782).format(unit=result["unit"], where=result["where"]))
+
+
+def _ops_speed_test(mounts):
+    ops = _ops_module()
+    labels = [item["where"] for item in mounts] + [L(30796)]
+    if len(labels) == 1:
+        idx = 0
+    else:
+        idx = xbmcgui.Dialog().select(L(30773), labels)
+    if idx < 0:
+        return
+    if idx < len(mounts):
+        path = mounts[idx]["where"]
+    else:
+        path = _ops_ask(30795, _ops_root())
+        if path is None or not path.strip():
+            return
+    try:
+        result = ops.speed_test(path.strip(), 16)
+    except Exception as exc:  # noqa: BLE001
+        _ops_error(exc)
+        return
+    _show(30785, L(30785).format(write=result["write_mb_s"], read=result["read_mb_s"]))
+
+
+def _ops_delete_mount(mounts):
+    ops = _ops_module()
+    if not mounts:
+        _notify(L(30770))
+        return
+    idx = xbmcgui.Dialog().select(L(30789), [item["name"] for item in mounts])
+    if idx < 0:
+        return
+    name = mounts[idx]["name"]
+    if not xbmcgui.Dialog().yesno(L(30774), L(30803).format(name=name)):
+        return
+    try:
+        ops.remove_mount(name, _ops_root())
+    except Exception as exc:  # noqa: BLE001
+        _ops_error(exc)
+        return
+    _notify(L(30790).format(name=name))
+
+
+def menu_ops_mounts():
+    ops = _ops_module()
+    items = [L(30802), L(30771), L(30772), L(30773), L(30774)]
+    while True:
+        idx = xbmcgui.Dialog().select(L(30769), items)
+        LOG.info("NAV", f"网络挂载菜单选择 idx={idx}")
+        if idx < 0:
+            return
+        try:
+            mounts = ops.list_mounts(_ops_root())
+        except Exception as exc:  # noqa: BLE001
+            _ops_error(exc)
+            continue
+        if idx == 0:
+            _show(30769, _ops_mounts_report(mounts))
+        elif idx == 1:
+            _ops_add_mount("smb")
+        elif idx == 2:
+            _ops_add_mount("nfs")
+        elif idx == 3:
+            _ops_speed_test(mounts)
+        elif idx == 4:
+            _ops_delete_mount(mounts)
+
+
+def _ops_reset_skin():
+    ops = _ops_module()
+    if not xbmcgui.Dialog().yesno(L(30786), L(30787)):
+        return
+    try:
+        plan = ops.schedule_skin_reset(_ops_root())
+    except Exception as exc:  # noqa: BLE001
+        _ops_error(exc)
+        return
+    backup = plan.get("backup") or "-"
+    text = L(30788).format(backup=backup)
+    if xbmcgui.Dialog().yesno(L(30786), text):
+        try:
+            ops.restart_kodi()
+        except Exception as exc:  # noqa: BLE001
+            _ops_error(exc)
+            return
+        _notify(L(30766))
+    else:
+        _show(30786, text)
+
+
+def menu_ops():
+    """P2 系统运维菜单：诊断包 / FastVFS / 存储 / 录像 / 网络挂载 / 重置皮肤。"""
+    items = [L(30759), L(30764), L(30767), L(30768), L(30769), L(30786)]
+    while True:
+        idx = xbmcgui.Dialog().select(L(30758), items)
+        LOG.info("NAV", f"系统运维菜单选择 idx={idx}")
+        if idx < 0:
+            return
+        if idx == 0:
+            _ops_export_diagnostics()
+        elif idx == 1:
+            _ops_fastvfs_menu()
+        elif idx == 2:
+            _ops_storage_report()
+        elif idx == 3:
+            _ops_recordings_menu()
+        elif idx == 4:
+            menu_ops_mounts()
+        elif idx == 5:
+            _ops_reset_skin()
+
+
 def main():
     # 非交互命令（OSD 上一集/下一集、全屏返回 keymap）不弹主菜单。
     cmd = sys.argv[1].strip().lower() if len(sys.argv) > 1 else ""
@@ -1984,6 +2263,9 @@ def main():
         return
     if cmd == BACKUP_COMMAND:
         menu_backup()
+        return
+    if cmd == OPS_COMMAND:
+        menu_ops()
         return
     if cmd in PLAYBACK_COMMANDS:
         handle_playback_command(cmd)

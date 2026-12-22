@@ -731,3 +731,155 @@ msgstr "与以下定时录制冲突：{titles}"
 msgctxt "#30757"
 msgid "Failed to save player memory"
 msgstr "保存播放器记忆失败"
+
+msgctxt "#30758"
+msgid "System ops & diagnostics"
+msgstr "系统运维与诊断"
+
+msgctxt "#30759"
+msgid "Export diagnostics bundle (logs + selftest)"
+msgstr "一键导出诊断包（日志+自检）"
+
+msgctxt "#30760"
+msgid "Exporting diagnostics, please wait..."
+msgstr "正在导出诊断包，请稍候..."
+
+msgctxt "#30761"
+msgid "Diagnostics exported: {path} ({size}, {files} files)"
+msgstr "诊断包已导出：{path}（{size}，{files} 个文件）"
+
+msgctxt "#30763"
+msgid "FastVFS cache status"
+msgstr "FastVFS 缓存状态"
+
+msgctxt "#30764"
+msgid "Clear FastVFS cache (restart Kodi)"
+msgstr "清空 FastVFS 缓存（重启 Kodi）"
+
+msgctxt "#30765"
+msgid "FastVFS cache is held in Kodi memory and can only be cleared by restarting Kodi. Continue?"
+msgstr "FastVFS 缓存位于 Kodi 进程内存中，需要重启 Kodi 才能释放。继续？"
+
+msgctxt "#30766"
+msgid "Kodi is restarting; changes take effect shortly"
+msgstr "Kodi 正在重启，稍候生效"
+
+msgctxt "#30767"
+msgid "Storage & USB space"
+msgstr "存储与 USB 空间"
+
+msgctxt "#30768"
+msgid "PVR recordings space"
+msgstr "直播录制空间管理"
+
+msgctxt "#30769"
+msgid "SMB / NFS network mounts"
+msgstr "SMB / NFS 网络挂载"
+
+msgctxt "#30770"
+msgid "No network mounts configured"
+msgstr "未配置网络挂载"
+
+msgctxt "#30771"
+msgid "Add SMB mount"
+msgstr "添加 SMB 挂载"
+
+msgctxt "#30772"
+msgid "Add NFS mount"
+msgstr "添加 NFS 挂载"
+
+msgctxt "#30773"
+msgid "Mount speed test"
+msgstr "挂载测速"
+
+msgctxt "#30774"
+msgid "Delete network mount"
+msgstr "删除网络挂载"
+
+msgctxt "#30775"
+msgid "Mount name (lowercase letters, digits, - or _)"
+msgstr "挂载名称（小写字母、数字、- 或 _）"
+
+msgctxt "#30776"
+msgid "Server address (IP or hostname)"
+msgstr "服务器地址（IP 或主机名）"
+
+msgctxt "#30777"
+msgid "Share name (SMB e.g. media, NFS e.g. volume1/video)"
+msgstr "共享名（SMB 如 media，NFS 如 volume1/video）"
+
+msgctxt "#30778"
+msgid "Username (SMB)"
+msgstr "用户名（SMB）"
+
+msgctxt "#30779"
+msgid "Password (SMB, hidden input)"
+msgstr "密码（SMB，隐藏输入）"
+
+msgctxt "#30780"
+msgid "Domain / workgroup (optional)"
+msgstr "域名 / 工作组（可留空）"
+
+msgctxt "#30781"
+msgid "Mount as read-only?"
+msgstr "只读挂载？"
+
+msgctxt "#30782"
+msgid "Mount added: {unit} -> {where}"
+msgstr "挂载已添加：{unit} → {where}"
+
+msgctxt "#30783"
+msgid "Operation failed: {detail}"
+msgstr "操作失败：{detail}"
+
+msgctxt "#30785"
+msgid "Speed test: write {write} MB/s, read {read} MB/s"
+msgstr "测速结果：写入 {write} MB/s，读取 {read} MB/s"
+
+msgctxt "#30786"
+msgid "Reset skin settings only (takes effect after restart)"
+msgstr "仅清皮肤设置（重启生效）"
+
+msgctxt "#30787"
+msgid "Current skin settings will be backed up and reset to defaults after Kodi restarts. Continue?"
+msgstr "将备份当前皮肤设置并在 Kodi 重启后恢复默认。继续？"
+
+msgctxt "#30788"
+msgid "Pending reset staged (backup: {backup}). Restart Kodi now?"
+msgstr "已写入待生效标记（备份：{backup}）。是否立即重启 Kodi？"
+
+msgctxt "#30789"
+msgid "Select a mount to delete"
+msgstr "选择要删除的挂载"
+
+msgctxt "#30790"
+msgid "Mount deleted: {name}"
+msgstr "已删除挂载：{name}"
+
+msgctxt "#30792"
+msgid "Recording deleted: {name}, freed {size}"
+msgstr "已删除录像：{name}，释放 {size}"
+
+msgctxt "#30795"
+msgid "Enter directory path (default /storage)"
+msgstr "输入目录路径（默认 /storage）"
+
+msgctxt "#30796"
+msgid "Enter another directory..."
+msgstr "输入其他目录…"
+
+msgctxt "#30798"
+msgid "Selftest status: {status}"
+msgstr "自检状态：{status}"
+
+msgctxt "#30800"
+msgid "Delete recording {name} ({size})?"
+msgstr "删除录像 {name}（{size}）？"
+
+msgctxt "#30802"
+msgid "View configured mounts"
+msgstr "查看已配置挂载"
+
+msgctxt "#30803"
+msgid "Delete network mount {name}?"
+msgstr "删除网络挂载 {name}？"

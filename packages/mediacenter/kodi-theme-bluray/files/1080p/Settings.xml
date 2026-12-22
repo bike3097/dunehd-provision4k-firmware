@@ -362,6 +362,8 @@
         <item><label>$LOCALIZE[31630]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,backup)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
         <!-- R207：播放器记忆入口（按剧集/电影/频道记忆音轨、字幕与延迟） -->
         <item><label>$LOCALIZE[31864]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,player-memory)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
+        <!-- R208：P2 系统运维与诊断（诊断包/FastVFS/存储录像/网络挂载/仅清皮肤设置） -->
+        <item><label>$LOCALIZE[31871]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,ops)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
       </content>
     </control>
 

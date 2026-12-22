@@ -20,7 +20,7 @@
 # 打包范式同 skin-deps：makeinstall_target 直接装 /usr/share/kodi/addons/。
 
 PKG_NAME="dune-control"
-PKG_VERSION="1.0.13"
+PKG_VERSION="1.0.14"
 PKG_ARCH="any"
 PKG_LICENSE="GPL-2.0-or-later"
 PKG_SITE="https://github.com/CoreELEC/CoreELEC"
@@ -38,6 +38,7 @@ makeinstall_target() {
         "${PKG_DIR}/dune_menu_log.py" "${PKG_DIR}/settings_backup.py" \
         "${PKG_DIR}/live_assistant.py" "${PKG_DIR}/emby_rules.py" \
         "${PKG_DIR}/emby_writeback.py" "${PKG_DIR}/player_memory.py" \
+        "${PKG_DIR}/ops_tools.py" \
         "${PKG_DIR}/resources" "${DEST}/"
   find "${DEST}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
@@ -45,6 +46,7 @@ makeinstall_target() {
   # Kodi 退出写回覆盖；无 pending 时 ConditionPathExists 直接跳过，不影响 Kodi 启动。
   mkdir -p "${INSTALL}/usr/lib/systemd/system"
   cp "${PKG_DIR}/system.d/dune-settings-restore.service" \
+     "${PKG_DIR}/system.d/dune-skin-reset.service" \
      "${PKG_DIR}/system.d/dune-emby-writeback.service" \
      "${PKG_DIR}/system.d/dune-emby-writeback.timer" \
      "${INSTALL}/usr/lib/systemd/system/"
@@ -52,6 +54,8 @@ makeinstall_target() {
 
 post_install() {
   enable_service dune-settings-restore.service
+  # [R208] 皮肤设置重置待生效服务（仅在 pending 标记存在时运行）
+  enable_service dune-skin-reset.service
   # [R207] Emby 回写定时器（2 分钟间隔，开机 90s 后首跑；无 session 自动跳过）
   enable_service dune-emby-writeback.timer
 }

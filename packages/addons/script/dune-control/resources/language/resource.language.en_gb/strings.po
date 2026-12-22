@@ -731,3 +731,155 @@ msgstr "Conflicts with these recording timers: {titles}"
 msgctxt "#30757"
 msgid "Failed to save player memory"
 msgstr "Failed to save player memory"
+
+msgctxt "#30758"
+msgid "System ops & diagnostics"
+msgstr "System ops & diagnostics"
+
+msgctxt "#30759"
+msgid "Export diagnostics bundle (logs + selftest)"
+msgstr "Export diagnostics bundle (logs + selftest)"
+
+msgctxt "#30760"
+msgid "Exporting diagnostics, please wait..."
+msgstr "Exporting diagnostics, please wait..."
+
+msgctxt "#30761"
+msgid "Diagnostics exported: {path} ({size}, {files} files)"
+msgstr "Diagnostics exported: {path} ({size}, {files} files)"
+
+msgctxt "#30763"
+msgid "FastVFS cache status"
+msgstr "FastVFS cache status"
+
+msgctxt "#30764"
+msgid "Clear FastVFS cache (restart Kodi)"
+msgstr "Clear FastVFS cache (restart Kodi)"
+
+msgctxt "#30765"
+msgid "FastVFS cache is held in Kodi memory and can only be cleared by restarting Kodi. Continue?"
+msgstr "FastVFS cache is held in Kodi memory and can only be cleared by restarting Kodi. Continue?"
+
+msgctxt "#30766"
+msgid "Kodi is restarting; changes take effect shortly"
+msgstr "Kodi is restarting; changes take effect shortly"
+
+msgctxt "#30767"
+msgid "Storage & USB space"
+msgstr "Storage & USB space"
+
+msgctxt "#30768"
+msgid "PVR recordings space"
+msgstr "PVR recordings space"
+
+msgctxt "#30769"
+msgid "SMB / NFS network mounts"
+msgstr "SMB / NFS network mounts"
+
+msgctxt "#30770"
+msgid "No network mounts configured"
+msgstr "No network mounts configured"
+
+msgctxt "#30771"
+msgid "Add SMB mount"
+msgstr "Add SMB mount"
+
+msgctxt "#30772"
+msgid "Add NFS mount"
+msgstr "Add NFS mount"
+
+msgctxt "#30773"
+msgid "Mount speed test"
+msgstr "Mount speed test"
+
+msgctxt "#30774"
+msgid "Delete network mount"
+msgstr "Delete network mount"
+
+msgctxt "#30775"
+msgid "Mount name (lowercase letters, digits, - or _)"
+msgstr "Mount name (lowercase letters, digits, - or _)"
+
+msgctxt "#30776"
+msgid "Server address (IP or hostname)"
+msgstr "Server address (IP or hostname)"
+
+msgctxt "#30777"
+msgid "Share name (SMB e.g. media, NFS e.g. volume1/video)"
+msgstr "Share name (SMB e.g. media, NFS e.g. volume1/video)"
+
+msgctxt "#30778"
+msgid "Username (SMB)"
+msgstr "Username (SMB)"
+
+msgctxt "#30779"
+msgid "Password (SMB, hidden input)"
+msgstr "Password (SMB, hidden input)"
+
+msgctxt "#30780"
+msgid "Domain / workgroup (optional)"
+msgstr "Domain / workgroup (optional)"
+
+msgctxt "#30781"
+msgid "Mount as read-only?"
+msgstr "Mount as read-only?"
+
+msgctxt "#30782"
+msgid "Mount added: {unit} -> {where}"
+msgstr "Mount added: {unit} -> {where}"
+
+msgctxt "#30783"
+msgid "Operation failed: {detail}"
+msgstr "Operation failed: {detail}"
+
+msgctxt "#30785"
+msgid "Speed test: write {write} MB/s, read {read} MB/s"
+msgstr "Speed test: write {write} MB/s, read {read} MB/s"
+
+msgctxt "#30786"
+msgid "Reset skin settings only (takes effect after restart)"
+msgstr "Reset skin settings only (takes effect after restart)"
+
+msgctxt "#30787"
+msgid "Current skin settings will be backed up and reset to defaults after Kodi restarts. Continue?"
+msgstr "Current skin settings will be backed up and reset to defaults after Kodi restarts. Continue?"
+
+msgctxt "#30788"
+msgid "Pending reset staged (backup: {backup}). Restart Kodi now?"
+msgstr "Pending reset staged (backup: {backup}). Restart Kodi now?"
+
+msgctxt "#30789"
+msgid "Select a mount to delete"
+msgstr "Select a mount to delete"
+
+msgctxt "#30790"
+msgid "Mount deleted: {name}"
+msgstr "Mount deleted: {name}"
+
+msgctxt "#30792"
+msgid "Recording deleted: {name}, freed {size}"
+msgstr "Recording deleted: {name}, freed {size}"
+
+msgctxt "#30795"
+msgid "Enter directory path (default /storage)"
+msgstr "Enter directory path (default /storage)"
+
+msgctxt "#30796"
+msgid "Enter another directory..."
+msgstr "Enter another directory..."
+
+msgctxt "#30798"
+msgid "Selftest status: {status}"
+msgstr "Selftest status: {status}"
+
+msgctxt "#30800"
+msgid "Delete recording {name} ({size})?"
+msgstr "Delete recording {name} ({size})?"
+
+msgctxt "#30802"
+msgid "View configured mounts"
+msgstr "View configured mounts"
+
+msgctxt "#30803"
+msgid "Delete network mount {name}?"
+msgstr "Delete network mount {name}?"
