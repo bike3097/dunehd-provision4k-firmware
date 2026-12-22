@@ -6648,6 +6648,14 @@ if grep -q 'PENDING_MARKER' "$R164_DISP" 2>/dev/null && grep -q 'TIMEOUT=90' "$R
 else
   ng "R164 aml-wait-for-dispcap 缺 pending 标记/90s 超时"
 fi
+if grep -q 'FALLBACK_MARK' "$R164_DISP" 2>/dev/null \
+   && grep -q 'FALLBACK_CAP' "$R164_DISP" 2>/dev/null \
+   && grep -q 'disp_cap_r214_fallback' "$R164_KSH" 2>/dev/null \
+   && grep -q 'USERDISPCAP' "$R164_DISP" 2>/dev/null; then
+  ok "R214 无 EDID 字体兜底：超时写 userdata/disp_cap（1080p60hz），真实 EDID 恢复后清除兜底并重启 Kodi"
+else
+  ng "R214 无 EDID 字体兜底缺失（userdata/disp_cap FALLBACK_MARK 或 kodi.sh 清理）"
+fi
 R164_BTS="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/systemd/system/boot-trace.service"
 R164_BTSH="$ROOT/projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/boot-trace.sh"
 if grep -qF 'Conflicts=shutdown.target' "$R164_BTS" 2>/dev/null \

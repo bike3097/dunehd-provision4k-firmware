@@ -198,13 +198,14 @@ if [ -n "$KODI_AE_SINK" ]; then
   fi
 fi
 
-# [R164] 冷启动 EDID 缺失时 Kodi 会以 0 TTF / ProbeResolutions failed 启动，
+# [R164/R214] 冷启动 EDID 缺失时 Kodi 会以 0 TTF / ProbeResolutions failed 启动，
 # 即便稍后 HDMI 热插拔 disp_cap 恢复，已加载的字体也不会自动重建（真机 beta67
 # boot #3：20:36 启动 0 TTF，20:39 热插拔后需重启 Kodi 才恢复 12 TTF）。
-# aml-wait-for-dispcap.sh 超时后写 /run/kodi-dispcap-pending；这里在 Kodi 启动后
-# 监听 disp_cap 恢复，一旦可用就 TERM 当前 kodi.bin，由 systemd Restart=always 拉起
-# 新实例正确加载字体/分辨率。监听有界（最多 10 分钟），不阻碍正常退出。
-if [ -f /run/kodi-dispcap-pending ]; then
+# R214：无 EDID 兜底由 aml-wait-for-dispcap.sh 写入 userdata/disp_cap（标记文件
+# .disp_cap_r214_fallback），这里在真实 disp_cap 恢复后先移除兜底文件，再 TERM
+# kodi.bin，由 systemd Restart=always 拉起新实例读取真实 EDID 并重建字体/分辨率。
+# 监听有界（最多 10 分钟），不阻碍正常退出。
+if [ -f /run/kodi-dispcap-pending ] || [ -f /storage/.kodi/userdata/.disp_cap_r214_fallback ]; then
   rm -f /run/kodi-dispcap-pending
   (
     _dw_i=0
@@ -216,6 +217,16 @@ if [ -f /run/kodi-dispcap-pending ]; then
     while [ $_dw_i -lt 300 ]; do
       pidof kodi.bin >/dev/null 2>&1 || break
       if grep -q '[^[:space:]]' /sys/class/amhdmitx/amhdmitx0/disp_cap 2>/dev/null; then
+        _fb_mark="/storage/.kodi/userdata/.disp_cap_r214_fallback"
+        _fb_cap="/storage/.kodi/userdata/disp_cap"
+        if [ -f "$_fb_mark" ]; then
+          _fb_saved="$(cat "$_fb_mark" 2>/dev/null)"
+          _fb_cur="$(cat "$_fb_cap" 2>/dev/null)"
+          if [ "$_fb_saved" = "$_fb_cur" ]; then
+            rm -f "$_fb_cap"
+          fi
+          rm -f "$_fb_mark"
+        fi
         sleep 2
         for _dw_pid in $(pidof kodi.bin); do
           kill -TERM "$_dw_pid" 2>/dev/null

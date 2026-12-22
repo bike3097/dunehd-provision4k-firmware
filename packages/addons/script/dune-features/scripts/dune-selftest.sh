@@ -2119,7 +2119,11 @@ fi
 _DIS20H="${ROOT}/usr/lib/kodi/aml-wait-for-dispcap.sh"
 if [ -f "$_DIS20H" ]; then
   if grep -q 'PENDING_MARKER' "$_DIS20H" 2>/dev/null && grep -q 'TIMEOUT=90' "$_DIS20H" 2>/dev/null; then
-    pass "disp_cap 兜底 R164" "等待 90s，超时写 pending 标记供 kodi.sh 监听 EDID 恢复"
+    if grep -q 'FALLBACK_MARK' "$_DIS20H" 2>/dev/null && grep -q 'FALLBACK_CAP' "$_DIS20H" 2>/dev/null; then
+      pass "disp_cap 兜底 R214" "等待 90s，无 EDID 超时写 userdata/disp_cap 兜底（1080p60hz）并标记，EDID 恢复后自动清除重启"
+    else
+      warn "disp_cap 兜底 R214" "仅有 pending 标记，未见 userdata/disp_cap 兜底（无 EDID 仍会 0 TTF/0Hz）"
+    fi
   else
     warn "disp_cap 兜底 R164" "未发现 pending 标记/90s 超时（冷启动无字风险）"
   fi
@@ -2198,7 +2202,7 @@ elif [ -r "$_KLOG20H" ]; then
   case "$_ttf20h" in
     *"Loaded 0 TTF"*)
       if [ "$_EDID20H" = "empty" ]; then
-        warn "Kodi 字体加载" "kodi.log: ${_ttf20h}（无 EDID 状态下字体加载失败；请先核对 fzltdhk.ttf 可读，接好 HDMI/TV 后 R164 自动重启 Kodi 重载）"
+        warn "Kodi 字体加载" "kodi.log: ${_ttf20h}（无 EDID 状态下字体加载失败；R214 应已写 userdata/disp_cap 兜底，请核对 /storage/.kodi/userdata/disp_cap 与 aml-wait-for-dispcap.sh）"
       else
         fail "Kodi 字体加载" "kodi.log: ${_ttf20h}（0 字体→界面无字）"
       fi ;;
@@ -2209,7 +2213,7 @@ elif [ -r "$_KLOG20H" ]; then
   esac
   if grep -q 'ProbeResolutions failed' "$_KLOG20H" 2>/dev/null; then
     if [ "$_EDID20H" = "empty" ]; then
-      warn "Kodi 分辨率探测" "disp_cap 为空时出现 ProbeResolutions failed（TV 未开/无 EDID，非固件故障；EDID 恢复后 R164 自动重启 Kodi）"
+      warn "Kodi 分辨率探测" "disp_cap 为空时出现 ProbeResolutions failed（TV 未开/无 EDID；R214 userdata/disp_cap 兜底未生效或升级前旧日志）"
     else
       fail "Kodi 分辨率探测" "kodi.log 出现 ProbeResolutions failed（disp_cap/EDID 未就绪）"
     fi

@@ -1,6 +1,6 @@
 DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta75（皮肤 2.0.0~rc166，dune-control 1.0.14，dune-selftest v5.3）
 
-一、本版重点：真机日志降噪与自检脚本加固（R212，脚本级修改，Kodi 补丁序列与 beta74 相同）
+一、本版重点：真机日志降噪、无 EDID 字体兜底与自检脚本加固（R212/R214，脚本级修改，Kodi 补丁序列与 beta74 相同）
 
 beta74 的 ISO/MKV 缓存与起播修复（R211，补丁 109，跳过 CBlurayIsoCache 双层缓存）及 beta72/beta73 全部修复继续保留；本轮无需重编 kodi.bin。
 
@@ -12,9 +12,12 @@ beta74 的 ISO/MKV 缓存与起播修复（R211，补丁 109，跳过 CBlurayIso
     * 识别升级前旧 kodi.log（日志版本 != 当前固件版本）时标注“升级前旧日志”并跳过 0 TTF/ProbeResolutions/Emby 冲突等旧日志判定；新增 fzltdhk.ttf / arial.ttf 资源可读与大小校验。
     * MyVideos DB 查询失败输出异常类型，并在 mode=ro 失败时用 immutable=1 只读回退；日志打包兼容 device-guard 的 /run 兜底文件。
 
+  - 无 EDID/电视未开字体兜底（R214）：aml-wait-for-dispcap.sh 超时后不仅写 /run/disp_add，还写入 Kodi 实际读取的 /storage/.kodi/userdata/disp_cap（1080p60hz）并记录标记；Kodi 可正常加载 12 个 TTF 字体、使用有效 GUI 模式，不再 1280x720@0.000Hz / 0 TTF。真实 EDID 恢复后 kodi.sh 自动清除兜底并重启 Kodi 切回真实模式；已有用户 disp_cap 时不覆盖。
+
 二、验证情况
   - 以本次 v5.2 日志包（beta71 旧 kodi.log、beta74 当前启动、无 HDMI EDID、uptime 83s、/flash 启动期 rw）重建 sysroot 跑 v5.3：旧日志判定被正确跳过；Kodi 进程等待 EDID 降为 WARN；/flash 记 info；WiFi 国家码按 dhd 判 PASS；自检无 FAIL。
-  - 本机 sh -n、lint、verify-kdk、皮肤门禁、smoke-test-dune 等离线门禁全部通过（详见 docs/fix/R212_log_v52_fix.md）。
+  - 真机 beta74 临时写入 userdata/disp_cap=1080p60hz 重启 Kodi 验证：Loaded 12 TTF font file(s)，不再 ProbeResolutions failed（HPD=0 仍保持，恢复电视后由 kodi.sh 清除兜底重启）。
+  - 本机 sh -n、lint、verify-kdk、皮肤门禁、smoke-test-dune 等离线门禁全部通过（详见 docs/fix/R212_log_v52_fix.md、docs/fix/R214_playback_log_fix.md）。
   - 皮肤 2.0.0~rc166、dune-control 1.0.14、FilteredMovies 1.6.7+0007、Kodi 补丁 101.50→109+dovi 本轮未改动，可复用 beta74 产物。
 
 三、仍需真机确认
