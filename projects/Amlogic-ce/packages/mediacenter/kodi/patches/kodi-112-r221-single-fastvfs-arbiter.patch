@@ -1,0 +1,103 @@
+--- a/xbmc/filesystem/Emby/EmbyFile.h
++++ b/xbmc/filesystem/Emby/EmbyFile.h
+@@ -36,6 +36,8 @@
+   int GetChunkSize() override;
+   int IoControl(EIoControl request, void* param) override;
+   bool IsFastVFS() const;
++  // R221: 供上层递归穿透包装层判定底层是否 FastVFS；仅 PLAYBACK 模式返回内部 IFile。
++  IFile* GetInnerFile() const;
+ 
+ private:
+   enum class Mode
+--- a/xbmc/filesystem/Emby/EmbyFile.cpp
++++ b/xbmc/filesystem/Emby/EmbyFile.cpp
+@@ -152,13 +152,17 @@
+   CloseHandles();
+ }
+ 
++IFile* CEmbyFile::GetInnerFile() const
++{
++  // R221: 仅 PLAYBACK 模式的内部 CFile 可能承载 FastVFS；IMAGE 模式为 CCurlFile。
++  return m_mode == Mode::PLAYBACK ? m_file.GetImplementation() : nullptr;
++}
++
+ bool CEmbyFile::IsFastVFS() const
+ {
+   // Playback opens the resolved HTTP(S) URL through CFile; FastVFS (when eligible)
+   // becomes the inner IFile directly. IMAGE mode uses CCurlFile and never counts.
+-  if (m_mode != Mode::PLAYBACK)
+-    return false;
+-  return dynamic_cast<CFastCurlFile*>(m_file.GetImplementation()) != nullptr;
++  return dynamic_cast<CFastCurlFile*>(GetInnerFile()) != nullptr;
+ }
+ 
+ bool CEmbyFile::Open(const CURL& url)
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
+@@ -9,6 +9,7 @@
+ #include "DVDInputStreamFile.h"
+ 
+ #include "filesystem/File.h"
++#include "filesystem/FileCache.h"
+ #include "filesystem/FastCurlFile.h"
+ #include "filesystem/Emby/EmbyFile.h"
+ #include "filesystem/IFile.h"
+@@ -36,14 +37,23 @@
+ 
+ bool CDVDInputStreamFile::IsFastVFS() const
+ {
+-  // File::Open 对 FastVFS 命中的 URL 会绕开 CFileCache：直链时 m_pFile 直接是
+-  // CFastCurlFile；Emby 播放时 m_pFile 是 CEmbyFile（内部 CFile 再打开 HTTP 直链），
+-  // 必须穿透 Emby VFS 一层判断，否则 ISO 双层缓存旁路会失效。
++  // R221 单一权威判据：递归穿透 Kodi 文件包装链（CFileCache / CEmbyFile 等），
++  // 只要底层任一 IFile 是 CFastCurlFile 即视为 FastVFS 已接管。
++  // R211 只认顶层 CFastCurlFile、R215 只多穿透一层 CEmbyFile，都属于逐层硬编码；
++  // 一旦新增/Changed 包装层，判据漏判会让 CBlurayIsoCache 复活，形成双层缓存
++  // （beta75 已实测复现）。穿透深度设上限防止异常包装链成环。
+   XFILE::IFile* impl = m_pFile ? m_pFile->GetImplementation() : nullptr;
+-  if (dynamic_cast<CFastCurlFile*>(impl))
+-    return true;
+-  if (auto* emby = dynamic_cast<CEmbyFile*>(impl))
+-    return emby->IsFastVFS();
++  for (int depth = 0; impl != nullptr && depth < 8; ++depth)
++  {
++    if (dynamic_cast<CFastCurlFile*>(impl))
++      return true;
++    if (auto* cache = dynamic_cast<XFILE::CFileCache*>(impl))
++      impl = cache->GetFileImp();
++    else if (auto* emby = dynamic_cast<XFILE::CEmbyFile*>(impl))
++      impl = emby->GetInnerFile();
++    else
++      break;
++  }
+   return false;
+ }
+ 
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+@@ -3026,7 +3026,9 @@
+          sourceLength);
+     return true;
+   }
+-  if (sourceLength > 0)
++  // R221 第二道保险：创建 CBlurayIsoCache 前再显式复核一次 IsFastVFS()，
++  // 确保即便上层判据被改动，FastVFS 路径也绝不会叠加第二套 ISO 缓存。
++  if (sourceLength > 0 && !m_pstream->IsFastVFS())
+   {
+     const auto adv = CServiceBroker::GetSettingsComponent()->GetAdvancedSettings();
+     CBlurayIsoCache::Config cacheConfig{};
+--- a/xbmc/filesystem/File.cpp
++++ b/xbmc/filesystem/File.cpp
+@@ -285,7 +285,11 @@
+     // [Aurora4Pro R151] 双重缓存检测：如果 URL 会命中内置 FastVFS，Kodi 不再在外层包 CFileCache。
+     // FastVFS 自带环形预读 + 块 LRU；外层再套 CFileCache 会变成两层缓存/预读。
+     // 仅旁路当前 FastVFS URL，不修改 filecache.buffermode，SMB/NFS 等本地 NAS 路径仍保留 Kodi 原生缓存。
+-    const bool fastVfsEligible = CFastCurlFile::IsEligible(url);
++    // R221: emby:// 是文件 VFS（CEmbyFile 内部 CFile 再解析为 HTTP 直链命中 FastVFS），
++    // 其协议名不是 http，IsEligible 返回 false；若调用方带 READ_CACHED，外层会误套
++    // CFileCache（含 CDoubleCache）形成 CFileCache -> CEmbyFile -> CFastCurlFile 第二套缓存。
++    // 将 emby:// 一并纳入旁路，与 IsFastVFS 递归判据保持单一口径。
++    const bool fastVfsEligible = CFastCurlFile::IsEligible(url) || url.IsProtocol("emby");
+     if (!(m_flags & READ_NO_CACHE))
+     {
+       const std::string pathToUrl(url.Get());
