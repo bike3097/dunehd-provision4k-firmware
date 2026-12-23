@@ -1,0 +1,83 @@
+diff --git a/xbmc/interfaces/json-rpc/JSONServiceDescription.cpp b/xbmc/interfaces/json-rpc/JSONServiceDescription.cpp
+--- a/xbmc/interfaces/json-rpc/JSONServiceDescription.cpp
++++ b/xbmc/interfaces/json-rpc/JSONServiceDescription.cpp
+@@ -1571,8 +1571,9 @@
+ 
+   if (!newMethod.Parse(descriptionObject[newMethod.name]))
+   {
+-    CLog::Log(LOGERROR, "JSONRPC: Could not parse method \"{}\"", methodName);
+-    if (!newMethod.missingReference.empty())
++    if (newMethod.missingReference.empty())
++      CLog::Log(LOGERROR, "JSONRPC: Could not parse method \"{}\"", methodName);
++    else
+     {
+       IncompleteSchemaDefinition incomplete;
+       incomplete.Schema = modJsonMethod;
+@@ -1584,8 +1585,8 @@
+         m_incompleteDefinitions[newMethod.missingReference] = std::vector<IncompleteSchemaDefinition>();
+ 
+       CLog::Log(
+-          LOGINFO,
+-          "JSONRPC: Adding method \"{}\" to list of incomplete definitions (waiting for \"{}\")",
++          LOGDEBUG,
++          "JSONRPC: Deferring method \"{}\" until type \"{}\" is defined",
+           methodName, newMethod.missingReference);
+       m_incompleteDefinitions[newMethod.missingReference].push_back(incomplete);
+     }
+@@ -1626,9 +1627,10 @@
+ 
+   if (!globalType->Parse(descriptionObject[typeName]))
+   {
+-    CLog::Log(LOGWARNING, "JSONRPC: Could not parse type \"{}\"", typeName);
+     CJSONServiceDescription::removeReferenceTypeDefinition(typeName);
+-    if (!globalType->missingReference.empty())
++    if (globalType->missingReference.empty())
++      CLog::Log(LOGWARNING, "JSONRPC: Could not parse type \"{}\"", typeName);
++    else
+     {
+       IncompleteSchemaDefinition incomplete;
+       incomplete.Schema = modJsonType;
+@@ -1639,8 +1641,8 @@
+         m_incompleteDefinitions[globalType->missingReference] = std::vector<IncompleteSchemaDefinition>();
+ 
+       CLog::Log(
+-          LOGINFO,
+-          "JSONRPC: Adding type \"{}\" to list of incomplete definitions (waiting for \"{}\")",
++          LOGDEBUG,
++          "JSONRPC: Deferring type \"{}\" until type \"{}\" is defined",
+           typeName, globalType->missingReference);
+       m_incompleteDefinitions[globalType->missingReference].push_back(incomplete);
+     }
+@@ -2057,7 +2059,7 @@
+   if (iter == m_incompleteDefinitions.end())
+     return;
+ 
+-  CLog::Log(LOGINFO, "JSONRPC: Resolving incomplete types/methods referencing {}",
++  CLog::Log(LOGDEBUG, "JSONRPC: Resolving incomplete types/methods referencing {}",
+             typeDefinition->ID);
+   for (unsigned int index = 0; index < iter->second.size(); index++)
+   {
+diff --git a/xbmc/platform/linux/powermanagement/LogindUPowerSyscall.cpp b/xbmc/platform/linux/powermanagement/LogindUPowerSyscall.cpp
+--- a/xbmc/platform/linux/powermanagement/LogindUPowerSyscall.cpp
++++ b/xbmc/platform/linux/powermanagement/LogindUPowerSyscall.cpp
+@@ -33,11 +33,19 @@
+   CLog::Log(LOGINFO, "Selected Logind/UPower as PowerSyscall");
+ 
+   // Check if we have UPower. If not, we avoid any battery related operations.
++  // Use the error-aware overload: absence of UPower is a normal appliance configuration,
++  // not a DBus error worth logging at LOGERROR on every boot.
+   CDBusMessage message("org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.UPower", "EnumerateDevices");
+-  m_hasUPower = message.SendSystem() != nullptr;
++  CDBusError upowerError;
++  m_hasUPower = message.SendSystem(upowerError) != nullptr;
+ 
+   if (!m_hasUPower)
++  {
++    if (upowerError)
++      CLog::Log(LOGDEBUG, "LogindUPowerSyscall - UPower probe: {} - {}", upowerError.Name(),
++                upowerError.Message());
+     CLog::Log(LOGINFO, "LogindUPowerSyscall - UPower not found, battery information will not be available");
++  }
+ 
+   m_canPowerdown = LogindCheckCapability("CanPowerOff");
+   m_canReboot    = LogindCheckCapability("CanReboot");

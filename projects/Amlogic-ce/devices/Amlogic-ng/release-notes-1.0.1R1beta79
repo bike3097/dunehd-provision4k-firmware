@@ -1,0 +1,22 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta79（皮肤 2.0.0~rc166，dune-control 1.0.15，dune-selftest v5.3）
+
+一、本版重点：R218 日志噪声治理（Kodi 补丁 111 + 自研脚本/udev）
+
+针对 beta75 真机日志中剩余的可消除固定噪声，逐项处理：
+
+  - Kodi UPower 探测不再打印 DBus error（Kodi 补丁 111）：LogindUPowerSyscall 构造时改用带 CDBusError 的 SendSystem 重载，UPower 服务不存在时仅保留 INFO“UPower not found, battery information will not be available”，详细 DBus 错误降到 DEBUG；不再每次开机输出 error <general>: DBus error: ... org.freedesktop.UPower was not provided。
+  - Kodi JSONRPC 前向引用不再刷 warning/info（Kodi 补丁 111）：JSONServiceDescription 解析 Setting.Details.SettingList 等暂时缺少被引用类型的定义时，只有真正解析错误才输出 warning/error；等待前向引用的“Could not parse type/method”“Adding ... incomplete definitions”“Resolving ...”全部降到 DEBUG，保留后续真正的类型解析失败告警。
+  - audio-hotplug 隐藏设置跳过不再逐项刷屏（audio-hotplug.py）：PCM-only 设备上 Kodi 对 eac3/dtshd/truehd 透传设置返回 -32602 属正常隐藏设置，仍计入 skip= 且不阻止基线更新，但不再在 audio-passthrough-policy.log 中为每个设置写一行 rpc_skip；真实 rpc_fail 仍逐项记录。
+  - evrepeat 对不支持重复参数的输入设备静默成功（evrepeat 补丁）：EVIOCGREP/EVIOCSREP 返回 EINVAL/ENOTTY 时按“不支持按键重复”处理并 exit 0，避免 udev 在 event0-5 等设备上记录 Process '/usr/bin/evrepeat ...' failed with exit code 1；打不开设备或其它 ioctl 错误仍返回 1。
+
+二、beta78/beta77/beta76 既有修复保留（R211/R212/R214/R215/R216/R217，自检 v5.3，Kodi 补丁 110，FilteredMovies 0008）
+  - R217：旧版 filteredmovies 残留物理清理（filteredmovies-stale-cleanup）与 CoreELEC-settings 关机 5 秒超时补丁（R217_SHUTDOWN）。
+  - R215/R216：Emby FastVFS 单层缓存、Emby/FastVFS 跳过黑边扫描、emby/chapter 日志降噪、FilteredMovies 选择器焦点、device-guard 只读 /flash 注册、OSD/TinyPPI、Android 特性扫描 flock/超时、AC3 菜单读取失败不锁死。
+  - DuneRemote v1.3.11 已单独交付（TinyPPI 令牌大写重试、明文显示、仪表板入口）。
+
+三、验证情况
+  - 本机：Kodi 补丁 111 对干净基线零 fuzz 应用；evrepeat 补丁本地编译并通过 /dev/null（ENOTTY→0）、缺失设备（→1）行为测试；audio-hotplug 自检与 py_compile；sh -n、lint、verify-kdk、smoke-test-dune（含 R218 断言）通过（详见 docs/fix/R218_log_noise_fix.md、docs/wb-followup-R218.md）。
+  - 本机无完整 CoreELEC 交叉构建树，需 WB 构建机重编 beta79 镜像（Kodi 增量编译 + evrepeat 重编/重装）；请回传构建日志。
+  - 真机验收：kodi.log 不再出现 DBus UPower error、JSONRPC SettingList warning；audio-passthrough-policy.log 不再出现逐项 rpc_skip；journalctl 不再出现 evrepeat 失败记录。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

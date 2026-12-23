@@ -1,0 +1,32 @@
+diff --git a/evrepeat.c b/evrepeat.c
+--- a/evrepeat.c
++++ b/evrepeat.c
+@@ -5,6 +5,7 @@
+ 
+ #define _POSIX_C_SOURCE 2
+ 
++#include <errno.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <unistd.h>
+@@ -52,6 +53,11 @@
+ 	}
+ 
+ 	if (ioctl(f, EVIOCGREP, rep) < 0) {
++		/* Many event devices (power button, HDMI-CEC, sensors) have no repeat
++		 * support. udev runs this for every event node; EINVAL/ENOTTY is expected
++		 * and must not make the udev rule report a failed RUN. */
++		if (errno == EINVAL || errno == ENOTTY)
++			goto exit_close;
+ 		perror("evdev ioctl");
+ 		ret = 1;
+ 		goto exit_close;
+@@ -72,6 +78,8 @@
+ 		rep[1] = period;
+ 
+ 	if (ioctl(f, EVIOCSREP, rep) < 0) {
++		if (errno == EINVAL || errno == ENOTTY)
++			goto exit_close;
+ 		perror("evdev ioctl");
+ 		ret = 1;
+ 		goto exit_close;

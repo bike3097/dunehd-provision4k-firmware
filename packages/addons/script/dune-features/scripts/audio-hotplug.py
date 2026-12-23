@@ -326,14 +326,15 @@ def main() -> int:
     if not wait_rpc_ready(max_wait=RPC_READY_MAX_WAIT, interval=RPC_READY_INTERVAL):
         return 0
 
-    ok, skip, fail, fails, skips = apply_policy(desired, rpc_set)
+    ok, skip, fail, fails, _skips = apply_policy(desired, rpc_set)
 
     log(
         f"source={args.source} cap_sha={digest} aud_cap=[{compact}] "
         f"applied ok={ok} skip={skip} fail={fail} policy={'+'.join(k.split('.')[-1] for k in desired)}"
     )
-    for s in skips[:5]:
-        log(f"  rpc_skip {s}: -32602 hidden/unsupported setting")
+    # [R218] Hidden passthrough settings (-32602) are counted in skip= but not logged
+    # individually: PCM-only sinks legitimately hide eac3/dtshd/truehd on every boot,
+    # and per-setting skip lines were pure noise. Real failures still get a detail line.
     for f in fails[:3]:
         log(f"  rpc_fail {f}")
 

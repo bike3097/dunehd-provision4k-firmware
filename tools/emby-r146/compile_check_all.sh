@@ -33,7 +33,8 @@ P_RULES="$PATCH_DIR/kodi-107-r207-concert-rules.patch"
 P_VOLUME="$PATCH_DIR/kodi-108-r209-volume-percent.patch"
 P_ISO="$PATCH_DIR/kodi-109-r211-fastvfs-iso-stream.patch"
 P_R215="$PATCH_DIR/kodi-110-r215-emby-fastvfs-playback.patch"
-for p in "$P_FAST" "$P_EMBY" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215"; do
+P_R218="$PATCH_DIR/kodi-111-r218-log-noise.patch"
+for p in "$P_FAST" "$P_EMBY" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215" "$P_R218"; do
   [ -f "$p" ] || { echo "FAIL: 补丁不存在 $p"; exit 1; }
 done
 
@@ -44,7 +45,7 @@ tar -xzf "$TAR" -C "$TMP" || { echo "FAIL: 解包权威基线失败"; exit 1; }
 SRC=$(find "$TMP" -maxdepth 1 -type d -name 'xbmc-*' | head -1)
 [ -n "$SRC" ] || { echo "FAIL: 解包后找不到 xbmc 源码目录"; exit 1; }
 
-echo "== 干净基线零 fuzz 应用八个内置补丁 =="
+echo "== 干净基线零 fuzz 应用九个内置补丁 =="
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_FAST") || { echo "FAIL: FastVFS 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_EMBY") || { echo "FAIL: Emby 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_NAV") || { echo "FAIL: R185 容器点击补丁应用失败"; exit 1; }
@@ -53,12 +54,13 @@ echo "== 干净基线零 fuzz 应用八个内置补丁 =="
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_VOLUME") || { echo "FAIL: R209 音量百分比补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_ISO") || { echo "FAIL: R211 FastVFS/ISO 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R215") || { echo "FAIL: R215 Emby/FastVFS 播放补丁应用失败"; exit 1; }
+(cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218") || { echo "FAIL: R218 日志噪声补丁应用失败"; exit 1; }
 REJ=$(find "$SRC" \( -name '*.rej' -o -name '*.orig' \) | wc -l)
 [ "$REJ" -eq 0 ] || { echo "FAIL: 检测到 $REJ 个 .rej/.orig"; exit 1; }
 
-echo "== 八补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
+echo "== 九补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
 python3 tools/emby-r146/compile_check.py \
   --build-dir "$BUILD_DIR" --kodi-src "$SRC" \
   --outdir "$TMP/obj" \
-  --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME" --patch "$P_ISO" --patch "$P_R215"
+  --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME" --patch "$P_ISO" --patch "$P_R215" --patch "$P_R218"
 exit $?
