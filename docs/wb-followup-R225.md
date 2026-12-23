@@ -42,16 +42,16 @@ Kodi 补丁：`kodi-101.50-builtin-fastvfs.patch` → `kodi-102` → `kodi-103` 
 | R219 DTB 日志降噪 | 启动后抓 `dmesg` | 无 aucpu / CLKID_UART_B / wakeup_sample_rate / aml-audio-card,effect / io_hiu_base / amlvecm 旧噪声；播放/音频/HDMI 功能正常 |
 | FilteredMovies | 打开筛选、字幕/音轨选择器、OSD 与播放速度列表 | 正常进入，无 T9，UI 与其他页面一致；旧版插件残留清理日志正常 |
 
-## 四、WB 构建回执（待填）
+## 四、WB 构建回执（2026-12-23 完成）
 
-- 14 补丁零 fuzz 应用（含 103/104/dovi）：待填
-- `compile_check_all.sh` / `compile_check_dvl5.sh`：待填
-- `ci-local.sh` / `lint.sh -v` / `verify-kdk --strict` / `audit-extra-scope.sh`：待填
-- `smoke-test-dune`：待填（要求 FAIL=0；开发机基线 PASS=331 SKIP=113，WB 回填 PASS/SKIP 数值及 SKIP 原因）
-- FastVFS harness（内置/独立）+ Emby mock 单测：待填
-- `filteredmovies-source` 校验：待填
-- 镜像文件名 / SHA256 / `kodi.bin` SHA256：待填
-- 真机验收结果与日志包：待填
+- 14 补丁零 fuzz 应用（含 103/104/dovi）：PASS，无 `.rej/.orig`；干净重编 Kodi（补丁 113 删除源文件与 CMake 条目）。
+- `compile_check_all.sh` / `compile_check_dvl5.sh`：35/35 PASS、2/2 PASS。
+- `ci-local.sh` / `lint.sh -v` / `verify-kdk --strict` / `audit-extra-scope.sh`：11/11 PASS FAIL=0 SKIP=0；FAIL=0 SKIP=0；errors=0 warnings=0；6/6 PASS FAIL=0 SKIP=0（修复 `audit_dtb()` 在 dtc 1.7.0 下的 `clock-names` 同引号 `\0` 与 `reg` `0x00` 正则边界，兼容 dtc 1.4.5/1.7.0）。
+- `smoke-test-dune`：PASS=449 FAIL=0 SKIP=29（SKIP 29 为无真机/外部依赖的既有构建机合理跳过项；R222/R223/R224/R225 判据全部 `[PASS]`）。
+- FastVFS harness（内置/独立）+ Emby mock 单测：内置 68/0、独立 42/0、Emby 单测 99/0，全 PASS。
+- `filteredmovies-source` 校验：PASS（上游源码 tar 已缓存）。
+- 镜像文件名 / SHA256 / `kodi.bin` SHA256：`Dune-HD-Pro-Vision-4K_1.0.1R1beta82.tar` `b8034d982583552a8fb0d2687d16ca1b77f5fa3b2cf0da2e5dd2f7ad473fef02`；`-Generic.img.gz` `c819c391fddd8fa7caa4d8fbdc26b414ff68a62da5c44fb6077c11e333437f08`；`kodi.bin` `22030fb174b210e3f0e9b58ec2079b82bf695e05d97388621bf165dca60bc73f`；`dtb.img` `a269f5ad57d5d381148b657a95b866f10f6ba39f46adf4db9239000468350553`。
+- 真机验收结果与日志包：待真机执行；六项验收表见 `docs/fix/BETA82_六项真机验收表.md`（含前置条件、操作步骤、证据抓取命令、通过判据与实测记录栏），站点同步提供 `BETA82_六项真机验收表.md` 下载。完整构建回执见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`。
 
 ## 五、未在开发机闭环
 

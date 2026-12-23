@@ -138,8 +138,8 @@ text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
 # 数值 0 既可能是 <0x0> 也可能是 <0x00>；按语义正则校验，避免工具版本造成假失败。
 patterns = [
     ("io_hiu_base", r"\bio_hiu_base\s*\{"),
-    ("HHI 窗口 0xfe000000", r"reg\s*=\s*<0x0 0xfe000000 0x0 0x4a0>"),
-    ("clock-names", r'clock-names\s*=\s*"clk_uart"(?:,\s*"|\\0)clk_gate"'),
+    ("HHI 窗口 0xfe000000", r"reg\s*=\s*<0x0+ 0xfe000000 0x0+ 0x4a0>"),
+    ("clock-names", r'clock-names\s*=\s*"clk_uart(?:\\0|"\s*,\s*")clk_gate"'),
     ("wakeup_sample_rate", r"wakeup_sample_rate\s*=\s*<0x3e80>"),
     ("aml-audio-card,effect", r"aml-audio-card,effect\s*=\s*<0x118>"),
     ("tv_mode", r"tv_mode\s*=\s*<0x0+>"),

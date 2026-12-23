@@ -50,10 +50,11 @@
 - 若 beta82 出现异常，可回退 beta81 固件；R222 仅改 Kodi VFS/设置解析与版本号，不涉及 DTB、驱动、校正参数或用户数据格式。
 - 旧用户的 `<blurayisocache>` 配置保留在 XML 中也无影响，Kodi 不再读取。
 
-## 五、WB 构建回填（待填）
+## 五、WB 构建回填（2026-12-23 完成）
 
-- 11 补丁应用：待填
-- `compile_check_all.sh`：待填
-- 全家桶 / `ci-local.sh` / `smoke-test-dune`：待填
-- 镜像与 `kodi.bin` SHA256：待填
-- 真机验收结果：待填
+- 11 补丁应用：零 fuzz 通过，无 `.rej/.orig`；干净重编 Kodi（清 kodi stamp+解压树），含 `103/104/dovi` 合计 14 补丁。
+- `compile_check_all.sh`：35/35 通过；`compile_check_dvl5.sh`：2/2 通过。
+- 全家桶 / `ci-local.sh` / `smoke-test-dune`：`lint.sh -v` FAIL=0 SKIP=0；`ci-local.sh` 11/11 PASS FAIL=0 SKIP=0；`smoke-test-dune` PASS=449 FAIL=0 SKIP=29；`verify-kdk --strict` errors=0 warnings=0；`audit-extra-scope.sh` 6/6 PASS（修复 dtc 1.7.0 正则边界后）；ABI `PersistSettings=0x12833b8` PASS。
+- 镜像与 `kodi.bin` SHA256：`Dune-HD-Pro-Vision-4K_1.0.1R1beta82.tar` `b8034d982583552a8fb0d2687d16ca1b77f5fa3b2cf0da2e5dd2f7ad473fef02`；`-Generic.img.gz` `c819c391fddd8fa7caa4d8fbdc26b414ff68a62da5c44fb6077c11e333437f08`；`kodi.bin` `22030fb174b210e3f0e9b58ec2079b82bf695e05d97388621bf165dca60bc73f`；`dtb.img` 沿用 R219 `a269f5ad...8350553`。
+- 安装树核对：`CBlurayIsoCache::` / `enable Bluray ISO cache` / `skip Bluray ISO cache` 均为 0；`ISO direct stream mode without separate ISO cache` / `ISO direct-range mode active` / `FastVFS eligible URL bypasses Kodi CFileCache` 均为 1；`IsFastVFS` / `GetInnerFile` / `CBlurayIsoCache` 符号均无。详见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`。
+- 真机验收结果：待真机执行，见 `docs/fix/BETA82_六项真机验收表.md` 与本节 §三（六项均标注待执行，构建侧不预先宣称真机生效）。
