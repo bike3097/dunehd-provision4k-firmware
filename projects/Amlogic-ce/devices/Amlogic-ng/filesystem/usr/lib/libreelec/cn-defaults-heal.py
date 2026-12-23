@@ -63,10 +63,7 @@ if _HERE not in sys.path:
 
 import guisettings_v2 as gsv2  # noqa: E402
 
-# 旧标记仅作历史兼容/诊断，不再作为跳过条件（R143）。
-MARKER_R64 = "/storage/.config/.cn-defaults-r64-applied"
-MARKER_R72 = "/storage/.config/.cn-defaults-r72-language-applied"
-# 新迁移标记：不存在 -> 强制收敛一次；存在 -> 每次开机只做 default_only 自愈。
+# R64/R72 旧标记已废弃且不再读取；R143 迁移标记不存在 -> 强制收敛一次，存在 -> 每次开机只做 default_only 自愈。
 MARKER_SELFHEAL_V2 = "/storage/.config/.cn-defaults-r143-selfheal-v2"
 # R151 一次性迁移标记：把 R145 强制写入的 filecache.buffermode=3 迁回 4；之后尊重用户手改。
 MARKER_R151_CACHE_DEFAULT = "/storage/.config/.cn-defaults-r151-cache-default"

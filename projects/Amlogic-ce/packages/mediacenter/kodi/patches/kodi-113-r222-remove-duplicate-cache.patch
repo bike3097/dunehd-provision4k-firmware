@@ -913,3 +913,27 @@ index 24ec265..f93f25f 100644
    private:
      void Initialize();
      void Clear();
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.cpp
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+@@ -3136,8 +3136,8 @@
+   // [Fix] 拒绝 4xx/5xx 错误响应体进入 RingBuffer。
+   // 典型场景: 115 网盘直链在频繁 seek 后偶发返回 403 Forbidden, 其 79 字节错误页
+   // 曾被当成 ISO 数据写入 LRU Block#1。libbluray 随后 seek 到该块内偏移(远大于
+-  // 79 字节)时 Read 拷贝 0 字节, 最终触发 "CBlurayIsoCache callback returned
+-  // 4294967295 bytes (-1)" 错误。这里直接拒收错误页, 返回 0 让 curl 以
++  // 79 字节)时 Read 拷贝 0 字节, 最终触发读取回调返回 4294967295 字节(-1)的错误。
++  // 这里直接拒收错误页, 返回 0 让 curl 以
+   // CURLE_WRITE_ERROR 结束本次传输, Worker 结果处理再按永久错误处置。
+   const long http_status = m_worker_http_status.load(std::memory_order_relaxed);
+   if (http_status >= 400)
+@@ -3621,8 +3621,7 @@
+         // ----- 拷贝到输出 -----
+         // [Fix] 若请求偏移落在块有效数据之外(block_offset >= block_size), 说明这是
+         // 异常短块(如曾被 403 错误页污染的尾部块)。原先此分支不拷贝任何字节却
+-        // break, 外循环反复空转, 最终 Read 返回 -1, 被 libbluray 当作
+-        // 4294967295 字节 ("CBlurayIsoCache callback returned ...")。
++        // break, 外循环反复空转, 最终 Read 返回 -1, 被 libbluray 当作 4294967295 字节。
+         // 现在明确: 已读到数据就返回该数据; 一个字节都没读到则视作 EOF 返回 0,
+         // 绝不再返回 -1, 也避免死循环。
+         if (block_offset >= block_size)

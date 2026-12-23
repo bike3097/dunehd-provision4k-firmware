@@ -528,9 +528,6 @@ msgctxt "#30706"
 msgid "Sync status"
 msgstr "同步状态"
 
-msgctxt "#30707"
-msgid "Syncing…"
-msgstr "正在同步，请稍候…"
 
 msgctxt "#30708"
 msgid "Not signed in to Emby or the session file is invalid"
@@ -576,9 +573,6 @@ msgctxt "#30718"
 msgid "Remove rule item"
 msgstr "移除规则项"
 
-msgctxt "#30719"
-msgid "Enter rule value"
-msgstr "输入规则内容"
 
 msgctxt "#30720"
 msgid "Rules saved"

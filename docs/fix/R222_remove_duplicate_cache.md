@@ -48,12 +48,19 @@ beta81（补丁 112）只把 `CBlurayIsoCache` 的创建收敛为运行时判据
    - `CBlurayIsoCache` 已物理移除，`emby://` 不再可能形成 `CFileCache -> CEmbyFile -> CFastCurlFile` 的第二层缓存。
    - 不修改 `filecache.buffermode`；SMB/NFS 等非 FastVFS 源继续使用 Kodi 原生缓存。
 
+6. **旧配置、死代码、死文件、死素材清理（R222 追加）**
+   - **旧配置**：`cn-defaults-heal.py` 删除早已不读取的 `MARKER_R64` / `MARKER_R72` 旧标记常量，`skin-selfheal.sh` 删除对应旧标记说明；R143 标记与默认值迁移逻辑不变。
+   - **死代码**：`dune-control/default.py` 删除仅测试调用、生产路径已直接使用 `_setting_bool_set_detail()` 的 `_setting_bool_set()` 包装；`dune-control` 中英字符串删除未引用的 `#30707`（Syncing…）与 `#30719`（Enter rule value）。
+   - **死文件/死素材**：删除 `projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/share/kodi/addons/skin.estuary.modv2/xml/Font.xml`（旧皮肤 modv2 已从镜像与 manifest 移除，仅余这一份无归属字体覆盖文件）。
+   - **失效引用**：`CurlBuffer.cpp`（内置版与 harness 源）两处历史注释不再引用已删除的 `CBlurayIsoCache`，改为中性描述；`tools/fastvfs-harness/src/CurlBuffer.cpp` 改动同步进补丁 113。
+   - **生成垃圾**：清理源码树内未跟踪的 `.mypy_cache`、`.tmp-r209` 与全部 `__pycache__`；均不进入版本库。
+
 ## 三、验证
 
 - 干净基线按 `101.50 → 102 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113` 顺序 `patch -p1 --fuzz=0 --batch` 应用通过，无 `.rej/.orig`。
-- 最终源码树中 `BlurayIsoCache.cpp/.h` 已删除，`CMakeLists.txt`、`AdvancedSettings`、`DVDInputStreamBluray`、`DVDInputStreamFile`、`EmbyFile` 无 `CBlurayIsoCache`/`blurayisocache`/`IsFastVFS`/`GetInnerFile`/`ReadRaw` 残留（`CurlBuffer.cpp` 中两处历史缺陷注释除外）。
+- 最终源码树中 `BlurayIsoCache.cpp/.h` 已删除，`CMakeLists.txt`、`AdvancedSettings`、`DVDInputStreamBluray`、`DVDInputStreamFile`、`EmbyFile`、`CurlBuffer.cpp` 无 `CBlurayIsoCache`/`blurayisocache`/`IsFastVFS`/`GetInnerFile`/`ReadRaw` 残留。
 - 本机 `g++ -fsyntax-only`：`EmbyFile.cpp`、`File.cpp`、`DVDInputStreamFile.cpp` 通过（复用 `r183-work` 的交叉检查头文件路径）；`DVDInputStreamBluray.cpp` / `AdvancedSettings.cpp` 依赖 libbluray/libavutil 头文件，由 WB 构建机真实交叉编译闭环。
 - `tools/emby-r146/compile_check_all.sh` 已纳入补丁 113 与第十一个补丁参数；开发机缺权威基线 tar/`compile_commands.json` 时按预期 SKIP，WB 构建机需给出真实 34/34 编译结果。
-- 本地门禁：`smoke-test-dune` PASS=327 FAIL=0 SKIP=113；`lint.sh -v` FAIL=0 SKIP=1；`verify-kdk --strict` errors=0 warnings=0；`ci-local.sh` FAIL=0 SKIP=7（缺交叉工具链/依赖项按预期 SKIP）。
+- 本地门禁：`smoke-test-dune` PASS=328 FAIL=0 SKIP=113（含 R222 清理门禁）；`lint.sh -v` FAIL=0 SKIP=1；`verify-kdk --strict` errors=0 warnings=0；`ci-local.sh` FAIL=0 SKIP=7（缺交叉工具链/依赖项按预期 SKIP）。
 - `dune-selftest.sh` 单层缓存日志识别改为 `ISO direct stream mode without separate ISO cache`，不再识别已删除的 `skip Bluray ISO cache`。
 - 真机验收（待 WB 构建 beta82 后）：播放 Emby 4K ISO/MKV，日志应出现 `ISO direct stream mode without separate ISO cache` 与 `ISO direct-range mode active`，不得出现 `CBlurayIsoCache` / `enable Bluray ISO cache` / `CFileCache::Open`（针对 FastVFS 路径）；本地 USB/SMB ISO 抽测可正常播放。

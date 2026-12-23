@@ -530,14 +530,14 @@ with tempfile.TemporaryDirectory() as tmpdir:
     state["get_fail"] = False
 
     state["set_ok"] = {"result": "OK"}
-    assert mod._setting_bool_set(mod.AUDIO_SETTING_AC3_TRANSCODE, True) is True
+    assert mod._setting_bool_set_detail(mod.AUDIO_SETTING_AC3_TRANSCODE, True)[0] is True
     assert calls[-1] == (
         "Settings.SetSettingValue",
         {"setting": "audiooutput.ac3transcode", "value": True},
     )
     for bad in ({}, {"result": None}, {"error": {"code": -1, "message": "x"}}):
         state["set_ok"] = bad
-        assert mod._setting_bool_set(mod.AUDIO_SETTING_AC3_TRANSCODE, False) is False
+        assert mod._setting_bool_set_detail(mod.AUDIO_SETTING_AC3_TRANSCODE, False)[0] is False
     state["set_ok"] = {"result": "OK"}
 
     notices = []
@@ -7580,6 +7580,40 @@ then
   ok "R222：物理移除 CBlurayIsoCache/blurayisocache 配置与 IsFastVFS 判据，保留 FastVFS 单层缓存，beta82 文档门禁通过"
 else
   ng "R222 移除重复缓存门禁失败"
+fi
+
+# R222 cleanup: 旧配置、死代码、死文件、死素材
+if python3 -B - "$ROOT" <<'PYCLEAN'
+import os
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+default_py = rd("packages/addons/script/dune-control/default.py")
+assert "def _setting_bool_set(" not in default_py
+assert "_setting_bool_set_detail" in default_py
+for lang in ("resource.language.zh_cn", "resource.language.en_gb"):
+    po = rd(f"packages/addons/script/dune-control/resources/language/{lang}/strings.po")
+    for dead in ("#30707", "#30719"):
+        assert dead not in po, (lang, dead)
+heal = rd("projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/cn-defaults-heal.py")
+for dead in ("MARKER_R64", "MARKER_R72", ".cn-defaults-r64-applied", ".cn-defaults-r72-language-applied"):
+    assert dead not in heal, dead
+skin_heal = rd("projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/skin-selfheal.sh")
+assert ".cn-defaults-r64-applied" not in skin_heal and ".cn-defaults-r72-language-applied" not in skin_heal
+assert not os.path.exists(os.path.join(
+    root, "projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/share/kodi/addons/skin.estuary.modv2/xml/Font.xml"))
+assert "CBlurayIsoCache callback returned" not in rd("tools/fastvfs-harness/src/CurlBuffer.cpp")
+patch = rd("projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-113-r222-remove-duplicate-cache.patch")
+assert "读取回调返回 4294967295 字节(-1)的错误" in patch
+print("R222 cleanup assertions OK")
+PYCLEAN
+then
+  ok "R222 清理：删除旧配置标记/未引用字符串与死函数、删除旧皮肤残留 Font.xml、清除 CurlBuffer 失效类名注释"
+else
+  ng "R222 清理门禁失败"
 fi
 
 

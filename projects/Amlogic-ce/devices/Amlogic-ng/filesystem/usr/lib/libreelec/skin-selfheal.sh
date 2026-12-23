@@ -95,11 +95,9 @@ else
   log "WARN: webserver-selfheal.py or python3 missing, skipped"
 fi
 
-# [R64/R72] 国内操作习惯默认值一次性迁移。
-#   R64（无条件一次）：24 小时制 / 关 GUI 按键音 / 蓝光 C 区
-#   R72（只改没动过的）：界面语言 -> 简体中文 / 中文字体 -> Default（bluray 自带 fzltdhk.ttf）
-# 两个阶段各自落标记（.cn-defaults-r64-applied / .cn-defaults-r72-language-applied），
-# 用户事后自行改回不会被覆盖。见 docs/fix/R64_CN_UX_DEFAULTS.md、R72_CN_LANGUAGE_DEFAULT.md。
+# [R143/R152/R195] 国内操作习惯与中文界面默认值自愈：
+#   首次迁移统一落 R143 标记，此后每次开机仅补齐缺失节点或 Kodi 标记 default 的项；
+#   用户显式改过的设置保持不变。行为说明见 cn-defaults-heal.py 与 docs/fix/R143_DIALOG_PROGRESS_AND_DEFAULTS.md。
 if [ -x /usr/bin/python3 ] && [ -f /usr/lib/libreelec/cn-defaults-heal.py ]; then
   if /usr/bin/python3 /usr/lib/libreelec/cn-defaults-heal.py >/dev/null 2>&1; then
     log "ok: cn-defaults-heal.py completed"

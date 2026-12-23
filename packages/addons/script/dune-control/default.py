@@ -289,12 +289,6 @@ def _setting_bool_set_detail(setting, value):
     return ok, json.dumps(data, ensure_ascii=False)
 
 
-def _setting_bool_set(setting, value):
-    """写入布尔设置；与 _charset_set 同判据：无 error 且 result 非空才算成功。"""
-    ok, _ = _setting_bool_set_detail(setting, value)
-    return ok
-
-
 def _show(title_id, text):
     LOG.debug("SHOW", f"#{title_id} len={len(text or '')}")
     xbmcgui.Dialog().textviewer(L(title_id), text or L(30006))
