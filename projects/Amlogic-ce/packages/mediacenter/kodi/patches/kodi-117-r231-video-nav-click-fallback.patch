@@ -1,0 +1,62 @@
+--- a/xbmc/video/windows/GUIWindowVideoBase.cpp
++++ b/xbmc/video/windows/GUIWindowVideoBase.cpp
+@@ -84,6 +84,27 @@
+ #define PROPERTY_GROUP_BY           "group.by"
+ #define PROPERTY_GROUP_MIXED        "group.mixed"
+ 
++namespace
++{
++// R231: MyVideoNav 容器把点击统一映射为 Action(Info)。虚拟根/文件夹/播放列表/父目录/
++// 分享入口/添加源并不是“可展示资料”的视频条目，必须回退默认 Select 导航；否则
++// Action(Info) 被容器吞掉后 OnItemInfo 静默失败，表现为按 OK 无任何反应。
++bool IsVideoNavigationItem(const CFileItem& item)
++{
++  if (item.IsParentFolder() || item.m_bIsShareOrDrive || item.IsPath("add") ||
++      item.IsPath("sources://add/") ||
++      (item.IsPlayList() && !URIUtils::HasExtension(item.GetDynPath(), ".strm")))
++    return true;
++
++  // 插件条目（HasAddonInfo）、数据库对象/视频版本（HasVideoInfoTag）以及视频库节点
++  // 本身（例如剧集/电影集）仍交给 OnItemInfo；其余虚拟根与普通目录走默认导航。
++  if (item.HasAddonInfo() || item.HasVideoInfoTag() || item.IsVideoDb())
++    return false;
++
++  return item.IsLibraryFolder() || item.m_bIsFolder;
++}
++} // namespace
++
+ CGUIWindowVideoBase::CGUIWindowVideoBase(int id, const std::string &xmlFile)
+     : CGUIMediaWindow(id, xmlFile.c_str())
+ {
+@@ -160,7 +181,20 @@
+         }
+         else if (iAction == ACTION_SHOW_INFO)
+         {
+-          OnItemInfo(iItem);
++          if (OnItemInfo(iItem))
++            return true;
++          if (iItem >= 0 && iItem < m_vecItems->Size())
++          {
++            const CFileItemPtr item = m_vecItems->Get(iItem);
++            if (item && IsVideoNavigationItem(*item))
++            {
++              CLog::Log(LOGDEBUG,
++                        "CGUIWindowVideoBase::OnMessage: Action(Info) on navigation item '{}', "
++                        "falling back to default select",
++                        CURL::GetRedacted(item->GetPath()));
++              return OnSelect(iItem);
++            }
++          }
+           return true;
+         }
+         else if (iAction == ACTION_PLAYER_PLAY)
+@@ -211,8 +245,7 @@
+ 
+ bool CGUIWindowVideoBase::OnItemInfo(const CFileItem& fileItem)
+ {
+-  if (fileItem.IsParentFolder() || fileItem.m_bIsShareOrDrive || fileItem.IsPath("add") ||
+-      (fileItem.IsPlayList() && !URIUtils::HasExtension(fileItem.GetDynPath(), ".strm")))
++  if (IsVideoNavigationItem(fileItem))
+     return false;
+ 
+   // "Videos/Video Add-ons" lists addons in the video window

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 构建后门禁：在干净 Kodi 基线上零 fuzz 应用全部内置补丁，再用真实交叉编译
-# flags 检查补丁改到的每一个 cpp（Emby + 内置 FastVFS + R185/R203/R207/R209/R211 修复）。
+# flags 检查补丁改到的每一个 cpp（Emby + 内置 FastVFS + R185/R203/R207/R209/R211/R231 修复）。
 #
 # 为什么单独解包+打补丁而不直接查 build 树：build 树的源码可能是更早轮次的
 # 补丁状态，直接查会对“当前补丁”产生误导；本脚本保证受检树 = 权威基线 + 当前补丁。
@@ -41,8 +41,9 @@ P_R222="$PATCH_DIR/kodi-113-r222-remove-duplicate-cache.patch"
 P_R230_SCREEN="$PATCH_DIR/kodi-114-r230-screenshot-aml-backbuffer.patch"
 P_R230_POWER="$PATCH_DIR/kodi-115-r230-powerdown-shutdown.patch"
 P_R230_PYTHON="$PATCH_DIR/kodi-116-r230-xbpythonshutdown.patch"
+P_R231="$PATCH_DIR/kodi-117-r231-video-nav-click-fallback.patch"
 P_CMV40="$PATCH_DIR/kodi-dovi-cmv40-compat.patch"
-for p in "$P_FAST" "$P_EMBY" "$P_DV_L5" "$P_DOVI_U64" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215" "$P_R218" "$P_R221" "$P_R222" "$P_R230_SCREEN" "$P_R230_POWER" "$P_R230_PYTHON" "$P_CMV40"; do
+for p in "$P_FAST" "$P_EMBY" "$P_DV_L5" "$P_DOVI_U64" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215" "$P_R218" "$P_R221" "$P_R222" "$P_R230_SCREEN" "$P_R230_POWER" "$P_R230_PYTHON" "$P_R231" "$P_CMV40"; do
   [ -f "$p" ] || { echo "FAIL: 补丁不存在 $p"; exit 1; }
 done
 
@@ -53,7 +54,7 @@ tar -xzf "$TAR" -C "$TMP" || { echo "FAIL: 解包权威基线失败"; exit 1; }
 SRC=$(find "$TMP" -maxdepth 1 -type d -name 'xbmc-*' | head -1)
 [ -n "$SRC" ] || { echo "FAIL: 解包后找不到 xbmc 源码目录"; exit 1; }
 
-echo "== 干净基线零 fuzz 应用十七个内置补丁（含 R222 移除重复缓存与 R230 截图/关机补丁） =="
+echo "== 干净基线零 fuzz 应用十八个内置补丁（含 R222 移除重复缓存、R230 截图/关机与 R231 点击回退） =="
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_FAST") || { echo "FAIL: FastVFS 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_EMBY") || { echo "FAIL: Emby 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_DV_L5") || { echo "FAIL: R103 DV L5 字幕信号补丁应用失败"; exit 1; }
@@ -70,14 +71,15 @@ echo "== 干净基线零 fuzz 应用十七个内置补丁（含 R222 移除重�
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_SCREEN") || { echo "FAIL: R230 AML 截屏后缓冲补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_POWER") || { echo "FAIL: R230 关机链路补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_PYTHON") || { echo "FAIL: R230 XBPython 退出补丁应用失败"; exit 1; }
+(cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231") || { echo "FAIL: R231 影片页点击回退补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40") || { echo "FAIL: dovi cmv40 兼容补丁应用失败"; exit 1; }
 REJ=$(find "$SRC" \( -name '*.rej' -o -name '*.orig' \) | wc -l)
 [ "$REJ" -eq 0 ] || { echo "FAIL: 检测到 $REJ 个 .rej/.orig"; exit 1; }
 
-echo "== 十七补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
+echo "== 十八补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
 python3 tools/emby-r146/compile_check.py \
   --build-dir "$BUILD_DIR" --kodi-src "$SRC" \
   --outdir "$TMP/obj" \
   --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME" --patch "$P_ISO" --patch "$P_R215" --patch "$P_R218" --patch "$P_R221" --patch "$P_R222" \
-  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_CMV40"
+  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_R231" --patch "$P_CMV40"
 exit $?

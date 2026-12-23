@@ -46,7 +46,10 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="5.7"
+SELFTEST_VER="5.8"
+# [v5.8][R231 beta82 日志复查] 新增 20k：影片根页默认图标/空“已观看/%”条件核验、
+#   kodi.bin 含 R231 点击回退标记、kodi.log 无 Default*.png missing texture；
+#   配合 beta82 回传根页点击无反应（补丁 117）与 UI 空标签修复。
 # [v5.7][R230 beta82 回传复测] 验收4 decoder timeout 只统计真实解码超时
 #   (`CAMLCodec::GetPicture ... decoder timeout` / `decoder timeout - elf:[...ms]`)，
 #   不再把正常配置行 `CAMLCodec::OpenDecoder decoder timeout: 5s` 误报为 FAIL。
@@ -2606,6 +2609,71 @@ if [ -r "$_a82_klog" ]; then
     fail "R229 TinyPPI 8099监听" "TinyPPI 服务已启动但无 dashboard listening 行（web_enabled=false 或旧脚本）"
   else
     info "R229 TinyPPI 8099监听" "kodi.log 尚未见 TinyPPI 服务启动（开机后再跑脚本）"
+  fi
+fi
+
+# ---------- 20k. R231 beta82 影片页点击与列表 UI 回归 (v5.8，只读) ----------
+section "20k. R231 beta82 日志复查回归 (只读；真机需升级后复测)"
+_SKD20K="${ROOT}/usr/share/kodi/addons/skin.bluray"
+_R231_ICONS="DefaultFolder.png DefaultFolderBack.png DefaultHardDisk.png DefaultFile.png \
+DefaultAddSource.png DefaultAddonVideo.png DefaultMovies.png DefaultVideoPlaylists.png \
+DefaultTVShows.png DefaultNetwork.png DefaultVideo.png DefaultIconInfo.png DefaultGenre.png \
+DefaultMovieTitle.png DefaultYear.png DefaultActor.png DefaultDirector.png DefaultStudios.png \
+DefaultCountry.png DefaultTags.png DefaultVideoVersions.png DefaultPartyMode.png \
+DefaultPlaylist.png DefaultMusicVideos.png DefaultSets.png DefaultDVDRom.png DefaultDVDFull.png \
+DefaultBluray.png DefaultRemovableDisk.png DefaultRecentlyAddedMovies.png \
+DefaultRecentlyAddedEpisodes.png DefaultInProgressShows.png DefaultCDDA.png"
+if [ -d "$_SKD20K/media" ]; then
+  _r231_miss_icon=""
+  for _r231_ic in $_R231_ICONS; do
+    [ -s "$_SKD20K/media/$_r231_ic" ] || _r231_miss_icon="$_r231_miss_icon $_r231_ic"
+  done
+  if [ -z "$_r231_miss_icon" ]; then
+    pass "R231 默认图标" "skin.bluray/media 含 33 个 Default*.png（根列表/文件/播放列表/插件等不再缺图标）"
+  else
+    fail "R231 默认图标" "缺失:${_r231_miss_icon}（beta82 出现 missing texture，根列表无图标）"
+  fi
+else
+  info "R231 默认图标" "未发现 skin.bluray/media（mock/未安装，跳过）"
+fi
+_R231_INC="$_SKD20K/1080p/Includes.xml"
+if [ -f "$_R231_INC" ]; then
+  _r231_bad_cond=""
+  xml_has "$_R231_INC" 'Integer.IsGreater(ListItem.PercentPlayed,0)' || _r231_bad_cond="$_r231_bad_cond PercentPlayed条件"
+  xml_has "$_R231_INC" 'Integer.IsGreater(ListItem.PlayCount,0)' || _r231_bad_cond="$_r231_bad_cond PlayCount条件"
+  if xml_clean "$_R231_INC" | grep -qF '!String.IsEqual(ListItem.PercentPlayed,0)'; then
+    _r231_bad_cond="$_r231_bad_cond PercentPlayed旧条件"
+  fi
+  if xml_clean "$_R231_INC" | grep -qF '!String.IsEqual(ListItem.PlayCount,0)'; then
+    _r231_bad_cond="$_r231_bad_cond PlayCount旧条件"
+  fi
+  if [ -z "$_r231_bad_cond" ]; then
+    pass "R231 观看标签" "MediaListItemContent 改为 Integer.IsGreater(...,0)，空值不再显示无数字百分比和已观看"
+  else
+    fail "R231 观看标签" "异常:${_r231_bad_cond}（空值仍会显示无数字百分比/已观看）"
+  fi
+else
+  info "R231 观看标签" "未发现 skin.bluray/1080p/Includes.xml（mock/未安装，跳过）"
+fi
+if [ -f "$_EMBY_KODI_BIN" ]; then
+  if has strings; then
+    if strings "$_EMBY_KODI_BIN" 2>/dev/null | grep -qF 'CGUIWindowVideoBase::OnMessage: Action(Info) on navigation item'; then
+      pass "R231 点击回退补丁" "kodi.bin 含 Action(Info) navigation item 回退日志（补丁 117 已编入）"
+    else
+      fail "R231 点击回退补丁" "kodi.bin 缺 R231 回退标记（旧 Kodi；根目录点击仍无反应）"
+    fi
+  else
+    info "R231 点击回退补丁" "本环境无 strings，跳过 kodi.bin 补丁核验（构建期 smoke 已覆盖）"
+  fi
+else
+  info "R231 点击回退补丁" "未发现 kodi.bin（mock/非标准根，跳过）"
+fi
+if [ -r "$_a82_klog" ]; then
+  _r231_tex=$(_cnt_a82 "could not find texture 'Default" "$_a82_klog")
+  if [ "$_r231_tex" -gt 0 ]; then
+    fail "R231 皮肤贴图日志" "kodi.log 仍命中 ${_r231_tex} 行 Default*.png missing texture（旧皮肤/图标未生效）"
+  else
+    pass "R231 皮肤贴图日志" "kodi.log 无 Default*.png missing texture"
   fi
 fi
 

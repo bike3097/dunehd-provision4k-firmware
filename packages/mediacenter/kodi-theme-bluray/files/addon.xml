@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc168" provider-name="WorkBuddy">
+<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc169" provider-name="WorkBuddy">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
   </requires>
@@ -24,6 +24,7 @@
     <disclaimer lang="en_GB">Please set Kodi language to Simplified Chinese for full Chinese UI. Some dialogs may fall back to Estuary.</disclaimer>
     <disclaimer lang="zh_CN">请将 Kodi 语言设为简体中文以获得完整的中文界面；部分对话框可能回退到 Estuary。</disclaimer>
     <news>
+v2.0.0~rc169 - 【R231】影片页点击回退：补丁 117 让虚拟根/文件夹/播放列表/父目录/添加源在 Action(Info) 未命中时回退默认 Select 导航；修复空“已观看 / %”标签条件；补齐 33 个 Kodi Default*.png 默认图标，消除 missing texture 与根列表无图标。
 v2.0.0~rc168 - 【R228】插件信息页简介框加高到 420（约 8 行），截图面板下移并缩至 120；插件设置页对话框加高到 960、底部说明框加高到 128，修复 TinyPPI 设置说明末行被裁；配合 TinyPPI 服务属性补丁稳定 OSD「更多」面板行数。
 v2.0.0~rc167 - 【R223】修复首次点击「插件管理」退回主页：删除 AddonBrowser.xml 中 rc16 遗留的首次跳主页判断与 bluray.routed.home 标记，窗口首次加载不再跳回主界面。
 v2.0.0~rc166 - 【R210】皮肤清理：移除双语未引用字符串 22 条（282→260），保留 fontset idloc 引用的 #31644/#31870；verify-skin-clean 新增死字符串门禁，全量核实 include/variable/media/color/font 无未引用项。
@@ -36,7 +37,6 @@ v2.0.0~rc160 - 【R204】按反馈移除音乐页「音乐会」入口；底部�
 v2.0.0~rc159 - 【R203】Emby 同步把音乐会/演唱会类型 Series/Episode 写入 musicvideo 并从连续剧移除（音乐页入口已在 rc160 撤销）。
 v2.0.0~rc158 - 【R201】主界面自定义壁纸（bg_style=4）覆盖七图联动，配合 FilteredMovies「设为全局背景」使用。
 v2.0.0~rc157 - 【R198】详情页搜索改走 Kodi 原生 VideoLibrary.Search；FilteredMovies 筛选页全屏化、一键重置，配色跟随 OPPO/黑金主题。
-v2.0.0~rc156 - 【R196 日志复查补全】Includes.xml 真正定义 DefaultBackground（90% 黑全屏底），FilteredMovies 搜索窗口不再报 invalid include；与 OSD 深色玻璃底样式统一。
 </news>
   </extension>
 </addon>

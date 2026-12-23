@@ -30,6 +30,43 @@ import skin_xml_expand as xe  # noqa: E402
 COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 MEDIA_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:png|jpg|jpeg|gif|tga|bmp|webp)", re.I)
 PROFILE_ASSETS = {"bluray_custom.jpg", "bluray_menu_bg.jpg"}
+# Kodi 会按 CFileItem art("icon") 的 Default*.png 名称动态加载皮肤默认图标；
+# 这些文件不在 XML 里静态出现，但属于运行时资产（R231 补齐，消除 missing texture）。
+KODI_DEFAULT_ICONS = {
+    "DefaultFolder.png",
+    "DefaultFolderBack.png",
+    "DefaultHardDisk.png",
+    "DefaultFile.png",
+    "DefaultAddSource.png",
+    "DefaultAddonVideo.png",
+    "DefaultMovies.png",
+    "DefaultVideoPlaylists.png",
+    "DefaultTVShows.png",
+    "DefaultNetwork.png",
+    "DefaultVideo.png",
+    "DefaultIconInfo.png",
+    "DefaultGenre.png",
+    "DefaultMovieTitle.png",
+    "DefaultYear.png",
+    "DefaultActor.png",
+    "DefaultDirector.png",
+    "DefaultStudios.png",
+    "DefaultCountry.png",
+    "DefaultTags.png",
+    "DefaultVideoVersions.png",
+    "DefaultPartyMode.png",
+    "DefaultPlaylist.png",
+    "DefaultMusicVideos.png",
+    "DefaultSets.png",
+    "DefaultDVDRom.png",
+    "DefaultDVDFull.png",
+    "DefaultBluray.png",
+    "DefaultRemovableDisk.png",
+    "DefaultRecentlyAddedMovies.png",
+    "DefaultRecentlyAddedEpisodes.png",
+    "DefaultInProgressShows.png",
+    "DefaultCDDA.png",
+}
 LAYOUT_TAGS = {
     "itemlayout",
     "focusedlayout",
@@ -205,7 +242,7 @@ def check_media(files_dir: Path, expanded_texts: dict[str, str]) -> list[str]:
     refs -= PROFILE_ASSETS
     for name in sorted(refs - assets):
         errs.append(f"贴图缺失: {name}")
-    for name in sorted(assets - refs):
+    for name in sorted(assets - refs - KODI_DEFAULT_ICONS):
         errs.append(f"贴图未引用（死文件）: media/{name}")
     return errs
 

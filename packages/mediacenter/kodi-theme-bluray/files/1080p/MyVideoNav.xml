@@ -113,8 +113,9 @@
       <!-- rc185 根因修正：Action(Info) 写法本身有效，真正原因是 Kodi CGUIBaseContainer::OnClick
            只在 listProvider 分支执行容器 m_clickActions；普通 list/panel 容器会忽略容器级 onclick，
            确认键落回 myvideos.selectaction（默认 1=播放/续播）导致直接播放。
-           补丁 kodi-105-video-nav-info-click.patch 让普通容器同样执行 clickActions，
-           list/panel 两条路径点击均进入详情页。 -->
+           补丁 kodi-105-video-nav-info-click.patch 让普通容器同样执行 clickActions。
+           rc169/R231：补丁 kodi-117 在 ACTION_SHOW_INFO 上区分视频条目与虚拟根/文件夹/播放列表/
+           父目录/添加源；后者 OnItemInfo 返回 false 时回退 OnSelect 默认导航，避免按 OK 无反应。 -->
       <onclick>Action(Info)</onclick>
       <itemlayout width="1796" height="84"><include>MediaListItem</include></itemlayout>
       <focusedlayout width="1796" height="84"><include>MediaListItemFocused</include></focusedlayout>
@@ -126,7 +127,8 @@
       <posx>56</posx><posy>218</posy><width>1808</width><height>672</height>
       <onleft>51</onleft><onright>51</onright><onup>23</onup><ondown>9990</ondown>
       <!-- 同列表视图：Action(Info) → ACTION_SHOW_INFO → 窗口 12003 详情页；
-           rc185 随 kodi-105 补丁修复普通 panel 容器不执行 clickActions 的问题。 -->
+           rc185 随 kodi-105 补丁修复普通 panel 容器不执行 clickActions 的问题；
+           rc169/R231 由 kodi-117 补丁保证虚拟根/文件夹等导航项回退默认 Select。 -->
       <onclick>Action(Info)</onclick>
       <scrolltime>200</scrolltime>
       <!-- rc56 铺满：每格 286 宽 x 428 高（6 列：6x286=1716 + 5x12=60 → 1776，容器 1780 内留边） -->
