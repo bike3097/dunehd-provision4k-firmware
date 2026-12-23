@@ -4391,7 +4391,7 @@ kdk_wrapper = open(os.path.join(root, "scripts/verify-kdk"), encoding="utf-8").r
 assert 'CUSTOM_KODI_INFOS = {"Player.VolumePercent"}' in kdk_wrapper, "verify-kdk 未登记补丁 108 自定义标签"
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta79"' in options, "beta79 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta80"' in options, "beta80 release tag"
 notes73 = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
 assert os.path.isfile(notes73), "beta73 release notes missing"
 ntext73 = open(notes73, encoding="utf-8").read()
@@ -4458,7 +4458,7 @@ import sys
 
 root = sys.argv[1]
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta79"' in options, "beta79 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta80"' in options, "beta80 release tag"
 notes74 = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74"), encoding="utf-8").read()
 for tok in ("R211", "补丁 109", "CBlurayIsoCache", "direct-range", "PSR15", "R192", "beta74"):
     assert tok in notes74 or tok == "beta74" and "beta74" in notes74, tok
@@ -7139,9 +7139,9 @@ st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-
 for tok in ("incremental sync no changes", "skip Bluray ISO cache: FastVFS already buffers source"):
     assert tok in st, tok
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta79"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta79"), encoding="utf-8").read()
-for tok in ("R218", "R216", "R215", "R211", "R212", "R214", "beta78", "beta79", "v5.3", "补丁 110", "补丁 111", "0008"):
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta80"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta80"), encoding="utf-8").read()
+for tok in ("R219", "R218", "R216", "R215", "R211", "R212", "R214", "beta78", "beta79", "beta80", "v5.3", "补丁 110", "补丁 111", "0008"):
     assert tok in nt, tok
 for doc in ("docs/fix/R215_beta75_playback_fix.md", "docs/wb-followup-R215.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
@@ -7186,7 +7186,7 @@ di = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p
 assert "<posx>40</posx><posy>252</posy><width>956</width><height>390</height>" in di
 assert "<posx>40</posx><posy>654</posy><width>956</width><height>150</height>" in di
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta79"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta80"' in options
 for doc in ("docs/fix/R216_beta75_control_ui_fix.md", "docs/wb-followup-R216.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
 print("R216 control/UI/App fix assertions OK")
@@ -7350,16 +7350,16 @@ finally:
 
 # 5) 发布版本与文档
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta79"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta79"), encoding="utf-8").read()
-for tok in ("R218", "R217", "R215", "R216", "R211", "R212", "R214", "beta78", "beta79", "v5.3", "补丁 110", "补丁 111", "0008", "filteredmovies-stale-cleanup", "R217_SHUTDOWN"):
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta80"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta80"), encoding="utf-8").read()
+for tok in ("R219", "R218", "R217", "R215", "R216", "R211", "R212", "R214", "beta78", "beta79", "beta80", "v5.3", "补丁 110", "补丁 111", "0008", "filteredmovies-stale-cleanup", "R217_SHUTDOWN"):
     assert tok in nt, tok
 for doc in ("docs/fix/R217_log_audit_fix.md", "docs/wb-followup-R217.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
 print("R217 log audit follow-up assertions OK")
 PYR217
 then
-  ok "R217：filteredmovies 旧版彻底清理（删旧目录/旧包缓存/旧备份残留，保留新版与用户高版本）、settings 关机 5s 超时补丁、beta79 文档门禁通过"
+  ok "R217：filteredmovies 旧版彻底清理（删旧目录/旧包缓存/旧备份残留，保留新版与用户高版本）、settings 关机 5s 超时补丁、beta80 文档门禁通过"
 else
   ng "R217 日志复查修复门禁失败"
 fi
@@ -7405,18 +7405,79 @@ assert ev.count("if (errno == EINVAL || errno == ENOTTY)") == 2
 assert "goto exit_close;" in ev
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta79"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta79"), encoding="utf-8").read()
-for tok in ("R218", "beta79", "补丁 111", "UPower", "JSONRPC", "rpc_skip", "evrepeat"):
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta80"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta80"), encoding="utf-8").read()
+for tok in ("R219", "R218", "beta79", "beta80", "补丁 111", "UPower", "JSONRPC", "rpc_skip", "evrepeat"):
     assert tok in nt, tok
 for doc in ("docs/fix/R218_log_noise_fix.md", "docs/wb-followup-R218.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
 print("R218 log noise assertions OK")
 PYR218
 then
-  ok "R218：Kodi UPower/JSONRPC 降噪、audio-hotplug 去逐项 rpc_skip、evrepeat udev 静默成功、beta79 文档门禁通过"
+  ok "R218：Kodi UPower/JSONRPC 降噪、audio-hotplug 去逐项 rpc_skip、evrepeat udev 静默成功、beta80 文档门禁通过"
 else
   ng "R218 日志噪声治理门禁失败"
+fi
+
+
+# R219: DTB 启动日志降噪（aucpu/UART_B/vad/eqdrc/io_hiu_base/amlvecm）
+if python3 -B - "$ROOT" <<'PYR219'
+import hashlib
+import os
+import sys
+
+root = sys.argv[1]
+dts_path = os.path.join(root, "3rdparty/bootloader/dts-source/sc2_s905x4_tencent_aurora_4pro.dts")
+dts = open(dts_path, encoding="utf-8").read()
+assert "[4Pro R219]" in dts
+
+def block(start):
+    i = dts.index(start)
+    j = dts.index("\n\t};", i)
+    return dts[i:j]
+
+aucpu = block("\taucpu {")
+assert 'compatible = "amlogic, aucpu";' in aucpu
+assert 'status = "disabled";' in aucpu and 'status = "okay";' not in aucpu
+
+serial = dts[dts.index("\t\t\tserial@7a000 {") : dts.index("phandle = <0xe3>", dts.index("\t\t\tserial@7a000 {"))]
+assert "clocks = <0x19 0x02 0xe0>;" in serial
+assert 'clock-names = "clk_uart\\0clk_gate";' in serial
+
+vad = dts[dts.index("\t\t\tvad {") : dts.index("phandle = <0xf1>", dts.index("\t\t\tvad {"))]
+assert "wakeup_sample_rate = <0x3e80>;" in vad
+
+vecm = block("\tamlvecm {")
+for prop in ("tv_mode = <0x00>;", "lut3d_en = <0x00>;", "bs_en = <0x00>;"):
+    assert prop in vecm, prop
+
+auge = block("\tauge_sound {")
+assert "aml-audio-card,effect = <0x118>;" in auge
+
+hiu = block("\t\tio_hiu_base {")
+assert "reg = <0x00 0xfe000000 0x00 0x4a0>;" in hiu
+
+dtb_path = os.path.join(root, "3rdparty/bootloader/sc2_s905x4_tencent_aurora4pro.dtb")
+img_path = os.path.join(root, "3rdparty/bootloader/dtb.img")
+dtb = open(dtb_path, "rb").read()
+img = open(img_path, "rb").read()
+assert dtb == img, "dtb.img 与单板 dtb 不一致"
+sha = hashlib.sha256(dtb).hexdigest()
+assert sha == "a269f5ad57d5d381148b657a95b866f10f6ba39f46adf4db9239000468350553", sha
+
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta80"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta80"), encoding="utf-8").read()
+for tok in ("R219", "beta80", "aucpu", "CLKID_UART_B", "wakeup_sample_rate", "aml-audio-card,effect", "io_hiu_base", "amlvecm"):
+    assert tok in nt, tok
+for doc in ("docs/fix/R219_dtb_log_noise.md", "docs/wb-followup-R219.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+print("R219 DTB log noise assertions OK")
+PYR219
+then
+  ok "R219：DTB aucpu禁用/UART_B门控/vad采样率/eqdrc引用/HHI映射/amlvecm属性，DTB与dtb.img一致，beta80 文档门禁通过"
+else
+  ng "R219 DTB 日志降噪门禁失败"
 fi
 
 

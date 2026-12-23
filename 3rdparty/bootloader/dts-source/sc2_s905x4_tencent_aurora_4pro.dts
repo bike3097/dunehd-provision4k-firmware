@@ -376,7 +376,11 @@
 		};
 
 		io_hiu_base {
-			reg = <0x00 0x00 0x00 0x00>;
+			/* [4Pro R219] HHI/HIU 寄存器基址：SC2 clock-controller 的 HHI 窗口为
+			 * 0xfe000000..+0x49c；原值 0 导致 aml_read/write_hiubus 全部返回 -1，
+			 * amvecm/vlock probe 产生 6 条 "aml_iomap: ... cbus reg ... error -1"。
+			 * 按硬件地址映射后 HHI 读写才能真正生效（需真机回归 HDMI/PQ/VLOCK）。 */
+			reg = <0x00 0xfe000000 0x00 0x4a0>;
 		};
 	};
 
@@ -2109,8 +2113,10 @@
 				reg = <0x00 0x7a000 0x00 0x18>;
 				interrupts = <0x00 0xa9 0x01>;
 				status = "okay";
-				clocks = <0x19>;
-				clock-names = "clk_uart";
+				/* [4Pro R219] 补齐 UART_B 门控：SC2 CLKID_UART_B = 0xe0（0x02 为 clkc），
+				 * 与其它 UART 节点一致，消除 "fe07a000.serial: clock gate not found"。 */
+				clocks = <0x19 0x02 0xe0>;
+				clock-names = "clk_uart\0clk_gate";
 				xtal_tick_en = <0x03>;
 				fifosize = <0x40>;
 				pinctrl-names = "default";
@@ -2319,6 +2325,9 @@
 				interrupts = <0x00 0x27 0x01 0x00 0x2c 0x01>;
 				interrupt-names = "irq_wakeup\0irq_frame_sync";
 				src = <0x04>;
+				/* [4Pro R219] 显式写入驱动默认值 16000Hz，避免缺失属性打印
+				 * "vad_platform_probe, failed to get vad wakeup sample rate"。 */
+				wakeup_sample_rate = <0x3e80>;
 				level = <0x01>;
 				status = "okay";
 				phandle = <0xf1>;
@@ -2815,7 +2824,9 @@
 	aucpu {
 		compatible = "amlogic, aucpu";
 		dev_name = "aml_aucpu";
-		status = "okay";
+		/* [4Pro R219] 4Pro 无 tuner 且 CoreELEC 不使用 AUCPU；原厂安卓 DTB 无此节点。
+		 * 禁用节点避免内置驱动 probe 时 request_firmware("aucpu_fw.bin") 打印 3 条失败。 */
+		status = "disabled";
 		interrupts = <0x00 0x4d 0x01>;
 		interrupt-names = "aucpu_irq";
 		#address-cells = <0x02>;
@@ -3905,6 +3916,11 @@
 		wb_en = <0x00>;
 		cm_en = <0x00>;
 		tx_op_color_primary = <0x00>;
+		/* [4Pro R219] 补齐驱动会读取的默认关闭项（与全局默认 0 一致），
+		 * 消除 amvecm probe 的 3 条 "Can't find ..." INFO。 */
+		tv_mode = <0x00>;
+		lut3d_en = <0x00>;
+		bs_en = <0x00>;
 	};
 
 	amdolby_vision {
@@ -3946,6 +3962,10 @@
 	auge_sound {
 		compatible = "amlogic, g12a-sound-card";
 		aml-audio-card,name = "AML-AUGESOUND";
+		/* [4Pro R219] 引用上方 eqdrc 参数节点（phandle 0x118），与 Amlogic 官方
+		 * 参考 DTS 的 aml-audio-card,effect 写法一致；消除 card_add_effects_init
+		 * 因找不到 phandle 返回 -EINVAL 导致的 "Failed to add audio effects v1 controls"。 */
+		aml-audio-card,effect = <0x118>;
 		avout_mute-gpios = <0x16 0x1f 0x00>;
 
 		aml-audio-card,dai-link@0 {

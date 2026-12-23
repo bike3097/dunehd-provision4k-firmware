@@ -1,0 +1,25 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta80（皮肤 2.0.0~rc166，dune-control 1.0.15，dune-selftest v5.3）
+
+一、本版重点：R219 DTB 启动日志降噪（只改设备树，不改内核/驱动代码）
+
+按 beta75 真机 dmesg 的证据，对照腾讯 4Pro 安卓原厂 DTB、CoreELEC 上游 mesonsc2.dtsi/ah212 DTS 与本机 DTB 逐项核对后，按最小风险集合修改 sc2_s905x4_tencent_aurora_4pro.dts，并重编 DTB（dtb.img 与单板 dtb 完全一致，sha256 a269f5ad57d5d381148b657a95b866f10f6ba39f46adf4db9239000468350553）：
+
+  - 禁用 aucpu 节点：4Pro 原厂安卓 DTB 无此节点，上游 mesonsc2.dtsi 默认也是 disabled，ah212 才打开；CoreELEC 无 tuner 且不使用 AUCPU。消除 aml_aucpu 加载 aucpu_fw.bin 失败的 3 条（Direct firmware load / load aucpu_fw.bin fail / load start fail）。
+  - UART_B 补齐门控：serial@7a000 的 clocks 增加 clkc CLKID_UART_B（0x02 0xe0）、clock-names 增加 clk_gate，与其它 UART 节点一致；消除 fe07a000.serial: clock gate not found，保留 console。
+  - VAD 显式写入默认采样率：vad 增加 wakeup_sample_rate = <16000>，与驱动 DEFAULT_WAKEUP_SAMPLERATE 一致；消除 vad_platform_probe failed to get vad wakeup sample rate。
+  - 声卡引用 eqdrc 参数节点：auge_sound 增加 aml-audio-card,effect = <&eqdrc>（平铺 DTS 使用 phandle 0x118），对齐 Amlogic 官方参考 DTS；消除 card_add_effects_init 找不到 phandle 返回 -EINVAL 导致的 Failed to add audio effects v1 controls。
+  - 映射 HIU/HHI 窗口：cpu_iomap/io_hiu_base 由 0 改为 0xfe000000/0x4a0（SC2 clock-controller HHI 窗口 0xfe000000..+0x49c）；让 aml_read/write_hiubus 的 HHI 访问真正成功，消除 amvecm/vlock probe 的 6 条 aml_iomap: read/write cbus reg ... error -1。
+  - amlvecm 补齐默认关闭属性：tv_mode/lut3d_en/bs_en = 0，与驱动全局默认值一致；消除 3 条 Can't find tv_mode / lut3d_en / blue stretch en INFO。
+
+二、beta79/beta78 及更早修复保留（R218/R217/R216/R215/R214/R212/R211，v5.3，补丁 110，补丁 111，0008）
+  - R218 beta79：Kodi 补丁 111 消除 UPower DBus error 与 JSONRPC SettingList 前向引用 warning/INFO；audio-hotplug.py 去掉逐项 rpc_skip，保留 skip 汇总与 rpc_fail；evrepeat 补丁对 EINVAL/ENOTTY 静默 exit 0。
+  - R217 beta78：filteredmovies-stale-cleanup 物理清理旧版 filteredmovies 残留；R217_SHUTDOWN 限制 CoreELEC-settings 关机超时 5 秒。
+  - R215/R216：Emby FastVFS 单层缓存、黑边扫描跳过、OSD/TinyPPI、device-guard 只读 /flash 注册、AC3 读取保护等。
+
+三、验证情况
+  - 本机使用与仓库一致的 DTC 1.4.5 重新编译：exit 0，0 error；产物 87362 B，sha256 a269f5ad57d5d381148b657a95b866f10f6ba39f46adf4db9239000468350553；dtb.img 与 sc2_s905x4_tencent_aurora4pro.dtb 字节一致。
+  - 解编旧/新 DTB 逐行 diff，仅出现上述 6 处节点属性变更，无其他节点/属性漂移。
+  - 本机无真机，io_hiu_base 映射与 aml-audio-card,effect 引用会使原先失败的 HHI 读写/EQ-DRC 初始化真正执行，必须按 docs/wb-followup-R219.md 上机回归 HDMI 音视频、CVBS/模拟输出、遥控/USB/WiFi 与播放。
+  - smoke-test-dune/lint/verify-kdk 通过（见 docs/fix/R219_dtb_log_noise.md）。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。
