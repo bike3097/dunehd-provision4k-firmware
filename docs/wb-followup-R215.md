@@ -42,6 +42,15 @@
 | beta76 镜像 SHA-256 | （WB 填） |
 | 真机验收 | （WB/用户填） |
 
+## 五、WB 构建回填（2026-12-23，beta80 合入，暂不发布）
+
+> R215 补丁 110 在 `EmbyFile.cpp:161` 误用 `XFILE::CFastCurlFile`（全局命名空间）导致 `compile_check_all` 33/34，R220 已修复为 `CFastCurlFile*` 并加 smoke 回归断言；修复后 9 补丁零 fuzz、34/34 通过，kodi.bin 符号 `_ZNK5XFILE9CEmbyFile9IsFastVFSEv` 确认编入。
+> 完整构建事实见 `docs/fix/BETA80_WB_BUILD_RECEIPT.md` 与 `docs/fix/R220_extra_audit_and_fix.md`。
+
+- beta80 增量编译（6 包重装）rc=0，mkimage rc=0；安装树 `dune-selftest v5.3` SHA `5ab89889...02588`，FilteredMovies `defaultcontrol=10`，R215/R218 关键字符串命中，ABI `PersistSettings=0x1288cf0` PASS。
+- 门禁：`ci-local.sh` 11/11 PASS，`smoke-test-dune` PASS=443 FAIL=0 SKIP=29，`lint.sh -v` FAIL=0 SKIP=0，两遍 × 10 项全家桶复测 20/20 全绿。
+- **未发布、未推送**（按用户要求「最后增量编译暂不发布」）；真机验收仍待用户执行（§二）。
+
 ## 四、限制说明
 
 - 本机无完整 CoreELEC 交叉构建树，未重编 beta76 镜像；Kodi 补丁 110 已对 `baseline 108+dovi+109` 源码树做零 fuzz patch 应用验证，但完整 C++ 语法/ABI 需 WB `compile_check_all.sh` 与构建机确认。

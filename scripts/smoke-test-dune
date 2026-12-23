@@ -7127,6 +7127,8 @@ for tok in (
 ):
     assert tok in p, tok
 assert p.index("emby->IsFastVFS()") < p.index("return false;"), "IsFastVFS Emby traversal missing"
+assert "dynamic_cast<CFastCurlFile*>(m_file.GetImplementation())" in p, "R220: CFastCurlFile 命名空间修复缺失"
+assert "XFILE::CFastCurlFile" not in p, "R220: CFastCurlFile 定义于全局命名空间，不得加 XFILE:: 前缀"
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
 assert "kodi-110-r215-emby-fastvfs-playback.patch" in cc
 assert cc.index("P_ISO=") < cc.index("P_R215="), "R215 patch order"

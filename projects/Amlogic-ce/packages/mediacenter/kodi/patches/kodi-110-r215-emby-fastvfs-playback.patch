@@ -168,7 +168,7 @@ index 61c5054..227e77f 100644
 +  // becomes the inner IFile directly. IMAGE mode uses CCurlFile and never counts.
 +  if (m_mode != Mode::PLAYBACK)
 +    return false;
-+  return dynamic_cast<XFILE::CFastCurlFile*>(m_file.GetImplementation()) != nullptr;
++  return dynamic_cast<CFastCurlFile*>(m_file.GetImplementation()) != nullptr;
 +}
 +
  bool CEmbyFile::Open(const CURL& url)

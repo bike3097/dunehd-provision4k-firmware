@@ -34,3 +34,9 @@
 - 本轮按“最小风险集合”只做 6 处改动，目标消除约 15 条内核启动日志；没有禁用 `cvbsout`、`ppmgr`、`t9015`，也没有改 TDM/ion/USB/WiFi/PCIe 节点。
 - 仍会保留：T9015 DAPM route 8 条（驱动 V2 bug，需改代码）、TDM `I2SIn CLK` 重复注册、`film grain not support` 编译分支打印、`ion-dev failed get fb/secure memory`、USB port2 重试、DHD/Pcie 首轮加载失败、systemd bpf-firewall/credstore/NFS sysctl 等用户态噪声。
 - 杜恩原厂 DTB 不可得（boot 加密）；本轮对照的是腾讯 4Pro 安卓原厂反编译 DTB 与 CoreELEC 上游 `mesonsc2.dtsi`/`sc2_s905x4_ah212.dts`。
+
+## WB 构建回填（2026-12-23，beta80 合入，暂不发布）
+
+- `3rdparty/bootloader/dtb.img` 与单板 DTB 一致，87362 B，sha256 `a269f5ad57d5d381148b657a95b866f10f6ba39f46adf4db9239000468350553`；`bootloader/release` 已将新 DTB 复制进 release 目录，未沿用 beta75 的 87206 B 旧 DTB。`dtc` 反编译核验 R219 六处属性全部存在。
+- 冒烟 R219 断言 PASS：`smoke-test-dune` PASS=443 FAIL=0 SKIP=29；`ci-local.sh` 11/11 PASS；`audit-extra-scope.sh` 的 `dtb-consistency` PASS。
+- 增量编译 `release` rc=0（16m15s）、`mkimage` rc=0（1m02s）；beta80 tar `a5188a1f...f1f76`、img.gz `54987e85...bbe6`。**未发布、未推送**；真机验收仍待用户执行（见上表，重点 HDMI/HDR/DV/音频回归）。完整事实见 `docs/fix/BETA80_WB_BUILD_RECEIPT.md`。

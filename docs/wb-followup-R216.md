@@ -23,3 +23,9 @@
 - Kodi `Settings.GetSettingValue(audiooutput.ac3transcode)` 若在真机仍返回错误，本轮已改为允许手动写入并展示 RPC 详情；需 beta77 真机日志确认是设置未注册还是设置级别/依赖导致，后续可改为 Kodi 内置 `SetSetting` 命令或驱动层直接写 `guisettings.xml`（本轮不采用绕过 Kodi 设置系统的方案）。
 - `android-super.py features` 首次仍需导出约 1.2GB 镜像，240s 是安全上限；若真机 eMMC 读速过慢仍超时，下一次迭代可加“成功后缓存报告 + 手动刷新”或改为只提取 build.prop/权限 XML 的局部读取方案。
 - DuneRemote APK 由用户按既有流程自行发布 GitHub Release，不自动推 Release。
+
+## WB 构建回填（2026-12-23，beta80 合入，暂不发布）
+
+- 安装树 `script.dune-control` 版本 `1.0.15`；`device-guard.sh` / `audio-hotplug.py` / `android-super.py` 已随 dune-features / kodi / filesystem 重装进入镜像。
+- 门禁：`ci-local.sh` 11/11 PASS，`smoke-test-dune` PASS=443 FAIL=0 SKIP=29，两遍 × 10 项额外复测 20/20 全绿。
+- 未发布、未推送；真机验收仍待用户执行（见上表）。完整构建事实见 `docs/fix/BETA80_WB_BUILD_RECEIPT.md`。

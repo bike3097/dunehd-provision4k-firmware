@@ -30,3 +30,9 @@
 - dune-remote.log 为 v1.3.9 抓取且只持续约 30s，无 TinyPPI 请求记录；不能证明 v1.3.11 真机连接结果，需按上表实测。
 - R217_SHUTDOWN 阶段日志仅 INFO 级别，常开可见；若 WB 构建后真机关机仍超时，请附完整 kodi.old.log 即可定位。
 - DuneRemote APK 仍由用户按既有流程自行发布 GitHub Release。
+
+## WB 构建回填（2026-12-23，beta80 合入，暂不发布）
+
+- 安装树 `/usr/lib/coreelec/filteredmovies-stale-cleanup`（755）存在；`/usr/lib/kodi/kodi-config` 第 23–24 行含调用；`service.coreelec.settings/service.py` 与 `/usr/lib/coreelec/patch-r217-shutdown.py` 含 `R217_SHUTDOWN`。
+- FilteredMovies 8 补丁（0001→0008）`git apply` 零 fuzz；15 个插件 Python 与 8 个 XML 检测全通过；`defaultcontrol=10`。
+- 门禁：`ci-local.sh` 11/11 PASS，`smoke-test-dune` PASS=443 FAIL=0 SKIP=29。未发布、未推送；真机验收待用户执行。完整事实见 `docs/fix/BETA80_WB_BUILD_RECEIPT.md`。

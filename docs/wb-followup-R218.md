@@ -28,3 +28,9 @@
 - `dune-control.log` 的 `[ess] --has usb_vfd rc=1 ok=False` 是预期负向能力探测，仅 INFO 一行，本轮未为此单独升级 dune-control（仍 1.0.15）。
 - `decoder timeout` 与 `OutputPicture timeout` 属播放链路问题，不属于日志噪声；R215 修复后需用 beta79 真机日志确认是否消失。
 - DuneRemote v1.3.11 建议一并安装复测 v1.3.9 遗留的 WebSocket 降级日志与 TinyPPI 连接。
+
+## WB 构建回填（2026-12-23，beta80 合入，暂不发布）
+
+- 9 个 Kodi 补丁（101.50→111）零 fuzz，34/34 真实交叉 flags 编译检查通过；kodi.bin 含 `Deferring type`、R215 `skipping Emby/FastVFS active-area scan`；evrepeat 包补丁已重装。
+- `dune-selftest.sh` v5.3 SHA `5ab8988946b790381fc33186d59d119371d06d29af09e41baf3b746684902588`（源码与安装树一致）。
+- 门禁：`ci-local.sh` 11/11 PASS，`smoke-test-dune` PASS=443 FAIL=0 SKIP=29，`lint.sh -v` FAIL=0 SKIP=0，`asan-aarch64.sh` PASS 8 组参数。未发布、未推送；真机验收待用户执行。完整事实见 `docs/fix/BETA80_WB_BUILD_RECEIPT.md`。
