@@ -1,0 +1,34 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta85（皮肤 2.0.0~rc168，dune-control 1.0.15，dune-features 1.0.5，dune-selftest v5.7）
+
+一、R230：beta82 真机回传截图花屏与关机无法关机修复
+
+  1. 播放/暂停截屏花屏（Kodi 补丁 114）：
+     - 根因：CScreenshotSurfaceAML::Capture() 直接在 Render() 后对 GL 后缓冲 glReadPixels，且未清空整屏；硬件解码时视频在独立 Amlogic 平面，GUI 层只画透明背景上的字幕/OSD，局部分块重绘会在未重绘区域留下旧 AFBC/未初始化数据；CScreenshotAML::CaptureVideoFrame() 又无失败日志，读 `/dev/amvideocap0` 失败时保留花屏 overlay，最终被截屏逻辑固化为不透明噪点。
+     - 修复：Capture() 在保存 GL 状态后关闭剪裁、启用全通道写掩码，整屏 glClearColor(0,0,0,0)+glClear(GL_COLOR_BUFFER_BIT)，MarkDirty() 强制全屏重绘并 glFinish()，按 GL_VIEWPORT 实际宽高读取并检查 glReadPixels 错误，完成后恢复 GL 状态；CaptureVideoFrame() 补齐 open/ioctl/短读/分配失败的 LOGDEBUG 诊断，失败时保留干净的透明黑底+字幕，由后续流程固化为黑底字幕图而不是噪点。
+  2. 关机无法关机（Kodi 补丁 115 + 116）：
+     - 根因一：项目包未继承 CoreELEC `kodi-100.10-handle-SIGTERM.patch`，TMSG_POWERDOWN 仍先 Stop() 再 Powerdown()；LogindUPowerSyscall::Powerdown() 又先申请自身持有的 shutdown delay inhibitor，再同步调用 logind PowerOff，导致关机请求阻塞且应用无法完成正常收尾。
+     - 修复一（补丁 115）：TMSG_POWERDOWN/TMSG_RESTART 改为先 SetExitCode() 再调用 Powerdown()/Reboot()，失败时记录 ERROR 并回退 Stop()；保留普通 TMSG_QUIT 的 Stop(EXITCODE_QUIT) 行为，避免照搬 CoreELEC 补丁导致“退出不退出”；Stop() 在未预设退出码时写入入参，OnQuit 始终使用保存的退出码；LogindUPowerSyscall::Powerdown() 不再申请自持 shutdown delay inhibitor，并清理已无用的 InhibitDelayLockShutdown/ReleaseDelayLockShutdown 与 m_delayLockShutdownFd 死代码。
+     - 根因二：两次关机 crashlog 均显示 `Application stopped` 后主线程在 _ctypes.so → _PyEval_EvalFrameDefault 段错误（21:38:06 / 21:39:00，SIGSEGV），对应 XBPython::~XBPython() 在退出阶段执行 PyDict_Clear + Py_Finalize()，被插件遗留的 ctypes 回调重入 Python 解释器。
+     - 修复二（补丁 116）：XBPython::~XBPython() 退出阶段不再调用 PyDict_Clear/Py_Finalize（各插件子解释器已在 CApplication::Stop() 中由 CPythonInvoker 结束），主解释器交由进程退出回收，避免 _ctypes.so 回调重入崩溃。
+  3. 自检 decoder timeout 误报（dune-selftest v5.7）：
+     - beta82 回传中唯一 FAIL 为验收4 播放稳定性命中正常配置日志 `CAMLCodec::OpenDecoder decoder timeout: 5s`（每次起播一条，共 2 条）。v5.7 改为仅匹配真实解码超时 `CAMLCodec::GetPicture ... decoder timeout` 或 `decoder timeout - elf:[...ms]`，不再把 OpenDecoder 配置行判 FAIL。
+  4. beta82 回传日志核对：
+     - 重启后会话 kodi.log 错误/警告计数为 0（JSONRPC IPv4 bind 紧随 Successfully initialized，为 IPv6 双栈端口占用噪声，不阻塞功能）；独立 kodi-debug.log 与重启前日志包 kodi.log 前 15729 行逐行一致，属同一会话截断副本。
+     - 重启前大量 `Player.GetItem failed: Invalid params`、`installaddon invalid number of parameters`、FastVFS HTTP 字幕父目录 404 已在 R228/R229 修复（beta84 未构建，本次一并进入 beta85）。
+
+二、继承修复保留（beta84/R228/R229；beta83/beta84 未单独构建）
+
+  - R229：TinyPPI 0006 将 `web_enabled` 默认置 true 并增加 `.dune_web_default_v1` 一次性迁移，TinyPPI 8099 仪表板开箱监听；自检 v5.6 增加 20j-6 核验。
+  - R228：Player.GetItem 去掉非法 movieid；FastVFS HTTP 字幕扫描跳过 404 父目录枚举；CoreELEC-settings 向导保持默认语言不再调用空参 InstallAddon；evrepeat ENOSYS/udev 规则降噪；DialogAddonInfo/DialogAddonSettings/TinyPPI.Service 界面修复。
+  - 更早 R211–R227（beta74–beta82）：R211/R212/R214/R215/R216（补丁 109、补丁 110）的 FastVFS ISO 直读与 Emby 单层缓存、PSR15 完整蓝光解码能力、FilteredMovies 1.6.7 + 0008、OSD「更多」/TinyPPI 修复、/flash allowlist 注册、super 扫描与 AC3 转码。
+  - R217/R218/R219：beta78 旧 filteredmovies 残留清理（filteredmovies-stale-cleanup）与 CoreELEC-settings 关机超时（R217_SHUTDOWN）；beta79 补丁 111 消除 UPower/JSONRPC 与 evrepeat 日志噪声、audio-hotplug 去掉逐项 rpc_skip；beta80 DTB 六类启动噪声治理（aucpu、CLKID_UART_B、wakeup_sample_rate、aml-audio-card,effect、io_hiu_base、amlvecm）。
+  - R221/R222：beta81 用补丁 112 将 IsFastVFS 判据单一权威化；beta82 由 R222 物理移除 CBlurayIsoCache/blurayisocache 配置与旧判据，Kodi 补丁 113 保留 FastVFS 单层缓存与 ISO direct stream mode without separate ISO cache 直读；不再存在重复缓存。
+  - R223/R224/R225/R226/R227：skin rc167 修复首次点击「插件管理」退回主页（删除 bluray.routed.home onload 跳转）、旧 Emby/FastVFS/自研脚本插件残留清理、全量静态门禁与文档清理、beta82 回执与 DTB 双 dtc 门禁复核、dune-selftest v5.3/v5.4 六项验收只读证据。
+
+三、验证说明
+
+  - 本版新增补丁 114/115/116；17 个内置 Kodi 补丁已在干净基线按序零 fuzz 应用通过，apply 结果与工作树逐字节一致；compile_check_all.sh 已扩展到 17 个补丁。
+  - 本地源码门禁（smoke/lint/kdk/audit-extra/ci-local）结果见 docs/fix/R230_beta82_screenshot_shutdown_fix.md；WB 交接见 docs/wb-followup-R230.md。
+  - 本版 Kodi C++ 补丁、dune-features 与 selftest 变更需 WB 构建机重编镜像后再真机复测：播放中与暂停后各截屏一次（无彩条/噪点/重影字幕，主界面仍正常）、设置菜单关机与重启各一次（系统正常断电/重启，无 kodi_crashlog、无 _ctypes.so 栈）、运行 dune-selftest v5.7（FAIL=0，OpenDecoder decoder timeout: 5s 不再误报）。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

@@ -4494,7 +4494,7 @@ import sys
 
 root = sys.argv[1]
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ('SELFTEST_VER="5.6"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+for tok in ('SELFTEST_VER="5.7"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
     assert tok in st, tok
 dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
 for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
@@ -4503,10 +4503,10 @@ dl = open(os.path.join(root, "projects/Amlogic-ce/packages/linux-drivers/amlogic
 assert "[ -b /dev/vendor ]" in dl and "/android/vendor" in dl, "dovi-loader vendor guard"
 for doc in ("docs/fix/R212_log_v52_fix.md", "docs/wb-followup-R212.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
-print("R212 log v5.2 fixes and selftest v5.6 assertions OK")
+print("R212 log v5.2 fixes and selftest v5.7 assertions OK")
 PYR212
 then
-  ok "R212：日志降噪脚本与 selftest v5.6/文档门禁通过"
+  ok "R212：日志降噪脚本与 selftest v5.7/文档门禁通过"
 else
   ng "R212 日志降噪/自检门禁失败"
 fi
@@ -7397,7 +7397,7 @@ for tok in (
     assert tok in kp, tok
 assert "+  m_hasUPower = message.SendSystem(upowerError) != nullptr;" in kp
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "十一个内置补丁"):
+for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "十七个内置补丁"):
     assert tok in cc, tok
 assert cc.index("P_R215=") < cc.index("P_R218="), "R218 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R215"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"')
@@ -7567,8 +7567,8 @@ for tok in (
     "kodi-113-r222-remove-duplicate-cache.patch",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R222"',
     '--patch "$P_R222"',
-    "十一个内置补丁",
-    "十一补丁全量编译检查",
+    "十七个内置补丁",
+    "十七补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R221=") < cc.index("P_R222="), "R222 patch order"
@@ -7845,7 +7845,7 @@ from pathlib import Path
 root = sys.argv[1]
 st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
 st = open(st_path, encoding="utf-8").read()
-assert re.search(r'SELFTEST_VER="5\.6"', st), "selftest version not 5.6"
+assert re.search(r'SELFTEST_VER="5\.7"', st), "selftest version not 5.7"
 for tok in (
     "20i. beta82 六项真机验收只读证据",
     "验收1 旧插件残留",
@@ -7860,10 +7860,15 @@ for tok in (
     "R229 TinyPPI 8099默认值",
     "R229 TinyPPI 8099迁移",
     "R229 TinyPPI 8099监听",
+    "decoder timeout - elf:",
+    "OpenDecoder decoder timeout: 5s",
 ):
     assert tok in st, tok
+_timeout_re = re.compile(r"CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:")
+assert _timeout_re.search("CAMLCodec::OpenDecoder decoder timeout: 5s") is None
+assert _timeout_re.search("decoder timeout - elf:[5005ms]")
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.4"' in pkg
+assert 'PKG_VERSION="1.0.5"' in pkg
 
 def make_root(base, old=False):
     (base / "proc/sys/kernel").mkdir(parents=True)
@@ -7942,6 +7947,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 "EmbyService: resolved playback for item 1",
                 "ISO direct stream mode without separate ISO cache (1 bytes)",
                 "ISO direct-range mode active",
+                "CAMLCodec::OpenDecoder decoder timeout: 5s",
                 "FastVFS eligible URL bypasses Kodi CFileCache",
                 "plugin.video.filteredmovies loaded",
                 "TinyPPI: KodiMonitor started",
@@ -8069,12 +8075,12 @@ with tempfile.TemporaryDirectory() as tmp:
         "[FAIL] R229 TinyPPI 8099监听",
     ):
         assert line in rep, "missing " + line
-print("R227/R228/R229 selftest v5.6 acceptance assertions OK")
+print("R227/R228/R229/R230 selftest v5.7 acceptance assertions OK")
 PYR227
 then
-  ok "R227/R228/R229：dune-selftest v5.6 增加 20i/20j 六项验收、日志复查与 TinyPPI 8099 回归并通过正/负 mock 门禁"
+  ok "R227/R228/R229/R230：dune-selftest v5.7 增加 20i/20j 六项验收、日志复查、TinyPPI 8099 回归与 OpenDecoder 超时误报修复并通过正/负 mock 门禁"
 else
-  ng "R227/R228/R229 dune-selftest v5.6 验收与日志复查门禁失败"
+  ng "R227/R228/R229/R230 dune-selftest v5.7 验收与日志复查门禁失败"
 fi
 
 # R228: beta82 v5.4 真机日志缺陷修复 + TinyPPI 服务属性 + 插件信息页加固
@@ -8144,7 +8150,7 @@ osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080
 assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="5.6"' in st
+assert 'SELFTEST_VER="5.7"' in st
 for tok in (r"tr '\n' ' ' <", "20j. R228 beta82 日志复查回归", "R228 向导 InstallAddon",
             "R228 播放记忆RPC", "R228 字幕扫描404", "R228 evrepeat规则",
             "R228 TinyPPI服务属性", "R228 插件信息简介高度", "R228 插件设置说明布局",
@@ -8163,13 +8169,13 @@ with tempfile.TemporaryDirectory() as tmp:
 print("R228 beta82 v5.4 log fixes and UI hardening assertions OK")
 PYR228
 then
-  ok "R228：dune-control 非法 RPC、FastVFS HTTP 字幕扫描 404、evrepeat ENOSYS/udev、向导空参、TinyPPI.Service/OSD/插件信息与设置页与 selftest v5.6 门禁通过"
+  ok "R228：dune-control 非法 RPC、FastVFS HTTP 字幕扫描 404、evrepeat ENOSYS/udev、向导空参、TinyPPI.Service/OSD/插件信息与设置页与 selftest v5.7 门禁通过"
 else
   ng "R228 beta82 日志缺陷修复门禁失败"
 fi
 
 
-# R229: TinyPPI 8099 默认启用 + 旧 profile 一次性迁移 + 自检 v5.6
+# R229: TinyPPI 8099 默认启用 + 旧 profile 一次性迁移 + 自检 v5.7
 if python3 -B - "$ROOT" <<'PYR229'
 import os
 import sys
@@ -8203,27 +8209,113 @@ assert files == [
     "0006-dune-enable-web-dashboard-by-default.patch",
 ], files
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.4"' in pkg
+assert 'PKG_VERSION="1.0.5"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="5.6"' in st
+assert 'SELFTEST_VER="5.7"' in st
 for tok in ("R229 TinyPPI 8099默认值", "R229 TinyPPI 8099迁移", "R229 TinyPPI 8099用户配置", "R229 TinyPPI 8099监听", ".dune_web_default_v1"):
     assert tok in st, tok
 notes = open(os.path.join(
     root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
 ), encoding="utf-8").read()
-for tok in ("R229", "R228", "8099", "web_enabled", ".dune_web_default_v1", "v5.6", "0006", "R228"):
+for tok in ("R229", "R228", "8099", "web_enabled", ".dune_web_default_v1", "v5.6", "v5.7", "0006", "R228", "R230"):
     assert tok in notes, tok
-for doc in ("docs/fix/R229_tinyppi_8099_dashboard.md", "docs/wb-followup-R229.md"):
+for doc in ("docs/fix/R229_tinyppi_8099_dashboard.md", "docs/wb-followup-R229.md",
+            "docs/fix/R230_beta82_screenshot_shutdown_fix.md", "docs/wb-followup-R230.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
 readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
-for tok in ("R229_tinyppi_8099_dashboard.md", "wb-followup-R229.md", "dune-selftest v5.6", "dune-features 1.0.4", "1.0.1R1beta84"):
+for tok in ("R229_tinyppi_8099_dashboard.md", "wb-followup-R229.md",
+            "R230_beta82_screenshot_shutdown_fix.md", "wb-followup-R230.md",
+            "dune-selftest v5.7", "dune-features 1.0.5", "1.0.1R1beta85"):
     assert tok in readme, tok
 print("R229 TinyPPI 8099 default/migration/selftest assertions OK")
 PYR229
 then
-  ok "R229：TinyPPI 0006 默认开启 8099/一次性迁移、自检 v5.6、beta84 文档与门禁通过"
+  ok "R229：TinyPPI 0006 默认开启 8099/一次性迁移、自检 v5.7、beta85 文档与门禁通过"
 else
   ng "R229 TinyPPI 8099 默认启用门禁失败"
+fi
+
+
+# R230: beta82 截屏花屏 / 关机 crash 修复与 17 补丁门禁
+if python3 -B - "$ROOT" <<'PYR230'
+import os
+import sys
+
+root = sys.argv[1]
+patch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
+p114 = open(os.path.join(patch_dir, "kodi-114-r230-screenshot-aml-backbuffer.patch"), encoding="utf-8").read()
+for tok in (
+    "glClear(GL_COLOR_BUFFER_BIT)",
+    "gui->GetWindowManager().MarkDirty()",
+    "glFinish()",
+    "m_width = viewport[2]",
+    "glReadPixels failed",
+    "CaptureVideoFrame - read failed",
+    "CaptureVideoFrame - short read",
+    "static_cast<size_t>(iWidth) * iHeight * 4",
+):
+    assert tok in p114, tok
+p115 = open(os.path.join(patch_dir, "kodi-115-r230-powerdown-shutdown.patch"), encoding="utf-8").read()
+for tok in (
+    "SetExitCode(EXITCODE_POWERDOWN);",
+    "if (!CServiceBroker::GetPowerManager().Powerdown())",
+    "Stop(EXITCODE_POWERDOWN);",
+    "SetExitCode(EXITCODE_REBOOT);",
+    "if (!CServiceBroker::GetPowerManager().Reboot())",
+    "Stop(EXITCODE_REBOOT);",
+    "m_ExitCodeSet{false}",
+    "if (!m_ExitCodeSet)",
+    "Never take our own shutdown delay inhibitor",
+    "-  InhibitDelayLockShutdown();",
+    "-  ReleaseDelayLockShutdown();",
+    "-  int m_delayLockShutdownFd = -1;",
+):
+    assert tok in p115, tok
+assert "SetExitCode(EXITCODE_QUIT)" not in p115, "TMSG_QUIT must keep Stop()"
+p116 = open(os.path.join(patch_dir, "kodi-116-r230-xbpythonshutdown.patch"), encoding="utf-8").read()
+for tok in (
+    "skipping interpreter finalization during shutdown",
+    "-    PyDict_Clear(modules);",
+    "-    Py_Finalize();",
+):
+    assert tok in p116, tok
+cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
+for tok in (
+    "P_R230_SCREEN=",
+    "P_R230_POWER=",
+    "P_R230_PYTHON=",
+    "kodi-114-r230-screenshot-aml-backbuffer.patch",
+    "kodi-115-r230-powerdown-shutdown.patch",
+    "kodi-116-r230-xbpythonshutdown.patch",
+    "十七个内置补丁",
+    "十七补丁全量编译检查",
+    'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_SCREEN"',
+    'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_POWER"',
+    'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_PYTHON"',
+    '--patch "$P_R230_SCREEN"',
+    '--patch "$P_R230_POWER"',
+    '--patch "$P_R230_PYTHON"',
+):
+    assert tok in cc, tok
+assert cc.index("P_R222=") < cc.index("P_R230_SCREEN=") < cc.index("P_R230_POWER=") < cc.index("P_R230_PYTHON=") < cc.index("P_CMV40=")
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+assert 'SELFTEST_VER="5.7"' in st
+assert "CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:" in st
+assert "CAMLCodec::GetPicture.*timeout|decoder timeout" not in st
+assert "OpenDecoder decoder timeout: 5s" in st
+notes = open(os.path.join(
+    root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
+), encoding="utf-8").read()
+for tok in ("R230", "补丁 114", "补丁 115", "补丁 116", "v5.7", "1.0.5", "截屏", "关机", "_ctypes.so"):
+    assert tok in notes, tok
+for doc in ("docs/fix/R230_beta82_screenshot_shutdown_fix.md", "docs/wb-followup-R230.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+print("R230 screenshot/powerdown/xbpythonshutdown assertions OK")
+PYR230
+then
+  ok "R230：补丁 114/115/116、17 补丁 compile_check、v5.7 误报修复与 beta85 文档门禁通过"
+else
+  ng "R230 截屏/关机修复门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

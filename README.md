@@ -8,16 +8,16 @@
 
 | 项目 | 当前值 |
 |---|---|
-| 固件版本 | `1.0.1R1beta84`（源码已就绪，待 WB 构建；beta82 已真机 v5.4 日志复查，R228 + R229 进入 beta84；beta83 未构建；beta 版，稳定后发布 `1.0.1R1`） |
+| 固件版本 | `1.0.1R1beta85`（源码已就绪，待 WB 构建；beta82 真机回传截屏花屏/关机 crash 已修，R228–R230 一并进入 beta85；beta83/beta84 未构建；beta 版，稳定后发布 `1.0.1R1`） |
 | 分支 / 远端 | `coreelec-21-cpm` → `origin`（`dunehd-provision4k-firmware`） |
 | Kodi | 21.3 Omega（CPM / Dolby Vision 兼容补丁） |
-| Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → dovi-cmv40-compat` |
+| Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → 114 → 115 → 116 → dovi-cmv40-compat` |
 | 皮肤 | `skin.bluray 2.0.0~rc168` |
-| 系统脚本 / 插件 | `script.dune-control 1.0.15`；`plugin.video.filteredmovies 1.6.7 + 0008`；`dune-features 1.0.4`；`dune-selftest v5.6`（beta82 镜像内置 v5.3；v5.6 随 beta84 进入镜像） |
+| 系统脚本 / 插件 | `script.dune-control 1.0.15`；`plugin.video.filteredmovies 1.6.7 + 0008`；`dune-features 1.0.5`；`dune-selftest v5.7`（beta82 镜像内置 v5.3；v5.7 随 beta85 进入镜像） |
 
 > 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。
 >
-> 最新修复与 WB 交接见 `docs/fix/R229_tinyppi_8099_dashboard.md`、`docs/wb-followup-R229.md`（beta84）；R228 日志/界面修复见 `docs/fix/R228_beta82_v54_log_and_ui_fix.md`；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta84`。beta82 构建历史与拉取复核见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`、`docs/fix/BETA82_六项真机验收表.md`、`docs/fix/R226_post_beta82_review.md`（真机 v5.4 报告已回传，`PASS=144 WARN=1 FAIL=0`，WARN 已在 v5.5 修复）。
+> 最新修复与 WB 交接见 `docs/fix/R230_beta82_screenshot_shutdown_fix.md`、`docs/wb-followup-R230.md`（beta85：R230 截屏花屏/关机链路/v5.7 误报修复 + R228/R229）；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta85`。历史修复见 `docs/fix/R229_tinyppi_8099_dashboard.md`、`docs/fix/R228_beta82_v54_log_and_ui_fix.md`；beta82 构建历史与拉取复核见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`、`docs/fix/BETA82_六项真机验收表.md`、`docs/fix/R226_post_beta82_review.md`。
 
 ## 主要特性
 
@@ -32,7 +32,8 @@
 - **插件与系统工具**
   - FilteredMovies：电影/剧集筛选、字幕/音轨选择、VS10 切换、片头片尾跳过、筛选预设；去 T9，保持 OPPO 统一 UI。
   - `dune-control`：服务/诊断/系统运维与主题扩展；设置备份恢复；Emby 增量同步控制。
-  - 真机自检 `dune-selftest v5.6`：只读硬件/驱动/固件/服务/字体/ABI/焦点检测、beta82 六项真机验收只读证据（20i）、R228 日志复查与 R229 TinyPPI 8099 默认/迁移/监听回归（20j-6，只查本次 kodi.log）与日志打包。
+  - 真机自检 `dune-selftest v5.7`：只读硬件/驱动/固件/服务/字体/ABI/焦点检测、beta82 六项真机验收只读证据（20i）、R228 日志复查与 R229 TinyPPI 8099 默认/迁移/监听回归（20j-6，只查本次 kodi.log）；验收4 排除 `CAMLCodec::OpenDecoder decoder timeout: 5s` 正常配置行误报。
+  - 截屏与关机加固：R230 补丁 114 在 AML 截屏前整屏透明清屏、强制全屏重绘并按 viewport 读取，避免播放/暂停截屏彩条与噪点；补丁 115/116 调整 Powerdown/Reboot 退出顺序、移除自持 shutdown delay inhibitor，并规避 XBPython 退出阶段 `_ctypes.so` 回调重入崩溃。
   - 其他：AI PQ 探测链路、PPPoE 备用拨号、开机自愈与关机/待机/重启链路加固。
 
 ## 仓库结构
@@ -40,7 +41,7 @@
 | 路径 | 说明 |
 |---|---|
 | `projects/Amlogic-ce/devices/Amlogic-ng/` | 设备配置、`options` 版本单点、`release-notes-*` 与固件安装文件 |
-| `projects/Amlogic-ce/packages/mediacenter/kodi/patches/` | Kodi 官方补丁序列（101.50–113 + dovi）；补丁只追加不修改旧补丁 |
+| `projects/Amlogic-ce/packages/mediacenter/kodi/patches/` | Kodi 官方补丁序列（101.50–116 + dovi）；补丁只追加不修改旧补丁 |
 | `projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/` | FilteredMovies 打包与 0001–0008 补丁 |
 | `packages/mediacenter/kodi-theme-bluray/` | `skin.bluray` 源码、双语语言包、验证脚本（`verify/`） |
 | `packages/addons/script/dune-control/` | `script.dune-control` 源码 |
@@ -61,10 +62,10 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 ```
 
 - 构建需要在 Linux x86_64 构建机上具备完整 CoreELEC 交叉工具链与依赖；本仓库开发/审计环境不包含交叉工具链，**实际 `kodi.bin`/镜像编译由 WB 构建机执行**。
-- 补丁必须从干净 Kodi 基线（`e0614d7a6713369bbcfe42152223f1cdaec3dbf1`）按 `101.50 → 102 → … → 113 → dovi` 顺序 `patch -p1 --fuzz=0 --batch` 应用，确认无 `.rej/.orig` 后 clean 编译 Kodi。
+- 补丁必须从干净 Kodi 基线（`e0614d7a6713369bbcfe42152223f1cdaec3dbf1`）按 `101.50 → 102 → … → 113 → 114 → 115 → 116 → dovi` 顺序 `patch -p1 --fuzz=0 --batch` 应用，确认无 `.rej/.orig` 后 clean 编译 Kodi。
 - 增量构建若需更新 Kodi：删除旧 Kodi 解压目录与 `image/.stamps/kodi` 后重跑 release；其余包可复用 stamp（参见 `BETA74_WB_BUILD_RECEIPT.md`）。
 - **不要重复应用 `docs/fix/patches/R192-iso-playback.patch`**：其 C++ 修复已并入补丁 109。
-- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R229.md`（beta84：R229 TinyPPI 0006 默认开 8099 + R228 Kodi 补丁 110/FastVFS HTTP 字幕扫描 404、CoreELEC-settings 向导空参、TinyPPI 服务属性、evrepeat ENOSYS/udev、皮肤 rc168 设置页说明高度）；beta82 构建历史（35/35、2/2 交叉编译检查、`ci-local` 11/11、`smoke` PASS=449、`audit-extra` 6/6、产物 SHA256）见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`。
+- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R230.md`（beta85：R230 补丁 114/115/116、selftest v5.7/features 1.0.5，并合并 R228/R229 的 TinyPPI 0006 默认开 8099、FastVFS HTTP 404、CoreELEC-settings 向导空参、evrepeat/udev、皮肤 rc168 等）；beta82 构建历史（35/35、2/2 交叉编译检查、`ci-local` 11/11、`smoke` PASS=449、`audit-extra` 6/6、产物 SHA256）见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`。
 
 ### Kodi 补丁序列
 
@@ -83,7 +84,10 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 | 11 | `kodi-111-r218-log-noise.patch` | UPower/JSONRPC 日志降噪 |
 | 12 | `kodi-112-r221-single-fastvfs-arbiter.patch` | R221 判据收口历史补丁（其对象已被补丁 113 物理删除，仅保留 emby:// 旁路） |
 | 13 | `kodi-113-r222-remove-duplicate-cache.patch` | 物理移除 `CBlurayIsoCache` 与重复缓存配置/判据，保留 FastVFS 单层缓存 |
-| 14 | `kodi-dovi-cmv40-compat.patch` | CPM / Dolby Vision CM v4.0 兼容 |
+| 14 | `kodi-114-r230-screenshot-aml-backbuffer.patch` | AML 截屏整屏清屏/强制全屏重绘、GL 错误检测与 `/dev/amvideocap0` 失败诊断 |
+| 15 | `kodi-115-r230-powerdown-shutdown.patch` | 先保存退出码再 Powerdown/Reboot、失败回退 Stop，移除 Logind 自持 shutdown delay inhibitor |
+| 16 | `kodi-116-r230-xbpythonshutdown.patch` | 退出阶段跳过 Python 主解释器 finalize，避免 ctypes 回调重入崩溃 |
+| 17 | `kodi-dovi-cmv40-compat.patch` | CPM / Dolby Vision CM v4.0 兼容 |
 
 ## 验证门禁
 
@@ -105,12 +109,12 @@ EMBY_SRC_DIR=<已打补丁 Kodi 源码> EMBY_RAPIDJSON_INCLUDE=<rapidjson/includ
   bash tools/emby-r146/run_tests.sh
 ```
 
-- 当前基线（2026-12-23，R229）：`lint.sh -v` FAIL=0 SKIP=1（缺 aarch64 交叉工具链）；`verify-kdk --strict` errors=0 warnings=0；`audit-extra-scope.sh` FAIL=0 SKIP=3（缺 filteredmovies 上游包/ant/aarch64）；`ci-local.sh` FAIL=0 SKIP=7；`smoke-test-dune` 开发机 `PASS=335 FAIL=0 SKIP=113`（SKIP 为无构建产物镜像级判据；WB beta82 构建回执当时为 `PASS=449 FAIL=0 SKIP=29`）；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
+- 当前基线（2026-12-23，R230）：`lint.sh -v` FAIL=0 SKIP=1（缺 aarch64 交叉工具链）；`verify-kdk --strict` errors=0 warnings=0；`audit-extra-scope.sh` 脚本因本机缺 `python3 -m ruff` 模块与 `dtc` PATH 记 FAIL=2 SKIP=3，使用 `/home/user/.local/bin/ruff` 与 `/home/user/.build/dtc` 手动等价复测均 PASS（SKIP 缺 filteredmovies 上游包/ant/aarch64）；`ci-local.sh` FAIL=0 SKIP=7；`smoke-test-dune` 开发机 `PASS=336 FAIL=0 SKIP=113`（SKIP 为无构建产物镜像级判据；WB beta82 构建回执当时为 `PASS=449 FAIL=0 SKIP=29`）；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
 - 完整构建后必跑 `scripts/ci-local.sh` 与 `compile_check_all.sh`；WB 构建回执中要求 `compile_check_all.sh` 真实 PASS（开发机缺依赖时 SKIP，不得当作通过）。
 
 ## 文档导航
 
-- 最新一轮：`docs/fix/R229_tinyppi_8099_dashboard.md`（R229 TinyPPI 8099 默认启用/迁移/兼容实测）、`docs/wb-followup-R229.md`（beta84 WB 构建与真机复测交接）；上一轮 `docs/fix/R228_beta82_v54_log_and_ui_fix.md`、`docs/wb-followup-R228.md`（beta83 未构建，由 beta84 取代）、`docs/fix/R227_selftest_v54_acceptance.md`、`docs/fix/BETA82_WB_BUILD_RECEIPT.md`、`docs/fix/BETA82_六项真机验收表.md`（真机 v5.4 已执行，WARN 在 v5.5 修复）
+- 最新一轮：`docs/fix/R230_beta82_screenshot_shutdown_fix.md`（R230 beta82 截屏花屏/关机 crash 根因与补丁 114–116、v5.7 误报修复）、`docs/wb-followup-R230.md`（beta85 WB 构建与真机复测交接）；上一轮 `docs/fix/R229_tinyppi_8099_dashboard.md`、`docs/wb-followup-R229.md`、`docs/fix/R228_beta82_v54_log_and_ui_fix.md`、`docs/wb-followup-R228.md`（beta83/beta84 未构建，由 beta85 取代）、`docs/fix/R227_selftest_v54_acceptance.md`、`docs/fix/BETA82_WB_BUILD_RECEIPT.md`、`docs/fix/BETA82_六项真机验收表.md`（真机 v5.4 已执行，WARN 在 v5.5 修复）
 - 上一轮：`docs/fix/R224_vfs_emby_addon_audit.md`（自研插件/原生 VFS·Emby/上游改动审计）、`docs/fix/R223_plugin_first_click_fix.md`（首次点击插件退回主页修复）、`docs/fix/R222_remove_duplicate_cache.md`（移除重复缓存）
 - 更早：`docs/fix/R211_fastvfs_iso_stream.md`（ISO/MKV 缓存审计与修复）、`docs/fix/BETA74_WB_BUILD_RECEIPT.md`、`docs/fix/R210_skin_cleanup.md`、`docs/fix/R209_volume_osd_percent.md`、`docs/fix/BETA73_WB_BUILD_RECEIPT.md`
 - 历史报告与交接单：`docs/fix/`、`docs/wb-followup-R1xx/R2xx.md`；历史构建原始日志、旧站点快照与过期规划稿不再入库（git 历史可追溯），当前构建事实以回执为准。

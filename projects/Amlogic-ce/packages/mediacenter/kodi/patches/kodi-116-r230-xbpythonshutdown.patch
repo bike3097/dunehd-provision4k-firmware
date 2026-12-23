@@ -1,0 +1,24 @@
+--- a/xbmc/interfaces/python/XBPython.cpp
++++ b/xbmc/interfaces/python/XBPython.cpp
+@@ -81,14 +81,13 @@
+ 
+   if (Py_IsInitialized())
+   {
+-    // Switch to the main interpreter thread before finalizing
+-    PyThreadState_Swap(m_mainThreadState);
+-
+-    // Clear all loaded modules to prevent circular references
+-    PyObject* modules = PyImport_GetModuleDict();
+-    PyDict_Clear(modules);
+-
+-    Py_Finalize();
++    // Do not call PyDict_Clear/Py_Finalize from Kodi's shutdown path. Python
++    // add-ons can leave ctypes callbacks (for example libdbus/device bindings)
++    // that re-enter _PyEval_EvalFrameDefault while the interpreter is being
++    // torn down, crashing with SIGSEGV in _ctypes.so (observed on beta82 power
++    // off). All script sub-interpreters were already ended by CPythonInvoker
++    // during CApplication::Stop(); leave the main interpreter to process exit.
++    CLog::Log(LOGINFO, "XBPython: skipping interpreter finalization during shutdown");
+   }
+ }
+ 

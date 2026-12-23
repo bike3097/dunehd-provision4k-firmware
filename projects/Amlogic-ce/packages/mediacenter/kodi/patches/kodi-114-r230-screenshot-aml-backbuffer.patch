@@ -1,0 +1,280 @@
+--- a/xbmc/platform/linux/ScreenshotSurfaceAML.cpp
++++ b/xbmc/platform/linux/ScreenshotSurfaceAML.cpp
+@@ -30,54 +30,109 @@
+ bool CScreenshotSurfaceAML::Capture()
+ {
+   CGUIComponent* gui = CServiceBroker::GetGUI();
+-  if (!gui)
++  auto* winSystem = CServiceBroker::GetWinSystem();
++  if (!gui || !winSystem)
+     return false;
+ 
+   if (!gui->GetWindowManager().BeginRenderExclusion())
+     return false;
+ 
+-  std::lock_guard lock(CServiceBroker::GetWinSystem()->GetGfxContext());
++  std::lock_guard lock(winSystem->GetGfxContext());
+ 
+-  gui->GetWindowManager().Render();
++  // Save GL state changed by the full-screen clear below and restore it after capture.
++  const GLboolean scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
++  GLboolean colorMask[4];
++  glGetBooleanv(GL_COLOR_WRITEMASK, colorMask);
++  GLfloat clearColor[4];
++  glGetFloatv(GL_COLOR_CLEAR_VALUE, clearColor);
++  auto restoreGlState = [&]() {
++    glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
++    glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
++    if (scissorEnabled)
++      glEnable(GL_SCISSOR_TEST);
++    else
++      glDisable(GL_SCISSOR_TEST);
++  };
++  auto finishCapture = [&]() {
++    restoreGlState();
++    gui->GetWindowManager().EndRenderExclusion();
++  };
++
++  // Hardware-decoded video is presented on a separate Amlogic plane. The GUI
++  // backbuffer only contains the transparent OSD/subtitle overlay, and partial
++  // dirty-region rendering can leave stale pixels outside the repainted area.
++  // Clear the whole backbuffer to transparent black and force a full redraw
++  // before reading it back, otherwise stale GPU memory leaks into the screenshot.
++  glDisable(GL_SCISSOR_TEST);
++  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
++  glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
++  glClear(GL_COLOR_BUFFER_BIT);
++  if (scissorEnabled)
++    glEnable(GL_SCISSOR_TEST);
++  winSystem->GetGfxContext().ResetScissors();
+ 
+-  gui->GetWindowManager().EndRenderExclusion();
++  gui->GetWindowManager().MarkDirty();
++  gui->GetWindowManager().Render();
++  glFinish();
+ 
+ #ifndef HAS_GLES
+   glReadBuffer(GL_BACK);
+ #endif
+ 
+-  //get current viewport
++  // get current viewport
+   GLint viewport[4];
+   glGetIntegerv(GL_VIEWPORT, viewport);
++  m_width = viewport[2];
++  m_height = viewport[3];
++  if (m_width <= 0 || m_height <= 0)
++  {
++    CLog::Log(LOGERROR, "CScreenshotSurfaceAML::Capture - invalid viewport {}x{}", m_width, m_height);
++    finishCapture();
++    return false;
++  }
+ 
+-  m_width  = viewport[2] - viewport[0];
+-  m_height = viewport[3] - viewport[1];
+   m_stride = m_width * 4;
+-  auto surface = new unsigned char[m_stride * m_height];
++  const size_t surfaceSize = static_cast<size_t>(m_stride) * m_height;
++  std::unique_ptr<unsigned char[]> surface(new unsigned char[surfaceSize]);
++
++  // Make sure a stale GL error does not abort a valid screenshot.
++  while (glGetError() != GL_NO_ERROR)
++  {
++  }
+ 
+-  //read pixels from the backbuffer
++  // read pixels from the backbuffer
+ #if HAS_GLES >= 2
+-  glReadPixels(viewport[0], viewport[1], viewport[2], viewport[3], GL_RGBA, GL_UNSIGNED_BYTE, (GLvoid*)surface);
++  glReadPixels(viewport[0], viewport[1], m_width, m_height, GL_RGBA, GL_UNSIGNED_BYTE,
++               reinterpret_cast<GLvoid*>(surface.get()));
+ #else
+-  glReadPixels(viewport[0], viewport[1], viewport[2], viewport[3], GL_BGRA, GL_UNSIGNED_BYTE, (GLvoid*)surface);
++  glReadPixels(viewport[0], viewport[1], m_width, m_height, GL_BGRA, GL_UNSIGNED_BYTE,
++               reinterpret_cast<GLvoid*>(surface.get()));
+ #endif
++  const GLenum readError = glGetError();
++  finishCapture();
++
++  if (readError != GL_NO_ERROR)
++  {
++    CLog::Log(LOGERROR, "CScreenshotSurfaceAML::Capture - glReadPixels failed: 0x{:04x}", readError);
++    return false;
++  }
+ 
+-  //make a new buffer and copy the read image to it with the Y axis inverted
+-  m_buffer = new unsigned char[m_stride * m_height];
++  // make a new buffer and copy the read image to it with the Y axis inverted
++  m_buffer = new unsigned char[surfaceSize];
+   for (int y = 0; y < m_height; y++)
+   {
+ #ifdef HAS_GLES
+     // we need to save in BGRA order so XOR Swap RGBA -> BGRA
+-    unsigned char* swap_pixels = surface + (m_height - y - 1) * m_stride;
+-    for (int x = 0; x < m_width; x++, swap_pixels+=4)
++    unsigned char* swap_pixels = surface.get() + (m_height - y - 1) * m_stride;
++    for (int x = 0; x < m_width; x++, swap_pixels += 4)
+     {
+       std::swap(swap_pixels[0], swap_pixels[2]);
+     }
+ #endif
+-    memcpy(m_buffer + y * m_stride, surface + (m_height - y - 1) *m_stride, m_stride);
++    memcpy(m_buffer + y * m_stride, surface.get() + (m_height - y - 1) * m_stride, m_stride);
+   }
+ 
+-  delete [] surface;
++  CLog::Log(LOGDEBUG, "CScreenshotSurfaceAML::Capture - captured {}x{}", m_width, m_height);
+ 
+   // Captures the current visible videobuffer and blend it into m_buffer (captured overlay)
+   CScreenshotAML::CaptureVideoFrame(m_buffer, m_width, m_height);
+--- a/xbmc/utils/ScreenshotAML.cpp
++++ b/xbmc/utils/ScreenshotAML.cpp
+@@ -7,10 +7,16 @@
+  */
+ 
+ #include "utils/ScreenshotAML.h"
++#include "utils/log.h"
++
++#include <cerrno>
++#include <cstring>
++#include <memory>
++#include <new>
++
+ #include <sys/types.h>
+ #include <sys/stat.h>
+ #include <fcntl.h>
+-#include <string.h>
+ #include <unistd.h>
+ 
+ #include <sys/ioctl.h>
+@@ -28,58 +34,88 @@
+ //the buffer format is BGRA (4 byte)
+ void CScreenshotAML::CaptureVideoFrame(unsigned char *buffer, int iWidth, int iHeight, bool bBlendToBuffer)
+ {
+-  int captureFd = open(CAPTURE_DEVICEPATH, O_RDWR, 0);
+-  if (captureFd >= 0)
++  if (buffer == nullptr || iWidth <= 0 || iHeight <= 0)
+   {
+-    int stride = ((iWidth + 31) & ~31) * 3;
+-    int buffSize = stride * iHeight;
+-    int readSize = 0;
+-    // videobuffer should be rgb according to docu - but it is bgr ...
+-    auto videoBuffer = new unsigned char[buffSize];
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - invalid buffer/dimensions ({}x{})", iWidth,
++              iHeight);
++    return;
++  }
+ 
+-    if (videoBuffer != nullptr)
+-    {
+-      // configure destination
+-      ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_WIDTH, stride / 3);
+-      ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_HEIGHT, iHeight);
+-      readSize = pread(captureFd, videoBuffer, buffSize, 0);
+-    }
++  const int captureFd = open(CAPTURE_DEVICEPATH, O_RDWR, 0);
++  if (captureFd < 0)
++  {
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - open {} failed: {} ({}), keeping overlay",
++              CAPTURE_DEVICEPATH, strerror(errno), errno);
++    return;
++  }
+ 
++  const int stride = ((iWidth + 31) & ~31) * 3;
++  const int buffSize = stride * iHeight;
++  const int alignedWidth = stride / 3;
++
++  if (ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_WIDTH, alignedWidth) < 0)
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - set width {} failed: {} ({})", alignedWidth,
++              strerror(errno), errno);
++  if (ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_HEIGHT, iHeight) < 0)
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - set height {} failed: {} ({})", iHeight,
++              strerror(errno), errno);
++
++  // videobuffer should be rgb according to docu - but it is bgr ...
++  std::unique_ptr<unsigned char[]> videoBuffer(new (std::nothrow) unsigned char[buffSize]);
++  if (!videoBuffer)
++  {
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - failed to allocate {} bytes, keeping overlay",
++              buffSize);
+     close(captureFd);
++    return;
++  }
++
++  errno = 0;
++  const ssize_t readSize = pread(captureFd, videoBuffer.get(), buffSize, 0);
++  const int readErrno = errno;
++  close(captureFd);
++
++  if (readSize < 0)
++  {
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - read failed: {} ({}), keeping overlay",
++              strerror(readErrno), readErrno);
++    return;
++  }
++  if (readSize != buffSize)
++  {
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - short read {} of {} bytes, keeping overlay",
++              readSize, buffSize);
++    return;
++  }
++
++  if (!bBlendToBuffer)
++    memset(buffer, 0xff, static_cast<size_t>(iWidth) * iHeight * 4);
+ 
+-    if (readSize == buffSize)
++  for (int y = 0; y < iHeight; ++y)
++  {
++    unsigned char *videoPtr = videoBuffer.get() + y * stride;
++
++    for (int x = 0; x < iWidth; ++x, buffer += 4, videoPtr += 3)
+     {
+-      if (!bBlendToBuffer)
++      const float alpha = buffer[3] / 255.0f;
++
++      if (bBlendToBuffer)
+       {
+-        memset(buffer, 0xff, buffSize);
++        //B
++        buffer[0] = static_cast<unsigned char>(alpha * buffer[0] + (1.0f - alpha) * videoPtr[0]);
++        //G
++        buffer[1] = static_cast<unsigned char>(alpha * buffer[1] + (1.0f - alpha) * videoPtr[1]);
++        //R
++        buffer[2] = static_cast<unsigned char>(alpha * buffer[2] + (1.0f - alpha) * videoPtr[2]);
++        //A
++        buffer[3] = 0xff;// we are solid now
+       }
+-
+-      for (int y = 0; y < iHeight; ++y)
++      else
+       {
+-        unsigned char *videoPtr = videoBuffer + y * stride;
+-
+-        for (int x = 0; x < iWidth; ++x, buffer += 4, videoPtr += 3)
+-        {
+-          float alpha = buffer[3] / (float)255;
+-
+-          if (bBlendToBuffer)
+-          {
+-            //B
+-            buffer[0] = alpha * (float)buffer[0] + (1 - alpha) * (float)videoPtr[0];
+-            //G
+-            buffer[1] = alpha * (float)buffer[1] + (1 - alpha) * (float)videoPtr[1];
+-            //R
+-            buffer[2] = alpha * (float)buffer[2] + (1 - alpha) * (float)videoPtr[2];
+-            //A
+-            buffer[3] = 0xff;// we are solid now
+-          }
+-          else
+-          {
+-            memcpy(buffer, videoPtr, 3);
+-          }
+-        }
++        memcpy(buffer, videoPtr, 3);
+       }
+     }
+-    delete [] videoBuffer;
+   }
++
++  CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - blended video layer {}x{}", iWidth, iHeight);
+ }

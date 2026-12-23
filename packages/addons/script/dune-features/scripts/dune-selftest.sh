@@ -46,7 +46,10 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="5.6"
+SELFTEST_VER="5.7"
+# [v5.7][R230 beta82 回传复测] 验收4 decoder timeout 只统计真实解码超时
+#   (`CAMLCodec::GetPicture ... decoder timeout` / `decoder timeout - elf:[...ms]`)，
+#   不再把正常配置行 `CAMLCodec::OpenDecoder decoder timeout: 5s` 误报为 FAIL。
 # [v5.6][R229 TinyPPI 8099] 20j-6 只读核验 TinyPPI 网页仪表板默认值/一次性迁移/启动监听日志；
 #   解决全新刷机 web_enabled 默认 false 导致 8099 不监听（并非 Kodi 21.3 不支持）。
 # [v5.5][R228 beta82 日志复查] 20i FilteredMovies 版本改为跨行 XML 安全解析；
@@ -2381,7 +2384,8 @@ if [ -r "$_a82_klog" ] || [ -r "$_a82_kold" ]; then
     _a82_iso=$((_a82_iso + $(_cnt_a82 'ISO direct stream mode without separate ISO cache|ISO direct-range mode active' "$_a82_lf")))
     _a82_fast=$((_a82_fast + $(_cnt_a82 'FastVFS eligible URL bypasses Kodi CFileCache|FastVFS: opened|FastVFS: Media type from URL ext=' "$_a82_lf")))
     _a82_play=$((_a82_play + $(_cnt_a82 'EmbyService: resolved playback for' "$_a82_lf")))
-    _a82_timeout=$((_a82_timeout + $(_cnt_a82 'CAMLCodec::GetPicture.*timeout|decoder timeout' "$_a82_lf")))
+    # [v5.7/R230] 仅匹配真实解码超时；OpenDecoder 的 "decoder timeout: 5s" 是正常配置日志。
+    _a82_timeout=$((_a82_timeout + $(_cnt_a82 'CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:' "$_a82_lf")))
     _a82_cfile=$((_a82_cfile + $(_cnt_a82 'CFileCache::Open' "$_a82_lf")))
     _a82_double=$((_a82_double + $(_cnt_a82 'using double memory cache' "$_a82_lf")))
   done
@@ -2413,7 +2417,7 @@ if [ -r "$_a82_klog" ] || [ -r "$_a82_kold" ]; then
   if [ "$_a82_timeout" -gt 0 ]; then
     fail "验收4 播放稳定性" "kodi/kodi.old 命中 decoder timeout ${_a82_timeout} 行（回传日志包继续定位解码/显示链路）"
   else
-    pass "验收4 播放稳定性" "kodi/kodi.old 无 CAMLCodec::GetPicture decoder timeout"
+    pass "验收4 播放稳定性" "kodi/kodi.old 无真实 decoder timeout（已排除 OpenDecoder decoder timeout: 5s 配置行）"
   fi
 else
   info "验收3/4 日志证据" "未发现 kodi.log/kodi.old.log（跳过单层缓存与播放稳定性日志核验）"

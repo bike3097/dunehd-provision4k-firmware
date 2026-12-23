@@ -1,0 +1,156 @@
+--- a/xbmc/application/Application.cpp
++++ b/xbmc/application/Application.cpp
+@@ -1585,8 +1585,12 @@
+   switch (msg)
+   {
+   case TMSG_POWERDOWN:
+-    if (Stop(EXITCODE_POWERDOWN))
+-      CServiceBroker::GetPowerManager().Powerdown();
++    SetExitCode(EXITCODE_POWERDOWN);
++    if (!CServiceBroker::GetPowerManager().Powerdown())
++    {
++      CLog::Log(LOGERROR, "CApplication::OnApplicationMessage - Powerdown request failed");
++      Stop(EXITCODE_POWERDOWN);
++    }
+     break;
+ 
+   case TMSG_QUIT:
+@@ -1619,12 +1623,17 @@
+ 
+   case TMSG_RESTART:
+   case TMSG_RESET:
+-    if (Stop(EXITCODE_REBOOT))
+-      CServiceBroker::GetPowerManager().Reboot();
++    SetExitCode(EXITCODE_REBOOT);
++    if (!CServiceBroker::GetPowerManager().Reboot())
++    {
++      CLog::Log(LOGERROR, "CApplication::OnApplicationMessage - Reboot request failed");
++      Stop(EXITCODE_REBOOT);
++    }
+     break;
+ 
+   case TMSG_RESTARTAPP:
+ #if defined(TARGET_WINDOWS) || defined(TARGET_LINUX)
++    SetExitCode(EXITCODE_RESTARTAPP);
+     Stop(EXITCODE_RESTARTAPP);
+ #endif
+     break;
+@@ -2279,8 +2288,11 @@
+   {
+     m_frameMoveGuard.unlock();
+ 
++    if (!m_ExitCodeSet)
++      m_ExitCode = exitCode;
++
+     CVariant vExitCode(CVariant::VariantTypeObject);
+-    vExitCode["exitcode"] = exitCode;
++    vExitCode["exitcode"] = m_ExitCode;
+     CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::System, "OnQuit", vExitCode);
+ 
+     // Abort any active screensaver
+@@ -2312,7 +2324,6 @@
+     // Needs cleaning up
+     CServiceBroker::GetAppMessenger()->Stop();
+     m_AppFocused = false;
+-    m_ExitCode = exitCode;
+     CLog::Log(LOGINFO, "Stopping all");
+ 
+     // cancel any jobs from the jobmanager
+@@ -2917,6 +2928,18 @@
+   }
+ }
+ 
++bool CApplication::SetExitCode(int exitCode)
++{
++  if (!m_ExitCodeSet)
++  {
++    CLog::Log(LOGINFO, "Saving exitCode {}", exitCode);
++    // save it for CEC / OnQuit when shutdown/reboot is initiated before SIGTERM
++    m_ExitCode = exitCode;
++    m_ExitCodeSet = true;
++  }
++  return true;
++}
++
+ bool CApplication::OnMessage(CGUIMessage& message)
+ {
+   switch (message.GetMessage())
+--- a/xbmc/application/Application.h
++++ b/xbmc/application/Application.h
+@@ -113,6 +113,7 @@
+   bool CreateGUI();
+   bool InitWindow(RESOLUTION res = RES_INVALID);
+ 
++  bool SetExitCode(int exitCode);
+   bool Stop(int exitCode);
+   const std::string& CurrentFile() const;
+   CFileItem& CurrentFileItem() const;
+@@ -252,6 +253,7 @@
+   unsigned int m_ProcessedExternalCalls = 0;      /*!< counts calls which are processed during one "door open" cycle in FrameMove */
+   unsigned int m_ProcessedExternalDecay = 0;      /*!< counts to close door after a few frames of no python activity */
+   int m_ExitCode{EXITCODE_QUIT};
++  bool m_ExitCodeSet{false};
+   std::shared_ptr<CFileItem> m_itemCurrentFile; //!< Currently playing file
+   CEvent m_playerEvent;
+ };
+--- a/xbmc/platform/linux/powermanagement/LogindUPowerSyscall.cpp
++++ b/xbmc/platform/linux/powermanagement/LogindUPowerSyscall.cpp
+@@ -82,13 +82,14 @@
+ CLogindUPowerSyscall::~CLogindUPowerSyscall()
+ {
+   ReleaseDelayLockSleep();
+-  ReleaseDelayLockShutdown();
+ }
+ 
+ bool CLogindUPowerSyscall::Powerdown()
+ {
+-  // delay shutdown so that the app can close properly
+-  InhibitDelayLockShutdown();
++  // Never take our own shutdown delay inhibitor here. Holding it while calling
++  // logind's PowerOff blocks the synchronous DBus call until timeout and leaves
++  // Kodi unable to shut down. Kodi handles SIGTERM via TMSG_QUIT after logind
++  // accepts the request.
+   return LogindSetPowerState("PowerOff");
+ }
+ 
+@@ -291,11 +292,6 @@
+   m_delayLockSleepFd = InhibitDelayLock("sleep");
+ }
+ 
+-void CLogindUPowerSyscall::InhibitDelayLockShutdown()
+-{
+-  m_delayLockShutdownFd = InhibitDelayLock("shutdown");
+-}
+-
+ int CLogindUPowerSyscall::InhibitDelayLock(const char *what)
+ {
+ #ifdef DBUS_TYPE_UNIX_FD
+@@ -334,12 +330,6 @@
+   m_delayLockSleepFd = -1;
+ }
+ 
+-void CLogindUPowerSyscall::ReleaseDelayLockShutdown()
+-{
+-  ReleaseDelayLock(m_delayLockShutdownFd, "shutdown");
+-  m_delayLockShutdownFd = -1;
+-}
+-
+ void CLogindUPowerSyscall::ReleaseDelayLock(int lockFd, const char *what)
+ {
+   if (lockFd != -1)
+--- a/xbmc/platform/linux/powermanagement/LogindUPowerSyscall.h
++++ b/xbmc/platform/linux/powermanagement/LogindUPowerSyscall.h
+@@ -39,13 +39,10 @@
+   bool m_lowBattery;
+   int m_batteryLevel;
+   int m_delayLockSleepFd = -1; // file descriptor for the logind sleep delay lock
+-  int m_delayLockShutdownFd = -1; // file descriptor for the logind powerdown delay lock
+   void UpdateBatteryLevel();
+   void InhibitDelayLockSleep();
+-  void InhibitDelayLockShutdown();  
+   int InhibitDelayLock(const char *what);
+   void ReleaseDelayLockSleep();
+-  void ReleaseDelayLockShutdown();
+   void ReleaseDelayLock(int lockFd, const char *what);
+   static bool LogindSetPowerState(const char *state);
+   static bool LogindCheckCapability(const char *capability);
