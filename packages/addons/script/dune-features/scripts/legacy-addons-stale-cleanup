@@ -1,0 +1,152 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# [R224] Kodi 启动前清理旧插件/旧版本用户目录残留，避免与系统预装版或内置原生能力并存。
+#
+# 覆盖两类：
+#   1) 已由原生能力/系统脚本取代、不再随固件安装的旧 addon ID：
+#      plugin.video.emby / plugin.video.emby.vfs / vfs.stream.fast（内置原生 Emby + FastVFS 已接管），
+#      script.dune-settings / script.dune-features（旧自研 Kodi 脚本 addon，功能已并入 dune-control/system）。
+#      删除 /storage/.kodi/addons/<id>（符号链接跳过，不删除外部目录）。
+#   2) 固件仍预装、但用户目录可能留有旧副本的 addon ID：
+#      script.dune-control / script.tinyppi / script.module.sidedata / skin.bluray。
+#      仅当系统版 addon.xml 可读且系统版本 >= 用户版本时删除旧副本；用户版本更高则保留。
+#   3) 清理上述 ID 的旧包缓存与 addons-backup-stale 备份残留；用户 addon_data 配置保留不动。
+# filteredmovies 由独立 filteredmovies-stale-cleanup 处理，本脚本不重复。
+# 重复执行幂等，异常吞掉返回 0，不影响 Kodi 启动。
+# 日志：/storage/.kodi/temp/legacy-addons-cleanup.log（256KB 轮转 .old）。
+
+ADDONS_DIR="${LEGACY_ADDONS_DIR:-/storage/.kodi/addons}"
+SYS_ADDONS_DIR="${LEGACY_SYS_ADDON_DIR:-/usr/share/kodi/addons}"
+PACKAGES_DIR="${LEGACY_PACKAGES_DIR:-/storage/.kodi/addons/packages}"
+LEGACY_BACKUP_ROOT="${LEGACY_BACKUP_ROOT:-/storage/.kodi/addons-backup-stale}"
+LOG_FILE="${LEGACY_CLEANUP_LOG:-/storage/.kodi/temp/legacy-addons-cleanup.log}"
+
+LEGACY_IDS="plugin.video.emby plugin.video.emby.vfs vfs.stream.fast script.dune-settings script.dune-features"
+BUNDLED_IDS="script.dune-control script.tinyppi script.module.sidedata skin.bluray"
+
+log_msg() {
+  [ -n "$LOG_FILE" ] || return 0
+  mkdir -p "$(dirname "$LOG_FILE")" 2>/dev/null || return 0
+  if [ -f "$LOG_FILE" ] && [ "$(wc -c < "$LOG_FILE" 2>/dev/null || echo 0)" -gt 262144 ]; then
+    mv -f "$LOG_FILE" "${LOG_FILE}.old" 2>/dev/null || true
+  fi
+  echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+read_version() {
+  [ -f "$1/addon.xml" ] || return 1
+  awk 'BEGIN { RS = "<" }
+       /^addon[[:space:]]/ {
+         if (match($0, /version="[^"]*"/)) {
+           v = substr($0, RSTART + 9, RLENGTH - 10)
+           print v
+           exit
+         }
+       }' "$1/addon.xml" 2>/dev/null
+}
+
+version_ge() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+         gsub(/~rc/, ".", a); gsub(/~rc/, ".", b);
+         na = split(a, A, "."); nb = split(b, B, ".");
+         n = (na > nb) ? na : nb;
+         for (i = 1; i <= n; i++) {
+           x = A[i] + 0; y = B[i] + 0;
+           if (x > y) exit 0;
+           if (x < y) exit 1;
+         }
+         exit 0;
+       }' 2>/dev/null
+}
+
+cleanup_backup_residue() {
+  [ -d "$LEGACY_BACKUP_ROOT" ] || return 0
+  for _id in $LEGACY_IDS $BUNDLED_IDS; do
+    for _old in "$LEGACY_BACKUP_ROOT"/"$_id"-*; do
+      [ -e "$_old" ] || [ -L "$_old" ] || continue
+      rm -rf "$_old" 2>/dev/null && log_msg "removed stale backup residue ${_old##*/}"
+    done
+  done
+  rmdir "$LEGACY_BACKUP_ROOT" 2>/dev/null || true
+}
+
+remove_old_packages() {
+  [ -d "$PACKAGES_DIR" ] || return 0
+  for _id in $LEGACY_IDS; do
+    for _zip in "$PACKAGES_DIR"/"$_id"-*.zip; do
+      [ -f "$_zip" ] || continue
+      rm -f "$_zip" 2>/dev/null && log_msg "removed legacy package cache ${_zip##*/} (${_id} superseded)"
+    done
+  done
+  for _id in $BUNDLED_IDS; do
+    [ -f "$SYS_ADDONS_DIR/$_id/addon.xml" ] || continue
+    _sysver="$(read_version "$SYS_ADDONS_DIR/$_id")"
+    [ -n "$_sysver" ] || continue
+    for _zip in "$PACKAGES_DIR"/"$_id"-*.zip; do
+      [ -f "$_zip" ] || continue
+      _base="${_zip##*/}"
+      _ver="${_base#${_id}-}"
+      _ver="${_ver%.zip}"
+      [ -n "$_ver" ] || continue
+      if ! version_ge "$_ver" "$_sysver"; then
+        rm -f "$_zip" 2>/dev/null && log_msg "removed stale package cache ${_base} (older than system ${_sysver})"
+      fi
+    done
+  done
+}
+
+cleanup_legacy_dirs() {
+  for _id in $LEGACY_IDS; do
+    _dir="$ADDONS_DIR/$_id"
+    [ -d "$_dir" ] || continue
+    if [ -L "$_dir" ]; then
+      log_msg "skip legacy ${_id}: symlink left untouched"
+      continue
+    fi
+    if rm -rf "$_dir" 2>/dev/null; then
+      log_msg "removed legacy user addon ${_id} (superseded by firmware/builtin)"
+    else
+      log_msg "fail legacy ${_id}: remove failed"
+    fi
+  done
+}
+
+cleanup_bundled_dirs() {
+  for _id in $BUNDLED_IDS; do
+    _dir="$ADDONS_DIR/$_id"
+    [ -d "$_dir" ] || continue
+    if [ -L "$_dir" ]; then
+      log_msg "skip ${_id}: user symlink left untouched"
+      continue
+    fi
+    _sysdir="$SYS_ADDONS_DIR/$_id"
+    [ -f "$_sysdir/addon.xml" ] || continue
+    _sysver="$(read_version "$_sysdir")"
+    [ -n "$_sysver" ] || continue
+    if [ ! -f "$_dir/addon.xml" ]; then
+      log_msg "skip ${_id}: user addon.xml missing (system ${_sysver})"
+      continue
+    fi
+    _usver="$(read_version "$_dir")"
+    if [ -z "$_usver" ]; then
+      log_msg "skip ${_id}: cannot parse user version (system ${_sysver})"
+      continue
+    fi
+    if ! version_ge "$_sysver" "$_usver"; then
+      log_msg "keep user ${_id} ${_usver} (newer than system ${_sysver})"
+      continue
+    fi
+    if rm -rf "$_dir" 2>/dev/null; then
+      log_msg "removed stale user ${_id} ${_usver} (kept system ${_sysver})"
+    else
+      log_msg "fail ${_id} ${_usver}: remove failed"
+    fi
+  done
+}
+
+[ -d "$ADDONS_DIR" ] || exit 0
+cleanup_backup_residue
+remove_old_packages
+cleanup_legacy_dirs
+cleanup_bundled_dirs
+exit 0

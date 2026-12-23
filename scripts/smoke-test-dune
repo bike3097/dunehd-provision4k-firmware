@@ -7646,6 +7646,97 @@ else
 fi
 
 
+# R224: 旧 Emby/FastVFS/旧自研插件与系统预装插件用户目录残留清理门禁
+if python3 -B - "$ROOT" <<'PYR224'
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = sys.argv[1]
+script = os.path.join(root, "packages/addons/script/dune-features/scripts/legacy-addons-stale-cleanup")
+assert os.path.isfile(script) and os.access(script, os.X_OK)
+kodi_config = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/scripts/kodi-config"), encoding="utf-8").read()
+assert "/usr/lib/coreelec/legacy-addons-stale-cleanup" in kodi_config
+pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
+assert 'PKG_VERSION="1.0.1"' in pkg and "legacy-addons-stale-cleanup" in pkg
+
+def addon(path, version):
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "addon.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<addon id="x" version="%s"></addon>\n' % version,
+        encoding="utf-8",
+    )
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    addons = tmp / "user_addons"; sysaddons = tmp / "sys_addons"
+    packages = tmp / "packages"; backup = tmp / "backups"; log = tmp / "cleanup.log"
+    data = tmp / "addon_data" / "plugin.video.emby"; data.mkdir(parents=True)
+    (data / "settings.xml").write_text("<settings/>", encoding="utf-8")
+    for aid in ("plugin.video.emby.vfs", "vfs.stream.fast",
+                "script.dune-settings", "script.dune-features"):
+        addon(addons / aid, "1.0.0")
+    # 系统预装版与用户旧副本：旧副本应删，同版删，用户更高版本保留，符号链接跳过
+    for aid, ver in (("script.dune-control", "1.0.15"), ("script.tinyppi", "1.0.2"),
+                     ("script.module.sidedata", "1.0.0"), ("skin.bluray", "2.0.0~rc167")):
+        addon(sysaddons / aid, ver)
+    for aid, ver in (("script.dune-control", "1.0.14"), ("script.tinyppi", "1.0.1"),
+                     ("script.module.sidedata", "1.0.0")):
+        addon(addons / aid, ver)
+    addon(addons / "skin.bluray", "2.0.0~rc166")
+    addon(tmp / "external_new", "9.9.9")
+    os.symlink(str(tmp / "external_new"), str(addons / "plugin.video.emby"))
+    packages.mkdir()
+    for name in ("plugin.video.emby-1.0.zip", "vfs.stream.fast-2.2.0.zip",
+                 "script.dune-control-1.0.14.zip", "script.dune-control-1.0.16.zip",
+                 "unrelated-1.0.zip"):
+        (packages / name).write_bytes(b"zip")
+    backup.mkdir()
+    for name in ("plugin.video.emby-old", "vfs.stream.fast-old", "unrelated-backup"):
+        (backup / name).mkdir()
+    env = os.environ.copy()
+    env.update({
+        "LEGACY_ADDONS_DIR": str(addons), "LEGACY_SYS_ADDON_DIR": str(sysaddons),
+        "LEGACY_PACKAGES_DIR": str(packages), "LEGACY_BACKUP_ROOT": str(backup),
+        "LEGACY_CLEANUP_LOG": str(log),
+    })
+    res = subprocess.run([script], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert res.returncode == 0, res.stderr
+    # 符号链接保留；旧自研脚本/Emby/FastVFS 其他目录删除
+    assert (addons / "plugin.video.emby").is_symlink()
+    for aid in ("plugin.video.emby.vfs", "vfs.stream.fast", "script.dune-settings", "script.dune-features"):
+        assert not (addons / aid).exists(), aid
+    # 系统预装旧副本删除，但用户 keep 符号链接
+    for aid in ("script.dune-control", "script.tinyppi", "script.module.sidedata", "skin.bluray"):
+        assert not (addons / aid).exists(), aid
+    # 用户配置保留
+    assert (data / "settings.xml").exists()
+    # 旧包缓存删除、新包与无关包保留
+    assert not (packages / "plugin.video.emby-1.0.zip").exists()
+    assert not (packages / "script.dune-control-1.0.14.zip").exists()
+    assert (packages / "script.dune-control-1.0.16.zip").exists()
+    assert (packages / "unrelated-1.0.zip").exists()
+    # 旧备份清掉、无关备份保留
+    assert not (backup / "plugin.video.emby-old").exists()
+    assert (backup / "unrelated-backup").exists()
+    # 更高版本用户目录保留：单独再跑一遍（symlink 改为真实高版本）
+    (addons / "plugin.video.emby").unlink()
+    addon(addons / "skin.bluray", "2.0.0~rc200")
+    res = subprocess.run([script], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert res.returncode == 0
+    assert (addons / "skin.bluray" / "addon.xml").exists(), "newer user skin must be kept"
+    assert "keep user skin.bluray" in log.read_text(encoding="utf-8")
+print("R224 legacy addon cleanup assertions OK")
+PYR224
+then
+  ok "R224：旧 Emby/FastVFS/旧自研脚本插件与系统预装 addon 用户目录残留清理门禁通过"
+else
+  ng "R224 旧插件残留清理门禁失败"
+fi
+
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

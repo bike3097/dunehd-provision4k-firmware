@@ -13,7 +13,7 @@
 | Kodi | 21.3 Omega（CPM / Dolby Vision 兼容补丁） |
 | Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → dovi-cmv40-compat` |
 | 皮肤 | `skin.bluray 2.0.0~rc167` |
-| 系统脚本 / 插件 | `script.dune-control 1.0.14`；`plugin.video.filteredmovies 1.6.7 + 0007`；`dune-selftest v5.3` |
+| 系统脚本 / 插件 | `script.dune-control 1.0.15`；`plugin.video.filteredmovies 1.6.7 + 0008`；`dune-features 1.0.1`；`dune-selftest v5.3` |
 
 > 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。
 >
@@ -40,11 +40,11 @@
 | 路径 | 说明 |
 |---|---|
 | `projects/Amlogic-ce/devices/Amlogic-ng/` | 设备配置、`options` 版本单点、`release-notes-*` 与固件安装文件 |
-| `projects/Amlogic-ce/packages/mediacenter/kodi/patches/` | Kodi 官方补丁序列（101.50–109 + dovi）；补丁只追加不修改旧补丁 |
-| `projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/` | FilteredMovies 打包与 0001–0007 补丁 |
+| `projects/Amlogic-ce/packages/mediacenter/kodi/patches/` | Kodi 官方补丁序列（101.50–113 + dovi）；补丁只追加不修改旧补丁 |
+| `projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/` | FilteredMovies 打包与 0001–0008 补丁 |
 | `packages/mediacenter/kodi-theme-bluray/` | `skin.bluray` 源码、双语语言包、验证脚本（`verify/`） |
 | `packages/addons/script/dune-control/` | `script.dune-control` 源码 |
-| `packages/addons/script/dune-features/` | `dune-selftest.sh` 与固件配套脚本 |
+| `packages/addons/script/dune-features/` | `dune-selftest.sh`、旧插件残留清理与固件配套脚本 |
 | `scripts/` | 本地 CI、lint、smoke、皮肤审计、门禁脚本 |
 | `tools/fastvfs-harness/` | FastVFS 独立引擎与内置层原生 harness（见 `tools/fastvfs-harness/README.md`） |
 | `tools/emby-r146/` | Kodi 补丁单文件编译检查、Emby mock 单测（见 `tools/emby-r146/README.md`） |
@@ -61,10 +61,10 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 ```
 
 - 构建需要在 Linux x86_64 构建机上具备完整 CoreELEC 交叉工具链与依赖；本仓库开发/审计环境不包含交叉工具链，**实际 `kodi.bin`/镜像编译由 WB 构建机执行**。
-- 补丁必须从干净 Kodi 基线（`e0614d7a6713369bbcfe42152223f1cdaec3dbf1`）按 `101.50 → 109 → dovi` 顺序 `patch -p1 --fuzz=0 --batch` 应用，确认无 `.rej/.orig` 后 clean 编译 Kodi。
+- 补丁必须从干净 Kodi 基线（`e0614d7a6713369bbcfe42152223f1cdaec3dbf1`）按 `101.50 → 102 → … → 113 → dovi` 顺序 `patch -p1 --fuzz=0 --batch` 应用，确认无 `.rej/.orig` 后 clean 编译 Kodi。
 - 增量构建若需更新 Kodi：删除旧 Kodi 解压目录与 `image/.stamps/kodi` 后重跑 release；其余包可复用 stamp（参见 `BETA74_WB_BUILD_RECEIPT.md`）。
 - **不要重复应用 `docs/fix/patches/R192-iso-playback.patch`**：其 C++ 修复已并入补丁 109。
-- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R211.md`。
+- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R222.md`。
 
 ### Kodi 补丁序列
 
@@ -104,12 +104,12 @@ EMBY_SRC_DIR=<已打补丁 Kodi 源码> EMBY_RAPIDJSON_INCLUDE=<rapidjson/includ
   bash tools/emby-r146/run_tests.sh
 ```
 
-- 当前基线（2026-12-22）：`lint.sh -v` FAIL=0；皮肤/kdk/clean/按钮契约全过；`smoke-test-dune` 开发机 `PASS=319 FAIL=0 SKIP=113`，WB 构建机含镜像 `PASS=436 FAIL=0 SKIP=29`；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
+- 当前基线（2026-12-23）：`lint.sh -v` FAIL=0；皮肤/kdk/clean/按钮契约全过；`smoke-test-dune` 开发机 `PASS=330 FAIL=0 SKIP=113`；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
 - 完整构建后必跑 `scripts/ci-local.sh` 与 `compile_check_all.sh`；WB 构建回执中要求 `compile_check_all.sh` 真实 PASS（开发机缺依赖时 SKIP，不得当作通过）。
 
 ## 文档导航
 
-- 最新一轮：`docs/fix/R222_remove_duplicate_cache.md`（移除重复缓存、保留单层缓存）、`docs/wb-followup-R222.md`（beta82 WB 交接与回执）
+- 最新一轮：`docs/fix/R224_vfs_emby_addon_audit.md`（自研插件/原生 VFS·Emby/上游改动审计与旧插件残留清理）、`docs/fix/R223_plugin_first_click_fix.md`（首次点击插件退回主页修复）、`docs/wb-followup-R222.md`（beta82 WB 交接与回执）
 - 上一轮：`docs/fix/R211_fastvfs_iso_stream.md`（ISO/MKV 缓存审计与修复）、`docs/wb-followup-R211.md`（WB 交接与回执）、`docs/fix/BETA74_WB_BUILD_RECEIPT.md`（beta74 构建事实）
 - 更早：`docs/fix/R210_skin_cleanup.md`（皮肤清理）、`docs/fix/R209_volume_osd_percent.md`（音量 OSD）、`docs/fix/BETA73_WB_BUILD_RECEIPT.md`
 - 历史报告与交接单：`docs/fix/`、`docs/wb-followup-R1xx/R2xx.md`；历史日志归档在 `docs/fix/logs/`

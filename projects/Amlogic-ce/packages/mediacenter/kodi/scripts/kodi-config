@@ -24,6 +24,12 @@ if [ -x /usr/lib/coreelec/filteredmovies-stale-cleanup ]; then
   /usr/lib/coreelec/filteredmovies-stale-cleanup 2>/dev/null || true
 fi
 
+# [R224] 清理旧 Emby/FastVFS/旧自研脚本 addon 与系统预装 addon 的用户目录旧副本，
+# 内置原生 VFS/Emby 与系统插件只保留一份；用户 addon_data 配置保留。
+if [ -x /usr/lib/coreelec/legacy-addons-stale-cleanup ]; then
+  /usr/lib/coreelec/legacy-addons-stale-cleanup 2>/dev/null || true
+fi
+
 # setup Kodi sources
 if [ ! -f $KODI_ROOT/userdata/sources.xml ]; then
   if [ -f /usr/share/kodi/config/sources.xml ]; then

@@ -14,10 +14,11 @@
 #   dune-rollback.sh    配置级一键回滚（R51：dovi5 off/loose + restore，不刷机，需 --confirm）
 #   audio-hotplug.py    HDMI 热插拔后音频透传策略实时重算（R51：JSON-RPC 推送，udev 触发）
 #   dune-selftest.sh    真机自检
+#   legacy-addons-stale-cleanup  启动前清理旧 Emby/FastVFS/旧自研 addon 与系统预装 addon 的用户目录旧副本
 # 不注册任何 Kodi addon、不改 addon-manifest.xml、不提供设置界面入口，
 # 因此与官方 service.coreelec.settings（DuneHD 品牌化 UI）完全解耦。
 PKG_NAME="dune-features"
-PKG_VERSION="1.0.0"
+PKG_VERSION="1.0.1"
 PKG_ARCH="any"
 PKG_LICENSE="GPL-2.0-or-later"
 PKG_SECTION="script"
@@ -29,7 +30,7 @@ makeinstall_target() {
   local DEST="${INSTALL}/usr/lib/coreelec"
   mkdir -p "${DEST}"
   cp -PR "${PKG_DIR}/scripts/." "${DEST}/"
-  chmod 755 "${DEST}"/*.sh "${DEST}"/*.py
+  chmod 755 "${DEST}"/*.sh "${DEST}"/*.py "${DEST}/legacy-addons-stale-cleanup"
 
   # device-guard 软门禁服务（默认启用，观察模式不阻断）
   # audio-hotplug.service 无 [Install]，仅由 udev 拉起，不会被 enable
