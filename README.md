@@ -13,7 +13,7 @@
 | Kodi | 21.3 Omega（CPM / Dolby Vision 兼容补丁） |
 | Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → dovi-cmv40-compat` |
 | 皮肤 | `skin.bluray 2.0.0~rc167` |
-| 系统脚本 / 插件 | `script.dune-control 1.0.15`；`plugin.video.filteredmovies 1.6.7 + 0008`；`dune-features 1.0.1`；`dune-selftest v5.3` |
+| 系统脚本 / 插件 | `script.dune-control 1.0.15`；`plugin.video.filteredmovies 1.6.7 + 0008`；`dune-features 1.0.2`（源码；beta82 镜像内置 1.0.1）；`dune-selftest v5.4`（源码；beta82 镜像内置 v5.3，今晚验收可用 v5.4 独立脚本） |
 
 > 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。
 >
@@ -32,7 +32,7 @@
 - **插件与系统工具**
   - FilteredMovies：电影/剧集筛选、字幕/音轨选择、VS10 切换、片头片尾跳过、筛选预设；去 T9，保持 OPPO 统一 UI。
   - `dune-control`：服务/诊断/系统运维与主题扩展；设置备份恢复；Emby 增量同步控制。
-  - 真机自检 `dune-selftest v5.3`：只读硬件/驱动/固件/服务/字体/ABI/焦点检测与日志打包。
+  - 真机自检 `dune-selftest v5.4`：只读硬件/驱动/固件/服务/字体/ABI/焦点检测、beta82 六项真机验收只读证据（20i）与日志打包。
   - 其他：AI PQ 探测链路、PPPoE 备用拨号、开机自愈与关机/待机/重启链路加固。
 
 ## 仓库结构
@@ -105,12 +105,12 @@ EMBY_SRC_DIR=<已打补丁 Kodi 源码> EMBY_RAPIDJSON_INCLUDE=<rapidjson/includ
   bash tools/emby-r146/run_tests.sh
 ```
 
-- 当前基线（2026-12-23）：`lint.sh -v` FAIL=0；皮肤/kdk/clean/按钮契约全过；`smoke-test-dune` 开发机 `PASS=332 FAIL=0 SKIP=113`（WB beta82 构建回执当时为 `PASS=449 FAIL=0 SKIP=29`，拉取 R226 后新增 1 条门禁断言）；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
+- 当前基线（2026-12-23）：`lint.sh -v` FAIL=0；皮肤/kdk/clean/按钮契约全过；`smoke-test-dune` 开发机 `PASS=333 FAIL=0 SKIP=113`（WB beta82 构建回执当时为 `PASS=449 FAIL=0 SKIP=29`，拉取 R226+R227 后新增 2 条门禁断言）；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
 - 完整构建后必跑 `scripts/ci-local.sh` 与 `compile_check_all.sh`；WB 构建回执中要求 `compile_check_all.sh` 真实 PASS（开发机缺依赖时 SKIP，不得当作通过）。
 
 ## 文档导航
 
-- 最新一轮：`docs/fix/BETA82_WB_BUILD_RECEIPT.md`（beta82 WB 构建与发布回执）、`docs/fix/BETA82_六项真机验收表.md`（六项真机验收，待执行）、`docs/fix/R226_post_beta82_review.md`（拉取回执与修复源码复核）、`docs/fix/R225_full_audit_cleanup.md`（全量静态门禁/硬编码/冗余文档清理）、`docs/wb-followup-R225.md`（beta82 WB 交接与回执）
+- 最新一轮：`docs/fix/R227_selftest_v54_acceptance.md`（dune-selftest v5.4 六项验收只读证据）、`docs/fix/BETA82_WB_BUILD_RECEIPT.md`（beta82 WB 构建与发布回执）、`docs/fix/BETA82_六项真机验收表.md`（六项真机验收，待执行）、`docs/fix/R226_post_beta82_review.md`（拉取回执与修复源码复核）、`docs/fix/R225_full_audit_cleanup.md`（全量静态门禁/硬编码/冗余文档清理）、`docs/wb-followup-R225.md`（beta82 WB 交接与回执）
 - 上一轮：`docs/fix/R224_vfs_emby_addon_audit.md`（自研插件/原生 VFS·Emby/上游改动审计）、`docs/fix/R223_plugin_first_click_fix.md`（首次点击插件退回主页修复）、`docs/fix/R222_remove_duplicate_cache.md`（移除重复缓存）
 - 更早：`docs/fix/R211_fastvfs_iso_stream.md`（ISO/MKV 缓存审计与修复）、`docs/fix/BETA74_WB_BUILD_RECEIPT.md`、`docs/fix/R210_skin_cleanup.md`、`docs/fix/R209_volume_osd_percent.md`、`docs/fix/BETA73_WB_BUILD_RECEIPT.md`
 - 历史报告与交接单：`docs/fix/`、`docs/wb-followup-R1xx/R2xx.md`；历史构建原始日志、旧站点快照与过期规划稿不再入库（git 历史可追溯），当前构建事实以回执为准。

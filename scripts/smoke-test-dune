@@ -4494,7 +4494,7 @@ import sys
 
 root = sys.argv[1]
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ('SELFTEST_VER="5.3"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+for tok in ('SELFTEST_VER="5.4"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
     assert tok in st, tok
 dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
 for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
@@ -4503,10 +4503,10 @@ dl = open(os.path.join(root, "projects/Amlogic-ce/packages/linux-drivers/amlogic
 assert "[ -b /dev/vendor ]" in dl and "/android/vendor" in dl, "dovi-loader vendor guard"
 for doc in ("docs/fix/R212_log_v52_fix.md", "docs/wb-followup-R212.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
-print("R212 log v5.2 fixes and selftest v5.3 assertions OK")
+print("R212 log v5.2 fixes and selftest v5.4 assertions OK")
 PYR212
 then
-  ok "R212：日志降噪脚本与 selftest v5.3/文档门禁通过"
+  ok "R212：日志降噪脚本与 selftest v5.4/文档门禁通过"
 else
   ng "R212 日志降噪/自检门禁失败"
 fi
@@ -7657,6 +7657,7 @@ fi
 # R224: 旧 Emby/FastVFS/旧自研插件与系统预装插件用户目录残留清理门禁
 if python3 -B - "$ROOT" <<'PYR224'
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -7668,7 +7669,7 @@ assert os.path.isfile(script) and os.access(script, os.X_OK)
 kodi_config = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/scripts/kodi-config"), encoding="utf-8").read()
 assert "/usr/lib/coreelec/legacy-addons-stale-cleanup" in kodi_config
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.1"' in pkg and "legacy-addons-stale-cleanup" in pkg
+assert re.search(r'PKG_VERSION="1\.0\.[1-9][0-9]*"', pkg) and "legacy-addons-stale-cleanup" in pkg
 
 def addon(path, version):
     path.mkdir(parents=True, exist_ok=True)
@@ -7827,6 +7828,150 @@ then
   ok "R226：beta82 回执复核、DTB 门禁双版本自检与文档状态同步门禁通过"
 else
   ng "R226 回执复核或 DTB 门禁自检失败"
+fi
+
+
+# R227: dune-selftest v5.4 六项只读验收证据（正/负 mock）
+if python3 -B - "$ROOT" <<'PYR227'
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = sys.argv[1]
+st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
+st = open(st_path, encoding="utf-8").read()
+assert re.search(r'SELFTEST_VER="5\.4"', st), "selftest version not 5.4"
+for tok in (
+    "20i. beta82 六项真机验收只读证据",
+    "验收1 旧插件残留",
+    "验收1 FilteredMovies 版本",
+    "验收2 首次点击插件",
+    "验收3 单层缓存",
+    "验收4 播放稳定性",
+    "验收5 R219 DTB 降噪",
+    "验收6 FilteredMovies",
+    "legacy-addons-cleanup.log",
+):
+    assert tok in st, tok
+pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
+assert 'PKG_VERSION="1.0.2"' in pkg
+
+def make_root(base, old=False):
+    (base / "proc/sys/kernel").mkdir(parents=True)
+    (base / "proc/sys/kernel/osrelease").write_text("4.9.269\n", encoding="utf-8")
+    (base / "usr/share/kodi/addons/skin.bluray/1080p").mkdir(parents=True)
+    src_ab = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/AddonBrowser.xml")
+    dst_ab = base / "usr/share/kodi/addons/skin.bluray/1080p/AddonBrowser.xml"
+    shutil.copy2(src_ab, dst_ab)
+    if old:
+        dst_ab.write_text(
+            '<window><onload>ActivateWindow(Home)</onload></window>\n', encoding="utf-8"
+        )
+    (base / "usr/share/kodi/addons/skin.bluray/addon.xml").write_text(
+        '<addon id="skin.bluray" version="%s"/>\n' % os.environ["SKIN_VER"], encoding="utf-8"
+    )
+    fm = base / "usr/share/kodi/addons/plugin.video.filteredmovies"
+    fm.mkdir(parents=True)
+    (fm / "addon.xml").write_text(
+        '<addon id="plugin.video.filteredmovies" version="1.6.7"/>\n', encoding="utf-8"
+    )
+    lib = base / "usr/lib/coreelec"
+    lib.mkdir(parents=True)
+    for name in ("legacy-addons-stale-cleanup", "filteredmovies-stale-cleanup"):
+        p = lib / name
+        p.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        p.chmod(0o755)
+    (base / "storage/.kodi/temp").mkdir(parents=True)
+    (base / "storage/.kodi/addons").mkdir(parents=True)
+    (base / "proc/dmesg").write_text("kern.info: clean boot\n", encoding="utf-8")
+
+def run_sf(base, report):
+    res = subprocess.run(
+        ["sh", st_path, "--sysroot", str(base), "--out", str(report), "--no-bundle"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    assert report.is_file(), res.stdout + res.stderr
+    return report.read_text(encoding="utf-8")
+
+with tempfile.TemporaryDirectory() as tmp:
+    base = Path(tmp) / "ok"
+    make_root(base)
+    (base / "storage/.kodi/temp/kodi.log").write_text(
+        "\n".join(
+            [
+                "ActivateWindow(AddonBrowser)",
+                "EmbyService: resolved playback for item 1",
+                "ISO direct stream mode without separate ISO cache (1 bytes)",
+                "ISO direct-range mode active",
+                "FastVFS eligible URL bypasses Kodi CFileCache",
+                "plugin.video.filteredmovies loaded",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    rep = run_sf(base, Path(tmp) / "ok-report.txt")
+    for line in (
+        "[PASS] 验收1 旧插件残留",
+        "[PASS] 验收1 FilteredMovies 版本",
+        "[PASS] 验收1 插件并存 warning",
+        "[PASS] 验收2 首次点击插件",
+        "[PASS] 验收3 单层缓存",
+        "[PASS] 验收3 ISO 直读日志",
+        "[PASS] 验收3 外层 CFileCache",
+        "[PASS] 验收4 播放稳定性",
+        "[PASS] 验收5 R219 DTB 降噪",
+        "[PASS] 验收6 FilteredMovies 日志",
+    ):
+        assert line in rep, "missing " + line
+
+with tempfile.TemporaryDirectory() as tmp:
+    base = Path(tmp) / "bad"
+    make_root(base, old=True)
+    (base / "storage/.kodi/addons/plugin.video.emby").mkdir(parents=True)
+    (base / "storage/.kodi/addons/plugin.video.filteredmovies").mkdir(parents=True)
+    (base / "storage/.kodi/temp/kodi.log").write_text(
+        "\n".join(
+            [
+                "CBlurayIsoCache::Open",
+                "enable Bluray ISO cache",
+                "CFileCache::Open",
+                "using double memory cache",
+                "CAMLCodec::GetPicture decoder timeout",
+                "CAddonMgr::FindAddons: Addon 'x' already present with higher version 1.0",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (base / "proc/dmesg").write_text(
+        "aucpu_fw.bin: Direct firmware load failed\n", encoding="utf-8"
+    )
+    rep = run_sf(base, Path(tmp) / "bad-report.txt")
+    for line in (
+        "[FAIL] 验收1 旧插件残留",
+        "[WARN] 验收1 FilteredMovies 用户副本",
+        "[FAIL] 验收1 插件并存 warning",
+        "[FAIL] 验收2 首次点击插件",
+        "[FAIL] 验收3 单层缓存",
+        "[WARN] 验收3 外层 CFileCache",
+        "[FAIL] 验收4 播放稳定性",
+        "[FAIL] 验收5 R219 DTB 降噪",
+    ):
+        assert line in rep, "missing " + line
+print("R227 selftest v5.4 acceptance assertions OK")
+PYR227
+then
+  ok "R227：dune-selftest v5.4 增加 20i 六项验收只读证据并通过正/负 mock 门禁"
+else
+  ng "R227 dune-selftest v5.4 六项验收证据门禁失败"
 fi
 
 

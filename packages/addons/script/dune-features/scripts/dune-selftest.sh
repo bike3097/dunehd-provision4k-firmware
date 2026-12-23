@@ -46,7 +46,11 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="5.3"
+SELFTEST_VER="5.4"
+# [v5.4][R227 beta82 六项真机验收] 新增 20i 只读验收证据段：旧插件/多版本残留、
+#   R223 首次点击插件静态修复与日志、R222 Emby ISO/MKV 单层缓存与 CFileCache 证据、
+#   decoder timeout 播放稳定性、R219 DTB 六类 dmesg 噪声 0 命中、FilteredMovies 版本与残留；
+#   日志包补采 legacy-addons-cleanup.log。只读不改系统，UI/DV/音频仍需人工确认。
 # [R195/v5.2] v5.1 日志 vs 当前 rc155 皮肤对齐：
 #   - 停止键 70046 改为同时识别 OsdMenuRow 公共类的 <param name="id" value="70046"/> 传参
 #     （原仅查 id="70046" 导致 rc155 误报 WARN）；
@@ -319,7 +323,7 @@ report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
 report "运行模式      : $([ -n "$SYSROOT" ] && echo "离线 mock (SYSROOT=$SYSROOT)" || echo "真机只读自检")"
-report "脚本版本      : ${SELFTEST_VER} (原生 Emby/FastVFS 运行态、R151/R152 配置与开关机时序、R156-R159 修复上线核验、日志脱敏；只读且不输出密码/token)"
+report "脚本版本      : ${SELFTEST_VER} (原生 Emby/FastVFS 运行态、R151/R152 配置与开关机时序、R156-R159 修复上线核验、beta82 六项验收只读证据、日志脱敏；只读且不输出密码/token)"
 report "固件版本      : ${FW_VERSION:-未读到（os-release/release-notes 均无）}（运行时读取，不随脚本写死）"
 report "================================================================"
 
@@ -2246,6 +2250,194 @@ if [ -z "$SYSROOT" ] && has pgrep; then
   fi
 fi
 
+# ---------- 20i. beta82 六项真机验收只读证据 (v5.4/R227) ----------
+section "20i. beta82 六项真机验收只读证据 (只读；UI/DV/音频需人工确认)"
+
+# [v5.4] beta82 六项验收证据汇总：纯读取安装树/皮肤/配置/kodi.log/dmesg，
+# 不点击界面、不播放、不改任何文件；人工操作后的日志留证由本段统一判定。
+_ver_ge_a82() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    na=split(a,A,"."); nb=split(b,B,"."); n=(na>nb?na:nb);
+    for(i=1;i<=n;i++){x=A[i]+0; y=B[i]+0; if(x>y) exit 0; if(x<y) exit 1}
+    exit 0
+  }' 2>/dev/null
+}
+_cnt_a82() {
+  _ca82_n="$(grep -cE "$1" "$2" 2>/dev/null)"
+  case "$_ca82_n" in ''|*[!0-9]*) _ca82_n=0 ;; esac
+  printf '%s' "$_ca82_n"
+}
+
+# 验收 1：全新刷机/旧插件残留与安装树
+_a82_old=""
+for _a82_id in plugin.video.emby plugin.video.emby.vfs vfs.stream.fast script.dune-settings script.dune-features; do
+  [ -d "${ROOT}/usr/share/kodi/addons/${_a82_id}" ] && _a82_old="${_a82_old} sys:${_a82_id}"
+  [ -d "${ROOT}/storage/.kodi/addons/${_a82_id}" ] && _a82_old="${_a82_old} user:${_a82_id}"
+done
+if [ -n "$_a82_old" ]; then
+  fail "验收1 旧插件残留" "仍发现:${_a82_old}（全新刷机应为空；符号链接/用户自装请人工核对）"
+else
+  pass "验收1 旧插件残留" "系统/用户 addons 均无旧 ID（plugin.video.emby/emby.vfs/vfs.stream.fast/script.dune-settings/script.dune-features）"
+fi
+for _a82_cs in legacy-addons-stale-cleanup filteredmovies-stale-cleanup; do
+  if [ -x "${ROOT}/usr/lib/coreelec/${_a82_cs}" ]; then
+    pass "验收1 清理脚本" "${_a82_cs} 已安装且可执行"
+  else
+    warn "验收1 清理脚本" "${_a82_cs} 缺失或不可执行（非 beta82 完整镜像/旧包）"
+  fi
+done
+_a82_fm="${ROOT}/usr/share/kodi/addons/plugin.video.filteredmovies"
+if [ -d "$_a82_fm" ]; then
+  _a82_fmver=""
+  [ -r "$_a82_fm/addon.xml" ] && _a82_fmver="$(sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' "$_a82_fm/addon.xml" 2>/dev/null | head -n1)"
+  if [ -n "$_a82_fmver" ] && _ver_ge_a82 "$_a82_fmver" "1.6.7"; then
+    pass "验收1 FilteredMovies 版本" "系统预装 ${_a82_fmver}（>=1.6.7）"
+  else
+    warn "验收1 FilteredMovies 版本" "系统预装 ${_a82_fmver:-未知}（期望 1.6.7+）"
+  fi
+else
+  info "验收1 FilteredMovies 版本" "未发现系统预装目录（mock/不完整根，跳过）"
+fi
+if [ -d "${ROOT}/storage/.kodi/addons/plugin.video.filteredmovies" ]; then
+  warn "验收1 FilteredMovies 用户副本" "存在用户目录副本（全新刷机应为空；旧残留见 filteredmovies-stale-cleanup.log）"
+else
+  pass "验收1 FilteredMovies 用户副本" "无用户目录副本（仅系统预装版）"
+fi
+# 清理日志为可选：全新机无旧残留时本来不产生日志，不判 FAIL
+_a82_lc_n=0
+for _a82_lc in legacy-addons-cleanup.log filteredmovies-stale-cleanup.log; do
+  [ -r "${ROOT}/storage/.kodi/temp/${_a82_lc}" ] || continue
+  _a82_lc_n=$((_a82_lc_n+1))
+  info "验收1 清理日志" "${_a82_lc} 存在（可随日志包核验 removed/keep/skip）"
+done
+[ "$_a82_lc_n" -eq 0 ] && info "验收1 清理日志" "无清理日志（全新刷机无旧残留时正常）"
+
+_a82_klog="${ROOT}/storage/.kodi/temp/kodi.log"
+_a82_kold="${ROOT}/storage/.kodi/temp/kodi.old.log"
+_a82_dup=0
+for _a82_lf in "$_a82_klog" "$_a82_kold"; do
+  [ -r "$_a82_lf" ] || continue
+  _a82_dup=$((_a82_dup + $(_cnt_a82 'already present with higher version|will be ignored|CAddonMgr::FindAddons.*(duplicate|deprecated)' "$_a82_lf")))
+done
+if [ -r "$_a82_klog" ] || [ -r "$_a82_kold" ]; then
+  if [ "$_a82_dup" -gt 0 ]; then
+    fail "验收1 插件并存 warning" "kodi/kodi.old 命中多版本并存 warning ${_a82_dup} 行（旧用户副本未清理）"
+  else
+    pass "验收1 插件并存 warning" "kodi/kodi.old 无 already present with higher version / will be ignored 多版本 warning"
+  fi
+else
+  info "验收1 插件并存 warning" "未发现 kodi.log/kodi.old.log（尚未启动过 Kodi 或 mock）"
+fi
+
+# 验收 2：首次点击插件不退回主页（R223 静态修复 + 运行态日志）
+_a82_ab="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/AddonBrowser.xml"
+if [ -f "$_a82_ab" ]; then
+  _a82_ab_bad=""
+  xml_clean "$_a82_ab" | grep -qF 'ActivateWindow(Home)' && _a82_ab_bad="$_a82_ab_bad ActivateWindow(Home)"
+  xml_clean "$_a82_ab" | grep -qF 'bluray.routed.home' && _a82_ab_bad="$_a82_ab_bad bluray.routed.home"
+  grep -qF '<onload' "$_a82_ab" && _a82_ab_bad="$_a82_ab_bad onload"
+  if [ -z "$_a82_ab_bad" ]; then
+    pass "验收2 首次点击插件" "AddonBrowser.xml 无 onload/ActivateWindow(Home)/bluray.routed.home（R223 修复在位）"
+  else
+    fail "验收2 首次点击插件" "AddonBrowser.xml 仍有:${_a82_ab_bad}（首次点击可能退回主页）"
+  fi
+else
+  info "验收2 首次点击插件" "未发现 skin.bluray/1080p/AddonBrowser.xml（mock/皮肤未安装，跳过）"
+fi
+if [ -n "${_skrc20g:-}" ] && [ "$_skrc20g" -ge 167 ] 2>/dev/null; then
+  pass "验收2 皮肤版本" "skin.bluray rc${_skrc20g}（>=rc167，含 R223 修复）"
+else
+  warn "验收2 皮肤版本" "skin.bluray rc${_skrc20g:-未知}（需 rc167+；旧皮肤仍可能首次退回主页）"
+fi
+_a82_skin_cfg="${ROOT}/storage/.kodi/userdata/addon_data/skin.bluray/settings.xml"
+if [ -r "$_a82_skin_cfg" ] && grep -qF 'bluray.routed.home' "$_a82_skin_cfg" 2>/dev/null; then
+  info "验收2 首次点击标记" "皮肤配置含历史 bluray.routed.home 标记（rc167+ 已不读取；全新刷机应无）"
+elif [ -r "$_a82_skin_cfg" ]; then
+  pass "验收2 首次点击标记" "皮肤配置无 bluray.routed.home 标记"
+fi
+if [ -r "$_a82_klog" ]; then
+  if _cnt_a82 'ActivateWindow\(AddonBrowser\)|AddonBrowser' "$_a82_klog" | grep -qE '^[1-9]'; then
+    pass "验收2 插件窗口日志" "kodi.log 已有 AddonBrowser 相关记录（仍需人工确认首次点击后停留在插件界面）"
+  else
+    info "验收2 插件窗口日志" "kodi.log 暂无 AddonBrowser 记录（先实际首次点击一次插件管理后再跑脚本）"
+  fi
+fi
+
+# 验收 3/4：Emby ISO/MKV 单层缓存与播放稳定性日志证据
+if [ -r "$_a82_klog" ] || [ -r "$_a82_kold" ]; then
+  _a82_oldcache=0; _a82_iso=0; _a82_fast=0; _a82_play=0; _a82_timeout=0
+  _a82_cfile=0; _a82_double=0
+  for _a82_lf in "$_a82_klog" "$_a82_kold"; do
+    [ -r "$_a82_lf" ] || continue
+    _a82_oldcache=$((_a82_oldcache + $(_cnt_a82 'CBluray[A-Za-z]*IsoCache|enable Bluray ISO cache' "$_a82_lf")))
+    _a82_iso=$((_a82_iso + $(_cnt_a82 'ISO direct stream mode without separate ISO cache|ISO direct-range mode active' "$_a82_lf")))
+    _a82_fast=$((_a82_fast + $(_cnt_a82 'FastVFS eligible URL bypasses Kodi CFileCache|FastVFS: opened|FastVFS: Media type from URL ext=' "$_a82_lf")))
+    _a82_play=$((_a82_play + $(_cnt_a82 'EmbyService: resolved playback for' "$_a82_lf")))
+    _a82_timeout=$((_a82_timeout + $(_cnt_a82 'CAMLCodec::GetPicture.*timeout|decoder timeout' "$_a82_lf")))
+    _a82_cfile=$((_a82_cfile + $(_cnt_a82 'CFileCache::Open' "$_a82_lf")))
+    _a82_double=$((_a82_double + $(_cnt_a82 'using double memory cache' "$_a82_lf")))
+  done
+  if [ "$_a82_oldcache" -gt 0 ]; then
+    fail "验收3 单层缓存" "kodi/kodi.old 命中旧 ISO 页缓存标记 ${_a82_oldcache} 行（beta82 已物理删除该缓存，可能是旧镜像）"
+  else
+    pass "验收3 单层缓存" "kodi/kodi.old 无旧 ISO 页缓存日志（CBluray*IsoCache / enable Bluray ISO cache 均 0）"
+  fi
+  if [ "$_a82_iso" -gt 0 ]; then
+    pass "验收3 ISO 直读日志" "已见 ISO 单流直读日志 ${_a82_iso} 行（ISO direct stream/direct-range）"
+  else
+    info "验收3 ISO 直读日志" "尚未见 ISO 直读日志（播放一次 Emby 4K UHD ISO 后再跑脚本）"
+  fi
+  if [ "$_a82_fast" -gt 0 ]; then
+    pass "验收3 FastVFS 路由日志" "已见 FastVFS 路由/旁路日志 ${_a82_fast} 行"
+  else
+    info "验收3 FastVFS 路由日志" "尚未见 FastVFS 路由/旁路日志（播放一次 Emby 4K MKV/ISO 后再跑脚本）"
+  fi
+  if [ "$_a82_cfile" -gt 0 ] || [ "$_a82_double" -gt 0 ]; then
+    warn "验收3 外层 CFileCache" "命中 CFileCache::Open ${_a82_cfile} 行 / using double memory cache ${_a82_double} 行（纯 Emby 验收应为 0；含本地媒体时人工核对来源）"
+  else
+    pass "验收3 外层 CFileCache" "kodi/kodi.old 无 CFileCache::Open / using double memory cache"
+  fi
+  if [ "$_a82_play" -gt 0 ]; then
+    pass "验收4 Emby 播放记录" "已见 Emby resolved playback ${_a82_play} 行"
+  else
+    info "验收4 Emby 播放记录" "尚未见 Emby 播放记录（先播放 F1 ISO 样本 2–3 分钟后再跑脚本）"
+  fi
+  if [ "$_a82_timeout" -gt 0 ]; then
+    fail "验收4 播放稳定性" "kodi/kodi.old 命中 decoder timeout ${_a82_timeout} 行（回传日志包继续定位解码/显示链路）"
+  else
+    pass "验收4 播放稳定性" "kodi/kodi.old 无 CAMLCodec::GetPicture decoder timeout"
+  fi
+else
+  info "验收3/4 日志证据" "未发现 kodi.log/kodi.old.log（跳过单层缓存与播放稳定性日志核验）"
+fi
+
+# 验收 5：R219 DTB 启动降噪（六个属性对应日志 0 命中）
+if [ -n "$DMESG" ]; then
+  if [ -n "$SYSROOT" ] && [ -r "${ROOT}/proc/dmesg" ]; then
+    _a82_noise_n="$(_cnt_a82 'aucpu|CLKID_UART_B|wakeup_sample_rate|aml-audio-card,effect|io_hiu_base|amlvecm' "${ROOT}/proc/dmesg")"
+  else
+    _a82_noise_n="$(printf '%s\n' "$DMESG" | grep -icE 'aucpu|CLKID_UART_B|wakeup_sample_rate|aml-audio-card,effect|io_hiu_base|amlvecm' 2>/dev/null || true)"
+    case "$_a82_noise_n" in ''|*[!0-9]*) _a82_noise_n=0 ;; esac
+  fi
+  if [ "$_a82_noise_n" -gt 0 ]; then
+    fail "验收5 R219 DTB 降噪" "dmesg 命中六类目标噪声 ${_a82_noise_n} 行（旧 DTB 未生效/属性未禁用，按表逐项 grep 复核）"
+  else
+    pass "验收5 R219 DTB 降噪" "dmesg 六类目标噪声 0 命中（aucpu / CLKID_UART_B / wakeup_sample_rate / aml-audio-card,effect / io_hiu_base / amlvecm）"
+  fi
+else
+  info "验收5 R219 DTB 降噪" "dmesg 为空/不可读（mock 或权限不足，跳过）"
+fi
+
+# 验收 6：FilteredMovies 版本/残留前置已在上方验收1；补充皮肤与清理日志关联
+if [ -r "$_a82_klog" ]; then
+  if _cnt_a82 'plugin\.video\.filteredmovies' "$_a82_klog" | grep -qE '^[1-9]'; then
+    pass "验收6 FilteredMovies 日志" "kodi.log 已出现 plugin.video.filteredmovies 记录（界面/筛选仍需人工确认）"
+  else
+    info "验收6 FilteredMovies 日志" "kodi.log 暂无 FilteredMovies 记录（打开筛选页/字幕选择器后再跑脚本）"
+  fi
+fi
+info "验收人工复核项" "首次点击是否停留、花屏/DV/HDMI/音频听感、FilteredMovies 全屏筛选/字幕音轨/OSD/倍速样式需人工确认"
+
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------
 section "21. AI PQ 真机节点与引擎探测"
 AIPQ_CORE=0; AIPQ_DET=""
@@ -2630,6 +2822,8 @@ if [ "$BUNDLE" -eq 1 ]; then
     # [R217] 仅在确有清理动作时存在，可选采集，缺失不计入 MISS 噪音
     [ -r "${ROOT}/storage/.kodi/temp/filteredmovies-stale-cleanup.log" ] && \
       _lp_add_file "${ROOT}/storage/.kodi/temp/filteredmovies-stale-cleanup.log" filteredmovies-stale-cleanup.log "旧版 filteredmovies 清理"
+    [ -r "${ROOT}/storage/.kodi/temp/legacy-addons-cleanup.log" ] && \
+      _lp_add_file "${ROOT}/storage/.kodi/temp/legacy-addons-cleanup.log" legacy-addons-cleanup.log "旧插件残留清理(可选)"
     _lp_add_file "${ROOT}/storage/.config/aipq/preset"                     aipq_preset.txt              "AI PQ 持久化档位"
     # 安全：不打包 /storage/.config/pppoe/pppoe.conf 与 /run/pppoe/*（含宽带密码）
     _lp_add_file "${ROOT}/storage/dovi5.log"                               dovi5.log                    "dovi5 主日志"
