@@ -4494,7 +4494,7 @@ import sys
 
 root = sys.argv[1]
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ('SELFTEST_VER="6.0"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+for tok in ('SELFTEST_VER="6.1"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
     assert tok in st, tok
 dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
 for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
@@ -7845,7 +7845,7 @@ from pathlib import Path
 root = sys.argv[1]
 st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
 st = open(st_path, encoding="utf-8").read()
-assert re.search(r'SELFTEST_VER="6\.0"', st), "selftest version not 6.0"
+assert re.search(r'SELFTEST_VER="6\.1"', st), "selftest version not 6.1"
 for tok in (
     "20i. beta82 六项真机验收只读证据",
     "验收1 旧插件残留",
@@ -7878,7 +7878,7 @@ _timeout_re = re.compile(r"CAMLCodec::GetPicture.*decoder timeout|decoder timeou
 assert _timeout_re.search("CAMLCodec::OpenDecoder decoder timeout: 5s") is None
 assert _timeout_re.search("decoder timeout - elf:[5005ms]")
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.8"' in pkg
+assert 'PKG_VERSION="1.0.9"' in pkg
 
 def make_root(base, old=False):
     (base / "proc/sys/kernel").mkdir(parents=True)
@@ -7926,18 +7926,40 @@ def make_root(base, old=False):
     ttp_dir = base / "usr/share/kodi/addons/script.tinyppi"
     ttp = ttp_dir / "resources/lib/service"
     ttp.mkdir(parents=True)
+    (ttp_dir / "addon.xml").write_text(
+        '<addon id="script.tinyppi" version="2.13.0" provider-name="CE-Repo">\n</addon>\n',
+        encoding="utf-8",
+    )
     (ttp / "monitor.py").write_text(
-        'win.setProperty("TinyPPI.Service", "1")\n'
+        '_PROP_SERVICE = "TinyPPI.Service"\n'
+        'win.setProperty(_PROP_SERVICE, "1")\n'
+        'win.clearProperty(_PROP_SERVICE)\n'
         '_ensure_dashboard_default(addon)\n'
-        '_DASHBOARD_DEFAULT_MARKER = ".dune_web_default_v1"\n',
+        '_DASHBOARD_DEFAULT_MARKER = ".dune_web_default_v2"\n',
         encoding="utf-8",
     )
     (ttp_dir / "resources/settings.xml").write_text(
         '<settings><section id="Dashboard"><category id="Dashboard">'
         '<setting id="web_enabled" type="boolean" label="32432">'
         '<level>0</level><default>true</default><control type="toggle" />'
-        '</setting></category></section></settings>\n',
+        '</setting></category>'
+        '<setting id="show_synth_dv_details" type="boolean" label="32604">'
+        '<default>false</default><control type="toggle" /></setting></settings>\n',
         encoding="utf-8",
+    )
+    (ttp_dir / "resources/lib/ui").mkdir(parents=True)
+    (ttp_dir / "resources/lib/ui/mode_select.py").write_text(
+        '_DVMODE = "/sys/module/amdolby_vision/parameters/dolby_vision_mode"\n'
+        '_MODE_BYPASS     = "5"\n'
+        '_MODES = {"sdr10":        "vs10.sdr",\n'
+        '          "sdr8":         "vs10.sdr"}\n'
+        'DV_TYPE = "coreelec.amlogic.dolbyvision.type"\n'
+        'if not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)"): pass\n',
+        encoding="utf-8",
+    )
+    (ttp_dir / "resources/lib/info").mkdir(parents=True)
+    (ttp_dir / "resources/lib/info/dvinfo.py").write_text(
+        'def get_synth_status():\n    return "on"\n', encoding="utf-8"
     )
     udev = base / "usr/lib/udev/rules.d"
     udev.mkdir(parents=True)
@@ -8024,6 +8046,10 @@ with tempfile.TemporaryDirectory() as tmp:
         "[PASS] R232 libinput重复键日志",
         "[PASS] R232 默认媒体源标签",
         "[PASS] R232 用户媒体源标签",
+        "[PASS] R235 TinyPPI 版本",
+        "[PASS] R235 TinyPPI 内核适配",
+        "[PASS] R235 TinyPPI 合成DV",
+        "[PASS] R235 旧版残留清理",
     ):
         assert line in rep, "missing " + line
 
@@ -8038,7 +8064,7 @@ with tempfile.TemporaryDirectory() as tmp:
         '<settings><setting id="web_enabled">false</setting></settings>\n',
         encoding="utf-8",
     )
-    (tpref / ".dune_web_default_v1").write_text("", encoding="utf-8")
+    (tpref / ".dune_web_default_v2").write_text("", encoding="utf-8")
     (base / "storage/.kodi/temp/kodi.log").write_text(
         "TinyPPI: KodiMonitor started\n", encoding="utf-8"
     )
@@ -8047,6 +8073,24 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "R229 TinyPPI 8099监听 :: web_enabled=false 且迁移标记存在（用户主动关闭，8099 不监听属预期）" in rep, rep
     assert "[FAIL] R229 TinyPPI 8099监听" not in rep, rep
     assert "[FAIL] R229 TinyPPI 8099用户配置" not in rep, rep
+
+# R235: 仅存在旧 v1 标记且 web_enabled=false 时必须判 FAIL（v2 迁移尚未执行，8099 不会自动开启）。
+with tempfile.TemporaryDirectory() as tmp:
+    base = Path(tmp) / "off_v1"
+    make_root(base)
+    tpref = base / "storage/.kodi/userdata/addon_data/script.tinyppi"
+    tpref.mkdir(parents=True)
+    (tpref / "settings.xml").write_text(
+        '<settings><setting id="web_enabled">false</setting></settings>\n',
+        encoding="utf-8",
+    )
+    (tpref / ".dune_web_default_v1").write_text("", encoding="utf-8")
+    (base / "storage/.kodi/temp/kodi.log").write_text(
+        "TinyPPI: KodiMonitor started\n", encoding="utf-8"
+    )
+    rep = run_sf(base, Path(tmp) / "off-v1-report.txt")
+    assert "[FAIL] R229 TinyPPI 8099用户配置" in rep, rep
+    assert "[FAIL] R229 TinyPPI 8099监听" in rep, rep
 
 with tempfile.TemporaryDirectory() as tmp:
     base = Path(tmp) / "bad"
@@ -8070,7 +8114,20 @@ with tempfile.TemporaryDirectory() as tmp:
     bttp_dir = base / "usr/share/kodi/addons/script.tinyppi"
     bttp = bttp_dir / "resources/lib/service"
     bttp.mkdir(parents=True, exist_ok=True)
+    (bttp_dir / "addon.xml").write_text(
+        '<addon id="script.tinyppi" version="2.7.6">\n</addon>\n', encoding="utf-8"
+    )
     (bttp / "monitor.py").write_text('xbmc.log("old tinyppi")\n', encoding="utf-8")
+    stale_user = base / "storage/.kodi/addons/script.tinyppi"
+    stale_user.mkdir(parents=True, exist_ok=True)
+    (stale_user / "addon.xml").write_text(
+        '<addon id="script.tinyppi" version="2.7.6">\n</addon>\n', encoding="utf-8"
+    )
+    stale_pkg = base / "storage/.kodi/addons/packages"
+    stale_pkg.mkdir(parents=True, exist_ok=True)
+    (stale_pkg / "script.tinyppi-2.7.6.zip").write_bytes(b"old zip")
+    stale_bak = base / "storage/.kodi/addons-backup-stale/script.tinyppi-2.7.6"
+    stale_bak.mkdir(parents=True, exist_ok=True)
     (bttp_dir / "resources/settings.xml").write_text(
         '<settings><section id="Dashboard"><category id="Dashboard">'
         '<setting id="web_enabled" type="boolean" label="32432">'
@@ -8153,6 +8210,8 @@ with tempfile.TemporaryDirectory() as tmp:
         "[FAIL] R232 JSONRPC枚举日志",
         "[FAIL] R232 libinput重复键日志",
         "[FAIL] R232 默认媒体源标签",
+        "[FAIL] R235 TinyPPI 版本",
+        "[FAIL] R235 旧版残留清理",
     ):
         assert line in rep, "missing " + line
     assert "R232 用户媒体源标签 :: 旧 profile 的 userdata/sources.xml 缺: programs files games" in rep
@@ -8214,8 +8273,13 @@ with tempfile.TemporaryDirectory() as tmp:
     assert patched.count("R228_WIZARD_INSTALLADDON_FIX") == 1
     subprocess.run([sys.executable, "-m", "py_compile", str(target)], check=True)
 
-ttp = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi/patches/0005-publish-tinyppi-service-property.patch"), encoding="utf-8").read()
-for tok in ('win.setProperty("TinyPPI.Service", "1")', 'win.clearProperty("TinyPPI.Service")'):
+# R235: 旧 0005 已随 2.7.6 物理删除；TinyPPI.Service 由上游 2.13.0 内置，
+# R228 回归改由 20j-2 读取安装树 monitor.py，并在此校验新补丁仍保留 Dune 核心适配。
+ttp_pkg = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi/package.mk"), encoding="utf-8").read()
+assert 'PKG_VERSION="1cf129fa91c357a1926af96fd79f24de3608def4"' in ttp_pkg
+ttp = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi/patches/0001-dune-coreelec21-ng-rebase.patch"), encoding="utf-8").read()
+for tok in ('_MODE_BYPASS     = "5"', 'amdolby_vision/parameters/dolby_vision_mode',
+            'Window.IsActive(fullscreenvideo)'):
     assert tok in ttp, tok
 di = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/DialogAddonInfo.xml"), encoding="utf-8").read()
 assert "<posx>40</posx><posy>252</posy><width>956</width><height>420</height>" in di
@@ -8231,7 +8295,7 @@ osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080
 assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.0"' in st
+assert 'SELFTEST_VER="6.1"' in st
 for tok in (r"tr '\n' ' ' <", "20j. R228 beta82 日志复查回归", "R228 向导 InstallAddon",
             "R228 播放记忆RPC", "R228 字幕扫描404", "R228 evrepeat规则",
             "R228 TinyPPI服务属性", "R228 插件信息简介高度", "R228 插件设置说明布局",
@@ -8256,49 +8320,54 @@ else
 fi
 
 
-# R229: TinyPPI 8099 默认启用 + 旧 profile 一次性迁移 + 自检 v5.7
+# R229/R235: TinyPPI 8099 默认启用 + v2 迁移 + 2.13.0 升级补丁门禁
 if python3 -B - "$ROOT" <<'PYR229'
 import os
 import sys
 
 root = sys.argv[1]
-patch = open(os.path.join(
-    root,
-    "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi/patches/"
-    "0006-dune-enable-web-dashboard-by-default.patch",
-), encoding="utf-8").read()
+pdir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi/patches")
+files = sorted(os.listdir(pdir))
+assert files == [
+    "0001-dune-coreelec21-ng-rebase.patch",
+    "0002-dune-web-dashboard-and-settings.patch",
+], files
+p1 = open(os.path.join(pdir, files[0]), encoding="utf-8").read()
+for tok in (
+    "_MODE_BYPASS     = \"5\"",
+    "amdolby_vision/parameters/dolby_vision_mode",
+    "amdolby_vision/parameters/dolby_vision_status",
+    "coreelec.amlogic.dolbyvision.type",
+    "\"sdr8\":         \"vs10.sdr\"",
+    "Window.IsActive(fullscreenvideo)",
+    "get_synth_status",
+    "msgctxt \"#32600\"",
+    "msgctxt \"#32609\"",
+):
+    assert tok in p1, tok
+p2 = open(os.path.join(pdir, files[1]), encoding="utf-8").read()
 for tok in (
     "id=\"web_enabled\"",
     "<default>true</default>",
     "import xbmcvfs",
     "_ensure_dashboard_default(addon)",
-    ".dune_web_default_v1",
+    ".dune_web_default_v2",
     "xbmcvfs.translatePath(_DASHBOARD_DEFAULT_MARKER)",
-    "_log(\"dashboard enabled by Dune default\", xbmc.LOGINFO)",
+    "_log(\"dashboard enabled by Dune default (v2)\", xbmc.LOGINFO)",
+    "show_synth_dv_details",
 ):
-    assert tok in patch, tok
-assert patch.index("<default>true</default>") < patch.index("<control type=\"toggle\"")
-files = sorted(os.listdir(os.path.join(
-    root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi/patches"
-)))
-assert files == [
-    "0001-lower-kodi-version-floor-to-21.patch",
-    "0002-use-this-kernels-dolby-vision-sysfs-nodes.patch",
-    "0003-send-the-vs10-request-the-way-the-skin-does.patch",
-    "0004-hdr10-vs10-dv-output-metadata.patch",
-    "0005-publish-tinyppi-service-property.patch",
-    "0006-dune-enable-web-dashboard-by-default.patch",
-], files
+    assert tok in p2, tok
+assert p2.index("<default>true</default>") < p2.index("<control type=\"toggle\"")
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.8"' in pkg
+assert 'PKG_VERSION="1.0.9"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.0"' in st
-for tok in ("R229 TinyPPI 8099默认值", "R229 TinyPPI 8099迁移", "R229 TinyPPI 8099用户配置", "R229 TinyPPI 8099监听", ".dune_web_default_v1"):
+assert 'SELFTEST_VER="6.1"' in st
+for tok in ("R229 TinyPPI 8099默认值", "R229 TinyPPI 8099迁移", "R229 TinyPPI 8099用户配置", "R229 TinyPPI 8099监听", ".dune_web_default_v2"):
     assert tok in st, tok
 notes = open(os.path.join(
     root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
 ), encoding="utf-8").read()
-for tok in ("R229", "R228", "8099", "web_enabled", ".dune_web_default_v1", "v5.6", "v5.7", "0006", "R230", "R231"):
+for tok in ("R229", "R228", "8099", "web_enabled", ".dune_web_default_v1", ".dune_web_default_v2", "v5.6", "v5.7", "0006", "R230", "R231", "R235"):
     assert tok in notes, tok
 for doc in ("docs/fix/R229_tinyppi_8099_dashboard.md", "docs/wb-followup-R229.md",
             "docs/fix/R230_beta82_screenshot_shutdown_fix.md", "docs/wb-followup-R230.md",
@@ -8309,12 +8378,12 @@ for tok in ("R229_tinyppi_8099_dashboard.md", "wb-followup-R229.md",
             "R230_beta82_screenshot_shutdown_fix.md", "wb-followup-R230.md",
             "dune-selftest v5.8", "dune-features 1.0.6", "1.0.1R1beta86"):
     assert tok in readme, tok
-print("R229 TinyPPI 8099 default/migration/selftest assertions OK")
+print("R229/R235 TinyPPI 8099 default/v2 migration/patch assertions OK")
 PYR229
 then
-  ok "R229：TinyPPI 0006 默认开启 8099/一次性迁移、自检 v5.7、beta85 文档与门禁通过"
+  ok "R229/R235：TinyPPI 2.13.0 双补丁、8099 v2 迁移、自检 v6.1 与文档门禁通过"
 else
-  ng "R229 TinyPPI 8099 默认启用门禁失败"
+  ng "R229/R235 TinyPPI 8099 默认启用门禁失败"
 fi
 
 
@@ -8381,7 +8450,7 @@ for tok in (
     assert tok in cc, tok
 assert cc.index("P_R222=") < cc.index("P_R230_SCREEN=") < cc.index("P_R230_POWER=") < cc.index("P_R230_PYTHON=") < cc.index("P_CMV40=")
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.0"' in st
+assert 'SELFTEST_VER="6.1"' in st
 assert "CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:" in st
 assert "CAMLCodec::GetPicture.*timeout|decoder timeout" not in st
 assert "OpenDecoder decoder timeout: 5s" in st
@@ -8472,11 +8541,11 @@ assert "v2.0.0~rc169 - 【R231】" in skin_addon
 changelog = open(os.path.join(skin, "changelog.txt"), encoding="utf-8").read()
 assert changelog.startswith("2.0.0~rc169")
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta89"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.8"' in pkg
+assert 'PKG_VERSION="1.0.9"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.0"' in st
+assert 'SELFTEST_VER="6.1"' in st
 for tok in ("20k. R231 beta82 日志复查回归", "R231 默认图标", "R231 观看标签",
             "R231 点击回退补丁", "R231 皮肤贴图日志",
             "CGUIWindowVideoBase::OnMessage: Action(Info) on navigation item",
@@ -8535,11 +8604,11 @@ for tok in (
 assert cc.index("P_R231=") < cc.index("P_R232=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta89"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.8"' in pkg
+assert 'PKG_VERSION="1.0.9"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.0"' in st
+assert 'SELFTEST_VER="6.1"' in st
 for tok in ("20l. R232 beta82 日志噪声收口回归", "R232 JSONRPC枚举日志", "R232 libinput重复键日志",
             "R232 默认媒体源标签", "R232 用户媒体源标签",
             "JSONRPC: Value does not match any of the enum values|JSONRPC: Array element at index",
@@ -8629,7 +8698,7 @@ assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patc
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.0"',
+    'SELFTEST_VER="6.1"',
     "R233 审计修复",
     "_ttp229_user_off=0",
     "_ttp229_user_off=1",
@@ -8640,9 +8709,9 @@ for tok in (
     assert tok in st, tok
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta89"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.8"' in pkg
+assert 'PKG_VERSION="1.0.9"' in pkg
 notes_path = os.path.join(
     root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
 )
@@ -8714,11 +8783,11 @@ wiz = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC
 assert wiz.endswith("\n")
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta89"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.8"' in pkg
+assert 'PKG_VERSION="1.0.9"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.0"' in st
+assert 'SELFTEST_VER="6.1"' in st
 
 notes_path = os.path.join(
     root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
@@ -8747,6 +8816,110 @@ then
   ok "R234：全量源码/插件/原生 Emby 与 FastVFS 审计修复、lint 范围、21 补丁零 fuzz 与 beta89 文档门禁通过"
 else
   ng "R234 审计修复门禁失败"
+fi
+
+# R235: TinyPPI 2.13.0 升级、8099 v2 迁移、旧版物理清理与 beta90 文档门禁
+if python3 -B - "$ROOT" <<'PYR235'
+import os
+import sys
+
+root = sys.argv[1]
+pt_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi")
+pkg = open(os.path.join(pt_dir, "package.mk"), encoding="utf-8").read()
+for tok in (
+    'PKG_VERSION="1cf129fa91c357a1926af96fd79f24de3608def4"',
+    'PKG_SHA256="aa8dc61da686f1f6da91f6ec00228c661ef31f541a9f3db783c50f57aa685196"',
+    'PKG_LICENSE="AGPL-3.0-or-later"',
+    'rm -rf "${INSTALL}/usr/share/kodi/addons/script.tinyppi"',
+    "name '__pycache__'",
+):
+    assert tok in pkg, tok
+files = sorted(os.listdir(os.path.join(pt_dir, "patches")))
+assert files == [
+    "0001-dune-coreelec21-ng-rebase.patch",
+    "0002-dune-web-dashboard-and-settings.patch",
+], files
+p1 = open(os.path.join(pt_dir, "patches", files[0]), encoding="utf-8").read()
+p2 = open(os.path.join(pt_dir, "patches", files[1]), encoding="utf-8").read()
+for tok in (
+    "Only CoreELEC 21 or later is supported",
+    "amdolby_vision/parameters/dolby_vision_mode",
+    "amdolby_vision/parameters/dolby_vision_status",
+    "_DOLBY_VISION_LL_DISABLE = \"0\"",
+    "_DOLBY_VISION_LL_YUV422",
+    "_MODE_BYPASS     = \"5\"",
+    "_MODE_DV_IPT     = \"0\"",
+    "_MODE_DV_TUNNEL  = \"1\"",
+    "_MODE_HDR10      = \"2\"",
+    "_MODE_SDR10      = \"3\"",
+    "_MODE_SDR8       = \"4\"",
+    "coreelec.amlogic.dolbyvision.type",
+    "\"sdr8\":         \"vs10.sdr\"",
+    "Window.IsActive(fullscreenvideo)",
+    "def _apply_mode(name: str) -> bool:",
+    "def get_synth_status() -> str:",
+    "show_synth_dv_details",
+    "msgctxt \"#32600\"",
+    "msgctxt \"#32609\"",
+):
+    assert tok in p1, tok
+for tok in (
+    "id=\"web_enabled\"",
+    "<default>true</default>",
+    ".dune_web_default_v2",
+    "_ensure_dashboard_default(addon)",
+    "dashboard enabled by Dune default (v2)",
+    "show_synth_dv_details",
+    "label=\"32604\"",
+):
+    assert tok in p2, tok
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
+dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
+assert 'PKG_VERSION="1.0.9"' in dfpkg
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+for tok in (
+    'SELFTEST_VER="6.1"',
+    "20m. R235 TinyPPI 2.13.0 升级与旧版残留清理",
+    "R235 TinyPPI 版本",
+    "R235 TinyPPI 内核适配",
+    "R235 TinyPPI 合成DV",
+    "R235 旧版残留清理",
+    "R235 旧版清理日志",
+    ".dune_web_default_v2",
+):
+    assert tok in st, tok
+notes_path = os.path.join(
+    root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
+)
+assert os.path.isfile(notes_path), notes_path
+notes = open(notes_path, encoding="utf-8").read()
+for tok in (
+    "R235", "2.13.0", "1cf129fa91c357a1926af96fd79f24de3608def4",
+    "beta90", "1.0.9", "v6.1", "8099", ".dune_web_default_v2", "2.7.6",
+    "AGPL-3.0-or-later", "32600", "20m", "未 WB 构建",
+):
+    assert tok in notes, tok
+for doc in ("docs/fix/R235_tinyppi_2.13.0_upgrade.md", "docs/wb-followup-R235.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for tok in (
+    "R235_tinyppi_2.13.0_upgrade.md", "wb-followup-R235.md",
+    "release-notes-1.0.1R1beta90", "1.0.1R1beta90",
+    "dune-selftest v6.1", "dune-features 1.0.9", "R235", "2.13.0",
+    ".dune_web_default_v2", "2.7.6",
+):
+    assert tok in readme, tok
+cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
+assert "二十一个内置补丁" in cc
+kpatch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
+assert len([f for f in os.listdir(kpatch_dir) if f.endswith(".patch")]) == 21
+print("R235 TinyPPI 2.13.0 upgrade/v2 migration/old residue cleanup assertions OK")
+PYR235
+then
+  ok "R235：TinyPPI 2.13.0 双补丁、8099 v2 迁移、旧版物理清理、自检 v6.1 与 beta90 文档门禁通过"
+else
+  ng "R235 TinyPPI 2.13.0 升级门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

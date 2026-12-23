@@ -1,0 +1,95 @@
+diff --git a/resources/lib/service/monitor.py b/resources/lib/service/monitor.py
+index a7d7219..87b73a7 100644
+--- a/resources/lib/service/monitor.py
++++ b/resources/lib/service/monitor.py
+@@ -10,6 +10,7 @@ import threading
+ 
+ import xbmc
+ import xbmcgui
++import xbmcvfs
+ 
+ _LIB_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ if _LIB_PATH not in sys.path:
+@@ -23,6 +24,9 @@ from web.server import WebDashboard
+ 
+ _ADDON_ID = "script.tinyppi"
+ _HOME_WINDOW_ID = 10000
++_DASHBOARD_DEFAULT_MARKER = (
++    "special://profile/addon_data/script.tinyppi/.dune_web_default_v2"
++)
+ 
+ # Published while this service runs, and read by main.py: a launch that finds
+ # it hands its view over here (see _open_view) instead of importing the whole
+@@ -92,6 +96,35 @@ def _log(msg: str, level: int = xbmc.LOGDEBUG) -> None:
+     xbmc.log(f"{_ADDON_ID} --> {msg}", level=level)
+ 
+ 
++def _ensure_dashboard_default(addon) -> None:
++    """Dune firmware: enable the web dashboard once for fresh/upgraded profiles.
++
++    Upstream ships the 8099 dashboard off by default; on this firmware DuneRemote
++    and the LAN dashboard rely on it being available out of the box.  Version 2
++    of the marker re-enables it once even for a profile carrying the earlier v1
++    marker, repairing boxes whose 8099 stayed closed after the first migration.
++    A deliberate "off" saved after the v2 marker exists is respected on every
++    later boot.
++    """
++    try:
++        marker = xbmcvfs.translatePath(_DASHBOARD_DEFAULT_MARKER)
++        if xbmcvfs.exists(marker):
++            return
++        if addon.getSetting("web_enabled") != "true":
++            addon.setSetting("web_enabled", "true")
++            _log("dashboard enabled by Dune default (v2)", xbmc.LOGINFO)
++        folder = os.path.dirname(marker)
++        if folder and not xbmcvfs.exists(folder):
++            xbmcvfs.mkdirs(folder)
++        handle = xbmcvfs.File(marker, "w")
++        try:
++            handle.write("1")
++        finally:
++            handle.close()
++    except Exception as exc:
++        _log(f"dashboard default migration failed: {exc}", xbmc.LOGWARNING)
++
++
+ class KodiMonitor(xbmc.Monitor):
+     """Listens for Kodi notifications; fires the splash on playback start.
+ 
+@@ -315,7 +348,9 @@ if __name__ == "__main__":
+     except Exception as exc:  # pragma: no cover - never block the service
+         xbmc.log(f"TinyPPI: apply_theme at startup failed: {exc}", xbmc.LOGWARNING)
+ 
+-    # Off unless the user switched it on; this is what starts it at boot.
++    # R229: fresh/upgraded profiles get 8099 on once; a saved "off" after the
++    # marker exists is respected.
++    _ensure_dashboard_default(addon)
+     monitor.apply_dashboard_settings()
+ 
+     # Tells main.py it may hand a view over here rather than opening it in a
+diff --git a/resources/settings.xml b/resources/settings.xml
+index f16ee50..b3fef99 100644
+--- a/resources/settings.xml
++++ b/resources/settings.xml
+@@ -89,6 +89,11 @@
+                     <default>true</default>
+                     <control type="toggle" />
+                 </setting>
++                <setting id="show_synth_dv_details" type="boolean" label="32604" help="32605">
++                    <level>0</level>
++                    <default>false</default>
++                    <control type="toggle" />
++                </setting>
+             </group>
+         </category>
+         <category id="TinyPPIOverlay" label="32327" help="32101">
+@@ -6523,7 +6528,8 @@
+             <group id="1" label="32430">
+                 <setting id="web_enabled" type="boolean" label="32432" help="32433">
+                     <level>0</level>
+-                    <default>false</default>
++                    <!-- Dune firmware: 8099 dashboard on out of the box (R229). -->
++                    <default>true</default>
+                     <control type="toggle" />
+                 </setting>
+                 <setting id="web_port" type="integer" label="32434" help="32435">

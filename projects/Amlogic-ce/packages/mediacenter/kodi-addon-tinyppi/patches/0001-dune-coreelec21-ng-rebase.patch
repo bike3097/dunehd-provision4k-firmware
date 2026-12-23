@@ -1,98 +1,149 @@
+diff --git a/resources/language/resource.language.ar_sa/strings.po b/resources/language/resource.language.ar_sa/strings.po
+index c4a0fb8..ef464e8 100644
+--- a/resources/language/resource.language.ar_sa/strings.po
++++ b/resources/language/resource.language.ar_sa/strings.po
+@@ -48,8 +48,8 @@ msgid "Color gamut"
+ msgstr "نطاق الألوان"
+ 
+ msgctxt "#32016"
+-msgid "Only CoreELEC 22 or later is supported"
+-msgstr "يُدعم فقط CoreELEC 22 أو أحدث"
++msgid "Only CoreELEC 21 or later is supported"
++msgstr "يُدعم فقط CoreELEC 21 أو أحدث"
+ 
+ msgctxt "#32017"
+ msgid "The CoreELEC version could not be detected"
+diff --git a/resources/language/resource.language.de_de/strings.po b/resources/language/resource.language.de_de/strings.po
+index 9fd4fec..0a5d027 100644
+--- a/resources/language/resource.language.de_de/strings.po
++++ b/resources/language/resource.language.de_de/strings.po
+@@ -48,8 +48,8 @@ msgid "Color gamut"
+ msgstr "Farbraum"
+ 
+ msgctxt "#32016"
+-msgid "Only CoreELEC 22 or later is supported"
+-msgstr "Nur CoreELEC 22 oder neuer wird unterstützt"
++msgid "Only CoreELEC 21 or later is supported"
++msgstr "Nur CoreELEC 21 oder neuer wird unterstützt"
+ 
+ msgctxt "#32017"
+ msgid "The CoreELEC version could not be detected"
+diff --git a/resources/language/resource.language.en_gb/strings.po b/resources/language/resource.language.en_gb/strings.po
+index a1ada1d..d2c2318 100644
 --- a/resources/language/resource.language.en_gb/strings.po
 +++ b/resources/language/resource.language.en_gb/strings.po
-@@ -1638,3 +1638,43 @@ msgstr ""
- msgctxt "#32518"
- msgid "Volume up"
+@@ -1878,3 +1878,43 @@ msgstr ""
+ msgctxt "#32588"
+ msgid "Recently added"
  msgstr ""
 +
-+msgctxt "#32519"
++msgctxt "#32600"
 +msgid "Dolby Vision Output (VS10)"
 +msgstr ""
 +
-+msgctxt "#32520"
++msgctxt "#32601"
 +msgid "Dynamic L1 · Synthesized RPU P8.1"
 +msgstr ""
 +
-+msgctxt "#32521"
++msgctxt "#32602"
 +msgid "Legacy VS10 (no public per-frame RPU)"
 +msgstr ""
 +
-+msgctxt "#32522"
++msgctxt "#32603"
 +msgid "Single-frame fallback (no dynamic L1)"
 +msgstr ""
 +
-+msgctxt "#32523"
++msgctxt "#32604"
 +msgid "Show expanded synthesized DV output details"
 +msgstr ""
 +
-+msgctxt "#32524"
++msgctxt "#32605"
 +msgid "Show synthesized RPU mastering display (Source/L6 MDL) and L6 MaxCLL/FALL rows under the Dolby Vision Output block when converting HDR10 to Dolby Vision."
 +msgstr ""
 +
-+msgctxt "#32525"
++msgctxt "#32606"
 +msgid "Mode"
 +msgstr ""
 +
-+msgctxt "#32526"
++msgctxt "#32607"
 +msgid "Synthesized"
 +msgstr ""
 +
-+msgctxt "#32527"
++msgctxt "#32608"
 +msgid "Static HDR10 converted to Dolby Vision by VS10 without per-frame RPU synthesis."
 +msgstr ""
 +
-+msgctxt "#32528"
++msgctxt "#32609"
 +msgid "Dynamic L1 synthesis is enabled, but this frame fell back to static HDR10 mapping."
 +msgstr ""
+diff --git a/resources/language/resource.language.hu_hu/strings.po b/resources/language/resource.language.hu_hu/strings.po
+index b5f089b..95dbebd 100644
+--- a/resources/language/resource.language.hu_hu/strings.po
++++ b/resources/language/resource.language.hu_hu/strings.po
+@@ -48,8 +48,8 @@ msgid "Color gamut"
+ msgstr "Színtér"
+ 
+ msgctxt "#32016"
+-msgid "Only CoreELEC 22 or later is supported"
+-msgstr "Csak CoreELEC 22 vagy újabb verzió támogatott"
++msgid "Only CoreELEC 21 or later is supported"
++msgstr "Csak CoreELEC 21 vagy újabb verzió támogatott"
+ 
+ msgctxt "#32017"
+ msgid "The CoreELEC version could not be detected"
+diff --git a/resources/language/resource.language.zh_cn/strings.po b/resources/language/resource.language.zh_cn/strings.po
+index cbe07e7..a8bcb0f 100644
 --- a/resources/language/resource.language.zh_cn/strings.po
 +++ b/resources/language/resource.language.zh_cn/strings.po
-@@ -1638,3 +1638,43 @@ msgstr "音量减小"
- msgctxt "#32518"
- msgid "Volume up"
- msgstr "音量增大"
+@@ -1878,3 +1878,43 @@ msgstr "数值与事件"
+ msgctxt "#32588"
+ msgid "Recently added"
+ msgstr "最近添加"
 +
-+msgctxt "#32519"
++msgctxt "#32600"
 +msgid "Dolby Vision Output (VS10)"
 +msgstr "杜比视界输出 (VS10)"
 +
-+msgctxt "#32520"
++msgctxt "#32601"
 +msgid "Dynamic L1 · Synthesized RPU P8.1"
 +msgstr "动态 L1 · 合成 RPU P8.1"
 +
-+msgctxt "#32521"
++msgctxt "#32602"
 +msgid "Legacy VS10 (no public per-frame RPU)"
 +msgstr "传统 VS10（无公开逐帧 RPU）"
 +
-+msgctxt "#32522"
++msgctxt "#32603"
 +msgid "Single-frame fallback (no dynamic L1)"
 +msgstr "本帧未使用动态 L1（回退）"
 +
-+msgctxt "#32523"
++msgctxt "#32604"
 +msgid "Show expanded synthesized DV output details"
 +msgstr "显示扩展合成杜比视界输出详情"
 +
-+msgctxt "#32524"
++msgctxt "#32605"
 +msgid "Show synthesized RPU mastering display (Source/L6 MDL) and L6 MaxCLL/FALL rows under the Dolby Vision Output block when converting HDR10 to Dolby Vision."
 +msgstr "将 HDR10 转换为杜比视界时，在杜比视界输出区块下额外显示合成 RPU 母版显示亮度（Source/L6 MDL）与 L6 MaxCLL/FALL。"
 +
-+msgctxt "#32525"
++msgctxt "#32606"
 +msgid "Mode"
 +msgstr "模式"
 +
-+msgctxt "#32526"
++msgctxt "#32607"
 +msgid "Synthesized"
 +msgstr "合成"
 +
-+msgctxt "#32527"
++msgctxt "#32608"
 +msgid "Static HDR10 converted to Dolby Vision by VS10 without per-frame RPU synthesis."
 +msgstr "通过传统 VS10 将静态 HDR10 转换为杜比视界，未启用逐帧动态 RPU 合成。"
 +
-+msgctxt "#32528"
++msgctxt "#32609"
 +msgid "Dynamic L1 synthesis is enabled, but this frame fell back to static HDR10 mapping."
 +msgstr "已启用动态 L1 合成，但当前帧回退至静态 HDR10 映射。"
+diff --git a/resources/lib/info/dvinfo.py b/resources/lib/info/dvinfo.py
+index a97d8a1..93ff255 100644
 --- a/resources/lib/info/dvinfo.py
 +++ b/resources/lib/info/dvinfo.py
-@@ -42,6 +42,7 @@ CoreELEC 22 on Amlogic only; on anything else the label stays empty and every
+@@ -45,6 +45,7 @@ CoreELEC 22 on Amlogic only; on anything else the label stays empty and every
  field degrades to its N/A label, exactly as an absent metadata block does.
  """
  
@@ -112,9 +163,9 @@
 +_HDR_TYPE_LABEL        = "VideoPlayer.HdrType"
 +_HDR_DETAIL_LABEL      = "VideoPlayer.HdrDetail"
 +
-+_LABEL_SYNTH_ACTIVE   = 32520
-+_LABEL_SYNTH_LEGACY   = 32521
-+_LABEL_SYNTH_FALLBACK = 32522
++_LABEL_SYNTH_ACTIVE   = 32601
++_LABEL_SYNTH_LEGACY   = 32602
++_LABEL_SYNTH_FALLBACK = 32603
  
  # What is playing, which is what the latched fields are kept against: they
  # describe this title's grade and nothing of the next one's (see _hold_static).
@@ -144,7 +195,7 @@
  _snapshot_playing  = False
  _snapshot_until    = 0.0
  
-@@ -234,7 +252,140 @@ def _parse(raw: str, mapping: bool = False) -> dict:
+@@ -233,7 +251,140 @@ def _parse(raw: str, mapping: bool = False) -> dict:
      return parsed if isinstance(parsed, dict) else _empty_sidedata()
  
  
@@ -286,7 +337,7 @@
      """Parse one raw payload and derive the fields, never raising.
  
      Returns the parse result alongside the derived fields, so a caller after
-@@ -251,9 +402,15 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
+@@ -250,9 +401,15 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
      global _logged_derive_error
  
      parsed = None
@@ -303,7 +354,7 @@
      except Exception as exc:
          if not _logged_derive_error:
              _logged_derive_error = True
-@@ -262,7 +419,7 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
+@@ -261,7 +418,7 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
                  "DV/HDR fields stay empty for now",
                  xbmc.LOGWARNING,
              )
@@ -312,7 +363,7 @@
  
  
  def _hold_static(fields: dict[str, str], source: str) -> None:
-@@ -321,6 +478,7 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+@@ -320,6 +477,7 @@ def _snapshot() -> tuple[dict[str, str], bool]:
      the subtree again is the ordinary one the next changed frame would cost.
      """
      global _snapshot_key, _snapshot_info, _snapshot_parsed
@@ -320,7 +371,7 @@
      global _snapshot_playing, _snapshot_until, _latched_source
  
      now = time.monotonic()
-@@ -331,11 +489,13 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+@@ -330,11 +488,13 @@ def _snapshot() -> tuple[dict[str, str], bool]:
      if not xbmc.getCondVisibility("Player.HasVideo"):
          empty = _empty_info()
          with _lock:
@@ -339,7 +390,7 @@
              _latched.clear()
              _latched_source = ""
          return empty, False
-@@ -345,6 +505,7 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+@@ -344,6 +504,7 @@ def _snapshot() -> tuple[dict[str, str], bool]:
          xbmc.getInfoLabel(_HDR_TYPE_LABEL),
          xbmc.getInfoLabel(_HDR_DETAIL_LABEL),
          now < _mapping_until,
@@ -347,7 +398,7 @@
      )
  
      with _lock:
-@@ -353,18 +514,20 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+@@ -352,18 +513,20 @@ def _snapshot() -> tuple[dict[str, str], bool]:
              _snapshot_until   = now + _SNAPSHOT_TTL
              return _snapshot_info, True
  
@@ -374,7 +425,7 @@
      return fields, True
  
  
-@@ -399,6 +562,19 @@ def get_sidedata(mapping: bool = False) -> dict | None:
+@@ -398,6 +561,19 @@ def get_sidedata(mapping: bool = False) -> dict | None:
          return _snapshot_parsed
  
  
@@ -394,7 +445,7 @@
  # --- Value formatting ------------------------------------------------------
  
  def _fmt_num(value) -> str:
-@@ -411,18 +587,20 @@ def _fmt_num(value) -> str:
+@@ -410,18 +586,20 @@ def _fmt_num(value) -> str:
      return str(value)
  
  
@@ -421,7 +472,7 @@
      return str(int(round(value)))
  
  
-@@ -701,7 +879,7 @@ def _build_info(parsed: dict, hdr_label: str, hdr_detail: str) -> dict[str, str]
+@@ -700,7 +878,7 @@ def _build_info(parsed: dict, hdr_label: str, hdr_detail: str) -> dict[str, str]
      l1 = (rpu or {}).get("l1")
      if l1:
          info["l1_nits"] = _joined([
@@ -430,7 +481,7 @@
          ])
          info["l1_pq"] = _joined([
              _fmt_num(l1.get(key)) for key in ("min_pq", "max_pq", "avg_pq")
-@@ -919,3 +1097,77 @@ def get_bit_depth() -> str:
+@@ -918,3 +1096,77 @@ def get_bit_depth() -> str:
      enhancement layer reports the reconstructed VDR depth, every other stream
      its base-layer depth."""
      return _value("bit_depth")
@@ -508,9 +559,11 @@
 +def get_synth_l6_max_cll_fall() -> str:
 +    """Return synthesized L6 MaxCLL/MaxFALL (``cll | fall``), or ``''``."""
 +    return _raw("synth_l6_max_cll_fall")
+diff --git a/resources/lib/info/dvmetadata.py b/resources/lib/info/dvmetadata.py
+index a59f259..c68b5e2 100644
 --- a/resources/lib/info/dvmetadata.py
 +++ b/resources/lib/info/dvmetadata.py
-@@ -43,7 +43,13 @@ nothing.
+@@ -46,7 +46,13 @@ anywhere, holding nothing.
  import xbmc
  import xbmcaddon
  
@@ -525,7 +578,7 @@
  
  # Row kinds, which ui.dvmetadata turns into the fields of a list item: a heading,
  # a name / value pair, one line of text across the full width -- for a value
-@@ -127,14 +133,15 @@ def _num(value) -> str:
+@@ -130,14 +136,15 @@ def _num(value) -> str:
      return str(value)
  
  
@@ -546,7 +599,7 @@
      return str(int(round(value)))
  
  
-@@ -249,7 +256,7 @@ def _stream_pairs(parsed: dict, carried: str) -> list:
+@@ -265,7 +272,7 @@ def _stream_pairs(parsed: dict, carried: str) -> list:
      (see _hold), and this row is where a reader can tell.
      """
      flags = parsed.get("flags") or []
@@ -555,7 +608,7 @@
          ("HDR type (Kodi)", _text(xbmc.getInfoLabel("VideoPlayer.HdrType"))),
          ("HDR detail (Kodi)", _text(xbmc.getInfoLabel("VideoPlayer.HdrDetail"))),
          ("Side data", carried),
-@@ -257,6 +264,115 @@ def _stream_pairs(parsed: dict, carried: str) -> list:
+@@ -273,6 +280,115 @@ def _stream_pairs(parsed: dict, carried: str) -> list:
          ("Structure", _text(parsed.get("structure"))),
          ("Parser module", _module_version()),
      ]
@@ -576,9 +629,9 @@
 +    status = get_synth_status()
 +    if not status:
 +        status = {
-+            "synth": _localized(32520, "Dynamic L1 · Synthesized RPU P8.1"),
-+            "legacy": _localized(32521, "Legacy VS10 (no public per-frame RPU)"),
-+            "fallback": _localized(32522, "Single-frame fallback (no dynamic L1)"),
++            "synth": _localized(32601, "Dynamic L1 · Synthesized RPU P8.1"),
++            "legacy": _localized(32602, "Legacy VS10 (no public per-frame RPU)"),
++            "fallback": _localized(32603, "Single-frame fallback (no dynamic L1)"),
 +        }[state]
 +
 +    transport = (
@@ -608,7 +661,7 @@
 +        pairs.append((
 +            "Detail",
 +            _text(_localized(
-+                32527,
++                32608,
 +                "Static HDR10 converted to Dolby Vision by VS10 without per-frame RPU synthesis.",
 +            )),
 +        ))
@@ -616,7 +669,7 @@
 +        pairs.append((
 +            "Detail",
 +            _text(_localized(
-+                32528,
++                32609,
 +                "Dynamic L1 synthesis is enabled, but this frame fell back to static HDR10 mapping.",
 +            )),
 +        ))
@@ -671,7 +724,7 @@
  
  
  def _config_pairs(config: dict | None) -> list:
-@@ -347,7 +463,7 @@ def _l1_pairs(rpu: dict | None) -> list:
+@@ -363,7 +479,7 @@ def _l1_pairs(rpu: dict | None) -> list:
      decodes to.  Per frame: these move with the picture."""
      l1 = (rpu or {}).get("l1") or {}
      return [
@@ -680,7 +733,7 @@
          for name, pq, nits in (
              ("Min (PQ | nits)", "min_pq", "min_nits"),
              ("Max (PQ | nits)", "max_pq", "max_nits"),
-@@ -1185,12 +1301,50 @@ def build_scene_rows(
+@@ -1201,12 +1317,50 @@ def build_scene_rows(
      # block is precisely one that is not in it.
      carried = _payload_summary(parsed)
      origin: dict = {}
@@ -725,14 +778,14 @@
 +    if vs10_mode:
 +        _section(
 +            rows,
-+            _localized(32519, "Dolby Vision Output (VS10)"),
++            _localized(32600, "Dolby Vision Output (VS10)"),
 +            _vs10_output_pairs(out_meta),
 +        )
 +
      # What moves with the picture, first, and the trims ahead of the rest of
      # it: L1 says how bright the frame is, L2 and L8 say what was done about
      # it, and those three are what there is to watch.
-@@ -1331,8 +1485,10 @@ def static_signature(parsed: dict, origin: dict, carried: str) -> tuple:
+@@ -1347,8 +1501,10 @@ def static_signature(parsed: dict, origin: dict, carried: str) -> tuple:
      interval instead, as they always did.
      """
      rpu = parsed.get("rpu") or {}
@@ -743,9 +796,11 @@
          parsed.get("flags"),
          parsed.get("structure"),
          parsed.get("config"),
+diff --git a/resources/lib/info/properties.py b/resources/lib/info/properties.py
+index 4cca69e..c4c32dc 100644
 --- a/resources/lib/info/properties.py
 +++ b/resources/lib/info/properties.py
-@@ -57,6 +57,18 @@ from info.dvinfo import (
+@@ -60,6 +60,18 @@ from info.dvinfo import (
      get_rpu_mdl,
      get_rpu_mdl_from_source,
      get_structure,
@@ -762,20 +817,29 @@
 +    get_synth_state,
 +    get_synth_status,
      is_status_label,
+     na_label,
  )
- 
-@@ -659,7 +671,9 @@ def publish_channel_visibility(home=None, published=None) -> None:
+@@ -301,7 +313,7 @@ def get_DoviTunnelVar() -> str:
+     if bits and bits.group(1) == "8":
+         try:
+             with open(
+-                "/sys/module/aml_media/parameters/dolby_vision_mode",
++                "/sys/module/amdolby_vision/parameters/dolby_vision_mode",
+                 encoding="utf-8",
+                 errors="ignore",
+             ) as f:
+@@ -662,7 +674,9 @@ def publish_channel_visibility(home=None, published=None) -> None:
      """
-     home = home or xbmcgui.Window(10000)
+     home = home or home_window()
      setting = _channel_setting_for(home.getProperty("TinyPPI.EffectiveHdrType"))
--    enabled = xbmcaddon.Addon().getSetting(setting) == "true"
-+    addon = xbmcaddon.Addon()
+-    enabled = settings.addon().getSetting(setting) == "true"
++    addon = settings.addon()
 +    enabled = addon.getSetting(setting) == "true"
 +    synth_details = addon.getSetting("show_synth_dv_details") == "true"
      if published is None:
          published = {}
      set_changed_properties(
-@@ -667,6 +681,7 @@ def publish_channel_visibility(home=None, published=None) -> None:
+@@ -670,6 +684,7 @@ def publish_channel_visibility(home=None, published=None) -> None:
          published,
          (
              ("TinyPPI.ShowChannelIcon", "1" if enabled else "0"),
@@ -783,7 +847,7 @@
          ),
      )
  
-@@ -840,11 +855,28 @@ def publish_scene_properties(window, published=None) -> None:
+@@ -850,11 +865,28 @@ def _publish_scene_properties(window, published: dict) -> None:
          _separated(get_hdr10_max_cll_fall(l6_fallback)), unit
      )
  
@@ -813,7 +877,7 @@
              ("DoviLevel5OffsetsVar", _separated(l5_offsets)),
              ("DoviLevel5OffsetsIconVisible", l5_icon_visible),
              ("DoviCmVersionVar", get_cm_version()),
-@@ -856,6 +888,19 @@ def publish_scene_properties(window, published=None) -> None:
+@@ -866,6 +898,19 @@ def _publish_scene_properties(window, published: dict) -> None:
              ("DoviLevel6RpuMaxCllFallVar", l6_rpu_max_cll_fall),
              ("Hdr10MdlVar", hdr10_mdl),
              ("Hdr10MaxCllFallVar", hdr10_max_cll_fall),
@@ -833,9 +897,316 @@
              # Format facts, not scene-variant, but overlay.py's
              # _DV_VALUE_PROPERTIES highlights both, and a highlight is only as
              # current as the reading behind it: on the slow cadence a profile
+diff --git a/resources/lib/ui/mode_select.py b/resources/lib/ui/mode_select.py
+index 42e79ab..e64146f 100644
+--- a/resources/lib/ui/mode_select.py
++++ b/resources/lib/ui/mode_select.py
+@@ -20,47 +20,47 @@ from ui import dialog_layout
+ _ADDON      = xbmcaddon.Addon()
+ _ADDON_PATH = _ADDON.getAddonInfo("path")
+ 
+-# The Dolby Vision driver, as CoreELEC 22 (kernel 5.15, Amlogic-ne) exposes it.
++# The Dolby Vision driver, as this fork (kernel 4.9, amdolby_vision) exposes it.
+ # Every value below is the one CoreELEC's own Kodi writes to these nodes in
+ # CAMLCodec::OpenDecoder / CloseDecoder, which is what this add-on has to agree
+ # with: it drives the same driver, on the same box, mid-playback.
+-_POLICY  = "/sys/module/aml_media/parameters/dolby_vision_policy"
+-_ENABLE  = "/sys/module/aml_media/parameters/dolby_vision_enable"
+-_DVMODE  = "/sys/class/amdolby_vision/dv_mode"
++_POLICY  = "/sys/module/amdolby_vision/parameters/dolby_vision_policy"
++_ENABLE  = "/sys/module/amdolby_vision/parameters/dolby_vision_enable"
++_DVMODE  = "/sys/module/amdolby_vision/parameters/dolby_vision_mode"
+ 
+ # Whether the driver runs Dolby Vision low latency, i.e. Player-LED: 0 is
+ # DOLBY_VISION_LL_DISABLE (TV-LED), 1 is DOLBY_VISION_LL_YUV422 (Player-LED).
+ # Kodi only writes it for a stream it turns Dolby Vision on for, so it answers
+ # for that playback and not for an HDR10 one -- see ``_player_led_mode``.
+-_LL_POLICY = "/sys/module/aml_media/parameters/dolby_vision_ll_policy"
++_LL_POLICY = "/sys/module/amdolby_vision/parameters/dolby_vision_ll_policy"
+ 
+ # The two values that node takes.  A mode that puts Dolby Vision on the wire
+ # has to write the one its own output goes with -- tunnelled IPT is TV-LED and
+ # wants the low-latency path off, plain IPT is Player-LED and wants it on --
+-# rather than leave the node holding whatever the last title put there: a
+-# driver asked for one end while still set up for the other sends the picture
+-# out wrong.
++# rather than leave the node holding whatever the last title put there.
+ _DOLBY_VISION_LL_DISABLE = "0"
+ _DOLBY_VISION_LL_YUV422  = "1"
+ 
+ # Whether the driver is running its Dolby Vision core, as opposed to merely
+-# having been asked to.  It clears once the core is actually down, which is the
+-# moment the rest of a switch may go on.
+-_DV_STATUS     = "/sys/module/aml_media/parameters/dolby_vision_status"
++# having been asked to.  On this kernel the status node lives under the same
++# amdolby_vision module; when a kernel does not expose it, ``_dv_status_off``
++# answers True and nothing waits on it.
++_DV_STATUS     = "/sys/module/amdolby_vision/parameters/dolby_vision_status"
+ _DV_STATUS_OFF = "0"
+ 
+-# dolby_vision_policy: AMDV_FOLLOW_SINK, AMDV_FOLLOW_SOURCE and
+-# AMDV_FORCE_OUTPUT_MODE.  Forcing is what a VS10 mode is; follow-source is what
++# dolby_vision_policy: DOLBY_VISION_FOLLOW_SINK, DOLBY_VISION_FOLLOW_SOURCE and
++# DOLBY_VISION_FORCE_OUTPUT_MODE.  Forcing is what a VS10 mode is; follow-source is what
+ # Kodi leaves behind when it turns Dolby Vision off, and so what a mode that
+ # wants no VS10 at all restores.
+ _POLICY_FOLLOW_SOURCE = "1"
+ _POLICY_FORCE_OUTPUT  = "2"
+ 
+-# The output mode the Dolby Vision driver is actually sending, as opposed to
+-# the one just asked for through _DVMODE.  It follows the driver's own
+-# AMDV_OUTPUT_MODE enum, where 0 (IPT) and 1 (IPT tunnelled) are the two Dolby
+-# Vision outputs and the rest are HDR10, SDR10, SDR8 and bypass.
+-_DV_OUTPUT       = "/sys/module/aml_media/parameters/dolby_vision_mode"
++# The output mode the Dolby Vision driver is sending.  This kernel has one
++# mode node, so this is the same node as _DVMODE; the two spellings are a
++# CoreELEC 22 arrangement.  Values follow the driver's own enum, where 0 (IPT)
++# and 1 (IPT tunnelled) are the two Dolby Vision outputs and the rest are
++# HDR10 (2), SDR10 (3), SDR8 (4) and bypass (5).
++_DV_OUTPUT       = "/sys/module/amdolby_vision/parameters/dolby_vision_mode"
+ _DV_OUTPUT_MODES = ("0", "1")
+ 
+ # Which of the three output formats each of those values names.  5 is
+@@ -75,16 +75,14 @@ _DV_OUTPUT_FORMAT = {
+     "4": "sdr",    # AMDV_OUTPUT_MODE_SDR8
+ }
+ 
+-# _DVMODE takes that same enum shifted by one -- Kodi writes it as
+-# ``(AMDV_OUTPUT_MODE_x + 1) % 6`` -- so bypass lands on 0 and the modes below
+-# read one higher than the output mode they select.  Both spellings are live at
+-# once: _DVMODE is written shifted, _DV_OUTPUT is read unshifted.
+-_MODE_BYPASS     = "0"   # AMDV_OUTPUT_MODE_BYPASS, i.e. the source untouched
+-_MODE_DV_IPT     = "1"   # AMDV_OUTPUT_MODE_IPT, Dolby Vision for Player-LED
+-_MODE_DV_TUNNEL  = "2"   # AMDV_OUTPUT_MODE_IPT_TUNNEL, DV for TV-LED
+-_MODE_HDR10      = "3"
+-_MODE_SDR10      = "4"
+-_MODE_SDR8       = "5"
++# On this kernel there is one mode node, read and written with the enum
++# unshifted -- the same node and the same values Kodi uses.
++_MODE_BYPASS     = "5"   # DOLBY_VISION_OUTPUT_MODE_BYPASS, i.e. the source untouched
++_MODE_DV_IPT     = "0"   # DOLBY_VISION_OUTPUT_MODE_IPT, Dolby Vision for Player-LED
++_MODE_DV_TUNNEL  = "1"   # DOLBY_VISION_OUTPUT_MODE_IPT_TUNNEL, TV-LED
++_MODE_HDR10      = "2"
++_MODE_SDR10      = "3"
++_MODE_SDR8       = "4"
+ 
+ # How long the driver gets to pick up a mode change before the switch is taken
+ # to have stayed on the same side of the Dolby Vision line.
+@@ -125,22 +123,6 @@ def _read(path: str):
+         return None
+ 
+ 
+-def _dv_state():
+-    """Snapshot the DV driver nodes, used to tell whether a native action took."""
+-    return (_read(_POLICY), _read(_ENABLE), _read(_DVMODE))
+-
+-
+-def _wait_for_dv_change(before, timeout_ms: int = 500, step_ms: int = 50) -> bool:
+-    """Poll the DV driver state, returning True once it differs from ``before``."""
+-    waited = 0
+-    while waited < timeout_ms:
+-        _delay(step_ms)
+-        waited += step_ms
+-        if _dv_state() != before:
+-            return True
+-    return False
+-
+-
+ def _dv_output_active() -> bool:
+     """Return whether the driver is currently sending Dolby Vision."""
+     return _read(_DV_OUTPUT) in _DV_OUTPUT_MODES
+@@ -214,11 +196,16 @@ def _wait_for_dv_output_value_change(
+ 
+ 
+ def _is_playing_video() -> bool:
+-    """True when a video is playing, i.e. when native VS10 actions can apply."""
++    """True when a video is playing, i.e. when native VS10 actions can apply.
++
++    Fails CLOSED.  This gates the sysfs sequence, and "assume playing" only ever
++    suppresses a raw write; assuming idle would let one through while a title is
++    on screen, which is the two-writers case that took the video layer down.
++    """
+     try:
+         return xbmc.Player().isPlayingVideo()
+     except Exception:
+-        return False
++        return True
+ 
+ 
+ def _reset_display_after_switch(name: str, output_before, via_sysfs: bool) -> None:
+@@ -492,11 +479,10 @@ def _needs_sdr_first(name: str) -> bool:
+ # of the sysfs sequences above, which are then skipped entirely.
+ #
+ # Only four actions exist, and vs10.sdr is hard-wired to SDR10 output
+-# (DOLBY_VISION_OUTPUT_MODE_SDR10, dv_mode 4). There is NO action for SDR8
+-# output (DOLBY_VISION_OUTPUT_MODE_SDR8, dv_mode 5), so 'sdr8' has no native
+-# entry here on purpose: it always takes the sysfs path, which writes dv_mode 5
+-# -- the exact same state the native engine uses for SDR8. That keeps a real
+-# distinction between 8-bit and 10-bit SDR output.
++# (DOLBY_VISION_OUTPUT_MODE_SDR10, mode 3). There is no action for SDR8 output
++# (mode 4), so 'sdr8' takes vs10.sdr during playback: SDR10 is the closest
++# native mode, and the menu entry is labelled generically "-> SDR". The sysfs
++# path, used when nothing is playing, still writes the true mode 4.
+ _VS10_ACTION = {
+     "original_sdr": "vs10.original",
+     "original_hdr": "vs10.original",
+@@ -505,6 +491,7 @@ _VS10_ACTION = {
+     "dv":           "vs10.dv",
+     "hdr10":        "vs10.hdr10",
+     "sdr10":        "vs10.sdr",
++    "sdr8":         "vs10.sdr",
+ }
+ 
+ 
+@@ -539,7 +526,7 @@ def _vs10_actions_available() -> bool:
+         if _vs10_actions:
+             xbmc.log(
+                 "TinyPPI: native VS10 Actions available -> preferred during "
+-                "playback, with sysfs fallback if they don't take effect",
++                "playback; sysfs is used only when nothing is playing",
+                 xbmc.LOGINFO,
+             )
+         else:
+@@ -555,13 +542,15 @@ def _probe_dv_Player_LED_setting():
+     """Return the configured Dolby Vision LED mode, or None when it cannot be
+     read.
+ 
+-    ``coreelec.amlogic.dolbyvisionled`` is CoreELEC's own
+-    ``AML_DISPLAY_DV_LED``: 0 is TV-LED, 1 Player-LED.  Unlike
++    ``coreelec.amlogic.dolbyvision.type`` is this fork's DV_TYPE
++    (AMLUtils.h): 0 DISPLAY_LED (TV-LED), 1 PLAYER_LED_LLDV, 2 PLAYER_LED_HDR,
++    3 VS10_ONLY, 4 PLAYER_LED_HDR2.  ``coreelec.amlogic.dolbyvisionled`` is a
++    CoreELEC 22 spelling and does not exist here -- probing it returned
++    "Invalid params" every time, so this always fell through to the driver's
++    ll_policy, which holds a stale value after a non-DV title.  Unlike
+     ``_probe_vs10_actions``, which asks whether a setting is there at all, this
+-    one has to read what it says -- the setting exists on every build that can
+-    do either end, so its presence alone answers nothing.  Going by presence put
+-    a TV-LED box on the Player-LED output, where the picture went out SDR
+-    BT.2020nc.
++    one has to read what it says.  Going by presence put a TV-LED box on the
++    Player-LED output, where the picture went out SDR BT.2020nc.
+ 
+     None, not False, when the value does not arrive: not knowing is not the same
+     as TV-LED, and the caller has somewhere else to ask.
+@@ -571,7 +560,7 @@ def _probe_dv_Player_LED_setting():
+             "jsonrpc": "2.0",
+             "id": 1,
+             "method": "Settings.GetSettingValue",
+-            "params": {"setting": "coreelec.amlogic.dolbyvisionled"},
++            "params": {"setting": "coreelec.amlogic.dolbyvision.type"},
+         }
+     )
+     try:
+@@ -605,7 +594,7 @@ def _player_led_mode() -> bool:
+     """
+     setting = _probe_dv_Player_LED_setting()
+     if setting is not None:
+-        return setting != 0
++        return setting in (1, 2, 4)
+ 
+     ll_policy = _read(_LL_POLICY)
+     if ll_policy is not None:
+@@ -737,52 +726,62 @@ def _switch_through_sdr(name: str) -> None:
+ 
+ 
+ def _apply_mode(name: str) -> bool:
+-    """Switch the VS10 output to ``name``, preferring the native actions.
+-
+-    The native ``vs10.*`` actions only do anything during playback and can
+-    still silently no-op, so we try them only then and verify the DV driver
+-    state actually moved; either failure falls back to the built-in sysfs
+-    sequence, which always works.
++    """Switch the VS10 output to ``name`` the way the skin's VS10 buttons do.
++
++    During playback the native ``vs10.*`` action is the whole mechanism, not a
++    preferred route to the same place.  It is the same ACTION_VS10_* the skin
++    fires, handled in CVideoPlayer::OnAction, which calls aml_dv_set_vs10_mode()
++    with the playing stream's HDR type -- and that type is the part no sysfs
++    write can supply.  The skin sends the action and trusts it; so do we.
++
++    There is no verify-and-fall-back here on purpose.  Judging the action by
++    whether the driver nodes moved cannot tell "correctly did nothing" from
++    "failed": asking for the mode already in effect moves nothing, and the
++    fallback then wrote policy, enable and mode underneath a running Kodi.  Two
++    writers on the Dolby Vision core is what took the video layer down.  An
++    action that no-ops now does what the skin's button does in the same case:
++    nothing.
++
++    The sysfs sequence is kept for the one case the action cannot serve --
++    nothing playing, where there is no CVideoPlayer to take it and no
++    transition to collide with.
+ 
+     Returns whether the switch went out over that sysfs path, which is what
+     decides how much of a display reset it needs -- see
+-    ``_reset_display_after_switch``.
++    ``_reset_display_after_switch``.  During playback this path is never
++    taken (the native action is the whole mechanism), so the reset only
++    follows the native Dolby Vision crossing.
+     """
+-    sysfs = _MODES[name]
+     action = _VS10_ACTION.get(name)
+-    if action and _vs10_actions_available():
+-        if _is_playing_video():
+-            before = _dv_state()
+-            xbmc.executebuiltin(f"Action({action})")
+-            if _wait_for_dv_change(before):
+-                xbmc.log(
+-                    f"TinyPPI: mode '{name}' set via VS10 Actions -> "
+-                    f"Action({action})",
+-                    xbmc.LOGINFO,
+-                )
+-                return False
++    if _is_playing_video():
++        if not (action and _vs10_actions_available()):
+             xbmc.log(
+-                f"TinyPPI: VS10 Action({action}) had no effect on the DV "
+-                "driver -> falling back to built-in TinyPPI VS10 (sysfs)",
++                f"TinyPPI: '{name}' not applied -- no native VS10 action is "
++                "available for it, and the sysfs sequence must never run "
++                "during playback: two writers on the Dolby Vision core is what "
++                "took the video layer down",
+                 xbmc.LOGWARNING,
+             )
+-        else:
++            return False
++        if not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)"):
+             xbmc.log(
+-                f"TinyPPI: no video playing -> VS10 Action({action}) cannot "
+-                f"apply; using built-in TinyPPI VS10 (sysfs) for '{name}'",
+-                xbmc.LOGINFO,
++                f"TinyPPI: '{name}' not applied -- Action({action}) is only "
++                "delivered to the player from fullscreen video "
++                "(Application.cpp gates it), and driving sysfs during playback "
++                "is what took the video layer down",
++                xbmc.LOGWARNING,
+             )
+-    elif _vs10_actions_available():
+-        # Native engine is present but this mode has no native action (e.g.
+-        # 'sdr8' -- the actions only expose SDR10, not SDR8). Use sysfs so the
+-        # real 8-bit vs 10-bit SDR distinction is preserved.
++            return False
++        xbmc.executebuiltin(f"Action({action})")
+         xbmc.log(
+-            f"TinyPPI: '{name}' has no native VS10 action -> using built-in "
+-            "TinyPPI VS10 (sysfs) to keep the exact output",
++            f"TinyPPI: mode '{name}' requested via VS10 Action({action}) -- "
++            "sent, not confirmed; Kodi may decline it (already converting, "
++            "VS10-only display, HDR10+ source or software decode)",
+             xbmc.LOGINFO,
+         )
++        return False
+ 
+-    sysfs()
++    _MODES[name]()
+     xbmc.log(
+         f"TinyPPI: mode '{name}' set via built-in TinyPPI VS10 (sysfs)",
+         xbmc.LOGINFO,
+diff --git a/resources/lib/ui/overlay.py b/resources/lib/ui/overlay.py
+index 4376fb8..ec85411 100644
 --- a/resources/lib/ui/overlay.py
 +++ b/resources/lib/ui/overlay.py
-@@ -94,6 +94,11 @@ _DV_VALUE_PROPERTIES = (
+@@ -103,6 +103,11 @@ _DV_VALUE_PROPERTIES = (
      "DoviLevel6RpuMaxCllFallVar",
      "Hdr10MdlVar",
      "Hdr10MaxCllFallVar",
@@ -847,17 +1218,26 @@
  )
  
  _DV_CHANGED_COLOR    = "TinyPPI.OutputChangedColor"
-@@ -339,7 +344,8 @@ class TinyPPIDialog(xbmcgui.WindowXMLDialog):
+@@ -189,7 +194,7 @@ def _preflight(home, player, toggle_log: str) -> bool:
+             _notify_error(32017)
+             return False
+ 
+-        if major_version < 22:
++        if major_version < 21:
+             _notify_error(32016)
+             return False
+ 
+@@ -380,7 +385,8 @@ class TinyPPIDialog(xbmcgui.WindowXMLDialog):
              name: self.published.get(name, "") for name in _DV_VALUE_PROPERTIES
          }
          hdr_type = self.published.get("TinyPPI.HdrType", "").lower()
--        color = self._dv_changed_color() if "dolby" in hdr_type else ""
+-        color = self._changed_color if "dolby" in hdr_type else ""
 +        synth_on = self.published.get("DoviSynthStateVar") == "synth"
 +        color = self._dv_changed_color() if ("dolby" in hdr_type or synth_on) else ""
          now   = time.monotonic()
          for name, value in current.items():
              highlighted = self._highlighter.mark(name, value, color, now)
-@@ -488,7 +494,12 @@ class TinyPPIDialog(xbmcgui.WindowXMLDialog):
+@@ -521,7 +527,12 @@ class TinyPPIDialog(xbmcgui.WindowXMLDialog):
          what the VS10 dialog does with a picked mode, for the same reason --
          an action fired while a modal is still closing is dropped.
          """
@@ -871,24 +1251,34 @@
              return
          self.next_view = _VIEW_DV_METADATA
          self.close_dialog()
+@@ -649,7 +660,7 @@ def open_tinyppi() -> None:
+     over to the metadata view and Back hands back, so this runs until one of
+     them is closed for good rather than handing over to the other.
+ 
+-    Skips silently on non-CoreELEC (unless ``_ALLOW_NON_COREELEC``), Kodi < 22,
++    Skips silently on non-CoreELEC (unless ``_ALLOW_NON_COREELEC``), Kodi < 21,
+     a 720p skin, no fullscreen video, or nothing playing; toggle-closes when the
+     overlay is already open.
+     """
+diff --git a/resources/lib/web/snapshot.py b/resources/lib/web/snapshot.py
+index 04f333b..d202bcd 100644
 --- a/resources/lib/web/snapshot.py
 +++ b/resources/lib/web/snapshot.py
-@@ -33,6 +33,8 @@ from info.dvinfo import (
+@@ -36,6 +36,8 @@ from info.dvinfo import (
      L5_EMPTY,
      get_l1_nits,
      get_l5_offsets,
 +    get_synth_l1_nits,
 +    get_synth_l5_offsets,
      is_status_label,
+     na_label,
  )
- from info import dvmetadata
-@@ -160,22 +162,33 @@ _DV_METADATA = (
+@@ -164,23 +166,33 @@ _DV_METADATA = (
      (32030, (S("DoviLevel5OffsetsVar"),), ()),
  )
  
--def _always(source: str) -> bool:
 +_DV_SYNTH_OUT = (
-+    (32525, (S("DoviSynthStatusVar"),), ()),
++    (32606, (S("DoviSynthStatusVar"),), ()),
 +    (32290, (S("DoviSynthProfileVar"),), ()),
 +    (32379, (S("DoviSynthCmVersionVar"),), ()),
 +    (32425, (S("DoviSynthRpuMdlVar"),), ()),
@@ -897,7 +1287,8 @@
 +    (32376, (S("DoviSynthL1PqVar"),), ()),
 +    (32030, (S("DoviSynthL5OffsetsVar"),), ()),
 +)
-+
+ 
+-def _always(source: str) -> bool:
 +def _always(source: str, values: dict[str, str] | None = None) -> bool:
      return True
  
@@ -920,7 +1311,7 @@
      """HDR that is not Dolby Vision, where the static metadata is all there
      is and stands under its own heading -- as the overlay draws it.  A Dolby
      Vision title carries the same two readings, but there they are the first
-@@ -184,6 +197,11 @@ def _is_plain_hdr(source: str) -> bool:
+@@ -189,6 +201,11 @@ def _is_plain_hdr(source: str) -> bool:
      return _is_hdr(source) and not _is_dv(source)
  
  
@@ -932,7 +1323,7 @@
  # (group id, title string ID, rows, applies-to).  The ids travel to the browser
  # so the page can style a group without matching on a translated title.
  #
-@@ -199,11 +217,12 @@ def _is_plain_hdr(source: str) -> bool:
+@@ -204,11 +221,12 @@ def _is_plain_hdr(source: str) -> bool:
  # The overlay solves this by not drawing those panels at all; the groups here
  # are left out for the same reason.
  _GROUPS = (
@@ -946,11 +1337,11 @@
 +    ("audio",      32056, _AUDIO,        _always),
 +    ("system",     32088, _SYSTEM,       _always),
 +    ("hdr",        32300, _HDR_STATIC,   _is_plain_hdr),
-+    ("dv_out",     32519, _DV_SYNTH_OUT, _is_synth_dv_out),
++    ("dv_out",     32600, _DV_SYNTH_OUT, _is_synth_dv_out),
      ("dv",         32472, _DOLBY_VISION, _is_dv),
      # One card out of two entries: what the file declares statically and what
      # the RPU says, in that order, which is the order the overlay's own
-@@ -1001,6 +1020,7 @@ class SnapshotBuilder:
+@@ -1129,6 +1147,7 @@ class SnapshotBuilder:
          self._sequence  = 0
          self._meta_static: list = []
          self._meta_static_at = 0.0
@@ -958,7 +1349,7 @@
          #: The running title's history and totals; read by /api/history.
          self.session    = SessionLog()
          # The switchable side of the player, refreshed on the static clock:
-@@ -1058,10 +1078,20 @@ class SnapshotBuilder:
+@@ -1188,10 +1207,20 @@ class SnapshotBuilder:
          can actually carry them, and only when they read as something other
          than that padding.
          """
@@ -983,7 +1374,7 @@
          # ``FpsInfoVar`` is the "input - drop" pair; ``FpsDropVar`` is what is
          # left over, i.e. the output rate (see core.helpers.fps_display_texts).
          fps  = _numbers(values.get("FpsInfoVar", ""))
-@@ -1103,12 +1133,19 @@ class SnapshotBuilder:
+@@ -1233,12 +1262,19 @@ class SnapshotBuilder:
          if not (is_dv and enabled):
              self._meta_static = []
              self._meta_static_at = 0.0
@@ -1004,7 +1395,7 @@
              self._meta_static = dvmetadata.build_static_rows(parsed, origin, carried)
  
          rows = dvmetadata.join_rows(scene, self._meta_static)
-@@ -1131,7 +1168,7 @@ class SnapshotBuilder:
+@@ -1262,7 +1298,7 @@ class SnapshotBuilder:
          groups: list[dict] = []
          by_id: dict[str, dict] = {}
          for group_id, title_id, rows, applies in _GROUPS:
@@ -1013,7 +1404,7 @@
                  continue
              rendered = []
              for label_id, segments, detail in rows:
-@@ -1198,6 +1235,7 @@ class SnapshotBuilder:
+@@ -1346,6 +1382,7 @@ class SnapshotBuilder:
              self._static_at = 0.0
              self._meta_static = []
              self._meta_static_at = 0.0
@@ -1021,7 +1412,7 @@
              self._controls = {}
              self._controls_at = 0.0
              self._track_state = {
-@@ -1224,7 +1262,8 @@ class SnapshotBuilder:
+@@ -1372,7 +1409,8 @@ class SnapshotBuilder:
          source = home.getProperty(_PROP_HDR_TYPE)
          # Lower-cased once: every branch below asks the same question of it.
          source_key = source.strip().lower()
@@ -1031,36 +1422,24 @@
  
          metrics  = self._metrics(values, is_dv)
          vs10     = vs10_state(
-@@ -1277,7 +1316,7 @@ class SnapshotBuilder:
-             "duration":  values.get("PlayerDuration", ""),
+@@ -1428,7 +1466,7 @@ class SnapshotBuilder:
+             "finish":    _finish_time(values),
              "metrics":   metrics,
-             "groups":    self._groups(values, addon, source_key),
+             "groups":    self._groups(values, source_key),
 -            "metadata":  self._metadata(is_dv, metadata),
 +            "metadata":  self._metadata(is_dv or synth_active, metadata),
              "vs10":      vs10,
-             # What the overlay draws for this format, for the page to draw too.
-             "logos":     _logos(values),
---- a/resources/settings.xml
-+++ b/resources/settings.xml
-@@ -87,6 +87,11 @@
-                     <default>true</default>
-                     <control type="toggle" />
-                 </setting>
-+                <setting id="show_synth_dv_details" type="boolean" label="32523" help="32524">
-+                    <level>0</level>
-+                    <default>false</default>
-+                    <control type="toggle" />
-+                </setting>
-             </group>
-         </category>
-         <category id="TinyPPIOverlay" label="32327" help="32101">
+             "art":       _art_tags(),
+             "media":     {
+diff --git a/resources/skins/Default/1080i/script-tinyppi-main.xml b/resources/skins/Default/1080i/script-tinyppi-main.xml
+index 9189621..c86dc90 100644
 --- a/resources/skins/Default/1080i/script-tinyppi-main.xml
 +++ b/resources/skins/Default/1080i/script-tinyppi-main.xml
-@@ -542,7 +542,17 @@
- 						<font>font23_narrow</font>
- 						<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
- 						<aligny>top</aligny>
--						<visible>[String.IsEmpty(Window(10000).Property(TinyPPI.HdrType)) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10plus) | String.Contains(Window(10000).Property(TinyPPI.HdrType),hlg)] + String.Contains(Player.Process(amlogic.eoft_gamut),DV)</visible>
+@@ -544,7 +544,17 @@
+                         <font>font23_narrow</font>
+                         <textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
+                         <aligny>top</aligny>
+-                        <visible>[String.IsEmpty(Window(10000).Property(TinyPPI.HdrType)) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10plus) | String.Contains(Window(10000).Property(TinyPPI.HdrType),hlg)] + String.Contains(Player.Process(amlogic.eoft_gamut),DV)</visible>
 +						<visible>[String.IsEqual(Window().Property(DoviSynthStateVar),synth) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10plus)] + String.Contains(Player.Process(amlogic.eoft_gamut),DV)</visible>
 +					</control>
 +					<control type="label">
@@ -1072,25 +1451,24 @@
 +						<textcolor>$INFO[Window(10000).Property(TinyPPI.OutputColor)]</textcolor>
 +						<aligny>top</aligny>
 +						<visible>[String.IsEmpty(Window(10000).Property(TinyPPI.HdrType)) | String.IsEqual(Window(10000).Property(TinyPPI.HdrType),hdr10) | String.Contains(Window(10000).Property(TinyPPI.HdrType),hlg)] + !String.IsEqual(Window().Property(DoviSynthStateVar),synth) + String.Contains(Player.Process(amlogic.eoft_gamut),DV)</visible>
- 					</control>
- 					<control type="label">
- 						<left>280</left>
-@@ -1315,8 +1325,9 @@
- 				<visible>String.Contains(Window(10000).Property(TinyPPI.EffectiveHdrType),hdr) | String.Contains(Window(10000).Property(TinyPPI.EffectiveHdrType),hlg)</visible>
- 					<left>1315</left>
- 					
+                     </control>
+                     <control type="label">
+                         <left>280</left>
+@@ -1329,8 +1339,9 @@
+                 <visible>String.Contains(Window(10000).Property(TinyPPI.EffectiveHdrType),hdr) | String.Contains(Window(10000).Property(TinyPPI.EffectiveHdrType),hlg)</visible>
+                     <left>1315</left>
+ 
 +					<!-- HDR Static Metadata + Channels (plain HDR / non-VS10 DV output) -->
- 					<control type="group">
--						<visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),1) + !String.IsEmpty(Window().Property(ChannelIconVar))</visible>
+                     <control type="group">
+-                        <visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),1) + !String.IsEmpty(Window().Property(ChannelIconVar))</visible>
 +						<visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),1) + !String.IsEmpty(Window().Property(ChannelIconVar)) + String.IsEmpty(Window().Property(DoviSynthActiveVar))</visible>
- 						<top>30</top>
- 						
- 						<!-- HDR Static Metadata Icon -->
-@@ -1395,9 +1406,222 @@
- 							</control>
- 						</control>
- 					</control>
-+
+                         <top>30</top>
+ 
+                         <!-- HDR Static Metadata Icon -->
+@@ -1410,8 +1421,221 @@
+                         </control>
+                     </control>
+ 
 +					<!-- HDR Static Metadata + VS10 Dolby Vision Output + Channels (fixed height, zero flicker) -->
 +					<control type="group">
 +						<visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),1) + !String.IsEmpty(Window().Property(ChannelIconVar)) + !String.IsEmpty(Window().Property(DoviSynthActiveVar))</visible>
@@ -1166,7 +1544,7 @@
 +							<control type="label">
 +								<left>32</left>
 +								<width>310</width>
-+								<label>[B][UPPERCASE]$ADDON[script.tinyppi 32519][/UPPERCASE][/B]</label>
++								<label>[B][UPPERCASE]$ADDON[script.tinyppi 32600][/UPPERCASE][/B]</label>
 +								<font>font23_narrow</font>
 +								<textcolor>$INFO[Window(10000).Property(TinyPPI.TitleColor)]</textcolor>
 +								<aligny>top</aligny>
@@ -1264,7 +1642,7 @@
 +								<visible>!String.IsEqual(Window().Property(DoviSynthStateVar),synth)</visible>
 +								<control type="label">
 +									<top>26</top>
-+									<label>$ADDON[script.tinyppi 32525]:</label>
++									<label>$ADDON[script.tinyppi 32606]:</label>
 +									<font>font23_narrow</font>
 +									<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
 +									<aligny>top</aligny>
@@ -1302,18 +1680,18 @@
 +							</control>
 +						</control>
 +					</control>
- 					
++
 +					<!-- HDR Static Metadata without Channels (plain HDR) -->
- 					<control type="group">
--						<visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),0) | String.IsEmpty(Window().Property(ChannelIconVar))</visible>
+                     <control type="group">
+-                        <visible>String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),0) | String.IsEmpty(Window().Property(ChannelIconVar))</visible>
 +						<visible>[String.IsEqual(Window(10000).Property(TinyPPI.ShowChannelIcon),0) | String.IsEmpty(Window().Property(ChannelIconVar))] + String.IsEmpty(Window().Property(DoviSynthActiveVar))</visible>
- 						<top>207</top>
- 						
- 						<!-- HDR Static Metadata Icon -->
-@@ -1457,6 +1681,255 @@
- 							<aligny>top</aligny>
- 						</control>
- 					</control>
+                         <top>207</top>
+ 
+                         <!-- HDR Static Metadata Icon -->
+@@ -1471,6 +1695,255 @@
+                             <aligny>top</aligny>
+                         </control>
+                     </control>
 +
 +					<!-- HDR Static Metadata + VS10 Dolby Vision Output without Channels -->
 +					<control type="group">
@@ -1390,7 +1768,7 @@
 +							<control type="label">
 +								<left>35</left>
 +								<width>305</width>
-+								<label>[B][UPPERCASE]$ADDON[script.tinyppi 32519][/UPPERCASE][/B]</label>
++								<label>[B][UPPERCASE]$ADDON[script.tinyppi 32600][/UPPERCASE][/B]</label>
 +								<font>font23_narrow</font>
 +								<textcolor>$INFO[Window(10000).Property(TinyPPI.TitleColor)]</textcolor>
 +								<aligny>top</aligny>
@@ -1408,7 +1786,7 @@
 +							<!-- Output Mode -->
 +							<control type="label">
 +								<top>30</top>
-+								<label>$ADDON[script.tinyppi 32525]:</label>
++								<label>$ADDON[script.tinyppi 32606]:</label>
 +								<font>font23_narrow</font>
 +								<textcolor>$INFO[Window(10000).Property(TinyPPI.DescriptionColor)]</textcolor>
 +								<aligny>top</aligny>
@@ -1563,26 +1941,28 @@
 +							</control>
 +						</control>
 +					</control>
- 				</control>
- 				
- 				<!-- Group: Dolby Vision -->
-@@ -1915,9 +2388,9 @@
- 						<aligny>top</aligny>
- 					</control>
- 					<control type="label">
--						<left>225</left>
+                 </control>
+ 
+                 <!-- Group: Dolby Vision -->
+@@ -1929,9 +2402,9 @@
+                         <aligny>top</aligny>
+                     </control>
+                     <control type="label">
+-                        <left>225</left>
 +						<left>190</left>
- 						<top>170</top>
--						<width>270</width>
+                         <top>170</top>
+-                        <width>270</width>
 +						<width>305</width>
- 						<align>right</align>
- 						<label>$INFO[Window().Property(DoviLevel1FllVar)]</label>
- 						<font>font23_narrow</font>
+                         <align>right</align>
+                         <label>$INFO[Window().Property(DoviLevel1FllVar)]</label>
+                         <font>font23_narrow</font>
+diff --git a/resources/web/js/dashboard.js b/resources/web/js/dashboard.js
+index 18033be..e447e30 100644
 --- a/resources/web/js/dashboard.js
 +++ b/resources/web/js/dashboard.js
-@@ -39,10 +39,12 @@ let rowNodes = new Map();  /* row id -> {element, key, value, last}     */
- let groupNodes = new Map();
- let pending = null;        /* the VS10 mode a button is waiting on      */
+@@ -77,10 +77,12 @@ let wasPlaying = null;     /* what the last snapshot said, for the library */
+ let lastDrawn = "";        /* what the report card was last drawn from      */
+ let libraryAt = null;      /* which version of the shelves are on the page  */
  
 -/* Only the two per-frame L1 summaries use the transient change colour. */
 -const FLASH_ROWS = new Set(["metadata.32375", "metadata.32376"]);
@@ -1596,7 +1976,7 @@
  ]);
  
  TinyPPI.bindDisclosure(el.vs10Card, "dashboard.vs10", false);
-@@ -219,7 +221,7 @@ async function switchMode(mode, button) {
+@@ -533,7 +535,7 @@ async function switchMode(mode, button) {
     The static HDR card is last because it only appears at all on an HDR title
     that is not Dolby Vision (see snapshot.py). */
  const GROUP_ORDER =

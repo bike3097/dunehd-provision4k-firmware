@@ -46,7 +46,10 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.0"
+SELFTEST_VER="6.1"
+# [v6.1][R235 TinyPPI 2.13.0] 20j-6 迁移标记升级为 .dune_web_default_v2（旧 v1 标记也强制重新开启一次，
+#   修复 8099 仍不监听）；新增 20m：核验系统 TinyPPI 2.13.0、Dune 4.9 内核/VS10/合成 DV 补丁特征、
+#   TinyPPI.Service 属性与 2.7.6 旧用户副本/旧包缓存/旧备份清理。
 # [v6.0][R233 审计修复] 20j-6 尊重用户主动关闭：web_enabled=false 且迁移标记存在时，
 #   不再把“无 dashboard listening on”误判为 FAIL；仍对无迁移标记的旧配置/旧脚本判 FAIL。
 # [v5.9][R232 beta82 日志复查收口] 新增 20l：kodi.log 不再出现 JSONRPC enum/Array element
@@ -2580,16 +2583,16 @@ else
 fi
 if [ -r "${_ttp229_dir}/resources/lib/service/monitor.py" ]; then
   if grep -qF '_ensure_dashboard_default(addon)' "${_ttp229_dir}/resources/lib/service/monitor.py" 2>/dev/null && \
-     grep -qF '.dune_web_default_v1' "${_ttp229_dir}/resources/lib/service/monitor.py" 2>/dev/null; then
-    pass "R229 TinyPPI 8099迁移" "monitor.py 含一次性迁移标记（旧 profile 升级后自动开启，用户后续关闭会被尊重）"
+     grep -qF '.dune_web_default_v2' "${_ttp229_dir}/resources/lib/service/monitor.py" 2>/dev/null; then
+    pass "R229 TinyPPI 8099迁移" "monitor.py 含 v2 一次性迁移标记（旧 profile/v1 标记均重新开启一次，v2 后用户关闭会被尊重）"
   else
-    fail "R229 TinyPPI 8099迁移" "monitor.py 缺 R229 一次性迁移（beta82 旧 profile 的 web_enabled=false 不会自动打开）"
+    fail "R229 TinyPPI 8099迁移" "monitor.py 缺 v2 一次性迁移（8099 仍可能保持关闭，web_enabled=false 不会自动打开）"
   fi
 else
   info "R229 TinyPPI 8099迁移" "未发现 script.tinyppi service/monitor.py（mock/未安装，跳过）"
 fi
 _ttp229_cfg="${ROOT}/storage/.kodi/userdata/addon_data/script.tinyppi/settings.xml"
-_ttp229_marker="${ROOT}/storage/.kodi/userdata/addon_data/script.tinyppi/.dune_web_default_v1"
+_ttp229_marker="${ROOT}/storage/.kodi/userdata/addon_data/script.tinyppi/.dune_web_default_v2"
 _ttp229_user_off=0
 if [ -r "$_ttp229_cfg" ]; then
   _ttp229_en="$(gs_value web_enabled "$_ttp229_cfg")"
@@ -2727,6 +2730,79 @@ if [ -r "$_r232_user_cfg" ]; then
   else
     info "R232 用户媒体源标签" "旧 profile 的 userdata/sources.xml 缺:${_r232_umiss}；首次退出 Kodi 通常自动补齐，仅 info 不判失败"
   fi
+fi
+
+# ---------- 20m. R235 TinyPPI 2.13.0 升级与旧版残留清理 (v6.1，只读) ----------
+section "20m. R235 TinyPPI 2.13.0 升级与旧版残留清理 (只读；真机需升级后复测)"
+_ttp235_dir="${ROOT}/usr/share/kodi/addons/script.tinyppi"
+_ttp235_ver=""
+if [ -r "${_ttp235_dir}/addon.xml" ]; then
+  _ttp235_ver="$(tr '\n' ' ' < "${_ttp235_dir}/addon.xml" 2>/dev/null | sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' | head -n1)"
+  if [ "$_ttp235_ver" = "2.13.0" ]; then
+    pass "R235 TinyPPI 版本" "系统预装 script.tinyppi 2.13.0（NG 21.3/Kodi 21 最后兼容版）"
+  else
+    fail "R235 TinyPPI 版本" "系统预装 script.tinyppi ${_ttp235_ver:-未知}（期望 2.13.0；旧版 2.7.6 未替换）"
+  fi
+else
+  info "R235 TinyPPI 版本" "未发现 script.tinyppi/addon.xml（mock/未安装，跳过）"
+fi
+if [ -r "${_ttp235_dir}/resources/lib/ui/mode_select.py" ]; then
+  _ttp235_bad=""
+  grep -qF 'amdolby_vision/parameters/dolby_vision_mode' "${_ttp235_dir}/resources/lib/ui/mode_select.py" 2>/dev/null || _ttp235_bad="${_ttp235_bad} sysfs节点"
+  grep -qF 'coreelec.amlogic.dolbyvision.type' "${_ttp235_dir}/resources/lib/ui/mode_select.py" 2>/dev/null || _ttp235_bad="${_ttp235_bad} DV_TYPE设置"
+  grep -qF '_MODE_BYPASS     = "5"' "${_ttp235_dir}/resources/lib/ui/mode_select.py" 2>/dev/null || _ttp235_bad="${_ttp235_bad} unshifted枚举"
+  grep -qF '"sdr8":         "vs10.sdr"' "${_ttp235_dir}/resources/lib/ui/mode_select.py" 2>/dev/null || _ttp235_bad="${_ttp235_bad} sdr8动作"
+  grep -qF 'Window.IsActive(fullscreenvideo)' "${_ttp235_dir}/resources/lib/ui/mode_select.py" 2>/dev/null || _ttp235_bad="${_ttp235_bad} 全屏门禁"
+  if [ -z "$_ttp235_bad" ]; then
+    pass "R235 TinyPPI 内核适配" "mode_select.py 保留 amdolby_vision sysfs/unshifted 枚举/DV_TYPE/sdr8 原生动作/全屏门禁"
+  else
+    fail "R235 TinyPPI 内核适配" "mode_select.py 缺少:${_ttp235_bad}（补丁未应用或为旧版）"
+  fi
+else
+  info "R235 TinyPPI 内核适配" "未发现 script.tinyppi mode_select.py（mock/未安装，跳过）"
+fi
+if [ -r "${_ttp235_dir}/resources/lib/info/dvinfo.py" ] && [ -r "${_ttp235_dir}/resources/settings.xml" ]; then
+  if grep -qF 'get_synth_status' "${_ttp235_dir}/resources/lib/info/dvinfo.py" 2>/dev/null && \
+     grep -qF 'show_synth_dv_details' "${_ttp235_dir}/resources/settings.xml" 2>/dev/null; then
+    pass "R235 TinyPPI 合成DV" "dvinfo.py 含 HDR10→DV 合成 RPU 读取，settings 含 show_synth_dv_details"
+  else
+    fail "R235 TinyPPI 合成DV" "缺少 dvinfo 合成字段或 show_synth_dv_details 设置（HDR10→DV 详情回退）"
+  fi
+else
+  info "R235 TinyPPI 合成DV" "未发现 dvinfo.py/settings.xml（mock/未安装，跳过）"
+fi
+_ttp235_stale=""
+for _ttp235_old in "${ROOT}"/usr/share/kodi/addons/script.tinyppi-*; do
+  [ -e "$_ttp235_old" ] || [ -L "$_ttp235_old" ] || continue
+  _ttp235_stale="${_ttp235_stale} 系统旧目录:${_ttp235_old##*/}"
+done
+_ttp235_user="${ROOT}/storage/.kodi/addons/script.tinyppi"
+if [ -d "$_ttp235_user" ] && [ ! -L "$_ttp235_user" ]; then
+  _ttp235_uver=""
+  [ -r "${_ttp235_user}/addon.xml" ] && _ttp235_uver="$(tr '\n' ' ' < "${_ttp235_user}/addon.xml" 2>/dev/null | sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' | head -n1)"
+  if [ -z "$_ttp235_uver" ] || ! _ver_ge_a82 "$_ttp235_uver" "2.13.0"; then
+    _ttp235_stale="${_ttp235_stale} 用户旧副本:${_ttp235_uver:-未知}"
+  fi
+fi
+for _ttp235_zip in "${ROOT}"/storage/.kodi/addons/packages/script.tinyppi-*.zip; do
+  [ -f "$_ttp235_zip" ] || continue
+  _ttp235_zver="${_ttp235_zip##*/}"; _ttp235_zver="${_ttp235_zver#script.tinyppi-}"; _ttp235_zver="${_ttp235_zver%.zip}"
+  if [ -z "$_ttp235_zver" ] || ! _ver_ge_a82 "$_ttp235_zver" "2.13.0"; then
+    _ttp235_stale="${_ttp235_stale} 旧包缓存:${_ttp235_zip##*/}"
+  fi
+done
+for _ttp235_bak in "${ROOT}"/storage/.kodi/addons-backup-stale/script.tinyppi-*; do
+  [ -e "$_ttp235_bak" ] || [ -L "$_ttp235_bak" ] || continue
+  _ttp235_stale="${_ttp235_stale} 旧备份:${_ttp235_bak##*/}"
+done
+if [ -n "$_ttp235_stale" ]; then
+  fail "R235 旧版残留清理" "仍存在 2.7.6 旧版残留:${_ttp235_stale}（应被 legacy-addons-stale-cleanup 物理清理）"
+else
+  pass "R235 旧版残留清理" "无旧版用户副本/旧包缓存/旧备份残留（legacy-addons-stale-cleanup 已按系统 2.13.0 清理）"
+fi
+if [ -r "${ROOT}/storage/.kodi/temp/legacy-addons-cleanup.log" ] && \
+   grep -qE 'removed stale user script\.tinyppi|removed stale package cache script\.tinyppi|removed stale backup residue script\.tinyppi' "${ROOT}/storage/.kodi/temp/legacy-addons-cleanup.log" 2>/dev/null; then
+  info "R235 旧版清理日志" "legacy-addons-cleanup.log 记录已移除 script.tinyppi 旧版残留"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------
