@@ -78,6 +78,14 @@ post_patch() {
     python3 ${PKG_DIR}/scripts/patch-r217-shutdown.py "${PKG_BUILD}/src" || \
       echo "[R217][WARN] shutdown patch failed" >&2
   fi
+
+  # [R228] 首次向导结束时 lang_new 为空仍执行 InstallAddon()，Kodi 报
+  # "invalid number of parameters (should be: 1, is 0)"；仅在选择新语言时调用。
+  if [ -f "${PKG_BUILD}/src/resources/lib/oeWindows.py" ]; then
+    python3 ${PKG_DIR}/scripts/patch-r228-wizard-installaddon.py \
+      "${PKG_BUILD}/src/resources/lib/oeWindows.py" || \
+      echo "[R228][WARN] wizard InstallAddon patch failed" >&2
+  fi
 }
 
 if [ "${DISPLAYSERVER}" = "x11" ]; then

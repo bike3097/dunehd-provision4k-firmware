@@ -8,6 +8,12 @@ ATTRS{name}=="eventlircd", GOTO="end"
 # don't change settings of rc remotes
 SUBSYSTEMS=="rc", GOTO="end"
 
+# R228: only devices with EV_REP (bit 20 of capabilities/ev) accept a repeat
+# setting; the kernel returns ENOSYS on EVIOCSREP for devices without it.
+# The bitmap is hex without leading zeros, so bit 20 is the low bit of the
+# sixth digit from the right.
+ATTRS{capabilities/ev}!="*[13579bdf]?????", GOTO="end"
+
 # set default repeat delay to 500ms like rc remotes
 RUN+="/usr/bin/evrepeat -d 500 $devnode"
 

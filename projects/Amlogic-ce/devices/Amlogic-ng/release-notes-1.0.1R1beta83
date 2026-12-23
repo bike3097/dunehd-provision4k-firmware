@@ -1,0 +1,28 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta83（皮肤 2.0.0~rc168，dune-control 1.0.15，dune-features 1.0.3，dune-selftest v5.5）
+
+一、R228：beta82 v5.4 真机日志缺陷修复与界面加固
+
+  1. 播放记忆 RPC 降噪：dune-control 的 Player.GetItem 不再请求非法字段 movieid（List.Fields.All 不含该字段），ISO/MKV 播放期间不再每 10 秒刷 "Invalid params" warning；播放记忆继续用顶层 item.id 兜底。
+  2. FastVFS HTTP 字幕扫描 404：Kodi 补丁 110 在 CVideoPlayer::OpenInputStream 对 FastVFS 命中的 HTTP(S) 直读片源跳过 CUtil::ScanForExternalSubtitles 父目录枚举（与 Emby/active-area 跳过一致），LitePan STRM `/api/strm/play/.../n/` 播放不再出现 CCurlFile 404 / GetDirectory Unable to get http directory。
+  3. 向导空参 InstallAddon：CoreELEC-settings 构建期补丁仅在用户实际更换语言时执行 InstallAddon(lang_new) 与 SetGUILanguage(lang_str)，保持默认语言不再调用 InstallAddon() 刷 invalid number of parameters。
+  4. evrepeat 日志噪声：evrepeat 对 EVIOCGREP/EVIOCSREP 的 ENOSYS 静默退出；70-input-repeat.rules 仅对 capabilities/ev 含 EV_REP（bit 20）的设备执行，电源键/CEC/传感器等节点不再报 udev RUN failed。
+  5. 插件界面加固：
+     - 插件信息页 DialogAddonInfo 简介框加高到 420（约 8 行）、截图面板缩小到 120，DuneHD Enhancements 长简介末行不再被裁；
+     - 插件设置页 DialogAddonSettings 对话框加高到 960、底部说明框 64→128，修复 TinyPPI 设置页底部说明文字被裁；
+     - TinyPPI 服务启动发布 Window(home) 的 TinyPPI.Service=1 属性，OSD「更多」9 行面板高度判定稳定生效。
+  6. 自检 v5.5：FilteredMovies 多行 addon.xml 版本解析修复（消除 v5.4 验收1 的“未知”WARN）；新增 20j 只读回归（OSD/TinyPPI、插件信息/设置页、向导空参、Player.GetItem、STRM 404、evrepeat 规则与本次 journal），日志回归只看本次 kodi.log，不把升级前 kodi.old.log 误报。
+
+二、beta82 及更早修复保留
+
+  - R211/R212/R214/R215/R216（beta74/75/77，dune-selftest v5.3）：补丁 109/110 的 FastVFS ISO 直读与 Emby 单层缓存、active-area 扫描跳过、PSR15 完整蓝光解码能力、FilteredMovies 1.6.7 + 0008 补丁、OSD「更多」/TinyPPI 修复、插件信息页高度、/flash allowlist 注册、super 扫描与 AC3 转码。
+  - R217/R218/R219：beta78 旧 filteredmovies 残留清理（filteredmovies-stale-cleanup）与 CoreELEC-settings 关机超时（R217_SHUTDOWN）、beta79 补丁 111 消除 UPower/JSONRPC 与 evrepeat 日志噪声、audio-hotplug 去掉逐项 rpc_skip、DTB 六类启动噪声治理（beta80：aucpu、CLKID_UART_B、wakeup_sample_rate、aml-audio-card,effect、io_hiu_base、amlvecm）。
+  - R221/R222：beta81 用补丁 112 将 IsFastVFS 判据单一权威化；beta82 由 R222 物理移除 CBlurayIsoCache/blurayisocache 配置与旧判据，Kodi 补丁 113 保留 FastVFS 单层缓存与 ISO direct stream mode without separate ISO cache 直读；不再存在重复缓存。
+  - R223/R224/R225/R226/R227：skin rc167 修复首次点击「插件管理」退回主页（删除 bluray.routed.home onload 跳转）、旧 Emby/FastVFS/自研脚本插件残留清理、全量静态门禁与文档清理、beta82 回执与 DTB 双 dtc 门禁复核、dune-selftest v5.4 六项验收只读证据。
+
+三、验证说明
+
+  - 源码侧 smoke 门禁、lint/静态检查、补丁在干净基线 dry-run 与 CoreELEC-settings/TinyPPI 上游源码实测见 docs/fix/R228_beta82_v54_log_and_ui_fix.md。
+  - 本版 Kodi C++ 补丁、CoreELEC-settings、evrepeat、TinyPPI 与皮肤变更需 WB 构建机重新构建镜像；交接见 docs/wb-followup-R228.md。
+  - 真机请全新刷机后复测：插件设置页底部说明完整、插件信息简介完整、OSD 更多含 TinyPPI 9 行、播放 ISO/MKV 无 GetItem/404、kodi.log 无 installaddon、journal 无 evrepeat failed；并运行 dune-selftest v5.5。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

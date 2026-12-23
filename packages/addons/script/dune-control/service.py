@@ -104,7 +104,9 @@ class PlayerMemoryService(xbmc.Player):
                     "episode",
                     "channelnumber",
                     "file",
-                    "movieid",
+                    # R228: List.Fields.All 不含 movieid，传入会被 JSON-RPC 判为
+                    # Invalid params；Player.GetItem 顶层始终回传 id，播放记忆
+                    # make_item_key() 的电影键已按 id 兜底。
                 ],
             },
         )

@@ -14,9 +14,9 @@ diff --git a/evrepeat.c b/evrepeat.c
  
  	if (ioctl(f, EVIOCGREP, rep) < 0) {
 +		/* Many event devices (power button, HDMI-CEC, sensors) have no repeat
-+		 * support. udev runs this for every event node; EINVAL/ENOTTY is expected
++		 * support. udev runs this for every event node; EINVAL/ENOTTY/ENOSYS is expected
 +		 * and must not make the udev rule report a failed RUN. */
-+		if (errno == EINVAL || errno == ENOTTY)
++		if (errno == EINVAL || errno == ENOTTY || errno == ENOSYS)
 +			goto exit_close;
  		perror("evdev ioctl");
  		ret = 1;
@@ -25,7 +25,7 @@ diff --git a/evrepeat.c b/evrepeat.c
  		rep[1] = period;
  
  	if (ioctl(f, EVIOCSREP, rep) < 0) {
-+		if (errno == EINVAL || errno == ENOTTY)
++		if (errno == EINVAL || errno == ENOTTY || errno == ENOSYS)
 +			goto exit_close;
  		perror("evdev ioctl");
  		ret = 1;

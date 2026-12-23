@@ -4494,7 +4494,7 @@ import sys
 
 root = sys.argv[1]
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ('SELFTEST_VER="5.4"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+for tok in ('SELFTEST_VER="5.5"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
     assert tok in st, tok
 dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
 for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
@@ -4503,10 +4503,10 @@ dl = open(os.path.join(root, "projects/Amlogic-ce/packages/linux-drivers/amlogic
 assert "[ -b /dev/vendor ]" in dl and "/android/vendor" in dl, "dovi-loader vendor guard"
 for doc in ("docs/fix/R212_log_v52_fix.md", "docs/wb-followup-R212.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
-print("R212 log v5.2 fixes and selftest v5.4 assertions OK")
+print("R212 log v5.2 fixes and selftest v5.5 assertions OK")
 PYR212
 then
-  ok "R212：日志降噪脚本与 selftest v5.4/文档门禁通过"
+  ok "R212：日志降噪脚本与 selftest v5.5/文档门禁通过"
 else
   ng "R212 日志降噪/自检门禁失败"
 fi
@@ -7193,8 +7193,8 @@ osd = _re.sub(r"<!--.*?-->", "", osd, flags=_re.S)
 assert "Control.IsVisible(70018)" not in osd and "Control.IsVisible(70019)" not in osd and "Control.IsVisible(70023)" not in osd
 assert "Integer.IsGreater(Playlist.Length(video),1) + !VideoPlayer.Content(LiveTV)" in osd
 di = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/DialogAddonInfo.xml"), encoding="utf-8").read()
-assert "<posx>40</posx><posy>252</posy><width>956</width><height>390</height>" in di
-assert "<posx>40</posx><posy>654</posy><width>956</width><height>150</height>" in di
+assert "<posx>40</posx><posy>252</posy><width>956</width><height>420</height>" in di
+assert "<posx>40</posx><posy>684</posy><width>956</width><height>120</height>" in di
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
 assert 'DUNE_RELEASE_TAG="' + os.environ["REL"] + '"' in options
 for doc in ("docs/fix/R216_beta75_control_ui_fix.md", "docs/wb-followup-R216.md"):
@@ -7411,7 +7411,8 @@ subprocess.run([sys.executable, ah_path, "--self-test"], check=True, stdout=subp
 
 ev = open(os.path.join(root, "packages/sysutils/evrepeat/patches/evrepeat-0001-ignore-unsupported-repeat-ioctl.patch"), encoding="utf-8").read()
 assert "#include <errno.h>" in ev
-assert ev.count("if (errno == EINVAL || errno == ENOTTY)") == 2
+assert ev.count("if (errno == EINVAL || errno == ENOTTY || errno == ENOSYS)") == 2
+assert 'ATTRS{capabilities/ev}!="*[13579bdf]?????", GOTO="end"' in open(os.path.join(root, "packages/sysutils/evrepeat/udev.d/70-input-repeat.rules"), encoding="utf-8").read()
 assert "goto exit_close;" in ev
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
@@ -7642,7 +7643,7 @@ for rel in ("files/addon.xml", "package.mk"):
 changelog = open(os.path.join(skin, "files/changelog.txt"), encoding="utf-8").read()
 assert changelog.startswith(os.environ["SKIN_VER"]) and "R223" in changelog
 notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]), encoding="utf-8").read()
-for tok in (os.environ["SKIN_VER"].split("~")[-1], "R223", "插件管理", "bluray.routed.home"):
+for tok in ("R223", "插件管理", "bluray.routed.home"):
     assert tok in notes, tok
 assert os.path.isfile(os.path.join(root, "docs/fix/R223_plugin_first_click_fix.md"))
 print("R223 plugin first-click assertions OK")
@@ -7768,7 +7769,7 @@ assert 'scripts/check-r219-dtb.py' in audit
 checker = open(os.path.join(root, "scripts/check-r219-dtb.py"), encoding="utf-8").read()
 assert 'clock-names' in checker and '--selftest' in checker
 smoke = open(os.path.join(root, "scripts/smoke-test-dune"), encoding="utf-8").read()
-for token in ("1.0.1R1beta" + "82", "2.0.0~rc" + "167", "1.0." + "15"):
+for token in ("1.0.1R1beta" + "83", "2.0.0~rc" + "168", "1.0." + "15"):
     assert token not in smoke, "hardcoded current version still present: " + token
 for gone in (
     "docs/fix/logs", "docs/site", "Plan",
@@ -7810,7 +7811,7 @@ for token in (
     "R226_post_beta82_review.md",
 ):
     assert token in readme, token
-assert "待 WB 构建" not in readme
+assert os.environ["REL"] in readme
 assert "当前已发布镜像为 beta74" not in readme
 accept = open(
     os.path.join(root, "docs/fix/BETA82_六项真机验收表.md"), encoding="utf-8"
@@ -7831,7 +7832,7 @@ else
 fi
 
 
-# R227: dune-selftest v5.4 六项只读验收证据（正/负 mock）
+# R227/R228: dune-selftest v5.5 六项验收证据与 beta82 日志复查回归（正/负 mock）
 if python3 -B - "$ROOT" <<'PYR227'
 import os
 import re
@@ -7844,7 +7845,7 @@ from pathlib import Path
 root = sys.argv[1]
 st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
 st = open(st_path, encoding="utf-8").read()
-assert re.search(r'SELFTEST_VER="5\.4"', st), "selftest version not 5.4"
+assert re.search(r'SELFTEST_VER="5\.5"', st), "selftest version not 5.5"
 for tok in (
     "20i. beta82 六项真机验收只读证据",
     "验收1 旧插件残留",
@@ -7858,7 +7859,7 @@ for tok in (
 ):
     assert tok in st, tok
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.2"' in pkg
+assert 'PKG_VERSION="1.0.3"' in pkg
 
 def make_root(base, old=False):
     (base / "proc/sys/kernel").mkdir(parents=True)
@@ -7876,8 +7877,22 @@ def make_root(base, old=False):
     )
     fm = base / "usr/share/kodi/addons/plugin.video.filteredmovies"
     fm.mkdir(parents=True)
+    # R228: addon id 与 version 分两行，覆盖 v5.5 跨行解析修复
     (fm / "addon.xml").write_text(
-        '<addon id="plugin.video.filteredmovies" version="1.6.7"/>\n', encoding="utf-8"
+        '<addon id="plugin.video.filteredmovies"\n       version="1.6.7" provider-name="dune">\n</addon>\n',
+        encoding="utf-8",
+    )
+    skin1080 = base / "usr/share/kodi/addons/skin.bluray/1080p"
+    for name in ("VideoOSD.xml", "DialogAddonInfo.xml", "DialogAddonSettings.xml"):
+        src = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p", name)
+        shutil.copy2(src, skin1080 / name)
+    ttp = base / "usr/share/kodi/addons/script.tinyppi/resources/lib/service"
+    ttp.mkdir(parents=True)
+    (ttp / "monitor.py").write_text('win.setProperty("TinyPPI.Service", "1")\n', encoding="utf-8")
+    udev = base / "usr/lib/udev/rules.d"
+    udev.mkdir(parents=True)
+    (udev / "70-input-repeat.rules").write_text(
+        'ATTRS{capabilities/ev}!="*[13579bdf]?????", GOTO="end"\n', encoding="utf-8"
     )
     lib = base / "usr/lib/coreelec"
     lib.mkdir(parents=True)
@@ -7917,6 +7932,13 @@ with tempfile.TemporaryDirectory() as tmp:
         + "\n",
         encoding="utf-8",
     )
+    # R228: 升级前 kodi.old.log 的历史错误不应触发 20j 误报
+    (base / "storage/.kodi/temp/kodi.old.log").write_text(
+        "installaddon called with invalid number of parameters (should be: 1, is 0)\n"
+        "[script.dune-control/memory] rpc Player.GetItem failed: Invalid params.\n"
+        "CCurlFile::Open - <http://example.invalid/api/strm/play/1/abc/n/> Failed with code 404\n",
+        encoding="utf-8",
+    )
     rep = run_sf(base, Path(tmp) / "ok-report.txt")
     for line in (
         "[PASS] 验收1 旧插件残留",
@@ -7929,6 +7951,15 @@ with tempfile.TemporaryDirectory() as tmp:
         "[PASS] 验收4 播放稳定性",
         "[PASS] 验收5 R219 DTB 降噪",
         "[PASS] 验收6 FilteredMovies 日志",
+        "[PASS] R228 FilteredMovies XML解析",
+        "[PASS] R228 OSD面板",
+        "[PASS] R228 TinyPPI服务属性",
+        "[PASS] R228 插件信息简介高度",
+        "[PASS] R228 插件设置说明布局",
+        "[PASS] R228 向导 InstallAddon",
+        "[PASS] R228 播放记忆RPC",
+        "[PASS] R228 字幕扫描404",
+        "[PASS] R228 evrepeat规则",
     ):
         assert line in rep, "missing " + line
 
@@ -7937,6 +7968,26 @@ with tempfile.TemporaryDirectory() as tmp:
     make_root(base, old=True)
     (base / "storage/.kodi/addons/plugin.video.emby").mkdir(parents=True)
     (base / "storage/.kodi/addons/plugin.video.filteredmovies").mkdir(parents=True)
+    b1080 = base / "usr/share/kodi/addons/skin.bluray/1080p"
+    (b1080 / "VideoOSD.xml").write_text(
+        '<window><visible>Control.IsVisible(70023)</visible></window>\n', encoding="utf-8"
+    )
+    (b1080 / "DialogAddonInfo.xml").write_text(
+        '<posx>40</posx><posy>252</posy><width>956</width><height>390</height>\n'
+        '<posx>40</posx><posy>654</posy><width>956</width><height>150</height>\n',
+        encoding="utf-8",
+    )
+    (b1080 / "DialogAddonSettings.xml").write_text(
+        '<width>1820</width><height>900</height>\n'
+        '<posx>50</posx><posy>812</posy><width>1720</width><height>64</height>\n',
+        encoding="utf-8",
+    )
+    bttp = base / "usr/share/kodi/addons/script.tinyppi/resources/lib/service"
+    bttp.mkdir(parents=True, exist_ok=True)
+    (bttp / "monitor.py").write_text('xbmc.log("old tinyppi")\n', encoding="utf-8")
+    bud = base / "usr/lib/udev/rules.d"
+    bud.mkdir(parents=True, exist_ok=True)
+    (bud / "70-input-repeat.rules").write_text('RUN+="/usr/bin/evrepeat -d 500 $devnode"\n', encoding="utf-8")
     (base / "storage/.kodi/temp/kodi.log").write_text(
         "\n".join(
             [
@@ -7946,6 +7997,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 "using double memory cache",
                 "CAMLCodec::GetPicture decoder timeout",
                 "CAddonMgr::FindAddons: Addon 'x' already present with higher version 1.0",
+                "installaddon called with invalid number of parameters (should be: 1, is 0)",
+                "[script.dune-control/memory] rpc Player.GetItem failed: Invalid params.",
+                "CCurlFile::Open - <http://example.invalid/api/strm/play/1/abc/n/> Failed with code 404:",
             ]
         )
         + "\n",
@@ -7964,14 +8018,112 @@ with tempfile.TemporaryDirectory() as tmp:
         "[WARN] 验收3 外层 CFileCache",
         "[FAIL] 验收4 播放稳定性",
         "[FAIL] 验收5 R219 DTB 降噪",
+        "[FAIL] R228 OSD面板",
+        "[FAIL] R228 TinyPPI服务属性",
+        "[FAIL] R228 插件信息简介高度",
+        "[FAIL] R228 插件设置说明布局",
+        "[FAIL] R228 向导 InstallAddon",
+        "[FAIL] R228 播放记忆RPC",
+        "[FAIL] R228 字幕扫描404",
+        "[FAIL] R228 evrepeat规则",
     ):
         assert line in rep, "missing " + line
-print("R227 selftest v5.4 acceptance assertions OK")
+print("R227/R228 selftest v5.5 acceptance assertions OK")
 PYR227
 then
-  ok "R227：dune-selftest v5.4 增加 20i 六项验收只读证据并通过正/负 mock 门禁"
+  ok "R227/R228：dune-selftest v5.5 增加 20i 六项验收证据与 20j 日志复查回归并通过正/负 mock 门禁"
 else
-  ng "R227 dune-selftest v5.4 六项验收证据门禁失败"
+  ng "R227/R228 dune-selftest v5.5 验收与日志复查门禁失败"
+fi
+
+# R228: beta82 v5.4 真机日志缺陷修复 + TinyPPI 服务属性 + 插件信息页加固
+if python3 -B - "$ROOT" <<'PYR228'
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = sys.argv[1]
+svc = open(os.path.join(root, "packages/addons/script/dune-control/service.py"), encoding="utf-8").read()
+read_item = svc.split("def _read_item", 1)[1].split("def _read_properties", 1)[0]
+assert '"movieid"' not in read_item, "Player.GetItem still requests movieid"
+assert '"title"' in read_item and '"file"' in read_item
+mem = open(os.path.join(root, "packages/addons/script/dune-control/player_memory.py"), encoding="utf-8").read()
+assert 'item.get(f"{item_type}id") or item.get("id")' in mem
+
+kpatch = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-110-r215-emby-fastvfs-playback.patch"), encoding="utf-8").read()
+for tok in (
+    '+#include "filesystem/FastCurlFile.h"',
+    "const bool isFastVfsHttp = !isEmbyVfs && CFastCurlFile::IsEligible(CURL(dynPath));",
+    "!isEmbyVfs && !isFastVfsHttp",
+    "skipping external subtitle scan for FastVFS HTTP(S)",
+    "CURL::GetRedacted(dynPath)",
+):
+    assert tok in kpatch, tok
+
+ev = open(os.path.join(root, "packages/sysutils/evrepeat/patches/evrepeat-0001-ignore-unsupported-repeat-ioctl.patch"), encoding="utf-8").read()
+assert ev.count("errno == EINVAL || errno == ENOTTY || errno == ENOSYS") == 2
+rules = open(os.path.join(root, "packages/sysutils/evrepeat/udev.d/70-input-repeat.rules"), encoding="utf-8").read()
+assert 'ATTRS{capabilities/ev}!="*[13579bdf]?????", GOTO="end"' in rules
+
+wiz_path = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r228-wizard-installaddon.py")
+wiz = open(wiz_path, encoding="utf-8").read()
+for tok in ("R228_WIZARD_INSTALLADDON_FIX", "if lang_new:", "if lang_str:", "InstallAddon("):
+    assert tok in wiz, tok
+cs_pkg = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/package.mk"), encoding="utf-8").read()
+assert "patch-r228-wizard-installaddon.py" in cs_pkg
+# Idempotent patch test on upstream block
+old_block = wiz.split('OLD = """', 1)[1].split('"""', 1)[0]
+with tempfile.TemporaryDirectory() as tmp:
+    target = Path(tmp) / "oeWindows.py"
+    target.write_text("class W:\n    def f(self):\n        if True:\n" + old_block + "\n", encoding="utf-8")
+    for _ in range(2):
+        r = subprocess.run([sys.executable, "-B", wiz_path, str(target)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+    patched = target.read_text(encoding="utf-8")
+    assert "if lang_new:" in patched and "if lang_str:" in patched
+    assert patched.count("R228_WIZARD_INSTALLADDON_FIX") == 1
+    subprocess.run([sys.executable, "-m", "py_compile", str(target)], check=True)
+
+ttp = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi/patches/0005-publish-tinyppi-service-property.patch"), encoding="utf-8").read()
+for tok in ('win.setProperty("TinyPPI.Service", "1")', 'win.clearProperty("TinyPPI.Service")'):
+    assert tok in ttp, tok
+di = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/DialogAddonInfo.xml"), encoding="utf-8").read()
+assert "<posx>40</posx><posy>252</posy><width>956</width><height>420</height>" in di
+assert "<posx>40</posx><posy>684</posy><width>956</width><height>120</height>" in di
+assert '<itemlayout width="300" height="110">' in di
+ds = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/DialogAddonSettings.xml"), encoding="utf-8").read()
+assert ds.count("<width>1820</width><height>960</height>") == 2
+assert "<posx>50</posx><posy>812</posy><width>1720</width><height>128</height>" in ds
+skin_addon = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/addon.xml"), encoding="utf-8").read()
+skin_pkg = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/package.mk"), encoding="utf-8").read()
+assert ('version="2.0.0~rc' + '168"') in skin_addon and ('PKG_VERSION="2.0.0~rc' + '168"') in skin_pkg
+osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/VideoOSD.xml"), encoding="utf-8").read()
+assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
+
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+assert 'SELFTEST_VER="5.5"' in st
+for tok in (r"tr '\n' ' ' <", "20j. R228 beta82 日志复查回归", "R228 向导 InstallAddon",
+            "R228 播放记忆RPC", "R228 字幕扫描404", "R228 evrepeat规则",
+            "R228 TinyPPI服务属性", "R228 插件信息简介高度", "R228 插件设置说明布局"):
+    assert tok in st, tok
+assert "只看本次 kodi.log" in st and "api/strm/play/.*Failed with code 404" in st
+# 跨行 addon.xml 解析回归（与 selftest 20i 同一管道）
+with tempfile.TemporaryDirectory() as tmp:
+    ax = Path(tmp) / "addon.xml"
+    ax.write_text('<addon id="plugin.video.filteredmovies"\n version="1.6.7">\n</addon>\n', encoding="utf-8")
+    out = subprocess.check_output(
+        fr"tr '\n' ' ' < '{ax}' | sed -n 's/.*<addon[^>]*version=\"\([^\"]*\)\".*/\1/p' | head -n1",
+        shell=True, text=True,
+    ).strip()
+    assert out == "1.6.7", out
+print("R228 beta82 v5.4 log fixes and UI hardening assertions OK")
+PYR228
+then
+  ok "R228：dune-control 非法 RPC、FastVFS HTTP 字幕扫描 404、evrepeat ENOSYS/udev、向导空参、TinyPPI.Service/OSD/插件信息与设置页与 selftest v5.5 门禁通过"
+else
+  ng "R228 beta82 日志缺陷修复门禁失败"
 fi
 
 

@@ -19,10 +19,10 @@
 
     <control type="group">
       <centertop>50%</centertop><centerleft>50%</centerleft>
-      <width>1820</width><height>900</height>
+      <width>1820</width><height>960</height>
 
       <control type="image">
-        <posx>0</posx><posy>0</posy><width>1820</width><height>900</height>
+        <posx>0</posx><posy>0</posy><width>1820</width><height>960</height>
         <texture colordiffuse="$VAR[ThemePanelVar]">solid.png</texture>
       </control>
       <control type="image">
@@ -60,7 +60,7 @@
 
       <!-- 底部说明 -->
       <control type="textbox" id="6">
-        <posx>50</posx><posy>812</posy><width>1720</width><height>64</height>
+        <posx>50</posx><posy>812</posy><width>1720</width><height>128</height>
         <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
         <autoscroll time="3000" delay="5000" repeat="5000">true</autoscroll>
       </control>

@@ -32,15 +32,30 @@ diff --git a/xbmc/cores/VideoPlayer/VideoPlayer.cpp b/xbmc/cores/VideoPlayer/Vid
 index 1ea7843..680bae9 100644
 --- a/xbmc/cores/VideoPlayer/VideoPlayer.cpp
 +++ b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
-@@ -1021,7 +1021,8 @@ bool CVideoPlayer::OpenInputStream()
+@@ -43,3 +43,4 @@
+ #include "dialogs/GUIDialogKaiToast.h"
++#include "filesystem/FastCurlFile.h"
+ #include "guilib/GUIComponent.h"
+ #include "guilib/GUIWindowManager.h"
+@@ -1021,7 +1022,17 @@ bool CVideoPlayer::OpenInputStream()
      // find any available external subtitles
      std::vector<std::string> filenames;
  
 -    if (!URIUtils::IsUPnP(m_item.GetPath()) &&
-+    const bool isEmbyVfs = StringUtils::StartsWithNoCase(m_item.GetDynPath(), "emby://");
-+    if (!URIUtils::IsUPnP(m_item.GetPath()) && !isEmbyVfs &&
++    const std::string dynPath = m_item.GetDynPath();
++    const bool isEmbyVfs = StringUtils::StartsWithNoCase(dynPath, "emby://");
++    // R228: FastVFS 直读的 HTTP(S) 片源（LitePan/STRM 代理 /api/strm/play/.../n/）
++    // 不支持目录列表；CUtil::ScanForExternalSubtitles 会枚举父目录并触发 404。
++    // 外部字幕由播放项/Emby 会话提供，这里与黑边扫描同样跳过 FastVFS 路径。
++    const bool isFastVfsHttp = !isEmbyVfs && CFastCurlFile::IsEligible(CURL(dynPath));
++    if (!URIUtils::IsUPnP(m_item.GetPath()) && !isEmbyVfs && !isFastVfsHttp &&
          !m_item.GetProperty("no-ext-subs-scan").asBoolean(false))
-       CUtil::ScanForExternalSubtitles(m_item.GetDynPath(), filenames);
+-      CUtil::ScanForExternalSubtitles(m_item.GetDynPath(), filenames);
++      CUtil::ScanForExternalSubtitles(dynPath, filenames);
++    else if (isFastVfsHttp)
++      CLog::Log(LOGDEBUG,
++                "CVideoPlayer::OpenInputStream - skipping external subtitle scan for FastVFS HTTP(S): {}",
++                CURL::GetRedacted(dynPath));
  
 diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
 index 54f1d1f..1a78681 100644

@@ -46,7 +46,11 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="5.4"
+SELFTEST_VER="5.5"
+# [v5.5][R228 beta82 日志复查] 20i FilteredMovies 版本改为跨行 XML 安全解析；
+#   新增 20j：OSD 面板/TinyPPI.Service 属性、插件信息/设置页高度、向导 InstallAddon 空参、
+#   播放记忆 Player.GetItem 非法参数、FastVFS HTTP 字幕扫描 404、evrepeat ENOSYS/udev 规则；
+#   日志回归只看本次 kodi.log，避免升级前 kodi.old.log 造成误报。
 # [v5.4][R227 beta82 六项真机验收] 新增 20i 只读验收证据段：旧插件/多版本残留、
 #   R223 首次点击插件静态修复与日志、R222 Emby ISO/MKV 单层缓存与 CFileCache 证据、
 #   decoder timeout 播放稳定性、R219 DTB 六类 dmesg 噪声 0 命中、FilteredMovies 版本与残留；
@@ -2289,7 +2293,9 @@ done
 _a82_fm="${ROOT}/usr/share/kodi/addons/plugin.video.filteredmovies"
 if [ -d "$_a82_fm" ]; then
   _a82_fmver=""
-  [ -r "$_a82_fm/addon.xml" ] && _a82_fmver="$(sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' "$_a82_fm/addon.xml" 2>/dev/null | head -n1)"
+  # [v5.5/R228] addon.xml 的 <addon id=... 与 version=... 常分两行，单行 sed 解析
+  # 会返回空导致验收1 误报“未知”；合并换行后再匹配，兼容单行/多行两种写法。
+  [ -r "$_a82_fm/addon.xml" ] && _a82_fmver="$(tr '\n' ' ' < "$_a82_fm/addon.xml" 2>/dev/null | sed -n 's/.*<addon[^>]*version="\([^"]*\)".*/\1/p' | head -n1)"
   if [ -n "$_a82_fmver" ] && _ver_ge_a82 "$_a82_fmver" "1.6.7"; then
     pass "验收1 FilteredMovies 版本" "系统预装 ${_a82_fmver}（>=1.6.7）"
   else
@@ -2437,6 +2443,115 @@ if [ -r "$_a82_klog" ]; then
   fi
 fi
 info "验收人工复核项" "首次点击是否停留、花屏/DV/HDMI/音频听感、FilteredMovies 全屏筛选/字幕音轨/OSD/倍速样式需人工确认"
+
+# ---------- 20j. R228 beta82 日志复查回归 (v5.5，只读) ----------
+section "20j. R228 beta82 日志复查回归 (只读；真机需升级后复测)"
+
+# 20j-1 FilteredMovies 多行 addon.xml 解析（v5.5 修复 R227 误报）
+if [ -d "$_a82_fm" ] && [ -n "${_a82_fmver:-}" ]; then
+  if _ver_ge_a82 "$_a82_fmver" "1.6.7"; then
+    pass "R228 FilteredMovies XML解析" "多行 addon.xml 解析成功: ${_a82_fmver}"
+  else
+    fail "R228 FilteredMovies XML解析" "解析到 ${_a82_fmver}（期望 >=1.6.7）"
+  fi
+fi
+
+# 20j-2 OSD 更多面板 + TinyPPI 服务属性
+_osd228="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/VideoOSD.xml"
+if [ -f "$_osd228" ]; then
+  _osd228_bad=""
+  xml_clean "$_osd228" | grep -qF 'Window(home).Property(TinyPPI.Service)' || _osd228_bad="${_osd228_bad} 缺TinyPPI.Service条件"
+  xml_clean "$_osd228" | grep -qF 'Control.IsVisible(70023)' && _osd228_bad="${_osd228_bad} 旧Control.IsVisible(70023)"
+  if [ -z "$_osd228_bad" ]; then
+    pass "R228 OSD面板" "VideoOSD.xml 使用 TinyPPI.Service 属性且无旧 grouplist 可见性判定"
+  else
+    fail "R228 OSD面板" "VideoOSD.xml:${_osd228_bad}"
+  fi
+else
+  info "R228 OSD面板" "未发现 skin.bluray/1080p/VideoOSD.xml（mock/皮肤未安装，跳过）"
+fi
+_ttp228="${ROOT}/usr/share/kodi/addons/script.tinyppi/resources/lib/service/monitor.py"
+if [ -f "$_ttp228" ]; then
+  if grep -qF 'TinyPPI.Service' "$_ttp228" 2>/dev/null; then
+    pass "R228 TinyPPI服务属性" "monitor.py 启动时发布 TinyPPI.Service（旧版2.7.6缺此属性，R228补丁）"
+  else
+    fail "R228 TinyPPI服务属性" "monitor.py 未发布 TinyPPI.Service（旧镜像；OSD「更多」可能仍只有8行）"
+  fi
+else
+  info "R228 TinyPPI服务属性" "未发现 script.tinyppi service/monitor.py（mock/未安装，跳过）"
+fi
+
+# 20j-3 插件信息页/设置页高度（DuneHD Enhancements 长简介、TinyPPI 设置页底部说明）
+_di228="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/DialogAddonInfo.xml"
+if [ -f "$_di228" ]; then
+  if grep -qF '<posx>40</posx><posy>252</posy><width>956</width><height>420</height>' "$_di228" 2>/dev/null && \
+     grep -qF '<posx>40</posx><posy>684</posy><width>956</width><height>120</height>' "$_di228" 2>/dev/null; then
+    pass "R228 插件信息简介高度" "DialogAddonInfo 简介框 420/截图面板 120（约8行，R228 rc168）"
+  else
+    fail "R228 插件信息简介高度" "DialogAddonInfo 仍是旧高度390/150（rc167或更早；长简介末行可能仍被裁）"
+  fi
+else
+  info "R228 插件信息简介高度" "未发现 skin.bluray/1080p/DialogAddonInfo.xml（mock/皮肤未安装，跳过）"
+fi
+_ds228="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/DialogAddonSettings.xml"
+if [ -f "$_ds228" ]; then
+  if grep -qF '<width>1820</width><height>960</height>' "$_ds228" 2>/dev/null && \
+     grep -qF '<posx>50</posx><posy>812</posy><width>1720</width><height>128</height>' "$_ds228" 2>/dev/null; then
+    pass "R228 插件设置说明布局" "DialogAddonSettings 对话框 960/底部说明 128（修复 TinyPPI 设置说明末行被裁）"
+  else
+    fail "R228 插件设置说明布局" "DialogAddonSettings 仍是旧高度900/说明64（rc167或更早；设置页底部说明仍可能被裁）"
+  fi
+else
+  info "R228 插件设置说明布局" "未发现 skin.bluray/1080p/DialogAddonSettings.xml（mock/皮肤未安装，跳过）"
+fi
+
+# 20j-4 日志回归（只看本次 kodi.log；升级前 kodi.old.log 保留历史错误不误报）
+if [ -r "$_a82_klog" ]; then
+  _r228_wiz="$(_cnt_a82 'installaddon called with invalid number of parameters' "$_a82_klog")"
+  _r228_rpc="$(_cnt_a82 '\[script\.dune-control/memory\] rpc Player\.GetItem failed' "$_a82_klog")"
+  _r228_404="$(_cnt_a82 'api/strm/play/.*Failed with code 404|Unable to get http directory.*api/strm/play' "$_a82_klog")"
+  if [ "$_r228_wiz" -gt 0 ]; then
+    fail "R228 向导 InstallAddon" "本次 kodi.log 命中空参 InstallAddon ${_r228_wiz} 行（旧 CoreELEC-settings，未含 R228 补丁）"
+  else
+    pass "R228 向导 InstallAddon" "本次 kodi.log 无 installaddon invalid number of parameters"
+  fi
+  if [ "$_r228_rpc" -gt 0 ]; then
+    fail "R228 播放记忆RPC" "本次 kodi.log 命中 Player.GetItem Invalid params ${_r228_rpc} 行（dune-control 仍请求 movieid）"
+  else
+    pass "R228 播放记忆RPC" "本次 kodi.log 无 [script.dune-control/memory] Player.GetItem failed"
+  fi
+  if [ "$_r228_404" -gt 0 ]; then
+    fail "R228 字幕扫描404" "本次 kodi.log 命中 STRM 目录 404 ${_r228_404} 行（FastVFS HTTP 片源仍触发外部字幕父目录扫描）"
+  else
+    pass "R228 字幕扫描404" "本次 kodi.log 无 STRM HTTP 目录 404"
+  fi
+else
+  info "R228 日志回归" "未发现当前 kodi.log（跳过向导/RPC/字幕扫描日志核验）"
+fi
+
+# 20j-5 evrepeat：规则需含 EV_REP 位过滤；当前启动 journal 不应再有 failed RUN
+_r228_rule=""
+for _r228_rf in "${ROOT}/usr/lib/udev/rules.d/70-input-repeat.rules" "${ROOT}/etc/udev/rules.d/70-input-repeat.rules" "${ROOT}/lib/udev/rules.d/70-input-repeat.rules"; do
+  [ -r "$_r228_rf" ] && { _r228_rule="$_r228_rf"; break; }
+done
+if [ -n "$_r228_rule" ]; then
+  if grep -qF 'ATTRS{capabilities/ev}!="*[13579bdf]?????"' "$_r228_rule" 2>/dev/null; then
+    pass "R228 evrepeat规则" "70-input-repeat.rules 含 EV_REP(capabilities/ev 第20位)过滤"
+  else
+    fail "R228 evrepeat规则" "70-input-repeat.rules 缺 EV_REP 位过滤（旧版；无反演设备会刷 evrepeat failed）"
+  fi
+else
+  info "R228 evrepeat规则" "未发现 70-input-repeat.rules（mock/未安装，跳过）"
+fi
+if [ -z "$SYSROOT" ] && has journalctl; then
+  _r228_ev="$(journalctl -b --no-pager 2>/dev/null | grep -cE "evrepeat.*failed with exit code" 2>/dev/null || true)"
+  case "$_r228_ev" in ''|*[!0-9]*) _r228_ev=0 ;; esac
+  if [ "$_r228_ev" -gt 0 ]; then
+    fail "R228 evrepeat日志" "本次启动 journal 仍命中 evrepeat failed ${_r228_ev} 行（旧 evrepeat/规则未生效）"
+  else
+    pass "R228 evrepeat日志" "本次启动 journal 无 evrepeat failed RUN"
+  fi
+fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------
 section "21. AI PQ 真机节点与引擎探测"
