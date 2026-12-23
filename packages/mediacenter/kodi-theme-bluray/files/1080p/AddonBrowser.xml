@@ -6,15 +6,11 @@
   <views>50</views>
   <defaultcontrol>50</defaultcontrol>
   <coordinates><left>0</left><top>0</top></coordinates>
-  <!-- rc16：切换皮肤后 Kodi 恢复到「切换前所在窗口」。若用户是从 zip 安装/插件浏览器切换的，
-       恢复的就是本窗口，此刻容器为空 → 看起来像黑屏（用户所谓「黑屏过渡」）。
-       首次进入本皮肤时直接跳到主界面 Home，不再经过设置页中转，消除黑屏过渡；
-       用 bluray.routed.home 标记去重，仅路由一次（rc12 的 bluray.welcomed 已在设备写入，
-       故换新标记，确保旧用户升级后本次仍能触发一次）。
-       两条 onload 顺序要求：先 ActivateWindow 后 SetBool，保证本次两条都执行、后续都不再触发。
-       只用 ActivateWindow/Skin.SetBool，无 RunScript/SetSkin，不挂接切换确认框。 -->
-  <onload condition="!Skin.HasSetting(bluray.routed.home)">ActivateWindow(Home)</onload>
-  <onload condition="!Skin.HasSetting(bluray.routed.home)">Skin.SetBool(bluray.routed.home)</onload>
+    <!-- rc167：删除 rc16 遗留的“首次进入强制跳回主页”一次性路由逻辑。
+       该逻辑依赖旧皮肤设置标记，新刷机、皮肤设置重置或恢复备份后标记为空，
+       第一次点「插件管理」会进入本窗口后立刻被踢回主页，第二次因标记已写入才正常进入。
+       现在启动前由 kodi-config / skin-selfheal 强制校正为 skin.bluray；空列表时保留
+       既有空态提示与底部「返回主页」按钮，不再抢占用户导航。 -->
   <include>AnimWindowFade</include>
   <controls>
     <include>GlobalBackground</include>

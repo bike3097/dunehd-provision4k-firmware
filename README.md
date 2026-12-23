@@ -12,7 +12,7 @@
 | 分支 / 远端 | `coreelec-21-cpm` → `origin`（`dunehd-provision4k-firmware`） |
 | Kodi | 21.3 Omega（CPM / Dolby Vision 兼容补丁） |
 | Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → dovi-cmv40-compat` |
-| 皮肤 | `skin.bluray 2.0.0~rc166` |
+| 皮肤 | `skin.bluray 2.0.0~rc167` |
 | 系统脚本 / 插件 | `script.dune-control 1.0.14`；`plugin.video.filteredmovies 1.6.7 + 0007`；`dune-selftest v5.3` |
 
 > 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。

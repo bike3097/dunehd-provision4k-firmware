@@ -1,7 +1,7 @@
 # R222 交接单：物理移除重复缓存，只保留单层 FastVFS（beta82）
 
-目标版本：`1.0.1R1beta82`  
-开发侧产出：`kodi-113-r222-remove-duplicate-cache.patch`、`docs/fix/R222_remove_duplicate_cache.md`、`release-notes-1.0.1R1beta82`  
+目标版本：`1.0.1R1beta82`
+开发侧产出：`kodi-113-r222-remove-duplicate-cache.patch`、`docs/fix/R222_remove_duplicate_cache.md`、`docs/fix/R223_plugin_first_click_fix.md`、`release-notes-1.0.1R1beta82`（含皮肤 `2.0.0~rc167`）
 基线：`e0614d7a6713369bbcfe42152223f1cdaec3dbf1`
 
 ## 一、本轮改了什么
@@ -32,7 +32,7 @@
 
 2. 运行 `tools/emby-r146/compile_check_all.sh`：应零 fuzz 应用 11 个补丁并完成真实交叉 flags 编译检查（开发机缺基线 tar/build 时 SKIP 不算通过）。
 3. 因补丁删除源文件与 CMake 条目，建议删除旧 Kodi 解压/编译目录与 `image/.stamps/kodi` 后全量重编 Kodi，避免 CMake 残留 `BlurayIsoCache.cpp.o` 引用；再执行 `scripts/image release` 与 `mkimage`。
-4. 运行 `scripts/smoke-test-dune`（应包含 R222 断言）、`scripts/ci-local.sh`、`scripts/lint.sh -v`、`scripts/verify-kdk --strict`，并回填本文件构建回执。
+4. 运行 `scripts/smoke-test-dune`（应包含 R222、R223 断言）、`scripts/ci-local.sh`、`scripts/lint.sh -v`、`scripts/verify-kdk --strict`，并回填本文件构建回执。
 5. 构建产物确认：`kodi.bin` 中不应再有 `CBlurayIsoCache::` / `enable Bluray ISO cache` 字符串；应保留 `ISO direct stream mode without separate ISO cache`、`FastVFS eligible URL bypasses Kodi CFileCache`。
 
 ## 三、真机验收
@@ -52,8 +52,8 @@
 
 ## 五、WB 构建回填（待填）
 
-- 11 补丁应用：待填  
-- `compile_check_all.sh`：待填  
-- 全家桶 / `ci-local.sh` / `smoke-test-dune`：待填  
-- 镜像与 `kodi.bin` SHA256：待填  
+- 11 补丁应用：待填
+- `compile_check_all.sh`：待填
+- 全家桶 / `ci-local.sh` / `smoke-test-dune`：待填
+- 镜像与 `kodi.bin` SHA256：待填
 - 真机验收结果：待填

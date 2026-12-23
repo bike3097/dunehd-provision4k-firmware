@@ -1,4 +1,4 @@
-DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta82（皮肤 2.0.0~rc166，dune-control 1.0.15，dune-selftest v5.3）
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta82（皮肤 2.0.0~rc167，dune-control 1.0.15，dune-selftest v5.3）
 
 一、本版重点：R222 物理移除重复缓存，只保留单层缓存（Kodi 补丁 113）
 
@@ -12,6 +12,7 @@ beta81 仍保留 CBlurayIsoCache 类与 CFileCache 判据旁路，属于两套�
   - 日志改为 CDVDInputStreamBluray::OpenStream - ISO direct stream mode without separate ISO cache (... bytes)；不再存在 enable Bluray ISO cache、CBlurayIsoCache::Start/LogStats 或 skip Bluray ISO cache 分支。
   - 验证：补丁 113 在干净 Kodi 基线上与既有十个补丁按序零 fuzz 应用；本机完成 EmbyFile.cpp、File.cpp、DVDInputStreamFile.cpp 语法编译检查；完整构建与真机播放验证由 WB 构建机和真机执行。
   - 附带清理：删除已废弃的 R64/R72 旧标记常量与旧注释、未引用的字符串/测试包装函数、旧皮肤 modv2 残留字体文件 Font.xml，并清除 CurlBuffer 中对已删除 CBlurayIsoCache 的失效注释；补丁 113 同步更新。
+  - 皮肤 rc167（R223）：修复首次点击「插件管理」退回主页——删除 AddonBrowser.xml 中 rc16 遗留的 onload「!Skin.HasSetting(bluray.routed.home) → ActivateWindow(Home)」及标记写入。该逻辑在标记为空（新刷机/皮肤设置重置/恢复备份）时把第一次进入插件浏览器当作皮肤迁移并强制跳回主页，第二次因标记已写入才正常进入；删除后首次点击直接进入插件界面，空列表留在窗口内显示空态与返回按钮。
 
 二、beta81 及更早修复保留（R221/R219/R218/R217/R216/R215/R214/R212/R211，v5.3，补丁 110/111/112，0008）
   - R221 beta81：补丁 112 的 IsFastVFS 递归判据与 CBlurayIsoCache 旁路已被 R222 物理移除取代，历史补丁与文档留档，不再进入最终源码路径。
