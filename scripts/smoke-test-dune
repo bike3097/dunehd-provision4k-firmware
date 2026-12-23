@@ -4494,7 +4494,7 @@ import sys
 
 root = sys.argv[1]
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ('SELFTEST_VER="5.5"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+for tok in ('SELFTEST_VER="5.6"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
     assert tok in st, tok
 dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
 for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
@@ -4503,10 +4503,10 @@ dl = open(os.path.join(root, "projects/Amlogic-ce/packages/linux-drivers/amlogic
 assert "[ -b /dev/vendor ]" in dl and "/android/vendor" in dl, "dovi-loader vendor guard"
 for doc in ("docs/fix/R212_log_v52_fix.md", "docs/wb-followup-R212.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
-print("R212 log v5.2 fixes and selftest v5.5 assertions OK")
+print("R212 log v5.2 fixes and selftest v5.6 assertions OK")
 PYR212
 then
-  ok "R212：日志降噪脚本与 selftest v5.5/文档门禁通过"
+  ok "R212：日志降噪脚本与 selftest v5.6/文档门禁通过"
 else
   ng "R212 日志降噪/自检门禁失败"
 fi
@@ -7845,7 +7845,7 @@ from pathlib import Path
 root = sys.argv[1]
 st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
 st = open(st_path, encoding="utf-8").read()
-assert re.search(r'SELFTEST_VER="5\.5"', st), "selftest version not 5.5"
+assert re.search(r'SELFTEST_VER="5\.6"', st), "selftest version not 5.6"
 for tok in (
     "20i. beta82 六项真机验收只读证据",
     "验收1 旧插件残留",
@@ -7856,10 +7856,14 @@ for tok in (
     "验收5 R219 DTB 降噪",
     "验收6 FilteredMovies",
     "legacy-addons-cleanup.log",
+    "20j-6 R229 TinyPPI 8099 Web 仪表板",
+    "R229 TinyPPI 8099默认值",
+    "R229 TinyPPI 8099迁移",
+    "R229 TinyPPI 8099监听",
 ):
     assert tok in st, tok
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.3"' in pkg
+assert 'PKG_VERSION="1.0.4"' in pkg
 
 def make_root(base, old=False):
     (base / "proc/sys/kernel").mkdir(parents=True)
@@ -7886,9 +7890,22 @@ def make_root(base, old=False):
     for name in ("VideoOSD.xml", "DialogAddonInfo.xml", "DialogAddonSettings.xml"):
         src = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p", name)
         shutil.copy2(src, skin1080 / name)
-    ttp = base / "usr/share/kodi/addons/script.tinyppi/resources/lib/service"
+    ttp_dir = base / "usr/share/kodi/addons/script.tinyppi"
+    ttp = ttp_dir / "resources/lib/service"
     ttp.mkdir(parents=True)
-    (ttp / "monitor.py").write_text('win.setProperty("TinyPPI.Service", "1")\n', encoding="utf-8")
+    (ttp / "monitor.py").write_text(
+        'win.setProperty("TinyPPI.Service", "1")\n'
+        '_ensure_dashboard_default(addon)\n'
+        '_DASHBOARD_DEFAULT_MARKER = ".dune_web_default_v1"\n',
+        encoding="utf-8",
+    )
+    (ttp_dir / "resources/settings.xml").write_text(
+        '<settings><section id="Dashboard"><category id="Dashboard">'
+        '<setting id="web_enabled" type="boolean" label="32432">'
+        '<level>0</level><default>true</default><control type="toggle" />'
+        '</setting></category></section></settings>\n',
+        encoding="utf-8",
+    )
     udev = base / "usr/lib/udev/rules.d"
     udev.mkdir(parents=True)
     (udev / "70-input-repeat.rules").write_text(
@@ -7927,6 +7944,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 "ISO direct-range mode active",
                 "FastVFS eligible URL bypasses Kodi CFileCache",
                 "plugin.video.filteredmovies loaded",
+                "TinyPPI: KodiMonitor started",
+                "script.tinyppi --> web: dashboard listening on http://192.168.1.130:8099/",
             ]
         )
         + "\n",
@@ -7960,6 +7979,9 @@ with tempfile.TemporaryDirectory() as tmp:
         "[PASS] R228 播放记忆RPC",
         "[PASS] R228 字幕扫描404",
         "[PASS] R228 evrepeat规则",
+        "[PASS] R229 TinyPPI 8099默认值",
+        "[PASS] R229 TinyPPI 8099迁移",
+        "[PASS] R229 TinyPPI 8099监听",
     ):
         assert line in rep, "missing " + line
 
@@ -7982,9 +8004,23 @@ with tempfile.TemporaryDirectory() as tmp:
         '<posx>50</posx><posy>812</posy><width>1720</width><height>64</height>\n',
         encoding="utf-8",
     )
-    bttp = base / "usr/share/kodi/addons/script.tinyppi/resources/lib/service"
+    bttp_dir = base / "usr/share/kodi/addons/script.tinyppi"
+    bttp = bttp_dir / "resources/lib/service"
     bttp.mkdir(parents=True, exist_ok=True)
     (bttp / "monitor.py").write_text('xbmc.log("old tinyppi")\n', encoding="utf-8")
+    (bttp_dir / "resources/settings.xml").write_text(
+        '<settings><section id="Dashboard"><category id="Dashboard">'
+        '<setting id="web_enabled" type="boolean" label="32432">'
+        '<level>0</level><default>false</default><control type="toggle" />'
+        '</setting></category></section></settings>\n',
+        encoding="utf-8",
+    )
+    tpref = base / "storage/.kodi/userdata/addon_data/script.tinyppi"
+    tpref.mkdir(parents=True, exist_ok=True)
+    (tpref / "settings.xml").write_text(
+        '<settings><setting id="web_enabled">false</setting></settings>\n',
+        encoding="utf-8",
+    )
     bud = base / "usr/lib/udev/rules.d"
     bud.mkdir(parents=True, exist_ok=True)
     (bud / "70-input-repeat.rules").write_text('RUN+="/usr/bin/evrepeat -d 500 $devnode"\n', encoding="utf-8")
@@ -8000,6 +8036,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 "installaddon called with invalid number of parameters (should be: 1, is 0)",
                 "[script.dune-control/memory] rpc Player.GetItem failed: Invalid params.",
                 "CCurlFile::Open - <http://example.invalid/api/strm/play/1/abc/n/> Failed with code 404:",
+                "TinyPPI: KodiMonitor started",
             ]
         )
         + "\n",
@@ -8026,14 +8063,18 @@ with tempfile.TemporaryDirectory() as tmp:
         "[FAIL] R228 播放记忆RPC",
         "[FAIL] R228 字幕扫描404",
         "[FAIL] R228 evrepeat规则",
+        "[FAIL] R229 TinyPPI 8099默认值",
+        "[FAIL] R229 TinyPPI 8099迁移",
+        "[FAIL] R229 TinyPPI 8099用户配置",
+        "[FAIL] R229 TinyPPI 8099监听",
     ):
         assert line in rep, "missing " + line
-print("R227/R228 selftest v5.5 acceptance assertions OK")
+print("R227/R228/R229 selftest v5.6 acceptance assertions OK")
 PYR227
 then
-  ok "R227/R228：dune-selftest v5.5 增加 20i 六项验收证据与 20j 日志复查回归并通过正/负 mock 门禁"
+  ok "R227/R228/R229：dune-selftest v5.6 增加 20i/20j 六项验收、日志复查与 TinyPPI 8099 回归并通过正/负 mock 门禁"
 else
-  ng "R227/R228 dune-selftest v5.5 验收与日志复查门禁失败"
+  ng "R227/R228/R229 dune-selftest v5.6 验收与日志复查门禁失败"
 fi
 
 # R228: beta82 v5.4 真机日志缺陷修复 + TinyPPI 服务属性 + 插件信息页加固
@@ -8103,10 +8144,11 @@ osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080
 assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="5.5"' in st
+assert 'SELFTEST_VER="5.6"' in st
 for tok in (r"tr '\n' ' ' <", "20j. R228 beta82 日志复查回归", "R228 向导 InstallAddon",
             "R228 播放记忆RPC", "R228 字幕扫描404", "R228 evrepeat规则",
-            "R228 TinyPPI服务属性", "R228 插件信息简介高度", "R228 插件设置说明布局"):
+            "R228 TinyPPI服务属性", "R228 插件信息简介高度", "R228 插件设置说明布局",
+            "R229 TinyPPI 8099默认值", "R229 TinyPPI 8099迁移", "R229 TinyPPI 8099监听"):
     assert tok in st, tok
 assert "只看本次 kodi.log" in st and "api/strm/play/.*Failed with code 404" in st
 # 跨行 addon.xml 解析回归（与 selftest 20i 同一管道）
@@ -8121,11 +8163,68 @@ with tempfile.TemporaryDirectory() as tmp:
 print("R228 beta82 v5.4 log fixes and UI hardening assertions OK")
 PYR228
 then
-  ok "R228：dune-control 非法 RPC、FastVFS HTTP 字幕扫描 404、evrepeat ENOSYS/udev、向导空参、TinyPPI.Service/OSD/插件信息与设置页与 selftest v5.5 门禁通过"
+  ok "R228：dune-control 非法 RPC、FastVFS HTTP 字幕扫描 404、evrepeat ENOSYS/udev、向导空参、TinyPPI.Service/OSD/插件信息与设置页与 selftest v5.6 门禁通过"
 else
   ng "R228 beta82 日志缺陷修复门禁失败"
 fi
 
+
+# R229: TinyPPI 8099 默认启用 + 旧 profile 一次性迁移 + 自检 v5.6
+if python3 -B - "$ROOT" <<'PYR229'
+import os
+import sys
+
+root = sys.argv[1]
+patch = open(os.path.join(
+    root,
+    "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi/patches/"
+    "0006-dune-enable-web-dashboard-by-default.patch",
+), encoding="utf-8").read()
+for tok in (
+    "id=\"web_enabled\"",
+    "<default>true</default>",
+    "import xbmcvfs",
+    "_ensure_dashboard_default(addon)",
+    ".dune_web_default_v1",
+    "xbmcvfs.translatePath(_DASHBOARD_DEFAULT_MARKER)",
+    "_log(\"dashboard enabled by Dune default\", xbmc.LOGINFO)",
+):
+    assert tok in patch, tok
+assert patch.index("<default>true</default>") < patch.index("<control type=\"toggle\"")
+files = sorted(os.listdir(os.path.join(
+    root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-tinyppi/patches"
+)))
+assert files == [
+    "0001-lower-kodi-version-floor-to-21.patch",
+    "0002-use-this-kernels-dolby-vision-sysfs-nodes.patch",
+    "0003-send-the-vs10-request-the-way-the-skin-does.patch",
+    "0004-hdr10-vs10-dv-output-metadata.patch",
+    "0005-publish-tinyppi-service-property.patch",
+    "0006-dune-enable-web-dashboard-by-default.patch",
+], files
+pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
+assert 'PKG_VERSION="1.0.4"' in pkg
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+assert 'SELFTEST_VER="5.6"' in st
+for tok in ("R229 TinyPPI 8099默认值", "R229 TinyPPI 8099迁移", "R229 TinyPPI 8099用户配置", "R229 TinyPPI 8099监听", ".dune_web_default_v1"):
+    assert tok in st, tok
+notes = open(os.path.join(
+    root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
+), encoding="utf-8").read()
+for tok in ("R229", "R228", "8099", "web_enabled", ".dune_web_default_v1", "v5.6", "0006", "R228"):
+    assert tok in notes, tok
+for doc in ("docs/fix/R229_tinyppi_8099_dashboard.md", "docs/wb-followup-R229.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for tok in ("R229_tinyppi_8099_dashboard.md", "wb-followup-R229.md", "dune-selftest v5.6", "dune-features 1.0.4", "1.0.1R1beta84"):
+    assert tok in readme, tok
+print("R229 TinyPPI 8099 default/migration/selftest assertions OK")
+PYR229
+then
+  ok "R229：TinyPPI 0006 默认开启 8099/一次性迁移、自检 v5.6、beta84 文档与门禁通过"
+else
+  ng "R229 TinyPPI 8099 默认启用门禁失败"
+fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"

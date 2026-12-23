@@ -1,5 +1,7 @@
 # R228：beta82 / dune-selftest v5.4 真机日志复查与界面收尾
 
+> 注：beta83 未构建，R228 已并入 beta84；后续 R229 TinyPPI 8099 修复与交接见 `docs/fix/R229_tinyppi_8099_dashboard.md`、`docs/wb-followup-R229.md`。
+
 日期：2026-12-23
 输入：`dune-logs-v5.4-20261223_185349.tar.gz`（全新刷机 `1.0.1R1beta82`，仅 Emby，无 SMB/USB 片源；v5.4 报告 `PASS=144 WARN=1 FAIL=0`）与 12-22 22:11 四张照片。
 目标版本：`1.0.1R1beta83`（待 WB 构建；皮肤 `2.0.0~rc168`、`dune-features 1.0.3`、`dune-selftest v5.5`）。

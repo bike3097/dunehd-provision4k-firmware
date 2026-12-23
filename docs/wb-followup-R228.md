@@ -1,5 +1,7 @@
 # R228 交接单：beta83 构建与 beta82 v5.4 日志缺陷/界面收尾复测
 
+> 注：beta83 未构建，R228 已并入 beta84；后续 R229 TinyPPI 8099 修复与交接见 `docs/fix/R229_tinyppi_8099_dashboard.md`、`docs/wb-followup-R229.md`。
+
 目标版本：`1.0.1R1beta83`（`options` 已递增；皮肤 `2.0.0~rc168`，`dune-features 1.0.3`，`dune-selftest v5.5`，`dune-control 1.0.15`）
 开发侧报告：`docs/fix/R228_beta82_v54_log_and_ui_fix.md`
 基线：`4da380d92f`（R227 selftest v5.4）

@@ -46,7 +46,9 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="5.5"
+SELFTEST_VER="5.6"
+# [v5.6][R229 TinyPPI 8099] 20j-6 只读核验 TinyPPI 网页仪表板默认值/一次性迁移/启动监听日志；
+#   解决全新刷机 web_enabled 默认 false 导致 8099 不监听（并非 Kodi 21.3 不支持）。
 # [v5.5][R228 beta82 日志复查] 20i FilteredMovies 版本改为跨行 XML 安全解析；
 #   新增 20j：OSD 面板/TinyPPI.Service 属性、插件信息/设置页高度、向导 InstallAddon 空参、
 #   播放记忆 Player.GetItem 非法参数、FastVFS HTTP 字幕扫描 404、evrepeat ENOSYS/udev 规则；
@@ -2550,6 +2552,56 @@ if [ -z "$SYSROOT" ] && has journalctl; then
     fail "R228 evrepeat日志" "本次启动 journal 仍命中 evrepeat failed ${_r228_ev} 行（旧 evrepeat/规则未生效）"
   else
     pass "R228 evrepeat日志" "本次启动 journal 无 evrepeat failed RUN"
+  fi
+fi
+
+# 20j-6 R229 TinyPPI 8099 Web 仪表板：默认开启 + 一次性迁移 + 启动日志
+_ttp229_dir="${ROOT}/usr/share/kodi/addons/script.tinyppi"
+if [ -r "${_ttp229_dir}/resources/settings.xml" ]; then
+  if sed -n '/id="web_enabled"/,/<\/setting>/p' "${_ttp229_dir}/resources/settings.xml" 2>/dev/null | grep -qF '<default>true</default>'; then
+    pass "R229 TinyPPI 8099默认值" "settings.xml web_enabled 默认 true（全新刷机开箱即启 8099）"
+  else
+    fail "R229 TinyPPI 8099默认值" "settings.xml web_enabled 默认仍为 false（上游默认关闭；8099 不监听）"
+  fi
+else
+  info "R229 TinyPPI 8099默认值" "未发现 script.tinyppi/resources/settings.xml（mock/未安装，跳过）"
+fi
+if [ -r "${_ttp229_dir}/resources/lib/service/monitor.py" ]; then
+  if grep -qF '_ensure_dashboard_default(addon)' "${_ttp229_dir}/resources/lib/service/monitor.py" 2>/dev/null && \
+     grep -qF '.dune_web_default_v1' "${_ttp229_dir}/resources/lib/service/monitor.py" 2>/dev/null; then
+    pass "R229 TinyPPI 8099迁移" "monitor.py 含一次性迁移标记（旧 profile 升级后自动开启，用户后续关闭会被尊重）"
+  else
+    fail "R229 TinyPPI 8099迁移" "monitor.py 缺 R229 一次性迁移（beta82 旧 profile 的 web_enabled=false 不会自动打开）"
+  fi
+else
+  info "R229 TinyPPI 8099迁移" "未发现 script.tinyppi service/monitor.py（mock/未安装，跳过）"
+fi
+_ttp229_cfg="${ROOT}/storage/.kodi/userdata/addon_data/script.tinyppi/settings.xml"
+_ttp229_marker="${ROOT}/storage/.kodi/userdata/addon_data/script.tinyppi/.dune_web_default_v1"
+if [ -r "$_ttp229_cfg" ]; then
+  _ttp229_en="$(gs_value web_enabled "$_ttp229_cfg")"
+  if [ "$_ttp229_en" = "false" ]; then
+    if [ -e "$_ttp229_marker" ]; then
+      info "R229 TinyPPI 8099用户配置" "web_enabled=false 且迁移标记存在（用户主动关闭，符合预期）"
+    else
+      fail "R229 TinyPPI 8099用户配置" "web_enabled=false 且无迁移标记（R229 迁移未执行/旧镜像，8099 不会启动）"
+    fi
+  else
+    pass "R229 TinyPPI 8099用户配置" "web_enabled=${_ttp229_en:-<default>}（8099 应已开启）"
+  fi
+fi
+if [ -r "$_a82_klog" ]; then
+  _ttp229_start=$(_cnt_a82 'TinyPPI: KodiMonitor started' "$_a82_klog")
+  _ttp229_listen=$(_cnt_a82 'script\.tinyppi --> web: dashboard listening on' "$_a82_klog")
+  _ttp229_bind=$(_cnt_a82 'script\.tinyppi --> web: cannot bind port' "$_a82_klog")
+  if [ "$_ttp229_bind" -gt 0 ]; then
+    fail "R229 TinyPPI 8099监听" "kodi.log 命中 cannot bind port ${_ttp229_bind} 行（8099 被占用或权限错误）"
+  elif [ "$_ttp229_listen" -gt 0 ]; then
+    pass "R229 TinyPPI 8099监听" "kodi.log 已见 dashboard listening on（8099 服务启动）"
+  elif [ "$_ttp229_start" -gt 0 ]; then
+    fail "R229 TinyPPI 8099监听" "TinyPPI 服务已启动但无 dashboard listening 行（web_enabled=false 或旧脚本）"
+  else
+    info "R229 TinyPPI 8099监听" "kodi.log 尚未见 TinyPPI 服务启动（开机后再跑脚本）"
   fi
 fi
 

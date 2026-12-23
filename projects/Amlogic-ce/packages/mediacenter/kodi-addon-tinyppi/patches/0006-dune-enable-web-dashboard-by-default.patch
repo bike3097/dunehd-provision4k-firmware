@@ -1,0 +1,76 @@
+--- a/resources/settings.xml	2026-12-23 21:14:31.641128204 +0800
++++ b/resources/settings.xml	2026-12-23 21:14:31.780128725 +0800
+@@ -6248,7 +6248,8 @@
+             <group id="1" label="32430">
+                 <setting id="web_enabled" type="boolean" label="32432" help="32433">
+                     <level>0</level>
+-                    <default>false</default>
++                    <!-- Dune firmware: 8099 dashboard on out of the box (R229). -->
++                    <default>true</default>
+                     <control type="toggle" />
+                 </setting>
+                 <setting id="web_port" type="integer" label="32434" help="32435">
+--- a/resources/lib/service/monitor.py	2026-12-23 21:14:31.644128215 +0800
++++ b/resources/lib/service/monitor.py	2026-12-23 21:14:31.781128729 +0800
+@@ -8,6 +8,7 @@
+ import xbmc
+ import xbmcaddon
+ import xbmcgui
++import xbmcvfs
+ 
+ _LIB_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ if _LIB_PATH not in sys.path:
+@@ -18,6 +19,9 @@
+ 
+ _ADDON_ID = "script.tinyppi"
+ _HOME_WINDOW_ID = 10000
++_DASHBOARD_DEFAULT_MARKER = (
++    "special://profile/addon_data/script.tinyppi/.dune_web_default_v1"
++)
+ 
+ 
+ # Set True locally to promote debug messages to INFO in a non-debug Kodi log.
+@@ -30,6 +34,32 @@
+     xbmc.log(f"{_ADDON_ID} --> {msg}", level=level)
+ 
+ 
++def _ensure_dashboard_default(addon) -> None:
++    """Dune firmware: enable the web dashboard once for fresh/upgraded profiles.
++
++    Upstream ships the 8099 dashboard off by default; on this firmware DuneRemote
++    and the LAN dashboard rely on it being available out of the box.  The marker
++    keeps a later deliberate "off" from being overridden on every boot.
++    """
++    try:
++        marker = xbmcvfs.translatePath(_DASHBOARD_DEFAULT_MARKER)
++        if xbmcvfs.exists(marker):
++            return
++        if addon.getSetting("web_enabled") != "true":
++            addon.setSetting("web_enabled", "true")
++            _log("dashboard enabled by Dune default", xbmc.LOGINFO)
++        folder = os.path.dirname(marker)
++        if folder and not xbmcvfs.exists(folder):
++            xbmcvfs.mkdirs(folder)
++        handle = xbmcvfs.File(marker, "w")
++        try:
++            handle.write("1")
++        finally:
++            handle.close()
++    except Exception as exc:
++        _log(f"dashboard default migration failed: {exc}", xbmc.LOGWARNING)
++
++
+ def _notification_media_type(data: str) -> str:
+     """Extract the media type field from a Kodi JSON notification payload."""
+     payload = json.loads(data)
+@@ -127,7 +157,9 @@
+     except Exception as exc:  # pragma: no cover - never block the service
+         xbmc.log(f"TinyPPI: apply_theme at startup failed: {exc}", xbmc.LOGWARNING)
+ 
+-    # Off unless the user switched it on; this is what starts it at boot.
++    # R229: fresh/upgraded profiles get 8099 on once; a saved "off" after the
++    # marker exists is respected.
++    _ensure_dashboard_default(addon)
+     monitor.apply_dashboard_settings()
+ 
+     xbmc.log("TinyPPI: KodiMonitor started", xbmc.LOGINFO)
