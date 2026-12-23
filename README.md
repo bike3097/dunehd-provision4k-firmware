@@ -8,16 +8,16 @@
 
 | 项目 | 当前值 |
 |---|---|
-| 固件版本 | `1.0.1R1beta87`（源码已就绪，待 WB 构建；beta82 真机回传截屏花屏/关机 crash、影片根页点击无反应/空观看标签/默认图标缺失、libinput/sources.xml/JSONRPC 剩余 debug 噪声均已修，R228–R232 一并进入 beta87；beta83–beta86 未构建；beta 版，稳定后发布 `1.0.1R1`） |
+| 固件版本 | `1.0.1R1beta88`（源码已就绪，待 WB 构建；R233 完成 R228–R232 审计复测并修复视频库分类目录/视频版本点击回退、TinyPPI 用户主动关闭自检误报、截屏缓冲 `delete[]`；beta83–beta87 未构建，与 beta88 一并进入镜像，beta82 真机反馈的截屏花屏/关机 crash、影片根页点击无反应/空观看标签/默认图标缺失、libinput/sources.xml/JSONRPC debug 噪声均已修；beta 版，稳定后发布 `1.0.1R1`） |
 | 分支 / 远端 | `coreelec-21-cpm` → `origin`（`dunehd-provision4k-firmware`） |
 | Kodi | 21.3 Omega（CPM / Dolby Vision 兼容补丁） |
-| Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → 114 → 115 → 116 → 117 → dovi-cmv40-compat` |
+| Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → 114 → 115 → 116 → 117 → 118 → 119 → 120 → dovi-cmv40-compat`（共 21 个） |
 | 皮肤 | `skin.bluray 2.0.0~rc169` |
-| 系统脚本 / 插件 | `script.dune-control 1.0.15`；`plugin.video.filteredmovies 1.6.7 + 0008`；`dune-features 1.0.7`；`dune-selftest v5.9`（beta82 镜像内置 v5.3；v5.7–v5.9 随 beta87 进入镜像） |
+| 系统脚本 / 插件 | `script.dune-control 1.0.15`；`plugin.video.filteredmovies 1.6.7 + 0008`；`dune-features 1.0.8`；`dune-selftest v6.0`（beta82 镜像内置 v5.3；v5.7–v6.0 随 beta88 进入镜像） |
 
 > 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。
 >
-> 最新修复与 WB 交接见 `docs/fix/R232_beta82_noise_cleanup.md`、`docs/wb-followup-R232.md`（beta87：R232 libinput 重复键 debug 降噪/默认 sources.xml 空标签/自检 v5.9 20l/R230 文档计数修正 + 尚未构建的 R231 影片根页点击回退/观看标签/33 个默认图标 + R230 截屏花屏/关机链路 + R228/R229）；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta87`。上一轮 beta86 口径（`1.0.1R1beta86`、`dune-features 1.0.6`、`dune-selftest v5.8`）见 `docs/fix/R231_beta82_click_ui_fix.md`、`docs/wb-followup-R231.md`；更早见 `docs/fix/R230_beta82_screenshot_shutdown_fix.md`、`docs/wb-followup-R230.md`、`docs/fix/R229_tinyppi_8099_dashboard.md`、`docs/fix/R228_beta82_v54_log_and_ui_fix.md`；beta82 构建历史与拉取复核见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`、`docs/fix/BETA82_六项真机验收表.md`、`docs/fix/R226_post_beta82_review.md`。
+> 最新修复与 WB 交接见 `docs/fix/R233_audit_retest_fix.md`、`docs/wb-followup-R233.md`（beta88：R233 审计复测与补丁 119 视频库分类目录/视频版本点击回退、补丁 120 截屏 `delete[]`、selftest v6.0 用户主动关闭 TinyPPI 8099 的 INFO 判定、21 补丁 compile_check 与 beta88 门禁）；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta88`。上一轮 beta87 口径（`1.0.1R1beta87`、`dune-features 1.0.7`、`dune-selftest v5.9`）见 `docs/fix/R232_beta82_noise_cleanup.md`、`docs/wb-followup-R232.md`（R232 libinput 重复键降噪/默认 sources.xml 空标签/v5.9 20l）；beta86 口径（`1.0.1R1beta86`、`dune-features 1.0.6`、`dune-selftest v5.8`）见 `docs/fix/R231_beta82_click_ui_fix.md`、`docs/wb-followup-R231.md`；更早见 `docs/fix/R230_beta82_screenshot_shutdown_fix.md`、`docs/wb-followup-R230.md`、`docs/fix/R229_tinyppi_8099_dashboard.md`、`docs/fix/R228_beta82_v54_log_and_ui_fix.md`；beta82 构建历史与拉取复核见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`、`docs/fix/BETA82_六项真机验收表.md`、`docs/fix/R226_post_beta82_review.md`。
 
 ## 主要特性
 
@@ -32,7 +32,7 @@
 - **插件与系统工具**
   - FilteredMovies：电影/剧集筛选、字幕/音轨选择、VS10 切换、片头片尾跳过、筛选预设；去 T9，保持 OPPO 统一 UI。
   - `dune-control`：服务/诊断/系统运维与主题扩展；设置备份恢复；Emby 增量同步控制。
-  - 真机自检 `dune-selftest v5.9`：只读硬件/驱动/固件/服务/字体/ABI/焦点检测、beta82 六项真机验收只读证据（20i）、R228 日志复查与 R229 TinyPPI 8099 默认/迁移/监听回归（20j-6）、R231 默认图标/观看标签/点击回退补丁/贴图日志回归（20k）、R232 JSONRPC 枚举/libinput 重复键/默认 sources.xml 空标签回归（20l）；验收4 排除 `CAMLCodec::OpenDecoder decoder timeout: 5s` 正常配置行误报。
+  - 真机自检 `dune-selftest v6.0`：只读硬件/驱动/固件/服务/字体/ABI/焦点检测、beta82 六项真机验收只读证据（20i）、R228 日志复查与 R229 TinyPPI 8099 默认/迁移/监听回归（20j-6，R233 起用户主动关闭记 INFO 不误报 FAIL）、R231 默认图标/观看标签/点击回退补丁/贴图日志回归（20k）、R232 JSONRPC 枚举/libinput 重复键/默认 sources.xml 空标签回归（20l）；验收4 排除 `CAMLCodec::OpenDecoder decoder timeout: 5s` 正常配置行误报。
   - 截屏与关机加固：R230 补丁 114 在 AML 截屏前整屏透明清屏、强制全屏重绘并按 viewport 读取，避免播放/暂停截屏彩条与噪点；补丁 115/116 调整 Powerdown/Reboot 退出顺序、移除自持 shutdown delay inhibitor，并规避 XBPython 退出阶段 `_ctypes.so` 回调重入崩溃。
   - 其他：AI PQ 探测链路、PPPoE 备用拨号、开机自愈与关机/待机/重启链路加固。
 
@@ -41,7 +41,7 @@
 | 路径 | 说明 |
 |---|---|
 | `projects/Amlogic-ce/devices/Amlogic-ng/` | 设备配置、`options` 版本单点、`release-notes-*` 与固件安装文件 |
-| `projects/Amlogic-ce/packages/mediacenter/kodi/patches/` | Kodi 官方补丁序列（101.50–118 + dovi，共 19 个）；补丁只追加不修改旧补丁（R231 仅补齐补丁 110 的 hunk 尾随上下文以支持零 fuzz 应用，不改代码语义；R232 新增补丁 118 libinput 重复键探测降噪） |
+| `projects/Amlogic-ce/packages/mediacenter/kodi/patches/` | Kodi 官方补丁序列（101.50–120 + dovi，共 21 个）；补丁只追加不修改旧补丁（R231 仅补齐补丁 110 的 hunk 尾随上下文以支持零 fuzz 应用，不改代码语义；R232 新增补丁 118 libinput 重复键探测降噪；R233 新增补丁 119 视频库分类目录/视频版本点击回退与补丁 120 截屏 `delete[]`） |
 | `projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/` | FilteredMovies 打包与 0001–0008 补丁 |
 | `packages/mediacenter/kodi-theme-bluray/` | `skin.bluray` 源码、双语语言包、验证脚本（`verify/`） |
 | `packages/addons/script/dune-control/` | `script.dune-control` 源码 |
@@ -65,7 +65,7 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 - 补丁必须从干净 Kodi 基线（`e0614d7a6713369bbcfe42152223f1cdaec3dbf1`）按 `101.50 → 102 → … → 113 → 114 → 115 → 116 → 117 → dovi` 顺序 `patch -p1 --fuzz=0 --batch` 应用，确认无 `.rej/.orig` 后 clean 编译 Kodi。
 - 增量构建若需更新 Kodi：删除旧 Kodi 解压目录与 `image/.stamps/kodi` 后重跑 release；其余包可复用 stamp（参见 `BETA74_WB_BUILD_RECEIPT.md`）。
 - **不要重复应用 `docs/fix/patches/R192-iso-playback.patch`**：其 C++ 修复已并入补丁 109。
-- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R232.md`（beta87：R232 补丁 118、默认 sources.xml 空标签、selftest v5.9/features 1.0.7，并合并尚未构建的 R231 补丁 117/皮肤 rc169 的 33 个默认图标与观看标签、R230 补丁 114/115/116 与 R228/R229 的 TinyPPI 0006 默认开 8099、FastVFS HTTP 404、CoreELEC-settings 向导空参、evrepeat/udev 等）；历史交接单 `docs/wb-followup-R231.md`（beta86 口径）；beta82 构建历史（35/35、2/2 交叉编译检查、`ci-local` 11/11、`smoke` PASS=449、`audit-extra` 6/6、产物 SHA256）见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`。
+- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R233.md`（beta88：R233 补丁 119/120、selftest v6.0/features 1.0.8，并合并尚未构建的 R232 补丁 118/默认 sources.xml、R231 补丁 117/皮肤 rc169 的 33 个默认图标与观看标签、R230 补丁 114/115/116 与 R228/R229 的 TinyPPI 0006 默认开 8099、FastVFS HTTP 404、CoreELEC-settings 向导空参、evrepeat/udev 等）；历史交接单 `docs/wb-followup-R232.md`（beta87 口径）、`docs/wb-followup-R231.md`（beta86 口径）；beta82 构建历史（35/35、2/2 交叉编译检查、`ci-local` 11/11、`smoke` PASS=449、`audit-extra` 6/6、产物 SHA256）见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`。
 
 ### Kodi 补丁序列
 
@@ -88,7 +88,10 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 | 15 | `kodi-115-r230-powerdown-shutdown.patch` | 先保存退出码再 Powerdown/Reboot、失败回退 Stop，移除 Logind 自持 shutdown delay inhibitor |
 | 16 | `kodi-116-r230-xbpythonshutdown.patch` | 退出阶段跳过 Python 主解释器 finalize，避免 ctypes 回调重入崩溃 |
 | 17 | `kodi-117-r231-video-nav-click-fallback.patch` | 视频窗口 Action(Info) 对虚拟根/目录/播放列表/插件目录回退默认 OnSelect，修复点击无反应 |
-| 18 | `kodi-dovi-cmv40-compat.patch` | CPM / Dolby Vision CM v4.0 兼容 |
+| 18 | `kodi-118-r232-libinput-repeat-noise.patch` | libinput 重复键探测对 ENOSYS/ENOTTY/EINVAL 降噪，保留默认重复参数 |
+| 19 | `kodi-119-r233-video-group-nav-fallback.patch` | 视频库分类/集合目录与视频版本条目回退默认 OnSelect，避免空详情页/点击被吞 |
+| 20 | `kodi-120-r233-screenshot-delete-array.patch` | 截屏缓冲 ReleaseBuffer/缩略图析构 `delete` → `delete[]`，修复 new[]/delete 不匹配 |
+| 21 | `kodi-dovi-cmv40-compat.patch` | CPM / Dolby Vision CM v4.0 兼容 |
 
 ## 验证门禁
 
@@ -110,12 +113,12 @@ EMBY_SRC_DIR=<已打补丁 Kodi 源码> EMBY_RAPIDJSON_INCLUDE=<rapidjson/includ
   bash tools/emby-r146/run_tests.sh
 ```
 
-- 当前基线（2026-12-24，R232）：`lint.sh -v` FAIL=0 SKIP=1（缺 aarch64 交叉工具链）；`verify-kdk --strict` errors=0 warnings=0；`verify-skin-clean.py` PASS（media 150 全部被引用，含 33 个运行时默认图标白名单）；`skin_audit.py` 全项 PASS；`skin_button_contract.py` PASS；19 个 Kodi 补丁在干净基线 `e0614` 上按序 `--fuzz=0` 应用 19/19、0 reject；`audit-extra-scope.sh` 脚本因本机缺 `python3 -m ruff` 模块与 `dtc` PATH 记 FAIL=2 SKIP=3，使用 `/home/user/.local/bin/ruff` 与 `/home/user/.build/dtc` 手动等价复测均 PASS（SKIP 缺 filteredmovies 上游包/ant/aarch64）；`ci-local.sh` FAIL=0 SKIP=7；`smoke-test-dune` 开发机 `PASS=338 FAIL=0 SKIP=113`（SKIP 为无构建产物镜像级判据；WB beta82 构建回执当时为 `PASS=449 FAIL=0 SKIP=29`）；`compile_check_all.sh` 本机缺基线 tar/compile_commands 按设计 SKIP exit 3，真实编译待 WB；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`（R230 历史值，本轮未改 FastVFS/Emby C++ 逻辑）。
+- 当前基线（2026-12-24，R233）：`lint.sh -v` FAIL=0 SKIP=1（缺 aarch64 交叉工具链）；`verify-kdk --strict` errors=0 warnings=0；`verify-skin-clean.py` PASS（media 150 全部被引用，含 33 个运行时默认图标白名单）；`skin_audit.py` 全项 PASS；`skin_button_contract.py` PASS（78 checks）；21 个 Kodi 补丁在干净基线 `e0614` 上按序 `--fuzz=0` 应用 21/21、0 reject；`audit-extra-scope.sh` 脚本因本机缺 `python3 -m ruff` 模块与 `dtc` PATH 记 FAIL=2 SKIP=3，使用 `/home/user/.local/bin/ruff` 与 `/home/user/.build/dtc` 手动等价复测均 PASS（SKIP 缺 filteredmovies 上游包/ant/aarch64）；`ci-local.sh` FAIL=0 SKIP=7；`smoke-test-dune` 开发机 `PASS=339 FAIL=0 SKIP=113`（SKIP 为无构建产物镜像级判据；WB beta82 构建回执当时为 `PASS=449 FAIL=0 SKIP=29`）；`compile_check_all.sh` 本机缺基线 tar/compile_commands 按设计 SKIP exit 3，真实编译待 WB；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`（R230 历史值，本轮未改 FastVFS/Emby C++ 逻辑）。
 - 完整构建后必跑 `scripts/ci-local.sh` 与 `compile_check_all.sh`；WB 构建回执中要求 `compile_check_all.sh` 真实 PASS（开发机缺依赖时 SKIP，不得当作通过）。
 
 ## 文档导航
 
-- 最新一轮：`docs/fix/R232_beta82_noise_cleanup.md`（R232 beta82 日志剩余 debug 噪声收口：补丁 118 libinput 重复键、默认 sources.xml 空标签、v5.9 20l、R230 文档计数修正）、`docs/wb-followup-R232.md`（beta87 WB 构建与真机复测交接，合并尚未构建的 R231/R230）；上一轮：`docs/fix/R231_beta82_click_ui_fix.md`（R231 beta82 影片根页点击无反应/空观看标签/默认图标缺失根因与补丁 117、皮肤 rc169、v5.8 20k）、`docs/wb-followup-R231.md`（beta86 WB 构建与真机复测交接，合并尚未构建的 R230）；更早：`docs/fix/R230_beta82_screenshot_shutdown_fix.md`（R230 beta82 截屏花屏/关机 crash 根因与补丁 114–116、v5.7 误报修复）、`docs/wb-followup-R230.md`（beta85 原交接单，已并入 beta86/beta87）；`docs/fix/R229_tinyppi_8099_dashboard.md`、`docs/wb-followup-R229.md`、`docs/fix/R228_beta82_v54_log_and_ui_fix.md`、`docs/wb-followup-R228.md`（beta83/beta84 未构建，由 beta85 取代）、`docs/fix/R227_selftest_v54_acceptance.md`、`docs/fix/BETA82_WB_BUILD_RECEIPT.md`、`docs/fix/BETA82_六项真机验收表.md`（真机 v5.4 已执行，WARN 在 v5.5 修复）
+- 最新一轮：`docs/fix/R233_audit_retest_fix.md`（R233 R228–R232 审计复测与修复：补丁 119 视频库分类目录/视频版本点击回退、补丁 120 截屏 `delete[]`、selftest v6.0 TinyPPI 用户主动关闭 INFO 判定）、`docs/wb-followup-R233.md`（beta88 WB 构建与真机复测交接，合并尚未构建的 R228–R233）；上一轮：`docs/fix/R232_beta82_noise_cleanup.md`（R232 beta82 日志剩余 debug 噪声收口：补丁 118 libinput 重复键、默认 sources.xml 空标签、v5.9 20l、R230 文档计数修正）、`docs/wb-followup-R232.md`（beta87 WB 构建与真机复测交接，合并尚未构建的 R231/R230）；更早：`docs/fix/R231_beta82_click_ui_fix.md`（R231 beta82 影片根页点击无反应/空观看标签/默认图标缺失根因与补丁 117、皮肤 rc169、v5.8 20k）、`docs/wb-followup-R231.md`（beta86 WB 构建与真机复测交接，合并尚未构建的 R230）；`docs/fix/R230_beta82_screenshot_shutdown_fix.md`（R230 beta82 截屏花屏/关机 crash 根因与补丁 114–116、v5.7 误报修复）、`docs/wb-followup-R230.md`（beta85 原交接单，已并入 beta86/beta87/beta88）；`docs/fix/R229_tinyppi_8099_dashboard.md`、`docs/wb-followup-R229.md`、`docs/fix/R228_beta82_v54_log_and_ui_fix.md`、`docs/wb-followup-R228.md`（beta83/beta84 未构建，由 beta85 起累计并入）、`docs/fix/R227_selftest_v54_acceptance.md`、`docs/fix/BETA82_WB_BUILD_RECEIPT.md`、`docs/fix/BETA82_六项真机验收表.md`（真机 v5.4 已执行，WARN 在 v5.5 修复）
 - 上一轮：`docs/fix/R224_vfs_emby_addon_audit.md`（自研插件/原生 VFS·Emby/上游改动审计）、`docs/fix/R223_plugin_first_click_fix.md`（首次点击插件退回主页修复）、`docs/fix/R222_remove_duplicate_cache.md`（移除重复缓存）
 - 更早：`docs/fix/R211_fastvfs_iso_stream.md`（ISO/MKV 缓存审计与修复）、`docs/fix/BETA74_WB_BUILD_RECEIPT.md`、`docs/fix/R210_skin_cleanup.md`、`docs/fix/R209_volume_osd_percent.md`、`docs/fix/BETA73_WB_BUILD_RECEIPT.md`
 - 历史报告与交接单：`docs/fix/`、`docs/wb-followup-R1xx/R2xx.md`；历史构建原始日志、旧站点快照与过期规划稿不再入库（git 历史可追溯），当前构建事实以回执为准。

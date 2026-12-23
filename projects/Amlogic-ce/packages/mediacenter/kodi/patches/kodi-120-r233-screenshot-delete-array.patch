@@ -1,0 +1,22 @@
+--- a/xbmc/utils/IScreenshotSurface.h
++++ b/xbmc/utils/IScreenshotSurface.h
+@@ -23,7 +23,7 @@
+   {
+     if (m_buffer)
+     {
+-      delete m_buffer;
++      delete[] m_buffer;
+       m_buffer = nullptr;
+     }
+   };
+--- a/xbmc/pictures/Picture.cpp
++++ b/xbmc/pictures/Picture.cpp
+@@ -92,7 +92,7 @@
+ 
+ CThumbnailWriter::~CThumbnailWriter()
+ {
+-  delete m_buffer;
++  delete[] m_buffer;
+ }
+ 
+ bool CThumbnailWriter::DoWork()

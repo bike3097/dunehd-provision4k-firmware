@@ -4494,7 +4494,7 @@ import sys
 
 root = sys.argv[1]
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ('SELFTEST_VER="5.9"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+for tok in ('SELFTEST_VER="6.0"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
     assert tok in st, tok
 dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
 for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
@@ -4803,7 +4803,7 @@ grep -q 'Could not get rate' "$SELFTEST_R122" 2>/dev/null && \
   ok "R123 selftest 归类 WiFi rate 查询噪声" || ng "R123 selftest 未归类 rate 噪声"
 
 # R125 selftest v4.1：播放页核验 + --out 目录穿越拦截
-if grep -qE 'SELFTEST_VER="(4\.[1-9][0-9]*|5\.[0-9]+)"' "$SELFTEST_R122" 2>/dev/null \
+if grep -qE 'SELFTEST_VER="(4\.[1-9][0-9]*|5\.[0-9]+|6\.[0-9]+)"' "$SELFTEST_R122" 2>/dev/null \
    && grep -q '20c. 播放页 OSD 与剧集导航' "$SELFTEST_R122" 2>/dev/null \
    && grep -q '拒绝含 \. 或 \.\. 或重复斜杠的路径' "$SELFTEST_R122" 2>/dev/null \
    && grep -q 'def _playback_osd_back' "$SELFTEST_R122" 2>/dev/null; then
@@ -4824,7 +4824,7 @@ fi
 
 # R133 selftest v4.3：近期修复/运行态主题同步/插件版本诊断 + 关键检查项
 SELFTEST_R133="$SELFTEST_R122"
-if grep -qE 'SELFTEST_VER="(4\.[3-9][0-9]*|5\.[0-9]+)"' "$SELFTEST_R133" 2>/dev/null \
+if grep -qE 'SELFTEST_VER="(4\.[3-9][0-9]*|5\.[0-9]+|6\.[0-9]+)"' "$SELFTEST_R133" 2>/dev/null \
    && grep -q '20d. 近期修复上线核验' "$SELFTEST_R133" 2>/dev/null \
    && grep -q '皮肤播放页停止键' "$SELFTEST_R133" 2>/dev/null \
    && grep -q 'dune-control AI PQ UI' "$SELFTEST_R133" 2>/dev/null \
@@ -7397,7 +7397,7 @@ for tok in (
     assert tok in kp, tok
 assert "+  m_hasUPower = message.SendSystem(upowerError) != nullptr;" in kp
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "十九个内置补丁"):
+for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "二十一个内置补丁"):
     assert tok in cc, tok
 assert cc.index("P_R215=") < cc.index("P_R218="), "R218 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R215"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"')
@@ -7567,8 +7567,8 @@ for tok in (
     "kodi-113-r222-remove-duplicate-cache.patch",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R222"',
     '--patch "$P_R222"',
-    "十九个内置补丁",
-    "十九补丁全量编译检查",
+    "二十一个内置补丁",
+    "二十一补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R221=") < cc.index("P_R222="), "R222 patch order"
@@ -7845,7 +7845,7 @@ from pathlib import Path
 root = sys.argv[1]
 st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
 st = open(st_path, encoding="utf-8").read()
-assert re.search(r'SELFTEST_VER="5\.9"', st), "selftest version not 5.9"
+assert re.search(r'SELFTEST_VER="6\.0"', st), "selftest version not 6.0"
 for tok in (
     "20i. beta82 六项真机验收只读证据",
     "验收1 旧插件残留",
@@ -7878,7 +7878,7 @@ _timeout_re = re.compile(r"CAMLCodec::GetPicture.*decoder timeout|decoder timeou
 assert _timeout_re.search("CAMLCodec::OpenDecoder decoder timeout: 5s") is None
 assert _timeout_re.search("decoder timeout - elf:[5005ms]")
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.7"' in pkg
+assert 'PKG_VERSION="1.0.8"' in pkg
 
 def make_root(base, old=False):
     (base / "proc/sys/kernel").mkdir(parents=True)
@@ -8026,6 +8026,27 @@ with tempfile.TemporaryDirectory() as tmp:
         "[PASS] R232 用户媒体源标签",
     ):
         assert line in rep, "missing " + line
+
+# R233: 用户主动关闭 TinyPPI 8099（web_enabled=false + 已有迁移标记）时，
+# 20j-6 应给出 INFO 而非 FAIL，避免自检把“用户合理关闭”误报成故障。
+with tempfile.TemporaryDirectory() as tmp:
+    base = Path(tmp) / "off"
+    make_root(base)
+    tpref = base / "storage/.kodi/userdata/addon_data/script.tinyppi"
+    tpref.mkdir(parents=True)
+    (tpref / "settings.xml").write_text(
+        '<settings><setting id="web_enabled">false</setting></settings>\n',
+        encoding="utf-8",
+    )
+    (tpref / ".dune_web_default_v1").write_text("", encoding="utf-8")
+    (base / "storage/.kodi/temp/kodi.log").write_text(
+        "TinyPPI: KodiMonitor started\n", encoding="utf-8"
+    )
+    rep = run_sf(base, Path(tmp) / "off-report.txt")
+    assert "R229 TinyPPI 8099用户配置 :: web_enabled=false 且迁移标记存在（用户主动关闭，符合预期）" in rep, rep
+    assert "R229 TinyPPI 8099监听 :: web_enabled=false 且迁移标记存在（用户主动关闭，8099 不监听属预期）" in rep, rep
+    assert "[FAIL] R229 TinyPPI 8099监听" not in rep, rep
+    assert "[FAIL] R229 TinyPPI 8099用户配置" not in rep, rep
 
 with tempfile.TemporaryDirectory() as tmp:
     base = Path(tmp) / "bad"
@@ -8210,7 +8231,7 @@ osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080
 assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="5.9"' in st
+assert 'SELFTEST_VER="6.0"' in st
 for tok in (r"tr '\n' ' ' <", "20j. R228 beta82 日志复查回归", "R228 向导 InstallAddon",
             "R228 播放记忆RPC", "R228 字幕扫描404", "R228 evrepeat规则",
             "R228 TinyPPI服务属性", "R228 插件信息简介高度", "R228 插件设置说明布局",
@@ -8269,9 +8290,9 @@ assert files == [
     "0006-dune-enable-web-dashboard-by-default.patch",
 ], files
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.7"' in pkg
+assert 'PKG_VERSION="1.0.8"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="5.9"' in st
+assert 'SELFTEST_VER="6.0"' in st
 for tok in ("R229 TinyPPI 8099默认值", "R229 TinyPPI 8099迁移", "R229 TinyPPI 8099用户配置", "R229 TinyPPI 8099监听", ".dune_web_default_v1"):
     assert tok in st, tok
 notes = open(os.path.join(
@@ -8348,8 +8369,8 @@ for tok in (
     "kodi-114-r230-screenshot-aml-backbuffer.patch",
     "kodi-115-r230-powerdown-shutdown.patch",
     "kodi-116-r230-xbpythonshutdown.patch",
-    "十九个内置补丁",
-    "十九补丁全量编译检查",
+    "二十一个内置补丁",
+    "二十一补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_SCREEN"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_POWER"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_PYTHON"',
@@ -8360,7 +8381,7 @@ for tok in (
     assert tok in cc, tok
 assert cc.index("P_R222=") < cc.index("P_R230_SCREEN=") < cc.index("P_R230_POWER=") < cc.index("P_R230_PYTHON=") < cc.index("P_CMV40=")
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="5.9"' in st
+assert 'SELFTEST_VER="6.0"' in st
 assert "CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:" in st
 assert "CAMLCodec::GetPicture.*timeout|decoder timeout" not in st
 assert "OpenDecoder decoder timeout: 5s" in st
@@ -8406,8 +8427,8 @@ cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="
 for tok in (
     "P_R231=",
     "kodi-117-r231-video-nav-click-fallback.patch",
-    "十九个内置补丁",
-    "十九补丁全量编译检查",
+    "二十一个内置补丁",
+    "二十一补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"',
     '--patch "$P_R231"',
 ):
@@ -8451,11 +8472,11 @@ assert "v2.0.0~rc169 - 【R231】" in skin_addon
 changelog = open(os.path.join(skin, "changelog.txt"), encoding="utf-8").read()
 assert changelog.startswith("2.0.0~rc169")
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta87"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta88"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.7"' in pkg
+assert 'PKG_VERSION="1.0.8"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="5.9"' in st
+assert 'SELFTEST_VER="6.0"' in st
 for tok in ("20k. R231 beta82 日志复查回归", "R231 默认图标", "R231 观看标签",
             "R231 点击回退补丁", "R231 皮肤贴图日志",
             "CGUIWindowVideoBase::OnMessage: Action(Info) on navigation item",
@@ -8505,8 +8526,8 @@ cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="
 for tok in (
     "P_R232=",
     "kodi-118-r232-libinput-repeat-noise.patch",
-    "十九个内置补丁",
-    "十九补丁全量编译检查",
+    "二十一个内置补丁",
+    "二十一补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"',
     '--patch "$P_R232"',
 ):
@@ -8514,11 +8535,11 @@ for tok in (
 assert cc.index("P_R231=") < cc.index("P_R232=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta87"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta88"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.7"' in pkg
+assert 'PKG_VERSION="1.0.8"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="5.9"' in st
+assert 'SELFTEST_VER="6.0"' in st
 for tok in ("20l. R232 beta82 日志噪声收口回归", "R232 JSONRPC枚举日志", "R232 libinput重复键日志",
             "R232 默认媒体源标签", "R232 用户媒体源标签",
             "JSONRPC: Value does not match any of the enum values|JSONRPC: Array element at index",
@@ -8540,9 +8561,110 @@ for tok in ("R232_beta82_noise_cleanup.md", "wb-followup-R232.md",
 print("R232 log noise cleanup assertions OK")
 PYR232
 then
-  ok "R232：补丁 118 libinput 重复键降噪、默认 sources.xml 空标签、19 补丁 compile_check、v5.9 20l 与 beta87 文档门禁通过"
+  ok "R232：补丁 118 libinput 重复键降噪、默认 sources.xml 空标签、21 补丁 compile_check、v6.0 20l 与 beta88 文档门禁通过"
 else
   ng "R232 日志噪声收口门禁失败"
+fi
+
+# R233: 前几轮修复审计复测 + 本轮 bug 修复（视频库分类目录点击/截屏 delete[]/TinyPPI 自检）
+if python3 -B - "$ROOT" <<'PYR233'
+import os
+import sys
+
+root = sys.argv[1]
+patch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
+p119_path = os.path.join(patch_dir, "kodi-119-r233-video-group-nav-fallback.patch")
+p119 = open(p119_path, encoding="utf-8").read()
+for tok in (
+    "IsVideoInfoFolder",
+    "MediaTypeMovie",
+    "MediaTypeVideo",
+    "MediaTypeTvShow",
+    "MediaTypeSeason",
+    "MediaTypeEpisode",
+    "MediaTypeMusicVideo",
+    "MediaTypeVideoCollection",
+    "MediaTypeVideoVersion",
+    "item.m_bIsFolder && item.IsVideoDb() && !IsVideoInfoFolder(item)",
+    "return item.IsLibraryFolder() || item.m_bIsFolder || item.IsVideoDb();",
+    "OnItemInfo() 对视频版本明确返回 false",
+):
+    assert tok in p119, tok
+assert "if (item.HasAddonInfo() || item.HasVideoInfoTag() || item.IsVideoDb())" not in p119.replace("-  if (item.HasAddonInfo() || item.HasVideoInfoTag() || item.IsVideoDb())", "")
+assert "+  if (item.HasAddonInfo() || item.HasVideoInfoTag())" in p119
+assert "-  if (item.HasAddonInfo() || item.HasVideoInfoTag() || item.IsVideoDb())" in p119
+
+p120_path = os.path.join(patch_dir, "kodi-120-r233-screenshot-delete-array.patch")
+p120 = open(p120_path, encoding="utf-8").read()
+for tok in (
+    "a/xbmc/utils/IScreenshotSurface.h",
+    "a/xbmc/pictures/Picture.cpp",
+    "-      delete m_buffer;",
+    "+      delete[] m_buffer;",
+    "-  delete m_buffer;",
+    "+  delete[] m_buffer;",
+):
+    assert tok in p120, tok
+assert p120.count("-      delete m_buffer;") == 1
+assert p120.count("+      delete[] m_buffer;") == 1
+assert p120.count("-  delete m_buffer;") == 1
+assert p120.count("+  delete[] m_buffer;") == 1
+
+cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
+for tok in (
+    "P_R233_NAV=",
+    "P_R233_DEL=",
+    "kodi-119-r233-video-group-nav-fallback.patch",
+    "kodi-120-r233-screenshot-delete-array.patch",
+    "二十一个内置补丁",
+    "二十一补丁全量编译检查",
+    'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_NAV"',
+    'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_DEL"',
+    '--patch "$P_R233_NAV"',
+    '--patch "$P_R233_DEL"',
+):
+    assert tok in cc, tok
+assert cc.index("P_R232=") < cc.index("P_R233_NAV=") < cc.index("P_R233_DEL=") < cc.index("P_CMV40=")
+assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_NAV"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_DEL"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
+
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+for tok in (
+    'SELFTEST_VER="6.0"',
+    "R233 审计修复",
+    "_ttp229_user_off=0",
+    "_ttp229_user_off=1",
+    'elif [ "$_ttp229_start" -gt 0 ] && [ "$_ttp229_user_off" -eq 1 ]; then',
+    "用户主动关闭，8099 不监听属预期",
+    "TinyPPI 服务已启动但无 dashboard listening 行",
+):
+    assert tok in st, tok
+
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta88"' in options
+pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
+assert 'PKG_VERSION="1.0.8"' in pkg
+notes_path = os.path.join(
+    root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
+)
+assert os.path.isfile(notes_path), notes_path
+notes = open(notes_path, encoding="utf-8").read()
+for tok in ("R233", "补丁 119", "补丁 120", "IsVideoInfoFolder", "delete[]",
+            "用户主动关闭", "v6.0", "beta88", "1.0.8", "2.0.0~rc169"):
+    assert tok in notes, tok
+for doc in ("docs/fix/R233_audit_retest_fix.md", "docs/wb-followup-R233.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for tok in ("R233_audit_retest_fix.md", "wb-followup-R233.md",
+            "dune-selftest v6.0", "dune-features 1.0.8", "1.0.1R1beta88",
+            "kodi-119-r233-video-group-nav-fallback.patch",
+            "kodi-120-r233-screenshot-delete-array.patch"):
+    assert tok in readme, tok
+print("R233 audit retest/fix assertions OK")
+PYR233
+then
+  ok "R233：补丁 119/120、自检 v6.0 用户关闭场景、21 补丁 compile_check 与 beta88 文档门禁通过"
+else
+  ng "R233 审计修复门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

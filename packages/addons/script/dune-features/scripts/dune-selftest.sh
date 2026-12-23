@@ -46,7 +46,9 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="5.9"
+SELFTEST_VER="6.0"
+# [v6.0][R233 审计修复] 20j-6 尊重用户主动关闭：web_enabled=false 且迁移标记存在时，
+#   不再把“无 dashboard listening on”误判为 FAIL；仍对无迁移标记的旧配置/旧脚本判 FAIL。
 # [v5.9][R232 beta82 日志复查收口] 新增 20l：kodi.log 不再出现 JSONRPC enum/Array element
 #   参数不匹配（R228 同源）、libinput 不支持 key repeat 的 debug 噪声（补丁 118）；
 #   并核验镜像默认 sources.xml 含 programs/files/games 空标签，消除 3 条 malformed 提示。
@@ -2588,10 +2590,12 @@ else
 fi
 _ttp229_cfg="${ROOT}/storage/.kodi/userdata/addon_data/script.tinyppi/settings.xml"
 _ttp229_marker="${ROOT}/storage/.kodi/userdata/addon_data/script.tinyppi/.dune_web_default_v1"
+_ttp229_user_off=0
 if [ -r "$_ttp229_cfg" ]; then
   _ttp229_en="$(gs_value web_enabled "$_ttp229_cfg")"
   if [ "$_ttp229_en" = "false" ]; then
     if [ -e "$_ttp229_marker" ]; then
+      _ttp229_user_off=1
       info "R229 TinyPPI 8099用户配置" "web_enabled=false 且迁移标记存在（用户主动关闭，符合预期）"
     else
       fail "R229 TinyPPI 8099用户配置" "web_enabled=false 且无迁移标记（R229 迁移未执行/旧镜像，8099 不会启动）"
@@ -2608,6 +2612,8 @@ if [ -r "$_a82_klog" ]; then
     fail "R229 TinyPPI 8099监听" "kodi.log 命中 cannot bind port ${_ttp229_bind} 行（8099 被占用或权限错误）"
   elif [ "$_ttp229_listen" -gt 0 ]; then
     pass "R229 TinyPPI 8099监听" "kodi.log 已见 dashboard listening on（8099 服务启动）"
+  elif [ "$_ttp229_start" -gt 0 ] && [ "$_ttp229_user_off" -eq 1 ]; then
+    info "R229 TinyPPI 8099监听" "web_enabled=false 且迁移标记存在（用户主动关闭，8099 不监听属预期）"
   elif [ "$_ttp229_start" -gt 0 ]; then
     fail "R229 TinyPPI 8099监听" "TinyPPI 服务已启动但无 dashboard listening 行（web_enabled=false 或旧脚本）"
   else

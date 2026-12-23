@@ -18,7 +18,7 @@
 # 不注册任何 Kodi addon、不改 addon-manifest.xml、不提供设置界面入口，
 # 因此与官方 service.coreelec.settings（DuneHD 品牌化 UI）完全解耦。
 PKG_NAME="dune-features"
-PKG_VERSION="1.0.7"
+PKG_VERSION="1.0.8"
 PKG_ARCH="any"
 PKG_LICENSE="GPL-2.0-or-later"
 PKG_SECTION="script"
