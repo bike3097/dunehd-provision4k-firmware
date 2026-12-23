@@ -14,7 +14,8 @@
 
 | 项 | 操作 | 预期 |
 |---|---|---|
-| 旧 filteredmovies 自动清理 | 保留 beta75 现状（`/storage/.kodi/addons/plugin.video.filteredmovies` 1.6.3 存在）刷 beta78 后开机 | `/storage/.kodi/addons/plugin.video.filteredmovies` 不再存在；`/storage/.kodi/addons-backup-stale/` 下出现 `plugin.video.filteredmovies-1.6.3-*`；`/storage/.kodi/temp/filteredmovies-stale-cleanup.log` 有 `moved stale user plugin.video.filteredmovies 1.6.3 (system 1.6.7)` |
+| 旧 filteredmovies 自动清理（彻底删除旧版、保留新版） | 保留 beta75 现状（`/storage/.kodi/addons/plugin.video.filteredmovies` 1.6.3 存在）刷 beta78 后开机 | `/storage/.kodi/addons/plugin.video.filteredmovies` 不再存在；`/usr/share/kodi/addons/plugin.video.filteredmovies/addon.xml` 新版 1.6.7 仍在；不再生成 `/storage/.kodi/addons-backup-stale/` 残留；若已有旧 `addons-backup-stale/plugin.video.filteredmovies-*` 或 `addons/packages/plugin.video.filteredmovies-1.6.3.zip` 一并被删除；`/storage/.kodi/temp/filteredmovies-stale-cleanup.log` 有 `removed stale user plugin.video.filteredmovies 1.6.3 (kept system 1.6.7)` |
+| 用户配置保留 | 检查 `/storage/.kodi/userdata/addon_data/plugin.video.filteredmovies/` | 目录保留，插件筛选预设/设置未被删除 |
 | 启动日志无并存 warning | `grep -E "already present with higher version|will be ignored" kodi.log` | 0 条命中 |
 | 用户高版本不被清理 | （可选）在 `/storage/.kodi/addons/plugin.video.filteredmovies/addon.xml` 放 version 9.9.9 后重启 | 目录保留；清理日志写 `keep user ... 9.9.9 (newer than system ...)`；再次启动不重复 move |
 | 设置服务关机收尾 | 进入系统菜单后执行关机或重启（或 `systemctl restart kodi`） | kodi.old.log 不应出现 `service.coreelec.settings/service.py): waiting on thread`、`script didn't stop in 5 seconds - let's kill it`、`threading._shutdown`/`SystemExit` traceback；应出现 `## CoreELEC Addon ## R217_SHUTDOWN ## … ## done` 阶段日志 |

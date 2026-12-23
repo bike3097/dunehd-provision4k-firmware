@@ -7215,26 +7215,36 @@ kc = open(kcfg, encoding="utf-8").read()
 assert "/usr/lib/coreelec/filteredmovies-stale-cleanup" in kc
 assert os.access(fm_sh, os.X_OK), "cleanup script must be executable"
 
-# 1) 旧用户目录（1.6.3）被系统 1.6.7 覆盖：备份移走、日志、幂等
+# 1) 旧用户目录（1.6.3）被系统 1.6.7 覆盖：彻底删除旧插件、清旧包缓存与旧备份残留、保留新版
 tmp = tempfile.mkdtemp()
 try:
     sysd = os.path.join(tmp, "sys"); userd = os.path.join(tmp, "user")
     backup = os.path.join(tmp, "backup"); logf = os.path.join(tmp, "cleanup.log")
-    os.makedirs(sysd); os.makedirs(userd)
+    pkgs = os.path.join(tmp, "packages")
+    os.makedirs(sysd); os.makedirs(userd); os.makedirs(pkgs)
+    os.makedirs(os.path.join(backup, "plugin.video.filteredmovies-1.6.3-20261223-000000-1"))
+    open(os.path.join(backup, "other-addon-backup"), "w").write("keep")
+    open(os.path.join(pkgs, "plugin.video.filteredmovies-1.6.3.zip"), "w").write("old")
+    open(os.path.join(pkgs, "plugin.video.filteredmovies-1.6.9.zip"), "w").write("newer")
     open(os.path.join(sysd, "addon.xml"), "w", encoding="utf-8").write(
         '<?xml version="1.0"?>\n<addon id="plugin.video.filteredmovies"\n       name="x"\n       version="1.6.7"\n       provider-name="x">\n</addon>\n')
     open(os.path.join(userd, "addon.xml"), "w", encoding="utf-8").write(
         '<addon id="plugin.video.filteredmovies" version="1.6.3" name="x">\n</addon>\n')
     env = dict(os.environ, FM_SYS_ADDON_DIR=sysd, FM_USER_ADDON_DIR=userd,
-               FM_BACKUP_ROOT=backup, FM_CLEANUP_LOG=logf)
+               FM_PACKAGES_DIR=pkgs, FM_BACKUP_ROOT=backup, FM_CLEANUP_LOG=logf)
     subprocess.run(["sh", fm_sh], env=env, check=True)
-    assert not os.path.exists(userd), "stale user addon not moved"
-    moved = os.listdir(backup)
-    assert len(moved) == 1 and moved[0].startswith("plugin.video.filteredmovies-1.6.3-"), moved
-    assert os.path.isfile(os.path.join(backup, moved[0], "addon.xml"))
-    assert "moved stale user plugin.video.filteredmovies 1.6.3 (system 1.6.7)" in open(logf, encoding="utf-8").read()
+    assert not os.path.exists(userd), "stale user addon not removed"
+    assert os.path.isfile(os.path.join(sysd, "addon.xml")), "system new addon must be kept"
+    assert not os.path.exists(os.path.join(backup, "plugin.video.filteredmovies-1.6.3-20261223-000000-1")), "legacy backup residue not removed"
+    assert os.path.isfile(os.path.join(backup, "other-addon-backup")), "unrelated backups must be kept"
+    assert not os.path.exists(os.path.join(pkgs, "plugin.video.filteredmovies-1.6.3.zip")), "old zip cache not removed"
+    assert os.path.isfile(os.path.join(pkgs, "plugin.video.filteredmovies-1.6.9.zip")), "newer zip cache must be kept"
+    logtxt = open(logf, encoding="utf-8").read()
+    assert "removed stale user plugin.video.filteredmovies 1.6.3 (kept system 1.6.7)" in logtxt
+    assert "removed stale package cache plugin.video.filteredmovies-1.6.3.zip (older than system 1.6.7)" in logtxt
+    assert "removed stale backup residue plugin.video.filteredmovies-1.6.3-20261223-000000-1" in logtxt
     subprocess.run(["sh", fm_sh], env=env, check=True)
-    assert len(os.listdir(backup)) == 1, "second run must be a no-op"
+    assert not os.path.exists(userd) and os.path.isdir(backup) and os.path.isfile(os.path.join(backup, "other-addon-backup"))
     # 2) 用户版本更高：不处理
     sys2 = os.path.join(tmp, "sys2"); user2 = os.path.join(tmp, "user2")
     os.makedirs(sys2); os.makedirs(user2)
@@ -7248,6 +7258,12 @@ try:
     env3 = dict(env2, FM_SYS_ADDON_DIR=os.path.join(tmp, "nonexistent_sys"))
     subprocess.run(["sh", fm_sh], env=env3, check=True)
     assert os.path.isdir(user2)
+    # 3b) 仅剩旧备份残留、无用户目录时也会清掉
+    bak3 = os.path.join(tmp, "backup3")
+    os.makedirs(os.path.join(bak3, "plugin.video.filteredmovies-1.6.3-old"))
+    env4 = dict(env, FM_BACKUP_ROOT=bak3, FM_USER_ADDON_DIR=os.path.join(tmp, "no_user"))
+    subprocess.run(["sh", fm_sh], env=env4, check=True)
+    assert not os.path.exists(bak3), "empty legacy backup root should be removed"
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
@@ -7343,7 +7359,7 @@ for doc in ("docs/fix/R217_log_audit_fix.md", "docs/wb-followup-R217.md"):
 print("R217 log audit follow-up assertions OK")
 PYR217
 then
-  ok "R217：filteredmovies 旧副本清理（备份/版本比较/幂等）、settings 关机 5s 超时补丁、beta78 文档门禁通过"
+  ok "R217：filteredmovies 旧版彻底清理（删旧目录/旧包缓存/旧备份残留，保留新版与用户高版本）、settings 关机 5s 超时补丁、beta78 文档门禁通过"
 else
   ng "R217 日志复查修复门禁失败"
 fi

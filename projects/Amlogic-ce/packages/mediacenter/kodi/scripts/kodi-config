@@ -18,8 +18,8 @@ chmod +x $KODI_ROOT/addons/*/bin/* 2>/dev/null
 # remove any user installed CE repo
 [ -d $KODI_ROOT/addons/repository.coreelec ] && rm -rf $KODI_ROOT/addons/repository.coreelec
 
-# [R217] 移除被系统预装版本覆盖的旧 filteredmovies 用户目录，消除每次启动的
-# CAddonMgr::FindAddons 版本并存 warning（仅在系统版 >= 用户版时备份移走）。
+# [R217] 彻底移除被系统预装版本覆盖的旧 filteredmovies 用户目录及旧包缓存/备份残留，
+# 消除每次启动的 CAddonMgr::FindAddons 版本并存 warning（系统新版本保留不动）。
 if [ -x /usr/lib/coreelec/filteredmovies-stale-cleanup ]; then
   /usr/lib/coreelec/filteredmovies-stale-cleanup 2>/dev/null || true
 fi

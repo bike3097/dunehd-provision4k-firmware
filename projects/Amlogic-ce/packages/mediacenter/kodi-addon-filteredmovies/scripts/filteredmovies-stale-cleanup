@@ -1,20 +1,27 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# [R217] 清理 /storage/.kodi/addons 下被系统预装高版本覆盖的
-# plugin.video.filteredmovies 旧副本。
+# [R217] 彻底清理被系统预装高版本覆盖的 plugin.video.filteredmovies 旧插件残留。
 #
 # 背景（beta75 kodi.log/kodi.old.log）：
 #   CAddonMgr::FindAddons: Addon 'plugin.video.filteredmovies' already present
 #   with higher version 1.6.7 at '/usr/share/kodi/addons/...' - other version
 #   1.6.3 at '/storage/.kodi/addons/...' will be ignored
-# 系统预装版本 >= 用户目录旧版本时，Kodi 会忽略用户副本但每次启动都报 warning；
-# 本脚本在 Kodi 启动前比较两者 version，仅当系统版 >= 用户版时把旧目录移到
-# /storage/.kodi/addons-backup-stale/（保留可回滚，addon_data 不动）；用户手动
-# 安装了更高版本时保持原样，不干预。
+# 处理原则（保留新版、清掉旧版及其残留）：
+#   1) 仅当系统预装版 addon.xml 存在且版本 >= 用户目录旧版本时，删除
+#      /storage/.kodi/addons/plugin.video.filteredmovies（旧 1.6.3 插件源码目录）；
+#      用户手动装了更高版本时保持原样，不误删新版；系统版缺失/符号链接不处理。
+#   2) 清理旧版 `addons/packages/plugin.video.filteredmovies-<旧版本>.zip` 安装包缓存
+#      （仅版本低于系统预装版的包；不删新版）。
+#   3) 清理 R217 早期 beta 设计遗留的 `addons-backup-stale/plugin.video.filteredmovies-*`
+#      备份残留（只删该前缀，其他备份不动，空目录顺手删除）。
+#   4) `userdata/addon_data/plugin.video.filteredmovies` 用户配置/筛选预设保留，不删。
+# 重复执行幂等，所有异常吞掉返回 0，不影响 Kodi 启动。
+# 日志：/storage/.kodi/temp/filteredmovies-stale-cleanup.log（256KB 轮转 .old）。
 
 SYS_DIR="${FM_SYS_ADDON_DIR:-/usr/share/kodi/addons/plugin.video.filteredmovies}"
 USER_DIR="${FM_USER_ADDON_DIR:-/storage/.kodi/addons/plugin.video.filteredmovies}"
-BACKUP_ROOT="${FM_BACKUP_ROOT:-/storage/.kodi/addons-backup-stale}"
+PACKAGES_DIR="${FM_PACKAGES_DIR:-/storage/.kodi/addons/packages}"
+LEGACY_BACKUP_ROOT="${FM_BACKUP_ROOT:-/storage/.kodi/addons-backup-stale}"
 LOG_FILE="${FM_CLEANUP_LOG:-/storage/.kodi/temp/filteredmovies-stale-cleanup.log}"
 
 log_msg() {
@@ -53,17 +60,47 @@ version_ge() {
        }' 2>/dev/null
 }
 
+# 清理早期 beta 备份残留（仅 plugin.video.filteredmovies-* 前缀）。
+cleanup_legacy_backups() {
+  [ -d "$LEGACY_BACKUP_ROOT" ] || return 0
+  for _old in "$LEGACY_BACKUP_ROOT"/plugin.video.filteredmovies-*; do
+    [ -e "$_old" ] || [ -L "$_old" ] || continue
+    rm -rf "$_old" 2>/dev/null && log_msg "removed stale backup residue ${_old##*/}"
+  done
+  rmdir "$LEGACY_BACKUP_ROOT" 2>/dev/null || true
+}
+
+# 清理低于系统预装版本的安装包缓存（如 plugin.video.filteredmovies-1.6.3.zip）。
+cleanup_old_package_zips() {
+  [ -d "$PACKAGES_DIR" ] || return 0
+  for _zip in "$PACKAGES_DIR"/plugin.video.filteredmovies-*.zip; do
+    [ -f "$_zip" ] || continue
+    _base="${_zip##*/}"
+    _ver="${_base#plugin.video.filteredmovies-}"
+    _ver="${_ver%.zip}"
+    [ -n "$_ver" ] || continue
+    if ! version_ge "$_ver" "$SYS_VER"; then
+      rm -f "$_zip" 2>/dev/null && log_msg "removed stale package cache ${_base} (older than system ${SYS_VER})"
+    fi
+  done
+}
+
 # 系统版不存在 => 用户目录是唯一副本，不处理。
 [ -f "$SYS_DIR/addon.xml" ] || exit 0
+SYS_VER="$(read_version "$SYS_DIR")"
+[ -n "$SYS_VER" ] || exit 0
+
+cleanup_legacy_backups
+cleanup_old_package_zips
+
 # 用户目录不存在（或为符号链接，指向用户自己的外部目录）=> 不处理。
 [ -d "$USER_DIR" ] || exit 0
 [ ! -L "$USER_DIR" ] || exit 0
 [ -f "$USER_DIR/addon.xml" ] || exit 0
 
-SYS_VER="$(read_version "$SYS_DIR")"
 USER_VER="$(read_version "$USER_DIR")"
-if [ -z "$SYS_VER" ] || [ -z "$USER_VER" ]; then
-  log_msg "skip plugin.video.filteredmovies: cannot parse version (sys='${SYS_VER}' user='${USER_VER}')"
+if [ -z "$USER_VER" ]; then
+  log_msg "skip plugin.video.filteredmovies: cannot parse user version (system='${SYS_VER}')"
   exit 0
 fi
 
@@ -72,15 +109,10 @@ if ! version_ge "$SYS_VER" "$USER_VER"; then
   exit 0
 fi
 
-mkdir -p "$BACKUP_ROOT" 2>/dev/null || {
-  log_msg "fail plugin.video.filteredmovies ${USER_VER}: cannot create ${BACKUP_ROOT}"
-  exit 0
-}
-TS="$(date '+%Y%m%d-%H%M%S')"
-DEST="${BACKUP_ROOT}/plugin.video.filteredmovies-${USER_VER}-${TS}-$$"
-if mv "$USER_DIR" "$DEST" 2>/dev/null; then
-  log_msg "moved stale user plugin.video.filteredmovies ${USER_VER} (system ${SYS_VER}) -> ${DEST}"
+# 旧版本 <= 系统版：彻底删除旧插件源码目录，保留 /usr/share/kodi/addons 下的新版。
+if rm -rf "$USER_DIR" 2>/dev/null; then
+  log_msg "removed stale user plugin.video.filteredmovies ${USER_VER} (kept system ${SYS_VER})"
 else
-  log_msg "fail plugin.video.filteredmovies ${USER_VER}: move to ${DEST} failed"
+  log_msg "fail plugin.video.filteredmovies ${USER_VER}: remove failed"
 fi
 exit 0

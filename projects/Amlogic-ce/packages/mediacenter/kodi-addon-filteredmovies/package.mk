@@ -15,7 +15,7 @@ PKG_LONGDESC="Filtered Movies: movie/TV filter page, subtitle & audio selector, 
 PKG_TOOLCHAIN="manual"
 
 makeinstall_target() {
-  # [R217] Kodi 启动前清理被系统高版本覆盖的旧用户副本（见脚本头注释）
+  # [R217] Kodi 启动前彻底清理被系统高版本覆盖的旧版插件源码/缓存残留（见脚本头注释）
   mkdir -p ${INSTALL}/usr/lib/coreelec
   cp ${PKG_DIR}/scripts/filteredmovies-stale-cleanup ${INSTALL}/usr/lib/coreelec/filteredmovies-stale-cleanup
   chmod 755 ${INSTALL}/usr/lib/coreelec/filteredmovies-stale-cleanup

@@ -58,7 +58,7 @@
 | 21:58:28、22:00:14 两次 `skipping ISO/UDF active-area scan` | R215 `m_permanentSkip` 已修重复 L5 唤醒；beta75 仍走旧版 |
 | 21:59:25 书签面板 6 条 `CreateLoader - unsupported protocol(chapter) in chapter://emby/play/15038.iso/1..6` | R215 已修：Emby ISO 跳过章节缩略图加载 |
 | 21:59:30 字幕选择器 `Control 100 in window 13001 has been asked to focus, but it can't` | R215 / FilteredMovies 补丁 0008 已修（defaultcontrol 100→10） |
-| `CAddonMgr::FindAddons` filteredmovies 1.6.7（系统）与 1.6.3（`/storage/.kodi/addons`）并存 warning | **本轮 R217 修复**：启动前自动备份清理旧副本（见 3.1） |
+| `CAddonMgr::FindAddons` filteredmovies 1.6.7（系统）与 1.6.3（`/storage/.kodi/addons`）并存 warning | **本轮 R217 修复**：启动前彻底清理旧版目录/旧包缓存/旧备份残留（见 3.1） |
 | 21:59:11 `CPythonInvoker(7, script.tinyppi/main.py): waiting on thread …` | 仅等待线程收尾，无后续 `didn't stop in 5 seconds`/traceback，TinyPPI 窗口关闭后正常退出，非故障 |
 | `JSONRPC: Could not parse type "Setting.Details.SettingList"` | Kodi 21 已知无害初始化顺序 warning（随后自行 resolving），无功能影响 |
 | `DBus error: … UPower was not provided` | 系统无 UPower 服务，Kodi 电源/屏保探测噪声，无功能影响 |
@@ -83,9 +83,11 @@
 行为：
 - 仅处理 `plugin.video.filteredmovies`；系统版 addon.xml 不存在 → 不动（用户自装唯一副本）；用户目录不存在、为符号链接、addon.xml 缺失 → 不动。
 - 从两边 addon.xml 的根 `<addon ...>` 标签解析 `version`（支持跨多行属性），逐段数字比较。
-- 系统版 **>=** 用户版：把旧目录移到 `/storage/.kodi/addons-backup-stale/plugin.video.filteredmovies-<旧版本>-<时间戳>-<pid>`，写日志 `/storage/.kodi/temp/filteredmovies-stale-cleanup.log`（>256KB 轮转为 `.old`）；`addon_data` 保留，可手动还原。
+- 系统版 **>=** 用户版：**彻底删除**旧插件源码目录 `/storage/.kodi/addons/plugin.video.filteredmovies`（不再生成 `addons-backup-stale` 备份，避免继续残留旧插件），写日志 `removed stale user plugin.video.filteredmovies <旧版本> (kept system <系统版本>)` 到 `/storage/.kodi/temp/filteredmovies-stale-cleanup.log`（>256KB 轮转为 `.old`）；系统新版本 `/usr/share/kodi/addons/plugin.video.filteredmovies` 保留不动，`userdata/addon_data/plugin.video.filteredmovies` 用户配置/筛选预设保留。
+- 旧版安装包缓存清理：删除 `/storage/.kodi/addons/packages/plugin.video.filteredmovies-*.zip` 中版本低于系统预装版的包（如旧 1.6.3.zip），保留 >= 系统版的包。
+- 旧备份残留清理：删除 `/storage/.kodi/addons-backup-stale/plugin.video.filteredmovies-*`（仅此前 R217 beta 设计留下的旧版备份前缀），其他备份文件不动，空目录顺手删除；即使用户目录已不存在也会执行。
 - 用户版更高：保留原样，只写一行 keep 日志，不干预用户手动升级。
-- 幂等：移走后下次启动用户目录不存在直接退出；脚本对所有异常吞掉并返回 0，不影响 Kodi 启动。
+- 幂等：删除后下次启动用户目录不存在继续清可选残留后直接退出；脚本对所有异常吞掉并返回 0，不影响 Kodi 启动。
 
 ### 3.2 CoreELEC-settings 关机 5 秒超时（R217）
 
@@ -122,7 +124,7 @@
 
 ### 5.1 本机验证（2026-12-23）
 
-- `scripts/smoke-test-dune`：**PASS=323 FAIL=0 SKIP=113**（SKIP 全部为无构建镜像时的镜像级判据）；R217 用例覆盖清理脚本 mock（旧版 1.6.3 被系统 1.6.7 备份移走、日志内容、二次运行无操作、用户更高版本 1.6.9 保留、系统版缺失不处理）与 CoreELEC-settings 补丁（完整锚点 fixture 应用、二次执行字节一致幂等、无 dbussy 原生解绑、join 上限/阶段日志标记、Python 编译）。
+- `scripts/smoke-test-dune`：**PASS=323 FAIL=0 SKIP=113**（SKIP 全部为无构建镜像时的镜像级判据）；R217 用例覆盖清理脚本 mock（旧版 1.6.3 被系统 1.6.7 彻底删除、新版系统目录保留、旧 1.6.3 安装包缓存删除而 1.6.9 保留、旧备份残留删除、用户更高版本 1.6.9 保留、系统版缺失不处理、日志内容、二次运行幂等）与 CoreELEC-settings 补丁（完整锚点 fixture 应用、二次执行字节一致幂等、无 dbussy 原生解绑、join 上限/阶段日志标记、Python 编译）。
 - `scripts/lint.sh -v`：**FAIL=0 SKIP=1**（Python 46 文件 / Shell / C / kdk 全通过；仅交叉 aarch64 ASan 因工具链未安装 SKIP）。
 - `scripts/verify-kdk --strict`：**errors=0 warnings=0**。
 - 真实上游 `service.coreelec.settings` commit `533453227da6930d7f192788c602a6a14553defa` 源码 fixture 上验证：`patch-r217-shutdown.py` 四个文件均匹配并应用、二次执行幂等；`service.py`、`bluetooth.py`、`dbus_utils.py` 通过 `python3 -W error -m py_compile`（`connman.py` 上游原有无效转义由 R159 补丁在构建期处理）。
