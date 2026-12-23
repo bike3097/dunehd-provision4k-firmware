@@ -31,8 +31,8 @@ OUTPUT="/usr/bin/pastebinit"
 while getopts ":hc" opt; do
   case ${opt} in
     c) OUTPUT="cat";;
-    ?) usage "${OPTARG}";;
     h) usage;;
+    ?) usage "${OPTARG}";;
   esac
 done
 

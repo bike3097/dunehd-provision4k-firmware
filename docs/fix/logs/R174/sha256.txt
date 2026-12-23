@@ -1,2 +1,0 @@
-ecb551379f5c3b3eddde65a3ea75daf90440badd29d4bfdba6dbe7e6ff5803ba  /workspace/blu-ray-player-system-backup/CoreELEC-cpm/target/Dune-HD-Pro-Vision-4K_1.0.1R1beta68.tar
-869979b26013f73b59aab534931e1c9b82f45e8f4faa31b8188efb710849d059  /workspace/blu-ray-player-system-backup/CoreELEC-cpm/target/Dune-HD-Pro-Vision-4K_1.0.1R1beta68-Generic.img.gz

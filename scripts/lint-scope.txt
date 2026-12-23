@@ -49,6 +49,9 @@ py: tools/dune-control-r207/test_p1.py
 py: tools/dune-control-r208/test_p2.py
 # --- Shell ---
 sh: scripts/ci-local.sh
+sh: projects/Amlogic-ce/packages/mediacenter/kodi/scripts/kodi-config
+sh: projects/Amlogic-ce/packages/mediacenter/kodi/scripts/pastekodi
+sh: packages/addons/script/dune-features/scripts/legacy-addons-stale-cleanup
 sh: scripts/lint.sh
 sh: tools/fastvfs-harness/build_and_run.sh
 sh: tools/fastvfs-harness/build_and_run_builtin.sh

@@ -17,7 +17,7 @@
 
 > 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。
 >
-> 最新构建事实与发布同步记录见 `docs/fix/BETA81_WB_BUILD_RECEIPT.md`（beta81 已构建未发布）；beta82 待 WB 构建，交接见 `docs/wb-followup-R222.md`；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82`。
+> 最新构建事实与发布同步记录见 `docs/fix/BETA81_WB_BUILD_RECEIPT.md`（beta81 已构建未发布）；beta82 待 WB 构建，交接见 `docs/wb-followup-R225.md`；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82`。
 
 ## 主要特性
 
@@ -64,7 +64,7 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 - 补丁必须从干净 Kodi 基线（`e0614d7a6713369bbcfe42152223f1cdaec3dbf1`）按 `101.50 → 102 → … → 113 → dovi` 顺序 `patch -p1 --fuzz=0 --batch` 应用，确认无 `.rej/.orig` 后 clean 编译 Kodi。
 - 增量构建若需更新 Kodi：删除旧 Kodi 解压目录与 `image/.stamps/kodi` 后重跑 release；其余包可复用 stamp（参见 `BETA74_WB_BUILD_RECEIPT.md`）。
 - **不要重复应用 `docs/fix/patches/R192-iso-playback.patch`**：其 C++ 修复已并入补丁 109。
-- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R222.md`。
+- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R225.md`（含 R222–R224 累积修复）。
 
 ### Kodi 补丁序列
 
@@ -104,19 +104,19 @@ EMBY_SRC_DIR=<已打补丁 Kodi 源码> EMBY_RAPIDJSON_INCLUDE=<rapidjson/includ
   bash tools/emby-r146/run_tests.sh
 ```
 
-- 当前基线（2026-12-23）：`lint.sh -v` FAIL=0；皮肤/kdk/clean/按钮契约全过；`smoke-test-dune` 开发机 `PASS=330 FAIL=0 SKIP=113`；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
+- 当前基线（2026-12-23）：`lint.sh -v` FAIL=0；皮肤/kdk/clean/按钮契约全过；`smoke-test-dune` 开发机 `PASS=331 FAIL=0 SKIP=113`；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
 - 完整构建后必跑 `scripts/ci-local.sh` 与 `compile_check_all.sh`；WB 构建回执中要求 `compile_check_all.sh` 真实 PASS（开发机缺依赖时 SKIP，不得当作通过）。
 
 ## 文档导航
 
-- 最新一轮：`docs/fix/R224_vfs_emby_addon_audit.md`（自研插件/原生 VFS·Emby/上游改动审计与旧插件残留清理）、`docs/fix/R223_plugin_first_click_fix.md`（首次点击插件退回主页修复）、`docs/wb-followup-R222.md`（beta82 WB 交接与回执）
+- 最新一轮：`docs/fix/R225_full_audit_cleanup.md`（全量静态门禁/硬编码/冗余文档清理）、`docs/wb-followup-R225.md`（beta82 WB 交接与回执）、`docs/fix/R224_vfs_emby_addon_audit.md`（自研插件/原生 VFS·Emby/上游改动审计）、`docs/fix/R223_plugin_first_click_fix.md`（首次点击插件退回主页修复）
 - 上一轮：`docs/fix/R211_fastvfs_iso_stream.md`（ISO/MKV 缓存审计与修复）、`docs/wb-followup-R211.md`（WB 交接与回执）、`docs/fix/BETA74_WB_BUILD_RECEIPT.md`（beta74 构建事实）
 - 更早：`docs/fix/R210_skin_cleanup.md`（皮肤清理）、`docs/fix/R209_volume_osd_percent.md`（音量 OSD）、`docs/fix/BETA73_WB_BUILD_RECEIPT.md`
-- 历史报告与交接单：`docs/fix/`、`docs/wb-followup-R1xx/R2xx.md`；历史日志归档在 `docs/fix/logs/`
+- 历史报告与交接单：`docs/fix/`、`docs/wb-followup-R1xx/R2xx.md`；历史构建原始日志、旧站点快照与过期规划稿不再入库（git 历史可追溯），当前构建事实以回执为准。
 
 ## 维护约定与历史口径修订
 
-- **历史文档只归档、不改写**：各 R 轮次报告与 `release-notes-1.0.1R1beta*` 记录当时版本事实；当前有效版本一律以 `options`、最新 `release-notes-<tag>` 与最新构建回执为准。
+- **历史文档只归档、不改写**：各 R 轮次报告与 `release-notes-1.0.1R1beta*` 记录当时版本事实；当前有效版本一律以 `options`、最新 `release-notes-<tag>` 与最新构建回执为准。R225 已清理大体积历史构建日志、旧站点快照和已失效的一次性规划稿，避免与当前交接单重复。
 - 旧版根 README 是上游 CoreELEC 通用模板（论坛支持、捐赠说明等），不适用于本定制固件；本仓库问题排查以 `docs/` 内报告和交接单为准。
 - 早期 `R22–R29_双包_SHA256校验清单.txt`、旧版 `docs/*rc129*` 文档与旧 beta（beta70–beta73 等）仅作历史留档，不代表当前镜像与 SHA；当前镜像 SHA 见最新构建回执。
 - `docs/fix/patches/R192-iso-playback.patch` 为历史补丁，不再单独应用；其修复已包含在补丁 109 中。

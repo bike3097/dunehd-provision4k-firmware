@@ -14,6 +14,7 @@ beta81 仍保留 CBlurayIsoCache 类与 CFileCache 判据旁路，属于两套�
   - 附带清理：删除已废弃的 R64/R72 旧标记常量与旧注释、未引用的字符串/测试包装函数、旧皮肤 modv2 残留字体文件 Font.xml，并清除 CurlBuffer 中对已删除 CBlurayIsoCache 的失效注释；补丁 113 同步更新。
   - 皮肤 rc167（R223）：修复首次点击「插件管理」退回主页——删除 AddonBrowser.xml 中 rc16 遗留的 onload「!Skin.HasSetting(bluray.routed.home) → ActivateWindow(Home)」及标记写入。该逻辑在标记为空（新刷机/皮肤设置重置/恢复备份）时把第一次进入插件浏览器当作皮肤迁移并强制跳回主页，第二次因标记已写入才正常进入；删除后首次点击直接进入插件界面，空列表留在窗口内显示空态与返回按钮。
   - R224 自研插件/原生 VFS·Emby 残留审计：新增 `dune-features 1.0.1` 的 `legacy-addons-stale-cleanup`，Kodi 启动前清理旧 `plugin.video.emby`、`plugin.video.emby.vfs`、`vfs.stream.fast`、`script.dune-settings`、`script.dune-features` 用户目录，以及 `script.dune-control` / `script.tinyppi` / `script.module.sidedata` / `skin.bluray` 低于系统预装版的用户旧副本、旧包缓存与 `addons-backup-stale` 备份残留；符号链接与用户 `addon_data` 配置保留，用户版本高于系统版时保留。同步修正 README 中 dune-control/FilteredMovies/补丁序列等过期版本说明。
+  - R225 全量静态门禁与仓库整理：修复 audit-extra-scope.sh 的 DTB 反编译 token 兼容（dtc 版本差异造成的 0x00/字符串列表假失败）；lint-scope 补入 kodi-config、pastekodi 与 R224 清理脚本，并修复 pastekodi 的 -h 分支被通配 ? 抢先匹配的 shellcheck 问题；smoke-test-dune 当前 addon 版本与发布说明路径改为从唯一来源动态读取；清理历史构建原始日志、旧站点快照与失效规划稿。
 
 二、beta81 及更早修复保留（R221/R219/R218/R217/R216/R215/R214/R212/R211，v5.3，补丁 110/111/112，0008）
   - R221 beta81：补丁 112 的 IsFastVFS 递归判据与 CBlurayIsoCache 旁路已被 R222 物理移除取代，历史补丁与文档留档，不再进入最终源码路径。
