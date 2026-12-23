@@ -1621,14 +1621,14 @@ if [ -f "$_KODI_LOG" ]; then
     info "Emby 启动清密" "kodi.log 记录清密 ${_emby_clear_n} 次（曾清理旧版本残留明文，属正常；每次启动最多 1 次）"
   fi
   if grep -qF 'FastVFS eligible URL bypasses Kodi CFileCache' "$_KODI_LOG" 2>/dev/null \
-     || grep -qF 'skip Bluray ISO cache: FastVFS already buffers source' "$_KODI_LOG" 2>/dev/null \
+     || grep -qF 'ISO direct stream mode without separate ISO cache' "$_KODI_LOG" 2>/dev/null \
      || grep -qF 'ISO direct-range mode active' "$_KODI_LOG" 2>/dev/null; then
-    pass "FastVFS 双重缓存旁路" "kodi.log 已出现 FastVFS 旁路/ISO 单层缓存日志（命中 FastVFS 时不叠 Kodi CFileCache/CBlurayIsoCache）"
+    pass "FastVFS 单层缓存" "kodi.log 已出现 FastVFS 旁路/ISO 单流直读日志（仅保留单层缓存，无第二套 ISO 页缓存）"
   elif grep -qF 'FastVFS: Media type from URL ext=' "$_KODI_LOG" 2>/dev/null \
        || grep -qF 'FastVFS: opened' "$_KODI_LOG" 2>/dev/null; then
-    info "FastVFS 双重缓存旁路" "已见 FastVFS 媒体路由；未见旁路日志（可能 buffermode=3 或本次未播 ISO，建议播放一次 Emby ISO/MKV 后再跑）"
+    info "FastVFS 单层缓存" "已见 FastVFS 媒体路由；未见旁路日志（可能 buffermode=3 或本次未播 ISO，建议播放一次 Emby ISO/MKV 后再跑）"
   else
-    info "FastVFS 双重缓存旁路" "日志未见 FastVFS 路由/旁路字样（播放一次 HTTP/Emby 视频后再跑）"
+    info "FastVFS 单层缓存" "日志未见 FastVFS 路由/旁路字样（播放一次 HTTP/Emby 视频后再跑）"
   fi
 else
   info "Emby 运行日志" "未发现 kodi.log（跳过同步/播放/旁路日志核验）"

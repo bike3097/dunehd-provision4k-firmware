@@ -1,0 +1,22 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta82（皮肤 2.0.0~rc166，dune-control 1.0.15，dune-selftest v5.3）
+
+一、本版重点：R222 物理移除重复缓存，只保留单层缓存（Kodi 补丁 113）
+
+beta81 仍保留 CBlurayIsoCache 类与 CFileCache 判据旁路，属于两套缓存实现共存；本次按要求把重复缓存功能真正删除，只保留单层缓存：
+
+  - 物理删除 xbmc/cores/VideoPlayer/DVDInputStreams/BlurayIsoCache.cpp 与 BlurayIsoCache.h，并从 Kodi 的 CMakeLists 构建列表移除；kodi.bin 不再编入 ISO 页缓存实现。
+  - DVDInputStreamBluray 删除 m_isoCache、m_isoCacheMutex、m_isoCacheFallbacks、ReadRaw、ReadBlocks 缓存包装及全部 ResetAccessPattern 调用；ReadBlocks 直接走 ReadBlocksDirect，ISO 统一走底层文件流单层缓冲。
+  - AdvancedSettings 删除 blurayisocache 配置解析及 m_blurayIsoCachePageSize / m_blurayIsoCacheMaxBytes / m_blurayIsoCacheForwardPrefetchPages 三个字段；旧 advancedsettings.xml 中残留的 <blurayisocache> 段不再被读取。
+  - 删除已无调用方的 R211/R215/R221 判据代码：CDVDInputStreamFile::IsFastVFS()、CEmbyFile::IsFastVFS()、CEmbyFile::GetInnerFile() 及对应头文件声明与 include，避免死代码残留。
+  - 保留 File.cpp 的单层缓存约束：命中 CFastCurlFile::IsEligible(url) 或 emby:// 的路径不再外包 Kodi CFileCache；FastVFS 内置 RingBuffer + 2MB 块级 LRU 是网络/Emby 播放的唯一缓存。SMB/NFS 等非 FastVFS 路径仍使用 Kodi 原生缓存。
+  - 日志改为 CDVDInputStreamBluray::OpenStream - ISO direct stream mode without separate ISO cache (... bytes)；不再存在 enable Bluray ISO cache、CBlurayIsoCache::Start/LogStats 或 skip Bluray ISO cache 分支。
+  - 验证：补丁 113 在干净 Kodi 基线上与既有十个补丁按序零 fuzz 应用；本机完成 EmbyFile.cpp、File.cpp、DVDInputStreamFile.cpp 语法编译检查；完整构建与真机播放验证由 WB 构建机和真机执行。
+
+二、beta81 及更早修复保留（R221/R219/R218/R217/R216/R215/R214/R212/R211，v5.3，补丁 110/111/112，0008）
+  - R221 beta81：补丁 112 的 IsFastVFS 递归判据与 CBlurayIsoCache 旁路已被 R222 物理移除取代，历史补丁与文档留档，不再进入最终源码路径。
+  - R219 beta80：DTB 六项启动日志降噪（aucpu、CLKID_UART_B、wakeup_sample_rate、aml-audio-card,effect、io_hiu_base、amlvecm）。
+  - R218 beta79：补丁 111 消除 UPower 与 JSONRPC 日志噪声；audio-hotplug 去掉逐项 rpc_skip；evrepeat 对 EINVAL/ENOTTY 静默退出。
+  - R217 beta78：filteredmovies-stale-cleanup 清理旧版插件残留；R217_SHUTDOWN 限制 CoreELEC-settings 关机超时。
+  - R215/R216/R211/R212/R214：Emby 播放修复、黑边扫描跳过、PSR15 完整解码能力、OSD/TinyPPI 修复、FastVFS ISO direct-range 直读等继续保留。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

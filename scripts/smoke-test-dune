@@ -4391,7 +4391,7 @@ kdk_wrapper = open(os.path.join(root, "scripts/verify-kdk"), encoding="utf-8").r
 assert 'CUSTOM_KODI_INFOS = {"Player.VolumePercent"}' in kdk_wrapper, "verify-kdk 未登记补丁 108 自定义标签"
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta81"' in options, "beta80 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta82"' in options, "beta80 release tag"
 notes73 = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta73")
 assert os.path.isfile(notes73), "beta73 release notes missing"
 ntext73 = open(notes73, encoding="utf-8").read()
@@ -4458,7 +4458,7 @@ import sys
 
 root = sys.argv[1]
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta81"' in options, "beta80 release tag"
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta82"' in options, "beta80 release tag"
 notes74 = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74"), encoding="utf-8").read()
 for tok in ("R211", "补丁 109", "CBlurayIsoCache", "direct-range", "PSR15", "R192", "beta74"):
     assert tok in notes74 or tok == "beta74" and "beta74" in notes74, tok
@@ -5058,7 +5058,7 @@ if st_ge "$(selftest_ver "$SELFTEST_V48")" 4.8 \
    && grep -q 'Emby 密码落盘' "$SELFTEST_V48" 2>/dev/null \
    && grep -q 'emby_session.json' "$SELFTEST_V48" 2>/dev/null \
    && grep -q '日志敏感信息' "$SELFTEST_V48" 2>/dev/null \
-   && grep -q 'FastVFS 双重缓存旁路' "$SELFTEST_V48" 2>/dev/null \
+   && grep -q 'FastVFS 单层缓存' "$SELFTEST_V48" 2>/dev/null \
    && grep -q 'guisettings v2 扁平格式' "$SELFTEST_V48" 2>/dev/null \
    && grep -q '关机同步时序' "$SELFTEST_V48" 2>/dev/null; then
   ok "selftest v$(selftest_ver "$SELFTEST_V48") 补齐原生 Emby/FastVFS、v2 配置/自愈、开关机时序与日志脱敏诊断"
@@ -5161,7 +5161,7 @@ _S48_OK=1
 for _sp in '[PASS] Emby 设置项' '[PASS] Emby 中文文案' '[PASS] Emby 密码落盘' \
            '[PASS] Emby 服务器配置' '[PASS] Emby 会话文件' '[PASS] Emby 会话权限' \
            '[PASS] Emby 媒体库同步' '[PASS] Emby 同步日志' '[PASS] Emby 播放解析' \
-           '[PASS] FastVFS 双重缓存旁路' '[PASS] 日志敏感信息' '[PASS] guisettings v2 扁平格式' \
+           '[PASS] FastVFS 单层缓存' '[PASS] 日志敏感信息' '[PASS] guisettings v2 扁平格式' \
            '[PASS] 时制/蓝光区码' '[PASS] Kodi 播放缓存默认' '[PASS] 默认值自愈标记' \
            '[PASS] 开机自愈日志' '[PASS] Kodi 开机时序' '[PASS] Kodi 网络等待兜底' \
            '[PASS] 关机同步时序' '[PASS] 关机钩子单元' '[PASS] 待机/唤醒钩子' '[PASS] 配置加载日志'; do
@@ -7138,11 +7138,11 @@ fp = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addo
 assert "+    <defaultcontrol>10</defaultcontrol>" in fp and "-    <defaultcontrol>100</defaultcontrol>" in fp
 assert os.path.basename(fp) > "0007-filteredmovies-r207-p1-filter-presets.patch"
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ("incremental sync no changes", "skip Bluray ISO cache: FastVFS already buffers source"):
+for tok in ("incremental sync no changes", "ISO direct stream mode without separate ISO cache"):
     assert tok in st, tok
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta81"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta81"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta82"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82"), encoding="utf-8").read()
 for tok in ("R219", "R218", "R216", "R215", "R211", "R212", "R214", "beta78", "beta79", "beta80", "v5.3", "补丁 110", "补丁 111", "0008"):
     assert tok in nt, tok
 for doc in ("docs/fix/R215_beta75_playback_fix.md", "docs/wb-followup-R215.md"):
@@ -7188,7 +7188,7 @@ di = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p
 assert "<posx>40</posx><posy>252</posy><width>956</width><height>390</height>" in di
 assert "<posx>40</posx><posy>654</posy><width>956</width><height>150</height>" in di
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta81"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta82"' in options
 for doc in ("docs/fix/R216_beta75_control_ui_fix.md", "docs/wb-followup-R216.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
 print("R216 control/UI/App fix assertions OK")
@@ -7352,8 +7352,8 @@ finally:
 
 # 5) 发布版本与文档
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta81"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta81"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta82"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82"), encoding="utf-8").read()
 for tok in ("R219", "R218", "R217", "R215", "R216", "R211", "R212", "R214", "beta78", "beta79", "beta80", "v5.3", "补丁 110", "补丁 111", "0008", "filteredmovies-stale-cleanup", "R217_SHUTDOWN"):
     assert tok in nt, tok
 for doc in ("docs/fix/R217_log_audit_fix.md", "docs/wb-followup-R217.md"):
@@ -7389,7 +7389,7 @@ for tok in (
     assert tok in kp, tok
 assert "+  m_hasUPower = message.SendSystem(upowerError) != nullptr;" in kp
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "九个内置补丁"):
+for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "十一个内置补丁"):
     assert tok in cc, tok
 assert cc.index("P_R215=") < cc.index("P_R218="), "R218 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R215"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"')
@@ -7407,8 +7407,8 @@ assert ev.count("if (errno == EINVAL || errno == ENOTTY)") == 2
 assert "goto exit_close;" in ev
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta81"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta81"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta82"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82"), encoding="utf-8").read()
 for tok in ("R219", "R218", "beta79", "beta80", "补丁 111", "UPower", "JSONRPC", "rpc_skip", "evrepeat"):
     assert tok in nt, tok
 for doc in ("docs/fix/R218_log_noise_fix.md", "docs/wb-followup-R218.md"):
@@ -7468,8 +7468,8 @@ sha = hashlib.sha256(dtb).hexdigest()
 assert sha == "a269f5ad57d5d381148b657a95b866f10f6ba39f46adf4db9239000468350553", sha
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta81"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta81"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta82"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82"), encoding="utf-8").read()
 for tok in ("R219", "beta80", "aucpu", "CLKID_UART_B", "wakeup_sample_rate", "aml-audio-card,effect", "io_hiu_base", "amlvecm"):
     assert tok in nt, tok
 for doc in ("docs/fix/R219_dtb_log_noise.md", "docs/wb-followup-R219.md"):
@@ -7511,17 +7511,75 @@ assert cc.index("P_R218=") < cc.index("P_R221="), "R221 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R221"')
 assert '--patch "$P_R221"' in cc
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta81"' in options
-nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta81"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta82"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82"), encoding="utf-8").read()
 for tok in ("R221", "补丁 112", "beta81", "IsFastVFS", "CBlurayIsoCache"):
     assert tok in nt, tok
 assert os.path.isfile(os.path.join(root, "docs/fix/R221_dual_cache_arbiter.md"))
 print("R221 single FastVFS arbiter assertions OK")
 PYR221
 then
-  ok "R221：ISO 双层缓存判据单一权威化（递归穿透包装链 + emby:// 旁路 + 创建前二次复核），beta81 文档门禁通过"
+  ok "R221：ISO 双层缓存判据单一权威化（历史补丁 112 保留，beta82 文档门禁通过）"
 else
   ng "R221 双层缓存判据门禁失败"
+fi
+
+
+# R222: 物理移除第二套 ISO 页缓存，只保留单层缓存（补丁 113）
+if python3 -B - "$ROOT" <<'PYR222'
+import os
+import sys
+
+root = sys.argv[1]
+patch_path = os.path.join(
+    root,
+    "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-113-r222-remove-duplicate-cache.patch",
+)
+p = open(patch_path, encoding="utf-8").read()
+for tok in (
+    "deleted file mode 100644",
+    "xbmc/cores/VideoPlayer/DVDInputStreams/BlurayIsoCache.cpp",
+    "xbmc/cores/VideoPlayer/DVDInputStreams/BlurayIsoCache.h",
+    "-  list(APPEND SOURCES BlurayIsoCache.cpp",
+    "+  list(APPEND SOURCES DVDInputStreamBluray.cpp)",
+    "-  m_blurayIsoCachePageSize = 256 * 1024;",
+    "-  pElement = pRootElement->FirstChildElement(\"blurayisocache\");",
+    "R222: 第二套 ISO 页缓存已物理移除",
+    "ISO direct stream mode without separate ISO cache",
+    'CFastCurlFile::IsEligible(url) || url.IsProtocol("emby")',
+    "-bool CDVDInputStreamFile::IsFastVFS() const",
+    "-bool CEmbyFile::IsFastVFS() const",
+    "-IFile* CEmbyFile::GetInnerFile() const",
+):
+    assert tok in p, tok
+cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
+for tok in (
+    "P_R222=",
+    "kodi-113-r222-remove-duplicate-cache.patch",
+    'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R222"',
+    '--patch "$P_R222"',
+    "十一个内置补丁",
+    "十一补丁全量编译检查",
+):
+    assert tok in cc, tok
+assert cc.index("P_R221=") < cc.index("P_R222="), "R222 patch order"
+assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R221"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R222"')
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+assert "ISO direct stream mode without separate ISO cache" in st
+assert "skip Bluray ISO cache" not in st and "CBlurayIsoCache" not in st
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta82"' in options
+nt = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82"), encoding="utf-8").read()
+for tok in ("R222", "补丁 113", "beta82", "BlurayIsoCache", "blurayisocache", "ISO direct stream mode", "单层缓存"):
+    assert tok in nt, tok
+for doc in ("docs/fix/R222_remove_duplicate_cache.md", "docs/wb-followup-R222.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+print("R222 remove duplicate cache assertions OK")
+PYR222
+then
+  ok "R222：物理移除 CBlurayIsoCache/blurayisocache 配置与 IsFastVFS 判据，保留 FastVFS 单层缓存，beta82 文档门禁通过"
+else
+  ng "R222 移除重复缓存门禁失败"
 fi
 
 

@@ -1,0 +1,915 @@
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/BlurayIsoCache.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/BlurayIsoCache.cpp
+deleted file mode 100644
+index fdcfb5c..0000000
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/BlurayIsoCache.cpp
++++ /dev/null
+@@ -1,356 +0,0 @@
+-/*
+- *  Copyright (C) 2005-2018 Team Kodi
+- *  This file is part of Kodi - https://kodi.tv
+- *
+- *  SPDX-License-Identifier: GPL-2.0-or-later
+- *  See LICENSES/README.md for more information.
+- */
+-
+-#include "BlurayIsoCache.h"
+-
+-#include "utils/log.h"
+-
+-#include <algorithm>
+-#include <cstring>
+-#include <limits>
+-
+-CBlurayIsoCache::CBlurayIsoCache(int64_t sourceLength, ReadCallback readCallback, Config config)
+-  : m_config(std::move(config)), m_readCallback(std::move(readCallback)), m_sourceLength(sourceLength)
+-{
+-  if (m_config.pageSize < BLOCK_SIZE)
+-    m_config.pageSize = BLOCK_SIZE;
+-
+-  const size_t remainder = m_config.pageSize % BLOCK_SIZE;
+-  if (remainder != 0)
+-    m_config.pageSize += BLOCK_SIZE - remainder;
+-
+-  if (m_config.maxBytes < m_config.pageSize)
+-    m_config.maxBytes = m_config.pageSize;
+-
+-  m_maxPages = std::max<size_t>(1, m_config.maxBytes / m_config.pageSize);
+-}
+-
+-CBlurayIsoCache::~CBlurayIsoCache()
+-{
+-  Stop();
+-}
+-
+-void CBlurayIsoCache::Start()
+-{
+-  Stop();
+-
+-  if (m_sourceLength <= 0 || !m_readCallback)
+-  {
+-    logM(LOGDEBUG, "CBlurayIsoCache::Start - disable cache, invalid source length {}",
+-         m_sourceLength);
+-    return;
+-  }
+-
+-  {
+-    std::lock_guard<std::mutex> lock(m_queueMutex);
+-    m_stopWorker = false;
+-    m_prefetchEnabled = true;
+-  }
+-
+-  m_worker = std::thread(&CBlurayIsoCache::Worker, this);
+-  m_started = true;
+-
+-  logM(LOGDEBUG,
+-       "CBlurayIsoCache::Start - cache config pageSize={} maxBytes={} maxPages={} forwardPages={}",
+-       m_config.pageSize, m_config.maxBytes, m_maxPages, m_config.forwardPrefetchPages);
+-
+-  logM(LOGINFO, "CBlurayIsoCache::Start - Bluray ISO cache started for {} bytes source",
+-       m_sourceLength);
+-}
+-
+-void CBlurayIsoCache::Stop()
+-{
+-  if (m_started)
+-    LogStats("stop");
+-
+-  {
+-    std::lock_guard<std::mutex> lock(m_queueMutex);
+-    m_stopWorker = true;
+-    m_prefetchEnabled = false;
+-    m_prefetchQueue.clear();
+-    m_prefetchQueuedPages.clear();
+-  }
+-  m_queueChanged.notify_all();
+-
+-  if (m_worker.joinable())
+-    m_worker.join();
+-
+-  {
+-    std::lock_guard<std::mutex> cacheLock(m_cacheMutex);
+-    m_pages.clear();
+-    m_lruOrder.clear();
+-  }
+-
+-  ResetAccessPattern();
+-  m_started = false;
+-}
+-
+-void CBlurayIsoCache::ResetAccessPattern()
+-{
+-  std::lock_guard<std::mutex> lock(m_accessMutex);
+-  m_lastReadEndPage = -1;
+-}
+-
+-int CBlurayIsoCache::ReadBlocks(uint8_t* buffer, int lba, int numBlocks)
+-{
+-  if (!buffer || lba < 0 || numBlocks <= 0)
+-    return -1;
+-
+-  ++m_readRequests;
+-  m_requestedBlocks += static_cast<uint64_t>(numBlocks);
+-
+-  const int64_t offset = static_cast<int64_t>(lba) * BLOCK_SIZE;
+-  const int64_t requestedBytes = static_cast<int64_t>(numBlocks) * BLOCK_SIZE;
+-  if (offset < 0 || requestedBytes <= 0 || offset >= m_sourceLength)
+-    return -1;
+-
+-  const int64_t availableBytes = std::min<int64_t>(requestedBytes, m_sourceLength - offset);
+-  const int64_t firstPage = offset / static_cast<int64_t>(m_config.pageSize);
+-  const int64_t lastPage = (offset + availableBytes - 1) / static_cast<int64_t>(m_config.pageSize);
+-
+-  int64_t copied = 0;
+-  for (int64_t pageIndex = firstPage; pageIndex <= lastPage; ++pageIndex)
+-  {
+-    PagePtr page = GetPage(pageIndex);
+-    if (!page)
+-    {
+-      ++m_pageMisses;
+-      page = LoadPage(pageIndex, false);
+-    }
+-    else
+-      ++m_pageHits;
+-
+-    if (!page)
+-      return copied > 0 ? static_cast<int>(copied / BLOCK_SIZE) : -1;
+-
+-    const int64_t pageStart = pageIndex * static_cast<int64_t>(m_config.pageSize);
+-    const int64_t copyStart = std::max<int64_t>(offset, pageStart);
+-    const int64_t copyEnd = std::min<int64_t>(offset + availableBytes,
+-                                              pageStart + static_cast<int64_t>(page->validBytes));
+-    if (copyEnd <= copyStart)
+-      break;
+-
+-    const size_t pageOffset = static_cast<size_t>(copyStart - pageStart);
+-    const size_t chunk = static_cast<size_t>(copyEnd - copyStart);
+-    std::memcpy(buffer + copied, page->data.data() + pageOffset, chunk);
+-    copied += static_cast<int64_t>(chunk);
+-  }
+-
+-  if (copied <= 0)
+-    return -1;
+-
+-  QueueForwardPrefetch(firstPage, lastPage);
+-  {
+-    std::lock_guard<std::mutex> lock(m_accessMutex);
+-    m_lastReadEndPage = lastPage;
+-  }
+-
+-  return static_cast<int>(copied / BLOCK_SIZE);
+-}
+-
+-CBlurayIsoCache::PagePtr CBlurayIsoCache::GetPage(int64_t pageIndex)
+-{
+-  std::lock_guard<std::mutex> lock(m_cacheMutex);
+-  auto it = m_pages.find(pageIndex);
+-  if (it == m_pages.end())
+-    return nullptr;
+-
+-  TouchPageUnlocked(it);
+-  return it->second.page;
+-}
+-
+-CBlurayIsoCache::PagePtr CBlurayIsoCache::LoadPage(int64_t pageIndex, bool prefetch)
+-{
+-  if (!IsValidPageIndex(pageIndex) || !m_readCallback)
+-    return nullptr;
+-
+-  auto page = std::make_shared<Page>();
+-  page->data.resize(m_config.pageSize);
+-
+-  const int64_t offset = pageIndex * static_cast<int64_t>(m_config.pageSize);
+-  const size_t bytesToRead = static_cast<size_t>(
+-      std::min<int64_t>(static_cast<int64_t>(m_config.pageSize), m_sourceLength - offset));
+-  const int64_t bytesRead = m_readCallback(offset, page->data.data(), bytesToRead);
+-  if (bytesRead <= 0)
+-    return nullptr;
+-
+-  if (static_cast<size_t>(bytesRead) > bytesToRead)
+-  {
+-    logM(LOGERROR, "CBlurayIsoCache::LoadPage - callback returned {} bytes, expected at most {}",
+-         bytesRead, bytesToRead);
+-    return nullptr;
+-  }
+-
+-  page->validBytes = static_cast<size_t>(bytesRead);
+-  InsertPage(pageIndex, page);
+-
+-  if (prefetch)
+-    ++m_prefetchPageLoads;
+-  else
+-    ++m_syncPageLoads;
+-
+-  return page;
+-}
+-
+-void CBlurayIsoCache::InsertPage(int64_t pageIndex, PagePtr page)
+-{
+-  if (!page)
+-    return;
+-
+-  std::lock_guard<std::mutex> lock(m_cacheMutex);
+-  auto it = m_pages.find(pageIndex);
+-  if (it != m_pages.end())
+-  {
+-    it->second.page = std::move(page);
+-    TouchPageUnlocked(it);
+-    return;
+-  }
+-
+-  m_lruOrder.push_front(pageIndex);
+-  m_pages.emplace(pageIndex, CacheSlot{m_lruOrder.begin(), std::move(page)});
+-  TrimUnlocked();
+-}
+-
+-void CBlurayIsoCache::TouchPageUnlocked(std::unordered_map<int64_t, CacheSlot>::iterator it)
+-{
+-  if (it->second.lruIt != m_lruOrder.begin())
+-    m_lruOrder.splice(m_lruOrder.begin(), m_lruOrder, it->second.lruIt);
+-  it->second.lruIt = m_lruOrder.begin();
+-}
+-
+-void CBlurayIsoCache::TrimUnlocked()
+-{
+-  while (m_pages.size() > m_maxPages && !m_lruOrder.empty())
+-  {
+-    const int64_t pageIndex = m_lruOrder.back();
+-    m_lruOrder.pop_back();
+-    m_pages.erase(pageIndex);
+-    ++m_evictions;
+-  }
+-}
+-
+-void CBlurayIsoCache::LogStats(const char* reason)
+-{
+-  size_t cachedPages = 0;
+-  {
+-    std::lock_guard<std::mutex> lock(m_cacheMutex);
+-    cachedPages = m_pages.size();
+-  }
+-
+-  logM(LOGDEBUG,
+-       "CBlurayIsoCache::LogStats - {} detail: reads={} reqBlocks={} pageHits={} misses={} syncLoads={} pfLoads={} pfFails={} evicts={} fwdPfs={} pages={}",
+-       reason, m_readRequests.load(), m_requestedBlocks.load(), m_pageHits.load(),
+-       m_pageMisses.load(), m_syncPageLoads.load(), m_prefetchPageLoads.load(),
+-       m_prefetchFailures.load(), m_evictions.load(), m_forwardPrefetchRequests.load(),
+-       cachedPages);
+-
+-  logM(LOGINFO,
+-       "CBlurayIsoCache::LogStats - {}: {} reads, {} pageHits / {} pageMisses, {} pfLoads ({} failed), {} evicts",
+-       reason, m_readRequests.load(), m_pageHits.load(), m_pageMisses.load(),
+-       m_prefetchPageLoads.load(), m_prefetchFailures.load(), m_evictions.load());
+-}
+-
+-void CBlurayIsoCache::QueueForwardPrefetch(int64_t firstPage, int64_t lastPage)
+-{
+-  if (m_config.forwardPrefetchPages == 0)
+-    return;
+-
+-  bool sequential = false;
+-  {
+-    std::lock_guard<std::mutex> lock(m_accessMutex);
+-    sequential =
+-        (m_lastReadEndPage < 0 ||
+-         (firstPage >= m_lastReadEndPage && firstPage <= (m_lastReadEndPage + 1)));
+-  }
+-
+-  if (!sequential)
+-    return;
+-
+-  ++m_forwardPrefetchRequests;
+-  QueuePrefetchWindow(lastPage + 1, m_config.forwardPrefetchPages, true);
+-}
+-
+-void CBlurayIsoCache::QueuePrefetchWindow(int64_t firstPage, size_t pageCount, bool highPriority)
+-{
+-  if (pageCount == 0)
+-    return;
+-
+-  for (size_t i = 0; i < pageCount; ++i)
+-  {
+-    const int64_t pageIndex = firstPage + static_cast<int64_t>(i);
+-    QueuePage(pageIndex, highPriority);
+-  }
+-}
+-
+-void CBlurayIsoCache::QueuePage(int64_t pageIndex, bool highPriority)
+-{
+-  if (!IsValidPageIndex(pageIndex))
+-    return;
+-
+-  {
+-    std::lock_guard<std::mutex> cacheLock(m_cacheMutex);
+-    if (m_pages.find(pageIndex) != m_pages.end())
+-      return;
+-  }
+-
+-  {
+-    std::lock_guard<std::mutex> lock(m_queueMutex);
+-    if (!m_prefetchEnabled || m_stopWorker)
+-      return;
+-    if (!m_prefetchQueuedPages.insert(pageIndex).second)
+-      return;
+-    if (highPriority)
+-      m_prefetchQueue.push_front(pageIndex);
+-    else
+-      m_prefetchQueue.push_back(pageIndex);
+-  }
+-  m_queueChanged.notify_one();
+-}
+-
+-void CBlurayIsoCache::Worker()
+-{
+-  while (true)
+-  {
+-    int64_t pageIndex = -1;
+-    {
+-      std::unique_lock<std::mutex> lock(m_queueMutex);
+-      m_queueChanged.wait(lock, [this] { return m_stopWorker || !m_prefetchQueue.empty(); });
+-      if (m_stopWorker && m_prefetchQueue.empty())
+-        break;
+-
+-      pageIndex = m_prefetchQueue.front();
+-      m_prefetchQueue.pop_front();
+-      m_prefetchQueuedPages.erase(pageIndex);
+-    }
+-
+-    {
+-      std::lock_guard<std::mutex> cacheLock(m_cacheMutex);
+-      if (m_pages.find(pageIndex) != m_pages.end())
+-        continue;
+-    }
+-
+-    if (!LoadPage(pageIndex, true))
+-    {
+-      ++m_prefetchFailures;
+-      logComponentM(LOGDEBUG, LOGBLURAY, "CBlurayIsoCache::Worker - failed prefetch page {}",
+-                    pageIndex);
+-    }
+-  }
+-}
+-
+-bool CBlurayIsoCache::IsValidPageIndex(int64_t pageIndex) const
+-{
+-  return pageIndex >= 0 && pageIndex <= GetMaxPageIndex();
+-}
+-
+-int64_t CBlurayIsoCache::GetMaxPageIndex() const
+-{
+-  if (m_sourceLength <= 0)
+-    return -1;
+-  return (m_sourceLength - 1) / static_cast<int64_t>(m_config.pageSize);
+-}
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/BlurayIsoCache.h b/xbmc/cores/VideoPlayer/DVDInputStreams/BlurayIsoCache.h
+deleted file mode 100644
+index c87c8a2..0000000
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/BlurayIsoCache.h
++++ /dev/null
+@@ -1,110 +0,0 @@
+-/*
+- *  Copyright (C) 2005-2018 Team Kodi
+- *  This file is part of Kodi - https://kodi.tv
+- *
+- *  SPDX-License-Identifier: GPL-2.0-or-later
+- *  See LICENSES/README.md for more information.
+- */
+-
+-#pragma once
+-
+-#include <atomic>
+-#include <condition_variable>
+-#include <cstddef>
+-#include <cstdint>
+-#include <deque>
+-#include <functional>
+-#include <list>
+-#include <memory>
+-#include <mutex>
+-#include <thread>
+-#include <unordered_map>
+-#include <unordered_set>
+-#include <utility>
+-#include <vector>
+-
+-class CBlurayIsoCache
+-{
+-public:
+-  static constexpr size_t BLOCK_SIZE = 2048;
+-
+-  struct Config
+-  {
+-    size_t pageSize{256 * 1024};
+-    size_t maxBytes{64 * 1024 * 1024};
+-    size_t forwardPrefetchPages{1};
+-  };
+-
+-  using ReadCallback = std::function<int64_t(int64_t offset, uint8_t* buffer, size_t size)>;
+-
+-  CBlurayIsoCache(int64_t sourceLength,
+-                  ReadCallback readCallback,
+-                  Config config);
+-  ~CBlurayIsoCache();
+-
+-  void Start();
+-  void Stop();
+-  void ResetAccessPattern();
+-  int ReadBlocks(uint8_t* buffer, int lba, int numBlocks);
+-
+-private:
+-  struct Page
+-  {
+-    std::vector<uint8_t> data;
+-    size_t validBytes{0};
+-  };
+-
+-  using PagePtr = std::shared_ptr<Page>;
+-
+-  struct CacheSlot
+-  {
+-    std::list<int64_t>::iterator lruIt;
+-    PagePtr page;
+-  };
+-
+-  PagePtr GetPage(int64_t pageIndex);
+-  PagePtr LoadPage(int64_t pageIndex, bool prefetch);
+-  void InsertPage(int64_t pageIndex, PagePtr page);
+-  void TouchPageUnlocked(std::unordered_map<int64_t, CacheSlot>::iterator it);
+-  void TrimUnlocked();
+-  void LogStats(const char* reason);
+-
+-  void QueueForwardPrefetch(int64_t firstPage, int64_t lastPage);
+-  void QueuePrefetchWindow(int64_t firstPage, size_t pageCount, bool highPriority);
+-  void QueuePage(int64_t pageIndex, bool highPriority);
+-  void Worker();
+-
+-  bool IsValidPageIndex(int64_t pageIndex) const;
+-  int64_t GetMaxPageIndex() const;
+-
+-  Config m_config;
+-  ReadCallback m_readCallback;
+-  int64_t m_sourceLength{0};
+-  size_t m_maxPages{1};
+-
+-  std::mutex m_cacheMutex;
+-  std::list<int64_t> m_lruOrder;
+-  std::unordered_map<int64_t, CacheSlot> m_pages;
+-
+-  std::mutex m_queueMutex;
+-  std::condition_variable m_queueChanged;
+-  std::deque<int64_t> m_prefetchQueue;
+-  std::unordered_set<int64_t> m_prefetchQueuedPages;
+-  std::thread m_worker;
+-  bool m_stopWorker{false};
+-  bool m_prefetchEnabled{false};
+-  bool m_started{false};
+-
+-  std::mutex m_accessMutex;
+-  int64_t m_lastReadEndPage{-1};
+-
+-  std::atomic<uint64_t> m_readRequests{0};
+-  std::atomic<uint64_t> m_requestedBlocks{0};
+-  std::atomic<uint64_t> m_pageHits{0};
+-  std::atomic<uint64_t> m_pageMisses{0};
+-  std::atomic<uint64_t> m_syncPageLoads{0};
+-  std::atomic<uint64_t> m_prefetchPageLoads{0};
+-  std::atomic<uint64_t> m_prefetchFailures{0};
+-  std::atomic<uint64_t> m_evictions{0};
+-  std::atomic<uint64_t> m_forwardPrefetchRequests{0};
+-};
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/CMakeLists.txt b/xbmc/cores/VideoPlayer/DVDInputStreams/CMakeLists.txt
+index 89c4a1d..576ddda 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/CMakeLists.txt
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/CMakeLists.txt
+@@ -31,10 +31,8 @@ set(HEADERS BlurayStateSerializer.h
+             InputStreamPVRRecording.h)
+ 
+ if(BLURAY_FOUND)
+-  list(APPEND SOURCES BlurayIsoCache.cpp
+-                      DVDInputStreamBluray.cpp)
+-  list(APPEND HEADERS BlurayIsoCache.h
+-                      DVDInputStreamBluray.h)
++  list(APPEND SOURCES DVDInputStreamBluray.cpp)
++  list(APPEND HEADERS DVDInputStreamBluray.h)
+ endif()
+ 
+ core_add_library(dvdinputstreams)
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+index 32d2467..fe709d6 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+@@ -10,7 +10,6 @@
+ #include "cores/VideoPlayer/BDStageTrace.h"
+ #include "DVDDemuxers/DemuxStreamSSIF.h"
+ 
+-#include "BlurayIsoCache.h"
+ #include "DVDCodecs/Overlay/DVDOverlay.h"
+ #include "DVDCodecs/Overlay/DVDOverlayImage.h"
+ #include "DVDInputStreamFile.h"
+@@ -26,7 +25,6 @@
+ #include "filesystem/Directory.h"
+ #include "filesystem/SpecialProtocol.h"
+ #include "guilib/LocalizeStrings.h"
+-#include "settings/AdvancedSettings.h"
+ #include "settings/DiscSettings.h"
+ #include "settings/Settings.h"
+ #include "settings/SettingsComponent.h"
+@@ -764,22 +762,6 @@ void CDVDInputStreamBluray::Close()
+     m_pendingOverlayGroup.reset();
+   }
+ 
+-  if (m_isoCacheFallbacks > 0)
+-  {
+-    logM(LOGDEBUG, "CDVDInputStreamBluray::Close - ISO cache fallbacks {}",
+-         m_isoCacheFallbacks.load());
+-  }
+-
+-  {
+-    std::shared_ptr<CBlurayIsoCache> cache;
+-    {
+-      std::lock_guard<std::mutex> lock(m_isoCacheMutex);
+-      cache = std::move(m_isoCache);
+-    }
+-    if (cache)
+-      cache->Stop();
+-  }
+-
+   if(m_bd)
+   {
+     bd_register_overlay_proc(m_bd, nullptr, nullptr);
+@@ -996,11 +978,6 @@ void CDVDInputStreamBluray::ProcessEvent() {
+   case BD_EVENT_SEEK:
+     logComponentM(LOGDEBUG, LOGBLURAY, "CDVDInputStreamBluray - BD_EVENT_SEEK");
+     ResetSeamTimeOffset("seek");
+-    {
+-      std::lock_guard<std::mutex> lock(m_isoCacheMutex);
+-      if (m_isoCache)
+-        m_isoCache->ResetAccessPattern();
+-    }
+     //m_player->OnDVDNavResult(nullptr, 1);
+     //bd_read_skip_still(m_bd);
+     //m_hold = HOLD_HELD;
+@@ -1069,11 +1046,6 @@ void CDVDInputStreamBluray::ProcessEvent() {
+   {
+     UpdateLibblurayDebugMask();
+     logComponentM(LOGDEBUG, LOGBLURAY, "CDVDInputStreamBluray - BD_EVENT_TITLE {}", m_event.param);
+-    {
+-      std::lock_guard<std::mutex> lock(m_isoCacheMutex);
+-      if (m_isoCache)
+-        m_isoCache->ResetAccessPattern();
+-    }
+     const BLURAY_DISC_INFO* disc_info = bd_get_disc_info(m_bd);
+ 
+     ApplyUHDCapabilities();
+@@ -1126,11 +1098,6 @@ void CDVDInputStreamBluray::ProcessEvent() {
+     BDSTAGE::Playlist(static_cast<int>(m_event.param), m_menu);
+     if (m_overlayCloseDeferred && m_event.param != m_playlist)
+       OverlayClose();
+-    {
+-      std::lock_guard<std::mutex> lock(m_isoCacheMutex);
+-      if (m_isoCache)
+-        m_isoCache->ResetAccessPattern();
+-    }
+     if (m_event.param == m_playlist && m_titleInfo)
+     {
+       logComponentM(LOGDEBUG, LOGBLURAY,
+@@ -1144,11 +1111,6 @@ void CDVDInputStreamBluray::ProcessEvent() {
+ 
+   case BD_EVENT_PLAYITEM:
+     logComponentM(LOGDEBUG, LOGBLURAY, "CDVDInputStreamBluray - BD_EVENT_PLAYITEM {}", m_event.param);
+-    {
+-      std::lock_guard<std::mutex> lock(m_isoCacheMutex);
+-      if (m_isoCache)
+-        m_isoCache->ResetAccessPattern();
+-    }
+     {
+       std::lock_guard<std::mutex> lock(m_clipTableMutex);
+       if (m_titleInfo && m_event.param < m_titleInfo->clip_count)
+@@ -1607,26 +1569,7 @@ int CDVDInputStreamBluray::Read(uint8_t* buf, int buf_size)
+ 
+ int CDVDInputStreamBluray::ReadBlocks(uint8_t* buf, int lba, int num_blocks)
+ {
+-  std::shared_ptr<CBlurayIsoCache> cache;
+-  {
+-    std::lock_guard<std::mutex> lock(m_isoCacheMutex);
+-    cache = m_isoCache;
+-  }
+-  if (cache)
+-  {
+-    const int result = cache->ReadBlocks(buf, lba, num_blocks);
+-    if (result >= 0)
+-      return result;
+-
+-    ++m_isoCacheFallbacks;
+-    if (m_isoCacheFallbacks <= 3 || (m_isoCacheFallbacks & (m_isoCacheFallbacks - 1)) == 0)
+-    {
+-      logComponentM(LOGDEBUG, LOGBLURAY,
+-                    "CDVDInputStreamBluray::ReadBlocks - cached read failed at lba {} blocks {}, falling back ({})",
+-                    lba, num_blocks, m_isoCacheFallbacks.load());
+-    }
+-  }
+-
++  // R222: 第二套 ISO 页缓存已物理移除，ISO 统一走底层文件流（FastVFS 或系统文件路径）单层缓冲。
+   return ReadBlocksDirect(buf, lba, num_blocks);
+ }
+ 
+@@ -1651,34 +1594,6 @@ int CDVDInputStreamBluray::ReadBlocksDirect(uint8_t* buf, int lba, int num_block
+   return result;
+ }
+ 
+-int64_t CDVDInputStreamBluray::ReadRaw(int64_t offset, uint8_t* buffer, size_t size)
+-{
+-  CDVDInputStreamFile* lpstream = m_pstream.get();
+-  if (!lpstream || !buffer || size == 0)
+-    return -1;
+-
+-  if (size > static_cast<size_t>(std::numeric_limits<int>::max()))
+-    return -1;
+-
+-  std::lock_guard lock(m_readBlocksLock);
+-
+-  if (lpstream->Seek(offset, SEEK_SET) < 0)
+-    return -1;
+-
+-  size_t totalRead = 0;
+-  while (totalRead < size)
+-  {
+-    int chunk = lpstream->Read(buffer + totalRead, static_cast<int>(size - totalRead));
+-    if (chunk < 0)
+-      return -1;
+-    if (chunk == 0)
+-      break;
+-    totalRead += static_cast<size_t>(chunk);
+-  }
+-
+-  return static_cast<int64_t>(totalRead > 0 ? totalRead : -1);
+-}
+-
+ static uint8_t  clamp(double v)
+ {
+   return (v) > 255.0 ? 255 : ((v) < 0.0 ? 0 : static_cast<uint32_t>((v + 0.5)));
+@@ -2990,18 +2905,6 @@ bool CDVDInputStreamBluray::OpenStream(CFileItem &item)
+   logM(LOGINFO, "CDVDInputStreamBluray::OpenStream - opening ISO stream for {}",
+        CURL::GetRedacted(item.GetPath()));
+ 
+-  {
+-    std::shared_ptr<CBlurayIsoCache> cache;
+-    {
+-      std::lock_guard<std::mutex> lock(m_isoCacheMutex);
+-      cache = std::move(m_isoCache);
+-    }
+-    if (cache)
+-      cache->Stop();
+-  }
+-
+-  m_isoCacheFallbacks = 0;
+-
+   m_pstream = std::make_unique<CDVDInputStreamFile>(item, READ_TRUNCATED | READ_BITRATE |
+                                                               READ_CHUNKED | READ_NO_CACHE);
+ 
+@@ -3013,42 +2916,12 @@ bool CDVDInputStreamBluray::OpenStream(CFileItem &item)
+   }
+ 
+   const int64_t sourceLength = m_pstream->GetLength();
+-  if (m_pstream->IsFastVFS())
+-  {
+-    // R211: FastVFS 底层已自带 100MB RingBuffer + 100MB 块级 LRU + 2MB 块预读。
+-    // 若再套 CBlurayIsoCache(256KB 页 / 64MB / 前向预读) 会形成双层缓存：
+-    // 实测 59GB ISO 出现 100155 次 pageHit、2253 次 prefetchLoad、2012 次 evict，
+-    // 既重复占用内存与 CPU 拷贝，又让预读线程与播放主读争抢 FastVFS 单流 RingBuffer。
+-    // 因此 FastVFS 路径直接旁路 Bluray ISO cache，由 FastVFS 单独负责 ISO 缓冲；
+-    // 本地/SMB 等非 FastVFS 源仍保留原 CBlurayIsoCache。
+-    logM(LOGINFO,
+-         "CDVDInputStreamBluray::OpenStream - skip Bluray ISO cache: FastVFS already buffers source ({} bytes)",
+-         sourceLength);
+-    return true;
+-  }
+-  // R221 第二道保险：创建 CBlurayIsoCache 前再显式复核一次 IsFastVFS()，
+-  // 确保即便上层判据被改动，FastVFS 路径也绝不会叠加第二套 ISO 缓存。
+-  if (sourceLength > 0 && !m_pstream->IsFastVFS())
+-  {
+-    const auto adv = CServiceBroker::GetSettingsComponent()->GetAdvancedSettings();
+-    CBlurayIsoCache::Config cacheConfig{};
+-    cacheConfig.pageSize = adv->m_blurayIsoCachePageSize;
+-    cacheConfig.maxBytes = adv->m_blurayIsoCacheMaxBytes;
+-    cacheConfig.forwardPrefetchPages = adv->m_blurayIsoCacheForwardPrefetchPages;
+-
+-    logM(LOGINFO, "CDVDInputStreamBluray::OpenStream - enable Bluray ISO cache for {} ({} bytes)",
+-         CURL::GetRedacted(item.GetPath()), sourceLength);
+-    m_isoCache = std::make_shared<CBlurayIsoCache>(
+-        sourceLength,
+-        [this](int64_t offset, uint8_t* buffer, size_t size) { return ReadRaw(offset, buffer, size); },
+-        cacheConfig);
+-    m_isoCache->Start();
+-  }
+-  else
+-  {
+-    logM(LOGINFO, "CDVDInputStreamBluray::OpenStream - skip ISO cache, source length {}",
+-         sourceLength);
+-  }
++  // R222: 蓝光 ISO 专用页缓存及其配置已物理移除。
++  // 网络 FastVFS 源只使用 FastVFS 单层 RingBuffer/LRU；本地/SMB 等非 FastVFS 源
++  // 直接通过底层文件流按块读取，不再叠加第二套 ISO 页缓存与预读 worker。
++  logM(LOGINFO,
++       "CDVDInputStreamBluray::OpenStream - ISO direct stream mode without separate ISO cache ({} bytes)",
++       sourceLength);
+ 
+   return true;
+ }
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.h b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.h
+index c53c988..d7b115a 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.h
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.h
+@@ -52,7 +52,6 @@ extern "C"
+ #define HDMV_PID_IG_FIRST         0x1400
+ #define HDMV_PID_IG_LAST          0x141f
+ 
+-class CBlurayIsoCache;
+ class CDVDOverlayImage;
+ class IVideoPlayer;
+ class CDVDDemux;
+@@ -351,7 +350,6 @@ protected:
+   private:
+     bool OpenStream(CFileItem &item);
+     int ReadBlocksDirect(uint8_t* buf, int lba, int num_blocks);
+-    int64_t ReadRaw(int64_t offset, uint8_t* buffer, size_t size);
+     void SetupPlayerSettings() const;
+     void ApplyUHDCapabilities() const;
+     void ApplyAudioCapability() const;
+@@ -365,7 +363,4 @@ protected:
+ 
+     /* used during bd_open_stream read block*/
+     CCriticalSection m_readBlocksLock;
+-    std::atomic<unsigned int> m_isoCacheFallbacks{0};
+-    std::mutex m_isoCacheMutex;
+-    std::shared_ptr<CBlurayIsoCache> m_isoCache;
+ };
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
+index eda0db2..aff4e99 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.cpp
+@@ -9,9 +9,6 @@
+ #include "DVDInputStreamFile.h"
+ 
+ #include "filesystem/File.h"
+-#include "filesystem/FileCache.h"
+-#include "filesystem/FastCurlFile.h"
+-#include "filesystem/Emby/EmbyFile.h"
+ #include "filesystem/IFile.h"
+ #include "utils/URIUtils.h"
+ #include "utils/log.h"
+@@ -35,28 +32,6 @@ bool CDVDInputStreamFile::IsEOF()
+   return !m_pFile || m_eof;
+ }
+ 
+-bool CDVDInputStreamFile::IsFastVFS() const
+-{
+-  // R221 单一权威判据：递归穿透 Kodi 文件包装链（CFileCache / CEmbyFile 等），
+-  // 只要底层任一 IFile 是 CFastCurlFile 即视为 FastVFS 已接管。
+-  // R211 只认顶层 CFastCurlFile、R215 只多穿透一层 CEmbyFile，都属于逐层硬编码；
+-  // 一旦新增/Changed 包装层，判据漏判会让 CBlurayIsoCache 复活，形成双层缓存
+-  // （beta75 已实测复现）。穿透深度设上限防止异常包装链成环。
+-  XFILE::IFile* impl = m_pFile ? m_pFile->GetImplementation() : nullptr;
+-  for (int depth = 0; impl != nullptr && depth < 8; ++depth)
+-  {
+-    if (dynamic_cast<CFastCurlFile*>(impl))
+-      return true;
+-    if (auto* cache = dynamic_cast<XFILE::CFileCache*>(impl))
+-      impl = cache->GetFileImp();
+-    else if (auto* emby = dynamic_cast<XFILE::CEmbyFile*>(impl))
+-      impl = emby->GetInnerFile();
+-    else
+-      break;
+-  }
+-  return false;
+-}
+-
+ bool CDVDInputStreamFile::Open()
+ {
+   if (!CDVDInputStream::Open())
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.h b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.h
+index 05de807..fc6d3ab 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.h
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamFile.h
+@@ -25,8 +25,6 @@ public:
+   int GetBlockSize() override;
+   void SetReadRate(uint32_t rate) override;
+   bool GetCacheStatus(XFILE::SCacheStatus *status) override;
+-  // R211: 底层是否为内置 FastVFS（自带 RingBuffer + LRU 缓冲）。
+-  bool IsFastVFS() const;
+ 
+ protected:
+   XFILE::CFile* m_pFile = nullptr;
+diff --git a/xbmc/filesystem/Emby/EmbyFile.cpp b/xbmc/filesystem/Emby/EmbyFile.cpp
+index 9ec9c7b..61c5054 100644
+--- a/xbmc/filesystem/Emby/EmbyFile.cpp
++++ b/xbmc/filesystem/Emby/EmbyFile.cpp
+@@ -8,7 +8,6 @@
+ #include "EmbyFile.h"
+ 
+ #include "EmbyService.h"
+-#include "filesystem/FastCurlFile.h"
+ #include "URL.h"
+ #include "utils/StringUtils.h"
+ #include "utils/log.h"
+@@ -152,19 +151,6 @@ void CEmbyFile::Close()
+   CloseHandles();
+ }
+ 
+-IFile* CEmbyFile::GetInnerFile() const
+-{
+-  // R221: 仅 PLAYBACK 模式的内部 CFile 可能承载 FastVFS；IMAGE 模式为 CCurlFile。
+-  return m_mode == Mode::PLAYBACK ? m_file.GetImplementation() : nullptr;
+-}
+-
+-bool CEmbyFile::IsFastVFS() const
+-{
+-  // Playback opens the resolved HTTP(S) URL through CFile; FastVFS (when eligible)
+-  // becomes the inner IFile directly. IMAGE mode uses CCurlFile and never counts.
+-  return dynamic_cast<CFastCurlFile*>(GetInnerFile()) != nullptr;
+-}
+-
+ bool CEmbyFile::Open(const CURL& url)
+ {
+   Close();
+diff --git a/xbmc/filesystem/Emby/EmbyFile.h b/xbmc/filesystem/Emby/EmbyFile.h
+index 985d824..d9d9bbc 100644
+--- a/xbmc/filesystem/Emby/EmbyFile.h
++++ b/xbmc/filesystem/Emby/EmbyFile.h
+@@ -35,9 +35,6 @@ public:
+   int64_t GetLength() override;
+   int GetChunkSize() override;
+   int IoControl(EIoControl request, void* param) override;
+-  bool IsFastVFS() const;
+-  // R221: 供上层递归穿透包装层判定底层是否 FastVFS；仅 PLAYBACK 模式返回内部 IFile。
+-  IFile* GetInnerFile() const;
+ 
+ private:
+   enum class Mode
+diff --git a/xbmc/filesystem/File.cpp b/xbmc/filesystem/File.cpp
+index 3424f85..f337f55 100644
+--- a/xbmc/filesystem/File.cpp
++++ b/xbmc/filesystem/File.cpp
+@@ -282,13 +282,11 @@ bool CFile::Open(const CURL& file, const unsigned int flags)
+     * 3) No buffer
+     * 4) Buffer all remote (non-local) filesystems
+     */
+-    // [Aurora4Pro R151] 双重缓存检测：如果 URL 会命中内置 FastVFS，Kodi 不再在外层包 CFileCache。
+-    // FastVFS 自带环形预读 + 块 LRU；外层再套 CFileCache 会变成两层缓存/预读。
+-    // 仅旁路当前 FastVFS URL，不修改 filecache.buffermode，SMB/NFS 等本地 NAS 路径仍保留 Kodi 原生缓存。
+-    // R221: emby:// 是文件 VFS（CEmbyFile 内部 CFile 再解析为 HTTP 直链命中 FastVFS），
+-    // 其协议名不是 http，IsEligible 返回 false；若调用方带 READ_CACHED，外层会误套
+-    // CFileCache（含 CDoubleCache）形成 CFileCache -> CEmbyFile -> CFastCurlFile 第二套缓存。
+-    // 将 emby:// 一并纳入旁路，与 IsFastVFS 递归判据保持单一口径。
++    // [Aurora4Pro R151/R222] 单层缓存约束：命中内置 FastVFS 的 URL 与 emby:// 播放路径
++    // 均不再在外层包 Kodi CFileCache。FastVFS 自带 RingBuffer + 块级 LRU，已是唯一缓存；
++    // 蓝光 ISO 页缓存已物理移除，emby://（CEmbyFile 内层解析为 HTTP FastVFS 直链）也
++    // 不能再形成 CFileCache -> CEmbyFile -> CFastCurlFile 的第二层缓存。
++    // 不修改 filecache.buffermode，SMB/NFS 等非 FastVFS 路径仍保留 Kodi 原生缓存。
+     const bool fastVfsEligible = CFastCurlFile::IsEligible(url) || url.IsProtocol("emby");
+     if (!(m_flags & READ_NO_CACHE))
+     {
+diff --git a/xbmc/settings/AdvancedSettings.cpp b/xbmc/settings/AdvancedSettings.cpp
+index 4e8b50e..571d627 100644
+--- a/xbmc/settings/AdvancedSettings.cpp
++++ b/xbmc/settings/AdvancedSettings.cpp
+@@ -206,10 +206,6 @@ void CAdvancedSettings::Initialize()
+   m_vc1DropFrame = true;
+   m_vc1RepairTimestamps = true;
+ 
+-  m_blurayIsoCachePageSize = 256 * 1024;
+-  m_blurayIsoCacheMaxBytes = 64 * 1024 * 1024;
+-  m_blurayIsoCacheForwardPrefetchPages = 1;
+-
+   m_musicUseTimeSeeking = true;
+   m_musicTimeSeekForward = 10;
+   m_musicTimeSeekBackward = -10;
+@@ -944,14 +940,6 @@ void CAdvancedSettings::ParseSettingsFile(const std::string &file)
+     XMLUtils::GetBoolean(pElement, "vc1repairtimestamps", m_vc1RepairTimestamps);
+   }
+ 
+-  pElement = pRootElement->FirstChildElement("blurayisocache");
+-  if (pElement)
+-  {
+-    XMLUtils::GetUInt(pElement, "pagesize", m_blurayIsoCachePageSize, 2048, 1024 * 1024);
+-    XMLUtils::GetUInt(pElement, "maxbytes", m_blurayIsoCacheMaxBytes, 256 * 1024, 1024 * 1024 * 1024);
+-    XMLUtils::GetUInt(pElement, "forwardprefetchpages", m_blurayIsoCacheForwardPrefetchPages, 0, 16);
+-  }
+-
+   pElement = pRootElement->FirstChildElement("musiclibrary");
+   if (pElement)
+   {
+diff --git a/xbmc/settings/AdvancedSettings.h b/xbmc/settings/AdvancedSettings.h
+index 24ec265..f93f25f 100644
+--- a/xbmc/settings/AdvancedSettings.h
++++ b/xbmc/settings/AdvancedSettings.h
+@@ -439,10 +439,6 @@ class CAdvancedSettings : public ISettingCallback, public ISettingsHandler
+     bool m_vc1DropFrame{true};
+     bool m_vc1RepairTimestamps{true};
+ 
+-    unsigned int m_blurayIsoCachePageSize;
+-    unsigned int m_blurayIsoCacheMaxBytes;
+-    unsigned int m_blurayIsoCacheForwardPrefetchPages;
+-
+   private:
+     void Initialize();
+     void Clear();

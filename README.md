@@ -8,22 +8,22 @@
 
 | 项目 | 当前值 |
 |---|---|
-| 固件版本 | `1.0.1R1beta75`（待 WB 构建；beta 版，稳定后发布 `1.0.1R1`；当前已发布镜像为 beta74） |
+| 固件版本 | `1.0.1R1beta82`（待 WB 构建；beta 版，稳定后发布 `1.0.1R1`；当前已发布镜像为 beta74） |
 | 分支 / 远端 | `coreelec-21-cpm` → `origin`（`dunehd-provision4k-firmware`） |
 | Kodi | 21.3 Omega（CPM / Dolby Vision 兼容补丁） |
-| Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → dovi-cmv40-compat` |
+| Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → dovi-cmv40-compat` |
 | 皮肤 | `skin.bluray 2.0.0~rc166` |
 | 系统脚本 / 插件 | `script.dune-control 1.0.14`；`plugin.video.filteredmovies 1.6.7 + 0007`；`dune-selftest v5.3` |
 
 > 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。
 >
-> 最新构建事实与发布同步记录见 `docs/fix/BETA74_WB_BUILD_RECEIPT.md`（beta74 已发布）；beta75 待 WB 构建，交接见 `docs/wb-followup-R212.md`；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta75`。
+> 最新构建事实与发布同步记录见 `docs/fix/BETA81_WB_BUILD_RECEIPT.md`（beta81 已构建未发布）；beta82 待 WB 构建，交接见 `docs/wb-followup-R222.md`；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82`。
 
 ## 主要特性
 
 - **播放与缓存链路**
-  - 内置 FastVFS（`vfs.stream.fast` 2.2.0 移植）：HTTP/HTTPS/Emby 视频流 Range 预读、2MB LRU、100MB RingBuffer、403 错误页隔离与签名刷新、URL 日志脱敏；命中 FastVFS 时在 `CFile::Open` 旁路 Kodi `CFileCache`。
-  - R211 / 补丁 109：FastVFS 接管 ISO 时跳过 `CBlurayIsoCache` 双层缓存；ISO 随机元数据读改为 2MB 块直取，仅相邻顺序块延迟启动 Worker；跳过阻塞尾块预取与 ISO/UDF ActiveArea 扫描。
+  - 内置 FastVFS（`vfs.stream.fast` 2.2.0 移植）：HTTP/HTTPS/Emby 视频流 Range 预读、2MB LRU、100MB RingBuffer、403 错误页隔离与签名刷新、URL 日志脱敏；命中 FastVFS 或 `emby://` 时在 `CFile::Open` 旁路 Kodi `CFileCache`，网络/Emby 播放只保留 FastVFS 一层缓存。
+  - R222 / 补丁 113：物理删除 `CBlurayIsoCache`、`blurayisocache` 配置及已无调用方的 `IsFastVFS()` 判据；ISO 直接走底层文件流，不再叠加第二套 ISO 页缓存。ISO 随机元数据读与 Random/Range 直取逻辑保留；跳过阻塞尾块预取与 ISO/UDF ActiveArea 扫描。
   - 原生 Emby：登录、分页容错、播放地址解析、增量同步与 WebSocket 变化监听；`emby://` ISO 虚拟目录支持。
   - 蓝光/音频：PSR15 完整蓝光解码能力声明、Dolby Vision L5 字幕信号模式、TrueHD/EAC3 等音频与转码开关。
 - **皮肤与交互**
@@ -78,8 +78,12 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 | 6 | `kodi-106-r203-concert-musicvideo.patch` | 音乐会/音乐视频归类（Emby musicvideo → 音乐） |
 | 7 | `kodi-107-r207-concert-rules.patch` | 音乐会归类规则扩展 |
 | 8 | `kodi-108-r209-volume-percent.patch` | 音量 OSD 0–100 线性百分比 `Player.VolumePercent` |
-| 9 | `kodi-109-r211-fastvfs-iso-stream.patch` | FastVFS ISO 直取、双层缓存旁路、R192 的 PSR15/ActiveArea/RenderManager 修复合入 |
-| 10 | `kodi-dovi-cmv40-compat.patch` | CPM / Dolby Vision CM v4.0 兼容 |
+| 9 | `kodi-109-r211-fastvfs-iso-stream.patch` | FastVFS ISO 直取、R192 的 PSR15/ActiveArea/RenderManager 修复合入 |
+| 10 | `kodi-110-r215-emby-fastvfs-playback.patch` | Emby/FastVFS 播放、黑边扫描跳过与日志降噪 |
+| 11 | `kodi-111-r218-log-noise.patch` | UPower/JSONRPC 日志降噪 |
+| 12 | `kodi-112-r221-single-fastvfs-arbiter.patch` | R221 判据收口历史补丁（其对象已被补丁 113 物理删除，仅保留 emby:// 旁路） |
+| 13 | `kodi-113-r222-remove-duplicate-cache.patch` | 物理移除 `CBlurayIsoCache` 与重复缓存配置/判据，保留 FastVFS 单层缓存 |
+| 14 | `kodi-dovi-cmv40-compat.patch` | CPM / Dolby Vision CM v4.0 兼容 |
 
 ## 验证门禁
 
@@ -105,7 +109,7 @@ EMBY_SRC_DIR=<已打补丁 Kodi 源码> EMBY_RAPIDJSON_INCLUDE=<rapidjson/includ
 
 ## 文档导航
 
-- 最新一轮：`docs/fix/R212_log_v52_fix.md`（v5.2 真机日志全量复查与修复）、`docs/wb-followup-R212.md`（beta75 WB 交接与回执）
+- 最新一轮：`docs/fix/R222_remove_duplicate_cache.md`（移除重复缓存、保留单层缓存）、`docs/wb-followup-R222.md`（beta82 WB 交接与回执）
 - 上一轮：`docs/fix/R211_fastvfs_iso_stream.md`（ISO/MKV 缓存审计与修复）、`docs/wb-followup-R211.md`（WB 交接与回执）、`docs/fix/BETA74_WB_BUILD_RECEIPT.md`（beta74 构建事实）
 - 更早：`docs/fix/R210_skin_cleanup.md`（皮肤清理）、`docs/fix/R209_volume_osd_percent.md`（音量 OSD）、`docs/fix/BETA73_WB_BUILD_RECEIPT.md`
 - 历史报告与交接单：`docs/fix/`、`docs/wb-followup-R1xx/R2xx.md`；历史日志归档在 `docs/fix/logs/`
