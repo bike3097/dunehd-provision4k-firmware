@@ -96,7 +96,7 @@ new file mode 100644
 +    }
 +
 +    // 快速连续打开多个不同 URL 时，限制延迟关闭会话总数，超限先回收最早过期的一个。
-+    if (m_cache.size() >= kMaxDeferredSessions && !m_cache.empty())
++    if (m_cache.size() >= kMaxDeferredSessions)
 +    {
 +      auto oldest = std::min_element(m_cache.begin(), m_cache.end(),
 +                                     [](const auto& a, const auto& b) { return a.second.expireAt < b.second.expireAt; });
@@ -5043,17 +5043,17 @@ index 0000000..4b45768
 +    if (raw.empty())
 +      raw = *this;
 +    const size_t cut = raw.find_first_of("?|");
-+    std::string base = (cut == std::string::npos) ? raw : raw.substr(0, cut);
-+    const size_t scheme = base.find("://");
++    std::string redacted = (cut == std::string::npos) ? raw : raw.substr(0, cut);
++    const size_t scheme = redacted.find("://");
 +    if (scheme != std::string::npos)
 +    {
 +      const size_t authStart = scheme + 3;
-+      const size_t slash = base.find('/', authStart);
-+      const size_t at = base.find('@', authStart);
++      const size_t slash = redacted.find('/', authStart);
++      const size_t at = redacted.find('@', authStart);
 +      if (at != std::string::npos && (slash == std::string::npos || at < slash))
-+        base.replace(authStart, at - authStart + 1, "***@");
++        redacted.replace(authStart, at - authStart + 1, "***@");
 +    }
-+    return base;
++    return redacted;
 +  }
 +
 +private:

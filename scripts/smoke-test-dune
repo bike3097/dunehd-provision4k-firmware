@@ -8472,7 +8472,7 @@ assert "v2.0.0~rc169 - 【R231】" in skin_addon
 changelog = open(os.path.join(skin, "changelog.txt"), encoding="utf-8").read()
 assert changelog.startswith("2.0.0~rc169")
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta88"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta89"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.8"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8535,7 +8535,7 @@ for tok in (
 assert cc.index("P_R231=") < cc.index("P_R232=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta88"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta89"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.8"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8640,7 +8640,7 @@ for tok in (
     assert tok in st, tok
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta88"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta89"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.8"' in pkg
 notes_path = os.path.join(
@@ -8665,6 +8665,88 @@ then
   ok "R233：补丁 119/120、自检 v6.0 用户关闭场景、21 补丁 compile_check 与 beta88 文档门禁通过"
 else
   ng "R233 审计修复门禁失败"
+fi
+
+# R234: 全量源码与插件全家桶审计修复（beta89）
+if python3 -B - "$ROOT" <<'PYR234'
+import os
+import sys
+
+root = sys.argv[1]
+patch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
+p_fast = open(os.path.join(patch_dir, "kodi-101.50-builtin-fastvfs.patch"), encoding="utf-8").read()
+assert "+    if (m_cache.size() >= kMaxDeferredSessions)\n" in p_fast
+assert "kMaxDeferredSessions && !m_cache.empty()" not in p_fast
+assert "+    std::string redacted = (cut == std::string::npos) ? raw : raw.substr(0, cut);" in p_fast
+assert "+    return redacted;" in p_fast
+
+p_emby = open(os.path.join(patch_dir, "kodi-102-native-emby.patch"), encoding="utf-8").read()
+for tok in (
+    "+  const unsigned char mask[4] = {static_cast<unsigned char>(rd() & 0xFF),",
+    "+            outMessage.swap(m_fragments);",
+    "+            m_fragments.clear();",
+    "+          const bool duplicateEpisode = !seenEpisodePaths.insert(epPath).second;",
+    "+          const bool staleEpisode = syncedEpisodes.find(epPath) == syncedEpisodes.end();",
+    "duplicateEpisode ? \"duplicate\" : \"stale\"",
+):
+    assert tok in p_emby, tok
+assert "outMessage = std::move(m_fragments);" not in p_emby
+
+p_iso = open(os.path.join(patch_dir, "kodi-109-r211-fastvfs-iso-stream.patch"), encoding="utf-8").read()
+for tok in (
+    "+        const bool exact_ring_hit =",
+    "+        const bool near_ring =",
+    "+        if (exact_ring_hit || near_ring)",
+    "@@ -3325,6 +3385,65 @@",
+):
+    assert tok in p_iso, tok
+assert "else if (download_end > buf_start && block_start < download_end + lru_block_now &&" not in p_iso
+p_r222 = open(os.path.join(patch_dir, "kodi-113-r222-remove-duplicate-cache.patch"), encoding="utf-8").read()
+assert "@@ -3623,8 +3623,7 @@" in p_r222
+
+scope = open(os.path.join(root, "scripts/lint-scope.txt"), encoding="utf-8").read()
+assert ("py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/"
+        "patch-r228-wizard-installaddon.py") in scope
+py_scope = [line[4:] for line in scope.splitlines() if line.startswith("py: ")]
+assert len(py_scope) == 48 and len(set(py_scope)) == 48, len(py_scope)
+wiz = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/"
+                                "patch-r228-wizard-installaddon.py"), encoding="utf-8").read()
+assert wiz.endswith("\n")
+
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta89"' in options
+pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
+assert 'PKG_VERSION="1.0.8"' in pkg
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+assert 'SELFTEST_VER="6.0"' in st
+
+notes_path = os.path.join(
+    root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
+)
+assert os.path.isfile(notes_path), notes_path
+notes = open(notes_path, encoding="utf-8").read()
+for tok in ("R234", "TSan", "accessMoved", "lint-scope", "beta89", "outMessage.swap",
+            "21 个", "R233", "补丁 119", "补丁 120", "IsVideoInfoFolder", "delete[]",
+            "用户主动关闭", "v6.0", "beta88", "1.0.8", "2.0.0~rc169"):
+    assert tok in notes, tok
+for doc in ("docs/fix/R234_audit_retest_fix.md", "docs/wb-followup-R234.md",
+            "docs/fix/R233_audit_retest_fix.md", "docs/wb-followup-R233.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for tok in ("R234_audit_retest_fix.md", "wb-followup-R234.md",
+            "release-notes-1.0.1R1beta89", "1.0.1R1beta89",
+            "R233_audit_retest_fix.md", "wb-followup-R233.md", "1.0.1R1beta88",
+            "dune-selftest v6.0", "dune-features 1.0.8", "2.0.0~rc169"):
+    assert tok in readme, tok
+
+patch_files = [f for f in os.listdir(patch_dir) if f.endswith(".patch")]
+assert len(patch_files) == 21, len(patch_files)
+print("R234 full audit retest/fix assertions OK")
+PYR234
+then
+  ok "R234：全量源码/插件/原生 Emby 与 FastVFS 审计修复、lint 范围、21 补丁零 fuzz 与 beta89 文档门禁通过"
+else
+  ng "R234 审计修复门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

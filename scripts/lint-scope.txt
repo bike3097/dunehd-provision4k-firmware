@@ -43,6 +43,7 @@ py: packages/addons/service/emby4/source/default.py
 py: packages/addons/service/jellyfin/source/default.py
 py: tools/filteredmovies-r199/check_plugin.py
 py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r195-release-hint.py
+py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/patch-r228-wizard-installaddon.py
 py: tools/filteredmovies-r198/test_filter_window.py
 py: tools/filteredmovies-r199/test_r199.py
 py: tools/filteredmovies-r207/test_r207.py

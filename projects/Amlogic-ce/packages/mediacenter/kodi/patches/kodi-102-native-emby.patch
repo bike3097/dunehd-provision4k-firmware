@@ -1686,7 +1686,7 @@ index 0000000..1b84f6b
 +  }
 +
 +  std::random_device rd;
-+  unsigned char mask[4] = {static_cast<unsigned char>(rd() & 0xFF),
++  const unsigned char mask[4] = {static_cast<unsigned char>(rd() & 0xFF),
 +                           static_cast<unsigned char>(rd() & 0xFF),
 +                           static_cast<unsigned char>(rd() & 0xFF),
 +                           static_cast<unsigned char>(rd() & 0xFF)};
@@ -1827,7 +1827,7 @@ index 0000000..1b84f6b
 +          m_fragmentOpcode = 0;
 +          if (originalOpcode == 0x1)
 +          {
-+            outMessage = std::move(m_fragments);
++            outMessage.swap(m_fragments);
 +            m_fragments.clear();
 +            return 1;
 +          }
@@ -2982,12 +2982,12 @@ index 0000000..a064995
 +          if (!IsEmbyPath(epPath))
 +            continue;
 +          ++episodeRows;
-+          const bool duplicate = !seenEpisodePaths.insert(epPath).second;
-+          const bool stale = syncedEpisodes.find(epPath) == syncedEpisodes.end();
-+          if ((duplicate || stale) && epTag->m_iDbId >= 0)
++          const bool duplicateEpisode = !seenEpisodePaths.insert(epPath).second;
++          const bool staleEpisode = syncedEpisodes.find(epPath) == syncedEpisodes.end();
++          if ((duplicateEpisode || staleEpisode) && epTag->m_iDbId >= 0)
 +          {
 +            CLog::Log(LOGINFO, "EmbyLibrary: removing {} episode row {} (idEpisode={})",
-+                      duplicate ? "duplicate" : "stale", epPath, epTag->m_iDbId);
++                      duplicateEpisode ? "duplicate" : "stale", epPath, epTag->m_iDbId);
 +            db.DeleteEpisode(epTag->m_iDbId);
 +            ++removedEpisodes;
 +          }

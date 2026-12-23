@@ -306,7 +306,7 @@ index c56cd56..958e69f 100644
  // -----------------------------------------------------------------------------------------
  // 真正的工作函数：Worker Thread 下的 Progress Callback
  // -----------------------------------------------------------------------------------------
-@@ -3325,6 +3385,63 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+@@ -3325,6 +3385,65 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
        }
      }
  
@@ -347,10 +347,12 @@ index c56cd56..958e69f 100644
 +        std::lock_guard<std::mutex> rb_lock(m_ring_buffer_mutex);
 +        const int64_t download_end = m_download_position.load(std::memory_order_relaxed);
 +        const int64_t buf_start = download_end - (int64_t)m_rb_bytes_available;
-+        if (block_start >= buf_start && block_end_ideal <= download_end)
-+          in_or_near_ring = true;
-+        else if (download_end > buf_start && block_start < download_end + lru_block_now &&
-+                 block_end_ideal > buf_start)
++        const bool exact_ring_hit =
++            block_start >= buf_start && block_end_ideal <= download_end;
++        const bool near_ring =
++            download_end > buf_start && block_start < download_end + lru_block_now &&
++            block_end_ideal > buf_start;
++        if (exact_ring_hit || near_ring)
 +          in_or_near_ring = true;
 +      }
 +      if (!in_or_near_ring && !sequential_next)
@@ -370,7 +372,7 @@ index c56cd56..958e69f 100644
      // ---------------------------------------------------------
      // 3. LRU 未命中 - 从 RingBuffer 获取数据填充 LRU
      // ---------------------------------------------------------
-@@ -3349,8 +3466,8 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+@@ -3349,8 +3468,8 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
      // 先查 LRU, miss 才下载。两个下载并行执行, 省去后续瞬移耗时。
      const int64_t total_for_prefetch = m_total_size.load(std::memory_order_relaxed);
      if (m_is_first_read &&
@@ -381,7 +383,7 @@ index c56cd56..958e69f 100644
          m_support_range.load(std::memory_order_relaxed) &&
          total_for_prefetch > (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed))
      {
-@@ -3368,7 +3485,7 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+@@ -3368,7 +3487,7 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
          {
            int64_t last_block_start = last_block_num * (int64_t)LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
            int64_t last_block_size = total_for_prefetch - last_block_start;
@@ -390,7 +392,7 @@ index c56cd56..958e69f 100644
            const auto tail_t0 = std::chrono::steady_clock::now();
  
            FastVFSLog(FVL_DEBUG, "FastVFS: tail prefetch start mode=%s Block#%lld (pos %lld, size %lld)",
-@@ -3414,9 +3531,8 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+@@ -3414,9 +3533,8 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
        m_is_first_read = false;
      }
  
@@ -402,7 +404,7 @@ index c56cd56..958e69f 100644
      const int64_t total_for_block = m_total_size.load(std::memory_order_relaxed);
      if (total_for_block > 0)
        block_end_ideal = std::min(block_end_ideal, total_for_block);
-@@ -3547,6 +3663,12 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
+@@ -3547,6 +3665,12 @@ ssize_t CCurlBuffer::Read(uint8_t *buffer, size_t size)
                    block_start, plan_limit, (int64_t)(block_start - buf_end));
          need_reset = true;
        }
@@ -415,7 +417,7 @@ index c56cd56..958e69f 100644
  
        if (need_reset)
        {
-@@ -3719,7 +3841,10 @@ int64_t CCurlBuffer::Seek(int64_t position, int whence)
+@@ -3719,7 +3843,10 @@ int64_t CCurlBuffer::Seek(int64_t position, int whence)
    // 等待正是"续播卡顿"的来源。现在 Seek 阶段就把跳转信号发出, Worker 与
    // 解码器初始化并行下载, 显著缩短续播/跳转的首帧等待。
    // 仅当目标明显超出当前下载窗口时才触发, 小步 Seek 仍走原 Lazy 路径避免抖动。
