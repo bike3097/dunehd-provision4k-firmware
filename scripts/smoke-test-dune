@@ -7763,7 +7763,9 @@ assert 'h) usage;;' in paste and '?) usage' in paste
 assert paste.index('h) usage;;') < paste.index('?) usage')
 assert 'SC2221' not in paste
 audit = open(os.path.join(root, "scripts/audit-extra-scope.sh"), encoding="utf-8").read()
-assert 're.search(pat, text)' in audit and 'clock-names' in audit
+assert 'scripts/check-r219-dtb.py' in audit
+checker = open(os.path.join(root, "scripts/check-r219-dtb.py"), encoding="utf-8").read()
+assert 'clock-names' in checker and '--selftest' in checker
 smoke = open(os.path.join(root, "scripts/smoke-test-dune"), encoding="utf-8").read()
 for token in ("1.0.1R1beta" + "82", "2.0.0~rc" + "167", "1.0." + "15"):
     assert token not in smoke, "hardcoded current version still present: " + token
@@ -7781,6 +7783,50 @@ then
   ok "R225：全量门禁补漏、pastekodi 选项分支顺序、当前版本去硬编码与冗余文档清理门禁通过"
 else
   ng "R225 全量门禁补漏或文档清理门禁失败"
+fi
+
+# R226: beta82 回执/验收表/修复源码复核：DTB 门禁双 dtc 输出版本自检 + 文档同步
+if python3 -B - "$ROOT" <<'PYR226'
+import os
+import subprocess
+import sys
+
+root = sys.argv[1]
+checker = os.path.join(root, "scripts/check-r219-dtb.py")
+proc = subprocess.run(
+    [sys.executable, "-B", checker, "--selftest"],
+    capture_output=True,
+    text=True,
+    check=False,
+)
+assert proc.returncode == 0, proc.stdout + proc.stderr
+audit = open(os.path.join(root, "scripts/audit-extra-scope.sh"), encoding="utf-8").read()
+assert "scripts/check-r219-dtb.py" in audit
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for token in (
+    "BETA82_WB_BUILD_RECEIPT.md",
+    "BETA82_六项真机验收表.md",
+    "R226_post_beta82_review.md",
+):
+    assert token in readme, token
+assert "待 WB 构建" not in readme
+assert "当前已发布镜像为 beta74" not in readme
+accept = open(
+    os.path.join(root, "docs/fix/BETA82_六项真机验收表.md"), encoding="utf-8"
+).read()
+assert "/usr/lib/coreelec/dune-selftest.sh" in accept
+for doc in (
+    "docs/fix/R226_post_beta82_review.md",
+    "docs/fix/BETA82_WB_BUILD_RECEIPT.md",
+    "docs/fix/BETA82_六项真机验收表.md",
+):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+print("R226 post-beta82 review assertions OK")
+PYR226
+then
+  ok "R226：beta82 回执复核、DTB 门禁双版本自检与文档状态同步门禁通过"
+else
+  ng "R226 回执复核或 DTB 门禁自检失败"
 fi
 
 

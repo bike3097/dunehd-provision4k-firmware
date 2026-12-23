@@ -8,7 +8,7 @@
 
 | 项目 | 当前值 |
 |---|---|
-| 固件版本 | `1.0.1R1beta82`（待 WB 构建；beta 版，稳定后发布 `1.0.1R1`；当前已发布镜像为 beta74） |
+| 固件版本 | `1.0.1R1beta82`（WB 已构建并更新站点，2026-12-23；六项真机验收待执行；beta 版，稳定后发布 `1.0.1R1`） |
 | 分支 / 远端 | `coreelec-21-cpm` → `origin`（`dunehd-provision4k-firmware`） |
 | Kodi | 21.3 Omega（CPM / Dolby Vision 兼容补丁） |
 | Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → dovi-cmv40-compat` |
@@ -17,7 +17,7 @@
 
 > 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。
 >
-> 最新构建事实与发布同步记录见 `docs/fix/BETA81_WB_BUILD_RECEIPT.md`（beta81 已构建未发布）；beta82 待 WB 构建，交接见 `docs/wb-followup-R225.md`；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82`。
+> 最新构建事实与发布同步记录见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`（beta82 已构建并更新站点，六项真机验收待执行）；真机验收步骤见 `docs/fix/BETA82_六项真机验收表.md`；拉取复核记录见 `docs/fix/R226_post_beta82_review.md`；WB 交接见 `docs/wb-followup-R225.md`；版本说明见 `projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta82`。
 
 ## 主要特性
 
@@ -64,7 +64,7 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 - 补丁必须从干净 Kodi 基线（`e0614d7a6713369bbcfe42152223f1cdaec3dbf1`）按 `101.50 → 102 → … → 113 → dovi` 顺序 `patch -p1 --fuzz=0 --batch` 应用，确认无 `.rej/.orig` 后 clean 编译 Kodi。
 - 增量构建若需更新 Kodi：删除旧 Kodi 解压目录与 `image/.stamps/kodi` 后重跑 release；其余包可复用 stamp（参见 `BETA74_WB_BUILD_RECEIPT.md`）。
 - **不要重复应用 `docs/fix/patches/R192-iso-playback.patch`**：其 C++ 修复已并入补丁 109。
-- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R225.md`（含 R222–R224 累积修复）。
+- 具体构建步骤、安装树校验、真机验收与回执表见当前交接单 `docs/wb-followup-R225.md`（含 R222–R224 累积修复与 WB 回填回执）；WB beta82 构建结果（35/35、2/2 交叉编译检查、`ci-local` 11/11、`smoke` PASS=449、`audit-extra` 6/6、产物 SHA256）与未闭环项见 `docs/fix/BETA82_WB_BUILD_RECEIPT.md`。
 
 ### Kodi 补丁序列
 
@@ -97,6 +97,7 @@ python3 packages/mediacenter/kodi-theme-bluray/verify/skin_audit.py \
 python3 scripts/verify-skin-clean.py
 python3 scripts/skin_button_contract.py
 bash scripts/smoke-test-dune
+python3 -B scripts/check-r219-dtb.py --selftest
 bash tools/emby-r146/compile_check_all.sh          # 需基线 tar + compile_commands.json，缺失退出 3
 bash tools/fastvfs-harness/build_and_run_builtin.sh  # 需 libcurl >= 7.83
 bash tools/fastvfs-harness/build_and_run.sh
@@ -104,14 +105,14 @@ EMBY_SRC_DIR=<已打补丁 Kodi 源码> EMBY_RAPIDJSON_INCLUDE=<rapidjson/includ
   bash tools/emby-r146/run_tests.sh
 ```
 
-- 当前基线（2026-12-23）：`lint.sh -v` FAIL=0；皮肤/kdk/clean/按钮契约全过；`smoke-test-dune` 开发机 `PASS=331 FAIL=0 SKIP=113`；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
+- 当前基线（2026-12-23）：`lint.sh -v` FAIL=0；皮肤/kdk/clean/按钮契约全过；`smoke-test-dune` 开发机 `PASS=332 FAIL=0 SKIP=113`（WB beta82 构建回执当时为 `PASS=449 FAIL=0 SKIP=29`，拉取 R226 后新增 1 条门禁断言）；FastVFS harness 内置 `PASS=68` / 独立 `PASS=42`；Emby mock 单测 `PASS=99`。
 - 完整构建后必跑 `scripts/ci-local.sh` 与 `compile_check_all.sh`；WB 构建回执中要求 `compile_check_all.sh` 真实 PASS（开发机缺依赖时 SKIP，不得当作通过）。
 
 ## 文档导航
 
-- 最新一轮：`docs/fix/R225_full_audit_cleanup.md`（全量静态门禁/硬编码/冗余文档清理）、`docs/wb-followup-R225.md`（beta82 WB 交接与回执）、`docs/fix/R224_vfs_emby_addon_audit.md`（自研插件/原生 VFS·Emby/上游改动审计）、`docs/fix/R223_plugin_first_click_fix.md`（首次点击插件退回主页修复）
-- 上一轮：`docs/fix/R211_fastvfs_iso_stream.md`（ISO/MKV 缓存审计与修复）、`docs/wb-followup-R211.md`（WB 交接与回执）、`docs/fix/BETA74_WB_BUILD_RECEIPT.md`（beta74 构建事实）
-- 更早：`docs/fix/R210_skin_cleanup.md`（皮肤清理）、`docs/fix/R209_volume_osd_percent.md`（音量 OSD）、`docs/fix/BETA73_WB_BUILD_RECEIPT.md`
+- 最新一轮：`docs/fix/BETA82_WB_BUILD_RECEIPT.md`（beta82 WB 构建与发布回执）、`docs/fix/BETA82_六项真机验收表.md`（六项真机验收，待执行）、`docs/fix/R226_post_beta82_review.md`（拉取回执与修复源码复核）、`docs/fix/R225_full_audit_cleanup.md`（全量静态门禁/硬编码/冗余文档清理）、`docs/wb-followup-R225.md`（beta82 WB 交接与回执）
+- 上一轮：`docs/fix/R224_vfs_emby_addon_audit.md`（自研插件/原生 VFS·Emby/上游改动审计）、`docs/fix/R223_plugin_first_click_fix.md`（首次点击插件退回主页修复）、`docs/fix/R222_remove_duplicate_cache.md`（移除重复缓存）
+- 更早：`docs/fix/R211_fastvfs_iso_stream.md`（ISO/MKV 缓存审计与修复）、`docs/fix/BETA74_WB_BUILD_RECEIPT.md`、`docs/fix/R210_skin_cleanup.md`、`docs/fix/R209_volume_osd_percent.md`、`docs/fix/BETA73_WB_BUILD_RECEIPT.md`
 - 历史报告与交接单：`docs/fix/`、`docs/wb-followup-R1xx/R2xx.md`；历史构建原始日志、旧站点快照与过期规划稿不再入库（git 历史可追溯），当前构建事实以回执为准。
 
 ## 维护约定与历史口径修订

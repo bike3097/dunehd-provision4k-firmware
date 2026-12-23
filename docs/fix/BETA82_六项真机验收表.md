@@ -104,8 +104,10 @@
 - **证据抓取**：
   ```sh
   dmesg | grep -iE "aucpu|CLKID_UART_B|wakeup_sample_rate|aml-audio-card,effect|io_hiu_base|amlvecm"
-  sh /storage/dune-selftest.txt
+  # 内置自检 v5.3；若已从站点下载 dune-selftest.txt，也可执行 sh /storage/dune-selftest.txt
+  sh /usr/lib/coreelec/dune-selftest.sh
   ```
+- **说明**：beta82 镜像自带 `/usr/lib/coreelec/dune-selftest.sh`；`/storage/dune-selftest.txt` 是站点下载副本，未下载时不要以此路径为准。
 - **通过判据**：
   - `dmesg` 无 aucpu / CLKID_UART_B / wakeup_sample_rate / aml-audio-card,effect / io_hiu_base / amlvecm 六类旧噪声；播放、音频、HDMI 功能正常，自检无 FAIL。
 - **结果**：☐ PASS ☐ FAIL ☐ 未测　　**实测记录 / 异常现象**：

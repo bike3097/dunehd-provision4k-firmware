@@ -129,27 +129,7 @@ audit_dtb() {
         echo "dtb.img 与单板 DTB 不一致"; return 1;
     }
     dtc -I dtb -O dts -o "$LOGDIR/dtb-decompiled.dts" 3rdparty/bootloader/dtb.img 2>/dev/null || return 1
-    python3 -B - "$LOGDIR/dtb-decompiled.dts" <<'PY'
-import re
-import sys
-
-text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
-# dtc 不同版本对同一属性输出格式不同：字符串列表既可能是 "a", "b" 也可能是 "a\0b"，
-# 数值 0 既可能是 <0x0> 也可能是 <0x00>；按语义正则校验，避免工具版本造成假失败。
-patterns = [
-    ("io_hiu_base", r"\bio_hiu_base\s*\{"),
-    ("HHI 窗口 0xfe000000", r"reg\s*=\s*<0x0+ 0xfe000000 0x0+ 0x4a0>"),
-    ("clock-names", r'clock-names\s*=\s*"clk_uart(?:\\0|"\s*,\s*")clk_gate"'),
-    ("wakeup_sample_rate", r"wakeup_sample_rate\s*=\s*<0x3e80>"),
-    ("aml-audio-card,effect", r"aml-audio-card,effect\s*=\s*<0x118>"),
-    ("tv_mode", r"tv_mode\s*=\s*<0x0+>"),
-    ("lut3d_en", r"lut3d_en\s*=\s*<0x0+>"),
-    ("bs_en", r"bs_en\s*=\s*<0x0+>"),
-]
-missing = [name for name, pat in patterns if not re.search(pat, text)]
-assert not missing, f"R219 DTB 属性缺失: {missing}"
-print("R219 六处 DTB 属性反编译核验 OK")
-PY
+    python3 -B scripts/check-r219-dtb.py "$LOGDIR/dtb-decompiled.dts"
 }
 
 step filteredmovies-source audit_filteredmovies

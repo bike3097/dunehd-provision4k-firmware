@@ -55,5 +55,6 @@ Kodi 补丁：`kodi-101.50-builtin-fastvfs.patch` → `kodi-102` → `kodi-103` 
 
 ## 五、未在开发机闭环
 
-- 完整交叉构建、`compile_check_*`、fastvfs-harness 运行、filteredmovies 源码包校验、6 项真机回归均依赖 WB/真机环境；开发机仅完成静态全家桶与离线冒烟，不将 SKIP 计为 PASS。
+- 2026-12-23 复核状态：WB 构建与静态门禁已回填 §四（`docs/fix/BETA82_WB_BUILD_RECEIPT.md`）；六项真机验收仍未执行，验收步骤见 `docs/fix/BETA82_六项真机验收表.md`。R226 对回执/验收表/源码的复核见 `docs/fix/R226_post_beta82_review.md`。
+- 原始范围说明：完整交叉构建、`compile_check_*`、fastvfs-harness 运行、filteredmovies 源码包校验在开发机为 SKIP，已由 WB 构建机构建与运行；真机回归仍依赖真机执行，开发机不将 SKIP 计为 PASS。
 - DuneRemote APK 按约定不在本仓库处理。
