@@ -28,4 +28,13 @@
           <allowsharing>true</allowsharing>
       </source>
   </pictures>
+  <programs>
+      <default pathversion="1"></default>
+  </programs>
+  <files>
+      <default pathversion="1"></default>
+  </files>
+  <games>
+      <default pathversion="1"></default>
+  </games>
 </sources>

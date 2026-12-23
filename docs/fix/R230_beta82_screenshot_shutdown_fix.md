@@ -74,7 +74,7 @@
   - 验收4 统计正则从 `'CAMLCodec::GetPicture.*timeout|decoder timeout'` 改为 `'CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:'`；排除正常配置行 `CAMLCodec::OpenDecoder decoder timeout: 5s`（起播 DEBUG 配置），真实错误行来自 `AMLCodec.cpp` `decoder timeout - elf:[{:d}ms]`；
   - `scripts/smoke-test-dune` 的正/负 mock 增加 `OpenDecoder decoder timeout: 5s` 正例与真实 `decoder timeout - elf:[...]` 负例，并断言 v5.7/1.0.5。
 - 日志核对结论：
-  - 重启前 480 次 `[script.dune-control/memory] rpc Player.GetItem failed: Invalid params.`、`installaddon called with invalid number of parameters`、FastVFS HTTP 字幕父目录 404 均来自 beta82 未含的 R228 修复，beta85 一并包含；
+  - 重启前 464 次 `[script.dune-control/memory] rpc Player.GetItem failed: Invalid params.`、`installaddon called with invalid number of parameters`、FastVFS HTTP 字幕父目录 404 均来自 beta82 未含的 R228 修复，beta85 一并包含；
   - 重启后新会话 `after/kodi.log` 错误/警告计数为 0；`JSONRPC Server: Failed to bind IPv4 serversocket` 后紧接 `Successfully initialized`，为 IPv6 双栈占端口产生的 debug 噪声，不阻塞功能，本轮未改；
   - `kodi.log` 中 AI PQ `aipq_en=127` 等状态行留待后续专项核对，本轮未定性为故障。
 

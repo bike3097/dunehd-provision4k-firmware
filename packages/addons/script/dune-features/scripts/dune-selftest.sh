@@ -46,7 +46,10 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="5.8"
+SELFTEST_VER="5.9"
+# [v5.9][R232 beta82 日志复查收口] 新增 20l：kodi.log 不再出现 JSONRPC enum/Array element
+#   参数不匹配（R228 同源）、libinput 不支持 key repeat 的 debug 噪声（补丁 118）；
+#   并核验镜像默认 sources.xml 含 programs/files/games 空标签，消除 3 条 malformed 提示。
 # [v5.8][R231 beta82 日志复查] 新增 20k：影片根页默认图标/空“已观看/%”条件核验、
 #   kodi.bin 含 R231 点击回退标记、kodi.log 无 Default*.png missing texture；
 #   配合 beta82 回传根页点击无反应（补丁 117）与 UI 空标签修复。
@@ -2674,6 +2677,49 @@ if [ -r "$_a82_klog" ]; then
     fail "R231 皮肤贴图日志" "kodi.log 仍命中 ${_r231_tex} 行 Default*.png missing texture（旧皮肤/图标未生效）"
   else
     pass "R231 皮肤贴图日志" "kodi.log 无 Default*.png missing texture"
+  fi
+fi
+
+# ---------- 20l. R232 beta82 日志噪声收口回归 (v5.9，只读) ----------
+section "20l. R232 beta82 日志噪声收口回归 (只读；真机需升级后复测)"
+if [ -r "$_a82_klog" ]; then
+  _r232_enum=$(_cnt_a82 'JSONRPC: Value does not match any of the enum values|JSONRPC: Array element at index .* does not match in type properties' "$_a82_klog")
+  if [ "$_r232_enum" -gt 0 ]; then
+    fail "R232 JSONRPC枚举日志" "本次 kodi.log 仍有 JSONRPC enum/Array 参数不匹配 ${_r232_enum} 行（某 RPC 传入了非法字段）"
+  else
+    pass "R232 JSONRPC枚举日志" "本次 kodi.log 无 JSONRPC Value/Array element 不匹配 debug"
+  fi
+  _r232_rep=$(_cnt_a82 'CLibInputKeyboard::GetRepeat - could not get key repeat.*(Function not implemented|Inappropriate ioctl for device|Invalid argument)' "$_a82_klog")
+  if [ "$_r232_rep" -gt 0 ]; then
+    fail "R232 libinput重复键日志" "本次 kodi.log 仍有 ${_r232_rep} 行未支持 key repeat debug（补丁 118 未生效/旧 Kodi）"
+  else
+    pass "R232 libinput重复键日志" "本次 kodi.log 无 ENOSYS/ENOTTY/EINVAL 的 key repeat debug 刷屏"
+  fi
+fi
+_r232_src_cfg="${ROOT}/usr/share/kodi/config/sources.xml"
+if [ -r "$_r232_src_cfg" ]; then
+  _r232_missing=""
+  for _r232_tag in programs files games; do
+    grep -q "<${_r232_tag}>" "$_r232_src_cfg" 2>/dev/null || _r232_missing="${_r232_missing} ${_r232_tag}"
+  done
+  if [ -z "$_r232_missing" ]; then
+    pass "R232 默认媒体源标签" "默认 sources.xml 含 programs/files/games 空标签（首次启动不再报 malformed debug）"
+  else
+    fail "R232 默认媒体源标签" "默认 sources.xml 缺:${_r232_missing}（首次启动仍会报 CMediaSourceSettings tag missing）"
+  fi
+else
+  info "R232 默认媒体源标签" "未发现 /usr/share/kodi/config/sources.xml（mock/非标准根，跳过）"
+fi
+_r232_user_cfg="${ROOT}/storage/.kodi/userdata/sources.xml"
+if [ -r "$_r232_user_cfg" ]; then
+  _r232_umiss=""
+  for _r232_tag in programs files games; do
+    grep -q "<${_r232_tag}>" "$_r232_user_cfg" 2>/dev/null || _r232_umiss="${_r232_umiss} ${_r232_tag}"
+  done
+  if [ -z "$_r232_umiss" ]; then
+    pass "R232 用户媒体源标签" "userdata/sources.xml 已含 programs/files/games 标签"
+  else
+    info "R232 用户媒体源标签" "旧 profile 的 userdata/sources.xml 缺:${_r232_umiss}；首次退出 Kodi 通常自动补齐，仅 info 不判失败"
   fi
 fi
 

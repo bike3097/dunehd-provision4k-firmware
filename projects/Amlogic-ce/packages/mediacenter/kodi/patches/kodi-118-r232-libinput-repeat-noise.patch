@@ -1,0 +1,14 @@
+--- a/xbmc/platform/linux/input/LibInputKeyboard.cpp
++++ b/xbmc/platform/linux/input/LibInputKeyboard.cpp
+@@ -548,7 +548,10 @@
+   else
+   {
+     auto ret = ioctl(fd, EVIOCGREP, &kbdrep);
+-    if (ret < 0)
++    // R232: gpio_keypad/cec_input/vad_keypad/input_btrcu do not implement key
++    // repeat; ENOSYS/ENOTTY/EINVAL is an expected capability result, not an error.
++    // Keep the default kbdrep values and avoid spamming debug logs on every boot.
++    if (ret < 0 && errno != ENOSYS && errno != ENOTTY && errno != EINVAL)
+       CLog::Log(LOGDEBUG, "CLibInputKeyboard::{} - could not get key repeat for {} ({})",
+                 __FUNCTION__, sysname, strerror(errno));
+ 

@@ -1,0 +1,64 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta87（皮肤 2.0.0~rc169，dune-control 1.0.15，dune-features 1.0.7，dune-selftest v5.9）
+
+一、R232：beta82 日志剩余 debug 噪声收口（补丁 118 / sources.xml / 自检 v5.9）
+
+  1. libinput 重复键探测降噪（Kodi 补丁 118）：
+     - 根因：beta82 重启后日志每次启动出现 5 行 `CLibInputKeyboard::GetRepeat - could not get key repeat for eventX (Function not implemented)`，对应 gpio_keypad/cec_input/vad_keypad/input_btrcu 不支持 EVIOCGREP、返回 ENOSYS；R228 只修了 udev evrepeat，没有处理 Kodi libinput 自身的探测日志。
+     - 修复（补丁 118，kodi-118-r232-libinput-repeat-noise.patch）：GetRepeat 对 ENOSYS/ENOTTY/EINVAL 保留默认 500/33ms 重复参数，不再输出 `could not get key repeat` debug；其他 ioctl 错误仍记录，open 失败仍为 error。内置 Kodi 补丁总数 19 个。
+  2. 默认媒体源空标签（sources.xml）：
+     - packages/mediacenter/kodi/config/sources.xml 增加空的 `<programs>`/`<files>`/`<games>`（仅 `<default pathversion="1"></default>`），首次启动不再出现 3 条 `CMediaSourceSettings: <...> tag is missing or sources.xml is malformed` debug；不增加任何默认媒体源。
+  3. 自检 v5.9 与文档修正：
+     - dune-features 1.0.6 → 1.0.7；dune-selftest v5.8 → v5.9，新增 20l：本次 kodi.log 无 `JSONRPC: Value does not match any of the enum values` / `Array element ... properties`（R228 同源）、无 libinput ENOSYS/ENOTTY/EINVAL 的 key repeat debug；镜像默认 sources.xml 含 programs/files/games 空标签；旧 profile 的 userdata/sources.xml 缺标签只 info 不判失败。
+     - 修正 R230 文档 Player.GetItem 计数 480 → 464（beta82 日志逐行实测 464）。
+     - compile_check_all.sh 扩展到 19 个内置补丁；smoke-test-dune 增加 R232 正/负 mock 与源码门禁；版本 1.0.1R1beta87。
+
+二、继承 beta86/R231 与 beta85/R230 修复与历史保留项（beta83–beta86 未单独构建，本次一并进入 beta87；beta86 原口径：皮肤 2.0.0~rc169、dune-features 1.0.6、dune-selftest v5.8；beta85 原口径：皮肤 2.0.0~rc168、dune-features 1.0.5、dune-selftest v5.7）
+
+1. R231：beta82 影片根页点击无反应、空“已观看 / %”与默认图标缺失修复
+
+  1. 影片根页点击无反应（Kodi 补丁 117）：
+     - 根因：MyVideoNav 的 list/panel 以 <onclick>Action(Info)</onclick> 统一处理点击；R185 补丁 105 让普通容器执行 clickActions 并直接 return true，而 CGUIWindowVideoBase::OnMessage 的 ACTION_SHOW_INFO 分支忽略 OnItemInfo 返回值。根页「文件/播放列表/视频插件」为 library://video/*.xml 虚拟节点，OnItemInfo 不进入目录逻辑且静默返回 false，点击被吞掉且日志无 error。beta82 crashlog 中 MyVideoNav 三段区间 31 次 Select 有 26 次无后续动作。
+     - 修复（补丁 117，kodi-117-r231-video-nav-click-fallback.patch）：新增 IsVideoNavigationItem 判定与 OnItemInfo 前置分流；OnMessage 在 OnItemInfo 返回 false 且条目为导航项时记录 debug 日志并回退 OnSelect(iItem)，恢复虚拟根、普通文件夹、来源/添加源、播放列表、插件目录的默认点击导航；电影/剧集数据库对象、插件条目仍走 Action(Info) 详情页。
+  2. 空“已观看 / %”与默认图标（皮肤 rc169）：
+     - MediaListItemContent 的百分比/已看标签改为 Integer.IsGreater(ListItem.PercentPlayed,0) 与 Integer.IsGreater(ListItem.PlayCount,0)，空值不再显示无数字的 % 和“已观看”；图标增加 icon_video.png 兜底。
+     - 补齐 33 个自绘 128×128 白色透明 Default*.png（覆盖日志缺失的 Folder/FolderBack/HardDisk/File/AddSource/AddonVideo/Movies/VideoPlaylists/TVShows/Network/Video/IconInfo/Genre/MovieTitle/Year/Actor/Director/Studios/Country/Tags/VideoVersions 及 PartyMode/Playlist/MusicVideos/Sets/光盘/最近添加等），消除 150 次 missing texture 警告与根列表无图标。
+  3. 自检与门禁：
+     - dune-selftest v5.8 新增 20k（默认图标 33 项、观看标签条件、kodi.bin 回退标记、kodi.log 无 Default*.png missing texture），配合 beta82 日志复查。
+     - 补丁 110 的 VideoPlayer.cpp hunk 尾随上下文扩至 3 行（仅 patch 上下文，不改代码），修复 GNU patch 2.7.6 --fuzz=0 下 Hunk #2 FAILED，使 18 个补丁可真正零 fuzz 按序应用；compile_check_all.sh 扩展到 18 个补丁。
+     - 版本：1.0.1R1beta86；skin.bluray 2.0.0~rc169；dune-features 1.0.6；dune-selftest v5.8。
+
+历史阶段：beta85/R230 修复与保留项（beta85 原口径：皮肤 2.0.0~rc168、dune-features 1.0.5、dune-selftest v5.7；beta83–beta86 未单独构建，由 beta87 一并验证）
+
+
+1. R230：beta82 真机回传截图花屏与关机无法关机修复
+
+  1. 播放/暂停截屏花屏（Kodi 补丁 114）：
+     - 根因：CScreenshotSurfaceAML::Capture() 直接在 Render() 后对 GL 后缓冲 glReadPixels，且未清空整屏；硬件解码时视频在独立 Amlogic 平面，GUI 层只画透明背景上的字幕/OSD，局部分块重绘会在未重绘区域留下旧 AFBC/未初始化数据；CScreenshotAML::CaptureVideoFrame() 又无失败日志，读 `/dev/amvideocap0` 失败时保留花屏 overlay，最终被截屏逻辑固化为不透明噪点。
+     - 修复：Capture() 在保存 GL 状态后关闭剪裁、启用全通道写掩码，整屏 glClearColor(0,0,0,0)+glClear(GL_COLOR_BUFFER_BIT)，MarkDirty() 强制全屏重绘并 glFinish()，按 GL_VIEWPORT 实际宽高读取并检查 glReadPixels 错误，完成后恢复 GL 状态；CaptureVideoFrame() 补齐 open/ioctl/短读/分配失败的 LOGDEBUG 诊断，失败时保留干净的透明黑底+字幕，由后续流程固化为黑底字幕图而不是噪点。
+  2. 关机无法关机（Kodi 补丁 115 + 116）：
+     - 根因一：项目包未继承 CoreELEC `kodi-100.10-handle-SIGTERM.patch`，TMSG_POWERDOWN 仍先 Stop() 再 Powerdown()；LogindUPowerSyscall::Powerdown() 又先申请自身持有的 shutdown delay inhibitor，再同步调用 logind PowerOff，导致关机请求阻塞且应用无法完成正常收尾。
+     - 修复一（补丁 115）：TMSG_POWERDOWN/TMSG_RESTART 改为先 SetExitCode() 再调用 Powerdown()/Reboot()，失败时记录 ERROR 并回退 Stop()；保留普通 TMSG_QUIT 的 Stop(EXITCODE_QUIT) 行为，避免照搬 CoreELEC 补丁导致“退出不退出”；Stop() 在未预设退出码时写入入参，OnQuit 始终使用保存的退出码；LogindUPowerSyscall::Powerdown() 不再申请自持 shutdown delay inhibitor，并清理已无用的 InhibitDelayLockShutdown/ReleaseDelayLockShutdown 与 m_delayLockShutdownFd 死代码。
+     - 根因二：两次关机 crashlog 均显示 `Application stopped` 后主线程在 _ctypes.so → _PyEval_EvalFrameDefault 段错误（21:38:06 / 21:39:00，SIGSEGV），对应 XBPython::~XBPython() 在退出阶段执行 PyDict_Clear + Py_Finalize()，被插件遗留的 ctypes 回调重入 Python 解释器。
+     - 修复二（补丁 116）：XBPython::~XBPython() 退出阶段不再调用 PyDict_Clear/Py_Finalize（各插件子解释器已在 CApplication::Stop() 中由 CPythonInvoker 结束），主解释器交由进程退出回收，避免 _ctypes.so 回调重入崩溃。
+  3. 自检 decoder timeout 误报（dune-selftest v5.7）：
+     - beta82 回传中唯一 FAIL 为验收4 播放稳定性命中正常配置日志 `CAMLCodec::OpenDecoder decoder timeout: 5s`（每次起播一条，共 2 条）。v5.7 改为仅匹配真实解码超时 `CAMLCodec::GetPicture ... decoder timeout` 或 `decoder timeout - elf:[...ms]`，不再把 OpenDecoder 配置行判 FAIL。
+  4. beta82 回传日志核对：
+     - 重启后会话 kodi.log 错误/警告计数为 0（JSONRPC IPv4 bind 紧随 Successfully initialized，为 IPv6 双栈端口占用噪声，不阻塞功能）；独立 kodi-debug.log 与重启前日志包 kodi.log 前 15729 行逐行一致，属同一会话截断副本。
+     - 重启前大量 `Player.GetItem failed: Invalid params`、`installaddon invalid number of parameters`、FastVFS HTTP 字幕父目录 404 已在 R228/R229 修复（beta84 未构建，本次一并进入 beta85）。
+
+2. 继承修复保留（beta84/R228/R229；beta83/beta84/beta85 未单独构建）
+
+  - R229：TinyPPI 0006 将 `web_enabled` 默认置 true 并增加 `.dune_web_default_v1` 一次性迁移，TinyPPI 8099 仪表板开箱监听；自检 v5.6 增加 20j-6 核验。
+  - R228：Player.GetItem 去掉非法 movieid；FastVFS HTTP 字幕扫描跳过 404 父目录枚举；CoreELEC-settings 向导保持默认语言不再调用空参 InstallAddon；evrepeat ENOSYS/udev 规则降噪；DialogAddonInfo/DialogAddonSettings/TinyPPI.Service 界面修复。
+  - 更早 R211–R227（beta74–beta82）：R211/R212/R214/R215/R216（补丁 109、补丁 110）的 FastVFS ISO 直读与 Emby 单层缓存、PSR15 完整蓝光解码能力、FilteredMovies 1.6.7 + 0008、OSD「更多」/TinyPPI 修复、/flash allowlist 注册、super 扫描与 AC3 转码。
+  - R217/R218/R219：beta78 旧 filteredmovies 残留清理（filteredmovies-stale-cleanup）与 CoreELEC-settings 关机超时（R217_SHUTDOWN）；beta79 补丁 111 消除 UPower/JSONRPC 与 evrepeat 日志噪声、audio-hotplug 去掉逐项 rpc_skip；beta80 DTB 六类启动噪声治理（aucpu、CLKID_UART_B、wakeup_sample_rate、aml-audio-card,effect、io_hiu_base、amlvecm）。
+  - R221/R222：beta81 用补丁 112 将 IsFastVFS 判据单一权威化；beta82 由 R222 物理移除 CBlurayIsoCache/blurayisocache 配置与旧判据，Kodi 补丁 113 保留 FastVFS 单层缓存与 ISO direct stream mode without separate ISO cache 直读；不再存在重复缓存。
+  - R223/R224/R225/R226/R227：skin rc167 修复首次点击「插件管理」退回主页（删除 bluray.routed.home onload 跳转）、旧 Emby/FastVFS/自研脚本插件残留清理、全量静态门禁与文档清理、beta82 回执与 DTB 双 dtc 门禁复核、dune-selftest v5.3/v5.4 六项验收只读证据。
+
+3. beta85 验证口径（历史；beta85 未构建，由 beta86 合并验证）
+
+  - 本版新增补丁 114/115/116；17 个内置 Kodi 补丁已在干净基线按序零 fuzz 应用通过，apply 结果与工作树逐字节一致；compile_check_all.sh 已扩展到 17 个补丁。
+  - 本地源码门禁（smoke/lint/kdk/audit-extra/ci-local）结果见 docs/fix/R230_beta82_screenshot_shutdown_fix.md；WB 交接见 docs/wb-followup-R230.md。
+  - 本版 Kodi C++ 补丁、dune-features 与 selftest 变更需 WB 构建机重编镜像后再真机复测：播放中与暂停后各截屏一次（无彩条/噪点/重影字幕，主界面仍正常）、设置菜单关机与重启各一次（系统正常断电/重启，无 kodi_crashlog、无 _ctypes.so 栈）、运行 dune-selftest v5.7（FAIL=0，OpenDecoder decoder timeout: 5s 不再误报）。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。
