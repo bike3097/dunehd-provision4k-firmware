@@ -42,11 +42,16 @@ data class TinyPpiProbeResult(
 
 /** 读取 TinyPPI HTTP 快照；未启用或请求失败时返回不可用，由监控页自动回退 InfoLabels。 */
 @Suppress("TooGenericExceptionCaught") // 增强数据源失败不得影响主播放轮询
-class TinyPpiMonitorProbe(private val repository: RemoteRepository) {
+class TinyPpiMonitorProbe(
+    private val repository: RemoteRepository,
+    private val nowMs: () -> Long = System::currentTimeMillis
+) {
     private var failureLogged = false
+    private var lastFailureAtMs = 0L
 
     fun reset() {
         failureLogged = false
+        lastFailureAtMs = 0L
     }
 
     suspend fun fetch(config: DeviceConfig, tinyConfig: TinyPpiConfig): TinyPpiProbeResult {
@@ -56,18 +61,30 @@ class TinyPpiMonitorProbe(private val repository: RemoteRepository) {
             if (failureLogged) {
                 DuneLog.i("ViewModel", "TinyPPI monitor API available again")
                 failureLogged = false
+                lastFailureAtMs = 0L
             }
             TinyPpiProbeResult(available = true, snapshot = snapshot)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            val now = nowMs()
             if (!failureLogged) {
-                DuneLog.w("ViewModel", "TinyPPI unavailable, falling back to InfoLabels", e)
+                DuneLog.w(
+                    "ViewModel",
+                    "TinyPPI unavailable, falling back to InfoLabels (${e.javaClass.simpleName})"
+                )
                 failureLogged = true
-            } else {
-                DuneLog.d("ViewModel", "TinyPPI refresh failed: ${e.javaClass.simpleName}")
+                lastFailureAtMs = now
+            } else if (now - lastFailureAtMs >= FAILURE_LOG_BACKOFF_MS) {
+                DuneLog.d("ViewModel", "TinyPPI still unavailable (${e.javaClass.simpleName})")
+                lastFailureAtMs = now
             }
             TinyPpiProbeResult()
         }
+    }
+
+    companion object {
+        /** 连续失败时失败日志最少间隔 10 秒，避免轮询刷屏。 */
+        private const val FAILURE_LOG_BACKOFF_MS = 10_000L
     }
 }

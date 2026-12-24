@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -158,34 +159,32 @@ fun RemoteScreen(
     }
 
     val colors = LocalDuneColors.current
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        colors.backdropTop,
-                        colors.backdropMid,
-                        colors.backdropBottom
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val wide = isDualPaneLayout(maxWidth.value, maxHeight.value)
+        val compact = wide || maxHeight.value < 480f
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            colors.backdropTop,
+                            colors.backdropMid,
+                            colors.backdropBottom
+                        )
                     )
                 )
-            )
-    ) {
-        DuneGridBackground(modifier = Modifier.matchParentSize())
+        ) {
+            DuneGridBackground(modifier = Modifier.matchParentSize())
 
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                val wide = isDualPaneLayout(maxWidth.value, maxHeight.value)
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
                 if (wide) {
                     val leftScroll = rememberScrollState()
                     val rightScroll = rememberScrollState()
                     Row(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .weight(1f)
+                            .fillMaxWidth()
                             .padding(horizontal = 18.dp)
                             .padding(top = 4.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -202,11 +201,12 @@ fun RemoteScreen(
                                     .fillMaxWidth()
                                     .widthIn(max = 520.dp)
                             ) {
-                                RemoteHeader(
+                                CompactPageHeader(
+                                    title = stringResource(R.string.tab_remote),
                                     state = state,
                                     onOpenSettings = { selectedTab = RemoteTab.SETTINGS }
                                 )
-                                Spacer(Modifier.height(12.dp))
+                                Spacer(Modifier.height(10.dp))
                                 RemoteConsole(
                                     connected = state.connectionStatus == ConnectionStatus.CONNECTED,
                                     onAction = onAction,
@@ -314,7 +314,8 @@ fun RemoteScreen(
                 } else {
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .weight(1f)
+                            .fillMaxWidth()
                             .verticalScroll(scrollState)
                             .padding(horizontal = 18.dp)
                             .padding(top = 4.dp, bottom = 12.dp),
@@ -402,11 +403,12 @@ fun RemoteScreen(
                         }
                     }
                 }
+                RemoteBottomBar(
+                    selected = selectedTab,
+                    onSelect = { tab -> selectedTab = tab },
+                    compact = compact
+                )
             }
-            RemoteBottomBar(
-                selected = selectedTab,
-                onSelect = { tab -> selectedTab = tab }
-            )
         }
 
         if (state.showConnectionDialog) {
@@ -487,10 +489,9 @@ fun RemoteScreen(
     }
 }
 
-
-/** 平板/横屏双栏判定：宽度 >= 840dp 且横向更宽时启用左侧遥控器 + 右侧内容双栏。 */
+/** 平板/横屏双栏判定：宽度 >= 600dp 且横向更宽时启用左侧紧凑遥控栏 + 右侧内容双栏。 */
 fun isDualPaneLayout(widthDp: Float, heightDp: Float): Boolean =
-    widthDp >= 840f && widthDp > heightDp
+    widthDp >= 600f && widthDp > heightDp
 
 @Composable
 private fun MediaTabBody(
@@ -674,10 +675,16 @@ private fun MediaSectionTabs(
 @Composable
 private fun RemoteBottomBar(
     selected: RemoteTab,
-    onSelect: (RemoteTab) -> Unit
+    onSelect: (RemoteTab) -> Unit,
+    compact: Boolean = false
 ) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     val colors = LocalDuneColors.current
+    val barVerticalPadding = if (compact) 2.dp else 6.dp
+    val itemVerticalPadding = if (compact) 4.dp else 8.dp
+    val indicatorSpacing = if (compact) 2.dp else 4.dp
+    val iconSize = if (compact) 18.dp else 24.dp
+    val labelFontSize = if (compact) 9.sp else 10.sp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -703,7 +710,7 @@ private fun RemoteBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = if (compact) 4.dp else 8.dp, vertical = barVerticalPadding),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             RemoteTab.entries.forEach { tab ->
@@ -715,7 +722,7 @@ private fun RemoteBottomBar(
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (isSelected) colors.gold.copy(alpha = 0.14f) else Color.Transparent)
                         .clickable(role = Role.Tab) { onSelect(tab) }
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = itemVerticalPadding),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(
@@ -725,17 +732,18 @@ private fun RemoteBottomBar(
                             .clip(RoundedCornerShape(2.dp))
                             .background(if (isSelected) colors.gold else Color.Transparent)
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(indicatorSpacing))
                     Icon(
                         imageVector = tab.icon,
                         contentDescription = stringResource(tab.labelRes),
-                        tint = tint
+                        tint = tint,
+                        modifier = Modifier.size(iconSize)
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = stringResource(tab.labelRes),
                         color = tint,
-                        fontSize = 10.sp,
+                        fontSize = labelFontSize,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                     )
                 }

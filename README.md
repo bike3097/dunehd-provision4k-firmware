@@ -1,6 +1,6 @@
 # DuneRemote 遥控器 App 与 CoreELEC 定制固件分支
 
-本分支包含面向 Amlogic S905X4-J（A4111）平台的 CoreELEC 21 / Kodi 21.3 定制固件源码，以及配套的 Android 遥控器应用 **DuneRemote** 源码（当前版本 `1.4.0`）。固件基于 CoreELEC / LibreELEC 构建体系与 Kodi 开源项目，遵循 GPLv2 及上游各组件的原始许可。
+本分支包含面向 Amlogic S905X4-J（A4111）平台的 CoreELEC 21 / Kodi 21.3 定制固件源码，以及配套的 Android 遥控器应用 **DuneRemote** 源码（当前版本 `1.4.1`）。固件基于 CoreELEC / LibreELEC 构建体系与 Kodi 开源项目，遵循 GPLv2 及上游各组件的原始许可。
 
 > 分支说明：本分支用于维护 DuneRemote App 及其与固件的配套源码；固件主线功能与最新构建记录位于 `coreelec-21-cpm` 分支，历史快照位于 `master` 分支。
 
@@ -20,7 +20,7 @@ DuneRemote 位于 `DuneRemote/` 目录，采用 Kotlin + Jetpack Compose + MVVM 
 - 中英文双语、TalkBack 无障碍描述、横竖屏适配。
 - 日志按模块落盘并轮转（`dune-remote.log` / 单份 `dune-remote.old.log`，2 MB 滚动），不记录密码。
 - 剧集库选集、自定义快捷按键布局/触感强度/按键音、四套主题风格（经典黑金 / OPPO 蓝光机 / 典雅银 / 中国红）。
-- 仅 HTTPS/WSS、主机白名单、系统+用户 CA 信任；宽度 ≥ 840dp 横屏双栏布局。
+- 仅 HTTPS/WSS、主机白名单、系统+用户 CA 信任；宽度 ≥ 600dp 横屏双栏布局（左栏紧凑页头 + 遥控面板，底栏紧凑模式）。
 
 完整功能说明、配置步骤与工程结构见 [`DuneRemote/README.md`](DuneRemote/README.md)；v1.4.0 P2/P3 交付与审计见 [`DuneRemote/docs/v1.4.0-P2P3交付与审计报告.md`](DuneRemote/docs/v1.4.0-P2P3交付与审计报告.md)。
 

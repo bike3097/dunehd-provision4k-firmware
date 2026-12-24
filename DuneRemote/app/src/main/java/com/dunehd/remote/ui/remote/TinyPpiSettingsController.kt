@@ -71,7 +71,16 @@ class TinyPpiSettingsController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                DuneLog.w("ViewModel", "TinyPPI test failed: ${state.config.host}:${draft.port}", e)
+                val firstLine = e.message?.lineSequence()?.firstOrNull()?.takeIf(String::isNotBlank)
+                val summary = if (firstLine == null) {
+                    e.javaClass.simpleName
+                } else {
+                    "${e.javaClass.simpleName}: $firstLine"
+                }
+                DuneLog.w(
+                    "ViewModel",
+                    "TinyPPI test failed: ${state.config.host}:${draft.port} ($summary)"
+                )
                 updateState { it.copy(isTestingTinyPpi = false, tinyPpiDialogError = e.userMessage()) }
             }
         }

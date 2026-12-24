@@ -75,19 +75,19 @@ class TinyPpiClient {
             }
             return JSONObject(body)
         } catch (e: SocketTimeoutException) {
-            DuneLog.w("TinyPPI", "Timeout: $endpoint", e)
+            DuneLog.w("TinyPPI", "Timeout: $endpoint (${e.singleLineSummary()})")
             throw KodiRpcException(R.string.error_tinyppi_timeout, cause = e)
         } catch (e: ConnectException) {
-            DuneLog.w("TinyPPI", "Connect failed: $endpoint", e)
+            DuneLog.w("TinyPPI", "Connect failed: $endpoint (${e.singleLineSummary()})")
             throw KodiRpcException(R.string.error_tinyppi_connect, cause = e)
         } catch (e: UnknownHostException) {
-            DuneLog.w("TinyPPI", "Unknown host: $endpoint", e)
+            DuneLog.w("TinyPPI", "Unknown host: $endpoint (${e.singleLineSummary()})")
             throw KodiRpcException(R.string.error_unknown_host, cause = e)
         } catch (e: JSONException) {
-            DuneLog.w("TinyPPI", "Invalid JSON response", e)
+            DuneLog.w("TinyPPI", "Invalid JSON response (${e.singleLineSummary()})")
             throw KodiRpcException(R.string.error_tinyppi_invalid, cause = e)
         } catch (e: IOException) {
-            DuneLog.w("TinyPPI", "Network IO failed: $endpoint", e)
+            DuneLog.w("TinyPPI", "Network IO failed: $endpoint (${e.singleLineSummary()})")
             val detail = e.message?.takeIf(String::isNotBlank)
             if (detail == null) {
                 throw KodiRpcException(R.string.error_tinyppi_network, cause = e)
@@ -96,6 +96,12 @@ class TinyPpiClient {
         } finally {
             connection?.disconnect()
         }
+    }
+
+    /** 异常只记单行摘要（类名 + 首行消息），不输出堆栈。 */
+    private fun Throwable.singleLineSummary(): String {
+        val firstLine = message?.lineSequence()?.firstOrNull()?.takeIf(String::isNotBlank)
+        return if (firstLine == null) javaClass.simpleName else "${javaClass.simpleName}: $firstLine"
     }
 
     /** TinyPPI 令牌固定为大写字母+数字；手机输入法常自动小写/首字母大写，401 时按大写重试一次。 */

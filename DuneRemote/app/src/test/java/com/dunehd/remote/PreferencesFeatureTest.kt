@@ -124,6 +124,9 @@ class PreferencesFeatureTest {
         assertFalse(isDualPaneLayout(widthDp = 800f, heightDp = 1280f))
         assertTrue(isDualPaneLayout(widthDp = 900f, heightDp = 600f))
         assertTrue(isDualPaneLayout(widthDp = 1000f, heightDp = 600f))
+        assertTrue(isDualPaneLayout(widthDp = 780f, heightDp = 360f))
+        assertFalse(isDualPaneLayout(widthDp = 584f, heightDp = 320f))
+        assertFalse(isDualPaneLayout(widthDp = 600f, heightDp = 600f))
         assertEquals(4, InputPreferences.QUICK_SLOT_COUNT)
     }
 }
