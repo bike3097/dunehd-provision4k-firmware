@@ -33,8 +33,9 @@ Dune Remote 是一款面向 **腾讯极光 4 Pro / Dune HD Pro Vision 4K（CoreE
 
 ### 下载与更新日志
 
-- 最新 APK 与历史版本位于 GitHub 二进制目录 [`apk/`](apk/README.md)，当前版本 `v1.4.1`。
+- 最新 APK 与历史版本位于 GitHub 二进制目录 [`apk/`](apk/README.md)，当前版本 `v1.4.2`。
 - 版本更新日志见 [`apk/CHANGELOG.md`](apk/CHANGELOG.md)。
+- v1.4.2 审计修复记录见 [`docs/v1.4.2-源码审计修复报告.md`](docs/v1.4.2-源码审计修复报告.md)。
 - v1.4.1 源码全面检查结果见 [`docs/v1.4.1-源码全面检查报告.md`](docs/v1.4.1-源码全面检查报告.md)。
 
 ### 使用原生 Emby

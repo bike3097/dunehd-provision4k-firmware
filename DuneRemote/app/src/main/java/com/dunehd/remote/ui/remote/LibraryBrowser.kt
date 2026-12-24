@@ -441,6 +441,7 @@ private fun LibraryItemCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val displayTitle = libraryItemDisplayTitle(item)
     val shape = RoundedCornerShape(14.dp)
     Column(
         modifier = modifier
@@ -457,7 +458,7 @@ private fun LibraryItemCard(
                 .clip(RoundedCornerShape(10.dp))
                 .background(DuneColors.PanelSoft)
         ) {
-            KodiPoster(config = config, art = item.poster, title = item.title, modifier = Modifier.fillMaxSize())
+            KodiPoster(config = config, art = item.poster, title = displayTitle, modifier = Modifier.fillMaxSize())
             if (item.type == LibraryItemType.TV_SHOW || item.type == LibraryItemType.SEASON) {
                 Text(
                     text = stringResource(
@@ -476,7 +477,7 @@ private fun LibraryItemCard(
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            text = item.title,
+            text = displayTitle,
             color = DuneColors.TextPrimary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
@@ -551,6 +552,20 @@ private fun LibraryLoadMoreFooter(
 }
 
 @Composable
+private fun libraryItemDisplayTitle(item: LibraryItem): String {
+    if (item.title.isNotBlank()) return item.title
+    if (item.type == LibraryItemType.SEASON) {
+        return seasonDisplayTitle(item.seasonNumber ?: item.id)
+    }
+    return ""
+}
+
+@Composable
+private fun seasonDisplayTitle(seasonNumber: Int): String =
+    if (seasonNumber == 0) stringResource(R.string.library_season_specials)
+    else stringResource(R.string.library_season_number, seasonNumber)
+
+@Composable
 private fun libraryFolderTitle(folder: LibraryFolder?): String {
     if (folder == null) return stringResource(R.string.library_title)
     if (folder.title.isNotBlank()) return folder.title
@@ -558,7 +573,8 @@ private fun libraryFolderTitle(folder: LibraryFolder?): String {
         LibraryCategory.MOVIES -> stringResource(R.string.library_category_movies)
         LibraryCategory.TV_SHOWS -> stringResource(R.string.library_category_tvshows)
         LibraryCategory.SEASONS -> stringResource(R.string.library_category_seasons)
-        LibraryCategory.EPISODES -> stringResource(R.string.library_category_episodes)
+        LibraryCategory.EPISODES -> folder.seasonNumber?.let { seasonDisplayTitle(it) }
+            ?: stringResource(R.string.library_category_episodes)
         LibraryCategory.SEARCH -> stringResource(R.string.library_title)
     }
 }

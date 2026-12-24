@@ -121,14 +121,14 @@ fun TinyPpiConfigDialog(
                     value = draft.token,
                     onValueChange = { onAction(TinyPpiUiAction.UpdateDraft(draft.copy(token = it.take(MAX_TOKEN_LENGTH)))) },
                     placeholder = stringResource(R.string.placeholder_tinyppi_token),
-                    isPassword = false,
+                    isPassword = true,
                     enabled = enabled,
                     modifier = Modifier.weight(1.6f)
                 )
             }
             val webUrl = TinyPpiClient.dashboardUrl(state.config.host, draft.port)
             val context = LocalContext.current
-            if (webUrl.isNotBlank()) {
+            if (webUrl.isNotBlank() && !state.securityPreferences.httpsOnly) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically

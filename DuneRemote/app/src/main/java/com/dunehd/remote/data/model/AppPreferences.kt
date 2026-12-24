@@ -101,15 +101,32 @@ data class SecurityPreferences(
 ) {
     fun normalized(): SecurityPreferences = copy(
         allowedHosts = allowedHosts
-            .map { it.trim().lowercase() }
+            .map(::normalizeHost)
             .filter { it.isNotEmpty() }
             .distinct()
     )
 
     companion object {
+        fun normalizeHost(raw: String): String {
+            val withoutScheme = raw.trim()
+                .removePrefix("http://")
+                .removePrefix("https://")
+                .removePrefix("ws://")
+                .removePrefix("wss://")
+                .substringBefore('/')
+            val host = if (withoutScheme.startsWith("[")) {
+                withoutScheme.substringBefore(']').removePrefix("[")
+            } else if (withoutScheme.count { it == ':' } == 1) {
+                withoutScheme.substringBefore(':')
+            } else {
+                withoutScheme
+            }
+            return host.trim().lowercase()
+        }
+
         fun parseHosts(raw: String): List<String> = raw
             .split(',', '\n', ';', ' ')
-            .map { it.trim().lowercase() }
+            .map(::normalizeHost)
             .filter { it.isNotEmpty() }
             .distinct()
     }

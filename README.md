@@ -1,6 +1,6 @@
 # DuneRemote 遥控器 App 与 CoreELEC 定制固件分支
 
-本分支包含面向 Amlogic S905X4-J（A4111）平台的 CoreELEC 21 / Kodi 21.3 定制固件源码，以及配套的 Android 遥控器应用 **DuneRemote** 源码（当前版本 `1.4.1`）。固件基于 CoreELEC / LibreELEC 构建体系与 Kodi 开源项目，遵循 GPLv2 及上游各组件的原始许可。
+本分支包含面向 Amlogic S905X4-J（A4111）平台的 CoreELEC 21 / Kodi 21.3 定制固件源码，以及配套的 Android 遥控器应用 **DuneRemote** 源码（当前版本 `1.4.2`）。固件基于 CoreELEC / LibreELEC 构建体系与 Kodi 开源项目，遵循 GPLv2 及上游各组件的原始许可。
 
 > 分支说明：本分支用于维护 DuneRemote App 及其与固件的配套源码；固件主线功能与最新构建记录位于 `coreelec-21-cpm` 分支，历史快照位于 `master` 分支。
 

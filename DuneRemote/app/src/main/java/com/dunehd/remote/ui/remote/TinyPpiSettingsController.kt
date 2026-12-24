@@ -2,6 +2,7 @@ package com.dunehd.remote.ui.remote
 
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.singleLineSummary
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.TinyPpiStatus
 import com.dunehd.remote.data.model.TinyPpiUiAction
@@ -71,15 +72,9 @@ class TinyPpiSettingsController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val firstLine = e.message?.lineSequence()?.firstOrNull()?.takeIf(String::isNotBlank)
-                val summary = if (firstLine == null) {
-                    e.javaClass.simpleName
-                } else {
-                    "${e.javaClass.simpleName}: $firstLine"
-                }
                 DuneLog.w(
                     "ViewModel",
-                    "TinyPPI test failed: ${state.config.host}:${draft.port} ($summary)"
+                    "TinyPPI test failed: ${state.config.host}:${draft.port} (${e.singleLineSummary()})"
                 )
                 updateState { it.copy(isTestingTinyPpi = false, tinyPpiDialogError = e.userMessage()) }
             }

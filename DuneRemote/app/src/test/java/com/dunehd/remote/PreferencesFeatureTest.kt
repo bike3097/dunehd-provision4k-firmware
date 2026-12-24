@@ -88,9 +88,15 @@ class PreferencesFeatureTest {
     fun securityPreferencesCodecAndPolicy() {
         val prefs = SecurityPreferences(
             httpsOnly = true,
-            allowedHosts = listOf(" 192.168.1.10 ", "Kodi.Local", "192.168.1.10")
+            allowedHosts = listOf(
+                " 192.168.1.10 ",
+                "Kodi.Local",
+                "http://192.168.1.10:8080/jsonrpc",
+                "[::1]",
+                "192.168.1.10"
+            )
         ).normalized()
-        assertEquals(listOf("192.168.1.10", "kodi.local"), prefs.allowedHosts)
+        assertEquals(listOf("192.168.1.10", "kodi.local", "::1"), prefs.allowedHosts)
         assertEquals(prefs, SecurityPreferencesCodec.decode(SecurityPreferencesCodec.encode(prefs)))
         assertEquals(SecurityPreferences(), SecurityPreferencesCodec.decode(""))
 
@@ -99,6 +105,7 @@ class PreferencesFeatureTest {
             NetworkSecurityPolicy.violation("http", "192.168.1.10", prefs)
         )
         assertNull(NetworkSecurityPolicy.violation("https", "kodi.local:8080", prefs))
+        assertNull(NetworkSecurityPolicy.violation("https", "[::1]:8080", prefs))
         assertEquals(
             NetworkPolicyViolation.HOST_NOT_ALLOWED,
             NetworkSecurityPolicy.violation("https", "example.com", prefs)

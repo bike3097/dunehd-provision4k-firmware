@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -634,7 +635,7 @@ private fun ScreenshotCard(onScreenshot: () -> Unit) {
                     .clip(shape)
                     .background(DuneColors.Gold.copy(alpha = 0.18f))
                     .border(1.dp, DuneColors.Gold.copy(alpha = 0.75f), shape)
-                    .clickable(onClick = onScreenshot)
+                    .clickable(role = Role.Button, onClick = onScreenshot)
                     .padding(horizontal = 14.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center
             ) {

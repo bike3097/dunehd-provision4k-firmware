@@ -497,4 +497,6 @@
     <string name="settings_devices_title">Devices</string>
     <string name="settings_devices_manage">Manage</string>
     <string name="settings_devices_empty">No saved devices yet</string>
+    <string name="library_season_specials">Specials</string>
+    <string name="library_season_number">Season %1$d</string>
 </resources>

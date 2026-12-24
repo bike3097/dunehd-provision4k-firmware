@@ -22,22 +22,7 @@ object NetworkSecurityPolicy {
 
     fun currentPreferences(): SecurityPreferences = current
 
-    fun normalizeHost(raw: String): String {
-        val withoutScheme = raw.trim()
-            .removePrefix("http://")
-            .removePrefix("https://")
-            .removePrefix("ws://")
-            .removePrefix("wss://")
-            .substringBefore('/')
-        val host = if (withoutScheme.startsWith("[")) {
-            withoutScheme.substringBefore(']').removePrefix("[")
-        } else if (withoutScheme.count { it == ':' } == 1) {
-            withoutScheme.substringBefore(':')
-        } else {
-            withoutScheme
-        }
-        return host.trim().lowercase()
-    }
+    fun normalizeHost(raw: String): String = SecurityPreferences.normalizeHost(raw)
 
     fun violation(scheme: String, rawHost: String, preferences: SecurityPreferences = current): NetworkPolicyViolation? {
         val host = normalizeHost(rawHost)

@@ -441,8 +441,9 @@ class EmbyController(
 
     private fun updateSearchQuery(query: String) {
         val truncated = query.take(MAX_SEARCH_LENGTH)
+        if (truncated == host.state().emby.searchQuery) return
+        searchSeq++
         if (truncated.isBlank()) {
-            searchSeq++
             updateEmby {
                 it.copy(
                     searchQuery = "",
@@ -456,7 +457,14 @@ class EmbyController(
                 )
             }
         } else {
-            updateEmby { it.copy(searchQuery = truncated, searchError = null) }
+            updateEmby {
+                it.copy(
+                    searchQuery = truncated,
+                    searchLoading = false,
+                    searchLoadingMore = false,
+                    searchError = null
+                )
+            }
         }
     }
 

@@ -6,6 +6,7 @@ import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.DiscoveredDevice
 import com.dunehd.remote.data.model.DiscoveryMethod
@@ -78,11 +79,19 @@ class AndroidDeviceDiscovery(context: Context) : DeviceDiscovery {
                 DiscoveryParsers.parseSsdpLocation(response)?.let(locations::add)
             }
         }
-        return locations.take(MAX_LOCATIONS).mapNotNull(::fetchKodiDescription)
+        return locations.take(MAX_LOCATIONS).mapNotNull { location ->
+            runCatching { fetchKodiDescription(location) }
+                .onFailure { DuneLog.d("Discovery", "Ignored SSDP location: ${it.javaClass.simpleName}") }
+                .getOrNull()
+        }
     }
 
     private fun fetchKodiDescription(location: String): DiscoveredDevice? {
-        val host = DiscoveryParsers.parseHttpHostPort(location)?.first ?: return null
+        val parsed = DiscoveryParsers.parseHttpHostPort(location) ?: return null
+        val scheme = location.substringBefore("://", "").lowercase()
+        if (scheme != "http" && scheme != "https") return null
+        val host = parsed.first
+        if (NetworkSecurityPolicy.violation(scheme, host) != null) return null
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(location).openConnection() as HttpURLConnection).apply {
@@ -91,13 +100,22 @@ class AndroidDeviceDiscovery(context: Context) : DeviceDiscovery {
                 readTimeout = DESCRIPTION_TIMEOUT_MS
                 useCaches = false
             }
-            if (connection.responseCode !in HTTP_OK_RANGE) return null
-            val xml = connection.inputStream.bufferedReader(Charsets.UTF_8).use { readLimited(it, MAX_DESCRIPTION_CHARS) }
-            if (!DiscoveryParsers.isKodiDescription(xml)) return null
-            val name = DiscoveryParsers.parseFriendlyName(xml) ?: "Kodi"
-            val https = location.startsWith("https", ignoreCase = true)
-            DiscoveredDevice(name, host, DeviceConfig.DEFAULT_PORT, https, DiscoveryMethod.SSDP)
+            if (connection.responseCode !in HTTP_OK_RANGE) {
+                null
+            } else {
+                val xml = connection.inputStream.bufferedReader(Charsets.UTF_8)
+                    .use { readLimited(it, MAX_DESCRIPTION_CHARS) }
+                if (!DiscoveryParsers.isKodiDescription(xml)) {
+                    null
+                } else {
+                    val name = DiscoveryParsers.parseFriendlyName(xml) ?: "Kodi"
+                    val https = location.startsWith("https", ignoreCase = true)
+                    DiscoveredDevice(name, host, DeviceConfig.DEFAULT_PORT, https, DiscoveryMethod.SSDP)
+                }
+            }
         } catch (_: IOException) {
+            null
+        } catch (_: IllegalArgumentException) {
             null
         } finally {
             connection?.disconnect()

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.core.security.NetworkSecurityPolicy
+import com.dunehd.remote.core.singleLineSummary
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.DiscoveredDevice
@@ -384,6 +385,8 @@ class RemoteViewModel(
                     )
                 }
                 failureCount = 0
+                monitorProbe.reset()
+                tinyPpiProbe.reset()
                 realtimeFailureLogged = false
                 realtimeRetryDelayMs = WS_RETRY_DELAY_MS
                 realtimeNextAttemptAtMs = 0L
@@ -1067,7 +1070,10 @@ class RemoteViewModel(
             throw e
         } catch (e: Exception) {
             failureCount += 1
-            DuneLog.w("ViewModel", "Snapshot refresh failed: failure=$failureCount/$MAX_POLL_FAILURES", e)
+            DuneLog.w(
+                "ViewModel",
+                "Snapshot refresh failed: failure=$failureCount/$MAX_POLL_FAILURES (${e.singleLineSummary()})"
+            )
             if (failureCount >= MAX_POLL_FAILURES) {
                 failureCount = 0
                 DuneLog.e("ViewModel", "Connection lost after $MAX_POLL_FAILURES poll failures, scheduling reconnect")

@@ -3,6 +3,7 @@ package com.dunehd.remote.data.remote
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.core.security.NetworkPolicyViolation
+import com.dunehd.remote.core.singleLineSummary
 import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.TinyPpiConfig
@@ -96,12 +97,6 @@ class TinyPpiClient {
         } finally {
             connection?.disconnect()
         }
-    }
-
-    /** 异常只记单行摘要（类名 + 首行消息），不输出堆栈。 */
-    private fun Throwable.singleLineSummary(): String {
-        val firstLine = message?.lineSequence()?.firstOrNull()?.takeIf(String::isNotBlank)
-        return if (firstLine == null) javaClass.simpleName else "${javaClass.simpleName}: $firstLine"
     }
 
     /** TinyPPI 令牌固定为大写字母+数字；手机输入法常自动小写/首字母大写，401 时按大写重试一次。 */

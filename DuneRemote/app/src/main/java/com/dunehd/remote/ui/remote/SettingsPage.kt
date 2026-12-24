@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,9 @@ import com.dunehd.remote.data.model.SecurityPreferences
 import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.ThemeStyle
 import com.dunehd.remote.ui.theme.DuneColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 @Suppress("LongParameterList")
@@ -81,6 +85,7 @@ fun SettingsPage(
 ) {
     val connected = state.connectionStatus == ConnectionStatus.CONNECTED
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var logText by remember { mutableStateOf<String?>(null) }
     var showQuickLayout by remember { mutableStateOf(false) }
     var showAllowlistDialog by remember { mutableStateOf(false) }
@@ -209,8 +214,12 @@ fun SettingsPage(
                 subtitle = stringResource(R.string.settings_log_view_subtitle),
                 trailingText = stringResource(R.string.action_view),
                 onClick = {
-                    DuneLog.flush()
-                    logText = LogReader.readTail()
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            DuneLog.flush()
+                            LogReader.readTail()
+                        }.let { logText = it }
+                    }
                 }
             )
             SettingsDivider()

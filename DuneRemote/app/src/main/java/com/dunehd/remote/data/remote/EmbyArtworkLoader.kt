@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.EmbyConfig
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -23,9 +24,13 @@ object EmbyArtworkLoader {
     suspend fun load(config: EmbyConfig, url: String, maxDimension: Int = 720): ImageBitmap? =
         withContext(Dispatchers.IO) {
             if (url.isBlank()) return@withContext null
+            val parsed = parseAllowedUrl(url) ?: return@withContext null
+            val cacheKey = ArtworkCache.embyKey(config, url, maxDimension)
+            ArtworkCache.get(cacheKey)?.let { return@withContext it }
             var connection: HttpURLConnection? = null
             try {
-                connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connection = (parsed.openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
                     requestMethod = "GET"
                     connectTimeout = CONNECT_TIMEOUT_MS
                     readTimeout = READ_TIMEOUT_MS
@@ -43,7 +48,7 @@ object EmbyArtworkLoader {
                 val bytes = connection.inputStream.use { readLimited(it, MAX_ARTWORK_BYTES) }
                     ?: return@withContext null
                 if (bytes.isEmpty()) return@withContext null
-                decodeSampled(bytes, maxDimension)
+                decodeSampled(bytes, maxDimension)?.also { ArtworkCache.put(cacheKey, it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -53,6 +58,12 @@ object EmbyArtworkLoader {
                 connection?.disconnect()
             }
         }
+
+    private fun parseAllowedUrl(raw: String): URL? {
+        val parsed = runCatching { URL(raw) }.getOrNull() ?: return null
+        if (parsed.host.isNullOrBlank()) return null
+        return parsed.takeIf { NetworkSecurityPolicy.violation(it.protocol, it.host) == null }
+    }
 
     private fun readLimited(stream: InputStream, maxBytes: Int): ByteArray? {
         val output = ByteArrayOutputStream()

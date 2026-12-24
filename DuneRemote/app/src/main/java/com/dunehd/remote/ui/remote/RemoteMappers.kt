@@ -30,13 +30,24 @@ internal fun DeviceConfig.normalized(): DeviceConfig {
     val hostPart = raw.substringBefore('/').trim()
     var parsedPort = port
     var parsedHost = hostPart
-    if (hostPart.count { it == ':' } == 1) {
-        val pieces = hostPart.split(':')
-        val possiblePort = pieces[1].toIntOrNull()
-        if (possiblePort != null && DeviceConfig.isValidPort(possiblePort)) {
-            parsedHost = pieces[0]
-            parsedPort = possiblePort
+    when {
+        hostPart.startsWith("[") -> {
+            val end = hostPart.indexOf(']')
+            if (end > 1) {
+                parsedHost = hostPart.substring(0, end + 1)
+                val portPart = hostPart.substring(end + 1).removePrefix(":")
+                portPart.toIntOrNull()?.takeIf(DeviceConfig::isValidPort)?.let { parsedPort = it }
+            }
         }
+        hostPart.count { it == ':' } == 1 -> {
+            val pieces = hostPart.split(':')
+            val possiblePort = pieces[1].toIntOrNull()
+            if (possiblePort != null && DeviceConfig.isValidPort(possiblePort)) {
+                parsedHost = pieces[0]
+                parsedPort = possiblePort
+            }
+        }
+        hostPart.count { it == ':' } > 1 -> parsedHost = "[$hostPart]"
     }
     return copy(
         name = name.trim(),
@@ -51,10 +62,7 @@ internal fun DeviceConfig.normalized(): DeviceConfig {
 internal fun Throwable.userMessage(): UiText = when (this) {
     is KodiRpcException -> UiText.Resource(messageRes, formatArgs)
     is EmbyException -> UiText.Resource(messageRes, formatArgs)
-    else -> {
-        val detail = message?.takeIf { it.isNotBlank() }
-        if (detail != null) UiText.Raw(detail) else UiText.Resource(R.string.error_generic)
-    }
+    else -> UiText.Resource(R.string.error_generic)
 }
 
 internal fun validateTinyPpiConfig(config: TinyPpiConfig, host: String): UiText? = when {

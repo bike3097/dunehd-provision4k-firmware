@@ -6,6 +6,7 @@ import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.core.security.NetworkPolicyViolation
 import com.dunehd.remote.core.security.NetworkSecurityPolicy
+import com.dunehd.remote.core.singleLineSummary
 import com.dunehd.remote.data.model.EmbyAuthResult
 import com.dunehd.remote.data.model.EmbyConfig
 import com.dunehd.remote.data.model.EmbyItemDetail
@@ -138,7 +139,12 @@ class EmbyApiClient : EmbyRepository {
 
     override suspend fun fetchScanState(config: EmbyConfig): EmbyScanState = withContext(Dispatchers.IO) {
         val body = execute(config, "GET", "/ScheduledTasks")
-        val array = if (body.isBlank()) JSONArray() else JSONArray(body)
+        val array = try {
+            if (body.isBlank()) JSONArray() else JSONArray(body)
+        } catch (e: JSONException) {
+            DuneLog.w("Emby", "Invalid JSON response for /ScheduledTasks (${e.singleLineSummary()})")
+            throw EmbyException(R.string.error_emby_invalid_response, cause = e)
+        }
         EmbyParser.parseScanState(array)
     }
 
@@ -215,7 +221,7 @@ class EmbyApiClient : EmbyRepository {
         return try {
             JSONObject(raw)
         } catch (e: JSONException) {
-            DuneLog.w("Emby", "Invalid JSON response for $path", e)
+            DuneLog.w("Emby", "Invalid JSON response for $path (${e.singleLineSummary()})")
             throw EmbyException(R.string.error_emby_invalid_response, cause = e)
         }
     }
@@ -268,7 +274,7 @@ class EmbyApiClient : EmbyRepository {
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
             useCaches = false
-            instanceFollowRedirects = true
+            instanceFollowRedirects = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             val authHeader = clientAuthorization(config.deviceId)
@@ -287,7 +293,7 @@ class EmbyApiClient : EmbyRepository {
     }
 
     private fun mapIoException(e: IOException, method: String, path: String): EmbyException {
-        DuneLog.w("Emby", "Network failed: $method $path", e)
+        DuneLog.w("Emby", "Network failed: $method $path (${e.singleLineSummary()})")
         return when (e) {
             is SocketTimeoutException -> EmbyException(R.string.error_emby_timeout, cause = e)
             is ConnectException -> EmbyException(R.string.error_emby_connect, cause = e)

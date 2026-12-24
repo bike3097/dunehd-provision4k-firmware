@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.core.security.NetworkPolicyViolation
+import com.dunehd.remote.core.singleLineSummary
 import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.LibraryCategory
@@ -480,19 +481,22 @@ class KodiJsonRpcClient {
             DuneLog.d("RPC", "Response $method OK")
             return parsed
         } catch (e: KodiRpcException) {
-            DuneLog.w("RPC", "Kodi RPC failed: $method", e)
+            DuneLog.w("RPC", "Kodi RPC failed: $method (${e.singleLineSummary()})")
             throw e
         } catch (e: SocketTimeoutException) {
-            DuneLog.w("RPC", "Timeout: $method @ ${config.displayAddress} (readTimeout=${readTimeoutMs}ms)", e)
+            DuneLog.w(
+                "RPC",
+                "Timeout: $method @ ${config.displayAddress} (readTimeout=${readTimeoutMs}ms, ${e.singleLineSummary()})"
+            )
             throw KodiRpcException(R.string.error_timeout, cause = e)
         } catch (e: ConnectException) {
-            DuneLog.w("RPC", "Connect failed: $method @ ${config.displayAddress}", e)
+            DuneLog.w("RPC", "Connect failed: $method @ ${config.displayAddress} (${e.singleLineSummary()})")
             throw KodiRpcException(R.string.error_connect_failed, cause = e)
         } catch (e: UnknownHostException) {
-            DuneLog.w("RPC", "Unknown host: $method @ ${config.displayAddress}", e)
+            DuneLog.w("RPC", "Unknown host: $method @ ${config.displayAddress} (${e.singleLineSummary()})")
             throw KodiRpcException(R.string.error_unknown_host, cause = e)
         } catch (e: IOException) {
-            DuneLog.w("RPC", "Network IO failed: $method @ ${config.displayAddress}", e)
+            DuneLog.w("RPC", "Network IO failed: $method @ ${config.displayAddress} (${e.singleLineSummary()})")
             val detail = e.message?.takeIf(String::isNotBlank)
             if (detail == null) {
                 throw KodiRpcException(R.string.error_network_hint, cause = e)
@@ -570,7 +574,7 @@ class KodiJsonRpcClient {
         val json = try {
             JSONObject(body)
         } catch (e: JSONException) {
-            DuneLog.w("RPC", "Invalid JSON response", e)
+            DuneLog.w("RPC", "Invalid JSON response (${e.singleLineSummary()})")
             throw KodiRpcException(R.string.error_invalid_response, cause = e)
         }
         val error = json.optJSONObject("error")

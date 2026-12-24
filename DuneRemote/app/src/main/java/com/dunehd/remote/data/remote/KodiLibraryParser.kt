@@ -83,9 +83,7 @@ object KodiLibraryParser {
             val obj = rows.optJSONObject(index) ?: return@mapNotNull null
             val seasonNumber = obj.optInt("season", index)
             val art = obj.optJSONObject("art") ?: JSONObject()
-            val title = obj.optString("label", "").ifBlank {
-                if (seasonNumber == 0) "特别篇" else "第 $seasonNumber 季"
-            }
+            val title = obj.optString("label", "").trim()
             LibraryItem(
                 type = LibraryItemType.SEASON,
                 id = seasonNumber,

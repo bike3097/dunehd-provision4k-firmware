@@ -14,6 +14,7 @@ import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 import javax.net.ssl.SSLSocket
@@ -144,8 +145,20 @@ class KodiWebSocketClient {
         output.write(request.toByteArray(Charsets.UTF_8))
         output.flush()
         val headers = readHttpHeaders(input)
-        val statusLine = headers.lineSequence().firstOrNull().orEmpty()
+        val lines = headers.lineSequence().toList()
+        val statusLine = lines.firstOrNull().orEmpty()
         if (!statusLine.contains(" 101 ")) throw IOException("WebSocket upgrade rejected")
+        val accept = lines.drop(1)
+            .firstOrNull { it.substringBefore(':').trim().equals("Sec-WebSocket-Accept", ignoreCase = true) }
+            ?.substringAfter(':')
+            ?.trim()
+        if (accept != expectedAccept(key)) throw IOException("WebSocket accept mismatch")
+    }
+
+    private fun expectedAccept(key: String): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+            .digest((key + WEBSOCKET_GUID).toByteArray(Charsets.UTF_8))
+        return Base64.getEncoder().encodeToString(digest)
     }
 
     private fun readHttpHeaders(input: InputStream): String {
@@ -244,6 +257,7 @@ class KodiWebSocketClient {
         const val MAX_HANDSHAKE_BYTES = 8_192
         const val MAX_FRAME_BYTES = 65_536L
         const val WEBSOCKET_KEY_BYTES = 16
+        const val WEBSOCKET_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
         const val MASK_BYTES = 4
         const val SHORT_FRAME_LIMIT = 125
         const val OPCODE_MASK = 0x0F

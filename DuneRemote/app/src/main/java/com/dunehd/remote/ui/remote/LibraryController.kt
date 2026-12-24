@@ -130,9 +130,10 @@ class LibraryController(
 
     private fun updateSearchQuery(query: String) {
         val truncated = query.take(MAX_SEARCH_LENGTH)
+        if (truncated == getState().library.searchQuery) return
+        searchSeq++
         updateState { state ->
             if (truncated.isBlank()) {
-                searchSeq++
                 state.copy(
                     library = state.library.copy(
                         searchQuery = "",
@@ -146,7 +147,14 @@ class LibraryController(
                     )
                 )
             } else {
-                state.copy(library = state.library.copy(searchQuery = truncated, searchError = null))
+                state.copy(
+                    library = state.library.copy(
+                        searchQuery = truncated,
+                        searchLoading = false,
+                        searchLoadingMore = false,
+                        searchError = null
+                    )
+                )
             }
         }
     }

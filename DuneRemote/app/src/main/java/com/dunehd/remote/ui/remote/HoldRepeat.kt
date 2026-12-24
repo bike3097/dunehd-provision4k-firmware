@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -32,21 +33,25 @@ internal fun Modifier.keyPress(
                 val down = awaitFirstDown(requireUnconsumed = false)
                 down.consume()
                 currentPressed(true)
-                currentOnClick()
-                val repeatJob = if (repeat) {
-                    launch {
-                        delay(REPEAT_INITIAL_DELAY_MS)
-                        while (isActive) {
-                            currentOnClick()
-                            delay(REPEAT_INTERVAL_MS)
+                var repeatJob: Job? = null
+                try {
+                    currentOnClick()
+                    repeatJob = if (repeat) {
+                        launch {
+                            delay(REPEAT_INITIAL_DELAY_MS)
+                            while (isActive) {
+                                currentOnClick()
+                                delay(REPEAT_INTERVAL_MS)
+                            }
                         }
+                    } else {
+                        null
                     }
-                } else {
-                    null
+                    waitForUpOrCancellation()?.consume()
+                } finally {
+                    repeatJob?.cancel()
+                    currentPressed(false)
                 }
-                waitForUpOrCancellation()?.consume()
-                repeatJob?.cancel()
-                currentPressed(false)
             }
         }
     }

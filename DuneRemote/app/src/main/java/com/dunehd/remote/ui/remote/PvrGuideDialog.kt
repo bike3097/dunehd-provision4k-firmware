@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -122,7 +123,7 @@ private fun ChannelChips(channels: List<PvrChannel>, selectedId: Int?, onSelect:
                     .clip(shape)
                     .background(if (selected) DuneColors.Gold.copy(alpha = 0.22f) else DuneColors.PanelSoft)
                     .border(1.dp, if (selected) DuneColors.Gold else DuneColors.Divider, shape)
-                    .clickable { onSelect(channel.channelId) }
+                    .clickable(role = Role.Button) { onSelect(channel.channelId) }
                     .padding(horizontal = 10.dp, vertical = 7.dp)
             ) {
                 Text(
@@ -188,7 +189,7 @@ private fun BroadcastList(broadcasts: List<PvrBroadcast>, busy: Boolean, onAddTi
                             if (recorded) DuneColors.Divider else DuneColors.Gold.copy(alpha = 0.75f),
                             actionShape
                         )
-                        .clickable(enabled = !recorded && !busy) { onAddTimer(item.broadcastId) }
+                        .clickable(enabled = !recorded && !busy, role = Role.Button) { onAddTimer(item.broadcastId) }
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(

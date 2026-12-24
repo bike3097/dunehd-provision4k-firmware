@@ -82,6 +82,11 @@ class LocalLogWriter(
         if (!running.compareAndSet(true, false)) return
         flush(1000)
         worker.interrupt()
+        try {
+            worker.join(STOP_JOIN_TIMEOUT_MS)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
         closeQuietly()
     }
 
@@ -243,6 +248,7 @@ class LocalLogWriter(
         const val MAX_BYTES = 2L * 1024 * 1024
         private const val QUEUE_CAPACITY = 2048
         private const val BUFFER_SIZE = 8192
+        private const val STOP_JOIN_TIMEOUT_MS = 1500L
         private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
     }
 }

@@ -1,5 +1,6 @@
 package com.dunehd.remote.ui
 
+import com.dunehd.remote.R
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.core.security.NetworkSecurityPolicy
@@ -92,7 +93,7 @@ class RemoteViewModelTest {
 
         assertEquals(ConnectionStatus.ERROR, viewModel.uiState.value.connectionStatus)
         assertTrue(viewModel.uiState.value.showConnectionDialog)
-        assertEquals(UiText.Raw("连接被拒绝"), viewModel.uiState.value.dialogError)
+        assertEquals(UiText.Resource(R.string.error_generic), viewModel.uiState.value.dialogError)
     }
 
     @Test

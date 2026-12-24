@@ -494,4 +494,6 @@
     <string name="settings_devices_title">设备列表</string>
     <string name="settings_devices_manage">管理</string>
     <string name="settings_devices_empty">还没有保存的设备</string>
+    <string name="library_season_specials">特别篇</string>
+    <string name="library_season_number">第 %1$d 季</string>
 </resources>

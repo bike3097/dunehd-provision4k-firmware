@@ -5,6 +5,7 @@ import android.util.Base64
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.DeviceConfig
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -25,13 +26,26 @@ object KodiArtworkLoader {
     suspend fun load(config: DeviceConfig, art: String): ImageBitmap? = withContext(Dispatchers.IO) {
         val url = KodiImageUrl.build(config, art)
         if (url.isBlank()) return@withContext null
+        val parsed = parseAllowedUrl(url) ?: return@withContext null
+        val cacheKey = ArtworkCache.kodiKey(config, art)
+        ArtworkCache.get(cacheKey)?.let { return@withContext it }
+        fetchBitmap(parsed, config, url, cacheKey)
+    }
+
+    private fun fetchBitmap(
+        parsed: URL,
+        config: DeviceConfig,
+        url: String,
+        cacheKey: String
+    ): ImageBitmap? {
         var connection: HttpURLConnection? = null
-        try {
-            connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        return try {
+            connection = (parsed.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 useCaches = false
+                instanceFollowRedirects = false
                 if ((config.username.isNotBlank() || config.password.isNotBlank()) &&
                     KodiImageUrl.shouldAttachAuth(config, url)
                 ) {
@@ -44,11 +58,15 @@ object KodiArtworkLoader {
             }
             if (connection.responseCode !in 200..299) {
                 DuneLog.d("Art", "Poster HTTP ${connection.responseCode}")
-                return@withContext null
+                null
+            } else {
+                val bytes = connection.inputStream.use { readLimited(it, MAX_ARTWORK_BYTES) }
+                if (bytes == null || bytes.isEmpty()) {
+                    null
+                } else {
+                    decodeSampled(bytes)?.also { ArtworkCache.put(cacheKey, it) }
+                }
             }
-            val bytes = connection.inputStream.use { readLimited(it, MAX_ARTWORK_BYTES) }
-            if (bytes == null || bytes.isEmpty()) return@withContext null
-            decodeSampled(bytes)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -57,6 +75,12 @@ object KodiArtworkLoader {
         } finally {
             connection?.disconnect()
         }
+    }
+
+    private fun parseAllowedUrl(raw: String): URL? {
+        val parsed = runCatching { URL(raw) }.getOrNull() ?: return null
+        if (parsed.host.isNullOrBlank()) return null
+        return parsed.takeIf { NetworkSecurityPolicy.violation(it.protocol, it.host) == null }
     }
 
     private fun readLimited(stream: InputStream, maxBytes: Int): ByteArray? {

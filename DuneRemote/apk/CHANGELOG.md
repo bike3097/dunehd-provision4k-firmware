@@ -1,5 +1,21 @@
 # DuneRemote APK 更新日志
 
+## v1.4.2 — 2026-12-24（versionCode 27）
+
+### 源码审计问题修复
+- **安全策略补齐**：SSDP 设备描述请求、Kodi/Emby 海报加载纳入仅 HTTPS/主机白名单校验；Emby API 与图片关闭自动重定向；SSDP 仅接受 HTTP(S) Location，单项异常不再中断整轮发现。
+- **白名单归一化**：保存/解析白名单时统一去掉 `scheme`、端口、路径与 IPv6 方括号，修复输入 `http://host:port` 或 `[::1]` 后无法匹配的问题；手工输入未加括号 IPv6 自动规范为 `[地址]`。
+- **搜索竞态**：剧集库/Emby 修改搜索词即递增请求序号，旧搜索或加载更多结果不会回填新查询。
+- **日志与退避**：RPC、Emby、快照轮询异常改为单行摘要；TinyPPI 不可用后 10 秒内不再重复请求；切连设备时重置监控探针状态。
+- **稳定性**：`LocalLogWriter.stop()` 等待写线程收尾后再关闭；WebSocket 握手校验 `Sec-WebSocket-Accept`；`keyPress` 取消时复位按压态；Emby `/ScheduledTasks` 非 JSON 响应统一包装为 Emby 错误。
+- **体验与性能**：海报/背景/演员头像增加 16 项 LRU 内存缓存；季标题“特别篇/第 N 季”改用中英文字符串资源；通用异常使用本地化提示；TinyPPI 令牌输入框改为密码遮罩，开启仅 HTTPS 时隐藏 TinyPPI HTTP 网页入口；日志查看改为 IO 线程读取；补齐 3 处可点击元素 `Role.Button` 语义；`gradle.properties` 默认堆降至 1400 MB/512 MB 元空间，降低低内存云主机打包 OOM 风险。
+
+### 验证
+- 单元测试 87/87 PASS；Detekt 0 issue；Android Lint `No issues found`；连续两轮复测通过。
+- APK：`DuneRemote-v1.4.2.apk`（2,378,232 字节）
+- SHA-256：`9421132ef318b6f151daeed9c4a5852a47b33d5fc7ed0714ed7b51b61875faf9`
+- 签名：APK Signature Scheme v2，证书 SHA-256 `e74864fbf5df744852fdf2b0c6f697388d0fca27bc582a944dd8e9b8b2644a19`，与 v1.4.0/v1.4.1 一致，可覆盖安装。
+
 ## v1.4.1 — 2026-12-24（versionCode 26）
 
 ### 适配与优化
