@@ -1,3 +1,10 @@
+2.0.0~rc170 (2026-12-24) R238 OSD 更多面板行距与播放时间码：
+  1) VideoOSD 的「更多」列表 grouplist 70103 与画质子列表 grouplist 70105 补 itemgap=0，
+     消除 Kodi 默认 5px 行距累积；9 行（含 TinyPPI）精确落在 462 高玻璃面板内，
+     TinyPPI 行不再落到底板外呈透明/裁切。
+  2) OSD 左下已播时间、右下总时长改用 hh:mm:ss（明示到秒），加半透明深色底片与
+     ThemeBrightVar 高对比字色；DialogSeekBar 与 VideoFullScreen 信息条同步到秒。
+
 2.0.0~rc169 (2026-12-24) R231 影片页点击无反应与列表 UI 修复：
   1) 配合 Kodi 补丁 117：MyVideoNav 的 Action(Info) 在虚拟根/文件夹/播放列表/父目录/添加源
      上不再静默吞掉点击，回退 OnSelect 默认导航；普通视频条目仍进详情页。

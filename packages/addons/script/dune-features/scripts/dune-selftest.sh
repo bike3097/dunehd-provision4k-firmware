@@ -46,8 +46,9 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.2"
-# [v6.2][R236 4Pro+DuneRemote 配套] 新增 20n：4Pro DTB 节点/Avahi mDNS/Kodi Zeroconf/9090 绑定核验。
+SELFTEST_VER="6.3"
+# [v6.3][R238 双轨 ISO 花屏/TinyPPI 行/时间码] 新增 20o：DTS 配对补丁/皮肤 itemgap/秒级时间码；
+#   验收4 的 decoder timeout 只统计当前版本日志（kodi.old 仅当固件版本与当前一致），避免升级后旧版残留误报。
 # [v6.1][R235 TinyPPI 2.13.0] 20j-6 迁移标记升级为 .dune_web_default_v2（旧 v1 标记也强制重新开启一次，
 #   修复 8099 仍不监听）；新增 20m：核验系统 TinyPPI 2.13.0、Dune 4.9 内核/VS10/合成 DV 补丁特征、
 #   TinyPPI.Service 属性与 2.7.6 旧用户副本/旧包缓存/旧备份清理。
@@ -2390,14 +2391,19 @@ fi
 if [ -r "$_a82_klog" ] || [ -r "$_a82_kold" ]; then
   _a82_oldcache=0; _a82_iso=0; _a82_fast=0; _a82_play=0; _a82_timeout=0
   _a82_cfile=0; _a82_double=0
+  # [v5.7/R230] 仅匹配真实解码超时；OpenDecoder 的 "decoder timeout: 5s" 是正常配置日志。
+  # [v6.3/R238] 只统计当前 kodi.log；kodi.old 仅当头部固件版本与当前版本一致时纳入，
+  # 避免刷入 beta93 后仍在 kodi.old 命中 beta92 旧镜像的历史 timeout 导致误报。
+  _a82_timeout=$(_cnt_a82 'CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:' "$_a82_klog")
+  if [ -r "$_a82_kold" ] && [ -n "$FW_VERSION" ] && head -n 20 "$_a82_kold" 2>/dev/null | grep -qF "): ${FW_VERSION} ("; then
+    _a82_timeout=$((_a82_timeout + $(_cnt_a82 'CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:' "$_a82_kold")))
+  fi
   for _a82_lf in "$_a82_klog" "$_a82_kold"; do
     [ -r "$_a82_lf" ] || continue
     _a82_oldcache=$((_a82_oldcache + $(_cnt_a82 'CBluray[A-Za-z]*IsoCache|enable Bluray ISO cache' "$_a82_lf")))
     _a82_iso=$((_a82_iso + $(_cnt_a82 'ISO direct stream mode without separate ISO cache|ISO direct-range mode active' "$_a82_lf")))
     _a82_fast=$((_a82_fast + $(_cnt_a82 'FastVFS eligible URL bypasses Kodi CFileCache|FastVFS: opened|FastVFS: Media type from URL ext=' "$_a82_lf")))
     _a82_play=$((_a82_play + $(_cnt_a82 'EmbyService: resolved playback for' "$_a82_lf")))
-    # [v5.7/R230] 仅匹配真实解码超时；OpenDecoder 的 "decoder timeout: 5s" 是正常配置日志。
-    _a82_timeout=$((_a82_timeout + $(_cnt_a82 'CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:' "$_a82_lf")))
     _a82_cfile=$((_a82_cfile + $(_cnt_a82 'CFileCache::Open' "$_a82_lf")))
     _a82_double=$((_a82_double + $(_cnt_a82 'using double memory cache' "$_a82_lf")))
   done
@@ -2873,6 +2879,32 @@ if [ -r "$_tcp20n" ]; then
   esac
 else
   info "9090 JSON-RPC TCP" "mock 根无 /proc/net/tcp，跳过"
+fi
+
+# ---------- 20o. R238 双轨 ISO 花屏、TinyPPI 行与时间码 (v6.3，只读) ----------
+section "20o. R238 双轨 ISO DTS 配对 / OSD 行距 / 秒级时间码 (只读；真机需升级 beta93 后复测)"
+_R238_SKIN="${ROOT}/usr/share/kodi/addons/skin.bluray"
+_R238_OSD="${_R238_SKIN}/1080p/VideoOSD.xml"
+if [ -r "$_R238_OSD" ]; then
+  _r238_gap="$(xml_clean "$_R238_OSD" | grep -c '<itemgap>0</itemgap>' 2>/dev/null || true)"
+  _r238_time="$(xml_clean "$_R238_OSD" | grep -cF 'Player.Time(hh:mm:ss)' 2>/dev/null || true)"
+  if [ "${_r238_gap:-0}" -ge 2 ] && [ "${_r238_time:-0}" -ge 1 ]; then
+    pass "R238 OSD 行距与时间码" "更多/画质 grouplist 均 itemgap=0，时间码 hh:mm:ss（TinyPPI 行不再落到底板外）"
+  else
+    fail "R238 OSD 行距与时间码" "itemgap=${_r238_gap:-0}/2 时间码=${_r238_time:-0}（旧皮肤 rc169 会把 TinyPPI 行挤出玻璃面板）"
+  fi
+else
+  info "R238 OSD 行距与时间码" "未发现 skin.bluray/1080p/VideoOSD.xml（mock/未安装，跳过）"
+fi
+_R238_KBIN="${ROOT}/usr/lib/kodi/kodi.bin"
+if [ -f "$_R238_KBIN" ]; then
+  if grep -aq 'dtsMissMs' "$_R238_KBIN" 2>/dev/null; then
+    pass "R238 双轨 DTS 配对补丁" "kodi.bin 含 dtsMissMs/fifo 双轨配对标记（补丁 122 已编入）"
+  else
+    fail "R238 双轨 DTS 配对补丁" "kodi.bin 缺 dtsMissMs 标记（旧 Kodi 仍按 PTS 错位配对 BL/EL，ISO 会花屏/卡死）"
+  fi
+else
+  info "R238 双轨 DTS 配对补丁" "未发现 kodi.bin（mock/未安装，跳过）"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------

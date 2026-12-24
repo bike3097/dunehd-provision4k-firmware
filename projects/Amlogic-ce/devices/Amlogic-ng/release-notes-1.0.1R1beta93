@@ -1,0 +1,212 @@
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc170，dune-control 1.0.15，dune-features 1.0.11，dune-selftest v6.3）
+
+一、R238：双轨杜比视界 ISO 花屏/卡死根因修复、OSD TinyPPI 行透明与秒级时间码（beta93）
+
+  1. 真机问题与日志证据（beta92 回传 dune-logs-v6.2-20261224_203852.tar.gz）：
+     - 用户反馈：与上一轮一样，卡、花屏，TinyPPI 透明，皮肤需要修改，播放时间秒显示；另自检 FAIL=2（验收4 decoder timeout 15 行、R232 默认 sources.xml 缺 programs/files/games）。
+     - kodi.log 新证据：双层杜比视界 FEL 测试 ISO（play/16193）打开日志显示 Annex-B extradata kept (176 bytes)、hints.extrasize(176)、DOVI profile 7 el type 1、OpenDecoder READY，首帧 AddData sz:16713，但仅输出 pts 0.000/0.167/0.375/0.792/1.001 后跳到 56.431，随后每 5 秒 CAMLCodec::GetPicture decoder timeout - elf:[5001ms]；kodi.log 共 4 条真实 timeout，kodi.old.log 残留 11 条旧版 timeout。
+     - 根因一（花屏/卡死）：DualLayerConvert 按 PTS 容差（半帧 20.9ms）配对 BL/EL。实测 FEL 蓝光 ISO 的 BL/EL 解码时间戳 DTS 完全一致（600.000/600.0417/600.0834…），但 EL 的 PTS 存在 B 帧重排偏移（如 BL[1] pts=600.0417 对应 EL[1] pts=600.1251，EL[2] pts=600.0417）：第 1 帧后 EL 持续与相邻 BL 错位合并，硬件 DV 解码器收到 POC 不匹配的 EL 残留层，输出灰白雪花噪点+左侧绿蓝竖条并每 5 秒超时；同一片源单轨 MKV 由封装端完成配对故正常。此前补丁 121 解决的是 extradata 丢弃（Invalid hvcC），未触及配对逻辑，所以 beta92 仍花屏。
+     - 根因二（TinyPPI 行透明/皮肤修改）：beta91 回传 OSD 截图显示「更多」面板 462 高，但 9 行（含 TinyPPI）实际行距 51px。VideoOSD 的 grouplist 70103/70105 未写 itemgap，Kodi GUIControlFactory 默认 buttonGap=5px；8 个行间隙累积 40px，把第 9 行 TinyPPI 挤出 462 高玻璃底板落在花屏画面上，呈现透明/裁切；画质子列表 3 行同样溢出 10px。
+     - 根因三（时间码）：OSD 时间码使用默认 mm:ss 且为 ThemeSecondaryVar 灰字、无底片，在亮画面/花屏上几乎不可辨；按要求统一明示到秒并提高可读性。
+     - 根因四（自检 FAIL2）：项目包 projects/Amlogic-ce/packages/mediacenter/kodi/config/sources.xml 缺少 programs/files/games 空标签（仅 packages/mediacenter 基础版有，项目包覆盖基础版导致合并结果缺项），首次启动仍有 CMediaSourceSettings tag missing。
+  2. 修复内容：
+     - Kodi 补丁 122（kodi-122-r238-dt-dl-dts-pairing.patch，3 文件）：
+       * DVDVideoCodecAmlogic.cpp/.h：DualLayerConvert 改为优先按 DTS 配对（容差半帧），无 DTS 或队列积压 >=8 时按到达顺序 FIFO 兜底；输出时间轴始终取 BL 的 PTS/DTS（EL PTS 不参与输出），并将配对后的 BL 时间戳用于 Convert（RPU PTS 注入/元数据）、FrameRateTracking、CAMLCodec::AddData 与元数据提交；m_last_added=false 重试时恢复上次转换的 PTS/DTS，避免重试帧误用新包时间戳；日志增加 fifo/dtsMissMs 计数。
+       * BitstreamConverter.cpp：ExtractAnnexBHevcHeaders 对重复 VPS/SPS/PPS 去重（同一 ISO extradata 从 176 字节重复两遍降为单份 88 字节，与 MKV 单份参数集一致），避免首帧头重复四次参数集。
+     - 皮肤 2.0.0~rc170（VideoOSD.xml / DialogSeekBar.xml / VideoFullScreen.xml）：
+       * grouplist 70103（更多列表）与 70105（画质三档）补 itemgap=0，9 行精确占满 48 标题 + 9×46 = 462，TinyPPI 行回到玻璃底板内不再透明/裁切；画质 3 行精确 48+3×46=186。
+       * 进度条左右时间码改用 $INFO[Player.Time(hh:mm:ss)] / $INFO[Player.Duration(hh:mm:ss)]，明示到秒；新增半透明深色底片与 ThemeBrightVar 高对比字色；DialogSeekBar 与 VideoFullScreen 信息条同步 hh:mm:ss。
+     - TinyPPI 0002 补丁：Web 服务 log_message 静默跳过每 1.5 秒的 `GET /api/state` 200 健康轮询（之前 kodi.log 被刷约 2000 行），其余请求日志不变。
+     - 默认 sources.xml（项目包）：补齐 programs/files/games 空默认标签，修复自检 FAIL2 与首次启动 malformed 噪声。
+     - dune-features 1.0.11 / dune-selftest v6.3：新增 20o 核验 R238 皮肤 itemgap/时间码与 kodi.bin dtsMissMs 标记；验收4 decoder timeout 只统计当前 kodi.log，kodi.old 仅当头部固件版本与当前一致时纳入（避免刷入 beta93 后旧版历史 timeout 误报）；20o 与 20l 共同复核默认 sources.xml。
+  3. 日志其他检查结论：
+     - beta92 kodi.log 共 40 条 ERROR、0 条 WARNING：4 条 decoder timeout（根因一修复）、36 条 `[h264] non-existing PPS 0 referenced/no frame!` 来自 20:34:01 打开带菜单 ISO（夺命…）时 FFmpeg 从 837MB 中段探测 H.264 流的一次性 50ms 突发，随后正常起播且无伴随卡顿（非主片 HEVC/DV 链路，属探测噪声）；dmesg 均为已知基线噪声（CVBS/ion/DMA池/ASoC/BPF/dhd 等，已在自检归为无害）；dune-control.log 无异常；TinyPPI 8099 dashboard 正常监听且 /api/state 200。
+     - WB 构建要求：beta92 已由 WB 构建（用户已刷入 beta92 真机），beta93 未 WB 构建；需在 clean 基线重新编 kodi.bin（补丁 122）、重装 skin rc170、dune-features 1.0.11、TinyPPI 补丁包与默认 sources.xml。
+  4. 复测与门禁：
+     - 补丁 122 在 r237 文件基础上零 fuzz 应用并逐字节还原；23 个内置补丁顺序加入 P_R238。
+     - 离线解析实测测试 ISO：BL/EL 前 30 包 DTS 一一相等（PTS 偏移最高 83.4ms）；用补丁 122 的 DTS 配对规则模拟 100% 配对（FIFO=0、dtsMiss=0），输出 PTS 恒为 BL PTS；首帧合并输出与正常 MKV 逐 NAL 对齐（仅 1 字节尾部补零被并入下一 startcode 与两片源 RPU 尾差异）。
+     - 独立验证：补丁 122 在 r237 备份上 patch -p1 --fuzz=0 逐字节一致；Python 模拟配对用例（乱序 PTS、缺失单帧、无 DTS FIFO）通过。
+     - smoke-test-dune 与 lint.sh 连续两轮结果见 docs/fix/R238_dt_dl_dts_pairing.md。
+  5. 版本：1.0.1R1beta93；皮肤 2.0.0~rc170；Kodi 内置补丁 23 个；dune-features 1.0.11；dune-selftest v6.3；TinyPPI 2.13.0（补丁 0001/0002 更新）。beta93 未 WB 构建，需 WB 构建后真机复测 16193 FEL ISO 全程播放无花屏/无 decoder timeout、OSD「更多」TinyPPI 行完整可见、时间码显示到秒，dune-selftest v6.3 FAIL=0。
+
+二、历史累计：继承 beta92/R237 及更早修复
+
+
+一、R237：修复杜比视界 Profile 7 双轨蓝光 ISO（STRM 302）花屏/卡顿与日志噪声（beta92）
+
+  1. 真机问题与日志证据：
+     - beta91 真机播放 4K UHD 杜比视界 Profile 7 双轨蓝光 ISO（16193 双层杜比视界 FEL RPU_EL 测试、15054、15085 贼巢/贼巢2）时依旧花屏、播放卡；kodi.log 全程 11 条 CAMLCodec::GetPicture decoder timeout（5001~5079ms），集中在 4 个 ISO 片源。
+     - 每个 ISO 打开前均出现 DVDVideoCodecAmlogic::Open - codec 173 profile:2 extra_size:176（或 114/115/722）后紧跟 CBitstreamConverter::Open(bool): Invalid hvcC，随后 CAMLCodec::OpenDecoder hints.extrasize(0)。
+     - 对照同为 Profile 7 的 MKV（16188/16194/14830）播放正常且无 decoder timeout，日志显示 hvcC 被正确转换为 Annex-B 头（hints.extrasize 非 0）。
+     - 根因：TS/蓝光 ISO 的 HEVC extradata 是 Annex-B 参数集（00 00 00 01 开头），CBitstreamConverter::Open 在 m_to_annexb 分支只识别 hvcC（extradata[0]==1 等），把 Annex-B 判为 Invalid hvcC 返回 false，m_extraData 为空；双轨 Convert 输出长度前缀帧但没有把 VPS/SPS/PPS 作为 extradata 写入解码器，Amlogic 硬件解码器收不到参数集头，无法出帧并每 5 秒 decoder timeout，画面停在雪花/未初始化缓冲。
+  2. 修复内容（Kodi 补丁 121，kodi-121-r237-dt-dl-annexb-extradata.patch）：
+     - BitstreamConverter.cpp：新增 ExtractAnnexBHevcHeaders，识别以 00 00 01 / 00 00 00 01 开头的 HEVC extradata，提取 VPS(32)/SPS(33)/PPS(34) NAL 并统一重写为 4 字节起始码 Annex-B 头写入 m_extraData，保持 m_convert_bitstream=false（沿用 Annex-B 输入路径，DualLayerConvert 行为不变）；提取为空时才整段透传原始 extradata。此后 hints.extrasize 非 0，hevc_write_header/pre_header_feeding 会把 VPS/SPS/PPS 写入解码器；AMLLatchHevcDoviRpu/Sei 在 nalLengthSize=0 时走 Annex-B 扫描。
+     - CurlBuffer.cpp（FastVFS Stat）：HEAD 探测遇到 CURLE_OPERATION_TIMEDOUT(28) 且非敏感文件时置 need_fallback=true，自动走已有 GET Range 0-1 探测；解决并发缩略图探测时 115 302 低速超时导致的 3 条 FastVFS Stat HTTP Error 28、3 条 open failed WARNING、3 条 CEmbyFile failed 与 InputStream Error opening（16190/16191/16192）——此前依赖 Kodi 自动重试整个 PlaybackInfo 才成功，表现为起播/缩略图卡顿。
+     - FileFactory.cpp：对缩略图线程生成的内嵌封面伪协议 video@emby:// / music@emby:// 静默返回 nullptr，消除 3 条 CreateLoader - unsupported protocol(video@emby) WARNING 与后续 Texture Load failed 噪声。
+     - OutputPicture - timeout waiting for buffer（15054 播放中切字幕触发 seek）暂不单独改超时参数，随双轨解码恢复后由真机日志确认是否消失。
+  3. 日志其他检查结论（无遗漏类别）：
+     - 17 条 ERROR + 7 条 WARNING 已全部分类：11 条 decoder timeout（本补丁 121 修复）、3 条 Stat HTTP 28 + 3 条 open failed + 3 条 CEmbyFile failed + 3 条 InputStream Error opening（本补丁 121 修复）、3 条 unsupported protocol(video@emby)（本补丁 121 修复）、1 条 OutputPicture timeout（观察项）；dune-control.log 182 行无 ERROR/WARN；dmesg 仅正常 HEVC-stbuf/DOLBY 回调与无关 WiFi dhd 初始化失败。
+  4. 门禁与验证：
+     - 补丁 121 在干净基线 e0614d7a6713369bbcfe42152223f1cdaec3dbf1 按 101.50→102→…→120→121→dovi 顺序 --fuzz=0 应用通过，0 .rej/.orig（22 个内置补丁）。
+     - 独立 g++ 编译验证 ExtractAnnexBHevcHeaders：混合 3/4 字节起始码、SEI 干扰、尾零裁剪、无起始码输入四类用例输出正确 VPS/SPS/PPS；补丁 121 无改皮肤/TinyPPI/内核/DTB，dune-features 1.0.10、dune-selftest v6.2 不变。
+  5. 版本：1.0.1R1beta92；Kodi 内置补丁 22 个；dune-features 1.0.10；dune-selftest v6.2；皮肤 2.0.0~rc169。beta92 未 WB 构建、未真机验证，需 WB 重新编译 kodi.bin 并真机复测 ISO 播放与日志归零。
+
+二、历史累计：继承 beta91/R236 及更早修复
+
+
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta91（皮肤 2.0.0~rc169，dune-control 1.0.15，dune-features 1.0.10，dune-selftest v6.2）
+
+一、R236：腾讯极光 4 Pro 硬件复核与 DuneRemote 遥控器配套（beta91）
+
+  1. 硬件与驱动静态复核（基于出厂 DTB sc2_s905x4_tencent_aurora4pro.dtb 与当前内核配置）：
+     - SoC/内存：Amlogic SC2 S905X4-J（4×Cortex-A53），内存节点 0xf1000000（可用约 3856MB），与 4Pro 4GB 版本一致。
+     - 网络：外置 RTL8211F 千兆 PHY（ethernet@ff3f0000，DWMAC/stmmac 内置驱动）；PCIe WiFi 节点 pcieA@f5000000 + wifi 子节点，Broadcom BCM43752A2/AP6275P（14e4:449d），由 ap6xxx-aml/dhdpci 驱动；蓝牙走 ttyS1 hciattach bcm43xx + BCM4362A2.hcd，内核 BT/HIDP/UHID 已启用；4Pro 无 5G 有线以外的额外网卡假设。
+     - 外设：TCA6507 灯条（i2c@6c000 0x45，led-blue/green/red，aurora4pro-led 模块组）、GPIO 电源/蓝牙配对键（gpio_keypad key_code 0x258）、红外接收器 meson-ir/meson-remote、HDMI CEC、Mali-G31、dovi5/VS10 节点与 4Pro 专用 DT 一致；原厂蓝牙遥控走 BlueZ HID，无需红外 keymap。
+     - 结论：出厂 DTB、驱动包（ADDITIONAL_DRIVERS/FIRMWARE）与 4Pro 硬件匹配；未发现需要替换 DTB 或新增驱动的硬件缺口。
+  2. 发现与遥控器 App 配套修复：
+     - 恢复 AVAHI_DAEMON="yes"：Kodi 编译启用 Zeroconf，随 8080 发布 _xbmc-jsonrpc-h._tcp（HTTP JSON-RPC 端口）并在 9090 发布 _xbmc-jsonrpc._tcp；DuneRemote v1.3.12 的 mDNS/SSDP 扫描开箱可用（修复原 AVAHI_DAEMON=no 时 mDNS 无广播、SSDP 又因 Kodi UPnP 服务器默认关闭而扫描为空的问题）。
+     - 8080 默认开启 + kodi/kodi 认证（R137 口径）、8099 TinyPPI 2.13.0 默认开启（R235 .dune_web_default_v2）与 DuneRemote 的连接流程一致；App 文档同步去掉“CoreELEC R58 默认关闭 Web 服务”的过时说明。
+     - 9090 JSON-RPC TCP 保持默认仅监听 127.0.0.1（Kodi services.esallinterfaces 默认 false）：DuneRemote 检测到 WebSocket 不可达自动回退 HTTP 轮询，不影响遥控/监控；如需实时推送可在 Kodi「设置→服务→控制」自行开启允许其他系统远程控制（无认证，默认不放开）。
+     - DuneRemote v1.3.12：`targetSdk=37` 补齐 Android 17 局域网权限 `ACCESS_LOCAL_NETWORK`（Manifest 声明 + 首次进入主界面动态申请，拒绝后提示并记日志），副标题/说明同步覆盖腾讯极光 4 Pro；TinyPPI 2.13.0 字段与 8080 默认口令口径修正。
+  3. 自检与门禁：
+     - dune-features 1.0.9 → 1.0.10；dune-selftest v6.1 → v6.2：新增 20n 只读核验 4Pro 设备树型号与关键节点（ethernet/pcieA/bt-dev/wifi/gpio_keypad/meson-ir/tca6507）、Avahi 打包/运行状态/avahi.disabled、kodi.bin 含 _xbmc-jsonrpc-h._tcp Zeroconf 发布串、/proc/net/tcp 9090 绑定（0.0.0.0 为 PASS、127.0.0.1 记 INFO 说明回退 HTTP 轮询）。
+     - dune-features 版本随包升 1.0.10；smoke-test-dune 升 beta91/6.2/1.0.10 并增加 R236 源码/文档门禁；连续两轮 smoke 与 lint 复测见 docs/fix/R236_aurora4pro_duneremote_compat.md。
+  4. 版本：1.0.1R1beta91；dune-features 1.0.10；dune-selftest v6.2；皮肤保持 2.0.0~rc169；Kodi 内置补丁保持 21 个（AVAHI 变更只影响 Kodi 配置编译参数与根文件系统，不新增补丁）。beta91 未 WB 构建、未真机验证，需与 beta83–beta90 一并进入镜像验收（真机重点：avahi-daemon active、Kodi 启动日志 Zeroconf 发布、手机 DuneRemote 扫描到设备、20n 全 PASS）。
+
+二、历史累计：继承 beta90/R235 及更早修复（beta83–beta90 未单独构建，由 beta91 一并验证）
+
+
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta90（皮肤 2.0.0~rc169，dune-control 1.0.15，dune-features 1.0.9，dune-selftest v6.1）
+
+一、R235：TinyPPI 升级 2.13.0、物理移除 2.7.6 旧版并修复 8099 无法访问（beta90）
+
+  1. 版本选择：
+     - 上游 CE-Repo/script.tinyppi 的 1cf129fa91c357a1926af96fd79f24de3608def4（v2.13.0，2026-09-29）是最后一个兼容 NG 21.3 / Kodi 21 的版本（addon.xml 为 xbmc.python 3.0.0、platform all、AGPL-3.0-or-later，依赖 script.module.sidedata 1.6.0，仓库已是 1.6.0）。
+     - 后续 commit 73bd053e58016ff493bbeeb207e166daa6686a5c 起改为 xbmc.python 3.1.0 + Linux（Kodi 22），2.13.1+ 不适用于 NG 21.3；因此锁定 2.13.0 而非追最新。
+     - 旧日志显示此前实际运行的是 script.tinyppi 2.7.6（fc325e7），本次从 2.7.6 整体升级到 2.13.0。
+  2. 上游合并与 Dune 补丁重建：
+     - 将原 2.7.6 上的 6 个 Dune 补丁（降低 Kodi 下限、amdolby_vision sysfs、VS10 原生 Action、HDR10→DV 合成元数据、TinyPPI.Service 属性、8099 默认/迁移）逐项 rebase 到 2.13.0；TinyPPI.Service 已由 2.13.0 上游内置（_PROP_SERVICE），不再单独打补丁。
+     - 物理删除旧补丁 0001–0006，仅保留两个新补丁：
+       - 0001-dune-coreelec21-ng-rebase.patch：Kodi 21 下限；内核单节点未偏移枚举（bypass=5、IPT=0、TUNNEL=1、HDR10=2、SDR10=3、SDR8=4）；_DV_STATUS 指向 /sys/module/amdolby_vision/parameters/dolby_vision_status；_DOLBY_VISION_LL_DISABLE="0"、_DOLBY_VISION_LL_YUV422="1"；播放中仅走原生 Action 且全屏门禁/失败 fail-closed；非播放才写 sysfs；sdr8 映射 vs10.sdr；DV_TYPE 使用 coreelec.amlogic.dolbyvision.type；HDR10→DV 合成 RPU 读数与详情字段；合成 DV 字符串重编号 32600–32609，避开上游 2.13.0 占用的 32519–32588。
+       - 0002-dune-web-dashboard-and-settings.patch：settings.xml 的 web_enabled 默认 true、新增 show_synth_dv_details；monitor.py 的 8099 迁移标记升级为 special://profile/addon_data/script.tinyppi/.dune_web_default_v2，v2 标记不存在时即使存在旧 v1 标记也重新启用一次 web_enabled=true，写 v2 后用户主动关闭仍被尊重。
+  3. 物理移除旧版与 8099 不可访问修复：
+     - package.mk 锁定 2.13.0 commit/SHA256/AGPL-3.0-or-later；makeinstall_target 先 rm -rf ${INSTALL}/usr/share/kodi/addons/script.tinyppi 再复制并清理 __pycache__，从镜像安装侧杜绝 2.7.6 文件残留。
+     - 既有开机前 legacy-addons-stale-cleanup 已将 script.tinyppi 列入 BUNDLED_IDS：系统版 >= 用户版时删除 /storage/.kodi/addons/script.tinyppi 旧副本，清理低于系统版的 script.tinyppi-*.zip 包缓存与 addons-backup-stale/script.tinyppi-* 旧备份，保留 addon_data、符号链接与更高用户版本。
+     - 8099 仍不监听的根因是旧 .dune_web_default_v1 标记会跳过迁移：若 profile 中 web_enabled=false（且旧日志只有 KodiMonitor started、没有 dashboard listening on），v1 标记存在后 v1 逻辑直接返回，8099 永久不启动。v2 标记强制重新开启一次，解决这一遗留状态。
+  4. 自检与门禁：
+     - dune-features 1.0.8 → 1.0.9；dune-selftest v6.0 → v6.1：20j-6 改查 .dune_web_default_v2；新增 20m 只读核验系统 TinyPPI=2.13.0、内核/VS10/合成 DV 补丁特征、无 2.7.6 用户副本/旧包缓存/旧备份残留，并读取 legacy-addons-cleanup.log 留证；旧 v1 标记 + web_enabled=false 判 FAIL。
+     - smoke-test-dune 更新至 beta90 / dune-features 1.0.9 / dune-selftest v6.1，更新 20j-6、20m 正/负 mock（旧 2.7.6、旧包缓存、旧备份、仅 v1 标记）及 R235 补丁/版本/文档静态门禁。
+     - 2.13.0 补丁在新鲜上游 tarball 上按序 patch -p1 两次验证（dry-run 与真实应用）成功且与合并树一致；/tmp/tinyppi_test.py stub 验证模式枚举/播放门禁/LL 写值/DV_TYPE 探测/合成 DV/snapshot/8099 迁移逻辑，WebDashboard 在 18099 端口实测 HTTP 200。
+     - 连续两轮复测：smoke-test-dune 均 PASS=341 FAIL=0 SKIP=113（SKIP 为未构建镜像产物判据，含 20m 正/负 mock、仅 v1 标记失败与旧版/旧缓存/旧备份清理 mock）；lint.sh -v 均 FAIL=0 SKIP=0（Python 48、Shell 含 dune-selftest 与 smoke-test-dune、C、kdk；aarch64 交叉 ASan 用临时 wrapper）；补丁在新鲜 2.13.0 tarball 两轮 dry-run/实际应用 15 个文件成功、0 .rej/.orig、与合并树一致，compileall 与 XML 良构通过；Python stub 两轮 ALL OK（含 18099 HTTP 200）。
+  5. 版本：1.0.1R1beta90；dune-features 1.0.9；dune-selftest v6.1；皮肤保持 2.0.0~rc169；Kodi 内置补丁保持 21 个。beta90 未 WB 构建、未真机验证，需与 beta83–beta89 一并进入镜像验收（真机重点：8099 实际监听、VS10 模式切换、旧插件残留清理、合成 DV 详情）。
+
+二、历史累计：继承 beta89/R234 及更早修复（beta83–beta89 未单独构建，由 beta90 一并验证）
+
+
+一、R234：全量源码与插件全家桶审计修复（beta89）
+
+  1. 审计范围：
+     - 自研 C/C++：原生 Emby（EmbyClient/EmbyLibrary/EmbyFile/EmbyService/GUIDialogEmby）、FastVFS（独立 harness 与补丁内置 StreamFast/FastCurlFile/FastVFSCompat）、wait-time-sync.c；
+     - 自研 Python 48 个（lint-scope）、64 个 Shell、88 个自研 XML、21 个 Kodi 内置补丁与受补丁修改的 C/C++；
+     - FilteredMovies 插件 15 个 Python/8 个 XML + 8 个官方补丁；
+     - cppcheck 2.13.0、clang-tidy LLVM 14、ASan/UBSan（host 与 aarch64 cross+qemu 各 8 组）、TSan、py_compile/pyflakes/flake8/pylint/black/mypy/ruff F,E9、bash -n/dash -n/shellcheck、kdk 3.4.0、Apache Ant 1.10.15 validate/audit/kdk/lint、dtc/DTB 核验。
+  2. 修复项：
+     - lint 范围缺口：R228 新增的 scripts/patch-r228-wizard-installaddon.py 未登记到 scripts/lint-scope.txt 且缺文件末尾换行；已补入 lint 范围并格式化（仅换行变化）。
+     - Emby WebSocket 告警：EmbyClient.cpp 先 `outMessage = std::move(m_fragments)` 再 `m_fragments.clear()` 触发 cppcheck inconclusive accessMoved；改为 `outMessage.swap(m_fragments); m_fragments.clear();`，不依赖 moved-from 状态，不新增头文件；同时将 `mask` 改为 const 数组，EmbyLibrary 的局部 `duplicate/stale` 改名为 `duplicateEpisode/staleEpisode` 消除遮蔽。
+     - FastVFS 细节：FastCurlFile 延迟会话回收删除 `size() >= kMaxDeferredSessions` 后恒真的 `!m_cache.empty()`；FastVFSCompat::GetRedacted 局部 `base` 改名 `redacted` 消除名称遮蔽；补丁 109 将两段相同的 `in_or_near_ring = true` 分支合并为 `exact_ring_hit || near_ring` 显式条件；同步校准补丁 109/113 的 hunk 行号，保持 21 补丁零偏移、零 fuzz 应用。
+     - 无新增 Kodi 补丁；仍为 21 个补丁序列。
+  3. 误报/非缺陷判定：
+     - TSan 在 LLVM 14 下缺少 glibc 2.34 `pthread_cond_clockwait` 拦截器，`std::condition_variable::wait_for` 会被误报为互斥锁未释放（double lock/data race）；用转发到已拦截 `pthread_cond_timedwait` 的临时兼容 shim 复测，FastVFS 独立 PASS=42、内置 PASS=68、EmbyClient PASS=99，均 0 TSan 告警。
+     - ASan 泄漏栈全部落在 FastVFS 进程级 CURL* 句柄池（上限为 5 个已关闭 CURL easy handle）与 libcurl 连接结构，属有界缓存而非播放逐次泄漏；Kodi `DllLibCurl` 析构会调用 `curl_global_cleanup`，未给静态池增加析构以避免静态析构顺序风险；关闭 LSan 后 ASan+UBSan 全绿。
+     - cppcheck 剩余多为自研代码风格建议（useStlAlgorithm/variableScope/stlFindInsert）与 tinyxml2/rapidjson 第三方既有告警，无运行时缺陷；保留现状并在报告列明。
+  4. 复测与门禁（连续两轮）：
+     - lint.sh -v：两轮均 FAIL=0 SKIP=0（Python 48、pyflakes/flake8/pylint/black/mypy、Shell、C cppcheck/clang-tidy、host 与 aarch64 ASan+UBSan 各 8 组、kdk errors=0 warnings=0）。
+     - audit-extra-scope：两轮均 FAIL=0 SKIP=0（FilteredMovies 8 补丁零 fuzz + 15 py/8 xml 全过、自研 Python ruff F,E9、88 XML、Ant validate/audit/kdk/lint、DTB 六属性、aarch64 ASan）。
+     - FastVFS harness：独立 normal/ASan+UBSan/TSan 均 PASS=42 FAIL=0；内置 normal/ASan+UBSan/TSan 均 PASS=68 FAIL=0。
+     - Emby mock client_test：normal/ASan+UBSan/TSan 均 PASS=99 FAIL=0。
+     - 干净基线 e0614d7a6713369bbcfe42152223f1cdaec3dbf1 按序应用 21 补丁：21/21 成功，0 .rej/.orig；compile_check_all.sh 本机因缺 sources/kodi 基线 tar 与 compile_commands.json 构建目录按设计 SKIP，真实交叉编译待 WB。
+     - ci-local：两轮均 FAIL=0 SKIP=4（缺基线 tar/compile_commands 的 compile-check 2 项与系统 libcurl<7.83 的 fastvfs 2 项，后者已用静态 curl 8.11.1 手测替代）。smoke 在带 EMBY_SRC_DIR 的复测环境两轮均 PASS=341 FAIL=0 SKIP=112，干净环境 PASS=340 FAIL=0 SKIP=113，详见 docs/fix/R234_audit_retest_fix.md。
+  5. 版本：1.0.1R1beta89；dune-features 1.0.8；dune-selftest v6.0；皮肤保持 2.0.0~rc169。beta89 未 WB 构建、未真机验证，需与 beta83–beta88 一并进入镜像验收。
+
+二、历史累计：继承 beta88/R233 及更早修复（beta83–beta88 未单独构建，由 beta89 一并验证）
+
+一、R233：R228–R232 修复审计复测、视频库分类点击与截屏释放修正
+
+  1. 视频库分类/集合目录与视频版本点击回退（Kodi 补丁 119，kodi-119-r233-video-group-nav-fallback.patch）：
+     - 根因：补丁 117 将 HasVideoInfoTag()/IsVideoDb() 的条目一律判为非导航，但 videodb:// 下的类型/地区/制片厂/标签/演员/导演/编剧/专辑/艺术家目录带合成 VideoInfoTag，年份目录带空 tag（GetYearsNav 调 GetPlayCount 创建），OnItemInfo 对空 tag/不支持目录返回 false；视频版本条目在 OnItemInfo 明确返回 false。补丁 117 在这些场景仍返回非导航，OnMessage 返回 true 把点击吞掉或打开空详情页。
+     - 修复：新增 IsVideoInfoFolder() 仅对真实可展示详情的数据库文件夹（movie/video/tvshow/season/episode/musicvideo/set）走 OnItemInfo；其余 videodb:// 文件夹、无 VideoInfoTag 的数据库条目与 MediaTypeVideoVersion 条目回退默认 OnSelect 导航/播放，不再吞点击。
+  2. TinyPPI 8099 自检“用户主动关闭”误报修复（dune-selftest v6.0 / dune-features 1.0.8）：
+     - 根因：用户迁移后主动把 web_enabled 设为 false，日志只有 TinyPPI: KodiMonitor started 没有 dashboard listening on，v5.9 20j-6 的监听项仍判 FAIL。
+     - 修复：增加 _ttp229_user_off 判定（web_enabled=false 且 .dune_web_default_v1 存在）；该场景用户配置与监听均记 [INFO]，保留无迁移标记旧脚本 FAIL、默认开启未监听 FAIL、cannot bind port FAIL。smoke 新增第三组 mock 覆盖用户主动关闭。
+  3. 截屏缓冲 new[]/delete 不匹配修复（Kodi 补丁 120，kodi-120-r233-screenshot-delete-array.patch）：
+     - IScreenshotSurface::ReleaseBuffer() 与 CThumbnailWriter::~CThumbnailWriter() 使用标量 delete m_buffer 释放 new unsigned char[]，改为 delete[]；属于 R230 截屏路径审计发现的潜在未定义行为，不将其表述为 beta82 花屏直接原因。
+  4. 审计复测与门禁：
+     - 精确上游源码复核：CoreELEC-settings 8 个补丁脚本在 commit 533453227da6930d7f192788c602a6a14553defa 全部应用成功且 py_compile 通过；TinyPPI 0001–0006 在 commit fc325e7ce339f64c68e70cfd13cf0303aeae6c39 全部可应用；补丁 110/114/115/116/117/118 逐项静态复核无阻断问题，补丁 115 `TMSG_QUIT` 保留 Stop 避免“退出不退出”。
+     - 干净 Kodi 基线 e0614d7a6713369bbcfe42152223f1cdaec3dbf1 按序应用 21 个补丁，--fuzz=0 --batch 21/21 成功、0 reject；compile_check_all.sh 扩展到 21 个内置补丁。
+     - smoke-test-dune 更新至 SELFTEST_VER=6.0 / dune-features 1.0.8 / 1.0.1R1beta88 / 21 补丁，新增 R233 静态回归与用户主动关闭 mock；新增 docs/fix/R233_audit_retest_fix.md、docs/wb-followup-R233.md。
+     - 版本：1.0.1R1beta88；dune-features 1.0.8；dune-selftest v6.0；皮肤保持 2.0.0~rc169。beta88 未 WB 构建、未真机验证，需与 beta83–beta87 一并进入镜像验收。
+
+二、历史累计：继承 beta87/R232 及更早修复（beta83–beta87 未单独构建，由 beta88 一并验证）
+
+一、R232：beta82 日志剩余 debug 噪声收口（补丁 118 / sources.xml / 自检 v5.9）
+
+  1. libinput 重复键探测降噪（Kodi 补丁 118）：
+     - 根因：beta82 重启后日志每次启动出现 5 行 `CLibInputKeyboard::GetRepeat - could not get key repeat for eventX (Function not implemented)`，对应 gpio_keypad/cec_input/vad_keypad/input_btrcu 不支持 EVIOCGREP、返回 ENOSYS；R228 只修了 udev evrepeat，没有处理 Kodi libinput 自身的探测日志。
+     - 修复（补丁 118，kodi-118-r232-libinput-repeat-noise.patch）：GetRepeat 对 ENOSYS/ENOTTY/EINVAL 保留默认 500/33ms 重复参数，不再输出 `could not get key repeat` debug；其他 ioctl 错误仍记录，open 失败仍为 error。内置 Kodi 补丁总数 19 个。
+  2. 默认媒体源空标签（sources.xml）：
+     - packages/mediacenter/kodi/config/sources.xml 增加空的 `<programs>`/`<files>`/`<games>`（仅 `<default pathversion="1"></default>`），首次启动不再出现 3 条 `CMediaSourceSettings: <...> tag is missing or sources.xml is malformed` debug；不增加任何默认媒体源。
+  3. 自检 v5.9 与文档修正：
+     - dune-features 1.0.6 → 1.0.7；dune-selftest v5.8 → v5.9，新增 20l：本次 kodi.log 无 `JSONRPC: Value does not match any of the enum values` / `Array element ... properties`（R228 同源）、无 libinput ENOSYS/ENOTTY/EINVAL 的 key repeat debug；镜像默认 sources.xml 含 programs/files/games 空标签；旧 profile 的 userdata/sources.xml 缺标签只 info 不判失败。
+     - 修正 R230 文档 Player.GetItem 计数 480 → 464（beta82 日志逐行实测 464）。
+     - compile_check_all.sh 扩展到 19 个内置补丁；smoke-test-dune 增加 R232 正/负 mock 与源码门禁；版本 1.0.1R1beta87。
+
+二、继承 beta86/R231 与 beta85/R230 修复与历史保留项（beta83–beta86 未单独构建，本次一并进入 beta87；beta86 原口径：皮肤 2.0.0~rc169、dune-features 1.0.6、dune-selftest v5.8；beta85 原口径：皮肤 2.0.0~rc168、dune-features 1.0.5、dune-selftest v5.7）
+
+1. R231：beta82 影片根页点击无反应、空“已观看 / %”与默认图标缺失修复
+
+  1. 影片根页点击无反应（Kodi 补丁 117）：
+     - 根因：MyVideoNav 的 list/panel 以 <onclick>Action(Info)</onclick> 统一处理点击；R185 补丁 105 让普通容器执行 clickActions 并直接 return true，而 CGUIWindowVideoBase::OnMessage 的 ACTION_SHOW_INFO 分支忽略 OnItemInfo 返回值。根页「文件/播放列表/视频插件」为 library://video/*.xml 虚拟节点，OnItemInfo 不进入目录逻辑且静默返回 false，点击被吞掉且日志无 error。beta82 crashlog 中 MyVideoNav 三段区间 31 次 Select 有 26 次无后续动作。
+     - 修复（补丁 117，kodi-117-r231-video-nav-click-fallback.patch）：新增 IsVideoNavigationItem 判定与 OnItemInfo 前置分流；OnMessage 在 OnItemInfo 返回 false 且条目为导航项时记录 debug 日志并回退 OnSelect(iItem)，恢复虚拟根、普通文件夹、来源/添加源、播放列表、插件目录的默认点击导航；电影/剧集数据库对象、插件条目仍走 Action(Info) 详情页。
+  2. 空“已观看 / %”与默认图标（皮肤 rc169）：
+     - MediaListItemContent 的百分比/已看标签改为 Integer.IsGreater(ListItem.PercentPlayed,0) 与 Integer.IsGreater(ListItem.PlayCount,0)，空值不再显示无数字的 % 和“已观看”；图标增加 icon_video.png 兜底。
+     - 补齐 33 个自绘 128×128 白色透明 Default*.png（覆盖日志缺失的 Folder/FolderBack/HardDisk/File/AddSource/AddonVideo/Movies/VideoPlaylists/TVShows/Network/Video/IconInfo/Genre/MovieTitle/Year/Actor/Director/Studios/Country/Tags/VideoVersions 及 PartyMode/Playlist/MusicVideos/Sets/光盘/最近添加等），消除 150 次 missing texture 警告与根列表无图标。
+  3. 自检与门禁：
+     - dune-selftest v5.8 新增 20k（默认图标 33 项、观看标签条件、kodi.bin 回退标记、kodi.log 无 Default*.png missing texture），配合 beta82 日志复查。
+     - 补丁 110 的 VideoPlayer.cpp hunk 尾随上下文扩至 3 行（仅 patch 上下文，不改代码），修复 GNU patch 2.7.6 --fuzz=0 下 Hunk #2 FAILED，使 18 个补丁可真正零 fuzz 按序应用；compile_check_all.sh 扩展到 18 个补丁。
+     - 版本：1.0.1R1beta86；skin.bluray 2.0.0~rc169；dune-features 1.0.6；dune-selftest v5.8。
+
+历史阶段：beta85/R230 修复与保留项（beta85 原口径：皮肤 2.0.0~rc168、dune-features 1.0.5、dune-selftest v5.7；beta83–beta86 未单独构建，由 beta87 一并验证）
+
+
+1. R230：beta82 真机回传截图花屏与关机无法关机修复
+
+  1. 播放/暂停截屏花屏（Kodi 补丁 114）：
+     - 根因：CScreenshotSurfaceAML::Capture() 直接在 Render() 后对 GL 后缓冲 glReadPixels，且未清空整屏；硬件解码时视频在独立 Amlogic 平面，GUI 层只画透明背景上的字幕/OSD，局部分块重绘会在未重绘区域留下旧 AFBC/未初始化数据；CScreenshotAML::CaptureVideoFrame() 又无失败日志，读 `/dev/amvideocap0` 失败时保留花屏 overlay，最终被截屏逻辑固化为不透明噪点。
+     - 修复：Capture() 在保存 GL 状态后关闭剪裁、启用全通道写掩码，整屏 glClearColor(0,0,0,0)+glClear(GL_COLOR_BUFFER_BIT)，MarkDirty() 强制全屏重绘并 glFinish()，按 GL_VIEWPORT 实际宽高读取并检查 glReadPixels 错误，完成后恢复 GL 状态；CaptureVideoFrame() 补齐 open/ioctl/短读/分配失败的 LOGDEBUG 诊断，失败时保留干净的透明黑底+字幕，由后续流程固化为黑底字幕图而不是噪点。
+  2. 关机无法关机（Kodi 补丁 115 + 116）：
+     - 根因一：项目包未继承 CoreELEC `kodi-100.10-handle-SIGTERM.patch`，TMSG_POWERDOWN 仍先 Stop() 再 Powerdown()；LogindUPowerSyscall::Powerdown() 又先申请自身持有的 shutdown delay inhibitor，再同步调用 logind PowerOff，导致关机请求阻塞且应用无法完成正常收尾。
+     - 修复一（补丁 115）：TMSG_POWERDOWN/TMSG_RESTART 改为先 SetExitCode() 再调用 Powerdown()/Reboot()，失败时记录 ERROR 并回退 Stop()；保留普通 TMSG_QUIT 的 Stop(EXITCODE_QUIT) 行为，避免照搬 CoreELEC 补丁导致“退出不退出”；Stop() 在未预设退出码时写入入参，OnQuit 始终使用保存的退出码；LogindUPowerSyscall::Powerdown() 不再申请自持 shutdown delay inhibitor，并清理已无用的 InhibitDelayLockShutdown/ReleaseDelayLockShutdown 与 m_delayLockShutdownFd 死代码。
+     - 根因二：两次关机 crashlog 均显示 `Application stopped` 后主线程在 _ctypes.so → _PyEval_EvalFrameDefault 段错误（21:38:06 / 21:39:00，SIGSEGV），对应 XBPython::~XBPython() 在退出阶段执行 PyDict_Clear + Py_Finalize()，被插件遗留的 ctypes 回调重入 Python 解释器。
+     - 修复二（补丁 116）：XBPython::~XBPython() 退出阶段不再调用 PyDict_Clear/Py_Finalize（各插件子解释器已在 CApplication::Stop() 中由 CPythonInvoker 结束），主解释器交由进程退出回收，避免 _ctypes.so 回调重入崩溃。
+  3. 自检 decoder timeout 误报（dune-selftest v5.7）：
+     - beta82 回传中唯一 FAIL 为验收4 播放稳定性命中正常配置日志 `CAMLCodec::OpenDecoder decoder timeout: 5s`（每次起播一条，共 2 条）。v5.7 改为仅匹配真实解码超时 `CAMLCodec::GetPicture ... decoder timeout` 或 `decoder timeout - elf:[...ms]`，不再把 OpenDecoder 配置行判 FAIL。
+  4. beta82 回传日志核对：
+     - 重启后会话 kodi.log 错误/警告计数为 0（JSONRPC IPv4 bind 紧随 Successfully initialized，为 IPv6 双栈端口占用噪声，不阻塞功能）；独立 kodi-debug.log 与重启前日志包 kodi.log 前 15729 行逐行一致，属同一会话截断副本。
+     - 重启前大量 `Player.GetItem failed: Invalid params`、`installaddon invalid number of parameters`、FastVFS HTTP 字幕父目录 404 已在 R228/R229 修复（beta84 未构建，本次一并进入 beta85）。
+
+2. 继承修复保留（beta84/R228/R229；beta83/beta84/beta85 未单独构建）
+
+  - R229：TinyPPI 0006 将 `web_enabled` 默认置 true 并增加 `.dune_web_default_v1` 一次性迁移，TinyPPI 8099 仪表板开箱监听；自检 v5.6 增加 20j-6 核验。
+  - R228：Player.GetItem 去掉非法 movieid；FastVFS HTTP 字幕扫描跳过 404 父目录枚举；CoreELEC-settings 向导保持默认语言不再调用空参 InstallAddon；evrepeat ENOSYS/udev 规则降噪；DialogAddonInfo/DialogAddonSettings/TinyPPI.Service 界面修复。
+  - 更早 R211–R227（beta74–beta82）：R211/R212/R214/R215/R216（补丁 109、补丁 110）的 FastVFS ISO 直读与 Emby 单层缓存、PSR15 完整蓝光解码能力、FilteredMovies 1.6.7 + 0008、OSD「更多」/TinyPPI 修复、/flash allowlist 注册、super 扫描与 AC3 转码。
+  - R217/R218/R219：beta78 旧 filteredmovies 残留清理（filteredmovies-stale-cleanup）与 CoreELEC-settings 关机超时（R217_SHUTDOWN）；beta79 补丁 111 消除 UPower/JSONRPC 与 evrepeat 日志噪声、audio-hotplug 去掉逐项 rpc_skip；beta80 DTB 六类启动噪声治理（aucpu、CLKID_UART_B、wakeup_sample_rate、aml-audio-card,effect、io_hiu_base、amlvecm）。
+  - R221/R222：beta81 用补丁 112 将 IsFastVFS 判据单一权威化；beta82 由 R222 物理移除 CBlurayIsoCache/blurayisocache 配置与旧判据，Kodi 补丁 113 保留 FastVFS 单层缓存与 ISO direct stream mode without separate ISO cache 直读；不再存在重复缓存。
+  - R223/R224/R225/R226/R227：skin rc167 修复首次点击「插件管理」退回主页（删除 bluray.routed.home onload 跳转）、旧 Emby/FastVFS/自研脚本插件残留清理、全量静态门禁与文档清理、beta82 回执与 DTB 双 dtc 门禁复核、dune-selftest v5.3/v5.4 六项验收只读证据。
+
+3. beta85 验证口径（历史；beta85 未构建，由 beta86 合并验证）
+
+  - 本版新增补丁 114/115/116；17 个内置 Kodi 补丁已在干净基线按序零 fuzz 应用通过，apply 结果与工作树逐字节一致；compile_check_all.sh 已扩展到 17 个补丁。
+  - 本地源码门禁（smoke/lint/kdk/audit-extra/ci-local）结果见 docs/fix/R230_beta82_screenshot_shutdown_fix.md；WB 交接见 docs/wb-followup-R230.md。
+  - 本版 Kodi C++ 补丁、dune-features 与 selftest 变更需 WB 构建机重编镜像后再真机复测：播放中与暂停后各截屏一次（无彩条/噪点/重影字幕，主界面仍正常）、设置菜单关机与重启各一次（系统正常断电/重启，无 kodi_crashlog、无 _ctypes.so 栈）、运行 dune-selftest v5.7（FAIL=0，OpenDecoder decoder timeout: 5s 不再误报）。
+
+> beta 版，稳定后发布 1.0.1R1。升级前建议备份 /storage/.kodi/userdata。

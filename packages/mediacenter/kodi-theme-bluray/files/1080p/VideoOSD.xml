@@ -46,22 +46,31 @@
     <!-- ================= 一级（R124）：进度条 + 底部 6 图标（带文字） =================
          几何：6 × 120 槽位 + 5 × 12 间隙 = 780，居中后 left=570；
          图标 56px、文字在图标下，纵向 880~984，落在底部渐变上。 -->
+    <!-- R238：时间码用 hh:mm:ss 明示到秒，并加半透明深色底片，避免亮画面（尤其花屏/雪片）上看不清。 -->
+    <include content="SolidRect">
+      <param name="x" value="224"/><param name="y" value="806"/><param name="w" value="134"/><param name="h" value="44"/>
+      <param name="color" value="$VAR[ThemePanelNoFocusVar]"/>
+    </include>
     <control type="label">
-      <posx>240</posx><posy>812</posy><width>110</width><height>32</height>
+      <posx>232</posx><posy>812</posy><width>118</width><height>32</height>
       <font>font12</font><align>right</align><aligny>center</aligny>
-      <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
-      <label>$INFO[Player.Time]</label>
+      <textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <label>$INFO[Player.Time(hh:mm:ss)]</label>
     </control>
     <include content="SeekProgress">
       <param name="x" value="370"/><param name="y" value="828"/>
       <param name="w" value="1180"/>
       <param name="info" value="Player.Progress"/>
     </include>
+    <include content="SolidRect">
+      <param name="x" value="1562"/><param name="y" value="806"/><param name="w" value="134"/><param name="h" value="44"/>
+      <param name="color" value="$VAR[ThemePanelNoFocusVar]"/>
+    </include>
     <control type="label">
-      <posx>1570</posx><posy>812</posy><width>110</width><height>32</height>
+      <posx>1570</posx><posy>812</posy><width>118</width><height>32</height>
       <font>font12</font><aligny>center</aligny>
-      <textcolor>$VAR[ThemeSecondaryVar]</textcolor>
-      <label>$INFO[Player.Duration]</label>
+      <textcolor>$VAR[ThemeBrightVar]</textcolor>
+      <label>$INFO[Player.Duration(hh:mm:ss)]</label>
     </control>
 
     <control type="grouplist" id="70200">
@@ -235,6 +244,7 @@
       <control type="grouplist" id="70103">
         <left>0</left><top>48</top><width>380</width><height>506</height>
         <orientation>vertical</orientation>
+        <itemgap>0</itemgap>
         <onup>70046</onup><ondown>70042</ondown>
 
         <!-- 播放控制 -->
@@ -343,6 +353,7 @@
       <control type="grouplist" id="70105">
         <left>0</left><top>48</top><width>220</width><height>138</height>
         <orientation>vertical</orientation>
+        <itemgap>0</itemgap>
         <onup>70031</onup><ondown>70033</ondown>
         <include content="OsdQualityRow">
           <param name="id" value="70031"/><param name="icon" value="vs10_dv.png"/><param name="label" value="$LOCALIZE[31415]"/>

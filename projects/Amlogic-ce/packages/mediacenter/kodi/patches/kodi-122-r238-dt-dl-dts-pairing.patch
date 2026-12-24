@@ -1,0 +1,262 @@
+diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.cpp b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.cpp
+--- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.cpp
++++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.cpp
+@@ -772,9 +772,12 @@
+     m_freePackages.emplace_back(std::move(packet));
+ }
+ 
+-bool CDVDVideoCodecAmlogic::DualLayerConvert(uint8_t *pData, uint32_t iSize, const DemuxPacket &packet)
++bool CDVDVideoCodecAmlogic::DualLayerConvert(uint8_t *pData, uint32_t iSize, const DemuxPacket &packet,
++                                             double &outPts, double &outDts)
+ {
+   bool dual_layer_converted = false;
++  outPts = packet.pts;
++  outDts = packet.dts;
+ 
+   if (packet.isELPackage)
+     ++m_dlStatEL;
+@@ -787,16 +790,23 @@
+   const double match_tolerance = frame_period * 0.5;
+   constexpr size_t max_queue_depth = 32;
+ 
++  // MPEG-TS 双轨蓝光里 BL/EL 的 DTS 按解码顺序严格一致，而 EL 的 PTS 经常比同帧 BL 晚 1~2 帧
++  // （例如 FEL 测试盘 BL pts=600.0417 对应 EL pts=600.1251），按 PTS 配对会把相邻帧错位合并，
++  // 硬件 DV 解码器收到错位 EL 后输出雪花并最终超时。这里按 DTS 配对，仅对无 DTS 的包按到达顺序配对。
+   auto matchIt = m_packages.end();
++  auto fifoIt = m_packages.end();
+   double best_delta = -1.0;
+   bool positional_match = false;
++  const bool packetDtsValid = (packet.dts != DVD_NOPTS_VALUE);
+   for (auto it = m_packages.begin(); it != m_packages.end(); ++it)
+   {
+     if (it->isELPackage == packet.isELPackage)
+       continue;
+-    if (packet.pts == DVD_NOPTS_VALUE || it->pts == DVD_NOPTS_VALUE)
++    if (fifoIt == m_packages.end())
++      fifoIt = it;
++    if (!packetDtsValid || it->dts == DVD_NOPTS_VALUE)
+       continue;
+-    const double raw_delta = packet.pts - it->pts;
++    const double raw_delta = packet.dts - it->dts;
+     const double delta = raw_delta < 0.0 ? -raw_delta : raw_delta;
+     if (best_delta < 0.0 || delta < best_delta)
+     {
+@@ -804,36 +814,50 @@
+       matchIt = it;
+     }
+   }
++  if (matchIt != m_packages.end() && best_delta > match_tolerance)
++    matchIt = m_packages.end();
+ 
+-  if (matchIt == m_packages.end() && packet.pts == DVD_NOPTS_VALUE)
++  if (matchIt == m_packages.end() && fifoIt != m_packages.end())
+   {
+-    for (auto rit = m_packages.rbegin(); rit != m_packages.rend(); ++rit)
++    const bool fifoNeeded = !packetDtsValid || fifoIt->dts == DVD_NOPTS_VALUE || m_packages.size() >= 8;
++    if (fifoNeeded)
+     {
+-      if (rit->isELPackage != packet.isELPackage)
+-      {
+-        matchIt = std::prev(rit.base());
+-        positional_match = true;
+-        break;
+-      }
++      matchIt = fifoIt;
++      positional_match = true;
++      ++m_dlStatFifo;
+     }
+   }
+ 
+-  const bool have_match =
+-      (matchIt != m_packages.end()) && (positional_match || best_delta <= match_tolerance);
++  const bool have_match = (matchIt != m_packages.end());
+ 
+   if (positional_match)
+     LOG_THROTTLE_PERIODIC(LOGDEBUG, LOGVIDEO, 1000,
+-                          "dlpair: positional pairing for pts-less packet (isEL={})",
+-                          packet.isELPackage);
++                          "dlpair: positional pairing (isEL={} depth={})",
++                          packet.isELPackage, m_packages.size());
+ 
+   if (have_match)
+   {
+     DLDemuxPacket& dualLayerPacket = *matchIt;
+ 
++    // 输出时间轴始终取基础层（BL）的 PTS/DTS，EL 的 PTS 在双轨盘中不可靠。
+     if (packet.isELPackage)
+-      dual_layer_converted = m_bitstream->Convert(dualLayerPacket.buffer.GetData(), dualLayerPacket.size, pData, iSize, packet.pts);
++    {
++      outPts = dualLayerPacket.pts;
++      outDts = dualLayerPacket.dts;
++      if (outPts == DVD_NOPTS_VALUE)
++        outPts = packet.pts;
++      if (outDts == DVD_NOPTS_VALUE)
++        outDts = packet.dts;
++      dual_layer_converted =
++          m_bitstream->Convert(dualLayerPacket.buffer.GetData(), dualLayerPacket.size, pData, iSize, outPts);
++    }
+     else
+-      dual_layer_converted = m_bitstream->Convert(pData, iSize, dualLayerPacket.buffer.GetData(), dualLayerPacket.size, packet.pts);
++    {
++      outPts = packet.pts;
++      outDts = packet.dts;
++      dual_layer_converted =
++          m_bitstream->Convert(pData, iSize, dualLayerPacket.buffer.GetData(), dualLayerPacket.size, outPts);
++    }
+ 
+     if (dual_layer_converted && m_hints.hdrType != StreamHdrType::HDR_TYPE_NONE &&
+         m_hints.codec == AV_CODEC_ID_HEVC)
+@@ -891,13 +915,14 @@
+   {
+     m_dlStatLastLog = now;
+     logComponentM(LOGDEBUG, LOGVIDEO,
+-                  "dlpair: bl={} el={} paired={} evicted={} depth={} missDeltaMs={:.1f} tolMs={:.1f}",
++                  "dlpair: bl={} el={} paired={} evicted={} depth={} dtsMissMs={:.1f} tolMs={:.1f} fifo={}",
+                   m_dlStatBL, m_dlStatEL, m_dlStatPaired, m_dlStatEvicted, m_packages.size(),
+-                  m_dlStatMissDelta / 1000.0, match_tolerance / 1000.0);
++                  m_dlStatMissDelta / 1000.0, match_tolerance / 1000.0, m_dlStatFifo);
+     m_dlStatBL = 0;
+     m_dlStatEL = 0;
+     m_dlStatPaired = 0;
+     m_dlStatEvicted = 0;
++    m_dlStatFifo = 0;
+   }
+ 
+   if (!dual_layer_converted)
+@@ -1014,6 +1039,8 @@
+ {
+   uint8_t *pData(packet.pData);
+   uint32_t iSize(packet.iSize);
++  double framePts = packet.pts;
++  double frameDts = packet.dts;
+   bool set_osd_max = false;
+ 
+   DrainMetadataToClock();
+@@ -1054,12 +1081,14 @@
+       {
+         pData = m_last_pData;
+         iSize = m_last_iSize;
++        framePts = m_last_pts;
++        frameDts = m_last_dts;
+       }
+       else
+       {
+         if (packet.isDualStream)
+         {
+-          if (!DualLayerConvert(pData, iSize, packet))
++          if (!DualLayerConvert(pData, iSize, packet, framePts, frameDts))
+           {
+             m_pendingMeta = m_streamMeta;
+             return true;
+@@ -1075,6 +1104,8 @@
+         }
+         m_last_pData = pData = m_bitstream->GetConvertBuffer();
+         m_last_iSize = iSize = m_bitstream->GetConvertSize();
++        m_last_pts = framePts;
++        m_last_dts = frameDts;
+       }
+     }
+     else if (!m_has_keyframe && m_bitparser)
+@@ -1088,7 +1119,7 @@
+       else
+         m_has_keyframe = true;
+     }
+-    FrameRateTracking( pData, iSize, packet.dts, packet.pts);
++    FrameRateTracking( pData, iSize, frameDts, framePts);
+ 
+     if (!m_hdr10PlusUpgraded &&
+         (m_hints.codec == AV_CODEC_ID_VP9 || m_hints.codec == AV_CODEC_ID_AV1) &&
+@@ -1110,7 +1141,7 @@
+ 
+     if (!m_opened)
+     {
+-      if (packet.pts == DVD_NOPTS_VALUE)
++      if (framePts == DVD_NOPTS_VALUE)
+         m_hints.ptsinvalid = true;
+ 
+       logComponentM(LOGDEBUG, LOGVIDEO, "Open decoder: fps:{:d}/{:d}", m_hints.fpsrate, m_hints.fpsscale);
+@@ -1157,7 +1188,7 @@
+     }
+   }
+ 
+-  m_last_added = m_Codec->AddData(pData, iSize, packet.dts, m_hints.ptsinvalid ? DVD_NOPTS_VALUE : packet.pts);
++  m_last_added = m_Codec->AddData(pData, iSize, frameDts, m_hints.ptsinvalid ? DVD_NOPTS_VALUE : framePts);
+ 
+   if (m_stripHdr10Plus && !m_pendingMeta.hdr10pSei.empty() &&
+       std::find(m_streamMeta.flags.begin(), m_streamMeta.flags.end(), "hdr10plus-removed") ==
+@@ -1173,11 +1204,11 @@
+       m_pendingMeta.hdr10pSei = sideDataMeta.hdr10pSei;
+     m_pendingMeta.Inherit(m_lastMeta);
+     m_lastMeta = m_pendingMeta;
+-    if (m_hints.ptsinvalid || packet.pts == DVD_NOPTS_VALUE)
++    if (m_hints.ptsinvalid || framePts == DVD_NOPTS_VALUE)
+       CAMLFrameMetadataStore::GetInstance().Publish(m_metadataToken, m_pendingMeta);
+     else
+     {
+-      m_metadataSequencer.Commit(packet.pts, m_pendingMeta);
++      m_metadataSequencer.Commit(framePts, m_pendingMeta);
+       m_lastCommitPts = packet.pts;
+     }
+     m_pendingMeta = m_streamMeta;
+diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.h b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.h
+--- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.h
++++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.h
+@@ -133,7 +133,8 @@
+ private:
+   static constexpr std::size_t MAX_CACHED_DUAL_LAYER_PACKETS = 2;
+ 
+-  bool DualLayerConvert(uint8_t *pData, uint32_t iSize, const DemuxPacket &packet);
++  bool DualLayerConvert(uint8_t *pData, uint32_t iSize, const DemuxPacket &packet,
++                        double &outPts, double &outDts);
+   bool SingleLayerConvert(uint8_t *pData, uint32_t iSize, const DemuxPacket &packet) const;
+   DLDemuxPacket AcquireDualLayerPacket(std::size_t requiredCapacity);
+   void RecycleDualLayerPacket(DLDemuxPacket&& packet);
+@@ -152,12 +153,15 @@
+   uint32_t m_dlStatEL = 0;
+   uint32_t m_dlStatPaired = 0;
+   uint32_t m_dlStatEvicted = 0;
++  uint32_t m_dlStatFifo = 0;
+   double m_dlStatMissDelta = 0.0;
+   int64_t m_dlStatLastLog = 0;
+ 
+   bool      m_last_added = true;
+   uint8_t  *m_last_pData = nullptr;
+   uint32_t  m_last_iSize = 0;
++  double    m_last_pts = 0.0;
++  double    m_last_dts = 0.0;
+ 
+   std::atomic<int> m_appendCMv40ModeSetting{static_cast<int>(DOVICMv40Mode::CMV40_NONE)};
+   DOVICMv40Mode m_appendCMv40ModeApplied{DOVICMv40Mode::CMV40_NONE};
+diff --git a/xbmc/utils/BitstreamConverter.cpp b/xbmc/utils/BitstreamConverter.cpp
+--- a/xbmc/utils/BitstreamConverter.cpp
++++ b/xbmc/utils/BitstreamConverter.cpp
+@@ -739,6 +739,7 @@
+   if (!data || size < 4)
+     return false;
+ 
++  std::vector<std::vector<uint8_t>> seen;
+   const uint8_t* p = data;
+   const uint8_t* end = data + size;
+   while (p < end)
+@@ -762,11 +763,16 @@
+       const uint8_t nal_type = (nal_start[0] >> 1) & 0x3f;
+       if (nal_type == HEVC_NAL_VPS || nal_type == HEVC_NAL_SPS || nal_type == HEVC_NAL_PPS)
+       {
+-        out.push_back(0);
+-        out.push_back(0);
+-        out.push_back(0);
+-        out.push_back(1);
+-        out.insert(out.end(), nal_start, trimmed_end);
++        std::vector<uint8_t> nal(nal_start, trimmed_end);
++        if (std::find(seen.begin(), seen.end(), nal) == seen.end())
++        {
++          seen.emplace_back(std::move(nal));
++          out.push_back(0);
++          out.push_back(0);
++          out.push_back(0);
++          out.push_back(1);
++          out.insert(out.end(), nal_start, trimmed_end);
++        }
+       }
+     }
+     p = nal_end;

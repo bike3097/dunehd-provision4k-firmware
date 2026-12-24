@@ -93,3 +93,20 @@ index f16ee50..b3fef99 100644
                      <control type="toggle" />
                  </setting>
                  <setting id="web_port" type="integer" label="32434" help="32435">
+diff --git a/resources/lib/web/server.py b/resources/lib/web/server.py
+--- a/resources/lib/web/server.py
++++ b/resources/lib/web/server.py
+@@ -816,7 +816,12 @@
+     # -- plumbing --
+ 
+     def log_message(self, fmt: str, *args) -> None:  # noqa: A003 - base API
+-        _log(_TOKEN_IN_QUERY.sub(r"\1***", fmt % args), xbmc.LOGDEBUG)
++        message = _TOKEN_IN_QUERY.sub(r"\1***", fmt % args)
++        # DuneRemote / open dashboard pages poll /api/state every ~1.5s; keep that
++        # health poll out of kodi.log so debug captures are not flooded.
++        if message.startswith('"GET /api/state ') and message.endswith(" 200 -"):
++            return
++        _log(message, xbmc.LOGDEBUG)
+ 
+     def _send(self, status: HTTPStatus, body: bytes, content_type: str,
+               extra: tuple[tuple[str, str], ...] = (),
