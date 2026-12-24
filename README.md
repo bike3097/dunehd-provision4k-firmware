@@ -95,7 +95,7 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 | 19 | `kodi-119-r233-video-group-nav-fallback.patch` | 视频库分类/集合目录与视频版本条目回退默认 OnSelect，避免空详情页/点击被吞 |
 | 20 | `kodi-120-r233-screenshot-delete-array.patch` | 截屏缓冲 ReleaseBuffer/缩略图析构 `delete` → `delete[]`，修复 new[]/delete 不匹配 |
 | 21 | `kodi-121-r237-dt-dl-annexb-extradata.patch` | R237 双轨 DV 蓝光 ISO Annex-B extradata 保留 VPS/SPS/PPS；FastVFS Stat HEAD 超时回退；emby 伪协议降噪 |
-| 22 | `kodi-122-r238-dt-dl-dts-pairing.patch` | R238 双轨 DV ISO 按 DTS 配对并输出 BL PTS（修复 FEL ISO 花屏/卡死）；Annex-B 参数集去重；FastVFS lazy prune 改为 close summary prune 计数（消除每块 deadlock DEBUG 刷屏）；/api/state 轮询降噪在 TinyPPI 补丁 0002 |
+| 22 | `kodi-122-r238-dt-dl-dts-pairing.patch` | R238 双轨 DV ISO 按 DTS 配对并输出 BL PTS（修复 FEL ISO 花屏/卡死）；Annex-B 参数集去重；FastVFS lazy prune 改为 close summary prune 计数（消除每块 deadlock DEBUG 刷屏）、复用停顿 Worker 唤醒、签名 URL 过期清缓存；BitstreamConverter 输出缓冲溢出/padding 加固；硬解缓冲对象成员初始化；/api/state 轮询降噪在 TinyPPI 补丁 0002 |
 | 23 | `kodi-dovi-cmv40-compat.patch` | CPM / Dolby Vision CM v4.0 兼容 |
 
 ## 验证门禁

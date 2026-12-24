@@ -9102,6 +9102,11 @@ for tok in (
     "xbmc/filesystem/StreamFast/CurlBuffer.h",
     "m_stat_lazy_prune",
     "prune=%llu errors=%llu elapsed_ms=%lld",
+    "stalled_worker",
+    "m_reset_target_pos.store(0, std::memory_order_relaxed);",
+    "DownloadRange HTTP %ld (permanent)",
+    "AV_INPUT_BUFFER_PADDING_SIZE",
+    "m_codec(nullptr)",
 ):
     assert tok in p122, tok
 _added122 = [line for line in p122.splitlines() if line.startswith("+")]

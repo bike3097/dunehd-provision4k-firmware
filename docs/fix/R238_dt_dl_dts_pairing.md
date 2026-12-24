@@ -115,3 +115,16 @@
 
 - 离线实测数据（Windows 侧，ffprobe/ffmpeg 对 ISO M2TS 与同源 MKV）：前 30 包 BL/EL DTS 逐个相等；原 PTS 配对从第 1 帧起错位（BL[1]+EL[2]），新 DTS 配对 30/30 正确、输出 PTS 恒为 BL PTS；首帧 Annex-B 合并输出与 MKV 转换结果逐 NAL 对齐，仅差 IDR 尾部补零（并入下一 4 字节 startcode）与两片源 RPU 尾部 23 字节元数据差异。
 - 未执行项：真实 aarch64 交叉编译/镜像/真机验收需 WB 构建机执行（本机无基线 tar 与 compile_commands，compile_check_all.sh 按设计 SKIP）；beta93 需刷机后按 `docs/wb-followup-R238.md` 验收。
+
+## 6. 源码审计补充：FastVFS 与硬解链路（R238 补丁 122 内）
+
+本轮单独复核 FastVFS（FastCurlFile + CurlBuffer）与 Amlogic 硬解链路，未发现新的花屏/卡顿根因，但修掉 4 个可触发的边界缺陷（均并入补丁 122，不升版本）：
+
+1. **FastVFS 延迟会话复用停顿 Worker 未唤醒**（`CurlBuffer.cpp::ResetForReuse`）：Worker 停在地塞/EOF 等待时，旧实现只清 `m_has_error/m_is_eof` 不清等待条件；若错误点或旧会话起点在 0，重开同一 URL 后 `Read` 认为 Worker 正在正常下载，可能一直等到 60 秒超时。修复：在锁内记录 `stalled_worker`，清状态后主动触发 `target=0` 的 reset 并唤醒 `m_cv_writer/m_cv_reader`；同时重置 `m_last_lru_block=-1`。
+2. **FastVFS 签名 CDN 过期地址缓存不清理**（`CurlBuffer.cpp::DownloadRange`）：`401/403/404/410` 永久失败直接返回但没有 `ClearEffectiveUrl()`，导致后续 `FetchBlockDirect`/尾块预取持续打旧签名地址。修复：非 416 的永久拒绝先清 `m_effective_url`，下一次请求回原始 URL 重新获取 302 签名。
+3. **BitstreamConverter 输出缓冲扩容失败状态不一致/缺 padding**（`BitstreamConverter.cpp`）：`BitstreamAllocAndCopy` 与 `AppendHEVCFillerNAL` 在 `EnsureOutputBufferCapacity` 失败时已提前增大 `*poutbuf_size`，会留下越界 size；且输出缓冲未额外分配/清零 `AV_INPUT_BUFFER_PADDING_SIZE`。修复：先校验 32 位/`INT_MAX` 溢出再扩，扩容成功后才更新 size；分配额外 padding 并在每次追加前清零尾部；`AnnexbToLenPrefixed` 增加空指针/非正长度保护；修正 `nal_total` 加法溢出。
+4. **硬解缓冲对象成员未初始化**（`DVDVideoCodecAmlogic.h/.cpp`）：`CAMLVideoBuffer` 的 `m_codec/m_omxPts/m_amlDuration/m_bufferIndex` 补构造函数初始化；队列 `queuedPacket.size` 明确取 `packet.iSize`；元数据诊断 `m_lastCommitPts` 改用输出帧 `framePts`（EL 配对帧不记录偏移的 EL PTS）。
+
+**硬解运行态检查（beta92 日志）**：所有测试片均选中 `CDVDVideoCodecAmlogic` 硬解（`am-h265`/`am-h264`，`vcodec_handle` 打开成功）；FEL ISO 识别为 `DOVI version 1.0 profile 7 el type 1`、芯片 `s6 FEL Supporter`、`dovi5` 驱动与 `FEL=yes` 已生效；dmesg 无 vdec/HEVC/DV/显示驱动异常，`vfm_map` 在播放时正确切到 `dvblpath`。4 条 decoder timeout 属补丁 122 修复的 BL/EL 错位配对，不是硬解未启用或内核拒绝。
+
+**验证**：补丁 122 五文件在 r237 备份上 `patch -p1 --fuzz=0` 逐字节一致；FastVFS harness 源码树可叠加补丁 122（本机 libcurl 7.81<7.83 无法跑原生 harness）；`smoke-test-dune`、`lint.sh` 连续两轮均 0 FAIL；`cppcheck` 修改文件无本轮新告警；独立 C++ 用例验证输出容量扩容/padding/溢出拒绝。真实 aarch64 编译与真机硬解仍需 WB 构建 beta93 后确认。

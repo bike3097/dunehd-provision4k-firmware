@@ -106,6 +106,15 @@ diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.cpp b/x
  
      if (dual_layer_converted && m_hints.hdrType != StreamHdrType::HDR_TYPE_NONE &&
          m_hints.codec == AV_CODEC_ID_HEVC)
+@@ -872,7 +896,7 @@
+     DLDemuxPacket queuedPacket = AcquireDualLayerPacket(packet.iSize + AV_INPUT_BUFFER_PADDING_SIZE);
+     memcpy(queuedPacket.buffer.GetData(), packet.pData, packet.iSize);
+     memset(queuedPacket.buffer.GetData() + packet.iSize, 0, AV_INPUT_BUFFER_PADDING_SIZE);
+-    queuedPacket.size = iSize;
++    queuedPacket.size = packet.iSize;
+     queuedPacket.isELPackage = packet.isELPackage;
+     queuedPacket.dts = packet.dts;
+     queuedPacket.pts = packet.pts;
 @@ -891,13 +915,14 @@
    {
      m_dlStatLastLog = now;
@@ -184,7 +193,7 @@ diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.cpp b/x
  
    if (m_stripHdr10Plus && !m_pendingMeta.hdr10pSei.empty() &&
        std::find(m_streamMeta.flags.begin(), m_streamMeta.flags.end(), "hdr10plus-removed") ==
-@@ -1173,11 +1204,11 @@
+@@ -1173,12 +1204,12 @@
        m_pendingMeta.hdr10pSei = sideDataMeta.hdr10pSei;
      m_pendingMeta.Inherit(m_lastMeta);
      m_lastMeta = m_pendingMeta;
@@ -194,14 +203,26 @@ diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.cpp b/x
      else
      {
 -      m_metadataSequencer.Commit(packet.pts, m_pendingMeta);
+-      m_lastCommitPts = packet.pts;
 +      m_metadataSequencer.Commit(framePts, m_pendingMeta);
-       m_lastCommitPts = packet.pts;
++      m_lastCommitPts = framePts;
      }
      m_pendingMeta = m_streamMeta;
+   }
 diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.h b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.h
 --- a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.h
 +++ b/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.h
-@@ -133,7 +133,8 @@
+@@ -45,7 +45,8 @@
+ class CAMLVideoBuffer : public CVideoBuffer
+ {
+ public:
+-  CAMLVideoBuffer(int id) : CVideoBuffer(id) {};
++  CAMLVideoBuffer(int id)
++    : CVideoBuffer(id), m_codec(nullptr), m_omxPts(0), m_amlDuration(0), m_bufferIndex(0) {};
+   void Set(CDVDVideoCodecAmlogic *codec, std::shared_ptr<CAMLCodec> amlcodec, uint64_t omxPts, int amlDuration, uint32_t bufferIndex)
+   {
+     m_codec = codec;
+@@ -133,7 +134,8 @@
  private:
    static constexpr std::size_t MAX_CACHED_DUAL_LAYER_PACKETS = 2;
  
@@ -211,7 +232,7 @@ diff --git a/xbmc/cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecAmlogic.h b/xbm
    bool SingleLayerConvert(uint8_t *pData, uint32_t iSize, const DemuxPacket &packet) const;
    DLDemuxPacket AcquireDualLayerPacket(std::size_t requiredCapacity);
    void RecycleDualLayerPacket(DLDemuxPacket&& packet);
-@@ -152,12 +153,15 @@
+@@ -152,12 +154,15 @@
    uint32_t m_dlStatEL = 0;
    uint32_t m_dlStatPaired = 0;
    uint32_t m_dlStatEvicted = 0;
@@ -260,6 +281,124 @@ diff --git a/xbmc/utils/BitstreamConverter.cpp b/xbmc/utils/BitstreamConverter.c
        }
      }
      p = nal_end;
+@@ -1107,6 +1113,8 @@
+ 
+ static uint32_t AnnexbToLenPrefixed(const uint8_t* data, int size, std::vector<uint8_t>& out)
+ {
++  if (!data || size <= 0)
++    return 0;
+   const uint8_t* p = data;
+   const uint8_t* end = p + size;
+   const uint8_t *nal_start, *nal_end;
+@@ -1827,22 +1835,35 @@
+ bool CBitstreamConverter::EnsureOutputBufferCapacity(uint8_t** poutbuf, uint32_t requiredSize)
+ {
+   if (poutbuf == nullptr) return false;
++  if (requiredSize == 0) return true;
++  if (requiredSize > UINT32_MAX - static_cast<uint32_t>(AV_INPUT_BUFFER_PADDING_SIZE))
++    return false;
+ 
+   uint32_t* capacity = (poutbuf == &m_convertBuffer) ? &m_convertBufferCapacity : nullptr;
+-  if (capacity != nullptr && *capacity >= requiredSize) return true;
++  if (capacity != nullptr && *capacity >= requiredSize)
++  {
++    if (*poutbuf)
++      memset(*poutbuf + requiredSize, 0, AV_INPUT_BUFFER_PADDING_SIZE);
++    return true;
++  }
+ 
+   uint32_t newCapacity = requiredSize;
+   if (capacity != nullptr)
+   {
+-    const uint32_t doubled = (*capacity) * 2;
+-    if (doubled > requiredSize) newCapacity = doubled;
++    const uint64_t doubled = static_cast<uint64_t>(*capacity) * 2;
++    const uint32_t maxCapacity =
++        UINT32_MAX - static_cast<uint32_t>(AV_INPUT_BUFFER_PADDING_SIZE);
++    if (doubled > newCapacity)
++      newCapacity = static_cast<uint32_t>(std::min<uint64_t>(doubled, maxCapacity));
+     if (newCapacity < 65536) newCapacity = 65536;
+   }
+ 
+-  void* tmp = av_realloc(*poutbuf, newCapacity);
++  const size_t allocSize = static_cast<size_t>(newCapacity) + AV_INPUT_BUFFER_PADDING_SIZE;
++  void* tmp = av_realloc(*poutbuf, allocSize);
+   if (!tmp) return false;
+ 
+   *poutbuf = static_cast<uint8_t*>(tmp);
++  memset(*poutbuf + requiredSize, 0, AV_INPUT_BUFFER_PADDING_SIZE);
+   if (capacity != nullptr) *capacity = newCapacity;
+ 
+   return true;
+@@ -2020,9 +2041,14 @@
+   if (nal_type == HEVC_NAL_UNSPEC62)
+     nal_header_size = 4;
+ 
+-  *poutbuf_size += sps_pps_size + in_size + nal_header_size;
+-  if (!EnsureOutputBufferCapacity(poutbuf, static_cast<uint32_t>(*poutbuf_size)))
++  const uint64_t addSize =
++      static_cast<uint64_t>(sps_pps_size) + in_size + nal_header_size;
++  const uint64_t newSize = static_cast<uint64_t>(offset) + addSize;
++  if (newSize > static_cast<uint64_t>(INT_MAX) - AV_INPUT_BUFFER_PADDING_SIZE)
++    return;
++  if (!EnsureOutputBufferCapacity(poutbuf, static_cast<uint32_t>(newSize)))
+     return;
++  *poutbuf_size = static_cast<int>(newSize);
+   if (sps_pps)
+     memcpy(*poutbuf + offset, sps_pps, sps_pps_size);
+ 
+@@ -2060,9 +2086,13 @@
+   else if (nal_type == HEVC_NAL_UNSPEC63)
+     nal_header_size = 5;
+ 
+-  *poutbuf_size += in_size + nal_header_size;
+-  if (!EnsureOutputBufferCapacity(poutbuf, *poutbuf_size))
++  const uint64_t addSize = static_cast<uint64_t>(in_size) + nal_header_size;
++  const uint64_t newSize = static_cast<uint64_t>(offset) + addSize;
++  if (newSize > static_cast<uint64_t>(UINT32_MAX) - AV_INPUT_BUFFER_PADDING_SIZE)
++    return;
++  if (!EnsureOutputBufferCapacity(poutbuf, static_cast<uint32_t>(newSize)))
+     return;
++  *poutbuf_size = static_cast<uint32_t>(newSize);
+ 
+   memcpy(*poutbuf + nal_header_size + offset, in, in_size);
+ 
+@@ -2098,11 +2128,14 @@
+ 
+   const uint32_t offset = static_cast<uint32_t>(*poutbuf_size);
+   const uint8_t start_code_size = offset ? 3 : 4;
+-  const uint32_t nal_total = start_code_size + 2 + payload_size;
++  const uint64_t nal_total = static_cast<uint64_t>(start_code_size) + 2 + payload_size;
+ 
+-  *poutbuf_size += static_cast<int>(nal_total);
+-  if (!EnsureOutputBufferCapacity(poutbuf, static_cast<uint32_t>(*poutbuf_size)))
++  const uint64_t newSize = static_cast<uint64_t>(offset) + nal_total;
++  if (newSize > static_cast<uint64_t>(INT_MAX) - AV_INPUT_BUFFER_PADDING_SIZE)
+     return;
++  if (!EnsureOutputBufferCapacity(poutbuf, static_cast<uint32_t>(newSize)))
++    return;
++  *poutbuf_size = static_cast<int>(newSize);
+ 
+   uint8_t* p = *poutbuf + offset;
+   if (start_code_size == 4)
+@@ -2131,11 +2164,14 @@
+ 
+   const uint32_t offset = *poutbuf_size;
+   const uint8_t start_code_size = offset ? 3 : 4;
+-  const uint32_t nal_total = start_code_size + 2 + payload_size;
++  const uint64_t nal_total = static_cast<uint64_t>(start_code_size) + 2 + payload_size;
+ 
+-  *poutbuf_size += nal_total;
+-  if (!EnsureOutputBufferCapacity(poutbuf, *poutbuf_size))
++  const uint64_t newSize = static_cast<uint64_t>(offset) + nal_total;
++  if (newSize > static_cast<uint64_t>(UINT32_MAX) - AV_INPUT_BUFFER_PADDING_SIZE)
++    return;
++  if (!EnsureOutputBufferCapacity(poutbuf, static_cast<uint32_t>(newSize)))
+     return;
++  *poutbuf_size = static_cast<uint32_t>(newSize);
+ 
+   uint8_t* p = *poutbuf + offset;
+   if (start_code_size == 4)
 diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
 --- a/xbmc/filesystem/StreamFast/CurlBuffer.cpp
 +++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
@@ -288,7 +427,81 @@ diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamF
              static_cast<unsigned long long>(m_stat_errors.load(std::memory_order_relaxed)),
              elapsed_ms, m_safe_url.c_str());
  }
-@@ -3707,7 +3709,9 @@
+@@ -818,19 +820,37 @@
+ // -----------------------------------------------------------------------------------------
+ void CCurlBuffer::ResetForReuse()
+ {
++  bool stalled_worker = false;
+   {
+     std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
+     m_logical_position = 0;
+     m_closed = false; // 防御性重置: 确保复用后 Close() 能正常执行
+ 
+-    // 清除上一次会话遗留的瞬时状态，否则复用后 Read() 会在首帧立即误判 EOF/错误返回。
+-    // Worker 线程与 RingBuffer 中已缓存的数据保持原样，继续复用。
++    // Worker 可能正停在 EOF 等待或错误等待（predicate 只等 trigger_reset/!running）。
++    // 旧实现清掉 has_error/is_eof 却不唤醒它，若新会话从 0 开始且错误点在 0，
++    // Read() 会误以为 Worker 仍在正常下载，直到 60 秒超时。这里先记录停顿状态，
++    // 清除瞬时状态后主动触发一次 target=0 的重置，让 Worker 从新会话起点重新下载。
++    stalled_worker = m_is_running.load(std::memory_order_relaxed) &&
++                    (m_has_error.load(std::memory_order_relaxed) ||
++                     m_is_eof.load(std::memory_order_relaxed) ||
++                     m_trigger_reset.load(std::memory_order_relaxed) ||
++                     m_abort_transfer.load(std::memory_order_relaxed));
+     m_has_error = false;
+     m_is_eof = false;
+     m_abort_transfer = false;
+     m_trigger_reset = false;
+     m_reset_target_pos = 0;
++
++    if (stalled_worker)
++    {
++      m_reset_target_pos.store(0, std::memory_order_relaxed);
++      m_trigger_reset.store(true, std::memory_order_release);
++      m_abort_transfer.store(true, std::memory_order_release);
++      m_cv_writer.notify_all();
++      m_cv_reader.notify_all();
++    }
+   }
++  m_last_lru_block.store(-1, std::memory_order_relaxed);
+   m_worker_http_status.store(0, std::memory_order_relaxed);
+   m_worker_range_invalid.store(false, std::memory_order_relaxed);
+   m_worker_range_start.store(-1, std::memory_order_relaxed);
+@@ -841,8 +861,9 @@
+ 
+   // 注意: 不重置 m_is_first_read — 延迟关闭复用时已有缓存数据，无需快速首读
+   // Read() 如需新位置数据会通过 m_trigger_reset 通知 Worker 跳转
+-  FastVFSLog(FVL_INFO, "FastVFS: session reused pos=0 worker=%s url=%s",
+-            m_is_running.load(std::memory_order_relaxed) ? "running" : "stopped", m_safe_url.c_str());
++  FastVFSLog(FVL_INFO, "FastVFS: session reused pos=0 worker=%s%s url=%s",
++            m_is_running.load(std::memory_order_relaxed) ? "running" : "stopped",
++            stalled_worker ? " (reset to 0)" : "", m_safe_url.c_str());
+ }
+ 
+ // -----------------------------------------------------------------------------------------
+@@ -2190,13 +2211,17 @@
+       return true; // 校验通过，完整且区间正确
+     }
+ 
+-    // 403/401/416 是服务端永久拒绝/区间不可满足，重试不会改变结果，只会浪费数秒并刷屏。
+-    // 典型场景：emby 本地代理对 ISO 尾块预取返回 403（无需鉴权的探测请求）。
+-    // 直接放弃本次预取，交给上层按需下载，避免无谓重试。
+-    if (res == CURLE_OK && (response_code == 403 || response_code == 401 || response_code == 416))
++    // 401/403/404/410/416 是服务端永久拒绝/区间不可满足，重试不会改变结果，只会浪费数秒并刷屏。
++    // 典型场景：115 签名 CDN 地址过期（401/403/404/410）或 emby 本地代理对 ISO 尾块预取返回 403。
++    // 若缓存了过期签名地址（m_effective_url），必须像 Worker 一样清掉，否则后续直取/尾预取
++    // 会一直打在旧地址上；清掉后下一次请求重新走原始 URL 获取新签名。
++    if (res == CURLE_OK && (response_code == 401 || response_code == 403 || response_code == 404 ||
++                            response_code == 410 || response_code == 416))
+     {
+       FastVFSLog(FVL_DEBUG, "FastVFS: DownloadRange HTTP %ld (permanent), skip retry. Range: %lld-%lld",
+                 response_code, start, start + length - 1);
++      if (response_code != 416)
++        ClearEffectiveUrl();
+       return fail();
+     }
+ 
+@@ -3707,7 +3732,9 @@
            bytes_to_drop = m_rb_bytes_available;
          if (bytes_to_drop > 0)
          {
