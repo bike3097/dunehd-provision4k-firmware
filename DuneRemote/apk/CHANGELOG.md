@@ -12,6 +12,13 @@
 - APK：`DuneRemote-v1.4.1.apk`（2,360,948 字节）
 - SHA-256：`ae47dd90598b8186131c2574ee4e68e844d28af877314609181388beea7588e5`
 
+### 源码全面检查（2026-12-24，本轮不改代码）
+- **范围**：DuneRemote 全部 66 个主 Kotlin 源文件、15 个资源 XML、18 个测试文件；`testDebugUnitTest` 87/87 PASS，Detekt 0 issue，Android Lint `No issues found`，XML 全部可解析，中英文字符串各 470 条且键/占位符一致，无 TODO/FIXME。
+- **待下轮修复（安全策略一致性）**：仅 HTTPS/白名单目前未覆盖 SSDP 设备描述请求、Kodi/Emby 海报加载及 Emby HTTP 自动重定向；白名单未按请求侧规则归一化 `scheme/端口/IPv6`，输入 `http://host:port` 或 `[::1]` 可能导致误拦截。
+- **待下轮修复（稳定性与体验）**：SSDP Location 未限制为 HTTP(S)，非 HTTP URL 会中断整轮 SSDP；剧集库/Emby 修改搜索词时未递增序号，极端情况下旧搜索结果回填新查询；WebSocket 握手未校验 `Sec-WebSocket-Accept`；`LocalLogWriter.stop()` 未等待写线程结束；`keyPress` 取消时可能残留按压态；海报每次重组重复加载无缓存；TinyPPI 不可用时仍按轮询频率重试，RPC/Emby/快照失败仍打印完整堆栈。
+- **待下轮修复（细节）**：`KodiLibraryParser` 硬编码“特别篇/第 N 季”未国际化；通用异常直接展示英文原始信息；TinyPPI 令牌输入框明文显示、网页入口固定 HTTP；日志查看在主线程读取；未加括号的 IPv6 主机地址解析失败；Emby `/ScheduledTasks` 非 JSON 响应未包装；`gradle.properties` 默认 2 GB 堆在低内存云主机上构建 Release 易内存不足。
+- 详细问题清单与定位见 [`docs/v1.4.1-源码全面检查报告.md`](../docs/v1.4.1-源码全面检查报告.md)。
+
 ## v1.4.0 — 2026-12-24（versionCode 25）
 
 ### P2 新功能
