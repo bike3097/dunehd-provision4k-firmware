@@ -38,3 +38,10 @@
 ## 四、回滚
 
 - 若补丁 121 引入异常，移除补丁文件并把 `compile_check_all.sh` 的 `P_R237` 去掉后按 beta91 重建 `kodi.bin`；或回刷 beta91 镜像。
+
+## 五、WB 构建与发布状态回填（2026-12-24）
+
+- **已构建并上线**：按 §二 清理 `build/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1` 与 `image/.stamps/kodi`、`/.stamps/kodi` 后重跑 release（14m32s）+ mkimage；补丁 121 已编译进 `kodi.bin`（`Annex-B extradata kept for dual-layer`、`Stat HEAD timed out, fallback to GET 0-1` 均在二进制中命中），`kodi.bin` SHA-256 `4aba5fbdd10835611d50a546192228a9a454b90d6fdb925ef592a7250b7ae8e8`。
+- **产物**：升级包 `Dune-HD-Pro-Vision-4K_1.0.1R1beta92.tar` SHA-256 `ad3df06e0e2040c6d60d6da2303e9fb72809927b89161ee1218bff63365a99e2`；固件包 `-Generic.img.gz` SHA-256 `e74a8c3dad949c5ed14a76b6444f380dfd71c9d89bf2a28bb0c1b9a46e20f60d`。已同步发布站点、对外更新日志与真机回归矩阵（新增第 26 条）。
+- **回执**：`docs/fix/BETA92_WB_BUILD_RECEIPT.md`。
+- **真机验收**：§三 清单待执行，按同步后的站点回归矩阵第 26 条回传结果。
