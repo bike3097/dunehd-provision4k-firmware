@@ -9,7 +9,7 @@
 | 版本 | **v1.4.1 (versionCode 26)** |
 | APK | [`DuneRemote-v1.4.1.apk`](DuneRemote-v1.4.1.apk) |
 | 大小 | 2,360,948 字节（约 2.3 MB） |
-| SHA-256 | `e9e0cffaff63c92033bd65e8cb1ed92d746031bd3902acd33692a57e4b639490` |
+| SHA-256 | `ae47dd90598b8186131c2574ee4e68e844d28af877314609181388beea7588e5` |
 | 签名 | APK Signature Scheme v2，证书 `CN=Dune Remote`（SHA-256 `e74864fbf5df744852fdf2b0c6f697388d0fca27bc582a944dd8e9b8b2644a19`） |
 | 更新日志 | [`CHANGELOG.md`](CHANGELOG.md) |
 
