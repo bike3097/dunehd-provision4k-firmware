@@ -302,6 +302,7 @@ class EmbyFeatureTest {
         assertEquals(listOf("movie1" to true), emby.favoriteCalls)
 
         viewModel.onEmbyAction(EmbyUiAction.PlayDetail)
+        viewModel.onEmbyAction(EmbyUiAction.PlayDetail)
         advanceUntilIdle()
         assertEquals(listOf("movie1"), emby.resolvedItems)
         assertEquals(listOf(emby.streamUrl), remote.playedStreams)

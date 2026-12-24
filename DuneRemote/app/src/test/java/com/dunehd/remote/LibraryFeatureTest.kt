@@ -18,8 +18,10 @@ import com.dunehd.remote.ui.remote.RemoteViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.json.JSONArray
@@ -125,6 +127,36 @@ class LibraryFeatureTest {
     }
 
     @Test
+    fun `play button ignores duplicate requests and applies cooldown`() = runTest(dispatcher) {
+        val repo = FakeRemoteRepository()
+        val movie = LibraryItem(LibraryItemType.MOVIE, 7, "Movie A")
+        val viewModel = RemoteViewModel(
+            repo,
+            FakeSettingsStore(DeviceConfig(host = "192.168.1.13")),
+            FakeDeviceDiscovery(),
+            FakeDeviceWaker()
+        )
+        advanceUntilIdle()
+        viewModel.saveAndConnect()
+        advanceUntilIdle()
+
+        viewModel.onLibraryAction(LibraryUiAction.OpenItem(movie))
+        viewModel.onLibraryAction(LibraryUiAction.OpenItem(movie))
+        runCurrent()
+        assertEquals(1, repo.playedLibraryItems.size)
+
+        viewModel.onLibraryAction(LibraryUiAction.OpenItem(movie))
+        runCurrent()
+        assertEquals(1, repo.playedLibraryItems.size)
+
+        advanceTimeBy(1_500L)
+        runCurrent()
+        viewModel.onLibraryAction(LibraryUiAction.OpenItem(movie))
+        runCurrent()
+        assertEquals(2, repo.playedLibraryItems.size)
+    }
+
+    @Test
     fun `library navigation search load more and playback use json rpc requests`() = runTest(dispatcher) {
         val repo = FakeRemoteRepository()
         repo.libraryPages[LibraryCategory.MOVIES] = LibraryPage(
@@ -168,6 +200,7 @@ class LibraryFeatureTest {
         viewModel.onLibraryAction(LibraryUiAction.OpenItem(repo.libraryPages[LibraryCategory.MOVIES]!!.items[0]))
         advanceUntilIdle()
         assertEquals(listOf(7), repo.playedLibraryItems.map { it.id })
+        assertEquals(0, repo.monitorFetchCount)
 
         viewModel.onLibraryAction(LibraryUiAction.UpdateSearch("三体"))
         viewModel.onLibraryAction(LibraryUiAction.SubmitSearch)

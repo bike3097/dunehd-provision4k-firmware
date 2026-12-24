@@ -1,5 +1,7 @@
 package com.dunehd.remote.data.model
 
+import java.util.Locale
+
 data class DeviceConfig(
     val id: String = "",
     val name: String = "",
@@ -92,6 +94,7 @@ data class MonitorInfo(
     val systemFps: String = "",
     val cacheLevel: String = "",
     val videoDecoder: String = "",
+    val videoCodec: String = "",
     val videoHardwareDecoder: Boolean = false,
     val pixelFormat: String = "",
     val deinterlaceMethod: String = "",
@@ -117,10 +120,13 @@ data class MonitorInfo(
     val subtitleLanguage: String = "",
     val subtitleEnabled: Boolean = false
 ) {
+    val hasDoviData: Boolean
+        get() = doviVersion.isNotBlank() || doviProfile.isNotBlank() || doviLevel.isNotBlank()
+
     val hasProcessData: Boolean
         get() = listOf(
             videoDecoder, pixelFormat, deinterlaceMethod, videoBitrate, systemFps,
-            eoftGamut, videoHdrType, videoSourceHdrType, doviProfile, audioDecoder,
+            eoftGamut, videoHdrType, videoSourceHdrType, doviVersion, doviProfile, doviLevel, audioDecoder,
             audioBitsPerSample, audioSampleRate, audioBitrate
         ).any(String::isNotBlank)
 
@@ -131,10 +137,26 @@ data class MonitorInfo(
 
     val resolution: String
         get() = if (videoWidth.isNotBlank() && videoHeight.isNotBlank()) {
-            "$videoWidth×$videoHeight$videoScanType"
+            "${videoWidth.replace(",", "")}×${videoHeight.replace(",", "")}$videoScanType"
         } else {
             ""
         }
+}
+
+/** 监控页媒体信息：优先 Kodi streamdetails，缺失时（如 ISO/VFS 起播）回退 CoreELEC InfoLabels。 */
+fun resolveVideoCodec(info: PlaybackStreamInfo, monitor: MonitorInfo): String =
+    info.videoCodec
+        .ifBlank { monitor.videoCodec }
+        .ifBlank { monitor.videoDecoder }
+        .uppercase(Locale.US)
+
+fun resolveVideoResolution(info: PlaybackStreamInfo, monitor: MonitorInfo): String =
+    info.resolution.ifBlank { monitor.resolution }
+
+fun resolveVideoFps(info: PlaybackStreamInfo, monitor: MonitorInfo): Double {
+    if (info.videoFps.isFinite() && info.videoFps > 0.0) return info.videoFps
+    return monitor.videoFps.replace(",", "").trim().toDoubleOrNull()
+        ?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
 }
 
 

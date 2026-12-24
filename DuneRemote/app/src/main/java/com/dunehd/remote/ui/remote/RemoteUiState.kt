@@ -14,6 +14,9 @@ import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistSelection
+import com.dunehd.remote.data.model.PvrBroadcast
+import com.dunehd.remote.data.model.PvrChannel
+import com.dunehd.remote.data.model.PvrTimer
 import com.dunehd.remote.data.model.ServerInfo
 import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.TinyPpiConfig
@@ -84,6 +87,17 @@ data class EmbyUiState(
         get() = detail != null || detailLoading || searchActive || searchQuery.isNotBlank() || path.isNotEmpty()
 }
 
+data class PvrUiState(
+    val visible: Boolean = false,
+    val loading: Boolean = false,
+    val busy: Boolean = false,
+    val channels: List<PvrChannel> = emptyList(),
+    val selectedChannelId: Int? = null,
+    val broadcasts: List<PvrBroadcast> = emptyList(),
+    val timers: List<PvrTimer> = emptyList(),
+    val error: UiText? = null
+)
+
 data class RemoteUiState(
     val config: DeviceConfig = DeviceConfig(),
     val themeMode: ThemeMode = ThemeMode.AUTO,
@@ -121,7 +135,8 @@ data class RemoteUiState(
     val playlistLoading: Boolean = false,
     val playlistError: UiText? = null,
     val library: LibraryUiState = LibraryUiState(),
-    val emby: EmbyUiState = EmbyUiState()
+    val emby: EmbyUiState = EmbyUiState(),
+    val pvr: PvrUiState = PvrUiState()
 )
 
 sealed interface RemoteUiEvent {

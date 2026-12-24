@@ -29,6 +29,10 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +48,9 @@ import com.dunehd.remote.BuildConfig
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.core.LogExport
+import com.dunehd.remote.core.LogReader
 import com.dunehd.remote.data.model.ConnectionStatus
+import com.dunehd.remote.data.model.PvrUiAction
 import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.ui.theme.DuneColors
 
@@ -58,10 +64,12 @@ fun SettingsPage(
     onDisconnect: () -> Unit,
     onOpenTinyPpi: () -> Unit,
     onEmbyAction: (EmbyUiAction) -> Unit,
+    onPvrAction: (PvrUiAction) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit
 ) {
     val connected = state.connectionStatus == ConnectionStatus.CONNECTED
     val context = LocalContext.current
+    var logText by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SettingsGroup(title = stringResource(R.string.settings_group_connection)) {
             SettingsRow(
@@ -122,6 +130,15 @@ fun SettingsPage(
             )
         }
 
+        SettingsGroup(title = stringResource(R.string.settings_group_pvr)) {
+            SettingsRow(
+                icon = Icons.Default.PlayArrow,
+                title = stringResource(R.string.pvr_guide_title),
+                subtitle = stringResource(R.string.pvr_guide_subtitle),
+                onClick = { onPvrAction(PvrUiAction.Open) }
+            )
+        }
+
         SettingsGroup(title = stringResource(R.string.settings_group_monitor)) {
             SettingsRow(
                 icon = Icons.Default.Settings,
@@ -151,6 +168,17 @@ fun SettingsPage(
         SettingsGroup(title = stringResource(R.string.settings_group_logs)) {
             SettingsRow(
                 icon = Icons.Default.Info,
+                title = stringResource(R.string.settings_log_view_title),
+                subtitle = stringResource(R.string.settings_log_view_subtitle),
+                trailingText = stringResource(R.string.action_view),
+                onClick = {
+                    DuneLog.flush()
+                    logText = LogReader.readTail()
+                }
+            )
+            SettingsDivider()
+            SettingsRow(
+                icon = Icons.Default.Info,
                 title = stringResource(R.string.settings_log_export_title),
                 subtitle = stringResource(R.string.settings_log_export_subtitle, LogExport.displayPath()),
                 trailingText = Formatter.formatShortFileSize(context, DuneLog.currentLogFile()?.length() ?: 0L),
@@ -171,6 +199,9 @@ fun SettingsPage(
                 onClick = null
             )
         }
+    }
+    logText?.let { content ->
+        LogViewerDialog(text = content, onDismiss = { logText = null })
     }
 }
 

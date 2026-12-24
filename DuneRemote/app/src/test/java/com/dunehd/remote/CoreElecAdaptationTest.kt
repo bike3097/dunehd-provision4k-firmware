@@ -2,8 +2,13 @@ package com.dunehd.remote
 
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.data.model.MonitorInfo
+import com.dunehd.remote.data.model.PlaybackStreamInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.RemoteAction
+import com.dunehd.remote.data.model.resolveVideoCodec
+import com.dunehd.remote.data.model.resolveVideoFps
+import com.dunehd.remote.data.model.resolveVideoResolution
 import com.dunehd.remote.data.remote.CoreElecInfoLabels
 import com.dunehd.remote.data.remote.KodiMediaParser
 import com.dunehd.remote.ui.FakeDeviceDiscovery
@@ -22,6 +27,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Before
 import org.junit.Test
 
@@ -135,6 +142,75 @@ class CoreElecAdaptationTest {
     }
 
     @Test
+    fun `non dolby vision zero placeholders are normalized to empty`() {
+        val info = KodiMediaParser.parseMonitorInfo(
+            mapOf(
+                CoreElecInfoLabels.DOVI_VERSION_MAJOR to "0",
+                CoreElecInfoLabels.DOVI_VERSION_MINOR to "0",
+                CoreElecInfoLabels.DOVI_PROFILE to "0",
+                CoreElecInfoLabels.DOVI_LEVEL to "0"
+            )
+        )
+
+        assertEquals("", info.doviVersion)
+        assertEquals("", info.doviProfile)
+        assertEquals("", info.doviLevel)
+        assertFalse(info.hasDoviData)
+    }
+
+    @Test
+    fun `dolby vision metadata keeps real profile and hides partial zero fields`() {
+        val info = KodiMediaParser.parseMonitorInfo(
+            mapOf(
+                CoreElecInfoLabels.DOVI_VERSION_MAJOR to "1",
+                CoreElecInfoLabels.DOVI_VERSION_MINOR to "0",
+                CoreElecInfoLabels.DOVI_PROFILE to "7",
+                CoreElecInfoLabels.DOVI_LEVEL to "0"
+            )
+        )
+
+        assertEquals("1.0", info.doviVersion)
+        assertEquals("7", info.doviProfile)
+        assertEquals("", info.doviLevel)
+        assertTrue(info.hasDoviData)
+    }
+
+    @Test
+    fun `amlogic decoder name is treated as hardware when hw flag is empty`() {
+        val info = KodiMediaParser.parseMonitorInfo(
+            mapOf(
+                CoreElecInfoLabels.VIDEO_DECODER to "am-h265",
+                CoreElecInfoLabels.VIDEO_HW_DECODER to ""
+            )
+        )
+
+        assertEquals("am-h265", info.videoDecoder)
+        assertTrue(info.videoHardwareDecoder)
+    }
+
+    @Test
+    fun `ffmpeg decoder names remain software without hardware flag`() {
+        val ff = KodiMediaParser.parseMonitorInfo(
+            mapOf(CoreElecInfoLabels.VIDEO_DECODER to "ff-h265")
+        )
+        val generic = KodiMediaParser.parseMonitorInfo(
+            mapOf(CoreElecInfoLabels.VIDEO_DECODER to "hevc", CoreElecInfoLabels.VIDEO_HW_DECODER to "false")
+        )
+
+        assertFalse(ff.videoHardwareDecoder)
+        assertFalse(generic.videoHardwareDecoder)
+    }
+
+    @Test
+    fun `hardware decoder flag true keeps generic decoder as hardware`() {
+        val info = KodiMediaParser.parseMonitorInfo(
+            mapOf(CoreElecInfoLabels.VIDEO_DECODER to "hevc", CoreElecInfoLabels.VIDEO_HW_DECODER to "true")
+        )
+
+        assertTrue(info.videoHardwareDecoder)
+    }
+
+    @Test
     fun `monitor info falls back to standard pixel format and live audio bitrate`() {
         val info = KodiMediaParser.parseMonitorInfo(
             mapOf(
@@ -150,6 +226,92 @@ class CoreElecAdaptationTest {
         assertFalse(info.videoHardwareDecoder)
         assertFalse(info.subtitleEnabled)
         assertTrue(info.hasProcessData)
+    }
+
+    @Test
+    fun `parses stream info fallback from current video stream when streamdetails missing`() {
+        val item = JSONObject().put(
+            "streamdetails",
+            JSONObject().put("video", JSONArray())
+        )
+        val props = JSONObject().put(
+            "currentvideostream",
+            JSONObject().put("codec", "h264").put("width", 1920).put("height", 1080)
+        )
+
+        val info = KodiMediaParser.parseStreamInfo(item, props)
+
+        assertEquals("H264", info.videoCodec)
+        assertEquals("1920×1080", info.resolution)
+    }
+
+    @Test
+    fun `streamdetails video still takes priority over current video stream`() {
+        val item = JSONObject().put(
+            "streamdetails",
+            JSONObject().put(
+                "video",
+                JSONArray().put(
+                    JSONObject().put("codec", "hevc").put("width", 3840)
+                        .put("height", 2160).put("fps", 23.976)
+                )
+            )
+        )
+        val props = JSONObject().put(
+            "currentvideostream",
+            JSONObject().put("codec", "h264").put("width", 1920).put("height", 1080)
+        )
+
+        val info = KodiMediaParser.parseStreamInfo(item, props)
+
+        assertEquals("HEVC", info.videoCodec)
+        assertEquals("3840×2160", info.resolution)
+        assertEquals(23.976, info.videoFps, 0.0001)
+    }
+
+    @Test
+    fun `monitor info parses video codec label and normalizes coreelec dimensions`() {
+        val info = KodiMediaParser.parseMonitorInfo(
+            mapOf(
+                CoreElecInfoLabels.VIDEO_CODEC to "h264",
+                CoreElecInfoLabels.VIDEO_WIDTH to "1,920",
+                CoreElecInfoLabels.VIDEO_HEIGHT to "1,080",
+                CoreElecInfoLabels.VIDEO_SCAN_TYPE to "p",
+                CoreElecInfoLabels.VIDEO_FPS to "23.976"
+            )
+        )
+
+        assertEquals("h264", info.videoCodec)
+        assertEquals("1920×1080p", info.resolution)
+        assertTrue(CoreElecInfoLabels.ALL_LABELS.contains(CoreElecInfoLabels.VIDEO_CODEC))
+    }
+
+    @Test
+    fun `media info resolves missing stream fields from monitor labels`() {
+        val emptyStream = PlaybackStreamInfo()
+        val monitor = MonitorInfo(
+            videoCodec = "h264",
+            videoDecoder = "AM-H264",
+            videoWidth = "1,920",
+            videoHeight = "1,080",
+            videoScanType = "p",
+            videoFps = "23.976"
+        )
+
+        assertEquals("H264", resolveVideoCodec(emptyStream, monitor))
+        assertEquals("1920×1080p", resolveVideoResolution(emptyStream, monitor))
+        assertEquals(23.976, resolveVideoFps(emptyStream, monitor), 0.0001)
+
+        val fullStream = PlaybackStreamInfo(
+            videoCodec = "hevc",
+            videoWidth = 3840,
+            videoHeight = 2160,
+            videoFps = 60.0
+        )
+        assertEquals("HEVC", resolveVideoCodec(fullStream, monitor))
+        assertEquals("3840×2160", resolveVideoResolution(fullStream, monitor))
+        assertEquals(60.0, resolveVideoFps(fullStream, monitor), 0.0001)
+        assertEquals("DTSHD_MA", MonitorInfo(audioDecoder = "dtshd_ma").audioDecoder.uppercase())
     }
 
     @Test
@@ -171,6 +333,8 @@ class CoreElecAdaptationTest {
         viewModel.saveAndConnect()
         advanceUntilIdle()
         assertEquals(ConnectionStatus.CONNECTED, viewModel.uiState.value.connectionStatus)
+        viewModel.setMonitorPageVisible(true)
+        advanceUntilIdle()
 
         viewModel.sendAction(RemoteAction.CODEC_INFO)
         advanceUntilIdle()
@@ -194,6 +358,8 @@ class CoreElecAdaptationTest {
         )
         advanceUntilIdle()
         viewModel.saveAndConnect()
+        advanceUntilIdle()
+        viewModel.setMonitorPageVisible(true)
         advanceUntilIdle()
 
         viewModel.sendAction(RemoteAction.CODEC_INFO)

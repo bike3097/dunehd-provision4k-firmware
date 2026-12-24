@@ -11,6 +11,8 @@ import com.dunehd.remote.data.model.LibraryRequest
 import com.dunehd.remote.domain.repository.LibraryRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 sealed interface LibraryUiAction {
@@ -37,6 +39,9 @@ class LibraryController(
 ) {
     private var loadSeq = 0
     private var searchSeq = 0
+    private var playInFlight = false
+    private var recentPlayKey: String? = null
+    private var playCooldownJob: Job? = null
 
     fun handle(action: LibraryUiAction) {
         when (action) {
@@ -355,11 +360,20 @@ class LibraryController(
     private fun playItem(item: LibraryItem) {
         val state = getState()
         val config = state.config
+        val playKey = "${item.type}:${item.id}"
+        if (playInFlight || recentPlayKey == playKey) {
+            DuneLog.d("ViewModel", "Ignore duplicate play request: type=${item.type}, id=${item.id}")
+            return
+        }
+        playInFlight = true
+        playCooldownJob?.cancel()
+        recentPlayKey = null
         DuneLog.i("ViewModel", "Play library item: type=${item.type}, id=${item.id}, title=${item.title}")
         scope.launch {
             try {
                 repository.playLibraryItem(config, item)
                 DuneLog.i("ViewModel", "Library play command accepted: id=${item.id}")
+                startPlayCooldown(playKey)
                 refreshSnapshot()
                 emitEvent(RemoteUiEvent.Message(UiText.Resource(R.string.toast_library_play_sent)))
             } catch (e: CancellationException) {
@@ -369,7 +383,18 @@ class LibraryController(
                 emitEvent(
                     RemoteUiEvent.Message(UiText.Resource(R.string.toast_tool_failed, listOf(e.userMessage())))
                 )
+            } finally {
+                playInFlight = false
             }
+        }
+    }
+
+    private fun startPlayCooldown(playKey: String) {
+        recentPlayKey = playKey
+        playCooldownJob?.cancel()
+        playCooldownJob = scope.launch {
+            delay(PLAY_DUPLICATE_COOLDOWN_MS)
+            if (recentPlayKey == playKey) recentPlayKey = null
         }
     }
 
@@ -389,5 +414,6 @@ class LibraryController(
 
     private companion object {
         const val MAX_SEARCH_LENGTH = 48
+        const val PLAY_DUPLICATE_COOLDOWN_MS = 1_500L
     }
 }

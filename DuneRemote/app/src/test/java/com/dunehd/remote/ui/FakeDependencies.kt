@@ -21,6 +21,9 @@ import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistItem
 import com.dunehd.remote.data.model.PlaylistSelection
+import com.dunehd.remote.data.model.PvrBroadcast
+import com.dunehd.remote.data.model.PvrChannel
+import com.dunehd.remote.data.model.PvrTimer
 import com.dunehd.remote.data.model.RemoteAction
 import com.dunehd.remote.data.model.ServerInfo
 import com.dunehd.remote.data.model.ThemeMode
@@ -127,6 +130,7 @@ class FakeRemoteRepository(
     val subtitleCalls = mutableListOf<Pair<Int, Int?>>()
     val playlistCalls = mutableListOf<Pair<Int, Int>>()
     var shutdownCount = 0
+    var screenshotCount = 0
     var fetchCount = 0
     var monitorFetchCount = 0
     var tinyPpiFetchCount = 0
@@ -190,6 +194,46 @@ class FakeRemoteRepository(
 
     override suspend fun shutdown(config: DeviceConfig) {
         shutdownCount++
+    }
+
+    override suspend fun takeScreenshot(config: DeviceConfig) {
+        screenshotCount++
+    }
+
+    var pvrChannels = listOf(PvrChannel(1, "CCTV-1", "1"), PvrChannel(2, "CCTV-2", "2"))
+    var pvrBroadcasts = listOf(
+        PvrBroadcast(10, 1, "新闻联播", "2026-12-22T19:00:00", "2026-12-22T19:30:00", false)
+    )
+    val pvrTimers = mutableListOf<PvrTimer>()
+    val pvrTimerAdds = mutableListOf<Int>()
+    val pvrTimerDeletes = mutableListOf<Int>()
+    var failPvr = false
+
+    override suspend fun fetchPvrChannels(config: DeviceConfig): List<PvrChannel> {
+        if (failPvr) throw IOException("PVR 不可用")
+        return pvrChannels
+    }
+
+    override suspend fun fetchPvrBroadcasts(config: DeviceConfig, channelId: Int): List<PvrBroadcast> {
+        if (failPvr) throw IOException("PVR 不可用")
+        return pvrBroadcasts.map { if (it.channelId == channelId) it else it.copy(channelId = channelId) }
+    }
+
+    override suspend fun fetchPvrTimers(config: DeviceConfig): List<PvrTimer> {
+        if (failPvr) throw IOException("PVR 不可用")
+        return pvrTimers.toList()
+    }
+
+    override suspend fun addPvrTimer(config: DeviceConfig, broadcastId: Int) {
+        if (failPvr) throw IOException("PVR 不可用")
+        pvrTimerAdds += broadcastId
+        pvrTimers += PvrTimer(100 + broadcastId, "录制的节目", "2026-12-22T19:00:00", "2026-12-22T19:30:00")
+    }
+
+    override suspend fun deletePvrTimer(config: DeviceConfig, timerId: Int) {
+        if (failPvr) throw IOException("PVR 不可用")
+        pvrTimerDeletes += timerId
+        pvrTimers.removeAll { it.timerId == timerId }
     }
 
     override suspend fun fetchPlayerSnapshot(config: DeviceConfig): PlayerSnapshot {

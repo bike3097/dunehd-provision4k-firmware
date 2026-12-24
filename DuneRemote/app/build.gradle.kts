@@ -26,8 +26,8 @@ android {
         applicationId = "com.dunehd.remote"
         minSdk = 26
         targetSdk = 37
-        versionCode = 17
-        versionName = "1.3.5"
+        versionCode = 24
+        versionName = "1.3.12"
         vectorDrawables { useSupportLibrary = true }
     }
 

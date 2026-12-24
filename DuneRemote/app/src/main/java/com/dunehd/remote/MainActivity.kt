@@ -1,15 +1,21 @@
 package com.dunehd.remote
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,6 +64,32 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             DuneRemoteTheme(themeMode = state.themeMode) {
                 val context = LocalContext.current
+                val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission()
+                ) { granted ->
+                    DuneLog.i("UI", "ACCESS_LOCAL_NETWORK granted=$granted")
+                    if (!granted) {
+                        Toast.makeText(
+                            context,
+                            R.string.toast_local_network_denied,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+                // Android 17 (API 37) 起访问局域网必须持有 ACCESS_LOCAL_NETWORK 运行时权限，
+                // 否则 Kodi HTTP/WebSocket、TinyPPI、Emby 与 SSDP/mDNS 都会被系统拦截。
+                LaunchedEffect(Unit) {
+                    if (Build.VERSION.SDK_INT >= LOCAL_NETWORK_PERMISSION_SDK &&
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.ACCESS_LOCAL_NETWORK
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        DuneLog.i("UI", "Requesting ACCESS_LOCAL_NETWORK")
+                        localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                    }
+                }
 
                 LaunchedEffect(viewModel) {
                     viewModel.events.collect { event ->
@@ -102,11 +134,13 @@ class MainActivity : ComponentActivity() {
                     onSelectPlaylistItem = viewModel::playPlaylistItem,
                     onAction = viewModel::sendAction,
                     onRequestPower = viewModel::requestPowerOff,
+                    onScreenshot = viewModel::takeScreenshot,
                     onDismissPowerConfirm = viewModel::dismissPowerConfirm,
                     onConfirmPower = viewModel::confirmPowerOff,
                     onTinyPpiAction = viewModel::onTinyPpiAction,
                     onLibraryAction = viewModel::onLibraryAction,
                     onEmbyAction = viewModel::onEmbyAction,
+                    onPvrAction = viewModel::onPvrAction,
                     onThemeModeChange = viewModel::setThemeMode,
                     onMonitorVisibleChanged = viewModel::setMonitorPageVisible
                 )
@@ -117,5 +151,10 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         lifecycle.removeObserver(lifecycleObserver)
         super.onDestroy()
+    }
+
+    private companion object {
+        /** Android 17 = API 37；该版本起 targetSdk 37 应用访问局域网需运行时授权。 */
+        const val LOCAL_NETWORK_PERMISSION_SDK = 37
     }
 }

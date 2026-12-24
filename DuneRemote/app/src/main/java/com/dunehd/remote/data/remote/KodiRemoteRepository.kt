@@ -8,6 +8,9 @@ import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistSelection
+import com.dunehd.remote.data.model.PvrBroadcast
+import com.dunehd.remote.data.model.PvrChannel
+import com.dunehd.remote.data.model.PvrTimer
 import com.dunehd.remote.data.model.RemoteAction
 import com.dunehd.remote.data.model.ServerInfo
 import com.dunehd.remote.data.model.TinyPpiConfig
@@ -27,6 +30,23 @@ class KodiRemoteRepository(
         client.sendAction(config, action)
 
     override suspend fun shutdown(config: DeviceConfig) = client.shutdown(config)
+
+    override suspend fun takeScreenshot(config: DeviceConfig) = client.takeScreenshot(config)
+
+    override suspend fun fetchPvrChannels(config: DeviceConfig): List<PvrChannel> =
+        client.fetchPvrChannels(config)
+
+    override suspend fun fetchPvrBroadcasts(config: DeviceConfig, channelId: Int): List<PvrBroadcast> =
+        client.fetchPvrBroadcasts(config, channelId)
+
+    override suspend fun fetchPvrTimers(config: DeviceConfig): List<PvrTimer> =
+        client.fetchPvrTimers(config)
+
+    override suspend fun addPvrTimer(config: DeviceConfig, broadcastId: Int) =
+        client.addPvrTimer(config, broadcastId)
+
+    override suspend fun deletePvrTimer(config: DeviceConfig, timerId: Int) =
+        client.deletePvrTimer(config, timerId)
 
     override suspend fun fetchPlayerSnapshot(config: DeviceConfig): PlayerSnapshot =
         client.fetchPlayerSnapshot(config)

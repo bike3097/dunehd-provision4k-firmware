@@ -5,6 +5,9 @@ import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistSelection
+import com.dunehd.remote.data.model.PvrBroadcast
+import com.dunehd.remote.data.model.PvrChannel
+import com.dunehd.remote.data.model.PvrTimer
 import com.dunehd.remote.data.model.RemoteAction
 import com.dunehd.remote.data.model.ServerInfo
 import com.dunehd.remote.data.model.TinyPpiConfig
@@ -17,10 +20,17 @@ interface StreamPlayback {
     suspend fun playStream(config: DeviceConfig, url: String)
 }
 
+@Suppress("TooManyFunctions")
 interface RemoteRepository : LibraryRepository, StreamPlayback {
     suspend fun getServerInfo(config: DeviceConfig): ServerInfo
     suspend fun sendAction(config: DeviceConfig, action: RemoteAction)
     suspend fun shutdown(config: DeviceConfig)
+    suspend fun takeScreenshot(config: DeviceConfig)
+    suspend fun fetchPvrChannels(config: DeviceConfig): List<PvrChannel>
+    suspend fun fetchPvrBroadcasts(config: DeviceConfig, channelId: Int): List<PvrBroadcast>
+    suspend fun fetchPvrTimers(config: DeviceConfig): List<PvrTimer>
+    suspend fun addPvrTimer(config: DeviceConfig, broadcastId: Int)
+    suspend fun deletePvrTimer(config: DeviceConfig, timerId: Int)
     suspend fun fetchPlayerSnapshot(config: DeviceConfig): PlayerSnapshot
     suspend fun fetchMonitorInfo(config: DeviceConfig): MonitorInfo
     suspend fun fetchTinyPpiState(config: DeviceConfig, tinyConfig: TinyPpiConfig): TinyPpiSnapshot

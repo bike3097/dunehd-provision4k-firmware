@@ -55,6 +55,7 @@ import com.dunehd.remote.R
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.DiscoveredDevice
+import com.dunehd.remote.data.model.PvrUiAction
 import com.dunehd.remote.data.model.RemoteAction
 import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.TinyPpiUiAction
@@ -107,11 +108,13 @@ fun RemoteScreen(
     onSelectPlaylistItem: (Int) -> Unit,
     onAction: (RemoteAction) -> Unit,
     onRequestPower: () -> Unit,
+    onScreenshot: () -> Unit,
     onDismissPowerConfirm: () -> Unit,
     onConfirmPower: () -> Unit,
     onTinyPpiAction: (TinyPpiUiAction) -> Unit,
     onLibraryAction: (LibraryUiAction) -> Unit,
     onEmbyAction: (EmbyUiAction) -> Unit,
+    onPvrAction: (PvrUiAction) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onMonitorVisibleChanged: (Boolean) -> Unit
 ) {
@@ -247,7 +250,10 @@ fun RemoteScreen(
                             }
                         }
 
-                        RemoteTab.MONITOR -> PlaybackMonitorPage(state = state)
+                        RemoteTab.MONITOR -> PlaybackMonitorPage(
+                            state = state,
+                            onScreenshot = onScreenshot
+                        )
 
                         RemoteTab.SETTINGS -> SettingsPage(
                             state = state,
@@ -260,6 +266,7 @@ fun RemoteScreen(
                             onDisconnect = onDisconnect,
                             onOpenTinyPpi = { onTinyPpiAction(TinyPpiUiAction.Open) },
                             onEmbyAction = onEmbyAction,
+                            onPvrAction = onPvrAction,
                             onThemeModeChange = onThemeModeChange
                         )
                     }
@@ -324,6 +331,8 @@ fun RemoteScreen(
         if (state.emby.showLoginDialog) {
             EmbyLoginDialog(state = state.emby, onAction = onEmbyAction)
         }
+
+        PvrGuideDialog(state = state.pvr, onAction = onPvrAction)
 
         if (state.showTextDialog) {
             TextInputDialog(

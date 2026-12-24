@@ -10,6 +10,7 @@ import com.dunehd.remote.data.model.DiscoveredDevice
 import com.dunehd.remote.data.model.EmbyConfig
 import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
+import com.dunehd.remote.data.model.PvrUiAction
 import com.dunehd.remote.data.model.RemoteAction
 import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.TinyPpiConfig
@@ -67,7 +68,10 @@ class RemoteViewModel(
     private var failureCount = 0
     private var shouldAutoReconnect = false
     private var realtimeFailureLogged = false
+    private var realtimeRetryDelayMs = WS_RETRY_DELAY_MS
+    private var realtimeNextAttemptAtMs = 0L
     private var monitorPageVisible = false
+    private var playlistPlayInFlight = false
     private val monitorProbe = RemoteMonitorProbe(repository)
     private val tinyPpiProbe = TinyPpiMonitorProbe(repository)
     private val discoveryController = RemoteDiscoveryController(
@@ -86,7 +90,7 @@ class RemoteViewModel(
         getState = { _uiState.value },
         updateState = { _uiState.update(it) },
         emitEvent = { _events.tryEmit(it) },
-        refresh = { refreshSnapshotOnce() }
+        refresh = { refreshSnapshotForCurrentPage() }
     )
     private val embyController = EmbyController(
         repository = embyRepository,
@@ -98,7 +102,7 @@ class RemoteViewModel(
             update = { transform -> _uiState.update(transform) },
             emit = { _events.tryEmit(it) },
             ensureKodiConnected = { isConnectedOrPrompt() },
-            refreshSnapshot = { refreshSnapshotOnce() }
+            refreshSnapshot = { refreshSnapshotForCurrentPage() }
         )
     )
     private val libraryController = LibraryController(
@@ -108,7 +112,7 @@ class RemoteViewModel(
         updateState = { transform -> _uiState.update(transform) },
         emitEvent = { _events.tryEmit(it) },
         ensureConnected = { isConnectedOrPrompt() },
-        refreshSnapshot = { refreshSnapshotOnce() }
+        refreshSnapshot = { refreshSnapshotForCurrentPage() }
     )
 
     init {
@@ -334,6 +338,9 @@ class RemoteViewModel(
                     )
                 }
                 failureCount = 0
+                realtimeFailureLogged = false
+                realtimeRetryDelayMs = WS_RETRY_DELAY_MS
+                realtimeNextAttemptAtMs = 0L
                 if (foreground) {
                     startPolling()
                     startRealtime(saved)
@@ -385,7 +392,7 @@ class RemoteViewModel(
                     _uiState.update { it.copy(player = PlayerSnapshot.idle()) }
                 }
                 if (action in SNAPSHOT_REFRESH_ACTIONS) {
-                    refreshSnapshotOnce()
+                    refreshSnapshotForCurrentPage()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -393,6 +400,28 @@ class RemoteViewModel(
                 DuneLog.w("ViewModel", "Send action failed: ${action.action}", e)
                 _events.tryEmit(
                     RemoteUiEvent.Message(UiText.Resource(R.string.toast_send_failed, listOf(e.userMessage())))
+                )
+            }
+        }
+    }
+
+    fun takeScreenshot() {
+        if (!isConnectedOrPrompt()) return
+        val config = _uiState.value.config
+        DuneLog.i("ViewModel", "Screenshot requested: ${config.displayAddress}")
+        viewModelScope.launch {
+            try {
+                actionMutex.withLock { repository.takeScreenshot(config) }
+                failureCount = 0
+                _events.emit(RemoteUiEvent.Message(UiText.Resource(R.string.toast_screenshot_sent)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DuneLog.w("ViewModel", "Screenshot failed", e)
+                _events.tryEmit(
+                    RemoteUiEvent.Message(
+                        UiText.Resource(R.string.toast_send_failed, listOf(e.userMessage()))
+                    )
                 )
             }
         }
@@ -605,7 +634,7 @@ class RemoteViewModel(
                 _uiState.update {
                     it.copy(trackKind = null, playbackTracks = null, trackLoading = false, trackError = null)
                 }
-                refreshSnapshotOnce()
+                refreshSnapshotForCurrentPage()
                 val toastRes = if (kind == TrackKind.AUDIO) R.string.toast_audio_changed else R.string.toast_subtitle_changed
                 _events.tryEmit(RemoteUiEvent.Message(UiText.Resource(toastRes)))
             } catch (e: CancellationException) {
@@ -652,9 +681,11 @@ class RemoteViewModel(
     }
 
     fun playPlaylistItem(index: Int) {
+        if (playlistPlayInFlight) return
         val state = _uiState.value
         val playlist = state.playlist ?: return
         val config = state.config
+        playlistPlayInFlight = true
         DuneLog.i("ViewModel", "Play playlist item: index=$index, playerId=${playlist.playerId}")
         viewModelScope.launch {
             try {
@@ -663,7 +694,7 @@ class RemoteViewModel(
                 _uiState.update {
                     it.copy(showPlaylistDialog = false, playlist = null, playlistLoading = false, playlistError = null)
                 }
-                refreshSnapshotOnce()
+                refreshSnapshotForCurrentPage()
                 _events.tryEmit(RemoteUiEvent.Message(UiText.Resource(R.string.toast_playlist_switched)))
             } catch (e: CancellationException) {
                 throw e
@@ -672,6 +703,185 @@ class RemoteViewModel(
                 _uiState.update { it.copy(playlistError = e.userMessage()) }
                 _events.tryEmit(
                     RemoteUiEvent.Message(UiText.Resource(R.string.toast_tool_failed, listOf(e.userMessage())))
+                )
+            } finally {
+                playlistPlayInFlight = false
+            }
+        }
+    }
+
+    fun onPvrAction(action: PvrUiAction) {
+        when (action) {
+            PvrUiAction.Open -> openPvrGuide()
+            PvrUiAction.Dismiss -> _uiState.update { it.copy(pvr = PvrUiState()) }
+            PvrUiAction.Refresh -> refreshPvrGuide()
+            is PvrUiAction.SelectChannel -> selectPvrChannel(action.channelId)
+            is PvrUiAction.AddTimer -> addPvrTimer(action.broadcastId)
+            is PvrUiAction.DeleteTimer -> deletePvrTimer(action.timerId)
+        }
+    }
+
+    private fun openPvrGuide() {
+        if (!isConnectedOrPrompt()) return
+        _uiState.update { it.copy(pvr = PvrUiState(visible = true, loading = true)) }
+        viewModelScope.launch {
+            try {
+                val config = _uiState.value.config
+                val channels = repository.fetchPvrChannels(config)
+                val timers = repository.fetchPvrTimers(config)
+                val firstId = channels.firstOrNull()?.channelId
+                val broadcasts = if (firstId != null) {
+                    repository.fetchPvrBroadcasts(config, firstId)
+                } else {
+                    emptyList()
+                }
+                _uiState.update {
+                    it.copy(
+                        pvr = it.pvr.copy(
+                            loading = false,
+                            channels = channels,
+                            selectedChannelId = firstId,
+                            broadcasts = broadcasts,
+                            timers = timers,
+                            error = null
+                        )
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DuneLog.w("ViewModel", "Load PVR guide failed", e)
+                _uiState.update {
+                    it.copy(pvr = it.pvr.copy(loading = false, error = e.userMessage()))
+                }
+            }
+        }
+    }
+
+    private fun selectPvrChannel(channelId: Int) {
+        _uiState.update {
+            it.copy(
+                pvr = it.pvr.copy(
+                    selectedChannelId = channelId,
+                    loading = true,
+                    broadcasts = emptyList(),
+                    error = null
+                )
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val broadcasts = repository.fetchPvrBroadcasts(_uiState.value.config, channelId)
+                _uiState.update {
+                    if (it.pvr.selectedChannelId == channelId) {
+                        it.copy(pvr = it.pvr.copy(loading = false, broadcasts = broadcasts))
+                    } else {
+                        it
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DuneLog.w("ViewModel", "Load PVR broadcasts failed: channel=$channelId", e)
+                _uiState.update {
+                    it.copy(pvr = it.pvr.copy(loading = false, error = e.userMessage()))
+                }
+            }
+        }
+    }
+
+    private fun refreshPvrGuide() {
+        val current = _uiState.value.pvr
+        if (!current.visible) return
+        _uiState.update { it.copy(pvr = it.pvr.copy(loading = true, error = null)) }
+        viewModelScope.launch {
+            try {
+                val config = _uiState.value.config
+                val timers = repository.fetchPvrTimers(config)
+                val channelId = current.selectedChannelId
+                val broadcasts = if (channelId != null) {
+                    repository.fetchPvrBroadcasts(config, channelId)
+                } else {
+                    current.broadcasts
+                }
+                _uiState.update {
+                    it.copy(pvr = it.pvr.copy(loading = false, timers = timers, broadcasts = broadcasts))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DuneLog.w("ViewModel", "Refresh PVR guide failed", e)
+                _uiState.update {
+                    it.copy(pvr = it.pvr.copy(loading = false, error = e.userMessage()))
+                }
+            }
+        }
+    }
+
+    private suspend fun refreshPvrDataAfterChange() {
+        val pvr = _uiState.value.pvr
+        val config = _uiState.value.config
+        val timers = repository.fetchPvrTimers(config)
+        val channelId = pvr.selectedChannelId
+        val broadcasts = if (channelId != null) {
+            repository.fetchPvrBroadcasts(config, channelId)
+        } else {
+            pvr.broadcasts
+        }
+        _uiState.update {
+            it.copy(
+                pvr = it.pvr.copy(
+                    busy = false,
+                    loading = false,
+                    timers = timers,
+                    broadcasts = broadcasts,
+                    error = null
+                )
+            )
+        }
+    }
+
+    private fun addPvrTimer(broadcastId: Int) {
+        if (!isConnectedOrPrompt()) return
+        val config = _uiState.value.config
+        _uiState.update { it.copy(pvr = it.pvr.copy(busy = true, error = null)) }
+        viewModelScope.launch {
+            try {
+                actionMutex.withLock { repository.addPvrTimer(config, broadcastId) }
+                refreshPvrDataAfterChange()
+                _events.emit(RemoteUiEvent.Message(UiText.Resource(R.string.toast_pvr_timer_added)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DuneLog.w("ViewModel", "Add PVR timer failed: broadcast=$broadcastId", e)
+                _uiState.update { it.copy(pvr = it.pvr.copy(busy = false, error = e.userMessage())) }
+                _events.tryEmit(
+                    RemoteUiEvent.Message(
+                        UiText.Resource(R.string.pvr_error, listOf(e.userMessage()))
+                    )
+                )
+            }
+        }
+    }
+
+    private fun deletePvrTimer(timerId: Int) {
+        if (!isConnectedOrPrompt()) return
+        val config = _uiState.value.config
+        _uiState.update { it.copy(pvr = it.pvr.copy(busy = true, error = null)) }
+        viewModelScope.launch {
+            try {
+                actionMutex.withLock { repository.deletePvrTimer(config, timerId) }
+                refreshPvrDataAfterChange()
+                _events.emit(RemoteUiEvent.Message(UiText.Resource(R.string.toast_pvr_timer_deleted)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DuneLog.w("ViewModel", "Delete PVR timer failed: timer=$timerId", e)
+                _uiState.update { it.copy(pvr = it.pvr.copy(busy = false, error = e.userMessage())) }
+                _events.tryEmit(
+                    RemoteUiEvent.Message(
+                        UiText.Resource(R.string.pvr_error, listOf(e.userMessage()))
+                    )
                 )
             }
         }
@@ -720,33 +930,41 @@ class RemoteViewModel(
     private fun startRealtime(config: DeviceConfig) {
         realtimeJob?.cancel()
         realtimeJob = viewModelScope.launch {
-            var retryDelayMs = WS_RETRY_DELAY_MS
+            // 退避状态跨前后台/重进页面保留，避免每次恢复都从 2s 重试并重复输出失败日志。
+            val initialWait = realtimeNextAttemptAtMs - System.nanoTime() / 1_000_000L
+            if (initialWait > 0) delay(initialWait)
             while (isActive && foreground && _uiState.value.connectionStatus == ConnectionStatus.CONNECTED) {
                 try {
                     repository.observePlayerEvents(config).collect {
                         if (realtimeFailureLogged) {
                             DuneLog.i("ViewModel", "Realtime WebSocket connected")
-                            realtimeFailureLogged = false
                         }
-                        retryDelayMs = WS_RETRY_DELAY_MS
+                        realtimeFailureLogged = false
+                        realtimeRetryDelayMs = WS_RETRY_DELAY_MS
+                        realtimeNextAttemptAtMs = 0L
                         refreshSnapshotOnce(includeMonitor = monitorPageVisible)
                     }
-                    retryDelayMs = WS_RETRY_DELAY_MS
+                    val now = System.nanoTime() / 1_000_000L
+                    realtimeNextAttemptAtMs = now + realtimeRetryDelayMs
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    val now = System.nanoTime() / 1_000_000L
+                    val retryDelay = realtimeRetryDelayMs
+                    realtimeNextAttemptAtMs = now + retryDelay
+                    realtimeRetryDelayMs = (retryDelay * WS_RETRY_BACKOFF_FACTOR)
+                        .coerceAtMost(WS_RETRY_MAX_DELAY_MS)
                     if (!realtimeFailureLogged) {
                         DuneLog.w(
                             "ViewModel",
-                            "Realtime WebSocket unavailable, HTTP polling continues: ${e.javaClass.simpleName}",
-                            e
+                            "Realtime WebSocket unavailable, HTTP polling continues: ${e.javaClass.simpleName}"
                         )
                         realtimeFailureLogged = true
                     }
                 }
                 if (isActive && foreground && _uiState.value.connectionStatus == ConnectionStatus.CONNECTED) {
-                    delay(retryDelayMs)
-                    retryDelayMs = (retryDelayMs * WS_RETRY_BACKOFF_FACTOR).coerceAtMost(WS_RETRY_MAX_DELAY_MS)
+                    val remaining = realtimeNextAttemptAtMs - System.nanoTime() / 1_000_000L
+                    if (remaining > 0) delay(remaining)
                 }
             }
         }
@@ -755,10 +973,13 @@ class RemoteViewModel(
     private fun stopRealtime() {
         realtimeJob?.cancel()
         realtimeJob = null
-        realtimeFailureLogged = false
     }
 
-    private suspend fun refreshSnapshotOnce(includeMonitor: Boolean = true) {
+    private suspend fun refreshSnapshotForCurrentPage() {
+        refreshSnapshotOnce(includeMonitor = monitorPageVisible)
+    }
+
+    private suspend fun refreshSnapshotOnce(includeMonitor: Boolean) {
         val state = _uiState.value
         if (state.connectionStatus != ConnectionStatus.CONNECTED) return
         try {
@@ -895,7 +1116,7 @@ private const val POLL_INTERVAL_MS = 1_500L
 private const val POLL_IDLE_INTERVAL_MS = 3_000L
 private const val WS_RETRY_DELAY_MS = 2_000L
 private const val WS_RETRY_BACKOFF_FACTOR = 2L
-private const val WS_RETRY_MAX_DELAY_MS = 30_000L
+private const val WS_RETRY_MAX_DELAY_MS = 60_000L
 private const val MAX_POLL_FAILURES = 2
 private const val RECONNECT_BASE_DELAY_MS = 1_000L
 private const val RECONNECT_MAX_DELAY_MS = 30_000L

@@ -3,6 +3,7 @@ package com.dunehd.remote.ui.remote
 import com.dunehd.remote.R
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.TinyPpiConfig
+import java.util.Locale
 import com.dunehd.remote.data.remote.EmbyException
 import com.dunehd.remote.data.remote.KodiRpcException
 
@@ -65,5 +66,5 @@ internal fun validateTinyPpiConfig(config: TinyPpiConfig, host: String): UiText?
 
 internal fun TinyPpiConfig.normalizedTinyPpi(): TinyPpiConfig = copy(
     port = if (port == 0) TinyPpiConfig.DEFAULT_PORT else port,
-    token = token.trim()
+    token = token.trim().uppercase(Locale.US)
 )

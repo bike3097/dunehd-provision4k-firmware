@@ -1,5 +1,8 @@
 package com.dunehd.remote.ui.remote
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -27,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dunehd.remote.R
 import com.dunehd.remote.data.model.TinyPpiUiAction
+import com.dunehd.remote.data.remote.TinyPpiClient
 import com.dunehd.remote.ui.theme.DuneColors
 
 @Composable
@@ -116,10 +121,37 @@ fun TinyPpiConfigDialog(
                     value = draft.token,
                     onValueChange = { onAction(TinyPpiUiAction.UpdateDraft(draft.copy(token = it.take(MAX_TOKEN_LENGTH)))) },
                     placeholder = stringResource(R.string.placeholder_tinyppi_token),
-                    isPassword = true,
+                    isPassword = false,
                     enabled = enabled,
                     modifier = Modifier.weight(1.6f)
                 )
+            }
+            val webUrl = TinyPpiClient.dashboardUrl(state.config.host, draft.port)
+            val context = LocalContext.current
+            if (webUrl.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.tinyppi_dialog_web_hint, webUrl),
+                        color = DuneColors.TextMuted,
+                        fontSize = 10.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, webUrl.toUri()))
+                            } catch (_: ActivityNotFoundException) {
+                                // 设备未安装浏览器时忽略，用户仍可手动复制地址访问。
+                            }
+                        },
+                        enabled = enabled
+                    ) {
+                        Text(stringResource(R.string.action_open_tinyppi_web), color = DuneColors.GoldLight)
+                    }
+                }
             }
             val errorText = state.tinyPpiDialogError?.asString()
             if (!errorText.isNullOrBlank()) {

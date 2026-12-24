@@ -2,6 +2,7 @@ package com.dunehd.remote.ui.remote
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,12 +35,15 @@ import com.dunehd.remote.data.model.MediaType
 import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.ServerInfo
+import com.dunehd.remote.data.model.resolveVideoCodec
+import com.dunehd.remote.data.model.resolveVideoFps
+import com.dunehd.remote.data.model.resolveVideoResolution
 import com.dunehd.remote.data.remote.withTinyPpiFallback
 import com.dunehd.remote.ui.theme.DuneColors
 import java.util.Locale
 
 @Composable
-fun PlaybackMonitorPage(state: RemoteUiState) {
+fun PlaybackMonitorPage(state: RemoteUiState, onScreenshot: () -> Unit = {}) {
     val connected = state.connectionStatus == ConnectionStatus.CONNECTED
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (!connected) {
@@ -72,6 +76,7 @@ fun PlaybackMonitorPage(state: RemoteUiState) {
             }
             SystemLoadCard(monitor)
             DeviceInfoCard(state.config, state.serverInfo)
+            ScreenshotCard(onScreenshot = onScreenshot)
         }
         Text(
             text = stringResource(R.string.monitor_refresh_hint),
@@ -253,28 +258,32 @@ private fun MediaInfoCard(player: PlayerSnapshot, monitor: MonitorInfo) {
     val audioLanguage = monitor.audioLanguage
         .ifBlank { info.audioLanguage }
         .ifBlank { info.audioTitle }
+    val videoCodec = resolveVideoCodec(info, monitor)
+    val resolution = resolveVideoResolution(info, monitor)
+    val videoFps = resolveVideoFps(info, monitor)
+    val audioCodec = info.audioCodec.ifBlank { monitor.audioDecoder.uppercase(Locale.US) }
     MonitorCard {
         MonitorCardTitle(title = stringResource(R.string.monitor_info_title))
         Spacer(Modifier.height(8.dp))
         MonitorInfoRow(
             label = stringResource(R.string.monitor_field_video_codec),
-            value = info.videoCodec.ifBlank { unknown }
+            value = videoCodec.ifBlank { unknown }
         )
         MonitorInfoRow(
             label = stringResource(R.string.monitor_field_resolution),
-            value = info.resolution.ifBlank { unknown }
+            value = resolution.ifBlank { unknown }
         )
         MonitorInfoRow(
             label = stringResource(R.string.monitor_field_fps),
-            value = if (info.videoFps > 0.0) {
-                stringResource(R.string.monitor_fps_value, info.videoFps)
+            value = if (videoFps > 0.0) {
+                stringResource(R.string.monitor_fps_value, videoFps)
             } else {
                 unknown
             }
         )
         MonitorInfoRow(
             label = stringResource(R.string.monitor_field_audio_codec),
-            value = info.audioCodec.ifBlank { unknown }
+            value = audioCodec.ifBlank { unknown }
         )
         MonitorInfoRow(
             label = stringResource(R.string.monitor_field_channels),
@@ -332,12 +341,12 @@ private fun CoreElecProcessCard(info: MonitorInfo) {
         if (hdr.isNotBlank()) {
             add(stringResource(R.string.monitor_field_hdr) to hdr)
         }
-        val dovi = buildList {
-            if (info.doviVersion.isNotBlank()) add(stringResource(R.string.monitor_dovi_version, info.doviVersion))
-            if (info.doviProfile.isNotBlank()) add(stringResource(R.string.monitor_dovi_profile, info.doviProfile))
-            if (info.doviLevel.isNotBlank()) add(stringResource(R.string.monitor_dovi_level, info.doviLevel))
-        }.joinToString(" · ")
-        if (dovi.isNotBlank()) {
+        if (info.hasDoviData) {
+            val dovi = buildList {
+                if (info.doviVersion.isNotBlank()) add(stringResource(R.string.monitor_dovi_version, info.doviVersion))
+                if (info.doviProfile.isNotBlank()) add(stringResource(R.string.monitor_dovi_profile, info.doviProfile))
+                if (info.doviLevel.isNotBlank()) add(stringResource(R.string.monitor_dovi_level, info.doviLevel))
+            }.joinToString(" · ")
             add(stringResource(R.string.monitor_field_dovi) to dovi)
         }
         val audioParts = listOf(
@@ -593,3 +602,49 @@ private fun parsePercent(raw: String): Float? {
 }
 
 private val PERCENT_NUMBER_REGEX = Regex("""([0-9]+(?:\.[0-9]+)?)""")
+
+
+@Composable
+private fun ScreenshotCard(onScreenshot: () -> Unit) {
+    MonitorCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.monitor_screenshot_title),
+                    color = DuneColors.GoldLight,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = stringResource(R.string.monitor_screenshot_subtitle),
+                    color = DuneColors.TextSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            val shape = RoundedCornerShape(12.dp)
+            Box(
+                modifier = Modifier
+                    .clip(shape)
+                    .background(DuneColors.Gold.copy(alpha = 0.18f))
+                    .border(1.dp, DuneColors.Gold.copy(alpha = 0.75f), shape)
+                    .clickable(onClick = onScreenshot)
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.monitor_screenshot_action),
+                    color = DuneColors.GoldLight,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}

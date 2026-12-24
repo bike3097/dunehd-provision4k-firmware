@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Dune 遥控器</string>
     <string name="remote_brand_tag">COREELEC ENHANCED EDITION</string>
-    <string name="remote_subtitle">Dune HD Pro Vision 4K · 私人影院遥控</string>
+    <string name="remote_subtitle">腾讯极光 4 Pro / Dune HD · 私人影院遥控</string>
     <string name="status_disconnected">未连接</string>
     <string name="status_connecting">连接中</string>
     <string name="status_connected">已连接</string>
@@ -50,7 +50,7 @@
     <string name="placeholder_password">••••••</string>
     <string name="label_use_https">使用 HTTPS</string>
     <string name="hint_use_https">仅在设备已启用 TLS 时开启</string>
-    <string name="hint_kodi_http">连接前请在设备上开启：设置 → 服务 → 控制 → 允许通过 HTTP 远程控制（端口默认 %1$d）。</string>
+    <string name="hint_kodi_http">连接前请在设备上开启：设置 → 服务 → 控制 → 允许通过 HTTP 远程控制（端口默认 %1$d）。如需实时推送，同时开启「允许其他系统上的程序控制 Kodi」（端口 9090）；未开启时自动使用 HTTP 轮询。</string>
     <string name="dialog_testing">正在与设备通信…</string>
     <string name="action_cancel">取消</string>
     <string name="action_test_connection">测试连接</string>
@@ -73,7 +73,7 @@
     <string name="error_host_required">请输入设备 IP 或主机名</string>
     <string name="error_port_range">端口需在 1–65535 之间</string>
     <string name="error_timeout">连接超时，请检查设备 IP、端口与 Wi-Fi 网络</string>
-    <string name="error_connect_failed">无法连接设备，请在 Kodi「设置→服务→Web 服务」开启并填写用户名+密码</string>
+    <string name="error_connect_failed">无法连接设备，请在 Kodi「设置 → 服务 → 控制」开启「允许通过 HTTP 远程控制」并填写用户名和密码</string>
     <string name="error_unknown_host">找不到主机，请检查设备 IP 地址</string>
     <string name="error_network">网络错误：%1$s</string>
     <string name="error_network_hint">网络错误，请检查局域网连接</string>
@@ -245,7 +245,7 @@
     <string name="settings_tinyppi_guide_title">TinyPPI 使用说明</string>
     <string name="settings_tinyppi_guide_intro">TinyPPI 是固件内置的 CoreELEC 监控插件。开启它的 Web 面板后，本 App 可读取更完整的播放与系统指标，无需修改插件或重新打包固件。</string>
     <string name="settings_tinyppi_guide_step1">在电视端打开「设置 → 插件 → 我的插件 → 程序插件 → TinyPPI → 配置」，开启 Web 面板（HTTP 接口）。</string>
-    <string name="settings_tinyppi_guide_step2">默认端口为 8099。若开启了「读取鉴权」，请在电视端执行 RunScript(script.tinyppi,web_info) 查看 8 位令牌；关闭读取鉴权时令牌可留空。</string>
+    <string name="settings_tinyppi_guide_step2">默认端口为 8099。访问令牌直接显示在电视端 TinyPPI 设置页的「访问令牌」项；若开启了「读取鉴权」，请把 8 位令牌填入本页（大小写不敏感，App 会自动转大写）；关闭读取鉴权时令牌可留空。</string>
     <string name="settings_tinyppi_guide_step3">回到本页点击「TinyPPI 监控数据源」，确认端口并填入令牌，点击「测试连接」通过后保存。TinyPPI 与 Kodi 使用同一台设备的 IP。</string>
     <string name="settings_tinyppi_guide_step4">播放视频时，监控页会优先显示 TinyPPI 的 HDR、视频处理、音频、系统分组和杜比视界元数据；未开启或连接失败时自动回退到 CoreELEC InfoLabels。</string>
     <string name="settings_tinyppi_guide_note">提示：CoreELEC 21.3 上深度杜比视界元数据（L1/L5/L6）可能显示 N/A，基础 HDR、编解码、音频与系统负载正常。</string>
@@ -258,6 +258,8 @@
     <string name="placeholder_tinyppi_port">8099</string>
     <string name="label_tinyppi_token">访问令牌（可选）</string>
     <string name="placeholder_tinyppi_token">8 位令牌，关闭读取鉴权可留空</string>
+    <string name="tinyppi_dialog_web_hint">仪表板地址：%1$s</string>
+    <string name="action_open_tinyppi_web">打开网页仪表板</string>
     <string name="action_test_tinyppi">测试连接</string>
     <string name="action_save_tinyppi">保存</string>
     <string name="toast_tinyppi_connected">连接成功：%1$s</string>
@@ -427,4 +429,29 @@
     <string name="error_emby_no_media_source">该影片在 Emby 中没有可播放的媒体源</string>
     <string name="error_emby_no_episode">该剧集在 Emby 中还没有可分集播放的内容</string>
     <string name="error_emby_not_playable">该条目无法直接播放</string>
+    <string name="monitor_screenshot_title">远程截屏</string>
+    <string name="monitor_screenshot_subtitle">让 Kodi 截取当前画面并保存到播放设备</string>
+    <string name="monitor_screenshot_action">截屏</string>
+    <string name="toast_screenshot_sent">截屏指令已发送</string>
+    <string name="settings_log_view_title">查看运行日志</string>
+    <string name="settings_log_view_subtitle">在应用内查看本次与上次运行日志（最多 128 KB）</string>
+    <string name="log_viewer_title">运行日志</string>
+    <string name="log_viewer_empty">暂无日志内容</string>
+    <string name="action_view">查看</string>
+    <string name="settings_group_pvr">直播电视</string>
+    <string name="pvr_guide_title">节目单预约录制</string>
+    <string name="pvr_guide_subtitle">选择频道，查看节目单并预约或取消录制</string>
+    <string name="pvr_section_timers">已预约的录制</string>
+    <string name="pvr_action_record">预约</string>
+    <string name="pvr_action_recorded">已预约</string>
+    <string name="pvr_action_cancel_record">取消预约</string>
+    <string name="pvr_action_refresh">刷新节目单</string>
+    <string name="pvr_empty_channels">未获取到电视频道（请确认 IPTV 源与 PVR 已启用）</string>
+    <string name="pvr_empty_broadcasts">该频道暂无节目单</string>
+    <string name="pvr_empty_timers">暂无预约录制</string>
+    <string name="pvr_time_range">%1$s – %2$s</string>
+    <string name="pvr_error">操作失败：%1$s</string>
+    <string name="toast_pvr_timer_added">已预约录制</string>
+    <string name="toast_pvr_timer_deleted">已取消预约</string>
+    <string name="toast_local_network_denied">未授予“本地网络”权限，无法扫描或连接局域网播放器；请在系统设置中为本应用开启该权限</string>
 </resources>

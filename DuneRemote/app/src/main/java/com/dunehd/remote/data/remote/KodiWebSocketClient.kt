@@ -40,13 +40,8 @@ object KodiNotificationFilter {
 class KodiWebSocketClient {
 
     fun playerEvents(config: DeviceConfig): Flow<Unit> = flow {
-        DuneLog.d("WebSocket", "Connecting ${config.webSocketScheme}://${sanitizeHost(config.host)}:${config.webSocketPort}")
-        val socket = try {
-            openSocket(config)
-        } catch (e: IOException) {
-            DuneLog.d("WebSocket", "Connect failed: ${sanitizeHost(config.host)}:${config.webSocketPort} (${e.javaClass.simpleName})")
-            throw e
-        }
+        // 连接失败由 ViewModel 统一按退避策略记一条摘要日志，这里不再逐次刷 DEBUG/堆栈。
+        val socket = openSocket(config)
         try {
             socket.soTimeout = HANDSHAKE_TIMEOUT_MS
             val input = DataInputStream(BufferedInputStream(socket.getInputStream()))
@@ -56,12 +51,8 @@ class KodiWebSocketClient {
             DuneLog.i("WebSocket", "Connected: ${sanitizeHost(config.host)}:${config.webSocketPort}")
             emit(Unit)
             readLoop(socket, input, output) { emit(Unit) }
-        } catch (e: IOException) {
-            DuneLog.d("WebSocket", "Stream closed with error (${e.javaClass.simpleName})")
-            throw e
         } finally {
             runCatching { socket.close() }
-            DuneLog.d("WebSocket", "Connection closed")
         }
     }.flowOn(Dispatchers.IO)
 

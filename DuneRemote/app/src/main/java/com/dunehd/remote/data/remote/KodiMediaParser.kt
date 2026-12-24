@@ -81,6 +81,7 @@ object KodiMediaParser {
     fun parseStreamInfo(item: JSONObject?, props: JSONObject?): PlaybackStreamInfo {
         val details = item?.optJSONObject("streamdetails")
         val video = details?.optJSONArray("video")?.optJSONObject(0)
+        val currentVideo = props?.optJSONObject("currentvideostream")
         val audio = details?.optJSONArray("audio")?.optJSONObject(0)
         val currentAudio = props?.optJSONObject("currentaudiostream")
         val currentSubtitle = props?.optJSONObject("currentsubtitle")
@@ -98,12 +99,18 @@ object KodiMediaParser {
             currentSubtitle?.optString("language", "").orEmpty()
                 .ifBlank { currentSubtitle?.optString("name", "").orEmpty() }
         }
-        val rawFps = video?.optDouble("fps", 0.0) ?: 0.0
+        // Emby/FastVFS 直出的 ISO 常无 streamdetails.video；退回 Player.GetProperties
+        // 的 currentvideostream（codec/width/height），帧率再由监控页 InfoLabels 兜底。
+        val videoCodec = video?.optString("codec", "").orEmpty()
+            .ifBlank { currentVideo?.optString("codec", "").orEmpty() }
+        val videoWidth = video.firstPositiveInt("width").takeIf { it > 0 } ?: currentVideo.firstPositiveInt("width")
+        val videoHeight = video.firstPositiveInt("height").takeIf { it > 0 } ?: currentVideo.firstPositiveInt("height")
+        val videoFps = video.firstPositiveDouble("fps").takeIf { it > 0.0 } ?: currentVideo.firstPositiveDouble("fps")
         return PlaybackStreamInfo(
-            videoCodec = video?.optString("codec", "").orEmpty().uppercase(Locale.US),
-            videoWidth = video?.optInt("width", 0) ?: 0,
-            videoHeight = video?.optInt("height", 0) ?: 0,
-            videoFps = if (rawFps.isFinite() && rawFps > 0.0) rawFps else 0.0,
+            videoCodec = videoCodec.uppercase(Locale.US),
+            videoWidth = videoWidth,
+            videoHeight = videoHeight,
+            videoFps = videoFps,
             audioCodec = audioCodec.uppercase(Locale.US),
             audioChannels = resolvedAudioChannels,
             audioLanguage = audioLanguage,
@@ -119,15 +126,18 @@ object KodiMediaParser {
             .map(::value)
             .firstOrNull(String::isNotBlank)
             .orEmpty()
-        val doviMajor = value(CoreElecInfoLabels.DOVI_VERSION_MAJOR)
-        val doviMinor = value(CoreElecInfoLabels.DOVI_VERSION_MINOR)
+        val doviMajor = normalizeDoviToken(value(CoreElecInfoLabels.DOVI_VERSION_MAJOR))
+        val doviMinor = normalizeDoviMinor(value(CoreElecInfoLabels.DOVI_VERSION_MINOR))
         val doviVersion = when {
             doviMajor.isNotBlank() && doviMinor.isNotBlank() -> "$doviMajor.$doviMinor"
             doviMajor.isNotBlank() -> doviMajor
-            else -> doviMinor
+            doviMinor.toDoubleOrNull()?.let { it > 0.0 } == true -> doviMinor
+            else -> ""
         }
-        val hwDecoder = value(CoreElecInfoLabels.VIDEO_HW_DECODER)
-            .let { it.equals("true", ignoreCase = true) || it == "1" }
+        val doviProfile = normalizeDoviToken(value(CoreElecInfoLabels.DOVI_PROFILE))
+        val doviLevel = normalizeDoviToken(value(CoreElecInfoLabels.DOVI_LEVEL))
+        val videoDecoder = value(CoreElecInfoLabels.VIDEO_DECODER)
+        val hwDecoder = isHardwareDecoder(videoDecoder, value(CoreElecInfoLabels.VIDEO_HW_DECODER))
         return MonitorInfo(
             cpuUsage = value(CoreElecInfoLabels.CPU_USAGE),
             cpuTemperature = value(CoreElecInfoLabels.CPU_TEMPERATURE),
@@ -137,7 +147,8 @@ object KodiMediaParser {
             memoryUsedPercent = value(CoreElecInfoLabels.MEMORY_USED_PERCENT),
             systemFps = value(CoreElecInfoLabels.SYSTEM_FPS),
             cacheLevel = value(CoreElecInfoLabels.CACHE_LEVEL),
-            videoDecoder = value(CoreElecInfoLabels.VIDEO_DECODER),
+            videoDecoder = videoDecoder,
+            videoCodec = value(CoreElecInfoLabels.VIDEO_CODEC),
             videoHardwareDecoder = hwDecoder,
             pixelFormat = first(CoreElecInfoLabels.AML_PIXEL_FORMAT, CoreElecInfoLabels.PIXEL_FORMAT),
             deinterlaceMethod = value(CoreElecInfoLabels.DEINTERLACE_METHOD),
@@ -151,8 +162,8 @@ object KodiMediaParser {
             videoHdrType = value(CoreElecInfoLabels.VIDEO_HDR_TYPE),
             videoSourceHdrType = value(CoreElecInfoLabels.VIDEO_SOURCE_HDR_TYPE),
             doviVersion = doviVersion,
-            doviProfile = value(CoreElecInfoLabels.DOVI_PROFILE),
-            doviLevel = value(CoreElecInfoLabels.DOVI_LEVEL),
+            doviProfile = doviProfile,
+            doviLevel = doviLevel,
             audioDecoder = value(CoreElecInfoLabels.AUDIO_DECODER),
             audioBitsPerSample = value(CoreElecInfoLabels.AUDIO_BITS_PER_SAMPLE),
             audioSampleRate = value(CoreElecInfoLabels.AUDIO_SAMPLE_RATE),
@@ -167,10 +178,55 @@ object KodiMediaParser {
     }
 
 
+    /**
+     * Kodi 在 Amlogic 硬解时 `Player.Process(videodecoder)` 返回 `am-h265` / `am-h264` 等，
+     * `videohwdecoder` 可能为空（beta74 真机实测）；不能只看后者，否则会把硬解误标成软解。
+     * 软解统一以 `ff-`/`ffmpeg`/`avcodec`/`sw-` 前缀识别，优先排除。
+     */
+    internal fun isHardwareDecoder(decoder: String, hwFlag: String): Boolean {
+        val flag = hwFlag.trim().lowercase(Locale.US)
+        if (flag == "true" || flag == "1" || flag == "yes") return true
+        val name = decoder.trim().lowercase(Locale.US)
+        if (name.isBlank()) return false
+        if (SOFTWARE_DECODER_PREFIXES.any { name.startsWith(it) }) return false
+        return HARDWARE_DECODER_PREFIXES.any { name.startsWith(it) }
+    }
+
+    private val SOFTWARE_DECODER_PREFIXES = listOf("ff-", "ffmpeg", "avcodec", "sw-", "software")
+    private val HARDWARE_DECODER_PREFIXES = listOf(
+        "am-", "aml-", "amlogic", "mediacodec", "omx", "vaapi", "vdpau", "dxva",
+        "d3d11", "nvdec", "cuvid", "rkmpp", "mpp", "cedar", "videotoolbox", "qsv"
+    )
+
     fun playlistIdFor(mediaType: String): Int = when (mediaType) {
         MediaType.VIDEO -> 1
         MediaType.AUDIO -> 0
         MediaType.PICTURE -> 2
         else -> 0
     }
+}
+
+private fun JSONObject?.firstPositiveInt(key: String): Int =
+    (this?.optInt(key, 0) ?: 0).coerceAtLeast(0)
+
+private fun JSONObject?.firstPositiveDouble(key: String): Double {
+    val value = this?.optDouble(key, 0.0) ?: 0.0
+    return if (value.isFinite() && value > 0.0) value else 0.0
+}
+
+/** Kodi 在非杜比视界片源上返回 0/0.0 占位值，统一视为无数据，避免展示“Profile 0 / Level 0”。 */
+private fun normalizeDoviToken(raw: String): String {
+    val value = raw.trim()
+    if (value.isEmpty() || value == "-" || value.equals("n/a", ignoreCase = true)) return ""
+    val numeric = value.toDoubleOrNull()
+    if (numeric != null && numeric <= 0.0) return ""
+    return value
+}
+
+private fun normalizeDoviMinor(raw: String): String {
+    val value = raw.trim()
+    if (value.isEmpty() || value == "-" || value.equals("n/a", ignoreCase = true)) return ""
+    val numeric = value.toDoubleOrNull()
+    if (numeric != null && numeric < 0.0) return ""
+    return value
 }

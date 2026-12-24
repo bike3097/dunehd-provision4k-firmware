@@ -12,6 +12,7 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -43,8 +44,9 @@ class TinyPpiClient {
             )
         }
 
-    private fun getJson(endpoint: String, token: String): JSONObject {
+    private fun getJson(endpoint: String, token: String, allowCaseRetry: Boolean = true): JSONObject {
         var connection: HttpURLConnection? = null
+        val normalized = token.trim()
         DuneLog.d("TinyPPI", "GET $endpoint")
         try {
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -53,13 +55,20 @@ class TinyPpiClient {
                 readTimeout = READ_TIMEOUT_MS
                 useCaches = false
                 setRequestProperty("Accept", "application/json")
-                if (token.isNotBlank()) setRequestProperty(TOKEN_HEADER, token.trim())
+                if (normalized.isNotBlank()) setRequestProperty(TOKEN_HEADER, normalized)
             }
             val code = connection.responseCode
             val stream = if (code in HTTP_SUCCESS_RANGE) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             when {
-                code == HTTP_UNAUTHORIZED -> throw KodiRpcException(R.string.error_tinyppi_401)
+                code == HTTP_UNAUTHORIZED -> {
+                    val upper = normalized.uppercase(Locale.US)
+                    if (shouldRetryUpper(allowCaseRetry, normalized, upper)) {
+                        connection.disconnect()
+                        return getJson(endpoint, upper, allowCaseRetry = false)
+                    }
+                    throw KodiRpcException(R.string.error_tinyppi_401)
+                }
                 code !in HTTP_SUCCESS_RANGE -> throw KodiRpcException(R.string.error_tinyppi_http, listOf(code))
             }
             return JSONObject(body)
@@ -87,26 +96,42 @@ class TinyPpiClient {
         }
     }
 
+    /** TinyPPI 令牌固定为大写字母+数字；手机输入法常自动小写/首字母大写，401 时按大写重试一次。 */
+    private fun shouldRetryUpper(allow: Boolean, token: String, upper: String): Boolean =
+        allow && token.isNotBlank() && upper != token
+
     private fun buildEndpoint(host: String, port: Int, path: String): String {
-        val raw = host.trim()
-            .removePrefix("http://")
-            .removePrefix("https://")
-            .trimEnd('/')
-            .substringBefore('/')
-        val hostOnly = if (raw.count { it == ':' } == 1) raw.substringBefore(':') else raw
+        val hostOnly = hostOnly(host)
         if (hostOnly.isBlank()) throw KodiRpcException(R.string.error_host_required)
         if (!DeviceConfig.isValidPort(port)) throw KodiRpcException(R.string.error_port_range)
         return "http://$hostOnly:$port$path"
     }
 
-    private companion object {
-        const val TINYPPI_NAME = "TinyPPI"
-        const val TOKEN_HEADER = "X-TinyPPI-Token"
-        const val HELLO_PATH = "/api/hello"
-        const val STATE_PATH = "/api/state"
-        const val CONNECT_TIMEOUT_MS = 1_500
-        const val READ_TIMEOUT_MS = 2_500
-        const val HTTP_UNAUTHORIZED = 401
-        val HTTP_SUCCESS_RANGE = 200..299
+    companion object {
+        /** 取设备主机的纯主机名（去掉 scheme/端口/路径），供 API 与仪表板地址共用。 */
+        fun hostOnly(host: String): String {
+            val raw = host.trim()
+                .removePrefix("http://")
+                .removePrefix("https://")
+                .trimEnd('/')
+                .substringBefore('/')
+            return if (raw.count { it == ':' } == 1) raw.substringBefore(':') else raw
+        }
+
+        /** TinyPPI 网页仪表板地址；host 为空时返回空串。 */
+        fun dashboardUrl(host: String, port: Int): String {
+            val hostOnly = hostOnly(host)
+            if (hostOnly.isBlank() || !DeviceConfig.isValidPort(port)) return ""
+            return "http://$hostOnly:$port/"
+        }
+
+        private const val TINYPPI_NAME = "TinyPPI"
+        private const val TOKEN_HEADER = "X-TinyPPI-Token"
+        private const val HELLO_PATH = "/api/hello"
+        private const val STATE_PATH = "/api/state"
+        private const val CONNECT_TIMEOUT_MS = 1_500
+        private const val READ_TIMEOUT_MS = 2_500
+        private const val HTTP_UNAUTHORIZED = 401
+        private val HTTP_SUCCESS_RANGE = 200..299
     }
 }

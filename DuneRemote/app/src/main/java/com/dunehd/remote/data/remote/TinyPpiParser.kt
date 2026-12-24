@@ -9,7 +9,11 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** TinyPPI `/api/state` 与 `/api/hello` 返回解析；字段对齐 CE-Repo/script.tinyppi v2.7.6。 */
+/**
+ * TinyPPI `/api/state` 与 `/api/hello` 返回解析。
+ * 字段对齐 CE-Repo/script.tinyppi v2.13.0（Dune 2.13.0 补丁保持 /api/state 顶层字段
+ * 与 rows label/value/detail 结构，与 2.7.6 兼容）。
+ */
 object TinyPpiParser {
 
     fun parseSnapshot(json: JSONObject): TinyPpiSnapshot {

@@ -10,6 +10,7 @@ import com.dunehd.remote.data.model.TinyPpiMetrics
 import com.dunehd.remote.data.model.TinyPpiSnapshot
 import com.dunehd.remote.data.model.TinyPpiStatus
 import com.dunehd.remote.data.model.TinyPpiUiAction
+import com.dunehd.remote.data.remote.TinyPpiClient
 import com.dunehd.remote.data.remote.withTinyPpiFallback
 import com.dunehd.remote.ui.FakeDeviceDiscovery
 import com.dunehd.remote.ui.FakeDeviceWaker
@@ -17,6 +18,7 @@ import com.dunehd.remote.ui.FakeRemoteRepository
 import com.dunehd.remote.ui.FakeSettingsStore
 import com.dunehd.remote.ui.remote.RemoteViewModel
 import com.dunehd.remote.ui.remote.UiText
+import com.dunehd.remote.ui.remote.normalizedTinyPpi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -88,6 +90,8 @@ class TinyPpiAdaptationTest {
         advanceUntilIdle()
         viewModel.saveAndConnect()
         advanceUntilIdle()
+        viewModel.setMonitorPageVisible(true)
+        advanceUntilIdle()
 
         viewModel.sendAction(RemoteAction.CODEC_INFO)
         advanceUntilIdle()
@@ -134,9 +138,22 @@ class TinyPpiAdaptationTest {
         assertEquals(1, store.tinyPpiSaveCount)
         assertTrue(store.tinyPpiConfig.enabled)
         assertEquals(8099, store.tinyPpiConfig.port)
-        assertEquals("abcd1234", store.tinyPpiConfig.token)
+        assertEquals("ABCD1234", store.tinyPpiConfig.token)
         assertFalse(viewModel.uiState.value.showTinyPpiDialog)
+        viewModel.setMonitorPageVisible(true)
+        viewModel.sendAction(RemoteAction.INFO)
+        advanceUntilIdle()
         assertEquals(TinyPpiStatus.CONNECTED, viewModel.uiState.value.tinyPpiStatus)
+    }
+
+
+    @Test
+    fun `tinyppi token normalize uppercase and dashboard url use device host`() {
+        val normalized = TinyPpiConfig(enabled = true, port = 0, token = " abcd1234 ").normalizedTinyPpi()
+        assertEquals(8099, normalized.port)
+        assertEquals("ABCD1234", normalized.token)
+        assertEquals("http://192.168.1.13:8099/", TinyPpiClient.dashboardUrl("http://192.168.1.13:8080/foo", 8099))
+        assertEquals("", TinyPpiClient.dashboardUrl("", 8099))
     }
 
     @Test

@@ -140,6 +140,7 @@ class RemoteFeaturesTest {
         advanceUntilIdle()
         assertEquals(1, viewModel.uiState.value.playlist?.items?.size)
         viewModel.playPlaylistItem(0)
+        viewModel.playPlaylistItem(0)
         advanceUntilIdle()
         assertEquals(listOf(1 to 0), repo.playlistCalls)
         assertFalse(viewModel.uiState.value.showPlaylistDialog)

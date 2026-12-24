@@ -34,6 +34,8 @@ object CoreElecInfoLabels {
     const val DOVI_PROFILE = "Player.Process(video.dovi.profile)"
     const val DOVI_LEVEL = "Player.Process(video.dovi.level)"
 
+    const val VIDEO_CODEC = "VideoPlayer.VideoCodec"
+
     const val AUDIO_DECODER = "Player.Process(audiodecoder)"
     const val AUDIO_BITS_PER_SAMPLE = "Player.Process(audiobitspersample)"
     const val AUDIO_SAMPLE_RATE = "Player.Process(audiosamplerate)"
@@ -76,6 +78,7 @@ object CoreElecInfoLabels {
         DOVI_VERSION_MINOR,
         DOVI_PROFILE,
         DOVI_LEVEL,
+        VIDEO_CODEC,
         AUDIO_DECODER,
         AUDIO_BITS_PER_SAMPLE,
         AUDIO_SAMPLE_RATE,

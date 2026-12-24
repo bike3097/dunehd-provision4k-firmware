@@ -1,5 +1,91 @@
 # DuneRemote APK 更新日志
 
+## v1.3.12 — 2026-12-24（versionCode 24）
+
+### 适配与修复
+- **腾讯极光 4 Pro 固件配套**：固件侧 beta91/R236 启用 Avahi/Zeroconf 并补充 Kodi JSON-RPC 服务发现广播，遥控器扫描与自动发现可按同一套 mDNS/SSDP 协议匹配；App 副标题与说明文案统一补充“腾讯极光 4 Pro / Dune HD”。
+- **Android 17 局域网权限**：`targetSdk=37` 下新增 `android.permission.ACCESS_LOCAL_NETWORK` 声明；首次进入主界面在 Android 17+ 且未授权时主动申请，拒绝后给出提示并记录日志，避免局域网扫描与 HTTP/WebSocket 请求被系统拒绝。
+- TinyPPI 解析器注释与 2.13.0 服务端字段对齐；README/开发文档修正 CoreELEC 8080 默认开启与 `kodi/kodi` 默认口令口径。
+
+### 验证
+- 单元测试 76/76 PASS；Detekt 0 issues；Android Lint 0 issues；Release 构建与 v2 签名通过；aapt2 已确认 APK 含 `ACCESS_LOCAL_NETWORK` 权限。
+- APK：`DuneRemote-v1.3.12.apk`（2,305,616 字节）
+- SHA-256：`da688f4e95abd751bc409a7f43f0099632ebae51e61e563e759137f961c9bf7a`
+
+## v1.3.11 — 2026-12-23（versionCode 23）
+
+### 修复
+- **TinyPPI 无法连接（401）**：访问令牌字母表固定为 `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` 且服务端严格区分大小写，手机输入法容易输入小写或首字母大写。配置页令牌改为明文可见，保存时去首尾空格并统一转大写；客户端请求 `/api/state` 返回 401 时自动用大写令牌重试一次。
+- **TinyPPI 配置页补充仪表板入口**：弹窗显示当前仪表板地址，并新增「打开网页仪表板」按钮（无浏览器时安全忽略，仍可手动复制地址）；同步更新连接指引文案（中/英）。
+- 回归测试新增令牌归一化、仪表板地址生成与 401 大写重试用例。
+
+### 验证
+- 单元测试 76/76 PASS；Detekt 0 issues；Android Lint 0 issues（No issues found）；Release 构建与 v2 签名通过。
+- APK：`DuneRemote-v1.3.11.apk`（2,288,524 字节）
+- SHA-256：`ec12a778a34589954e00c2e0ead5f3134e30a2d8dce7998e33d021385393cda7`
+
+## v1.3.10 — 2026-12-22（versionCode 22）
+
+### 修复
+- **非杜比视界片源不再显示“杜比视界 版本 0.0 · Profile 0 · Level 0”**：Kodi 在 SDR/H264 等非 DV 片源上会返回 `video.dovi.version.major/minor=0`、`profile=0`、`level=0` 占位值。解析层将 0/0.0/N/A/占位符归一化为空，监控页仅在存在真实 DV 数据时才显示“杜比视界”行；真实 DV 片源的 `1.0 · Profile 7 · Level 6` 等数据保持不变。
+- 同步补全 `hasProcessData` 对 DV 版本/等级的判定，避免只有 DV 数据时被误判为空。
+
+### 验证
+- 单元测试 75/75 PASS（新增零占位值归一化、真实 DV 数据保留用例）；Detekt 0 issues；Android Lint 0 issues；Release 构建与 v2 签名通过。
+- APK：`DuneRemote-v1.3.10.apk`（2,287,432 字节）
+- SHA-256：`7ddf2bf7df593f5325e5eea05909da7087d82c45f1cdb203b99a1aa29b4f1692`
+
+## v1.3.9 — 2026-12-22（versionCode 21）
+
+### 修复
+- **监控页解码器误判**：Kodi 在 Amlogic 硬解时 `Player.Process(videodecoder)` 返回 `am-h265` / `am-h264` 等名称，`Player.Process(videohwdecoder)` 可能为空；旧版只认后者为 true，导致监控页把硬解显示成“AM-H265 · 软解”。现在按解码器名称识别 `am-`/`aml-`/`mediacodec`/`vaapi` 等硬解前缀，并明确排除 `ff-`/`ffmpeg`/`avcodec`/`sw-` 软解前缀，监控页正确显示“AM-H265 · 硬解”。
+- **WebSocket 不可用时日志刷屏**：移除每次连接尝试的 DEBUG 日志和失败堆栈，仅首次失败记录一条摘要（不带堆栈）；退避状态跨前后台/重进页面保留（2s→4s→…→60s），Kodi 未开 9090 端口时不再反复输出完整 `ConnectException` 堆栈，HTTP 轮询继续兜底。
+
+### 验证
+- 单元测试 73/73 PASS（新增 am-h265 硬解、ff-h265 软解、videohwdecoder=true 兼容用例）；Detekt 0 issues；Android Lint 0 issues（No issues found）；Release 构建与 v2 签名通过。
+- APK：`DuneRemote-v1.3.9.apk`（2,287,436 字节）
+- SHA-256：`6628a3ca356ea9eb4a2c22df47c961c629b3e6441a5ec7cc139bf52f3fac82c7`
+
+
+## v1.3.8 — 2026-12-22（versionCode 20）
+
+### 新增
+- **远程截屏**：播放监控页新增「截屏」按钮，通过 Kodi JSON-RPC `Input.ExecuteAction(screenshot)` 触发电视端截图，与手动操作共用 `actionMutex` 串行保护。
+- **应用内日志查看**：设置页新增「查看运行日志」，合并读取 `dune-remote.old.log` 与 `dune-remote.log` 末尾（最多 128KB），弹窗等宽滚动显示；原「导出运行日志」保留。
+- **直播 EPG 预约录制**：设置页新增「直播电视」分组，打开 PVR 指南可切换频道、查看 EPG 节目单、预约/取消预约录制并刷新已预约列表；失败显示错误态，不崩溃。
+
+### 验证
+- 单元测试 70/70 PASS；Detekt 0 issues；Android Lint 0 issues；Debug/Release 构建成功。
+- APK：`DuneRemote-v1.3.8.apk`（2,287,436 字节）
+- SHA-256：`639c92488153ff1bda53dfe5f7dd3b55b2a69c53710ee58f48dc391dae6174db`
+
+## v1.3.7 — 2026-12-21（versionCode 19）
+
+### 修复
+- **ISO 播放监控页媒体信息补齐**：Emby/FastVFS 直出的 ISO 在 Kodi 中经常没有 `streamdetails.video`，导致监控页「视频编码 / 分辨率 / 帧率」全部显示 `—`。
+  - `Player.GetProperties` 请求新增 `currentvideostream`，解析出临时视频流的编码/宽高/帧率作为回退。
+  - `XBMC.GetInfoLabels` 新增 `VideoPlayer.VideoCodec` 标签；当 `currentvideostream` 也缺失帧率时，以 `VideoPlayer.VideoFPS` 兜底。
+  - 监控信息解析兼容 `1,920` / `1,920×1,080` 这类带千分位逗号的分辨率写法，统一归一化为 `1920×1080`。
+  - 视频编码优先 `streamdetails.video[0]`，缺失时依次回退 `currentvideostream.codec` 与 `VideoPlayer.VideoCodec` 标签；分辨率、帧率采用同样的「流信息优先、监控标签兜底」策略。
+- 拆分 `KodiMediaParser.parseStreamInfo` 的视频字段解析逻辑为纯函数辅助方法，通过 Detekt 圈复杂度检查（阈值 15）。
+
+### 验证
+- 单元测试 63/63 PASS；Detekt 0 issues；Android Lint 0 issues（No issues found）；Release 构建与 v2 签名通过。
+- APK：`DuneRemote-v1.3.7.apk`（2,259,940 字节）
+- SHA-256：`eff1e1667812fbe1720ed15f72b6e554c0afe311d7a88973d0ea07ed63a41596`
+
+## v1.3.6 — 2026-12-20（versionCode 18）
+
+### 修复
+- **播放按钮防重复提交**：Kodi 媒体库条目新增 1.5 秒冷却 + 请求中互斥，避免双击/连点连续发送两次 `Player.Open`；播放列表条目同步增加请求中保护；Emby 详情页保留原有防重复逻辑并补回归测试。
+- **监控信息按需刷新**：播放、切轨、遥控刷新等操作统一尊重「监控页是否可见」，在媒体页/遥控页操作时不再额外发送 `XBMC.GetInfoLabels` 和 TinyPPI 请求，避免 Kodi 忙于起播时被 36 个标签请求拖到 5 秒超时。
+
+### 优化
+- 连接弹窗与连接失败提示补充/修正 Kodi 设置路径（设置 → 服务 → 控制 → 允许通过 HTTP 远程控制），并说明 WebSocket 9090 的可选开启方式（应用程序控制 → 允许其他系统上的程序控制 Kodi）。
+
+### 验证
+- 单元测试 59/59 PASS；Detekt 0 issues；Android Lint 0 issues；Release 构建与 v2 签名通过。
+
 ## v1.3.5 — 2026-12-20（versionCode 17）
 
 ### 修复

@@ -12,6 +12,10 @@ import com.dunehd.remote.data.model.LibraryPage
 import com.dunehd.remote.data.model.LibraryRequest
 import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
+import com.dunehd.remote.data.model.PvrBroadcast
+import com.dunehd.remote.data.model.PvrChannel
+import com.dunehd.remote.data.model.PvrParser
+import com.dunehd.remote.data.model.PvrTimer
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistSelection
 import com.dunehd.remote.data.model.RemoteAction
@@ -102,6 +106,71 @@ class KodiJsonRpcClient {
 
     suspend fun shutdown(config: DeviceConfig) = withContext(Dispatchers.IO) {
         call(config, method = "System.Shutdown")
+        Unit
+    }
+
+    suspend fun takeScreenshot(config: DeviceConfig) = withContext(Dispatchers.IO) {
+        call(
+            config,
+            method = "Input.ExecuteAction",
+            params = JSONObject().put("action", "screenshot")
+        )
+        Unit
+    }
+
+    suspend fun fetchPvrChannels(config: DeviceConfig): List<PvrChannel> = withContext(Dispatchers.IO) {
+        val root = call(
+            config,
+            method = "PVR.GetChannels",
+            params = JSONObject()
+                .put("channelgroupid", "alltv")
+                .put("properties", JSONArray().put("channelnumber"))
+        )
+        PvrParser.parseChannels(root)
+    }
+
+    suspend fun fetchPvrBroadcasts(config: DeviceConfig, channelId: Int): List<PvrBroadcast> =
+        withContext(Dispatchers.IO) {
+            val root = call(
+                config,
+                method = "PVR.GetBroadcasts",
+                params = JSONObject()
+                    .put("channelid", channelId)
+                    .put(
+                        "properties",
+                        JSONArray(listOf("title", "starttime", "endtime", "hastimer", "isactive"))
+                    )
+            )
+            PvrParser.parseBroadcasts(root, channelId)
+        }
+
+    suspend fun fetchPvrTimers(config: DeviceConfig): List<PvrTimer> = withContext(Dispatchers.IO) {
+        val root = call(
+            config,
+            method = "PVR.GetTimers",
+            params = JSONObject().put(
+                "properties",
+                JSONArray(listOf("title", "starttime", "endtime", "state"))
+            )
+        )
+        PvrParser.parseTimers(root)
+    }
+
+    suspend fun addPvrTimer(config: DeviceConfig, broadcastId: Int) = withContext(Dispatchers.IO) {
+        call(
+            config,
+            method = "PVR.AddTimer",
+            params = JSONObject().put("broadcastid", broadcastId)
+        )
+        Unit
+    }
+
+    suspend fun deletePvrTimer(config: DeviceConfig, timerId: Int) = withContext(Dispatchers.IO) {
+        call(
+            config,
+            method = "PVR.DeleteTimer",
+            params = JSONObject().put("timerid", timerId)
+        )
         Unit
     }
 
@@ -361,7 +430,7 @@ class KodiJsonRpcClient {
                     JSONArray(
                         listOf(
                             "percentage", "time", "totaltime", "speed",
-                            "currentaudiostream", "subtitleenabled", "currentsubtitle"
+                            "currentvideostream", "currentaudiostream", "subtitleenabled", "currentsubtitle"
                         )
                     )
                 )

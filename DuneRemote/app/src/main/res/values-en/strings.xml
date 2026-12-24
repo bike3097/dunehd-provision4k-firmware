@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Dune Remote</string>
     <string name="remote_brand_tag">COREELEC ENHANCED EDITION</string>
-    <string name="remote_subtitle">Dune HD Pro Vision 4K · Private cinema remote</string>
+    <string name="remote_subtitle">Tencent Aurora 4 Pro / Dune HD · Private cinema remote</string>
     <string name="status_disconnected">Disconnected</string>
     <string name="status_connecting">Connecting</string>
     <string name="status_connected">Connected</string>
@@ -52,7 +52,7 @@
     <string name="placeholder_password">••••••</string>
     <string name="label_use_https">Use HTTPS</string>
     <string name="hint_use_https">Enable only if the device has TLS enabled</string>
-    <string name="hint_kodi_http">Before connecting, enable on the device: Settings → Services → Control → Allow remote control via HTTP (default port %1$d).</string>
+    <string name="hint_kodi_http">Before connecting, enable on the device: Settings → Services → Control → Allow remote control via HTTP (default port %1$d). For realtime events, also enable "Allow remote control from applications on other systems" (port 9090); HTTP polling is used automatically otherwise.</string>
     <string name="dialog_testing">Communicating with device…</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_test_connection">Test connection</string>
@@ -75,7 +75,7 @@
     <string name="error_host_required">Enter the device IP or hostname</string>
     <string name="error_port_range">Port must be between 1 and 65535</string>
     <string name="error_timeout">Connection timed out. Check the device IP, port, and Wi-Fi network.</string>
-    <string name="error_connect_failed">Cannot reach the device. Enable Settings → Services → Control → Web server and set a username and password.</string>
+    <string name="error_connect_failed">Cannot reach the device. In Kodi, enable Settings → Services → Control → Allow remote control via HTTP and set a username and password.</string>
     <string name="error_unknown_host">Host not found. Check the device IP address.</string>
     <string name="error_network">Network error: %1$s</string>
     <string name="error_network_hint">Network error. Check the LAN connection.</string>
@@ -245,7 +245,7 @@
     <string name="settings_tinyppi_guide_title">TinyPPI usage guide</string>
     <string name="settings_tinyppi_guide_intro">TinyPPI is a CoreELEC monitoring add-on bundled with the firmware. After its web panel is enabled, this app reads richer playback and system metrics without modifying the add-on or rebuilding the firmware.</string>
     <string name="settings_tinyppi_guide_step1">On the TV, open Settings → Add-ons → My add-ons → Program add-ons → TinyPPI → Configure and enable the web panel (HTTP API).</string>
-    <string name="settings_tinyppi_guide_step2">The default port is 8099. If read authentication is enabled, run RunScript(script.tinyppi,web_info) on the TV to view the 8-character token; leave the token empty when read authentication is off.</string>
+    <string name="settings_tinyppi_guide_step2">Default port is 8099. The access token is shown directly on the TV TinyPPI settings page; if "Require token to read" is enabled, enter the 8-character token here (case-insensitive, the app converts it to uppercase). Leave it blank when read authentication is off.</string>
     <string name="settings_tinyppi_guide_step3">Return here and tap TinyPPI monitor source, confirm the port and token, tap Test connection, then save. TinyPPI uses the same device IP as Kodi.</string>
     <string name="settings_tinyppi_guide_step4">While a video plays, the monitor page shows TinyPPI HDR, video processing, audio, system groups and Dolby Vision metadata first; when disabled or unreachable it falls back to CoreELEC InfoLabels automatically.</string>
     <string name="settings_tinyppi_guide_note">Note: on CoreELEC 21.3 deep Dolby Vision metadata (L1/L5/L6) may show N/A; basic HDR, codec, audio and system load data still work.</string>
@@ -258,6 +258,8 @@
     <string name="placeholder_tinyppi_port">8099</string>
     <string name="label_tinyppi_token">Access token (optional)</string>
     <string name="placeholder_tinyppi_token">8-char token; leave empty if read auth is off</string>
+    <string name="tinyppi_dialog_web_hint">Dashboard address: %1$s</string>
+    <string name="action_open_tinyppi_web">Open dashboard</string>
     <string name="action_test_tinyppi">Test connection</string>
     <string name="action_save_tinyppi">Save</string>
     <string name="toast_tinyppi_connected">Connected: %1$s</string>
@@ -430,4 +432,29 @@
     <string name="error_emby_no_media_source">No playable media source for this item in Emby</string>
     <string name="error_emby_no_episode">This show has no playable episodes in Emby yet</string>
     <string name="error_emby_not_playable">This item cannot be played directly</string>
+    <string name="monitor_screenshot_title">Remote screenshot</string>
+    <string name="monitor_screenshot_subtitle">Capture the current Kodi screen and save it on the player device</string>
+    <string name="monitor_screenshot_action">Capture</string>
+    <string name="toast_screenshot_sent">Screenshot requested</string>
+    <string name="settings_log_view_title">View runtime logs</string>
+    <string name="settings_log_view_subtitle">View current and previous session logs in-app (up to 128 KB)</string>
+    <string name="log_viewer_title">Runtime logs</string>
+    <string name="log_viewer_empty">No log content yet</string>
+    <string name="action_view">View</string>
+    <string name="settings_group_pvr">Live TV</string>
+    <string name="pvr_guide_title">EPG recording timers</string>
+    <string name="pvr_guide_subtitle">Pick a channel, browse the guide and schedule or cancel recordings</string>
+    <string name="pvr_section_timers">Scheduled recordings</string>
+    <string name="pvr_action_record">Record</string>
+    <string name="pvr_action_recorded">Scheduled</string>
+    <string name="pvr_action_cancel_record">Cancel</string>
+    <string name="pvr_action_refresh">Refresh guide</string>
+    <string name="pvr_empty_channels">No TV channels found (check IPTV source and PVR)</string>
+    <string name="pvr_empty_broadcasts">No guide data for this channel</string>
+    <string name="pvr_empty_timers">No scheduled recordings</string>
+    <string name="pvr_time_range">%1$s – %2$s</string>
+    <string name="pvr_error">Operation failed: %1$s</string>
+    <string name="toast_pvr_timer_added">Recording scheduled</string>
+    <string name="toast_pvr_timer_deleted">Recording cancelled</string>
+    <string name="toast_local_network_denied">Local network permission denied; cannot scan or connect to LAN players. Allow it in system settings.</string>
 </resources>

@@ -1,11 +1,11 @@
-# Dune Remote（Dune HD 遥控器）
+# Dune Remote（腾讯极光 4 Pro / Dune HD 遥控器）
 
-Dune Remote 是一款面向 **Dune HD Pro Vision 4K（CoreELEC / Kodi 21）** 的 Android 遥控器 App。界面延续《Dune HD Pro Vision 4K 用户使用说明书》的深蓝黑金视觉风格，采用**底部四 Tab 分类导航**（遥控 / 媒体 / 监控 / 设置，设置页为分组列表样式），使用 **Kotlin + Jetpack Compose + MVVM** 开发，通过局域网 Kodi JSON-RPC 控制播放器；2 秒内连续按两次返回键退出程序。
+Dune Remote 是一款面向 **腾讯极光 4 Pro / Dune HD Pro Vision 4K（CoreELEC / Kodi 21）** 的 Android 遥控器 App。固件侧出厂 DTB 为 `sc2_s905x4_tencent_aurora4pro.dtb`（Amlogic S905X4-J），App 的 Kodi JSON-RPC、TinyPPI、Emby 与局域网发现协议与固件 beta91+ 对齐。界面延续《Dune HD Pro Vision 4K 用户使用说明书》的深蓝黑金视觉风格，采用**底部四 Tab 分类导航**（遥控 / 媒体 / 监控 / 设置，设置页为分组列表样式），使用 **Kotlin + Jetpack Compose + MVVM** 开发，通过局域网 Kodi JSON-RPC 控制播放器；2 秒内连续按两次返回键退出程序。
 
 ## 功能
 
 - 局域网连接 Kodi JSON-RPC（默认端口 `8080`），支持测试连接、可选 Basic Auth 与 HTTPS。
-- SSDP + mDNS 自动发现局域网 Kodi/CoreELEC，点击结果填入；支持多设备保存、切换、删除与旧配置迁移。
+- SSDP + mDNS 自动发现局域网 Kodi/CoreELEC，点击结果填入；支持多设备保存、切换、删除与旧配置迁移。Android 17（API 37）起启动时申请系统「本地网络」(`ACCESS_LOCAL_NETWORK`) 运行时权限，拒绝后无法访问局域网播放器。
 - 密码使用 Android Keystore AES-256-GCM 加密存储；关闭系统备份并排除配置备份。
 - 蓝光机风格遥控面板：电源、静音、方向键 + OK、返回、主页、菜单、信息、播放信息、播放/暂停、停止、上一集/下一集、快退/快进、音量加减；方向键、快退/快进、音量支持长按连发。按键动作对齐 Kodi 21.2 `CActionTranslator` 与 CoreELEC `kodi-remote`（`skipprevious` / `skipnext` / `codecinfo` 等），主页通过 `GUI.ActivateWindow(home)` 实现。
 - Kodi WebSocket（9090）实时通知 + HTTP 轮询兜底；断线自动指数退避重连。
@@ -15,19 +15,20 @@ Dune Remote 是一款面向 **Dune HD Pro Vision 4K（CoreELEC / Kodi 21）** �
 - **原生 Emby 客户端（自研，不依赖 Kodi 插件）**：支持 Emby 服务器直连登录、加密保存凭据、媒体库/剧集/季/分集浏览、搜索、追剧式影片详情页（backdrop、评分/年份/时长/分级/题材、简介、媒体规格、文件路径、演员）、收藏、触发服务器媒体库扫描并显示进度、详情页一键让 Kodi 播放（兼容 STRM/302 直链）。界面遵循 OPPO Cinema 风格：宽屏多列海报墙 + 16:9 沉浸式详情页。
 - 中英文双语、TalkBack 语义与进度条无障碍描述；横竖屏滚动适配。
 - 日志统一走 `DuneLog`：控制台仍由 Log4j 2 输出到 Logcat，本地落盘由独立的 `LocalLogWriter` 异步追加到 `Android/data/com.dunehd.remote/files/logs/dune-remote.log`；类似 Kodi 的 `kodi.log`/`kodi.old.log`，每次启动 App 会把上一次日志归档为 `dune-remote.old.log` 并重新生成本次日志（单文件超过 2 MB 时也会滚动归档为 old，只保留一份 old），导出/分享时只发送当前会话 `dune-remote.log`，上一份 old 日志保留在本地备用；未捕获崩溃自动写入堆栈。设置页「运行日志」可查看当前日志路径与大小，并一键分享/导出当前日志文件。不记录密码与敏感令牌。
+- 监控页一键远程截屏；设置页可查看应用运行日志（当前 + old 末尾，最多 128KB）；设置页「直播电视」可查看 PVR 频道、EPG 节目单并预约/取消录制。
 - Release 构建开启 R8 混淆、资源裁剪与签名（`keystore.properties` 本地注入，不随源码分发）。
 
 ## 快速开始
 
-1. 在播放器进入 Kodi `设置 → 服务 → 控制 → Web 服务器`：开启「允许通过 HTTP 远程控制」，并**设置用户名和密码**（CoreELEC R58 默认关闭 Web 服务且开启认证，空密码时 Kodi 会拒绝启动 8080 服务）。
-2. 如需 WebSocket 实时推送（9090），同时开启「允许其他系统上的程序控制 Kodi」；否则 App 会自动使用 HTTP 轮询兜底。
-3. 确保手机与播放器位于同一局域网。
+1. 在播放器进入 Kodi `设置 → 服务 → 控制`：确认已开启「允许通过 HTTP 远程控制」（默认端口 `8080`）。本定制固件 beta62+（含 beta91）默认开启 8080、认证开启，用户名为 `kodi`、默认密码为 `kodi`，首次连接后建议在 Kodi 中修改密码；若曾手动关闭，请重新开启并填写用户名和密码（空密码时 Kodi 会拒绝启动 8080 服务）。
+2. 如需 WebSocket 实时推送（9090）：进入 `设置 → 服务 → 控制 → 应用程序控制`，开启「允许其他系统上的程序控制 Kodi」（`Allow remote control from applications on other systems`）。固件默认只监听 `127.0.0.1:9090`（`services.esallinterfaces=false`），未开启时 App 会自动回退 HTTP 轮询，不影响遥控与监控；该接口无独立密码，建议只在可信局域网开启。
+3. 确保手机与播放器位于同一局域网；固件 beta91+ 已启用 Avahi/Zeroconf（`_xbmc-jsonrpc-h._tcp`），可在连接弹窗点击「扫描局域网设备」自动发现并填入 IP。Android 17 首次启动请允许「本地网络」权限。
 4. 安装 APK：Release 包位于 `app/build/outputs/apk/release/app-release.apk`（已签名混淆），Debug 包位于 `app/build/outputs/apk/debug/app-debug.apk`。
 5. 首次启动点击「连接设备」，填写设备 IP（例如 `192.168.1.13`）、端口 `8080` 与第 1 步设置的用户名/密码，测试并保存。
 
 ### 下载与更新日志
 
-- 最新 APK 与历史版本位于 GitHub 二进制目录 [`apk/`](apk/README.md)，当前版本 `v1.3.5`。
+- 最新 APK 与历史版本位于 GitHub 二进制目录 [`apk/`](apk/README.md)，当前版本 `v1.3.12`。
 - 版本更新日志见 [`apk/CHANGELOG.md`](apk/CHANGELOG.md)。
 
 ### 使用原生 Emby
@@ -40,8 +41,8 @@ Dune Remote 是一款面向 **Dune HD Pro Vision 4K（CoreELEC / Kodi 21）** �
 
 ### 可选：开启 TinyPPI 监控增强
 
-1. 在电视端打开 `设置 → 插件 → 我的插件 → 程序插件 → TinyPPI → 配置`，开启 Web 面板（HTTP 接口），默认端口 `8099`。
-2. 若开启了「读取鉴权」，在电视端执行 `RunScript(script.tinyppi,web_info)` 查看 8 位访问令牌；关闭读取鉴权时令牌留空。
+1. 固件 beta90+ 已预装 TinyPPI 2.13.0 并默认开启 Web 面板（HTTP 接口，端口 `8099`，`.dune_web_default_v2` 会修复旧版被关闭的配置）；如曾手动关闭，可在电视端打开 `设置 → 插件 → 我的插件 → 程序插件 → TinyPPI → 配置` 重新开启。
+2. App 已对齐 TinyPPI 2.13.0 的 `/api/hello`、`/api/state` 字段（`playing`、`hdr_type`、`effective`、`output_type`、`vs10`、`metrics`、`groups`、`metadata`）。若开启了「读取鉴权」，在电视端执行 `RunScript(script.tinyppi,web_info)` 查看 8 位访问令牌（自动转大写）；关闭读取鉴权时令牌留空。
 3. 在本 App 的 `设置 → 监控增强 → TinyPPI 监控数据源` 中启用，确认端口并填入令牌，点击「测试连接」通过后保存。
 4. 播放视频时监控页会优先展示 TinyPPI 增强信息；TinyPPI 关闭或连接失败时自动回退到 CoreELEC InfoLabels。设置页与配置弹窗内均提供完整使用说明。
 
@@ -74,7 +75,7 @@ export ANDROID_HOME=/path/to/Android/Sdk
 ```bash
 ./gradlew :app:detekt                       # Detekt 静态检查
 ./gradlew :app:lintDebug                    # Android Lint（警告视为错误）
-./gradlew :app:testDebugUnitTest           # JUnit + Lincheck + BlockHound（58 项）
+./gradlew :app:testDebugUnitTest           # JUnit + Lincheck + BlockHound
 ./gradlew :app:testDebugUnitTest --tests "com.dunehd.remote.smoke.AppSmokeTest"  # JVM 冒烟测试
 ./gradlew :app:sharkAnalyze -Pheap=app.hprof  # Shark CLI 分析真机 HPROF
 ```
@@ -91,7 +92,7 @@ Debug 包已集成 LeakCanary，可在真机自动检测 Activity/Fragment/ViewM
 - SDK/构建链基线与迁移细节见 [docs/SDK升级记录.md](docs/SDK升级记录.md)。
 - ccache 4.14.4 已安装于本机 `~/.local/bin/ccache`；本工程目前没有 C/C++/NDK 源码，因此构建过程不会实际调用 ccache。后续接入 NDK 时可把 `CMAKE_C_COMPILER_LAUNCHER=ccache`、`CMAKE_CXX_COMPILER_LAUNCHER=ccache` 加入外部原生构建参数。
 
-原生 Emby 实现说明、插件调研结论、接口清单、安全边界与测试证据见 [docs/v1.3.0-原生Emby支持报告.md](docs/v1.3.0-原生Emby支持报告.md)。更多设计细节、协议映射与测试清单见 [docs/开发文档.md](docs/开发文档.md)，v1.1.0 功能实现与审查见 [docs/v1.1.0-功能实现与审查报告.md](docs/v1.1.0-功能实现与审查报告.md)，历史质量记录见 [docs/质量检查报告.md](docs/质量检查报告.md)、[docs/代码审查报告.md](docs/代码审查报告.md)。
+原生 Emby 实现说明、插件调研结论、接口清单、安全边界与测试证据见 [docs/v1.3.0-原生Emby支持报告.md](docs/v1.3.0-原生Emby支持报告.md)。更多设计细节、协议映射与测试清单见 [docs/开发文档.md](docs/开发文档.md)，v1.1.0 功能实现与审查见 [docs/v1.1.0-功能实现与审查报告.md](docs/v1.1.0-功能实现与审查报告.md)，v1.3.12 全家桶复测见 [docs/v1.3.12-全家桶复测报告.md](docs/v1.3.12-全家桶复测报告.md)；历史质量记录见 [docs/质量检查报告.md](docs/质量检查报告.md)、[docs/代码审查报告.md](docs/代码审查报告.md)。
 
 ## 主题与视觉
 
