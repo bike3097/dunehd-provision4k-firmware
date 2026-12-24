@@ -1,5 +1,7 @@
 # WB 交接：R238 / beta93（双轨 DV ISO DTS 配对、OSD TinyPPI 行与时间码）
 
+> 2026-12-25 追加：R239 已并入同一待构建 beta93（AI PQ/VXP 开机恢复服务、详情页搜索进入 FilteredMovies 插件），请以 `docs/wb-followup-R239.md` 为准一并验收；下文保留 R238 内容。
+
 ## 一、本轮改动清单
 
 1. Kodi 补丁新增 `kodi-122-r238-dt-dl-dts-pairing.patch`（第 22 个，随后 dovi-cmv40 第 23 个）：

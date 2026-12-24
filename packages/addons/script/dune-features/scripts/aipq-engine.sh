@@ -41,6 +41,7 @@
 #   sh aipq-engine.sh --preset high           # 仅保存偏好（dry-run）
 #   sh aipq-engine.sh --preset high --apply   # 应用档位到 sysfs
 #   sh aipq-engine.sh --current               # 显示当前档位
+#   sh aipq-engine.sh --restore               # 开机恢复已保存档位（无偏好/节点缺失不阻断启动）
 #
 # 测试: SYSROOT 覆盖 sysfs/storage 根做 mock
 #   SYSROOT=/tmp/aipq-mock sh aipq-engine.sh --probe
@@ -400,6 +401,27 @@ current_preset() {
   fi
 }
 
+# [R239] 开机恢复已保存档位。内核 aipq_set_policy/pq_data 重启后回默认，
+# 旧版只写 /storage/.config/aipq/preset 不自动重放，导致设置「中」重启后失效。
+# 本入口供 picture-preset-restore.service 开机调用；无效偏好/节点缺失均返回 0，
+# 不阻断启动，失败只记日志并保留偏好供下次重试。
+restore_saved() {
+  if [ ! -r "$CFG_FILE" ]; then
+    log "恢复偏好：未保存档位，跳过"
+    return 0
+  fi
+  saved=$(head -n1 "$CFG_FILE" 2>/dev/null | tr -d ' \t\r\n')
+  case "$saved" in
+    low|middle|high|off) ;;
+    *) log "恢复偏好：无效档位 '${saved}'，跳过"; return 0 ;;
+  esac
+  log "恢复偏好：应用已保存档位 ${saved}"
+  if ! apply_preset "$saved" 1; then
+    log "恢复偏好：${saved} 未完全生效（偏好保留，下次启动重试）"
+  fi
+  return 0
+}
+
 P=""
 APPLY=0
 while [ $# -gt 0 ]; do
@@ -412,7 +434,8 @@ while [ $# -gt 0 ]; do
     --probe)    probe_nodes; exit 0 ;;
     --list)     list_presets; exit 0 ;;
     --current)  current_preset; exit 0 ;;
-    -h|--help)  sed -n '2,40p' "$0"; exit 0 ;;
+    --restore)  restore_saved; exit 0 ;;
+    -h|--help)  sed -n '2,41p' "$0"; exit 0 ;;
     *) log "未知参数: $1"; shift ;;
   esac
 done

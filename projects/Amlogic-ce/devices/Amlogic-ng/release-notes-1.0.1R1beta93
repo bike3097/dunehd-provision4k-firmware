@@ -34,6 +34,16 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc170，dune-co
      - smoke-test-dune 与 lint.sh 连续两轮结果见 docs/fix/R238_dt_dl_dts_pairing.md。
   5. 版本：1.0.1R1beta93；皮肤 2.0.0~rc170；Kodi 内置补丁 23 个；dune-features 1.0.11；dune-selftest v6.3；TinyPPI 2.13.0（补丁 0001/0002 更新）。beta93 未 WB 构建，需 WB 构建后真机复测 16193 FEL ISO 全程播放无花屏/无 decoder timeout、OSD「更多」TinyPPI 行完整可见、时间码显示到秒，dune-selftest v6.3 FAIL=0。
 
+一、R239（并入未构建 beta93）：AI PQ/VXP 重启恢复与详情页搜索进入搜索插件
+  
+  1. AI PQ 插件真机检查结论（beta92 日志）：
+     - `dune-control.log` 18:59:52 应用 AI PQ「中」成功（aipq_set_policy=1/aipq_en=127/pq_data 缩放，保存 preset=middle）；20:31 重启后自检显示保存档位=middle 但 `/sys/module/amvideo/parameters/aipq_set_policy=0`、`aipq_en=127`（内核默认），即偏好仅落盘未在开机重放。
+     - 同源影响 VXP/一键 Vivid+：`/storage/.config/vxp/preset` 保存 vivid_max，但 `/sys/class/video/{brightness,contrast,saturation}` 重启回默认，UI 仍显示已选。
+  2. 修复：aipq-engine.sh 与 vxp-engine.sh 新增 `--restore`（校验保存档位后调用既有 apply_preset 重放；无偏好/无效值/节点缺失只记日志返回 0，不阻断启动）；新增 `picture-preset-restore.service`（After=local-fs.target, Before=kodi.service，ExecStart 依次 `aipq-engine.sh --restore` 与 `vxp-engine.sh --restore`），package.mk post_install 启用。
+  3. 搜索入口修复：`DialogVideoInfo.xml` 控件 302 关闭详情页后，插件启用时执行 `RunScript(plugin.video.filteredmovies, ?mode=launch_filter)` 进入 FilteredMovies 全屏筛选/搜索页（不再只退回海报墙），插件禁用时回退 `VideoLibrary.Search`；R198 移除的 T9 数字键盘/索引逻辑保持不恢复。
+  4. 自检/门禁：dune-selftest v6.3 新增 20p（搜索入口与恢复服务）及 21 节保存档位与 aipq_set_policy 运行态比对（不一致 WARN）；UNITS 增至 14 个；日志包补采 `vxp_preset.txt`。smoke-test-dune 新增 AI PQ `--restore` 模拟重启回归、VXP restore mock、搜索按钮三动作条件断言；audit-aipq-probe.py 增加 restore 场景（11/11）。
+  5. 版本说明：R239 并入尚未 WB 构建的 beta93（皮肤 2.0.0~rc170、dune-features 1.0.11、dune-selftest v6.3，不新开 beta94）；详见 docs/fix/R239_aipq_restore_search_plugin.md、docs/wb-followup-R239.md。真机验收：AI PQ 选「中」重启后 aipq_set_policy=1 且 21 节 PASS；详情页搜索进入 FilteredMovies 插件窗口。
+
 二、历史累计：继承 beta92/R237 及更早修复
 
 

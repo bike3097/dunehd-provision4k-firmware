@@ -367,7 +367,48 @@ if SYSROOT="$AIPQ_TMP" sh "$AIPQ_SH" --preset low --apply >/dev/null 2>&1 && \
 else
   ng "AI PQ low apply mock 失败"
 fi
+# R239：模拟重启后内核节点回默认（policy=0），--restore 必须重放已保存档位
+printf '0\n' > "$AIPQ_TMP/sys/module/amvideo/parameters/aipq_set_policy"
+printf '0\n' > "$AIPQ_TMP/sys/module/am_vecm/parameters/aipq_en"
+: > "$AIPQ_TMP/sys/class/video/pq_data"
+if SYSROOT="$AIPQ_TMP" sh "$AIPQ_SH" --restore >/dev/null 2>&1 && \
+   [ "$(cat "$AIPQ_TMP/sys/module/amvideo/parameters/aipq_set_policy")" = "1" ] && \
+   [ "$(cat "$AIPQ_TMP/sys/module/am_vecm/parameters/aipq_en")" = "127" ] && \
+   grep -q '^1 24 4 15$' "$AIPQ_TMP/sys/class/video/pq_data"; then
+  ok "AI PQ --restore 重启后重放已保存档位（policy/aipq_en/pq_data）"
+else
+  ng "AI PQ --restore 未重放已保存档位"
+fi
+# 无偏好文件时 --restore 不改 sysfs 且返回 0
+printf '0\n' > "$AIPQ_TMP/sys/module/amvideo/parameters/aipq_set_policy"
+rm -f "$AIPQ_TMP/storage/.config/aipq/preset"
+if SYSROOT="$AIPQ_TMP" sh "$AIPQ_SH" --restore >/dev/null 2>&1 && \
+   [ "$(cat "$AIPQ_TMP/sys/module/amvideo/parameters/aipq_set_policy")" = "0" ]; then
+  ok "AI PQ --restore 无偏好时跳过且不阻断启动"
+else
+  ng "AI PQ --restore 无偏好处理错误"
+fi
+[ -f "$ROOT/packages/addons/script/dune-features/system.d/picture-preset-restore.service" ] && \
+  grep -q 'ExecStart=/bin/sh /usr/lib/coreelec/aipq-engine.sh --restore' "$ROOT/packages/addons/script/dune-features/system.d/picture-preset-restore.service" && \
+  grep -q 'ExecStart=/bin/sh /usr/lib/coreelec/vxp-engine.sh --restore' "$ROOT/packages/addons/script/dune-features/system.d/picture-preset-restore.service" && \
+  grep -q 'enable_service picture-preset-restore.service' "$ROOT/packages/addons/script/dune-features/package.mk" && \
+  ok "AI PQ/VXP 开机恢复服务 picture-preset-restore.service 已安装并启用" || \
+  ng "AI PQ/VXP 开机恢复服务缺失"
 rm -rf "$AIPQ_TMP"
+VXP_TMP=$(mktemp -d)
+mkdir -p "$VXP_TMP/sys/class/video" "$VXP_TMP/storage/.config/vxp"
+for _vp in brightness contrast saturation; do printf '50\n' > "$VXP_TMP/sys/class/video/$_vp"; done
+SYSROOT="$VXP_TMP" sh "$VXP_SH" --preset vivid_max --apply >/dev/null 2>&1
+for _vp in brightness contrast saturation; do printf '50\n' > "$VXP_TMP/sys/class/video/$_vp"; done
+if SYSROOT="$VXP_TMP" sh "$VXP_SH" --restore >/dev/null 2>&1 && \
+   [ "$(cat "$VXP_TMP/sys/class/video/brightness")" = "42" ] && \
+   [ "$(cat "$VXP_TMP/sys/class/video/contrast")" = "22" ] && \
+   [ "$(cat "$VXP_TMP/sys/class/video/saturation")" = "88" ]; then
+  ok "VXP --restore 重启后重放已保存 vivid_max 档位"
+else
+  ng "VXP --restore 未重放已保存档位"
+fi
+rm -rf "$VXP_TMP"
 AIPQ_INC=$(mktemp -d)
 mkdir -p "$AIPQ_INC/sys/module/amvideo/parameters"
 printf '0\n' > "$AIPQ_INC/sys/module/amvideo/parameters/aipq_set_policy"
@@ -3556,12 +3597,13 @@ if [ -f "$FMPATCH2" ] \
    && grep -qF 'RESET_BUTTON_ID = 6999' "$FMPATCH2" \
    && grep -qF 'def _reset_filters' "$FMPATCH2" \
    && grep -qF 'version="1.6.3.1"' "$FMPATCH2" \
-   && grep -qF '<onclick>VideoLibrary.Search</onclick>' "$R193_DVI" \
+   && grep -qF 'RunScript(plugin.video.filteredmovies, ?mode=launch_filter)' "$R193_DVI" \
+   && grep -qF 'VideoLibrary.Search' "$R193_DVI" \
    && ! grep -RqF 'launch_t9' "$ROOT/packages/mediacenter/kodi-theme-bluray/files/1080p" \
    && grep -qF 'R198' "$ROOT/scripts/verify-addon-filteredmovies"; then
-  ok "R198 FilteredMovies 去 T9/全屏筛选重置/OPPO 主题补丁与详情页原生 VideoLibrary.Search 到位"
+  ok "R198/R239 FilteredMovies 去 T9/全屏筛选重置/OPPO 主题补丁与详情页搜索插件入口+原生回退到位"
 else
-  ng "R198 FilteredMovies 补丁或详情页原生搜索/皮肤版本缺项"
+  ng "R198/R239 FilteredMovies 补丁或详情页搜索入口/皮肤缺项"
 fi
 
 # 30j. R199：FilteredMovies Python/XML 全家桶清理、进度缓存与浮层背景统一
@@ -6793,8 +6835,12 @@ def must_close_then(cid, targets):
 # 模态窗口内所有窗口跳转必须先 Dialog.Close(all,true)，否则被 Kodi 拒绝（旧版死键根因）
 must_close_then("300", ["ActivateWindow(Home)"])
 must_close_then("301", ["ActivateWindow(FavouritesBrowser)"])
-must_close_then("302", ["VideoLibrary.Search"])
-assert [c for _, c in acts("302")] == ["Dialog.Close(all,true)", "VideoLibrary.Search"], acts("302")
+must_close_then("302", ["RunScript(plugin.video.filteredmovies, ?mode=launch_filter)", "VideoLibrary.Search"])
+assert acts("302") == [
+    (None, "Dialog.Close(all,true)"),
+    ("System.AddonIsEnabled(plugin.video.filteredmovies)", "RunScript(plugin.video.filteredmovies, ?mode=launch_filter)"),
+    ("!System.AddonIsEnabled(plugin.video.filteredmovies)", "VideoLibrary.Search"),
+], acts("302")
 must_close_then("303", ["ActivateWindow(Settings)"])
 must_close_then("60", ["ActivateWindow(Videos,$VAR[VideoInfoEpisodesPathVar],return)"])
 assert acts("62") == [(None, "Dialog.Close(all,true)")], acts("62")
@@ -9187,6 +9233,65 @@ then
   ok "R238：补丁 122 DTS 配对与参数集去重、皮肤 rc170 itemgap/时间码、sources 空标签、TinyPPI 轮询降噪与 beta93 文档门禁通过"
 else
   ng "R238 双轨 ISO 花屏/OSD 修复门禁失败"
+fi
+
+# R239: AI PQ/VXP 恢复服务 + 详情页搜索进入 FilteredMovies 插件（并入待构建 beta93）
+if python3 -B - "$ROOT" <<'PYR239'
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+df = os.path.join(root, "packages/addons/script/dune-features")
+for rel in (
+    "scripts/aipq-engine.sh",
+    "scripts/vxp-engine.sh",
+    "system.d/picture-preset-restore.service",
+):
+    p = os.path.join(df, rel)
+    assert os.path.isfile(p), p
+aipq = open(os.path.join(df, "scripts/aipq-engine.sh"), encoding="utf-8").read()
+vxp = open(os.path.join(df, "scripts/vxp-engine.sh"), encoding="utf-8").read()
+svc = open(os.path.join(df, "system.d/picture-preset-restore.service"), encoding="utf-8").read()
+pkg = open(os.path.join(df, "package.mk"), encoding="utf-8").read()
+for tok in ("--restore", "restore_saved", "恢复偏好", "low|middle|high|off"):
+    assert tok in aipq, tok
+for tok in ("--restore", "restore_saved", "恢复偏好", "vivid_max"):
+    assert tok in vxp, tok
+for tok in (
+    "After=local-fs.target",
+    "Before=kodi.service",
+    "ExecStart=/bin/sh /usr/lib/coreelec/aipq-engine.sh --restore",
+    "ExecStart=/bin/sh /usr/lib/coreelec/vxp-engine.sh --restore",
+):
+    assert tok in svc, tok
+assert "enable_service picture-preset-restore.service" in pkg
+st = open(os.path.join(df, "scripts/dune-selftest.sh"), encoding="utf-8").read()
+for tok in ("picture-preset-restore.service", "AI PQ 运行态一致", "20p. R239", "vxp_preset.txt"):
+    assert tok in st, tok
+skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files")
+dvi = open(os.path.join(skin, "1080p/DialogVideoInfo.xml"), encoding="utf-8").read()
+r = ET.parse(os.path.join(skin, "1080p/DialogVideoInfo.xml")).getroot()
+btn = [x for x in r.iter("control") if x.get("id") == "302"][0]
+acts = [(x.get("condition"), (x.text or "").strip()) for x in btn.findall("onclick")]
+assert acts == [
+    (None, "Dialog.Close(all,true)"),
+    ("System.AddonIsEnabled(plugin.video.filteredmovies)", "RunScript(plugin.video.filteredmovies, ?mode=launch_filter)"),
+    ("!System.AddonIsEnabled(plugin.video.filteredmovies)", "VideoLibrary.Search"),
+], acts
+assert "R239" in open(os.path.join(skin, "changelog.txt"), encoding="utf-8").read()
+assert "FilteredMovies" in open(os.path.join(skin, "addon.xml"), encoding="utf-8").read()
+for doc in ("docs/fix/R239_aipq_restore_search_plugin.md", "docs/wb-followup-R239.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta93"), encoding="utf-8").read()
+for tok in ("R239", "aipq_set_policy", "picture-preset-restore.service", "launch_filter", "Vivid+", "未 WB 构建"):
+    assert tok in notes, tok
+print("R239 AI PQ/VXP restore + detail search plugin assertions OK")
+PYR239
+then
+  ok "R239：AI PQ/VXP 重启恢复服务、详情页搜索进入 FilteredMovies 插件、自检 20p/21 运行态一致与 beta93 文档门禁通过"
+else
+  ng "R239 AI PQ 重启恢复/搜索插件入口门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

@@ -46,4 +46,6 @@ post_install() {
   enable_service device-guard.service
   # [R78] PPPoE 备用拨号服务：未配置/禁用时 --run 直接退出，不影响普通网络
   enable_service pppoe.service
+  # [R239] 开机恢复 AI PQ / VXP 持久化画质档位（内核节点重启回默认）
+  enable_service picture-preset-restore.service
 }

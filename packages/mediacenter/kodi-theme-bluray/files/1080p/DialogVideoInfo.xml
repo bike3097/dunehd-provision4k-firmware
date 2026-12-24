@@ -92,8 +92,8 @@
         <onclick>Dialog.Close(all,true)</onclick>
         <onclick>ActivateWindow(FavouritesBrowser)</onclick>
       </control>
-      <!-- 搜索：关闭详情页后走 Kodi 原生影片库搜索（R198；底层即 MyVideoNav，
-           输入关键词后弹出影片库匹配列表，不再调用旧 FilteredMovies 数字键盘检索） -->
+      <!-- 搜索：关闭详情页后进入 FilteredMovies 搜索/筛选插件（R239；全屏筛选页），
+           插件被禁用时回退 Kodi 原生影片库搜索（VideoLibrary.Search） -->
       <control type="button" id="302">
         <width>112</width><height>52</height>
         <font>Small</font><align>center</align>
@@ -104,7 +104,8 @@
         <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">detail_nav_button.png</texturenofocus>
         <label>$LOCALIZE[31815]</label>
         <onclick>Dialog.Close(all,true)</onclick>
-        <onclick>VideoLibrary.Search</onclick>
+        <onclick condition="System.AddonIsEnabled(plugin.video.filteredmovies)">RunScript(plugin.video.filteredmovies, ?mode=launch_filter)</onclick>
+        <onclick condition="!System.AddonIsEnabled(plugin.video.filteredmovies)">VideoLibrary.Search</onclick>
       </control>
       <!-- 设置：关闭详情页后进入 Settings -->
       <control type="button" id="303">

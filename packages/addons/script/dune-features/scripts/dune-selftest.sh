@@ -47,6 +47,8 @@ ROOT="${SYSROOT:-}"
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
 SELFTEST_VER="6.3"
+# [v6.3][R239 AI PQ/搜索入口] 21 节新增保存档位与 aipq_set_policy 运行态一致性检查；
+#   UNITS 增 picture-preset-restore.service；日志包补采 VXP 持久化档位。
 # [v6.3][R238 双轨 ISO 花屏/TinyPPI 行/时间码] 新增 20o：DTS 配对补丁/皮肤 itemgap/秒级时间码；
 #   验收4 的 decoder timeout 只统计当前版本日志（kodi.old 仅当固件版本与当前一致），避免升级后旧版残留误报。
 # [v6.1][R235 TinyPPI 2.13.0] 20j-6 迁移标记升级为 .dune_web_default_v2（旧 v1 标记也强制重新开启一次，
@@ -1060,13 +1062,13 @@ if [ -z "$DOVI_SCRIPTS_MISS" ]; then
 else
   warn "dovi5 执行脚本缺失" "$DOVI_SCRIPTS_MISS"
 fi
-UNITS="audio-hotplug.service device-guard.service pppoe.service boot-trace.service kodi-aml-hdmimonitor.service skin-selfheal.service sshd-default-on.service wifi-selfheal.service dovi5-prepare.service dovi5-apply.service dovi5-apply.timer dovi5-notify.service dovi5-notify.timer"
+UNITS="audio-hotplug.service device-guard.service pppoe.service picture-preset-restore.service boot-trace.service kodi-aml-hdmimonitor.service skin-selfheal.service sshd-default-on.service wifi-selfheal.service dovi5-prepare.service dovi5-apply.service dovi5-apply.timer dovi5-notify.service dovi5-notify.timer"
 MISS_UNITS=""
 for _u in $UNITS; do
   [ -e "${ROOT}/usr/lib/systemd/system/${_u}" ] || MISS_UNITS="$MISS_UNITS ${_u}"
 done
 if [ -z "$MISS_UNITS" ]; then
-  pass "systemd 单元文件" "13 个自研/自愈/DV 单元齐全"
+  pass "systemd 单元文件" "14 个自研/自愈/DV/画质恢复单元齐全"
 else
   warn "systemd 单元缺失" "$MISS_UNITS"
 fi
@@ -2907,11 +2909,40 @@ else
   info "R238 双轨 DTS 配对补丁" "未发现 kodi.bin（mock/未安装，跳过）"
 fi
 
+# ---------- 20p. R239 画质档位开机恢复与详情页搜索插件入口 (v6.3，只读) ----------
+section "20p. R239 画质档位开机恢复 / 详情页搜索插件入口 (只读)"
+_R239_DVI="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/DialogVideoInfo.xml"
+if [ -r "$_R239_DVI" ]; then
+  if grep -qF 'RunScript(plugin.video.filteredmovies, ?mode=launch_filter)' "$_R239_DVI" 2>/dev/null \
+     && grep -qF 'VideoLibrary.Search' "$_R239_DVI" 2>/dev/null; then
+    pass "R239 详情页搜索入口" "先关闭详情页再启动 FilteredMovies 搜索/筛选插件（禁用时回退原生搜索）"
+  else
+    fail "R239 详情页搜索入口" "DialogVideoInfo.xml 缺少 launch_filter 插件入口或原生回退"
+  fi
+else
+  info "R239 详情页搜索入口" "未发现 skin.bluray/1080p/DialogVideoInfo.xml（mock/未安装，跳过）"
+fi
+if [ -r "${ROOT}/usr/lib/coreelec/aipq-engine.sh" ] || [ -r "${ROOT}/usr/lib/coreelec/vxp-engine.sh" ]; then
+  _r239_restore_ok=1
+  for _r239_f in "${ROOT}/usr/lib/coreelec/aipq-engine.sh" "${ROOT}/usr/lib/coreelec/vxp-engine.sh"; do
+    if [ -r "$_r239_f" ] && ! grep -qF 'restore_saved' "$_r239_f" 2>/dev/null; then
+      _r239_restore_ok=0
+    fi
+  done
+  if [ "$_r239_restore_ok" -eq 1 ] && [ -e "${ROOT}/usr/lib/systemd/system/picture-preset-restore.service" ]; then
+    pass "R239 画质档位恢复服务" "aipq/vxp --restore 与 picture-preset-restore.service 就位"
+  else
+    fail "R239 画质档位恢复服务" "aipq/vxp --restore 或 picture-preset-restore.service 缺失（重启后档位不恢复）"
+  fi
+else
+  info "R239 画质档位恢复服务" "画质引擎脚本未安装（mock/未安装，跳过）"
+fi
+
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------
 section "21. AI PQ 真机节点与引擎探测"
-AIPQ_CORE=0; AIPQ_DET=""
+AIPQ_CORE=0; AIPQ_DET=""; AIPQ_POLICY_VAL=""
 if first_node /sys/module/amvideo/parameters/aipq_set_policy /sys/module/videopq/parameters/aipq_set_policy /sys/module/amvpp/parameters/aipq_set_policy; then
-  AIPQ_CORE=$((AIPQ_CORE+1)); rnode "$_fn_rel"; AIPQ_DET="$AIPQ_DET policy=${_rnode_f:-<empty>}"
+  AIPQ_CORE=$((AIPQ_CORE+1)); rnode "$_fn_rel"; AIPQ_POLICY_VAL="$_rnode_f"; AIPQ_DET="$AIPQ_DET policy=${_rnode_f:-<empty>}"
 else
   AIPQ_DET="$AIPQ_DET policy=<absent>"
 fi
@@ -2963,6 +2994,7 @@ else
   info "AI PQ 节点" "未发现 AI PQ sysfs 节点（模块未加载或非 4Pro 内核，跳过）"
 fi
 AIPQ_CFG2="${ROOT}/storage/.config/aipq/preset"
+_ap=""
 if [ -r "$AIPQ_CFG2" ]; then
   _ap="$(tr -d ' \r\n' < "$AIPQ_CFG2" 2>/dev/null | cut -c1-16)"
   case "$_ap" in
@@ -2971,6 +3003,22 @@ if [ -r "$AIPQ_CFG2" ]; then
   esac
 else
   info "AI PQ 持久化档位" "未写入 preset（未应用或沿用内核默认）"
+fi
+if [ -n "$AIPQ_POLICY_VAL" ]; then
+  case "${_ap:-}" in
+    low|middle|high)
+      if [ "$AIPQ_POLICY_VAL" = "1" ]; then
+        pass "AI PQ 运行态一致" "已保存 ${_ap}，aipq_set_policy=1（开机恢复已生效）"
+      else
+        warn "AI PQ 运行态一致" "已保存 ${_ap} 但 aipq_set_policy=${AIPQ_POLICY_VAL}（重启后未恢复；需 picture-preset-restore.service）"
+      fi ;;
+    off)
+      if [ "$AIPQ_POLICY_VAL" = "0" ]; then
+        pass "AI PQ 运行态一致" "已保存 off，aipq_set_policy=0"
+      else
+        warn "AI PQ 运行态一致" "已保存 off 但 aipq_set_policy=${AIPQ_POLICY_VAL}（重启后未恢复或被其他流程改写）"
+      fi ;;
+  esac
 fi
 AIPQ_SH="${ROOT}/usr/lib/coreelec/aipq-engine.sh"
 if [ -f "$AIPQ_SH" ] && { [ -z "$SYSROOT" ] || [ -d "${ROOT}/sys" ]; }; then
@@ -3294,6 +3342,7 @@ if [ "$BUNDLE" -eq 1 ]; then
     [ -r "${ROOT}/storage/.kodi/temp/legacy-addons-cleanup.log" ] && \
       _lp_add_file "${ROOT}/storage/.kodi/temp/legacy-addons-cleanup.log" legacy-addons-cleanup.log "旧插件残留清理(可选)"
     _lp_add_file "${ROOT}/storage/.config/aipq/preset"                     aipq_preset.txt              "AI PQ 持久化档位"
+    _lp_add_file "${ROOT}/storage/.config/vxp/preset"                      vxp_preset.txt               "VXP 持久化档位"
     # 安全：不打包 /storage/.config/pppoe/pppoe.conf 与 /run/pppoe/*（含宽带密码）
     _lp_add_file "${ROOT}/storage/dovi5.log"                               dovi5.log                    "dovi5 主日志"
     _lp_add_file "${ROOT}/storage/dovi5.1.log"                             dovi5.1.log                  "dovi5 轮转"

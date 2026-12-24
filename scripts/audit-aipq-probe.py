@@ -271,6 +271,37 @@ def scenario_off_restore(base_full, partial):
     return results
 
 
+def scenario_restore(base_full):
+    """R239：重启后节点回默认（policy=0/aipq_en=0/pq_data 空），--restore 应按保存档位重放。"""
+    root = make_root(dict(base_full))
+    try:
+        cfg = root / "storage/.config/aipq/preset"
+        cfg.parent.mkdir(parents=True, exist_ok=True)
+        cfg.write_text("middle\n", encoding="utf-8")
+        rc, out = run(SCRIPT, root, ["--restore"])
+        exp = expected_table(75)
+        got = traced_pq_lines(out)
+        ok = (
+            rc == 0
+            and read(root, "policy") == "1"
+            and read(root, "aipq_en") == "127"
+            and got == exp
+            and read(root, "pq_data") == "1 " + exp[-1]
+        )
+        return {
+            "name": "restore_middle_after_reboot",
+            "ok": ok,
+            "probe_ok": True,
+            "apply_rc": rc,
+            "post_ok": ok,
+            "post": "policy=%s aipq_en=%s pq_data=%d/%d"
+            % (read(root, "policy"), read(root, "aipq_en"), len(got), len(exp)),
+            "probe_tail": [],
+        }
+    finally:
+        cleanup_root(root)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", action="store_true")
@@ -405,6 +436,7 @@ def main():
     ]
     results = [scenario(n, s, pe, a, rc, pc) for n, s, pe, a, rc, pc in cases]
     results += scenario_off_restore(base_full, partial)
+    results.append(scenario_restore(base_full))
     passed = sum(1 for r in results if r["ok"])
     report = {
         "script": str(SCRIPT),

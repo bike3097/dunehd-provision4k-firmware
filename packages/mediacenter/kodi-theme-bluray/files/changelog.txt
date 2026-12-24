@@ -4,6 +4,9 @@
      TinyPPI 行不再落到底板外呈透明/裁切。
   2) OSD 左下已播时间、右下总时长改用 hh:mm:ss（明示到秒），加半透明深色底片与
      ThemeBrightVar 高对比字色；DialogSeekBar 与 VideoFullScreen 信息条同步到秒。
+  3) [R239] DialogVideoInfo.xml 控件 302 右上「搜索」：关闭详情页后调用
+     RunScript(plugin.video.filteredmovies, ?mode=launch_filter) 打开搜索/筛选插件；
+     插件禁用时回退原生 VideoLibrary.Search。
 
 2.0.0~rc169 (2026-12-24) R231 影片页点击无反应与列表 UI 修复：
   1) 配合 Kodi 补丁 117：MyVideoNav 的 Action(Info) 在虚拟根/文件夹/播放列表/父目录/添加源

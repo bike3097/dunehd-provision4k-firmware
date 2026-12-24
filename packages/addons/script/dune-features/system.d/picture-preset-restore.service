@@ -1,0 +1,13 @@
+[Unit]
+Description=Restore persisted picture presets (AI PQ / VXP software approximation)
+DefaultDependencies=no
+After=local-fs.target
+Before=kodi.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /usr/lib/coreelec/aipq-engine.sh --restore
+ExecStart=/bin/sh /usr/lib/coreelec/vxp-engine.sh --restore
+
+[Install]
+WantedBy=multi-user.target
