@@ -8,9 +8,9 @@
 - **TinyPPI 日志降噪**：客户端异常改为单行摘要、不再打印堆栈；监控探测连续失败按 10 秒退避记录，恢复可用时记一条日志；配置测试失败日志改为单行摘要。
 
 ### 验证
-- `PreferencesFeatureTest` 补充 780×360=true、584×320=false 断言；`testDebugUnitTest`（87/87 PASS）、`detekt`（0 issue）、`lintDebug`（No issues found）连续两轮通过；Release APK v2 签名构建通过。
+- `PreferencesFeatureTest` 补充 780×360=true、584×320=false 断言；`testDebugUnitTest`（87/87 PASS）、`detekt`（0 issue）、`lintDebug`（No issues found）连续两轮通过；Release APK v2 签名构建通过，使用原发布证书 `CN=Dune Remote`（SHA-256 `e74864fbf5df744852fdf2b0c6f697388d0fca27bc582a944dd8e9b8b2644a19`），与 v1.4.0 一致，可覆盖安装。
 - APK：`DuneRemote-v1.4.1.apk`（2,360,948 字节）
-- SHA-256：`3b87eeb0739ed658a865a12bf369506f7ab604696bf3982a6174dbd367df3552`
+- SHA-256：`e9e0cffaff63c92033bd65e8cb1ed92d746031bd3902acd33692a57e4b639490`
 
 ## v1.4.0 — 2026-12-24（versionCode 25）
 
