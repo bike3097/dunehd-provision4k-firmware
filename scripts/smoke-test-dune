@@ -4494,7 +4494,7 @@ import sys
 
 root = sys.argv[1]
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ('SELFTEST_VER="6.1"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+for tok in ('SELFTEST_VER="6.2"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
     assert tok in st, tok
 dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
 for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
@@ -7845,7 +7845,7 @@ from pathlib import Path
 root = sys.argv[1]
 st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
 st = open(st_path, encoding="utf-8").read()
-assert re.search(r'SELFTEST_VER="6\.1"', st), "selftest version not 6.1"
+assert re.search(r'SELFTEST_VER="6\.2"', st), "selftest version not 6.1"
 for tok in (
     "20i. beta82 六项真机验收只读证据",
     "验收1 旧插件残留",
@@ -7878,7 +7878,7 @@ _timeout_re = re.compile(r"CAMLCodec::GetPicture.*decoder timeout|decoder timeou
 assert _timeout_re.search("CAMLCodec::OpenDecoder decoder timeout: 5s") is None
 assert _timeout_re.search("decoder timeout - elf:[5005ms]")
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.9"' in pkg
+assert 'PKG_VERSION="1.0.10"' in pkg
 
 def make_root(base, old=False):
     (base / "proc/sys/kernel").mkdir(parents=True)
@@ -8295,7 +8295,7 @@ osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080
 assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.1"' in st
+assert 'SELFTEST_VER="6.2"' in st
 for tok in (r"tr '\n' ' ' <", "20j. R228 beta82 日志复查回归", "R228 向导 InstallAddon",
             "R228 播放记忆RPC", "R228 字幕扫描404", "R228 evrepeat规则",
             "R228 TinyPPI服务属性", "R228 插件信息简介高度", "R228 插件设置说明布局",
@@ -8359,9 +8359,9 @@ for tok in (
     assert tok in p2, tok
 assert p2.index("<default>true</default>") < p2.index("<control type=\"toggle\"")
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.9"' in pkg
+assert 'PKG_VERSION="1.0.10"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.1"' in st
+assert 'SELFTEST_VER="6.2"' in st
 for tok in ("R229 TinyPPI 8099默认值", "R229 TinyPPI 8099迁移", "R229 TinyPPI 8099用户配置", "R229 TinyPPI 8099监听", ".dune_web_default_v2"):
     assert tok in st, tok
 notes = open(os.path.join(
@@ -8450,7 +8450,7 @@ for tok in (
     assert tok in cc, tok
 assert cc.index("P_R222=") < cc.index("P_R230_SCREEN=") < cc.index("P_R230_POWER=") < cc.index("P_R230_PYTHON=") < cc.index("P_CMV40=")
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.1"' in st
+assert 'SELFTEST_VER="6.2"' in st
 assert "CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:" in st
 assert "CAMLCodec::GetPicture.*timeout|decoder timeout" not in st
 assert "OpenDecoder decoder timeout: 5s" in st
@@ -8541,11 +8541,11 @@ assert "v2.0.0~rc169 - 【R231】" in skin_addon
 changelog = open(os.path.join(skin, "changelog.txt"), encoding="utf-8").read()
 assert changelog.startswith("2.0.0~rc169")
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta91"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.9"' in pkg
+assert 'PKG_VERSION="1.0.10"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.1"' in st
+assert 'SELFTEST_VER="6.2"' in st
 for tok in ("20k. R231 beta82 日志复查回归", "R231 默认图标", "R231 观看标签",
             "R231 点击回退补丁", "R231 皮肤贴图日志",
             "CGUIWindowVideoBase::OnMessage: Action(Info) on navigation item",
@@ -8604,11 +8604,11 @@ for tok in (
 assert cc.index("P_R231=") < cc.index("P_R232=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta91"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.9"' in pkg
+assert 'PKG_VERSION="1.0.10"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.1"' in st
+assert 'SELFTEST_VER="6.2"' in st
 for tok in ("20l. R232 beta82 日志噪声收口回归", "R232 JSONRPC枚举日志", "R232 libinput重复键日志",
             "R232 默认媒体源标签", "R232 用户媒体源标签",
             "JSONRPC: Value does not match any of the enum values|JSONRPC: Array element at index",
@@ -8698,7 +8698,7 @@ assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patc
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.1"',
+    'SELFTEST_VER="6.2"',
     "R233 审计修复",
     "_ttp229_user_off=0",
     "_ttp229_user_off=1",
@@ -8709,9 +8709,9 @@ for tok in (
     assert tok in st, tok
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta91"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.9"' in pkg
+assert 'PKG_VERSION="1.0.10"' in pkg
 notes_path = os.path.join(
     root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
 )
@@ -8783,11 +8783,11 @@ wiz = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC
 assert wiz.endswith("\n")
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta91"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.9"' in pkg
+assert 'PKG_VERSION="1.0.10"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.1"' in st
+assert 'SELFTEST_VER="6.2"' in st
 
 notes_path = os.path.join(
     root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
@@ -8874,12 +8874,12 @@ for tok in (
 ):
     assert tok in p2, tok
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta90"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta91"' in options
 dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.9"' in dfpkg
+assert 'PKG_VERSION="1.0.10"' in dfpkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.1"',
+    'SELFTEST_VER="6.2"',
     "20m. R235 TinyPPI 2.13.0 升级与旧版残留清理",
     "R235 TinyPPI 版本",
     "R235 TinyPPI 内核适配",
@@ -8906,7 +8906,7 @@ readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
 for tok in (
     "R235_tinyppi_2.13.0_upgrade.md", "wb-followup-R235.md",
     "release-notes-1.0.1R1beta90", "1.0.1R1beta90",
-    "dune-selftest v6.1", "dune-features 1.0.9", "R235", "2.13.0",
+    "dune-selftest v6.2", "dune-features 1.0.10", "R235", "2.13.0",
     ".dune_web_default_v2", "2.7.6",
 ):
     assert tok in readme, tok
@@ -8920,6 +8920,88 @@ then
   ok "R235：TinyPPI 2.13.0 双补丁、8099 v2 迁移、旧版物理清理、自检 v6.1 与 beta90 文档门禁通过"
 else
   ng "R235 TinyPPI 2.13.0 升级门禁失败"
+fi
+
+
+# R236: 腾讯极光 4Pro 硬件树 + DuneRemote 配套（Avahi mDNS、自检 v6.2 20n、beta91 文档门禁）
+if python3 -B - "$ROOT" <<'PYR236'
+import os
+import subprocess
+import sys
+import tempfile
+
+root = sys.argv[1]
+options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta91"' in options
+assert 'AVAHI_DAEMON="yes"' in options
+dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
+assert 'PKG_VERSION="1.0.10"' in dfpkg
+st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
+for tok in (
+    'SELFTEST_VER="6.2"',
+    "20n. R236 腾讯极光 4Pro 硬件树与 DuneRemote 配套",
+    "4Pro 硬件节点",
+    "Avahi mDNS 打包",
+    "Kodi Zeroconf",
+    "9090 JSON-RPC TCP",
+    "_xbmc-jsonrpc-h._tcp",
+    "avahi.disabled",
+):
+    assert tok in st, tok
+notes_path = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"])
+assert os.path.basename(notes_path) == "release-notes-1.0.1R1beta91"
+notes = open(notes_path, encoding="utf-8").read()
+for tok in ("R236", "beta91", "AVAHI_DAEMON", "1.0.10", "v6.2", "20n", "ACCESS_LOCAL_NETWORK", "DuneRemote", "未 WB 构建"):
+    assert tok in notes, tok
+for doc in ("docs/fix/R236_aurora4pro_duneremote_compat.md", "docs/wb-followup-R236.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for tok in (
+    "R236_aurora4pro_duneremote_compat.md", "wb-followup-R236.md",
+    "release-notes-1.0.1R1beta91", "AVAHI_DAEMON=yes",
+    "dune-selftest v6.2", "dune-features 1.0.10", "20n", "DuneRemote v1.3.12",
+):
+    assert tok in readme, tok
+
+# 20n 行为 mock：4Pro DTB 节点 + Avahi + Zeroconf 串 + 9090 仅本机
+with tempfile.TemporaryDirectory(prefix="r236-mock-") as base:
+    dt = os.path.join(base, "proc/device-tree")
+    os.makedirs(dt, exist_ok=True)
+    open(os.path.join(dt, "model"), "w", encoding="utf-8").write("Tencent Aurora Box 4pro (CoreELEC NG)\0")
+    open(os.path.join(dt, "compatible"), "wb").write(b"amlogic,sc2\0")
+    for node in ("ethernet@ff3f0000", "pcieA@f5000000", "bt-dev", "wifi", "gpio_keypad", "meson-ir",
+                 "soc/apb4@fe000000/i2c@6c000/tca6507@45"):
+        os.makedirs(os.path.join(dt, node), exist_ok=True)
+    os.makedirs(os.path.join(base, "usr/sbin"), exist_ok=True)
+    open(os.path.join(base, "usr/sbin/avahi-daemon"), "w").write("#!/bin/sh\n")
+    os.makedirs(os.path.join(base, "usr/lib/kodi"), exist_ok=True)
+    open(os.path.join(base, "usr/lib/kodi/kodi.bin"), "wb").write(b"\x00_xbmc-jsonrpc-h._tcp\x00")
+    os.makedirs(os.path.join(base, "storage/.cache/services"), exist_ok=True)
+    open(os.path.join(base, "storage/.cache/services/avahi.conf"), "w").write("# avahi\n")
+    os.makedirs(os.path.join(base, "proc/net"), exist_ok=True)
+    open(os.path.join(base, "proc/net/tcp"), "w").write(
+        "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
+        "   0: 0100007F:2382 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1 1 0 100 0 0 10 0\n"
+    )
+    out = os.path.join(base, "selftest.txt")
+    subprocess.run(["sh", os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"),
+                    "--sysroot", base, "--out", out, "--no-bundle"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
+    txt = open(out, encoding="utf-8", errors="replace").read()
+    for want in (
+        "[PASS] 4Pro 硬件节点",
+        "[PASS] Avahi mDNS 打包",
+        "[PASS] Kodi Zeroconf",
+        "9090 JSON-RPC TCP",
+        "仅监听 127.0.0.1:9090",
+    ):
+        assert want in txt, want
+print("R236 Aurora4Pro hardware + DuneRemote compatibility assertions OK")
+PYR236
+then
+  ok "R236：4Pro DTB/Avahi mDNS/DuneRemote 配套、自检 v6.2 20n 与 beta91 文档门禁通过"
+else
+  ng "R236 4Pro 硬件与 DuneRemote 配套门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

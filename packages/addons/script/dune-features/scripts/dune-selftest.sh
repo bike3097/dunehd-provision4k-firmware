@@ -46,7 +46,8 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.1"
+SELFTEST_VER="6.2"
+# [v6.2][R236 4Pro+DuneRemote 配套] 新增 20n：4Pro DTB 节点/Avahi mDNS/Kodi Zeroconf/9090 绑定核验。
 # [v6.1][R235 TinyPPI 2.13.0] 20j-6 迁移标记升级为 .dune_web_default_v2（旧 v1 标记也强制重新开启一次，
 #   修复 8099 仍不监听）；新增 20m：核验系统 TinyPPI 2.13.0、Dune 4.9 内核/VS10/合成 DV 补丁特征、
 #   TinyPPI.Service 属性与 2.7.6 旧用户副本/旧包缓存/旧备份清理。
@@ -338,7 +339,7 @@ PY
 
 # ============================================================
 report "================================================================"
-report " Dune HD Pro Vision 4K - 真机一键自检报告 (dune-selftest v${SELFTEST_VER})"
+report " Dune HD / 腾讯极光 4Pro - 真机一键自检报告 (dune-selftest v${SELFTEST_VER})"
 report "================================================================"
 report "生成时间      : $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 report "日志文件      : $LOG"
@@ -2803,6 +2804,75 @@ fi
 if [ -r "${ROOT}/storage/.kodi/temp/legacy-addons-cleanup.log" ] && \
    grep -qE 'removed stale user script\.tinyppi|removed stale package cache script\.tinyppi|removed stale backup residue script\.tinyppi' "${ROOT}/storage/.kodi/temp/legacy-addons-cleanup.log" 2>/dev/null; then
   info "R235 旧版清理日志" "legacy-addons-cleanup.log 记录已移除 script.tinyppi 旧版残留"
+fi
+
+# ---------- 20n. R236 腾讯极光 4Pro 硬件树与 DuneRemote 配套 (v6.2，只读) ----------
+section "20n. R236 腾讯极光 4Pro 硬件树与 DuneRemote 配套 (只读；真机需升级 beta91 后复测)"
+_DT20N="${ROOT}/proc/device-tree"
+if [ -d "$_DT20N" ]; then
+  case "$MODEL" in
+    *Tencent*|*Aurora*|*aurora*|*4pro*|*4Pro*) pass "4Pro 设备树型号" "$MODEL" ;;
+    *) warn "4Pro 设备树型号" "${MODEL:-未知}（beta90+ 应使用 sc2_s905x4_tencent_aurora4pro.dtb）" ;;
+  esac
+  _dt20n_missing=""
+  for _dtp in "/ethernet@ff3f0000" "/pcieA@f5000000" "/bt-dev" "/wifi" "/gpio_keypad" "/meson-ir" "/soc/apb4@fe000000/i2c@6c000/tca6507@45"; do
+    [ -d "${_DT20N}${_dtp}" ] || _dt20n_missing="${_dt20n_missing} ${_dtp##*/}"
+  done
+  if [ -z "$_dt20n_missing" ]; then
+    pass "4Pro 硬件节点" "千兆网卡/PCIe WiFi/BT/蓝牙按键/红外/TCA6507 灯条节点齐全"
+  else
+    fail "4Pro 硬件节点" "DTB 缺少:${_dt20n_missing}（可能刷入非 4Pro DTB）"
+  fi
+else
+  info "4Pro 硬件节点" "无 /proc/device-tree（mock/非标准根，跳过）"
+fi
+# R236：恢复 AVAHI_DAEMON=yes，让 Kodi Zeroconf 能发布 _xbmc-jsonrpc-h._tcp / _xbmc-jsonrpc._tcp
+_AV20N="${ROOT}/usr/sbin/avahi-daemon"
+if [ -e "$_AV20N" ]; then
+  pass "Avahi mDNS 打包" "已包含 avahi-daemon（beta91 启用 AVAHI_DAEMON=yes，供 DuneRemote 局域网自动发现）"
+else
+  if [ -n "$SYSROOT" ]; then
+    info "Avahi mDNS 打包" "mock 根无 avahi-daemon（真实 beta91 镜像应包含）"
+  else
+    fail "Avahi mDNS 打包" "镜像未打包 avahi-daemon（beta90 及以前 AVAHI_DAEMON=no，DuneRemote mDNS 自动发现不可用，需升级 beta91+）"
+  fi
+fi
+_AV_DIS20N="${ROOT}/storage/.cache/services/avahi.disabled"
+if [ -e "$_AV_DIS20N" ]; then
+  info "Avahi 运行配置" "存在 avahi.disabled（用户主动禁用 mDNS，DuneRemote 可手输 IP；如需自动发现请删除该标记并重启）"
+elif [ -n "$SYSROOT" ]; then
+  info "Avahi 运行时" "mock 模式跳过服务状态探测"
+elif has systemctl; then
+  _avst="$(systemctl is-active avahi-daemon 2>/dev/null | head -n1)"
+  case "$_avst" in
+    active) pass "Avahi 运行时" "avahi-daemon=active（mDNS 可发现）" ;;
+    *)      warn "Avahi 运行时" "avahi-daemon=${_avst:-unknown}（确认 /storage/.cache/services/avahi.conf 存在且服务未被禁用）" ;;
+  esac
+else
+  info "Avahi 运行时" "本环境无 systemctl，跳过"
+fi
+_KBIN20N="${ROOT}/usr/lib/kodi/kodi.bin"
+if [ -f "$_KBIN20N" ]; then
+  if grep -aq '_xbmc-jsonrpc-h._tcp' "$_KBIN20N" 2>/dev/null; then
+    pass "Kodi Zeroconf" "kodi.bin 含 _xbmc-jsonrpc-h._tcp 发布串（Avahi/zeroconf 已编入）"
+  else
+    warn "Kodi Zeroconf" "kodi.bin 未见 _xbmc-jsonrpc-h._tcp（可能为 AVAHI_DAEMON=no 的旧镜像；mDNS 自动发现不生效，可手输 IP）"
+  fi
+else
+  info "Kodi Zeroconf" "未发现 kodi.bin（mock/未安装，跳过）"
+fi
+# 9090 JSON-RPC TCP：默认只绑定 127.0.0.1；App WebSocket 连不上时自动回退 HTTP 轮询
+_tcp20n="${ROOT}/proc/net/tcp"
+if [ -r "$_tcp20n" ]; then
+  _ws20n="$(awk '$2 ~ /:2382$/ {print $2}' "$_tcp20n" 2>/dev/null | head -n1)"
+  case "$_ws20n" in
+    00000000:2382) pass "9090 JSON-RPC TCP" "监听 0.0.0.0:9090（DuneRemote WebSocket 实时通知可用）" ;;
+    0100007F:2382) info "9090 JSON-RPC TCP" "仅监听 127.0.0.1:9090（Kodi 未开启「允许其他系统远程控制」），DuneRemote 自动回退 HTTP 轮询，不影响遥控/监控" ;;
+    "") info "9090 JSON-RPC TCP" "未监听（IPv6-only 或已关闭；DuneRemote 自动回退 HTTP 轮询）" ;;
+    *) info "9090 JSON-RPC TCP" "监听 $_ws20n" ;;
+  esac
+else
+  info "9090 JSON-RPC TCP" "mock 根无 /proc/net/tcp，跳过"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------

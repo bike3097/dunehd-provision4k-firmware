@@ -244,7 +244,7 @@
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），
   #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
-    DUNE_RELEASE_TAG="1.0.1R1beta90"
+    DUNE_RELEASE_TAG="1.0.1R1beta91"
     CUSTOM_VERSION="${DUNE_RELEASE_TAG}"
     CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"
     DUNE_BRAND="Dune HD"
@@ -282,7 +282,9 @@
     # 仅提供本机/局域网 HTTP JSON-RPC 接口，web 管理静态页面(addon)另行裁剪。
     KODI_WEBSERVER_SUPPORT="yes"     # Web server (JSON-RPC over HTTP :8080) 供遥控器 app 接入
     KODI_PULSEAUDIO_SUPPORT="no"
-    AVAHI_DAEMON="no"                # mDNS 发现
+    # [R236] 恢复 Avahi：DuneRemote 依赖 Kodi Zeroconf 发布的 _xbmc-jsonrpc-h._tcp / _xbmc-jsonrpc._tcp
+    # 做 mDNS 自动发现；关闭 AVAHI 时 Kodi 编译为无 Zeroconf，局域网扫描只能依赖默认关闭的 UPnP 服务器。
+    AVAHI_DAEMON="yes"               # mDNS 发现（DuneRemote/手机遥控器局域网自动发现）
     ATVCLIENT_SUPPORT="no"
     ISCSI_SUPPORT="no"
 
