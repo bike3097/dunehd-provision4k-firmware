@@ -45,6 +45,8 @@ class AndroidDeviceDiscovery(context: Context) : DeviceDiscovery {
             merged
         } finally {
             runCatching { multicastLock?.release() }
+                .exceptionOrNull()
+                ?.let { error -> DuneLog.w("Discovery", "Multicast lock release failed", error) }
         }
     }
 
@@ -126,7 +128,11 @@ class AndroidDeviceDiscovery(context: Context) : DeviceDiscovery {
             }
             DiscoveryParsers.dedupe(results)
         } finally {
-            started.forEach { listener -> runCatching { nsdManager.stopServiceDiscovery(listener) } }
+            started.forEach { listener ->
+                runCatching { nsdManager.stopServiceDiscovery(listener) }
+                    .exceptionOrNull()
+                    ?.let { error -> DuneLog.w("Discovery", "mDNS stop failed", error) }
+            }
         }
     }
 

@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -20,6 +21,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.ui.remote.LocalInputPreferences
 import com.dunehd.remote.ui.remote.RemoteScreen
 import com.dunehd.remote.ui.remote.RemoteUiEvent
 import com.dunehd.remote.ui.remote.RemoteViewModel
@@ -62,7 +64,7 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(lifecycleObserver)
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            DuneRemoteTheme(themeMode = state.themeMode) {
+            DuneRemoteTheme(themeMode = state.themeMode, themeStyle = state.themeStyle) {
                 val context = LocalContext.current
                 val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission()
@@ -103,6 +105,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                CompositionLocalProvider(LocalInputPreferences provides state.inputPreferences) {
                 RemoteScreen(
                     state = state,
                     onOpenSettings = viewModel::openConnectionDialog,
@@ -142,8 +145,12 @@ class MainActivity : ComponentActivity() {
                     onEmbyAction = viewModel::onEmbyAction,
                     onPvrAction = viewModel::onPvrAction,
                     onThemeModeChange = viewModel::setThemeMode,
+                    onThemeStyleChange = viewModel::setThemeStyle,
+                    onInputPreferencesChange = viewModel::setInputPreferences,
+                    onSecurityPreferencesChange = viewModel::setSecurityPreferences,
                     onMonitorVisibleChanged = viewModel::setMonitorPageVisible
                 )
+                }
             }
         }
     }

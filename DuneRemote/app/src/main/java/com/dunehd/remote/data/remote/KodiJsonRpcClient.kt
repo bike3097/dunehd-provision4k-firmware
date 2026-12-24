@@ -4,6 +4,8 @@ import android.util.Base64
 import androidx.annotation.StringRes
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.security.NetworkPolicyViolation
+import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.LibraryCategory
 import com.dunehd.remote.data.model.LibraryItem
@@ -412,7 +414,7 @@ class KodiJsonRpcClient {
                     "properties",
                     JSONArray(
                         listOf(
-                            "title", "showtitle", "season", "episode",
+                            "title", "showtitle", "season", "episode", "tvshowid",
                             "artist", "album", "thumbnail", "file", "streamdetails"
                         )
                     )
@@ -449,7 +451,9 @@ class KodiJsonRpcClient {
             totalSeconds = KodiMediaParser.parseKodiTime(props.optJSONObject("totaltime")),
             isPlaying = props.optDouble("speed", 1.0) > 0.0,
             filePath = item?.optString("file", "").orEmpty(),
-            streamInfo = KodiMediaParser.parseStreamInfo(item, props)
+            streamInfo = KodiMediaParser.parseStreamInfo(item, props),
+            tvShowId = item?.optInt("tvshowid", -1)?.takeIf { it > 0 },
+            seasonNumber = item?.optInt("season", -1)?.takeIf { it >= 0 }
         )
     }
 
@@ -507,6 +511,11 @@ class KodiJsonRpcClient {
             .substringBefore('/')
         if (host.isBlank()) throw KodiRpcException(R.string.error_host_required)
         if (!DeviceConfig.isValidPort(config.port)) throw KodiRpcException(R.string.error_port_range)
+        when (NetworkSecurityPolicy.violation(config.scheme, host)) {
+            NetworkPolicyViolation.HTTPS_REQUIRED -> throw KodiRpcException(R.string.error_security_https_only)
+            NetworkPolicyViolation.HOST_NOT_ALLOWED -> throw KodiRpcException(R.string.error_security_host_blocked)
+            null -> Unit
+        }
         return "${config.scheme}://$host:${config.port}$JSONRPC_PATH"
     }
 

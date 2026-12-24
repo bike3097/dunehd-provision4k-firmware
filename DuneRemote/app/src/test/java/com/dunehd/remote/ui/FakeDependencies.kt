@@ -16,7 +16,9 @@ import com.dunehd.remote.data.model.LibraryItem
 import com.dunehd.remote.data.model.LibraryPage
 import com.dunehd.remote.data.model.LibraryRequest
 import com.dunehd.remote.data.model.MediaTrack
+import com.dunehd.remote.data.model.InputPreferences
 import com.dunehd.remote.data.model.MonitorInfo
+import com.dunehd.remote.data.model.SecurityPreferences
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistItem
@@ -27,6 +29,7 @@ import com.dunehd.remote.data.model.PvrTimer
 import com.dunehd.remote.data.model.RemoteAction
 import com.dunehd.remote.data.model.ServerInfo
 import com.dunehd.remote.data.model.ThemeMode
+import com.dunehd.remote.data.model.ThemeStyle
 import com.dunehd.remote.data.model.TinyPpiConfig
 import com.dunehd.remote.data.model.TinyPpiHello
 import com.dunehd.remote.data.model.TinyPpiSnapshot
@@ -58,6 +61,12 @@ class FakeSettingsStore(
     var tinyPpiSaveCount = 0
     var themeMode = ThemeMode.AUTO
     var themeSaveCount = 0
+    var themeStyle = ThemeStyle.CLASSIC_GOLD
+    var themeStyleSaveCount = 0
+    var inputPreferences = InputPreferences()
+    var inputPreferencesSaveCount = 0
+    var securityPreferences = SecurityPreferences()
+    var securityPreferencesSaveCount = 0
     var embyConfig = EmbyConfig()
     var embySaveCount = 0
 
@@ -103,6 +112,27 @@ class FakeSettingsStore(
     override suspend fun saveThemeMode(mode: ThemeMode) {
         themeSaveCount++
         themeMode = mode
+    }
+
+    override suspend fun loadThemeStyle(): ThemeStyle = themeStyle
+
+    override suspend fun saveThemeStyle(style: ThemeStyle) {
+        themeStyleSaveCount++
+        themeStyle = style
+    }
+
+    override suspend fun loadInputPreferences(): InputPreferences = inputPreferences
+
+    override suspend fun saveInputPreferences(preferences: InputPreferences) {
+        inputPreferencesSaveCount++
+        inputPreferences = preferences
+    }
+
+    override suspend fun loadSecurityPreferences(): SecurityPreferences = securityPreferences
+
+    override suspend fun saveSecurityPreferences(preferences: SecurityPreferences) {
+        securityPreferencesSaveCount++
+        securityPreferences = preferences
     }
 
     override suspend fun loadEmbyConfig(): EmbyConfig = embyConfig

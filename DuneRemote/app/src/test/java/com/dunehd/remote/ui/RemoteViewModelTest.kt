@@ -2,9 +2,14 @@ package com.dunehd.remote.ui
 
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
+import com.dunehd.remote.core.security.NetworkSecurityPolicy
+import com.dunehd.remote.data.model.HapticStrength
+import com.dunehd.remote.data.model.InputPreferences
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.RemoteAction
+import com.dunehd.remote.data.model.SecurityPreferences
 import com.dunehd.remote.data.model.ThemeMode
+import com.dunehd.remote.data.model.ThemeStyle
 import com.dunehd.remote.ui.remote.RemoteViewModel
 import com.dunehd.remote.ui.remote.UiText
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +42,7 @@ class RemoteViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+        NetworkSecurityPolicy.update(SecurityPreferences())
     }
 
     private fun createViewModel(
@@ -226,5 +232,36 @@ class RemoteViewModelTest {
         assertFalse(viewModel.uiState.value.showConnectionDialog)
         assertEquals(null, viewModel.uiState.value.dialogError)
         viewModel.onAppBackground()
+    }
+
+    @Test
+    fun `loads and persists theme style input and security preferences`() = runTest(dispatcher) {
+        val store = FakeSettingsStore(DeviceConfig(host = "192.168.1.13")).apply {
+            themeStyle = ThemeStyle.OPPO_BLUE
+            inputPreferences = InputPreferences(HapticStrength.STRONG, keySound = false)
+            securityPreferences = SecurityPreferences(httpsOnly = true, allowedHosts = listOf("192.168.1.13"))
+        }
+        val viewModel = createViewModel(store = store)
+        advanceUntilIdle()
+
+        assertEquals(ThemeStyle.OPPO_BLUE, viewModel.uiState.value.themeStyle)
+        assertEquals(HapticStrength.STRONG, viewModel.uiState.value.inputPreferences.hapticStrength)
+        assertFalse(viewModel.uiState.value.inputPreferences.keySound)
+        assertTrue(viewModel.uiState.value.securityPreferences.httpsOnly)
+        assertTrue(NetworkSecurityPolicy.currentPreferences().httpsOnly)
+
+        viewModel.setThemeStyle(ThemeStyle.CHINA_RED)
+        viewModel.setInputPreferences(InputPreferences(HapticStrength.LIGHT, keySound = true))
+        viewModel.setSecurityPreferences(SecurityPreferences(httpsOnly = false, allowedHosts = listOf("Kodi.Local")))
+        advanceUntilIdle()
+
+        assertEquals(ThemeStyle.CHINA_RED, store.themeStyle)
+        assertEquals(1, store.themeStyleSaveCount)
+        assertEquals(HapticStrength.LIGHT, store.inputPreferences.hapticStrength)
+        assertEquals(1, store.inputPreferencesSaveCount)
+        assertFalse(store.securityPreferences.httpsOnly)
+        assertEquals(listOf("kodi.local"), store.securityPreferences.allowedHosts)
+        assertEquals(1, store.securityPreferencesSaveCount)
+        assertFalse(NetworkSecurityPolicy.currentPreferences().httpsOnly)
     }
 }

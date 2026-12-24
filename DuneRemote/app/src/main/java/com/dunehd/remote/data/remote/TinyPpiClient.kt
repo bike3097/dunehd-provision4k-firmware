@@ -2,6 +2,8 @@ package com.dunehd.remote.data.remote
 
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.security.NetworkPolicyViolation
+import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.TinyPpiConfig
 import com.dunehd.remote.data.model.TinyPpiHello
@@ -104,6 +106,11 @@ class TinyPpiClient {
         val hostOnly = hostOnly(host)
         if (hostOnly.isBlank()) throw KodiRpcException(R.string.error_host_required)
         if (!DeviceConfig.isValidPort(port)) throw KodiRpcException(R.string.error_port_range)
+        when (NetworkSecurityPolicy.violation("http", hostOnly)) {
+            NetworkPolicyViolation.HTTPS_REQUIRED -> throw KodiRpcException(R.string.error_security_https_only)
+            NetworkPolicyViolation.HOST_NOT_ALLOWED -> throw KodiRpcException(R.string.error_security_host_blocked)
+            null -> Unit
+        }
         return "http://$hostOnly:$port$path"
     }
 

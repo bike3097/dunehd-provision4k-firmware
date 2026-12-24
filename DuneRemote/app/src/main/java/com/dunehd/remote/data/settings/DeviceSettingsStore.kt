@@ -6,7 +6,10 @@ import androidx.core.content.edit
 import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.EmbyConfig
+import com.dunehd.remote.data.model.InputPreferences
+import com.dunehd.remote.data.model.SecurityPreferences
 import com.dunehd.remote.data.model.ThemeMode
+import com.dunehd.remote.data.model.ThemeStyle
 import com.dunehd.remote.data.model.TinyPpiConfig
 import com.dunehd.remote.data.security.AndroidKeystoreCredentialCipher
 import com.dunehd.remote.data.security.CredentialCipher
@@ -189,6 +192,60 @@ class DeviceSettingsStore(
         }
     }
 
+    override suspend fun loadThemeStyle(): ThemeStyle = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            ThemeStyle.fromStorage(prefs.getString(KEY_THEME_STYLE, ThemeStyle.CLASSIC_GOLD.storageValue))
+        }
+    }
+
+    override suspend fun saveThemeStyle(style: ThemeStyle) {
+        DuneLog.i("Settings", "Save theme style: ${style.storageValue}")
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                prefs.edit { putString(KEY_THEME_STYLE, style.storageValue) }
+            }
+        }
+    }
+
+    override suspend fun loadInputPreferences(): InputPreferences = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            InputPreferencesCodec.decode(prefs.getString(KEY_INPUT_PREFS, ""))
+        }
+    }
+
+    override suspend fun saveInputPreferences(preferences: InputPreferences) {
+        val safe = preferences.sanitized()
+        DuneLog.i(
+            "Settings",
+            "Save input preferences: haptic=${safe.hapticStrength.storageValue}, sound=${safe.keySound}, " +
+                "quick=${safe.quickActions.joinToString(",") { it.name }}"
+        )
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                prefs.edit { putString(KEY_INPUT_PREFS, InputPreferencesCodec.encode(safe)) }
+            }
+        }
+    }
+
+    override suspend fun loadSecurityPreferences(): SecurityPreferences = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            SecurityPreferencesCodec.decode(prefs.getString(KEY_SECURITY_PREFS, ""))
+        }
+    }
+
+    override suspend fun saveSecurityPreferences(preferences: SecurityPreferences) {
+        val safe = preferences.normalized()
+        DuneLog.i(
+            "Settings",
+            "Save security preferences: httpsOnly=${safe.httpsOnly}, allowlist=${safe.allowedHosts.size}"
+        )
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                prefs.edit { putString(KEY_SECURITY_PREFS, SecurityPreferencesCodec.encode(safe)) }
+            }
+        }
+    }
+
     private fun readStoredDevices(): List<DeviceConfig> =
         DeviceCodec.decodeAll(prefs.getString(KEY_DEVICES, "").orEmpty())
 
@@ -237,6 +294,9 @@ class DeviceSettingsStore(
         const val KEY_TINYPPI_PORT = "tinyppi_port"
         const val KEY_TINYPPI_TOKEN = "tinyppi_token"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_THEME_STYLE = "theme_style"
+        const val KEY_INPUT_PREFS = "input_preferences_v1"
+        const val KEY_SECURITY_PREFS = "security_preferences_v1"
         const val KEY_EMBY_CONFIG = "emby_config_v1"
     }
 }

@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import com.dunehd.remote.BuildConfig
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.security.NetworkPolicyViolation
+import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.EmbyAuthResult
 import com.dunehd.remote.data.model.EmbyConfig
 import com.dunehd.remote.data.model.EmbyItemDetail
@@ -255,7 +257,13 @@ class EmbyApiClient : EmbyRepository {
         token: String
     ): HttpURLConnection {
         val endpoint = buildUrl(config.baseUrl, path, query)
-        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+        val parsed = URL(endpoint)
+        when (NetworkSecurityPolicy.violation(parsed.protocol, parsed.host)) {
+            NetworkPolicyViolation.HTTPS_REQUIRED -> throw EmbyException(R.string.error_security_https_only)
+            NetworkPolicyViolation.HOST_NOT_ALLOWED -> throw EmbyException(R.string.error_security_host_blocked)
+            null -> Unit
+        }
+        val connection = (parsed.openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS

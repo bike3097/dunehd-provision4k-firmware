@@ -52,8 +52,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -588,38 +586,20 @@ fun RemoteConsole(
             )
         }
         Spacer(Modifier.height(8.dp))
+        val quickActions = LocalInputPreferences.current.sanitized().quickActions
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            RemoteKeyButton(
-                label = stringResource(R.string.key_rewind),
-                onClick = { onAction(RemoteAction.REWIND) },
-                compact = true,
-                repeat = true,
-                modifier = Modifier.weight(1f)
-            )
-            RemoteKeyButton(
-                label = stringResource(R.string.key_fast_forward),
-                onClick = { onAction(RemoteAction.FAST_FORWARD) },
-                compact = true,
-                repeat = true,
-                modifier = Modifier.weight(1f)
-            )
-            RemoteKeyButton(
-                label = stringResource(R.string.key_volume_down),
-                onClick = { onAction(RemoteAction.VOLUME_DOWN) },
-                compact = true,
-                repeat = true,
-                modifier = Modifier.weight(1f)
-            )
-            RemoteKeyButton(
-                label = stringResource(R.string.key_volume_up),
-                onClick = { onAction(RemoteAction.VOLUME_UP) },
-                compact = true,
-                repeat = true,
-                modifier = Modifier.weight(1f)
-            )
+            quickActions.forEach { action ->
+                RemoteKeyButton(
+                    label = stringResource(remoteActionLabelRes(action)),
+                    onClick = { onAction(action) },
+                    compact = true,
+                    repeat = isRepeatableQuickAction(action),
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
         Spacer(Modifier.height(9.dp))
         Text(
@@ -646,7 +626,8 @@ fun MediaToolsPanel(
     onOpenText: () -> Unit,
     onOpenSubtitles: () -> Unit,
     onOpenAudio: () -> Unit,
-    onOpenPlaylist: () -> Unit
+    onOpenPlaylist: () -> Unit,
+    onOpenEpisodeLibrary: () -> Unit
 ) {
     val shape = RoundedCornerShape(20.dp)
     Column(
@@ -711,6 +692,13 @@ fun MediaToolsPanel(
                 modifier = Modifier.weight(1f)
             )
         }
+        Spacer(Modifier.height(10.dp))
+        MediaToolCard(
+            label = stringResource(R.string.tool_episode_library),
+            description = stringResource(R.string.tool_episode_library_desc),
+            onClick = onOpenEpisodeLibrary,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -757,7 +745,7 @@ private fun RemoteKeyButton(
     repeat: Boolean = false
 ) {
     var pressed by remember { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
+    val feedback = rememberKeyFeedback()
     val scale by animateFloatAsState(if (pressed) 0.955f else 1f, label = "remoteKeyScale")
     val shape = RoundedCornerShape(12.dp)
 
@@ -794,13 +782,13 @@ private fun RemoteKeyButton(
             .background(bg)
             .border(1.dp, borderColor, shape)
             .keyPress(repeat = repeat, onPressedChange = { pressed = it }) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                feedback.tap()
                 onClick()
             }
             .semantics {
                 role = Role.Button
                 onClick {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    feedback.tap()
                     onClick()
                     true
                 }
@@ -831,7 +819,7 @@ private fun RemoteKeyButton(
 
 @Composable
 private fun DPad(onAction: (RemoteAction) -> Unit) {
-    val haptic = LocalHapticFeedback.current
+    val feedback = rememberKeyFeedback()
     var okPressed by remember { mutableStateOf(false) }
     val okScale by animateFloatAsState(if (okPressed) 0.94f else 1f, label = "okScale")
     val upLabel = stringResource(R.string.key_direction_up)
@@ -842,7 +830,7 @@ private fun DPad(onAction: (RemoteAction) -> Unit) {
     val colors = LocalDuneColors.current
 
     fun press(action: RemoteAction) {
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        feedback.tap()
         onAction(action)
     }
 
@@ -977,14 +965,14 @@ private fun DPad(onAction: (RemoteAction) -> Unit) {
                 .background(Brush.verticalGradient(listOf(colors.goldLight, colors.gold)))
                 .border(1.dp, colors.goldLight.copy(alpha = 0.9f), CircleShape)
                 .keyPress(onPressedChange = { okPressed = it }) {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    feedback.tap(confirm = true)
                     onAction(RemoteAction.SELECT)
                 }
                 .semantics {
                     contentDescription = okLabel
                     role = Role.Button
                     onClick {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        feedback.tap(confirm = true)
                         onAction(RemoteAction.SELECT)
                         true
                     }
@@ -1333,6 +1321,7 @@ private fun ColumnScope.ConnectionSettingsBody(
 }
 
 @Composable
+@Suppress("DEPRECATION") // OutlinedTextField 密码遮罩在当前 Compose BOM 仍可用，迁移 BasicSecureTextField 留待后续 UI 改版
 internal fun DuneTextField(
     label: String,
     value: String,

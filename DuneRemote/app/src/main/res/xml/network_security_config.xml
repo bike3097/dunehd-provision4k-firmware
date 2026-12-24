@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DuneRemote 的局域网设备（Kodi/TinyPPI/Emby）默认仍可能使用 HTTP。
+  这里保留明文传输能力以兼容旧设备，同时信任系统 CA 与用户自行安装的私有 CA（用于自签 HTTPS）。
+  更严格的“仅 HTTPS”和主机白名单由 App 内安全设置 + NetworkSecurityPolicy 在运行时统一校验。
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="InsecureBaseConfiguration,AcceptsUserCertificates">
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

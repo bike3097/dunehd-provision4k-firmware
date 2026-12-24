@@ -8,6 +8,7 @@ import com.dunehd.remote.data.model.EmbyFolder
 import com.dunehd.remote.data.model.EmbyItem
 import com.dunehd.remote.data.model.EmbyItemDetail
 import com.dunehd.remote.data.model.EmbyLibraryView
+import com.dunehd.remote.data.model.InputPreferences
 import com.dunehd.remote.data.model.LibraryFolder
 import com.dunehd.remote.data.model.LibraryItem
 import com.dunehd.remote.data.model.MonitorInfo
@@ -17,8 +18,10 @@ import com.dunehd.remote.data.model.PlaylistSelection
 import com.dunehd.remote.data.model.PvrBroadcast
 import com.dunehd.remote.data.model.PvrChannel
 import com.dunehd.remote.data.model.PvrTimer
+import com.dunehd.remote.data.model.SecurityPreferences
 import com.dunehd.remote.data.model.ServerInfo
 import com.dunehd.remote.data.model.ThemeMode
+import com.dunehd.remote.data.model.ThemeStyle
 import com.dunehd.remote.data.model.TinyPpiConfig
 import com.dunehd.remote.data.model.TinyPpiSnapshot
 import com.dunehd.remote.data.model.TinyPpiStatus
@@ -101,6 +104,9 @@ data class PvrUiState(
 data class RemoteUiState(
     val config: DeviceConfig = DeviceConfig(),
     val themeMode: ThemeMode = ThemeMode.AUTO,
+    val themeStyle: ThemeStyle = ThemeStyle.CLASSIC_GOLD,
+    val inputPreferences: InputPreferences = InputPreferences(),
+    val securityPreferences: SecurityPreferences = SecurityPreferences(),
     val savedDevices: List<DeviceConfig> = emptyList(),
     val connectionStatus: ConnectionStatus = ConnectionStatus.DISCONNECTED,
     val serverInfo: ServerInfo? = null,

@@ -26,8 +26,8 @@ android {
         applicationId = "com.dunehd.remote"
         minSdk = 26
         targetSdk = 37
-        versionCode = 24
-        versionName = "1.3.12"
+        versionCode = 25
+        versionName = "1.4.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -94,13 +94,20 @@ dependencies {
     implementation("org.apache.logging.log4j:log4j-core:2.26.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
+
+    androidTestImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation(files("libs/json-20240303.jar"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("org.jetbrains.kotlinx:lincheck:2.39")
     testImplementation("io.projectreactor.tools:blockhound:1.0.19.RELEASE")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }
 
 kotlin {

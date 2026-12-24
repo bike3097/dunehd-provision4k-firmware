@@ -72,7 +72,10 @@ data class PlayerSnapshot(
     val totalSeconds: Int = 0,
     val isPlaying: Boolean = false,
     val filePath: String = "",
-    val streamInfo: PlaybackStreamInfo = PlaybackStreamInfo()
+    val streamInfo: PlaybackStreamInfo = PlaybackStreamInfo(),
+    /** 当前播放条目所属剧集库 ID；非剧集或信息缺失时为 null，用于“剧集库选集”直达分集。 */
+    val tvShowId: Int? = null,
+    val seasonNumber: Int? = null
 ) {
     companion object {
         fun idle(): PlayerSnapshot = PlayerSnapshot()

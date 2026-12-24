@@ -18,6 +18,10 @@ import kotlinx.coroutines.launch
 sealed interface LibraryUiAction {
     data class OpenCategory(val category: LibraryCategory) : LibraryUiAction
     data class OpenItem(val item: LibraryItem) : LibraryUiAction
+    data class OpenCurrentEpisodes(
+        val tvShowId: Int?,
+        val seasonNumber: Int? = null
+    ) : LibraryUiAction
     data object Back : LibraryUiAction
     data object Refresh : LibraryUiAction
     data object LoadMore : LibraryUiAction
@@ -47,6 +51,7 @@ class LibraryController(
         when (action) {
             is LibraryUiAction.OpenCategory -> openRoot(action.category)
             is LibraryUiAction.OpenItem -> openItem(action.item)
+            is LibraryUiAction.OpenCurrentEpisodes -> openCurrentEpisodes(action.tvShowId, action.seasonNumber)
             LibraryUiAction.Back -> back()
             LibraryUiAction.Refresh -> refresh()
             LibraryUiAction.LoadMore -> loadMore()
@@ -258,6 +263,27 @@ class LibraryController(
             path = lib.path,
             seq = seq,
             append = true
+        )
+    }
+
+    /** P2 剧集库选集：当前播放为剧集时直达其剧集库分集页，否则回到剧集库根目录。 */
+    private fun openCurrentEpisodes(tvShowId: Int?, seasonNumber: Int?) {
+        if (!ensureConnected()) return
+        if (tvShowId == null) {
+            openRoot(LibraryCategory.TV_SHOWS)
+            return
+        }
+        openPath(
+            listOf(
+                LibraryFolder(LibraryCategory.TV_SHOWS, ""),
+                LibraryFolder(LibraryCategory.SEASONS, "", tvShowId = tvShowId),
+                LibraryFolder(
+                    LibraryCategory.EPISODES,
+                    "",
+                    tvShowId = tvShowId,
+                    seasonNumber = seasonNumber
+                )
+            )
         )
     }
 

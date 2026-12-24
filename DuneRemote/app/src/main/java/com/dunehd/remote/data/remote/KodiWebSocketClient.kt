@@ -1,6 +1,9 @@
 package com.dunehd.remote.data.remote
 
+import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.security.NetworkPolicyViolation
+import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.DeviceConfig
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -53,6 +56,8 @@ class KodiWebSocketClient {
             readLoop(socket, input, output) { emit(Unit) }
         } finally {
             runCatching { socket.close() }
+                .exceptionOrNull()
+                ?.let { error -> DuneLog.d("WebSocket", "Close socket failed: ${error.javaClass.simpleName}") }
         }
     }.flowOn(Dispatchers.IO)
 
@@ -93,6 +98,11 @@ class KodiWebSocketClient {
         val host = sanitizeHost(config.host)
         if (host.isBlank() || !DeviceConfig.isValidPort(config.webSocketPort)) {
             throw IOException("Invalid WebSocket endpoint")
+        }
+        when (NetworkSecurityPolicy.violation(config.scheme, host)) {
+            NetworkPolicyViolation.HTTPS_REQUIRED -> throw KodiRpcException(R.string.error_security_https_only)
+            NetworkPolicyViolation.HOST_NOT_ALLOWED -> throw KodiRpcException(R.string.error_security_host_blocked)
+            null -> Unit
         }
         val socket = if (config.useHttps) {
             (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket()

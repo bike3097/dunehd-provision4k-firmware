@@ -225,4 +225,38 @@ class LibraryFeatureTest {
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.library.path.isEmpty())
     }
+
+    @Test
+    fun `opens episode library directly for current playing show`() = runTest(dispatcher) {
+        val repo = FakeRemoteRepository()
+        val viewModel = RemoteViewModel(
+            repo,
+            FakeSettingsStore(DeviceConfig(host = "192.168.1.13")),
+            FakeDeviceDiscovery(),
+            FakeDeviceWaker()
+        )
+        advanceUntilIdle()
+        viewModel.saveAndConnect()
+        advanceUntilIdle()
+
+        viewModel.onLibraryAction(LibraryUiAction.OpenCurrentEpisodes(tvShowId = 42, seasonNumber = 2))
+        advanceUntilIdle()
+
+        val request = repo.libraryCalls.last()
+        assertEquals(LibraryCategory.EPISODES, request.category)
+        assertEquals(42, request.tvShowId)
+        assertEquals(2, request.seasonNumber)
+        assertEquals(
+            listOf(LibraryCategory.TV_SHOWS, LibraryCategory.SEASONS, LibraryCategory.EPISODES),
+            viewModel.uiState.value.library.path.map { it.category }
+        )
+        viewModel.onLibraryAction(LibraryUiAction.Back)
+        advanceUntilIdle()
+        assertEquals(LibraryCategory.SEASONS, viewModel.uiState.value.library.path.last().category)
+        assertEquals(42, repo.libraryCalls.last().tvShowId)
+
+        viewModel.onLibraryAction(LibraryUiAction.OpenCurrentEpisodes(tvShowId = null))
+        advanceUntilIdle()
+        assertEquals(LibraryCategory.TV_SHOWS, viewModel.uiState.value.library.path.last().category)
+    }
 }

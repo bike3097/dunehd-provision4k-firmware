@@ -13,6 +13,11 @@ Dune Remote 是一款面向 **腾讯极光 4 Pro / Dune HD Pro Vision 4K（CoreE
 - 监控页通过 `XBMC.GetInfoLabels` 读取 CoreELEC `DialogPlayerProcessInfo` 使用的 InfoLabels（视频/音频解码器、像素格式、去隔行、实时码率、HDR/杜比视界、缓存、CPU/内存/温度/频率、队列等），并保留 `Player.GetItem(streamdetails)` 媒体信息与设备信息。
 - **TinyPPI 监控增强（可选）**：设置页新增「监控增强」分组与使用说明，可配置 TinyPPI Web 面板端口（默认 `8099`）与访问令牌；开启后监控页通过 TinyPPI HTTP API `/api/state` 显示 HDR 源/有效/输出、帧率、视频处理、音频、系统分组与杜比视界元数据，并把 CPU/温度/内存/缓存合并到设备负载卡片；连接失败自动回退 CoreELEC InfoLabels。
 - **原生 Emby 客户端（自研，不依赖 Kodi 插件）**：支持 Emby 服务器直连登录、加密保存凭据、媒体库/剧集/季/分集浏览、搜索、追剧式影片详情页（backdrop、评分/年份/时长/分级/题材、简介、媒体规格、文件路径、演员）、收藏、触发服务器媒体库扫描并显示进度、详情页一键让 Kodi 播放（兼容 STRM/302 直链）。界面遵循 OPPO Cinema 风格：宽屏多列海报墙 + 16:9 沉浸式详情页。
+- **剧集库选集（P2）**：媒体页提供「剧集库选集」，当前播放为剧集时按 `tvshowid` 直达 `VideoLibrary.GetEpisodes` 分集页，不依赖当前播放列表。
+- **自定义按键与反馈（P2）**：设置 → 外观 → 按键与反馈，可调触感轻/中/强、按键音开关与底部 4 个快捷按键布局（9 个动作互不重复）。
+- **四套主题风格（P2）**：经典黑金 / OPPO 蓝光机 / 典雅银 / 中国红，均支持日/夜版，与 AUTO/LIGHT/DARK 模式自由组合。
+- **网络安全（P3）**：设置 → 网络安全 可开启仅 HTTPS/WSS、维护主机白名单；`network_security_config.xml` 信任系统 CA 与用户私有 CA（不包含自定义证书固定）。
+- **横屏双栏（P3）**：宽度 ≥ 840dp 的平板/横屏自动切换为左侧遥控器、右侧播放卡片与设备列表/当前内容双栏，左右独立滚动；窄屏保持单栏。
 - 中英文双语、TalkBack 语义与进度条无障碍描述；横竖屏滚动适配。
 - 日志统一走 `DuneLog`：控制台仍由 Log4j 2 输出到 Logcat，本地落盘由独立的 `LocalLogWriter` 异步追加到 `Android/data/com.dunehd.remote/files/logs/dune-remote.log`；类似 Kodi 的 `kodi.log`/`kodi.old.log`，每次启动 App 会把上一次日志归档为 `dune-remote.old.log` 并重新生成本次日志（单文件超过 2 MB 时也会滚动归档为 old，只保留一份 old），导出/分享时只发送当前会话 `dune-remote.log`，上一份 old 日志保留在本地备用；未捕获崩溃自动写入堆栈。设置页「运行日志」可查看当前日志路径与大小，并一键分享/导出当前日志文件。不记录密码与敏感令牌。
 - 监控页一键远程截屏；设置页可查看应用运行日志（当前 + old 末尾，最多 128KB）；设置页「直播电视」可查看 PVR 频道、EPG 节目单并预约/取消录制。
@@ -28,7 +33,7 @@ Dune Remote 是一款面向 **腾讯极光 4 Pro / Dune HD Pro Vision 4K（CoreE
 
 ### 下载与更新日志
 
-- 最新 APK 与历史版本位于 GitHub 二进制目录 [`apk/`](apk/README.md)，当前版本 `v1.3.12`。
+- 最新 APK 与历史版本位于 GitHub 二进制目录 [`apk/`](apk/README.md)，当前版本 `v1.4.0`。
 - 版本更新日志见 [`apk/CHANGELOG.md`](apk/CHANGELOG.md)。
 
 ### 使用原生 Emby
@@ -77,6 +82,7 @@ export ANDROID_HOME=/path/to/Android/Sdk
 ./gradlew :app:lintDebug                    # Android Lint（警告视为错误）
 ./gradlew :app:testDebugUnitTest           # JUnit + Lincheck + BlockHound
 ./gradlew :app:testDebugUnitTest --tests "com.dunehd.remote.smoke.AppSmokeTest"  # JVM 冒烟测试
+./gradlew :app:assembleDebugAndroidTest     # 编译 Compose UI Test（真机执行需 connectedDebugAndroidTest）
 ./gradlew :app:sharkAnalyze -Pheap=app.hprof  # Shark CLI 分析真机 HPROF
 ```
 
@@ -92,10 +98,10 @@ Debug 包已集成 LeakCanary，可在真机自动检测 Activity/Fragment/ViewM
 - SDK/构建链基线与迁移细节见 [docs/SDK升级记录.md](docs/SDK升级记录.md)。
 - ccache 4.14.4 已安装于本机 `~/.local/bin/ccache`；本工程目前没有 C/C++/NDK 源码，因此构建过程不会实际调用 ccache。后续接入 NDK 时可把 `CMAKE_C_COMPILER_LAUNCHER=ccache`、`CMAKE_CXX_COMPILER_LAUNCHER=ccache` 加入外部原生构建参数。
 
-原生 Emby 实现说明、插件调研结论、接口清单、安全边界与测试证据见 [docs/v1.3.0-原生Emby支持报告.md](docs/v1.3.0-原生Emby支持报告.md)。更多设计细节、协议映射与测试清单见 [docs/开发文档.md](docs/开发文档.md)，v1.1.0 功能实现与审查见 [docs/v1.1.0-功能实现与审查报告.md](docs/v1.1.0-功能实现与审查报告.md)，v1.3.12 全家桶复测见 [docs/v1.3.12-全家桶复测报告.md](docs/v1.3.12-全家桶复测报告.md)；历史质量记录见 [docs/质量检查报告.md](docs/质量检查报告.md)、[docs/代码审查报告.md](docs/代码审查报告.md)。
+原生 Emby 实现说明、插件调研结论、接口清单、安全边界与测试证据见 [docs/v1.3.0-原生Emby支持报告.md](docs/v1.3.0-原生Emby支持报告.md)。更多设计细节、协议映射与测试清单见 [docs/开发文档.md](docs/开发文档.md)，v1.1.0 功能实现与审查见 [docs/v1.1.0-功能实现与审查报告.md](docs/v1.1.0-功能实现与审查报告.md)，v1.4.0 P2/P3 交付与审计见 [docs/v1.4.0-P2P3交付与审计报告.md](docs/v1.4.0-P2P3交付与审计报告.md)，v1.3.12 全家桶复测见 [docs/v1.3.12-全家桶复测报告.md](docs/v1.3.12-全家桶复测报告.md)；历史质量记录见 [docs/质量检查报告.md](docs/质量检查报告.md)、[docs/代码审查报告.md](docs/代码审查报告.md)。
 
 ## 主题与视觉
 
 - **影视放映厅主题**：夜间为深蓝黑 + 金色幕布，日间为暖象牙胶片 + 琥珀字；背景带 35mm 胶片齿孔与放映机光晕。
 - **自动日/夜切换**：设置 → 外观 → 主题模式支持「自动 / 日间 / 夜间」；自动模式按本地时间 06:00–18:00 显示日间胶片、18:00–06:00 切到夜间放映厅，每 30 秒校准一次并持久化选择。
-- **布局适配**：主内容最大宽度 560dp；影视库海报网格在宽屏自动切换 3 列，手机保持 2 列；监控信息行采用弹性权重避免长值挤压标签。
+- **布局适配**：窄屏主内容最大宽度 560dp；宽度 ≥ 840dp 且横向时切换为左侧遥控器 + 右侧内容双栏；影视库海报网格在宽屏自动切换 3 列，手机保持 2 列；监控信息行采用弹性权重避免长值挤压标签。

@@ -557,7 +557,7 @@ private fun libraryFolderTitle(folder: LibraryFolder?): String {
     return when (folder.category) {
         LibraryCategory.MOVIES -> stringResource(R.string.library_category_movies)
         LibraryCategory.TV_SHOWS -> stringResource(R.string.library_category_tvshows)
-        LibraryCategory.SEASONS -> stringResource(R.string.library_category_tvshows)
+        LibraryCategory.SEASONS -> stringResource(R.string.library_category_seasons)
         LibraryCategory.EPISODES -> stringResource(R.string.library_category_episodes)
         LibraryCategory.SEARCH -> stringResource(R.string.library_title)
     }

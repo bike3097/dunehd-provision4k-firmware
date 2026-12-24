@@ -4,15 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dunehd.remote.R
 import com.dunehd.remote.core.DuneLog
+import com.dunehd.remote.core.security.NetworkSecurityPolicy
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.DiscoveredDevice
 import com.dunehd.remote.data.model.EmbyConfig
+import com.dunehd.remote.data.model.InputPreferences
 import com.dunehd.remote.data.model.MonitorInfo
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PvrUiAction
 import com.dunehd.remote.data.model.RemoteAction
+import com.dunehd.remote.data.model.SecurityPreferences
 import com.dunehd.remote.data.model.ThemeMode
+import com.dunehd.remote.data.model.ThemeStyle
 import com.dunehd.remote.data.model.TinyPpiConfig
 import com.dunehd.remote.data.model.TinyPpiStatus
 import com.dunehd.remote.data.model.TinyPpiUiAction
@@ -142,13 +146,24 @@ class RemoteViewModel(
                 TinyPpiConfig()
             }
             val themeMode = loadThemeModeSafely(settingsStore)
+            val themeStyle = loadThemeStyleSafely(settingsStore)
+            val inputPreferences = loadInputPreferencesSafely(settingsStore)
+            val securityPreferences = loadSecurityPreferencesSafely(settingsStore)
+            NetworkSecurityPolicy.update(securityPreferences)
             val embyConfig = loadEmbyConfigSafely(settingsStore)
             val saved = active ?: devices.firstOrNull() ?: DeviceConfig()
             configLoaded = true
-            DuneLog.i("ViewModel", "Config loaded: devices=${devices.size}, valid=${saved.isValid}, theme=${themeMode.storageValue}")
+            DuneLog.i(
+                "ViewModel",
+                "Config loaded: devices=${devices.size}, valid=${saved.isValid}, theme=${themeMode.storageValue}, " +
+                    "style=${themeStyle.storageValue}, httpsOnly=${securityPreferences.httpsOnly}"
+            )
             _uiState.value = RemoteUiState(
                 config = saved,
                 themeMode = themeMode,
+                themeStyle = themeStyle,
+                inputPreferences = inputPreferences,
+                securityPreferences = securityPreferences,
                 savedDevices = devices,
                 draft = saved,
                 tinyPpiConfig = tinyConfig,
@@ -205,6 +220,37 @@ class RemoteViewModel(
         DuneLog.i("ViewModel", "Set theme mode: ${mode.storageValue}")
         _uiState.update { it.copy(themeMode = mode) }
         viewModelScope.launch { persistThemeModeSafely(settingsStore, mode) }
+    }
+
+    fun setThemeStyle(style: ThemeStyle) {
+        if (_uiState.value.themeStyle == style) return
+        DuneLog.i("ViewModel", "Set theme style: ${style.storageValue}")
+        _uiState.update { it.copy(themeStyle = style) }
+        viewModelScope.launch { persistThemeStyleSafely(settingsStore, style) }
+    }
+
+    fun setInputPreferences(preferences: InputPreferences) {
+        val safe = preferences.sanitized()
+        if (_uiState.value.inputPreferences == safe) return
+        DuneLog.i(
+            "ViewModel",
+            "Set input preferences: haptic=${safe.hapticStrength.storageValue}, sound=${safe.keySound}, " +
+                "quick=${safe.quickActions.joinToString(",") { it.name }}"
+        )
+        _uiState.update { it.copy(inputPreferences = safe) }
+        viewModelScope.launch { persistInputPreferencesSafely(settingsStore, safe) }
+    }
+
+    fun setSecurityPreferences(preferences: SecurityPreferences) {
+        val safe = preferences.normalized()
+        if (_uiState.value.securityPreferences == safe) return
+        DuneLog.i(
+            "ViewModel",
+            "Set security preferences: httpsOnly=${safe.httpsOnly}, allowlist=${safe.allowedHosts.size}"
+        )
+        NetworkSecurityPolicy.update(safe)
+        _uiState.update { it.copy(securityPreferences = safe) }
+        viewModelScope.launch { persistSecurityPreferencesSafely(settingsStore, safe) }
     }
 
     fun openConnectionDialog() {
@@ -1162,5 +1208,71 @@ private suspend fun persistThemeModeSafely(store: SettingsStore, mode: ThemeMode
         throw e
     } catch (e: Exception) {
         DuneLog.w("ViewModel", "Save theme mode failed", e)
+    }
+}
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun loadThemeStyleSafely(store: SettingsStore): ThemeStyle =
+    try {
+        store.loadThemeStyle()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Load theme style failed", e)
+        ThemeStyle.CLASSIC_GOLD
+    }
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun persistThemeStyleSafely(store: SettingsStore, style: ThemeStyle) {
+    try {
+        store.saveThemeStyle(style)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Save theme style failed", e)
+    }
+}
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun loadInputPreferencesSafely(store: SettingsStore): InputPreferences =
+    try {
+        store.loadInputPreferences()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Load input preferences failed", e)
+        InputPreferences()
+    }
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun persistInputPreferencesSafely(store: SettingsStore, preferences: InputPreferences) {
+    try {
+        store.saveInputPreferences(preferences)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Save input preferences failed", e)
+    }
+}
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun loadSecurityPreferencesSafely(store: SettingsStore): SecurityPreferences =
+    try {
+        store.loadSecurityPreferences()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Load security preferences failed", e)
+        SecurityPreferences()
+    }
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun persistSecurityPreferencesSafely(store: SettingsStore, preferences: SecurityPreferences) {
+    try {
+        store.saveSecurityPreferences(preferences)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Save security preferences failed", e)
     }
 }

@@ -9,7 +9,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,9 +57,12 @@ import com.dunehd.remote.R
 import com.dunehd.remote.data.model.ConnectionStatus
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.DiscoveredDevice
+import com.dunehd.remote.data.model.InputPreferences
 import com.dunehd.remote.data.model.PvrUiAction
 import com.dunehd.remote.data.model.RemoteAction
+import com.dunehd.remote.data.model.SecurityPreferences
 import com.dunehd.remote.data.model.ThemeMode
+import com.dunehd.remote.data.model.ThemeStyle
 import com.dunehd.remote.data.model.TinyPpiUiAction
 import com.dunehd.remote.ui.theme.DuneColors
 import com.dunehd.remote.ui.theme.LocalDuneColors
@@ -116,6 +121,9 @@ fun RemoteScreen(
     onEmbyAction: (EmbyUiAction) -> Unit,
     onPvrAction: (PvrUiAction) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onThemeStyleChange: (ThemeStyle) -> Unit,
+    onInputPreferencesChange: (InputPreferences) -> Unit,
+    onSecurityPreferencesChange: (SecurityPreferences) -> Unit,
     onMonitorVisibleChanged: (Boolean) -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(RemoteTab.REMOTE) }
@@ -166,130 +174,233 @@ fun RemoteScreen(
         DuneGridBackground(modifier = Modifier.matchParentSize())
 
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 18.dp)
-                    .padding(top = 4.dp, bottom = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 560.dp)
-                ) {
-                    if (selectedTab == RemoteTab.REMOTE) {
-                        RemoteHeader(
-                            state = state,
-                            onOpenSettings = { selectedTab = RemoteTab.SETTINGS }
-                        )
-                    } else {
-                        val pageTitleRes = when (selectedTab) {
-                            RemoteTab.MEDIA -> R.string.tab_media
-                            RemoteTab.MONITOR -> R.string.page_monitor_title
-                            RemoteTab.SETTINGS -> R.string.tab_settings
-                            RemoteTab.REMOTE -> R.string.tab_remote
-                        }
-                        CompactPageHeader(
-                            title = stringResource(pageTitleRes),
-                            state = state,
-                            onOpenSettings = { selectedTab = RemoteTab.SETTINGS }
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    when (selectedTab) {
-                        RemoteTab.REMOTE -> RemoteConsole(
-                            connected = state.connectionStatus == ConnectionStatus.CONNECTED,
-                            onAction = onAction,
-                            onPower = onRequestPower
-                        )
-
-                        RemoteTab.MEDIA -> Column {
-                            MediaSectionTabs(
-                                selected = mediaSection,
-                                onSelect = { mediaSection = it }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            when (mediaSection) {
-                                MediaSection.PLAYBACK -> {
-                                    if (state.connectionStatus == ConnectionStatus.CONNECTED) {
-                                        NowPlayingCard(
-                                            state = state,
-                                            onOpenSettings = { selectedTab = RemoteTab.SETTINGS },
-                                            onWake = onWakeActive,
-                                            showConnectAction = false
-                                        )
-                                        Spacer(Modifier.height(14.dp))
-                                    }
-                                    MediaToolsPanel(
-                                        connected = state.connectionStatus == ConnectionStatus.CONNECTED,
-                                        onOpenText = onOpenText,
-                                        onOpenSubtitles = onOpenSubtitles,
-                                        onOpenAudio = onOpenAudio,
-                                        onOpenPlaylist = onOpenPlaylist
-                                    )
-                                }
-                                MediaSection.LIBRARY -> LibraryBrowser(
+                val wide = isDualPaneLayout(maxWidth.value, maxHeight.value)
+                if (wide) {
+                    val leftScroll = rememberScrollState()
+                    val rightScroll = rememberScrollState()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 18.dp)
+                            .padding(top = 4.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(0.85f)
+                                .fillMaxHeight()
+                                .verticalScroll(leftScroll),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .widthIn(max = 520.dp)
+                            ) {
+                                RemoteHeader(
                                     state = state,
-                                    onOpenCategory = { onLibraryAction(LibraryUiAction.OpenCategory(it)) },
-                                    onOpenItem = { onLibraryAction(LibraryUiAction.OpenItem(it)) },
-                                    onBack = { onLibraryAction(LibraryUiAction.Back) },
-                                    onRefresh = { onLibraryAction(LibraryUiAction.Refresh) },
-                                    onLoadMore = { onLibraryAction(LibraryUiAction.LoadMore) },
-                                    onUpdateSearch = { onLibraryAction(LibraryUiAction.UpdateSearch(it)) },
-                                    onSubmitSearch = { onLibraryAction(LibraryUiAction.SubmitSearch) },
-                                    onLoadMoreSearch = { onLibraryAction(LibraryUiAction.LoadMoreSearch) },
                                     onOpenSettings = { selectedTab = RemoteTab.SETTINGS }
                                 )
-                                MediaSection.EMBY -> EmbyPage(
-                                    state = state,
-                                    onAction = onEmbyAction
+                                Spacer(Modifier.height(12.dp))
+                                RemoteConsole(
+                                    connected = state.connectionStatus == ConnectionStatus.CONNECTED,
+                                    onAction = onAction,
+                                    onPower = onRequestPower
                                 )
                             }
                         }
+                        Column(
+                            modifier = Modifier
+                                .weight(1.15f)
+                                .fillMaxHeight()
+                                .verticalScroll(rightScroll)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .widthIn(max = 680.dp)
+                            ) {
+                                if (selectedTab != RemoteTab.REMOTE) {
+                                    val pageTitleRes = when (selectedTab) {
+                                        RemoteTab.MEDIA -> R.string.tab_media
+                                        RemoteTab.MONITOR -> R.string.page_monitor_title
+                                        RemoteTab.SETTINGS -> R.string.tab_settings
+                                        RemoteTab.REMOTE -> R.string.tab_remote
+                                    }
+                                    CompactPageHeader(
+                                        title = stringResource(pageTitleRes),
+                                        state = state,
+                                        onOpenSettings = { selectedTab = RemoteTab.SETTINGS }
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                }
+                                val showTopNowPlaying = selectedTab != RemoteTab.MEDIA ||
+                                    mediaSection != MediaSection.PLAYBACK
+                                if (showTopNowPlaying) {
+                                    NowPlayingCard(
+                                        state = state,
+                                        onOpenSettings = { selectedTab = RemoteTab.SETTINGS },
+                                        onWake = onWakeActive,
+                                        showConnectAction = false
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                }
+                                if (selectedTab == RemoteTab.REMOTE) {
+                                    WideDeviceListCard(
+                                        state = state,
+                                        onOpenDevices = onOpenDevices
+                                    )
+                                } else {
+                                    when (selectedTab) {
+                                        RemoteTab.MEDIA -> MediaTabBody(
+                                            state = state,
+                                            mediaSection = mediaSection,
+                                            onMediaSectionChange = { mediaSection = it },
+                                            onOpenSettings = { selectedTab = RemoteTab.SETTINGS },
+                                            onWakeActive = onWakeActive,
+                                            onOpenText = onOpenText,
+                                            onOpenSubtitles = onOpenSubtitles,
+                                            onOpenAudio = onOpenAudio,
+                                            onOpenPlaylist = onOpenPlaylist,
+                                            onOpenEpisodeLibrary = {
+                                                mediaSection = MediaSection.LIBRARY
+                                                onLibraryAction(
+                                                    LibraryUiAction.OpenCurrentEpisodes(
+                                                        state.player.tvShowId,
+                                                        state.player.seasonNumber
+                                                    )
+                                                )
+                                            },
+                                            onLibraryAction = onLibraryAction,
+                                            onEmbyAction = onEmbyAction
+                                        )
 
-                        RemoteTab.MONITOR -> PlaybackMonitorPage(
-                            state = state,
-                            onScreenshot = onScreenshot
-                        )
+                                        RemoteTab.MONITOR -> PlaybackMonitorPage(
+                                            state = state,
+                                            onScreenshot = onScreenshot
+                                        )
 
-                        RemoteTab.SETTINGS -> SettingsPage(
-                            state = state,
-                            onOpenConnection = onOpenSettings,
-                            onOpenDevices = onOpenDevices,
-                            onStartDiscovery = {
-                                onOpenSettings()
-                                onStartDiscovery()
-                            },
-                            onDisconnect = onDisconnect,
-                            onOpenTinyPpi = { onTinyPpiAction(TinyPpiUiAction.Open) },
-                            onEmbyAction = onEmbyAction,
-                            onPvrAction = onPvrAction,
-                            onThemeModeChange = onThemeModeChange
-                        )
+                                        RemoteTab.SETTINGS -> SettingsPage(
+                                            state = state,
+                                            onOpenConnection = onOpenSettings,
+                                            onOpenDevices = onOpenDevices,
+                                            onStartDiscovery = {
+                                                onOpenSettings()
+                                                onStartDiscovery()
+                                            },
+                                            onDisconnect = onDisconnect,
+                                            onOpenTinyPpi = { onTinyPpiAction(TinyPpiUiAction.Open) },
+                                            onEmbyAction = onEmbyAction,
+                                            onPvrAction = onPvrAction,
+                                            onThemeModeChange = onThemeModeChange,
+                                            onThemeStyleChange = onThemeStyleChange,
+                                            onInputPreferencesChange = onInputPreferencesChange,
+                                            onSecurityPreferencesChange = onSecurityPreferencesChange
+                                        )
+
+                                        RemoteTab.REMOTE -> Unit
+                                    }
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                RemoteFooterText(state = state)
+                            }
+                        }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    val footer = if (
-                        state.connectionStatus == ConnectionStatus.CONNECTED &&
-                        state.serverInfo != null
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 18.dp)
+                            .padding(top = 4.dp, bottom = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val info = state.serverInfo
-                        val serverLabel = listOf(info.name, info.version)
-                            .filter(String::isNotBlank)
-                            .joinToString(" ")
-                        stringResource(R.string.remote_footer_connected, serverLabel, state.config.displayAddress)
-                    } else {
-                        stringResource(R.string.remote_footer_lan_hint)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 560.dp)
+                        ) {
+                            if (selectedTab == RemoteTab.REMOTE) {
+                                RemoteHeader(
+                                    state = state,
+                                    onOpenSettings = { selectedTab = RemoteTab.SETTINGS }
+                                )
+                            } else {
+                                val pageTitleRes = when (selectedTab) {
+                                    RemoteTab.MEDIA -> R.string.tab_media
+                                    RemoteTab.MONITOR -> R.string.page_monitor_title
+                                    RemoteTab.SETTINGS -> R.string.tab_settings
+                                    RemoteTab.REMOTE -> R.string.tab_remote
+                                }
+                                CompactPageHeader(
+                                    title = stringResource(pageTitleRes),
+                                    state = state,
+                                    onOpenSettings = { selectedTab = RemoteTab.SETTINGS }
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            when (selectedTab) {
+                                RemoteTab.REMOTE -> RemoteConsole(
+                                    connected = state.connectionStatus == ConnectionStatus.CONNECTED,
+                                    onAction = onAction,
+                                    onPower = onRequestPower
+                                )
+
+                                RemoteTab.MEDIA -> MediaTabBody(
+                                    state = state,
+                                    mediaSection = mediaSection,
+                                    onMediaSectionChange = { mediaSection = it },
+                                    onOpenSettings = { selectedTab = RemoteTab.SETTINGS },
+                                    onWakeActive = onWakeActive,
+                                    onOpenText = onOpenText,
+                                    onOpenSubtitles = onOpenSubtitles,
+                                    onOpenAudio = onOpenAudio,
+                                    onOpenPlaylist = onOpenPlaylist,
+                                    onOpenEpisodeLibrary = {
+                                        mediaSection = MediaSection.LIBRARY
+                                        onLibraryAction(
+                                            LibraryUiAction.OpenCurrentEpisodes(
+                                                state.player.tvShowId,
+                                                state.player.seasonNumber
+                                            )
+                                        )
+                                    },
+                                    onLibraryAction = onLibraryAction,
+                                    onEmbyAction = onEmbyAction
+                                )
+
+                                RemoteTab.MONITOR -> PlaybackMonitorPage(
+                                    state = state,
+                                    onScreenshot = onScreenshot
+                                )
+
+                                RemoteTab.SETTINGS -> SettingsPage(
+                                    state = state,
+                                    onOpenConnection = onOpenSettings,
+                                    onOpenDevices = onOpenDevices,
+                                    onStartDiscovery = {
+                                        onOpenSettings()
+                                        onStartDiscovery()
+                                    },
+                                    onDisconnect = onDisconnect,
+                                    onOpenTinyPpi = { onTinyPpiAction(TinyPpiUiAction.Open) },
+                                    onEmbyAction = onEmbyAction,
+                                    onPvrAction = onPvrAction,
+                                    onThemeModeChange = onThemeModeChange,
+                                    onThemeStyleChange = onThemeStyleChange,
+                                    onInputPreferencesChange = onInputPreferencesChange,
+                                    onSecurityPreferencesChange = onSecurityPreferencesChange
+                                )
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            RemoteFooterText(state = state)
+                        }
                     }
-                    Text(
-                        text = footer,
-                        color = DuneColors.TextMuted,
-                        fontSize = 10.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
             RemoteBottomBar(
@@ -374,6 +485,153 @@ fun RemoteScreen(
             )
         }
     }
+}
+
+
+/** 平板/横屏双栏判定：宽度 >= 840dp 且横向更宽时启用左侧遥控器 + 右侧内容双栏。 */
+fun isDualPaneLayout(widthDp: Float, heightDp: Float): Boolean =
+    widthDp >= 840f && widthDp > heightDp
+
+@Composable
+private fun MediaTabBody(
+    state: RemoteUiState,
+    mediaSection: MediaSection,
+    onMediaSectionChange: (MediaSection) -> Unit,
+    onOpenSettings: () -> Unit,
+    onWakeActive: () -> Unit,
+    onOpenText: () -> Unit,
+    onOpenSubtitles: () -> Unit,
+    onOpenAudio: () -> Unit,
+    onOpenPlaylist: () -> Unit,
+    onOpenEpisodeLibrary: () -> Unit,
+    onLibraryAction: (LibraryUiAction) -> Unit,
+    onEmbyAction: (EmbyUiAction) -> Unit
+) {
+    Column {
+        MediaSectionTabs(
+            selected = mediaSection,
+            onSelect = onMediaSectionChange
+        )
+        Spacer(Modifier.height(12.dp))
+        when (mediaSection) {
+            MediaSection.PLAYBACK -> {
+                if (state.connectionStatus == ConnectionStatus.CONNECTED) {
+                    NowPlayingCard(
+                        state = state,
+                        onOpenSettings = onOpenSettings,
+                        onWake = onWakeActive,
+                        showConnectAction = false
+                    )
+                    Spacer(Modifier.height(14.dp))
+                }
+                MediaToolsPanel(
+                    connected = state.connectionStatus == ConnectionStatus.CONNECTED,
+                    onOpenText = onOpenText,
+                    onOpenSubtitles = onOpenSubtitles,
+                    onOpenAudio = onOpenAudio,
+                    onOpenPlaylist = onOpenPlaylist,
+                    onOpenEpisodeLibrary = onOpenEpisodeLibrary
+                )
+            }
+            MediaSection.LIBRARY -> LibraryBrowser(
+                state = state,
+                onOpenCategory = { onLibraryAction(LibraryUiAction.OpenCategory(it)) },
+                onOpenItem = { onLibraryAction(LibraryUiAction.OpenItem(it)) },
+                onBack = { onLibraryAction(LibraryUiAction.Back) },
+                onRefresh = { onLibraryAction(LibraryUiAction.Refresh) },
+                onLoadMore = { onLibraryAction(LibraryUiAction.LoadMore) },
+                onUpdateSearch = { onLibraryAction(LibraryUiAction.UpdateSearch(it)) },
+                onSubmitSearch = { onLibraryAction(LibraryUiAction.SubmitSearch) },
+                onLoadMoreSearch = { onLibraryAction(LibraryUiAction.LoadMoreSearch) },
+                onOpenSettings = onOpenSettings
+            )
+            MediaSection.EMBY -> EmbyPage(
+                state = state,
+                onAction = onEmbyAction
+            )
+        }
+    }
+}
+
+@Composable
+private fun WideDeviceListCard(
+    state: RemoteUiState,
+    onOpenDevices: () -> Unit
+) {
+    MonitorCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.settings_devices_title),
+                color = DuneColors.GoldLight,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = stringResource(R.string.settings_devices_manage),
+                color = DuneColors.Gold,
+                fontSize = 12.sp,
+                modifier = Modifier.clickable(role = Role.Button, onClick = onOpenDevices)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        if (state.savedDevices.isEmpty()) {
+            Text(
+                text = stringResource(R.string.settings_devices_empty),
+                color = DuneColors.TextSecondary,
+                fontSize = 12.sp
+            )
+        } else {
+            state.savedDevices.forEach { device ->
+                val active = device.id == state.config.id
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = device.displayName,
+                        color = if (active) DuneColors.GoldLight else DuneColors.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = device.displayAddress,
+                        color = DuneColors.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemoteFooterText(state: RemoteUiState) {
+    val footer = if (
+        state.connectionStatus == ConnectionStatus.CONNECTED &&
+        state.serverInfo != null
+    ) {
+        val info = state.serverInfo
+        val serverLabel = listOf(info.name, info.version)
+            .filter(String::isNotBlank)
+            .joinToString(" ")
+        stringResource(R.string.remote_footer_connected, serverLabel, state.config.displayAddress)
+    } else {
+        stringResource(R.string.remote_footer_lan_hint)
+    }
+    Text(
+        text = footer,
+        color = DuneColors.TextMuted,
+        fontSize = 10.sp,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable

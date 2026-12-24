@@ -1,5 +1,27 @@
 # DuneRemote APK 更新日志
 
+## v1.4.0 — 2026-12-24（versionCode 25）
+
+### P2 新功能
+- **剧集库选集**：媒体页新增「剧集库选集」入口，当前播放条目带 `tvshowid` 时直达剧集库分集页（`VideoLibrary.GetEpisodes`），返回栈可回到季/剧集库；非剧集时进入剧集库根。
+- **自定义按键与反馈**：设置 → 外观 → 按键与反馈，支持触感强度轻/中/强、按键音开关，以及底部 4 个快捷按键布局自定义（9 个动作互不重复，可恢复默认）。
+- **四套主题风格**：新增 OPPO 蓝光机、典雅银、中国红，与经典黑金一起均提供日/夜两套调色板，可与 AUTO/LIGHT/DARK 组合。
+
+### P3 新功能
+- **网络安全**：设置 → 网络安全 新增仅 HTTPS/WSS 开关与主机白名单，统一拦截 Kodi JSON-RPC/WebSocket、TinyPPI、Emby 的明文或白名单外请求；`network_security_config.xml` 信任系统 CA 与用户安装的私有 CA（未做自定义证书固定）。
+- **平板/横屏双栏**：宽度 ≥ 840dp 且横向时，左侧遥控面板，右侧播放卡片、设备列表与当前页面内容，左右独立滚动；窄屏保持单栏。
+- **自动化测试基建**：新增 MockWebServer 协议测试 3 项、Compose UI Test 设置页用例（`assembleDebugAndroidTest` 编译通过）；Shark CLI 继续支持离线分析真机 HPROF。
+
+### 修复与清理
+- 修复文档口径：工程与 `duneremote-app` 分支根 README 统一为 v1.4.0；日志说明统一为 `dune-remote.log` / 单份 `dune-remote.old.log`（2 MB 滚动），删除“保留 3 份备份”的过时描述。
+- 清理 3 处未使用 `runCatching` 警告，密码输入框旧 API 改为局部抑制并登记迁移项；compileDebugKotlin 0 warning。
+
+### 验证
+- 单元测试 87/87 PASS（新增偏好/编码/触感/白名单、MockWebServer、ViewModel 持久化、剧集库直达分集等 11 项）；Detekt 0 issue；Android Lint No issues found；Debug/Release/AndroidTest 构建通过。
+- Release APK v2 签名通过，`versionCode=25`、`versionName=1.4.0`。
+- APK：`DuneRemote-v1.4.0.apk`（2,360,952 字节）
+- SHA-256：`b10ec5fe0fe60e24726f7c1e582e3f1418aa537d395be3e0074e864b0ae7bb5d`
+
 ## v1.3.12 — 2026-12-24（versionCode 24）
 
 ### 适配与修复
