@@ -260,3 +260,53 @@ diff --git a/xbmc/utils/BitstreamConverter.cpp b/xbmc/utils/BitstreamConverter.c
        }
      }
      p = nal_end;
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.cpp
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+@@ -781,6 +781,7 @@
+   m_stat_tail_prefetch_fail.store(0, std::memory_order_relaxed);
+   m_stat_direct_fetch_ok.store(0, std::memory_order_relaxed);
+   m_stat_direct_fetch_fail.store(0, std::memory_order_relaxed);
++  m_stat_lazy_prune.store(0, std::memory_order_relaxed);
+   m_last_lru_block.store(-1, std::memory_order_relaxed);
+   m_logged_first_lru_hit.store(false, std::memory_order_relaxed);
+   m_logged_first_lru_fill.store(false, std::memory_order_relaxed);
+@@ -796,7 +797,7 @@
+   FastVFSLog(FVL_INFO,
+             "FastVFS: %s summary reads=%llu bytes=%llu seeks=%llu lru_hit=%llu lru_miss=%llu "
+             "ring_fill=%llu resets=%llu tail_ok=%llu tail_fail=%llu direct=%llu direct_fail=%llu "
+-            "errors=%llu elapsed_ms=%lld url=%s",
++            "prune=%llu errors=%llu elapsed_ms=%lld url=%s",
+             reason ? reason : "close",
+             static_cast<unsigned long long>(m_stat_read_calls.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_bytes_read.load(std::memory_order_relaxed)),
+@@ -809,6 +810,7 @@
+             static_cast<unsigned long long>(m_stat_tail_prefetch_fail.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_direct_fetch_ok.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_direct_fetch_fail.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_lazy_prune.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_errors.load(std::memory_order_relaxed)),
+             elapsed_ms, m_safe_url.c_str());
+ }
+@@ -3707,7 +3709,9 @@
+           bytes_to_drop = m_rb_bytes_available;
+         if (bytes_to_drop > 0)
+         {
+-          FastVFSLog(FVL_DEBUG, "FastVFS: Read deadlock prevention - dropping %zu bytes. Avail Before: %zu", bytes_to_drop, m_rb_bytes_available);
++          // 顺序播放每跨一个 2MB LRU 块都会释放已消费前缀（正常 lazy prune），不是死锁；
++          // 逐块 DEBUG 会在 kodi.log 刷数百行，这里只计数并在 close summary 输出 prune=N。
++          m_stat_lazy_prune.fetch_add(1, std::memory_order_relaxed);
+           m_ring_buffer_tail = (m_ring_buffer_tail + bytes_to_drop) % m_ring_buffer_size;
+           m_rb_bytes_available -= bytes_to_drop;
+           m_cv_writer.notify_all();
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.h b/xbmc/filesystem/StreamFast/CurlBuffer.h
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.h
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.h
+@@ -231,6 +231,7 @@
+   std::atomic<uint64_t> m_stat_tail_prefetch_fail{0};
+   std::atomic<uint64_t> m_stat_direct_fetch_ok{0};
+   std::atomic<uint64_t> m_stat_direct_fetch_fail{0};
++  std::atomic<uint64_t> m_stat_lazy_prune{0};
+   std::atomic<int64_t> m_last_lru_block{-1};
+   std::atomic<bool> m_logged_first_lru_hit{false};
+   std::atomic<bool> m_logged_first_lru_fill{false};

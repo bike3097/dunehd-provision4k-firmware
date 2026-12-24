@@ -5,7 +5,7 @@
 回传日志包：`dune-logs-v6.2-20261224_203852.tar.gz`（beta92 / 1.0.1R1beta92，皮肤 rc169）。
 用户反馈：与上一轮一样，卡、花屏，TinyPPI 透明，皮肤需要修改，播放时间秒显示；另自检 FAIL=2。
 
-- kodi.log（新启动）：40 条 ERROR、0 条 WARNING。
+- kodi.log（新启动）：40 条 ERROR、0 条 WARNING；另有 326 行 `FastVFS: Read deadlock prevention - dropping 2097152 bytes` DEBUG 日志（顺序播放每跨一个 2MB LRU 块触发一次，属正常 lazy prune，不是真死锁，但属于未收口的日志噪声，本轮一并处理）。
   - 4 条 `CAMLCodec::GetPicture ... decoder timeout - elf:[5001ms]`：出现在 16193 双层杜比视界 FEL 测试 ISO、15085 贼巢 ISO 播放中；
   - 36 条 `[h264] non-existing PPS 0 referenced / no frame!`：20:34:01 打开带菜单 ISO（夺命…）时 FFmpeg 从 837MB 中段探测 H.264 流的一次性 50ms 突发，随后正常起播，无伴随卡顿（非主片 HEVC/DV 链路，属探测噪声）；
   - 0 条 `Invalid hvcC`、0 条 `Stat HTTP Error 28`、0 条 `video@emby`（R237 补丁 121 已生效）。
@@ -55,7 +55,7 @@
 
 ## 3. 修复
 
-### 3.1 Kodi 补丁 122（`kodi-122-r238-dt-dl-dts-pairing.patch`，3 文件）
+### 3.1 Kodi 补丁 122（`kodi-122-r238-dt-dl-dts-pairing.patch`，5 文件）
 
 - `DVDVideoCodecAmlogic.cpp/.h`：
   - `DualLayerConvert` 改为优先按 **DTS** 配对（容差半帧），无 DTS 或队列积压 >=8 时按最早到达的异层包 FIFO 兜底；不再使用 PTS 配对。
@@ -64,7 +64,9 @@
   - 日志 `dlpair` 增加 `dtsMissMs`、`fifo` 计数，便于真机核验配对命中。
 - `BitstreamConverter.cpp`：
   - `ExtractAnnexBHevcHeaders` 对 VPS/SPS/PPS 按 NAL 内容去重；测试 ISO extradata 从 176 字节（重复两遍）降为单份 88 字节，与正常 MKV 参数集一致。
+- `CurlBuffer.cpp/.h`（FastVFS）：把顺序读每跨一个 2MB LRU 块都会触发的正常 lazy prune 日志（旧文案 `Read deadlock prevention`，beta92 日志共 326 行）从逐块 DEBUG 改为 `m_stat_lazy_prune` 计数，并在会话关闭摘要输出 `prune=N`；不再误报死锁、也不再刷日志，原有释放已消费前缀/唤醒 writer 的行为不变。
 - 保留补丁 121 全量内容（Annex-B extradata 提取、FastVFS Stat 超时回退、emby 伪协议降噪）。
+- FastVFS 内置 harness（`tools/fastvfs-harness/build_and_run_builtin.sh`）提取 101.50+109 后额外叠加补丁 122，覆盖 CurlBuffer 的 prune 计数改动。
 
 ### 3.2 皮肤 2.0.0~rc170
 
@@ -87,10 +89,11 @@
 
 ## 4. 验证与复测
 
-- 补丁 122 在 r237 三文件上 `patch -p1 --fuzz=0` 应用成功并逐字节还原。
+- 补丁 122 在 r237 五文件上 `patch -p1 --fuzz=0` 应用成功并逐字节还原。
 - 实测 ISO 前 30 包：DTS 一一相等；离线按新规则模拟配对 100% 命中（FIFO=0、dtsMissMs=0），输出 PTS 恒为 BL PTS；首帧转换输出与正常 MKV 逐 NAL 对齐。
 - 皮肤 rc170 XML 良构；`verify-skin-clean.py` / `kdk` 结果见下方复测记录。
 - TinyPPI 0001/0002 在新鲜 2.13.0 tarball 上连续应用、`compileall` 与窗口 XML 良构通过。
+- 本轮补充（FastVFS prune 降噪）：补丁 122 扩展为 5 文件后连续两轮在 r237 备份上零 fuzz 应用逐字节一致；`smoke-test-dune` 两轮均 `PASS=344 FAIL=0 SKIP=113`；`lint.sh` 两轮均 `FAIL=0 SKIP=1`；FastVFS harness 源码树已验证可叠加补丁 122（本机 libcurl 7.81 < 7.83，未运行原生 harness）。
 - `scripts/smoke-test-dune`、`scripts/lint.sh -v` 连续两轮结果：
   - smoke-test-dune：见第 5 节实跑记录；
   - lint.sh -v：见第 5 节实跑记录。
@@ -104,10 +107,10 @@
 | `python3 scripts/verify-skin-clean.py` | PASS | PASS | include 58、media 150、字符串无死项、版本一致（rc170） |
 | `bash scripts/verify-kdk --strict` | errors=0 warnings=0 | errors=0 warnings=0 | kdk 3.4.0 / Kodi omega |
 | `skin_audit.py` + `skin_button_contract.py` | 全通过 / PASS 78 | 全通过 / PASS 78 | XML/info/var/include/texture/po/localize/version/focus 全 0 失败 |
-| 补丁 122 在 r237 三文件上 `patch -p1 --fuzz=0` | 成功且逐字节一致 | 成功且逐字节一致 | 0 offset，0 .rej/.orig |
+| 补丁 122 在 r237 五文件上 `patch -p1 --fuzz=0` | 成功且逐字节一致 | 成功且逐字节一致 | 0 offset，0 .rej/.orig |
 | TinyPPI 0001+0002 在新鲜 2.13.0 tarball | 应用 + compileall 通过 | 应用 + compileall + 8 个 XML 良构通过 | `server.py` / `monitor.py` / `settings.xml` 变更生效 |
 | selftest mock（20o + 旧版日志隔离） | 20o 两项 PASS；旧版 kodi.old timeout 未计入 | 同左 | mock 根带 rc170 VideoOSD 与 dtsMissMs kodi.bin；验收4 为 PASS |
-| cppcheck 修改文件专项 | 新增/修改行 0 告警 | 同左 | 仅既有 HDR10PlusConvert/构造函数历史告警，非本轮代码 |
+| cppcheck 修改文件专项 | 新增/修改行 0 告警 | 同左 | 含 CurlBuffer prune 计数改动；仅既有 HDR10PlusConvert/构造函数历史告警，非本轮代码 |
 | g++ 抽取真实 `DualLayerConvert` 单测 | 8/8 帧正确配对、badPair=0、fifo=0；无 DTS 3/3 FIFO 通过 | 同左 | 使用实测 EL PTS 乱序模式；-Wall/-Wextra 无本轮代码告警 |
 
 - 离线实测数据（Windows 侧，ffprobe/ffmpeg 对 ISO M2TS 与同源 MKV）：前 30 包 BL/EL DTS 逐个相等；原 PTS 配对从第 1 帧起错位（BL[1]+EL[2]），新 DTS 配对 30/30 正确、输出 PTS 恒为 BL PTS；首帧 Annex-B 合并输出与 MKV 转换结果逐 NAL 对齐，仅差 IDR 尾部补零（并入下一 4 字节 startcode）与两片源 RPU 尾部 23 字节元数据差异。

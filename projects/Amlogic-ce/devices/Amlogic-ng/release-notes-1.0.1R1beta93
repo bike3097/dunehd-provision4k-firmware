@@ -10,9 +10,10 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc170，dune-co
      - 根因三（时间码）：OSD 时间码使用默认 mm:ss 且为 ThemeSecondaryVar 灰字、无底片，在亮画面/花屏上几乎不可辨；按要求统一明示到秒并提高可读性。
      - 根因四（自检 FAIL2）：项目包 projects/Amlogic-ce/packages/mediacenter/kodi/config/sources.xml 缺少 programs/files/games 空标签（仅 packages/mediacenter 基础版有，项目包覆盖基础版导致合并结果缺项），首次启动仍有 CMediaSourceSettings tag missing。
   2. 修复内容：
-     - Kodi 补丁 122（kodi-122-r238-dt-dl-dts-pairing.patch，3 文件）：
+     - Kodi 补丁 122（kodi-122-r238-dt-dl-dts-pairing.patch，5 文件）：
        * DVDVideoCodecAmlogic.cpp/.h：DualLayerConvert 改为优先按 DTS 配对（容差半帧），无 DTS 或队列积压 >=8 时按到达顺序 FIFO 兜底；输出时间轴始终取 BL 的 PTS/DTS（EL PTS 不参与输出），并将配对后的 BL 时间戳用于 Convert（RPU PTS 注入/元数据）、FrameRateTracking、CAMLCodec::AddData 与元数据提交；m_last_added=false 重试时恢复上次转换的 PTS/DTS，避免重试帧误用新包时间戳；日志增加 fifo/dtsMissMs 计数。
        * BitstreamConverter.cpp：ExtractAnnexBHevcHeaders 对重复 VPS/SPS/PPS 去重（同一 ISO extradata 从 176 字节重复两遍降为单份 88 字节，与 MKV 单份参数集一致），避免首帧头重复四次参数集。
+       * CurlBuffer.cpp/.h（FastVFS）：顺序读每跨 2MB LRU 块触发的正常 lazy prune 原每块打一行 `Read deadlock prevention` DEBUG（beta92 共 326 行）；改为 `m_stat_lazy_prune` 计数并在 close summary 输出 `prune=N`，行为不变、日志不再误报死锁与刷屏；FastVFS 内置 harness 叠加补丁 122 覆盖该改动。
      - 皮肤 2.0.0~rc170（VideoOSD.xml / DialogSeekBar.xml / VideoFullScreen.xml）：
        * grouplist 70103（更多列表）与 70105（画质三档）补 itemgap=0，9 行精确占满 48 标题 + 9×46 = 462，TinyPPI 行回到玻璃底板内不再透明/裁切；画质 3 行精确 48+3×46=186。
        * 进度条左右时间码改用 $INFO[Player.Time(hh:mm:ss)] / $INFO[Player.Duration(hh:mm:ss)]，明示到秒；新增半透明深色底片与 ThemeBrightVar 高对比字色；DialogSeekBar 与 VideoFullScreen 信息条同步 hh:mm:ss。
@@ -20,10 +21,12 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc170，dune-co
      - 默认 sources.xml（项目包）：补齐 programs/files/games 空默认标签，修复自检 FAIL2 与首次启动 malformed 噪声。
      - dune-features 1.0.11 / dune-selftest v6.3：新增 20o 核验 R238 皮肤 itemgap/时间码与 kodi.bin dtsMissMs 标记；验收4 decoder timeout 只统计当前 kodi.log，kodi.old 仅当头部固件版本与当前一致时纳入（避免刷入 beta93 后旧版历史 timeout 误报）；20o 与 20l 共同复核默认 sources.xml。
   3. 日志其他检查结论：
-     - beta92 kodi.log 共 40 条 ERROR、0 条 WARNING：4 条 decoder timeout（根因一修复）、36 条 `[h264] non-existing PPS 0 referenced/no frame!` 来自 20:34:01 打开带菜单 ISO（夺命…）时 FFmpeg 从 837MB 中段探测 H.264 流的一次性 50ms 突发，随后正常起播且无伴随卡顿（非主片 HEVC/DV 链路，属探测噪声）；dmesg 均为已知基线噪声（CVBS/ion/DMA池/ASoC/BPF/dhd 等，已在自检归为无害）；dune-control.log 无异常；TinyPPI 8099 dashboard 正常监听且 /api/state 200。
+     - beta92 kodi.log 共 40 条 ERROR、0 条 WARNING：4 条 decoder timeout（根因一修复），36 条 `[h264] non-existing PPS 0 referenced/no frame!` 来自 20:34:01 打开带菜单 ISO（夺命…）时 FFmpeg 从 837MB 中段探测 H.264 流的一次性 50ms 突发，随后正常起播且无伴随卡顿（非主片 HEVC/DV 链路，属探测噪声）。
+     - 另 326 行 FastVFS `Read deadlock prevention` DEBUG 属顺序读每跨一个 2MB LRU 块的正常 lazy prune，已改为 `m_stat_lazy_prune` 计数并在 close summary 输出 `prune=N`，不再误报死锁或刷屏。
+     - dmesg 均为已知基线噪声（CVBS/ion/DMA池/ASoC/BPF/dhd 等，已在自检归为无害）；dune-control.log 无异常；TinyPPI 8099 dashboard 正常监听且 /api/state 200。
      - WB 构建要求：beta92 已由 WB 构建（用户已刷入 beta92 真机），beta93 未 WB 构建；需在 clean 基线重新编 kodi.bin（补丁 122）、重装 skin rc170、dune-features 1.0.11、TinyPPI 补丁包与默认 sources.xml。
   4. 复测与门禁：
-     - 补丁 122 在 r237 文件基础上零 fuzz 应用并逐字节还原；23 个内置补丁顺序加入 P_R238。
+     - 补丁 122 在 r237 五文件基础上零 fuzz 应用并逐字节还原；23 个内置补丁顺序加入 P_R238；FastVFS 内置 harness 叠加补丁 122。
      - 离线解析实测测试 ISO：BL/EL 前 30 包 DTS 一一相等（PTS 偏移最高 83.4ms）；用补丁 122 的 DTS 配对规则模拟 100% 配对（FIFO=0、dtsMiss=0），输出 PTS 恒为 BL PTS；首帧合并输出与正常 MKV 逐 NAL 对齐（仅 1 字节尾部补零被并入下一 startcode 与两片源 RPU 尾差异）。
      - 独立验证：补丁 122 在 r237 备份上 patch -p1 --fuzz=0 逐字节一致；Python 模拟配对用例（乱序 PTS、缺失单帧、无 DTS FIFO）通过。
      - smoke-test-dune 与 lint.sh 连续两轮结果见 docs/fix/R238_dt_dl_dts_pairing.md。

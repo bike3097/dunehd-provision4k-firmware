@@ -9098,10 +9098,17 @@ for tok in (
     "m_last_pts",
     "m_last_dts",
     "std::find(seen.begin(), seen.end(), nal) == seen.end()",
+    "xbmc/filesystem/StreamFast/CurlBuffer.cpp",
+    "xbmc/filesystem/StreamFast/CurlBuffer.h",
+    "m_stat_lazy_prune",
+    "prune=%llu errors=%llu elapsed_ms=%lld",
 ):
     assert tok in p122, tok
-assert "match_tolerance" in p122 and "raw_delta = packet.dts - it->dts" in p122
 _added122 = [line for line in p122.splitlines() if line.startswith("+")]
+_removed122 = [line for line in p122.splitlines() if line.startswith("-")]
+assert any("Read deadlock prevention" in line for line in _removed122)
+assert not any("Read deadlock prevention" in line for line in _added122)
+assert "match_tolerance" in p122 and "raw_delta = packet.dts - it->dts" in p122
 assert not any("packet.pts - it->pts" in line for line in _added122)
 
 skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray")
@@ -9165,6 +9172,8 @@ for tok in ("R238_dt_dl_dts_pairing.md", "wb-followup-R238.md", "release-notes-1
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
 for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "二十三个内置补丁", "二十三补丁全量编译检查"):
     assert tok in cc, tok
+fh = open(os.path.join(root, "tools/fastvfs-harness/build_and_run_builtin.sh"), encoding="utf-8").read()
+assert "PATCH_R238" in fh and 'gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" "$PATCH_R238"' in fh
 assert cc.index("P_R237=") < cc.index("P_R238=") < cc.index("P_CMV40=")
 assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 23
 print("R238 DTS pairing / itemgap / timecode / sources / TinyPPI poll assertions OK")

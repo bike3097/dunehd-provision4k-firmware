@@ -95,7 +95,7 @@ PROJECT=Amlogic-ce DEVICE=Amlogic-ng ARCH=arm make image
 | 19 | `kodi-119-r233-video-group-nav-fallback.patch` | 视频库分类/集合目录与视频版本条目回退默认 OnSelect，避免空详情页/点击被吞 |
 | 20 | `kodi-120-r233-screenshot-delete-array.patch` | 截屏缓冲 ReleaseBuffer/缩略图析构 `delete` → `delete[]`，修复 new[]/delete 不匹配 |
 | 21 | `kodi-121-r237-dt-dl-annexb-extradata.patch` | R237 双轨 DV 蓝光 ISO Annex-B extradata 保留 VPS/SPS/PPS；FastVFS Stat HEAD 超时回退；emby 伪协议降噪 |
-| 22 | `kodi-122-r238-dt-dl-dts-pairing.patch` | R238 双轨 DV ISO 按 DTS 配对并输出 BL PTS（修复 FEL ISO 花屏/卡死）；Annex-B 参数集去重；/api/state 轮询降噪在 TinyPPI 补丁 0002 |
+| 22 | `kodi-122-r238-dt-dl-dts-pairing.patch` | R238 双轨 DV ISO 按 DTS 配对并输出 BL PTS（修复 FEL ISO 花屏/卡死）；Annex-B 参数集去重；FastVFS lazy prune 改为 close summary prune 计数（消除每块 deadlock DEBUG 刷屏）；/api/state 轮询降噪在 TinyPPI 补丁 0002 |
 | 23 | `kodi-dovi-cmv40-compat.patch` | CPM / Dolby Vision CM v4.0 兼容 |
 
 ## 验证门禁
@@ -118,7 +118,7 @@ EMBY_SRC_DIR=<已打补丁 Kodi 源码> EMBY_RAPIDJSON_INCLUDE=<rapidjson/includ
   bash tools/emby-r146/run_tests.sh
 ```
 
-- beta93 当前基线（2026-12-24，源码，未 WB 构建）：R238 补丁 122 在 r237 文件上连续两轮 `--fuzz=0` 应用逐字节一致；DTS 配对离线模拟 100% 命中、无 FIFO/dtsMiss；皮肤 rc170 `VideoOSD` 9 行精确 462 高；`dune-selftest v6.3` 增加 20o；TinyPPI 0001/0002 在新鲜 2.13.0 tarball 上两轮应用/compileall/XML 通过；`smoke-test-dune` 两轮均 `PASS=344 FAIL=0 SKIP=113`，`lint.sh -v` 两轮均 `FAIL=0 SKIP=1`（仅缺 aarch64 交叉工具链），皮肤 `verify-skin-clean`/`verify-kdk --strict`/`skin_audit`/按钮契约全过；真实 aarch64 交叉编译、镜像与真机验收待 WB（见 docs/fix/R238_dt_dl_dts_pairing.md）。
+- beta93 当前基线（2026-12-24，源码，未 WB 构建）：R238 补丁 122 在 r237 五文件上连续两轮 `--fuzz=0` 应用逐字节一致；DTS 配对离线模拟 100% 命中、无 FIFO/dtsMiss；皮肤 rc170 `VideoOSD` 9 行精确 462 高；`dune-selftest v6.3` 增加 20o；TinyPPI 0001/0002 在新鲜 2.13.0 tarball 上两轮应用/compileall/XML 通过；`smoke-test-dune` 两轮均 `PASS=344 FAIL=0 SKIP=113`，`lint.sh -v` 两轮均 `FAIL=0 SKIP=1`（仅缺 aarch64 交叉工具链），皮肤 `verify-skin-clean`/`verify-kdk --strict`/`skin_audit`/按钮契约全过；真实 aarch64 交叉编译、镜像与真机验收待 WB（见 docs/fix/R238_dt_dl_dts_pairing.md）。
 - beta92 历史基线（2026-12-24，源码，未 WB 构建，已由 WB 构建并由用户刷入真机反馈）：补丁 121 在干净基线 + 101.50–120 重建树上连续两轮 `--fuzz=0` 应用通过（3 文件，0 offset，0 `.rej/.orig`）；`ExtractAnnexBHevcHeaders` 独立 g++ 用例通过；`smoke-test-dune` 两轮均 `PASS=343 FAIL=0 SKIP=113`；`lint.sh -v` 两轮均 `FAIL=0 SKIP=1`（SKIP 仅缺 aarch64 交叉 ASan 工具链）；`cppcheck` 专项对 3 文件新增代码 0 告警；真实 aarch64 交叉编译、镜像与真机验收待 WB。
 - beta91 历史基线（2026-12-24）：连续两轮全量 aarch64 ASan+UBSan 全家桶复测（15 项命令）全绿；`lint.sh -v` FAIL=0 SKIP=0、`asan-aarch64.sh` EXIT=0、`audit-extra-scope.sh` FAIL=0 SKIP=0、`verify-kdk --strict` errors=0 warnings=0；`smoke-test-dune` PASS=460 FAIL=0 SKIP=29（SKIP 为无真机/外部依赖的既有构建机合理跳过项）；`ci-local.sh` 11/11 FAIL=0 SKIP=0；`compile_check_all.sh` 43/43、`compile_check_dvl5.sh` 2/2；FastVFS harness 内置 68/0、独立 42/0；Emby mock 单测 99/0；WB release 17m42s + mkimage 1m36s，产物已发布站点。
 - R235 历史基线（2026-12-24）：连续两轮 `lint.sh -v` FAIL=0 SKIP=0（Python 48、Shell 含 dune-selftest/smoke、C、kdk；aarch64 交叉 ASan+UBSan 用 `/home/user/.local/crossroot` 临时 wrapper，8 组参数全过）；`smoke-test-dune` 两轮 PASS=341 FAIL=0 SKIP=113（SKIP 为未 WB 构建产物镜像级判据；新增 R235 20m 正/负 mock、仅 v1 迁移标记判 FAIL、旧 2.7.6 副本/旧 zip/旧备份清理 mock 与双补丁门禁）；TinyPPI 2.13.0 补丁在新鲜 tarball 两轮 `patch -p1` 15 文件成功、0 `.rej/.orig`、与合并树一致，`compileall`+XML 良构通过；Python stub 两轮 `ALL OK`（8099 迁移/关闭尊重，WebDashboard 18099 HTTP 200）；`compile_check_all.sh` 真实交叉编译、镜像与真机验收待 WB。
