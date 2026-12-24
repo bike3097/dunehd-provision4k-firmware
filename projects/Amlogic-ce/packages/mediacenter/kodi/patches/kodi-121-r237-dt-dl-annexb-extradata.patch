@@ -1,0 +1,117 @@
+diff --git a/xbmc/filesystem/FileFactory.cpp b/xbmc/filesystem/FileFactory.cpp
+index 42c3a59..afba5ce 100644
+--- a/xbmc/filesystem/FileFactory.cpp
++++ b/xbmc/filesystem/FileFactory.cpp
+@@ -98,6 +98,11 @@ IFile* CFileFactory::CreateLoader(const CURL& url)
+   if (url.IsProtocol("emby"))
+     return new CEmbyFile();
+ 
++  // [Aurora4Pro] 缩略图线程对 emby:// 片源做内嵌封面探测时会生成
++  // video@emby:// / music@emby:// 伪协议，emby VFS 无对应加载器，静默忽略避免 WARNING 刷屏。
++  if (url.IsProtocol("video@emby") || url.IsProtocol("music@emby"))
++    return nullptr;
++
+   if (!url.GetProtocol().empty() && CServiceBroker::IsAddonInterfaceUp())
+   {
+     for (const auto& vfsAddon : CServiceBroker::GetVFSAddonCache().GetAddonInstances())
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+index 958e69f..0ca3148 100644
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.cpp
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+@@ -1584,6 +1584,13 @@ bool CCurlBuffer::Stat(const CFastVFSUrl &url)
+       final_size = 0;
+       response_code = 200; // 视为成功，让后续 Cache 逻辑正确处理
+     }
++    else if (res == CURLE_OPERATION_TIMEDOUT && !is_sensitive_file)
++    {
++      // HEAD 无响应体，并发缩略图探测时 115 302 跳转超过 5s 低速阈值会报 28；
++      // 改用 GET 0-1 重新探测（等价于上方 fallback），避免上层重试整个 emby:// 打开流程。
++      FastVFSLog(FVL_DEBUG, "FastVFS: Stat HEAD timed out, fallback to GET 0-1.");
++      need_fallback = true;
++    }
+ 
+     if (need_fallback)
+     {
+diff --git a/xbmc/utils/BitstreamConverter.cpp b/xbmc/utils/BitstreamConverter.cpp
+index 53dab5b..1d2b8de 100644
+--- a/xbmc/utils/BitstreamConverter.cpp
++++ b/xbmc/utils/BitstreamConverter.cpp
+@@ -734,6 +734,46 @@ void CBitstreamConverter::UpdateCMv40Auto2ThresholdPq()
+   m_cmv40_auto2_threshold_pq = nits_to_max_pq(static_cast<int>(scaled));
+ }
+ 
++static bool ExtractAnnexBHevcHeaders(const uint8_t* data, int size, std::vector<uint8_t>& out)
++{
++  if (!data || size < 4)
++    return false;
++
++  const uint8_t* p = data;
++  const uint8_t* end = data + size;
++  while (p < end)
++  {
++    const uint8_t* nal_start = avc_find_startcode(p, end);
++    if (nal_start >= end)
++      break;
++    while (nal_start < end && !*nal_start++)
++      ;
++    if (nal_start >= end)
++      break;
++
++    const uint8_t* nal_end = avc_find_startcode(nal_start, end);
++    const uint8_t* trimmed_end = nal_end;
++    while (trimmed_end > nal_start && trimmed_end[-1] == 0)
++      --trimmed_end;
++
++    const size_t nal_size = static_cast<size_t>(trimmed_end - nal_start);
++    if (nal_size > 0)
++    {
++      const uint8_t nal_type = (nal_start[0] >> 1) & 0x3f;
++      if (nal_type == HEVC_NAL_VPS || nal_type == HEVC_NAL_SPS || nal_type == HEVC_NAL_PPS)
++      {
++        out.push_back(0);
++        out.push_back(0);
++        out.push_back(0);
++        out.push_back(1);
++        out.insert(out.end(), nal_start, trimmed_end);
++      }
++    }
++    p = nal_end;
++  }
++  return !out.empty();
++}
++
+ bool CBitstreamConverter::Open(bool to_annexb)
+ {
+   m_to_annexb = to_annexb;
+@@ -835,6 +875,31 @@ bool CBitstreamConverter::Open(bool to_annexb)
+         * can recognize hvcC by checking if extradata[0]==1 or not.
+         */
+ 
++        // Annex-B extradata (MPEG-TS / Blu-ray ISO) starts with 00 00 01 or 00 00 00 01.
++        // It is not hvcC, so keep the in-band VPS/SPS/PPS as decoder header extradata
++        // while leaving the dual-layer converter in Annex-B input mode.
++        const bool isAnnexB =
++            in_extradata[0] == 0 && in_extradata[1] == 0 &&
++            (in_extradata[2] == 1 ||
++             (in_extradata[2] == 0 && in_extrasize > 3 && in_extradata[3] == 1));
++        if (isAnnexB)
++        {
++          std::vector<uint8_t> headers;
++          if (ExtractAnnexBHevcHeaders(in_extradata, in_extrasize, headers))
++          {
++            CLog::Log(LOGINFO, "CBitstreamConverter::Open Annex-B extradata kept for dual-layer ({} bytes)",
++                      static_cast<int>(headers.size()));
++            m_extraData = FFmpegExtraData(headers.data(), headers.size());
++          }
++          else
++          {
++            CLog::Log(LOGINFO, "CBitstreamConverter::Open Annex-B extradata passthrough ({} bytes)",
++                      in_extrasize);
++            m_extraData = FFmpegExtraData(in_extradata, in_extrasize);
++          }
++          return true;
++        }
++
+         if (in_extradata[0] || in_extradata[1] || in_extradata[2] > 1)
+         {
+           CLog::Log(LOGINFO, "CBitstreamConverter::Open bitstream to annexb init");
