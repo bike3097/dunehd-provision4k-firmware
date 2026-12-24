@@ -69,3 +69,12 @@ grep -E '1\.0\.1R1beta91|dune-selftest v6\.2|dune-features 1\.0\.10' target/etc/
 
 - 真机若 Avahi 导致网络异常：删除 `/storage/.cache/services/avahi.conf` 并 `systemctl disable --now avahi-daemon`（或删除 `avahi.conf` 后 `systemctl restart avahi-daemon`），不影响已有 8080/8099 与手动 IP 连接；镜像级回滚用上一版 WB 镜像。
 - App 可回退安装 `apk/DuneRemote-v1.3.11.apk`（覆盖安装保留配置；Android 16 及以下无差异）。
+
+## 六、WB 构建与发布回填（2026-12-24）
+
+- 源码基线 `85be878af0`（R236，含 R227–R235 累计未构建修复），`DUNE_RELEASE_TAG=1.0.1R1beta91`；按 §二删除旧 Kodi 解压目录与 `image/.stamps/kodi`、`.stamps/kodi` 后重编 Kodi（`AVAHI_DAEMON=yes` → `ENABLE_AVAHI=ON` / Zeroconf）。
+- 构建侧处置：TinyPPI 2.13.0 源码在 `ghfast.top` 代理 404，改从官方 codeload 下载并校验 SHA256 `aa8dc61d...` 后缓存；预缓存 avahi 0.8（`060309d7...`）与 nss-mdns 0.15.1（`2d1b8de2...`），未改动仓库包定义。
+- release 17m42s + mkimage 1m36s 均退出码 0；§三安装树校验全部 PASS（avahi-daemon、avahi.conf、services/avahi.conf、6 个 libnss_mdns、kodi.bin `_xbmc-jsonrpc-h._tcp`、TinyPPI 2.13.0、skin rc169、dune-control 1.0.15、dune-selftest v6.2、os-release/release-notes `1.0.1R1beta91`）。
+- 两轮全量 aarch64 ASan 全家桶复测（15 项命令）全绿：`lint.sh -v` FAIL=0 SKIP=0、`asan-aarch64.sh` EXIT=0、`audit-extra-scope.sh` FAIL=0 SKIP=0、`verify-kdk --strict` errors=0 warnings=0、`smoke-test-dune` PASS=460 FAIL=0 SKIP=29、`ci-local.sh` 11/11 FAIL=0 SKIP=0、`compile_check_all.sh` 43/43、`compile_check_dvl5.sh` 2/2、FastVFS harness 68/0 与 42/0、Emby mock 99/0。
+- 产物 SHA256：`Dune-HD-Pro-Vision-4K_1.0.1R1beta91.tar` `c8f7fc94807dac3a4231fa013bb501d180ac1d498cf08e2d611236e6bc7179e2`；`-Generic.img.gz` `ed493f474c1874cbd2559573b48b4ae9ec704f9609a7c9037780317f1c5ff254`；`kodi.bin` `8a87519d7f4097fba43a1f18fd400e2f5e4d6fa5106c494614afd5c0ca8dc494`；`dtb.img` `a269f5ad57d5d381148b657a95b866f10f6ba39f46adf4db9239000468350553`；站点 `dune-selftest.txt` v6.2 `ce24fd8d6ec3fbfd9745338e1a447f0ce3479a8d5360bee80b8f40a84fa3c4b2`。
+- 站点与对外更新日志已同步（beta91 双包、v6.2 自检、回归矩阵第 25 条、用户视角更新日志），beta82 旧包已从站点移除；完整回执 `docs/fix/BETA91_WB_BUILD_RECEIPT.md`，本轮问题总结与修复结果 `docs/fix/R227-R236_issue_summary_and_fixes.md`。§四真机验收清单仍待执行。
