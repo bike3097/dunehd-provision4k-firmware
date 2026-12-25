@@ -10,7 +10,7 @@
  
  #include "AEAudioFormat.h"
  #include "PlatformDefs.h"
-@@ -106,29 +108,35 @@
+@@ -106,29 +108,38 @@
    static const char* StreamTypeToStr(const enum CAEStreamInfo::DataType dataType);
  
    /*! \brief convert a volume percentage (as a proportion) to a dB gain
@@ -28,9 +28,9 @@
    {
 -    static const float db_range = 60.0f;
 -    return (value - 1)*db_range;
-+    const float level = std::clamp(value, 0.0f, 1.0f);
-+    if (level <= 0.0f)
++    if (!std::isfinite(value) || value <= 0.0f)
 +      return -60.0f;
++    const float level = std::clamp(value, 0.0f, 1.0f);
 +    // gain = level^2 -> dB = 20*log10(level^2) = 40*log10(level)
 +    return std::max(-60.0f, 40.0f * std::log10(level));
    }
@@ -48,6 +48,9 @@
    {
 -    static const float db_range = 60.0f;
 -    return 1+(gain/db_range);
++    // R245: non-finite inputs: NaN/-Inf -> 0%, +Inf -> 100% (never propagate NaN)
++    if (!std::isfinite(gain))
++      return gain > 0.0f ? 1.0f : 0.0f;
 +    const float clamped = std::clamp(gain, -60.0f, 0.0f);
 +    if (clamped <= -60.0f)
 +      return 0.0f;

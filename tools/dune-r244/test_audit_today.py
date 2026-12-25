@@ -35,6 +35,13 @@ def test_emby_switch_concurrency_and_registration():
     # 取消/禁用路径不得在 GUI 回调线程 join 事件或扫描线程
     assert "m_eventThread.join()" not in body
     assert "m_scanThread.join()" not in body
+    # R245: CONNECT_ONLY 的 curl_easy_perform 成功后必须摘除借用 Connect 参数的进度回调，
+    # 防止 m_handle 留存指向调用方临时 std::function 的悬垂 XFERINFODATA 指针
+    perf_pos = patch.index("const CURLcode connectResult = curl_easy_perform(handle);")
+    detach_pos = patch.index("curl_easy_setopt(handle, CURLOPT_XFERINFOFUNCTION, NULL);")
+    cleanup_pos = patch.index("m_handle = handle;", perf_pos)
+    assert perf_pos < detach_pos < cleanup_pos
+    assert "curl_easy_setopt(handle, CURLOPT_XFERINFODATA, NULL);" in patch[detach_pos:cleanup_pos]
 
 
 def _button_params(include):

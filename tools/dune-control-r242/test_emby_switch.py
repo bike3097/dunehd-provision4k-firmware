@@ -244,8 +244,125 @@ def test_service_unit_and_skin_contracts():
         assert tok in p102, tok
 
 
+def test_writeback_disable_mid_sync():
+    wb = load_module("emby_writeback_r245", "emby_writeback.py")
+    saved_override = os.environ.pop("DUNE_EMBY_ENABLED", None)
+    try:
+        with tempfile.TemporaryDirectory(prefix="r245_wb_") as tmp:
+            marker = os.path.join(tmp, "emby_disabled")
+            state = wb.empty_state()
+            for idx in range(4):
+                state["pending"][f"id{idx}:position"] = {
+                    "id": f"id{idx}",
+                    "kind": "position",
+                    "value": 30,
+                    "attempts": 0,
+                    "next_retry": 0,
+                }
+
+            class DisableOnFirstApi:
+                def __init__(self, marker_file):
+                    self.marker_file = marker_file
+                    self.calls = []
+
+                def apply(self, action):
+                    self.calls.append(action["id"])
+                    Path(self.marker_file).write_text("disabled\n", encoding="utf-8")
+                    return {}
+
+            api = DisableOnFirstApi(marker)
+            # pylint: disable-next=protected-access
+            result = wb._apply_pending(state, api, 1000, marker)
+            assert api.calls == ["id0"], api.calls
+            assert result["disabled"] is True and result["pushed"] == 1, result
+            assert result["failed"] == 0, result
+            assert sorted(state["pending"]) == [
+                "id1:position",
+                "id2:position",
+                "id3:position",
+            ], state["pending"]
+            for item in state["pending"].values():
+                assert item["attempts"] == 0 and item["next_retry"] == 0
+
+            # sync_once：循环内首条推送后出现 marker -> 中止本轮并落盘保留剩余队列
+            os.remove(marker)
+            state2 = wb.empty_state()
+            for idx in range(4):
+                state2["pending"][f"id{idx}:position"] = {
+                    "id": f"id{idx}",
+                    "kind": "position",
+                    "value": 30,
+                    "attempts": 0,
+                    "next_retry": 0,
+                }
+            state_path = os.path.join(tmp, "state.json")
+            session_path = os.path.join(tmp, "session.json")
+            lock_path = os.path.join(tmp, "wb.lock")
+            wb.save_state(state2, state_path)
+            Path(session_path).write_text(
+                json.dumps({"serverUrl": "http://127.0.0.1:9", "userId": "u", "accessToken": "t"}),
+                encoding="utf-8",
+            )
+            sync_api = DisableOnFirstApi(marker)
+            sync_result = wb.sync_once(
+                state_path=state_path,
+                session_path=session_path,
+                db_path=os.path.join(tmp, "missing.db"),
+                fav_path=os.path.join(tmp, "fav.xml"),
+                lock_path=lock_path,
+                api=sync_api,
+                now=2000,
+                marker_path=marker,
+            )
+            assert sync_result["status"] == "disabled" and sync_result["ok"] is True
+            assert sync_result["pushed"] == 1 and len(sync_api.calls) == 1, sync_result
+            saved = wb.load_state(state_path)
+            assert len(saved["pending"]) == 3, saved
+            assert saved["pending_count"] == 3 and saved["last_result"] == "disabled", saved
+
+            # sync_once：初始检查通过后、_apply_pending 前出现 marker -> 0 次推送且原队列不动
+            os.remove(marker)
+            state_path2 = os.path.join(tmp, "state2.json")
+            wb.save_state(state, state_path2)
+            real_read = wb.read_kodi_library
+
+            def read_then_disable(db):
+                out = real_read(db)
+                Path(marker).write_text("disabled\n", encoding="utf-8")
+                return out
+
+            wb.read_kodi_library = read_then_disable
+            pre_api = DisableOnFirstApi(os.path.join(tmp, "must_not_exist"))
+            try:
+                pre_result = wb.sync_once(
+                    state_path=state_path2,
+                    session_path=session_path,
+                    db_path=os.path.join(tmp, "missing.db"),
+                    fav_path=os.path.join(tmp, "fav.xml"),
+                    lock_path=lock_path,
+                    api=pre_api,
+                    now=3000,
+                    marker_path=marker,
+                )
+            finally:
+                wb.read_kodi_library = real_read
+            assert pre_result["status"] == "disabled" and pre_result["pushed"] == 0
+            assert pre_api.calls == [], pre_api.calls
+            assert not os.path.exists(os.path.join(tmp, "must_not_exist"))
+            saved2 = wb.load_state(state_path2)
+            assert sorted(saved2["pending"]) == [
+                "id1:position",
+                "id2:position",
+                "id3:position",
+            ], saved2["pending"]
+    finally:
+        if saved_override is not None:
+            os.environ["DUNE_EMBY_ENABLED"] = saved_override
+
+
 if __name__ == "__main__":
     test_emby_writeback_marker()
+    test_writeback_disable_mid_sync()
     test_default_toggle_and_slot()
     test_service_unit_and_skin_contracts()
     print("R242 Emby switch / writeback marker / Juku slot assertions OK")

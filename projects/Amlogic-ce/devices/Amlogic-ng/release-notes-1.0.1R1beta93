@@ -1,5 +1,13 @@
 DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc171，dune-control 1.0.16，dune-features 1.0.11，dune-selftest v6.3）
 
+一、R245（并入未构建 beta93）：R238–R244 审计三项修复与补丁 122 偏移头修正
+
+  1. 补丁 102（CEmbyWebSocket::Connect）修复 curl 取消回调悬垂指针：`EmbyCancelTransfer`/`&cancelled` 仅在 CONNECT_ONLY 的 `curl_easy_perform` 阻塞连接阶段有效，`cancelled` 引用绑定的是调用方临时 `std::function`，`Connect()` 返回后会被析构；在 `curl_easy_perform` 成功后立即将 `CURLOPT_XFERINFOFUNCTION` 与 `CURLOPT_XFERINFODATA` 清为 NULL，后续仅走 `curl_easy_send/recv`（内部自行检查回调形参），消除 `m_handle` 潜伏 UAF。
+  2. `emby_writeback.py` 回写途中关闭 Emby 立即停推：`_apply_pending` 每次 `api.apply` 前复查 `is_emby_enabled(marker_path)`，`sync_once` 在 `_apply_pending` 前后复查开关；检测到 `emby_disabled`（或 `DUNE_EMBY_ENABLED` 关闭）即中止本轮，返回/记录 `status=disabled`，保留剩余 pending 队列与重试参数不清空，已成功推送项正常落盘。
+  3. 补丁 123（`AEUtil.h`）音量曲线非有限值对称兜底：`PercentToGain` 对 NaN/±Inf 统一返回 -60dB，`GainToPercent` 对 NaN/-Inf 返回 0%、+Inf 返回 100%，不再传出 NaN；0% 静音、100%=0dB 精确、25%≈-24.08dB、50%≈-12.04dB 平方律映射不变。
+  4. 附带门禁修复：补丁 122 `CurlBuffer.cpp` 第 7 段头由 `@@ -3707,7 +3732,9 @@` 修正为 `@@ -3708,7 +3732,9 @@`（HEAD 既有 1 行偏移导致 GNU patch 生成 `.orig`，使 `compile_check_all.sh` 在编译前 FAIL）；修正后 24 补丁全部 0 offset/0 fuzz 应用、产物字节不变、无 `.orig/.rej`。
+  5. 门禁/测试：回归断言追加到既有已登记的 `test_emby_switch.py`、`test_volume_curve.py`、`test_audit_today.py`（`lint-scope.txt` 仍 51 个 Python 文件不变）；24/24 通过 `patch --fuzz=0` 与 `git apply --check` 双重验证；`lint.sh -v` FAIL=0 SKIP=0、`smoke-test-dune` PASS=472 FAIL=0 SKIP=29、`compile_check_all.sh` 45 个 cpp 交叉编译全 OK（exit 0）、`verify-kdk` errors=0 warnings=0、皮肤三项全 PASS；详见 docs/fix/R245_audit_fix.md。
+
 一、R244（并入未构建 beta93）：2026-12-25 当日 R239–R243 源码审计与 WB 交接
 
   1. 审计范围：2026-12-25 五次提交（R239 AI PQ/VXP 恢复+搜索入口、R240 SQLite 审计、R241 皮肤时间码、R242 Emby 开关/剧库兼容、R243 音量曲线）全部源码 diff（59 文件，源码/Kodi 补丁/皮肤/脚本/测试）。

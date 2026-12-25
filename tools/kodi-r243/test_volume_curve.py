@@ -53,6 +53,7 @@ def run_cpp_checks(percent_fn, percent_inverse_fn):
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 
 static float GainToScale(float dB)
 {
@@ -119,6 +120,18 @@ int main()
   check(GainToPercent(-60.0f) == 0.0f, "inverse -60 -> 0");
   check(GainToPercent(-100.0f) == 0.0f, "inverse clamp low");
   check(GainToPercent(3.0f) == 1.0f, "inverse clamp high");
+
+  const float nan_v = std::numeric_limits<float>::quiet_NaN();
+  const float inf_v = std::numeric_limits<float>::infinity();
+  check(PercentToGain(nan_v) == -60.0f, "PercentToGain(NaN) must be -60dB");
+  check(PercentToGain(inf_v) == -60.0f, "PercentToGain(+Inf) must be -60dB");
+  check(PercentToGain(-inf_v) == -60.0f, "PercentToGain(-Inf) must be -60dB");
+  check(GainToPercent(nan_v) == 0.0f, "GainToPercent(NaN) must be 0%");
+  check(GainToPercent(inf_v) == 1.0f, "GainToPercent(+Inf) must be 100%");
+  check(GainToPercent(-inf_v) == 0.0f, "GainToPercent(-Inf) must be 0%");
+  check(std::isfinite(GainToPercent(PercentToGain(nan_v))), "NaN round trip finite");
+  check(GainToPercent(PercentToGain(nan_v)) == 0.0f, "NaN round trip -> 0%");
+  check(GainToPercent(PercentToGain(0.5f)) - 0.5f < 1e-4f, "50% inverse unchanged");
   std::printf(
       "volume curve: 0%%=%.3fdB 25%%=%.3fdB 50%%=%.3fdB (gain %.3f, old %.3f) "
       "100%%=%.3fdB\n",
@@ -144,6 +157,8 @@ def main():
     assert "std::clamp(value, 0.0f, 1.0f)" in patch_text
     assert "40.0f * std::log10(level)" in patch_text
     assert "std::pow(10.0f, clamped / 40.0f)" in patch_text
+    assert "!std::isfinite(value)" in patch_text
+    assert "!std::isfinite(gain)" in patch_text
     assert "-    return (value - 1)*db_range;" in patch_text
     assert not any(
         line.startswith("+") and "(value - 1)*db_range" in line for line in patch_text.splitlines()

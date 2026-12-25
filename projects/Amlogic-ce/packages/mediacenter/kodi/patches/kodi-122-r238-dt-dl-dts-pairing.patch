@@ -501,7 +501,7 @@ diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamF
        return fail();
      }
  
-@@ -3707,7 +3732,9 @@
+@@ -3708,7 +3732,9 @@
            bytes_to_drop = m_rb_bytes_available;
          if (bytes_to_drop > 0)
          {

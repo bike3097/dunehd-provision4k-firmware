@@ -410,10 +410,10 @@ index aa6d03b..4e346e2 100644
              StreamFast/tinyxml2.h
 diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
 new file mode 100644
-index 0000000..77b5768
+index 0000000..9fd5393
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.cpp
-@@ -0,0 +1,1511 @@
+@@ -0,0 +1,1517 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -1550,6 +1550,12 @@ index 0000000..77b5768
 +    curl_easy_cleanup(handle);
 +    return false;
 +  }
++
++  // R245: EmbyCancelTransfer borrows Connect()'s cancelled reference (a temporary
++  // std::function at the caller). It is only needed during the blocking CONNECT_ONLY
++  // perform above; detach before m_handle outlives Connect() (later I/O uses send/recv).
++  curl_easy_setopt(handle, CURLOPT_XFERINFOFUNCTION, NULL);
++  curl_easy_setopt(handle, CURLOPT_XFERINFODATA, NULL);
 +
 +  curl_socket_t sock = CURL_SOCKET_BAD;
 +  if (curl_easy_getinfo(handle, CURLINFO_ACTIVESOCKET, &sock) != CURLE_OK ||

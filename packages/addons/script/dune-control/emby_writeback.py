@@ -569,7 +569,7 @@ class EmbyApi:
             raise EmbyHttpError(400, f"unknown action kind {kind}", retryable=False)
 
 
-def _apply_pending(state, api, now):
+def _apply_pending(state, api, now, marker_path=None):
     pending = state.setdefault("pending", {})
     baseline = state.setdefault("baseline", {})
     pushed = 0
@@ -577,6 +577,7 @@ def _apply_pending(state, api, now):
     skipped = 0
     auth_error = False
     network_blocked = False
+    disabled = False
     last_error = ""
     for key in sorted(list(pending)):
         action = pending.get(key)
@@ -600,6 +601,10 @@ def _apply_pending(state, api, now):
             action["attempts"] = int(action.get("attempts") or 0) + 1
             action["next_retry"] = now + _backoff_seconds(action["attempts"])
             continue
+        if not is_emby_enabled(marker_path):
+            # 用户在回写途中关闭 Emby：保留剩余 pending 队列与重试参数，安全中止推送
+            disabled = True
+            break
         try:
             api.apply(action)
         except EmbyHttpError as exc:
@@ -649,6 +654,7 @@ def _apply_pending(state, api, now):
         "skipped": skipped,
         "auth_error": auth_error,
         "last_error": last_error,
+        "disabled": disabled,
     }
 
 
@@ -749,8 +755,41 @@ def sync_once(
         fav_ids = read_kodi_favorites(fav_path, maps)
         changes = prepare_actions(state, media, fav_ids, now) if library_ok else 0
         client = api if api is not None else EmbyApi(session, timeout=timeout)
-        result = _apply_pending(state, client, now)
+        if not is_emby_enabled(marker_path):
+            return {
+                "ok": True,
+                "status": "disabled",
+                "pending": len(state.get("pending") or {}),
+                "pushed": 0,
+                "failed": 0,
+                "changes": changes,
+                "last_error": "",
+                "last_success": state.get("last_success", 0),
+            }
+        result = _apply_pending(state, client, now, marker_path)
         pending_count = len(state.get("pending") or {})
+        if result["disabled"] or not is_emby_enabled(marker_path):
+            state["last_run"] = int(now)
+            state["last_result"] = "disabled"
+            state["last_error"] = ""
+            state["last_pushed"] = result["pushed"]
+            state["last_changes"] = changes
+            state["pending_count"] = pending_count
+            try:
+                save_state(state, state_path)
+            except OSError:
+                pass
+            return {
+                "ok": True,
+                "status": "disabled",
+                "pending": pending_count,
+                "pushed": result["pushed"],
+                "failed": result["failed"],
+                "skipped": result["skipped"],
+                "changes": changes,
+                "last_error": "",
+                "last_success": state.get("last_success", 0),
+            }
         if result["auth_error"]:
             status = "auth_error"
         elif result["failed"] or pending_count:
