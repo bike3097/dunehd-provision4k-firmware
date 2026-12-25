@@ -71,3 +71,5 @@
 | tar 内 `target/SYSTEM.md5` / `target/KERNEL.md5` | 包根 `md5sum -c` OK；squashfs 内 `kodi.bin` 与安装树逐字节一致 |
 
 产物：`.tar` SHA256 `8c2243389d3cb27732b0c90ed7c2723dc28ed46359b13072e6095db982a4b4d9`（273,418,240 字节）；`-Generic.img.gz` SHA256 `e063b2eb3d3faf4dc112571ac60c34df6dce92c77d3973686f050ae780bad21c`（249,710,116 字节）。站点与对外更新日志已同步 beta95，详见 `docs/fix/BETA95_WB_BUILD_RECEIPT.md`。真机 95.9GB 原盘播放验收待用户按回归矩阵第 29 条执行。
+
+- 最终提交：`af9be78a92` `release(beta95): WB 代码审计加固 R247 并行预取、增量构建上线与发布回执`（父提交 `9c99eb6259`），GitHub（`git@140.82.112.3`）与 Gitee（`origin`）双端推送均成功，三端 HEAD 一致。
