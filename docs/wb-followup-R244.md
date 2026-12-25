@@ -98,3 +98,16 @@ Kodi 补丁序列（24 个，零 fuzz）：
 - beta93 尚未 WB 构建；以上真机项均为待验收口径，不在文档中冒充已通过。
 - 剧库插件独立维护，固件只适配其 addon id、`action=category&typeId=1|2&page=1` 与 `plugin://` 点击回退；若未来剧库改动路由/页面模式需同步复测。
 - 若电视音量 33 下 50% 听感仍偏轻/偏响，按用户听感微调补丁 123 公式系数并重编 kodi.bin，不改驱动/ALSA 增益。
+
+---
+
+## 七、WB 执行回执（2026-12-25，已构建上线，真机验收待执行）
+
+- 源码已拉取至 R244 最新（`6a5b718bc6`），并由独立审计专家复核 R238–R244 源码；审计发现 3 项非阻断问题（补丁 102 XFERINFO 临时 `std::function` 悬垂地址、回写途中不复查 Emby 开关、音量曲线非有限值兜底不对称）与 1 处补丁 122 hunk 头既有偏移，已按系统化问题定位流程以 **R245** 最小修复并入 beta93（`DUNE_RELEASE_TAG` 不变）。
+- 含 R245 的最终 `scripts/image release` + `mkimage` 均 exit 0；`compile_check_all.sh` 24 补丁零 fuzz、交叉编译 45/45 PASS；`lint.sh -v` FAIL=0 SKIP=0；`smoke-test-dune` PASS=472 FAIL=0 SKIP=29（均为 bluray 皮肤合理 SKIP 与未传 FM 包参数）；`verify-kdk` 0/0；皮肤三项全 PASS。
+- 第三节全部镜像核对项实测通过（含 `/etc/release-notes` 首行、`picture-preset-restore.service` 已 enable 且位于 `usr/lib/systemd/system/multi-user.target.wants`、Home 7 槽 juku 与 typeId 路由、各插件版本号）；tar 内 `SYSTEM` 与安装树 `kodi.bin` SHA256 `2c00abda...6ca` 一致。
+- 固件已上线发布，站点已撤下 beta92 包（线上实测 404）：
+  - `.tar` SHA256 `9d36173c118d72bc0c0550f78dd2925b3a26dac133be1d2ab2a1a7ca3b053cfc`
+  - `-Generic.img.gz` SHA256 `e1c594d90e3d9511846eb04c9cfa6bc6bb1ec059ea895a8a846493cfc0289d79`
+  - 站点 `dune-selftest.txt` v6.3 SHA256 `8c4d4b0ed8ea9fa84ceafa148d1c45429c726f934757d0e0af29bca3408eca7d`（线上 GET 200 哈希一致）
+- 完整回执与门禁/剧库独立包/工具版本说明见 `docs/fix/BETA93_WB_BUILD_RECEIPT.md` 与 `docs/fix/R245_audit_fix.md`。第二、四节所列真机验收项与回归矩阵第 27 条仍为待用户真机执行，未冒充已通过。
