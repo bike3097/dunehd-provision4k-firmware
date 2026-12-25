@@ -17,7 +17,7 @@
 | 自检 | `dune-selftest v6.3` | 0o/20p/21 节等；R239 新增 20p、21 节运行态一致性、日志包加 `vxp_preset.txt` |
 | FilteredMovies | `plugin.video.filteredmovies 1.6.7 + 补丁 0001–0009` | 新增 0009（R240 SQLite LIKE 转义/title 排序/非法过滤回退） |
 | TinyPPI | `script.tinyppi 2.13.0`（Dune 双补丁） | 保持 R235（旧 2.7.6 已物理移除） |
-| 剧库插件 | **独立安装，不放入镜像**：`plugin.video.juku 0.81.4`（clean） | R242 仅固件/皮肤兼容，不改插件 |
+| 剧库插件 | **独立安装，不放入镜像**：`plugin.video.juku 0.81.5`（clean；0.81.4 升级版移除 UpdateAddonRepos 并清理上游/旧 clean 仓库） | 固件只适配 addon id 与路由；插件单独交付 |
 
 Kodi 补丁序列（24 个，零 fuzz）：
 `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → 114 → 115 → 116 → 117 → 118 → 119 → 120 → 121 → 122 → 123 → dovi-cmv40-compat`
@@ -83,14 +83,13 @@ Kodi 补丁序列（24 个，零 fuzz）：
 
 ## 五、独立剧库插件最终交付（不集成进固件）
 
-- 插件包（单独安装/更新）：`plugin.video.juku-0.81.4-linux-arm64-clean.zip`
-  - 大小约 17MB；100 文件；`addon id="plugin.video.juku" version="0.81.4" platform="linux-aarch64"`；
-  - SHA256：`99c05ba77c3a2650c204687c586f4d185535644125297ea724b87e24b8b35a2b`；
-  - `unzip -t` 无错误；Python 11 文件 compile/pyflakes 通过；daemon 25 个入口 `RET` 封堵（原 2 + 新增 23；保留浏览/搜索/网盘登录播放/私有库浏览/播放历史/Web 17654，不写 Kodi 库、不提供 Emby 协议）。
-- 仓库包（可选，Kodi 从 zip 安装后可从仓库更新）：`repository.juku.clean-1.0.5.zip`
-  - SHA256：`7c5600cc6ef081dc3b7beab775f2ff4c9f406a6a0b881aa981831fa68faaa25d`；
-  - 内含同一插件 0.81.4；仓库 `addons.xml.md5` 一致。
-- 安装：Kodi「设置→插件→从 zip 安装」选插件包（或先装仓库包再装插件），启用后按 R242 真机项验证剧库槽位/主页切换/点击二级页与播放；清理版插件不写 Kodi 库，不与原生 Emby 冲突。
+- **最终插件包（唯一推荐，单独安装/更新）**：`plugin.video.juku-0.81.5-linux-arm64-clean.zip`
+  - 大小约 17MB；`addon id="plugin.video.juku" version="0.81.5" platform="linux-aarch64"`；
+  - SHA256：`bd08d555a158d85b858e58c367eff76d969947fb58767bed5ec1fc0127ca84b8`；
+  - 相对 0.81.4：`service.py` 完全移除每小时 `UpdateAddonRepos`/`check_addon_repo_updates`/定时循环；`service_cleaner.py` 启动时同时移除上游 `repository.juku` 与旧 `repository.juku.clean` 仓库；daemon 25 个入口 `RET` 封堵不变（原 2 + 新增 23；保留浏览/搜索/网盘登录播放/私有库浏览/播放历史/Web 17654，不写 Kodi 库、不提供 Emby 协议）；
+  - `unzip -t` 无错误；11 个 Python 文件 compile/pyflakes 通过；zip 内无 `UpdateAddonRepos`；清理器 mock 实测移除两仓库且保留插件。
+- **仓库包已撤下，不随插件交付**：旧 `repository.juku.clean-1.0.5.zip`（0.81.4）与更早 1.0.4 不要再安装；虽然 `repository.juku.clean` 本身是本地 `file:///storage/.kodi/addons/repository.juku.clean/` 离线源（不指向上游 URL），但使用仓库会引入 Kodi 更新检查路径，且上游 `repository.juku` 或其它仓库可凭更高版本覆盖同 id 的 clean 插件。WB 不要把任何剧库仓库包放进镜像。
+- 安装：Kodi「设置→插件→从 zip 安装」只选 `plugin.video.juku-0.81.5-linux-arm64-clean.zip`（覆盖 0.81.4）；启用后按 R242 真机项验证剧库槽位/主页切换/点击二级页与播放；若此前装过上游/旧 clean 仓库，插件启动时自动清理，之后 Kodi 不存在该插件的自动更新源。
 - 说明：daemon 为闭源二进制入口级封堵，未重新编译源码；后续官方升级需按新符号地址重打补丁，不能直接套用旧偏移。
 
 ## 六、已知限制
