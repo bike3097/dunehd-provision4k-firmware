@@ -1,7 +1,7 @@
 # R248：beta95 真机日志复查与一次性修复
 
 - 日期：2026-12-25
-- 版本：`1.0.1R1beta96`（源码，待 WB 构建）
+- 版本：`1.0.1R1beta96`（已 WB 构建发布，见 `docs/fix/BETA96_WB_BUILD_RECEIPT.md`）
 - 日志：`dune-logs-v6.3-20261225_190922.tar.gz`（beta95 / R247，`dune-selftest v6.3`、`skin.bluray 2.0.0~rc171`）
 - 补丁：新增 `kodi-126-r248-skip-emby-thumb-probe.patch`、`kodi-127-r248-fastvfs-video-parallel-prefetch.patch`、FilteredMovies `0010-filteredmovies-r248-search-fade-fix.patch`；修改 `kodi-102-native-emby.patch` 一条告警降级；内置 Kodi 补丁 26 → 28
 - 组件：FilteredMovies `1.6.8`、皮肤 `2.0.0~rc172`、`dune-features 1.0.12`、`dune-selftest v6.4`、`script.dune-control 1.0.16` 不变
@@ -32,4 +32,4 @@
 - `scripts/verify-addon-filteredmovies --tarball sources/kodi-addon-filteredmovies/fm.tar.gz`：全部 PASS（含 0010/R248 断言，补丁应用数 >=10）。
 - `scripts/verify-skin-clean.py` PASS（media 158）；`scripts/skin_button_contract.py` PASS(78)；`skin_audit.py` 通过。
 - `scripts/smoke-test-dune`、`scripts/lint.sh -v`、`verify-kdk --strict` 结果见 `docs/fix/R248_checks_push_log.md`。
-- 本机缺 Kodi 基线 tar 与 aarch64 工具链，`compile_check_all.sh` 与补丁 126/127 的真实基线 `--fuzz=0` 应用、全量交叉编译和真机验收由 WB 完成（见 `docs/wb-followup-R248.md`）。
+- WB 构建机具备 Kodi 基线 tar（`sources/kodi/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1.tar.gz`）、`build.DuneHD-Amlogic-ng.arm-21` 构建树与 `compile_commands.json`、aarch64 工具链与 libcurl 8.5.0；已实跑 `compile_check_all.sh`（真实 PASS，46/46）、`tools/fastvfs-harness/build_and_run_builtin.sh`（PASS=84 FAIL=0）与增量 aarch64 交叉编译（release/mkimage exit 0）；真机验收由用户按 `docs/wb-followup-R248.md` 回归矩阵执行。

@@ -1,3 +1,4 @@
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
 --- a/xbmc/filesystem/StreamFast/CurlBuffer.cpp
 +++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
 @@ -2376,13 +2376,14 @@
@@ -66,6 +67,26 @@
      {
        iso_prefetch_eligible = true;
        const int64_t prev_block = m_last_lru_block.load(std::memory_order_relaxed);
+@@ -3789,7 +3790,7 @@
+     }
+
+     // ---------------------------------------------------------
+-    // 2.5 R211 ISO 直取模式：随机读单块直取，顺序读再启动 Worker
++    // 2.5 R211/R248 视频直取模式：随机读单块直取，顺序读再启动 Worker
+     //   ISO 起播/UDF 元数据读取是大跨度随机访问；旧逻辑每次 LRU miss 都
+     //   启动/重置流式 Worker，导致 91GB ISO 起播阶段数十次 worker reset、
+     //   丢弃 RingBuffer 并反复中断 HTTP Range 连接。这里改为：
+@@ -3804,8 +3805,9 @@
+     if (total_size_now > 0)
+       block_end_ideal = std::min<int64_t>(block_end_ideal, total_size_now);
+     const int64_t initial_block_size = block_end_ideal - block_start;
+-    const bool iso_direct_mode = m_is_iso.load(std::memory_order_relaxed) &&
++    const bool iso_direct_mode = m_is_video.load(std::memory_order_relaxed) &&
+                                  m_support_range.load(std::memory_order_relaxed) &&
++                                 (m_is_iso.load(std::memory_order_relaxed) || IsParallelPrefetchEligible()) &&
+                                  initial_block_size > 0;
+     if (iso_direct_mode)
+     {
 @@ -3823,14 +3824,14 @@
                continue;
              if (FetchBlockDirect(block_num, block_start, initial_block_size))
@@ -83,6 +104,7 @@
            }
          }
          else if (!m_prefetch_degraded.load(std::memory_order_acquire))
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.h b/xbmc/filesystem/StreamFast/CurlBuffer.h
 --- a/xbmc/filesystem/StreamFast/CurlBuffer.h
 +++ b/xbmc/filesystem/StreamFast/CurlBuffer.h
 @@ -87,7 +87,7 @@

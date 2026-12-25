@@ -16,7 +16,7 @@
 
 1. 在干净 Kodi 21.3 基线上按顺序应用补丁 101.50 → 102 → … → 125 → **126 → 127** → `kodi-dovi-cmv40-compat.patch`，必须 `--fuzz=0 --batch` 零 `.rej/.orig`。`tools/emby-r146/compile_check_all.sh` 已登记 `P_R248_PROBE`（126）与 `P_R248_FASTVFS`（127），文案已更新为二十八补丁；**WB 构建机上必须实际跑通 `compile_check_all.sh` 并回执 PASS，不能以 SKIP 替代**。
 2. 重编 `kodi.bin`、FilteredMovies 1.6.8（补丁 0001–0010）、皮肤 rc172、dune-features 1.0.12、dune-selftest v6.4，生成 `1.0.1R1beta96` 镜像并回填构建回执（镜像名、SHA256、编译/门禁日志）。
-3. 本机已完成静态门禁与两轮 smoke（见 `docs/fix/R248_checks_push_log.md`）；本机缺 Kodi 基线 tar、libcurl>=7.83 与 aarch64 工具链，真实交叉编译、补丁基线验证与真机验收由 WB 完成。
+3. 开发机侧静态门禁与两轮 smoke 记录见 `docs/fix/R248_checks_push_log.md`；WB 构建机已具备 Kodi 基线 tar、`build.DuneHD-Amlogic-ng.arm-21` 构建树与 `compile_commands.json`、aarch64 工具链（`aarch64-linux-gnu-gcc` / `qemu-aarch64`）与 libcurl 8.5.0，已实跑 `compile_check_all.sh`（真实 PASS，46/46）、`tools/fastvfs-harness/build_and_run_builtin.sh`（PASS=84 FAIL=0）与增量 aarch64 交叉编译（release/mkimage exit 0），门禁与产物 SHA256 见 `docs/fix/BETA96_WB_BUILD_RECEIPT.md`；真机验收由用户按第 3 节回归矩阵执行。
 
 ## 3. 真机验收单（腾讯极光 4 Pro）
 

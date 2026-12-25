@@ -18,7 +18,7 @@
 +  // on the background thumbnail loader. That stalls window teardown (Back to Home), spawns
 +  // extra FastVFS sessions during playback and floods CEmbyFile errors after logout. Emby
 +  // metadata is written by library sync, so skip the probe here.
-+  if (StringUtils::StartsWith(pItem->GetPath(), "emby://"))
++  if (StringUtils::StartsWithNoCase(pItem->GetPath(), "emby://"))
 +  {
 +    static std::atomic<bool> logged{false};
 +    if (!logged.exchange(true))
