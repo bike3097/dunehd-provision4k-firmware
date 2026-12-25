@@ -70,17 +70,20 @@ full_pass() {
   #   这两项是"重启进桌面慢 5-6 分钟"的直接原因。
   # 现在只做不干扰 Kodi 的 fstrim（Discard）+ 只读碎片评估，保持 flash 健康。
   was=$(systemctl is-active kodi 2>/dev/null)
-  if [ "$was" = "active" ]; then
-    log "kodi active: online light maintenance (no stop, no VACUUM, no e4defrag)"
-    if ! fstrim -v /storage >> "$LOG" 2>&1; then
-      log "fstrim: discard not supported on this device"
-    fi
-    sync
-    echo "$(build_id) $(date +%s)" > "$STAMP"
-    score
-    log "=== maintenance done (online light)"
-    return 0
-  fi
+  # [R240] kodi 正在启动/停止/重载时也属于在线窗口，不能在此时执行独占 VACUUM。
+  case "$was" in
+    active|activating|reloading|deactivating|maintenance)
+      log "kodi $was: online light maintenance (no stop, no VACUUM, no e4defrag)"
+      if ! fstrim -v /storage >> "$LOG" 2>&1; then
+        log "fstrim: discard not supported on this device"
+      fi
+      sync
+      echo "$(build_id) $(date +%s)" > "$STAMP"
+      score
+      log "=== maintenance done (online light)"
+      return 0
+      ;;
+  esac
 
   # 仅当 Kodi 未运行时（例如维护模式/恢复模式）才做完整 VACUUM + defrag
   if command -v sqlite3 >/dev/null; then

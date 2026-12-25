@@ -398,6 +398,69 @@ class EmbyWritebackTest(unittest.TestCase):
             self.assertEqual(maps["musicvideos"][3], "mv77")
             self.assertEqual(maps["shows"][10], "show55")
 
+    def test_read_library_corrupt_db_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = os.path.join(tmp, "MyVideos131.db")
+            with open(db, "wb") as handle:
+                handle.write(b"not a sqlite database")
+            with self.assertRaises(wb.KodiLibraryReadError):
+                wb.read_kodi_library(db)
+
+    def test_sync_once_library_unavailable_preserves_favorites(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            corrupt_db = os.path.join(tmp, "MyVideos131.db")
+            with open(corrupt_db, "wb") as handle:
+                handle.write(b"not a sqlite database")
+            fav_path = os.path.join(tmp, "favourites.xml")
+            with open(fav_path, "w", encoding="utf-8") as handle:
+                handle.write(
+                    '<favourites><favourite name="Show 10" '
+                    'path="videodb://tvshows/titles/10/"></favourite></favourites>'
+                )
+            session_path = os.path.join(tmp, "session.json")
+            with open(session_path, "w", encoding="utf-8") as handle:
+                json.dump(
+                    {"serverUrl": "http://127.0.0.1:1", "userId": "u", "accessToken": "t"},
+                    handle,
+                )
+
+            class Api:
+                def __init__(self):
+                    self.calls = 0
+
+                def apply(self, _action):
+                    self.calls += 1
+                    return {}
+
+            for index, db_path in enumerate((corrupt_db, "")):
+                state_path = os.path.join(tmp, f"state-{index}.json")
+                lock_path = os.path.join(tmp, f"sync-{index}.lock")
+                state = wb.empty_state()
+                state["baseline"]["show55"] = {
+                    "played": False,
+                    "position": 0,
+                    "favorite": True,
+                }
+                wb.save_state(state, state_path)
+                api = Api()
+                result = wb.sync_once(
+                    state_path=state_path,
+                    session_path=session_path,
+                    db_path=db_path,
+                    fav_path=fav_path,
+                    lock_path=lock_path,
+                    api=api,
+                    now=100,
+                )
+                saved = wb.load_state(state_path)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["status"], "queued")
+                self.assertEqual(result["last_error"], "library_unavailable")
+                self.assertEqual(result["pending"], 0)
+                self.assertEqual(api.calls, 0)
+                self.assertEqual(saved["pending"], {})
+                self.assertTrue(saved["baseline"]["show55"]["favorite"])
+
     def test_prepare_actions_and_pending_preserve(self):
         state = wb.empty_state()
         media = {"a": {"played": False, "position": 0, "total": 100}}

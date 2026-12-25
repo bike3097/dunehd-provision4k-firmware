@@ -1,5 +1,19 @@
 DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc170，dune-control 1.0.15，dune-features 1.0.11，dune-selftest v6.3）
 
+一、R240（并入未构建 beta93）：SQLite 数据库 / 字段 / SQL 注入审计与修复
+
+  1. 审计范围：FilteredMovies 插件 SQLite 直读层（上游 e1f368af + 补丁 0001–0008 最终树）、dune-control Emby 回写读库、dune-selftest MyVideos 统计、Kodi 原生 Emby 102 补丁 SQL、kodi-fs-maintain SQLite 维护脚本。
+  2. 字段与注入结论：
+     - 对照 Kodi 21.3 `VideoDatabase.cpp`/`DatabaseUtils.cpp` 核对 `movie_view`/`tvshow_view`/`episode_view`/`sets`/`genre_link`/`country_link`/`tag_link`/`art`/`version` 字段全部存在且语义一致（schema 131）；未发现字段名错误。
+     - 全部筛选值使用 `?` 绑定，表名/列名/排序方向/媒体类型来自静态白名单，`_add_art`/`_add_genre_names` IN 占位符按数量生成、每批 500 条；Emby 回写与 selftest SQL 为静态标识符/字面量，数据库路径 URI 编码；未发现可利用 SQL 注入。
+  3. 修复缺陷：
+     - FilteredMovies 新增 `0009-filteredmovies-r240-sqlite-audit.patch`：`_like_pattern()` 转义 `\`、`%`、`_` 并显式 `ESCAPE`，修复标题/类型/地区/标签筛选把 `%`/`_` 当通配符（输入 `%` 返回全库）的问题；`_order_sql` 增加 `title` 分支按 `COLLATE NOCASE` 排序；`between` 校验两个边界；`_read_once` 把 `KeyError/TypeError/ValueError` 转 `SQLiteLibraryError`，触发 LibraryAccess JSON-RPC 回退。
+     - `emby_writeback.py` 新增 `KodiLibraryReadError`：已存在视频库打不开/`PRAGMA`/视图查询失败时抛错，`sync_once` 置 `library_ok=False` 跳过基线比较，保留收藏/进度基线与离线队列；未发现 DB 路径也判不可用；返回字典 `last_error` 改用 `state["last_error"]`（返回 `library_unavailable`）。修复库暂时被锁/损坏时把空结果当空库而生成全部收藏 `favorite=false` 回写、误清 Emby 收藏的 P1 隐患。
+     - 原生 Emby `PurgeOrphanedEmbyPaths`（补丁 102）：孤儿查询排除仍被有效电影 `videoversion` 引用的文件（Kodi 21 非默认版本/花絮无独立 movie 行，原逻辑会误删其 `files` 行及 art/streamdetails）；`fileIds` 改为 `get_asInt()` + `std::to_string()` 拼接后 `DELETE ... IN`，去掉数据库字符串直拼。hunk 头同步为 `+94`，内置补丁仍 23 个。
+     - `kodi-fs-maintain.sh`：在线保护从 `active` 扩充为 `active|activating|reloading|deactivating|maintenance`，Kodi 启动/停止/重载窗口不执行独占 VACUUM/e4defrag。
+  4. 测试与门禁：`tools/filteredmovies-r199/test_r199.py` 新增 LIKE 转义/`%`/`_`/SQL 注入字面值/title 排序/非法过滤回归；`tools/dune-control-r207/test_p1.py` 新增损坏库抛错与库不可用保留收藏测试（15/15 PASS）；`verify-addon-filteredmovies --tarball` 通过 0001→0009、全家桶（black/mypy/pylint）与全部单测；干净 Kodi 基线 23 补丁 `--fuzz=0` 应用通过；`scripts/smoke-test-dune` 追加 R240 门禁；两轮复测结果见 docs/fix/R240_sqlite_audit_fix.md。
+  5. 版本说明：R240 并入尚未 WB 构建的 beta93（`plugin.video.filteredmovies 1.6.7 + 0009`、`script.dune-control 1.0.15` 同步重打、Kodi 补丁 102 修订需重编 `kodi.bin`、皮肤 2.0.0~rc170、dune-features 1.0.11、dune-selftest v6.3，不新开 beta94）；详见 docs/fix/R240_sqlite_audit_fix.md、docs/wb-followup-R240.md。
+
 一、R238：双轨杜比视界 ISO 花屏/卡死根因修复、OSD TinyPPI 行透明与秒级时间码（beta93）
 
   1. 真机问题与日志证据（beta92 回传 dune-logs-v6.2-20261224_203852.tar.gz）：

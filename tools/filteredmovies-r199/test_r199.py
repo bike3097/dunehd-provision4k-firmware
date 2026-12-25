@@ -366,6 +366,91 @@ def test_sqlite_concert_genre_filter():
     assert [item["title"] for item in items] == ["Concert One"], items
 
 
+def test_sqlite_like_escape_title_sort_and_invalid_filters():
+    from lib import sqlite_library
+
+    db_path = tmp_root / "videodb-r240.sqlite"
+    conn = sqlite3.connect(db_path)
+    conn.executescript("""
+        CREATE TABLE version (idVersion INTEGER);
+        INSERT INTO version VALUES (131);
+        CREATE TABLE movie_view (
+            idMovie INTEGER PRIMARY KEY,
+            c00 TEXT,
+            strPath TEXT DEFAULT '/videos/',
+            strFileName TEXT DEFAULT 'movie.mkv',
+            isDefaultVersion INTEGER DEFAULT 1
+        );
+        INSERT INTO movie_view (idMovie, c00) VALUES
+            (4, '100% Pure'), (3, '100X Pure'), (2, 'under_score'), (1, 'underXscore');
+        """)
+    conn.commit()
+    conn.close()
+    access = sqlite_library.SQLiteLibrary(db_path, 131)
+
+    def titles(value, operator="contains", sort=None):
+        params = {
+            "properties": ["title"],
+            "filter": {"field": "title", "operator": operator, "value": value},
+        }
+        if sort:
+            params["sort"] = sort
+        result = access.read(
+            {"jsonrpc": "2.0", "id": "movies", "method": "VideoLibrary.GetMovies", "params": params}
+        )
+        return [item["title"] for item in result["movies"]]
+
+    assert titles("%") == ["100% Pure"], "percent must be a literal in LIKE filters"
+    assert titles("_") == ["under_score"], "underscore must be a literal in LIKE filters"
+    assert titles("100%") == ["100% Pure"]
+    assert titles("under_") == ["under_score"]
+    assert titles("' OR 1=1 --") == [], "SQL 注入字符必须按普通字面值处理"
+    assert titles("", "doesnotcontain") == []
+    assert titles("%", "doesnotcontain", {"method": "title", "order": "ascending"}) == [
+        "100X Pure",
+        "under_score",
+        "underXscore",
+    ]
+    assert titles("100%", "startswith", {"method": "title", "order": "ascending"}) == ["100% Pure"]
+    all_titles = access.read(
+        {
+            "jsonrpc": "2.0",
+            "id": "movies",
+            "method": "VideoLibrary.GetMovies",
+            "params": {
+                "properties": ["title"],
+                "sort": {"method": "title", "order": "ascending"},
+            },
+        }
+    )["movies"]
+    assert [item["title"] for item in all_titles] == [
+        "100% Pure",
+        "100X Pure",
+        "under_score",
+        "underXscore",
+    ], all_titles
+
+    for rule in (
+        {"field": "not_a_field", "operator": "is", "value": "x"},
+        {"field": "title", "operator": "not_an_operator", "value": "x"},
+        {"field": "year", "operator": "between", "value": ["bad", "2020"]},
+        {"field": "year", "operator": "between", "value": ["2020"]},
+    ):
+        try:
+            access.read(
+                {
+                    "jsonrpc": "2.0",
+                    "id": "movies",
+                    "method": "VideoLibrary.GetMovies",
+                    "params": {"properties": ["title"], "filter": rule},
+                }
+            )
+        except sqlite_library.SQLiteLibraryError:
+            pass
+        else:
+            raise AssertionError(f"invalid filter must raise SQLiteLibraryError: {rule}")
+
+
 def test_mixed_and_documentary_tvshow_playcount():
     seen = []
 
@@ -435,9 +520,11 @@ try:
     test_set_progress_cache()
     test_bluray_home_background()
     test_sqlite_concert_genre_filter()
+    test_sqlite_like_escape_title_sort_and_invalid_filters()
     test_mixed_and_documentary_tvshow_playcount()
     print(
-        "PASS R199/R202 library tests: rating ranges, progress, cache/WAL, background, SQLite concert genre, TV playcount"
+        "PASS R199/R202/R240 library tests: rating ranges, progress, cache/WAL, background, "
+        "SQLite genre, LIKE escape/title sort/invalid filters, TV playcount"
     )
 finally:
     shutil.rmtree(tmp_root, ignore_errors=True)

@@ -9294,6 +9294,80 @@ else
   ng "R239 AI PQ 重启恢复/搜索插件入口门禁失败"
 fi
 
+# R240: SQLite 数据库/字段/SQL 注入审计修复（FilteredMovies 0009、Emby 回写、原生 Emby 孤儿清理、fs-maintain 并发）
+if python3 -B - "$ROOT" <<'PYR240'
+import os
+import sys
+
+root = sys.argv[1]
+fm = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-addon-filteredmovies/patches")
+p9 = open(os.path.join(fm, "0009-filteredmovies-r240-sqlite-audit.patch"), encoding="utf-8").read()
+for tok in (
+    "_like_pattern",
+    "ESCAPE",
+    'method == "title"',
+    "Invalid library request",
+    "between filter requires two bounds",
+    "SQLite LIKE wildcards",
+):
+    assert tok in p9, tok
+wb = open(os.path.join(root, "packages/addons/script/dune-control/emby_writeback.py"), encoding="utf-8").read()
+for tok in (
+    "class KodiLibraryReadError",
+    "PRAGMA table_info({name}) failed",
+    "query {view} failed",
+    "not db_path or not os.path.isfile(db_path)",
+    '"last_error": state["last_error"]',
+):
+    assert tok in wb, tok
+p102 = open(
+    os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-102-native-emby.patch"),
+    encoding="utf-8",
+).read()
+for tok in (
+    "JOIN movie vm ON vm.idMovie=vv.idMedia",
+    "WHERE vv.idFile=files.idFile AND vv.media_type='movie'",
+    "const int fileId = m_pDS2->fv(0).get_asInt();",
+    'fileIds += std::to_string(fileId) + ",";',
+):
+    assert tok in p102, tok
+fs = open(
+    os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi-fs-maintain/scripts/kodi-fs-maintain.sh"),
+    encoding="utf-8",
+).read()
+assert "active|activating|reloading|deactivating|maintenance)" in fs
+for path, toks in (
+    (
+        "tools/filteredmovies-r199/test_r199.py",
+        ("test_sqlite_like_escape_title_sort_and_invalid_filters", "SQL 注入字符必须按普通字面值处理"),
+    ),
+    (
+        "tools/dune-control-r207/test_p1.py",
+        ("test_read_library_corrupt_db_raises", "test_sync_once_library_unavailable_preserves_favorites"),
+    ),
+):
+    text = open(os.path.join(root, path), encoding="utf-8").read()
+    for tok in toks:
+        assert tok in text, (path, tok)
+for doc in ("docs/fix/R240_sqlite_audit_fix.md", "docs/wb-followup-R240.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+notes = open(
+    os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta93"),
+    encoding="utf-8",
+).read()
+for tok in ("R240", "0009-filteredmovies-r240-sqlite-audit.patch", "ESCAPE", "KodiLibraryReadError", "videoversion", "activating", "未 WB 构建"):
+    assert tok in notes, tok
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for tok in ("R240_sqlite_audit_fix.md", "wb-followup-R240.md", "plugin.video.filteredmovies 1.6.7 + 0009", "R240"):
+    assert tok in readme, tok
+print("R240 SQLite audit / fields / injection hardening assertions OK")
+PYR240
+then
+  ok "R240：SQLite 关键词转义/标题排序/非法过滤回退、Emby 回写空库保护、原生 Emby 多版本资产保护与 fs-maintain 在线保护门禁通过"
+else
+  ng "R240 SQLite 数据库/字段/SQL 注入审计修复门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

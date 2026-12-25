@@ -6300,7 +6300,7 @@ diff --git a/xbmc/video/VideoDatabase.cpp b/xbmc/video/VideoDatabase.cpp
 index 021bcdc..123420d 100644
 --- a/xbmc/video/VideoDatabase.cpp
 +++ b/xbmc/video/VideoDatabase.cpp
-@@ -10022,6 +10022,87 @@ void CVideoDatabase::GetMusicVideoDirectorsByName(const std::string& strSearch,
+@@ -10022,6 +10022,94 @@ void CVideoDatabase::GetMusicVideoDirectorsByName(const std::string& strSearch,
    }
  }
  
@@ -6323,12 +6323,19 @@ index 021bcdc..123420d 100644
 +        "LEFT JOIN episode ON episode.idFile=files.idFile "
 +        "LEFT JOIN musicvideo ON musicvideo.idFile=files.idFile "
 +        "WHERE path.strPath LIKE 'emby://%' AND movie.idMovie IS NULL "
-+        "AND episode.idEpisode IS NULL AND musicvideo.idMVideo IS NULL");
++        "AND episode.idEpisode IS NULL AND musicvideo.idMVideo IS NULL "
++        "AND NOT EXISTS (SELECT 1 FROM videoversion vv "
++        "JOIN movie vm ON vm.idMovie=vv.idMedia "
++        "WHERE vv.idFile=files.idFile AND vv.media_type='movie')");
 +    while (!m_pDS2->eof())
 +    {
-+      fileIds += m_pDS2->fv(0).get_asString() + ",";
-+      orphanPaths.insert(m_pDS2->fv(1).get_asString());
-+      ++fileCount;
++      const int fileId = m_pDS2->fv(0).get_asInt();
++      if (fileId > 0)
++      {
++        fileIds += std::to_string(fileId) + ",";
++        orphanPaths.insert(m_pDS2->fv(1).get_asString());
++        ++fileCount;
++      }
 +      m_pDS2->next();
 +    }
 +    m_pDS2->close();

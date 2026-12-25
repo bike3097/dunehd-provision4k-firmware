@@ -1,0 +1,101 @@
+diff --git a/addon.xml b/addon.xml
+index ad60008..f78c836 100644
+--- a/addon.xml
++++ b/addon.xml
+@@ -51,6 +51,7 @@ Key features include:
+ 7. System-level actions to restart Kodi, switch VS10 mode, or reboot to Android; bind them to keys with controller switcher.</description>
+         <license>GPL-2.0-only</license>
+         <news>1.6.7: fetch genre names in direct SQLite mode so the concert tab works; include TV show playcount in mixed/documentary sorting; R207 adds saved filter presets, recent title search, A-Z quick jump and runtime filters.
++R240 escapes SQLite LIKE wildcards and fixes title sorting.
+ 1.6.6: show the fanart global-background menu on skin.bluray and save it as the skin.bluray custom wallpaper/global menu backdrop.
+ 1.6.5: invalidate progress query cache on SQLite WAL commits; unique cache temp files for concurrent refreshes.
+ 1.6.4: full Python/XML cleanup; shared OSD selector styling; filter result count and reset hint; faster cached progress queries; safer mixed/documentary TV progress and rating ranges.</news>
+diff --git a/lib/sqlite_library.py b/lib/sqlite_library.py
+index 1b96661..e215a6f 100644
+--- a/lib/sqlite_library.py
++++ b/lib/sqlite_library.py
+@@ -96,6 +96,13 @@ _HTTP_STYLE_OPTION_SCHEMES = {"http", "https", "dav", "davs", "shout", "shouts",
+ _PIPE_OPTION_SCHEMES = _HTTP_STYLE_OPTION_SCHEMES | {"ftp", "ftps", "nfs"}
+ 
+ 
++def _like_pattern(pattern, value):
++    escaped = str(value)
++    for char in ("\\", "%", "_"):
++        escaped = escaped.replace(char, "\\" + char)
++    return pattern.format(escaped)
++
++
+ def _filter_sql(rule, media):
+     for group, operator in (("and", " AND "), ("or", " OR ")):
+         if group in rule:
+@@ -116,8 +123,9 @@ def _filter_sql(rule, media):
+         return (
+             f"{exists} (SELECT 1 FROM {field}_link link "
+             f"JOIN {field} target ON target.{field}_id = link.{field}_id "
+-            f"WHERE link.media_id = v.{column} AND link.media_type = ? AND target.name LIKE ?)",
+-            [media, pattern.format(value)],
++            f"WHERE link.media_id = v.{column} AND link.media_type = ? "
++            f"AND target.name LIKE ? ESCAPE '\\')",
++            [media, _like_pattern(pattern, value)],
+         )
+ 
+     if field == "title":
+@@ -129,6 +137,8 @@ def _filter_sql(rule, media):
+ 
+     if field in ("year", "rating", "runtime"):
+         if operator == "between":
++            if not isinstance(value, (list, tuple)) or len(value) != 2:
++                raise ValueError("between filter requires two bounds")
+             return f"{expression} BETWEEN ? AND ?", [float(bound) for bound in value]
+         comparison = {
+             "is": "=",
+@@ -138,7 +148,7 @@ def _filter_sql(rule, media):
+         }[operator]
+         return f"{expression} {comparison} ?", [float(value)]
+     comparison, pattern = _TEXT_OPERATORS[operator]
+-    return f"{expression} {comparison} ?", [pattern.format(value)]
++    return f"{expression} {comparison} ? ESCAPE '\\'", [_like_pattern(pattern, value)]
+ 
+ 
+ def _order_sql(media, sort):
+@@ -149,6 +159,8 @@ def _order_sql(media, sort):
+     if method == "random":
+         return "RANDOM()"
+     direction = "DESC" if sort.get("order") == "descending" else "ASC"
++    if method == "title":
++        return f"COALESCE({_TITLE[media]}, '') COLLATE NOCASE {direction}"
+     expression = _FIELDS[media].get(method)
+     if expression is None:
+         # 合集的排序会在调用方补完评分和播放进度后执行。
+@@ -361,17 +373,20 @@ class SQLiteLibrary:
+         return _RETRY_DELAYS[min(attempt, len(_RETRY_DELAYS) - 1)]
+ 
+     def _read_once(self, payload):
+-        with self._transaction() as db:
+-            if isinstance(payload, list):
+-                return [
+-                    {
+-                        "jsonrpc": "2.0",
+-                        "id": request["id"],
+-                        "result": _read_request(db, request, self.schema),
+-                    }
+-                    for request in payload
+-                ]
+-            return _read_request(db, payload, self.schema)
++        try:
++            with self._transaction() as db:
++                if isinstance(payload, list):
++                    return [
++                        {
++                            "jsonrpc": "2.0",
++                            "id": request["id"],
++                            "result": _read_request(db, request, self.schema),
++                        }
++                        for request in payload
++                    ]
++                return _read_request(db, payload, self.schema)
++        except (KeyError, TypeError, ValueError) as error:
++            raise SQLiteLibraryError(f"Invalid library request: {error}") from error
+ 
+     def read(self, payload):
+         # Kodi/Emby sync commits many small writes; a single 2s busy timeout can fail

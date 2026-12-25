@@ -56,6 +56,10 @@ class EmbyHttpError(Exception):
         return self.status in (0, 408, 425, 429) or self.status >= 500
 
 
+class KodiLibraryReadError(Exception):
+    """Kodi 视频库存在但只读访问失败；调用方必须保留基线，不能按空库处理。"""
+
+
 def default_settings_dir():
     if os.environ.get("DUNE_SETTINGS_DIR"):
         return os.environ["DUNE_SETTINGS_DIR"]
@@ -257,21 +261,25 @@ def resolve_favourite_target(raw, maps):
 def _table_columns(conn, name):
     try:
         rows = conn.execute(f"PRAGMA table_info({name})").fetchall()
-    except sqlite3.Error:
-        return set()
+    except sqlite3.Error as exc:
+        raise KodiLibraryReadError(f"PRAGMA table_info({name}) failed: {exc}") from exc
     return {str(row[1]) for row in rows}
 
 
 def read_kodi_library(db_path):
-    """只读扫描 Kodi 视频库，返回 (media_by_emby_id, favourites_id_maps)。"""
+    """只读扫描 Kodi 视频库，返回 (media_by_emby_id, favourites_id_maps)。
+
+    库文件不存在时返回空结果；已存在的库打不开或查询失败时抛 KodiLibraryReadError，
+    避免上层把暂时读不到的库误当成“空库”而清掉 Emby 收藏/进度基线。
+    """
     media = {}
     maps = {"shows": {}, "movies": {}, "episodes": {}, "musicvideos": {}}
     if not db_path or not os.path.isfile(db_path):
         return media, maps
     try:
         conn = sqlite3.connect(f"file:{urllib.parse.quote(db_path)}?mode=ro", uri=True, timeout=2.0)
-    except sqlite3.Error:
-        return media, maps
+    except sqlite3.Error as exc:
+        raise KodiLibraryReadError(f"open failed: {exc}") from exc
     try:
         views = [
             ("movie_view", "idMovie", "movies"),
@@ -292,8 +300,8 @@ def read_kodi_library(db_path):
             )
             try:
                 rows = conn.execute(query).fetchall()
-            except sqlite3.Error:
-                continue
+            except sqlite3.Error as exc:
+                raise KodiLibraryReadError(f"query {view} failed: {exc}") from exc
             for row in rows:
                 file_name = str(row[1] or "").strip()
                 dir_path = str(row[2] or "").strip()
@@ -323,12 +331,17 @@ def read_kodi_library(db_path):
         cols = _table_columns(conn, "tvshow_view")
         if "idShow" in cols and "strPath" in cols:
             try:
-                for row in conn.execute("SELECT idShow, strPath FROM tvshow_view").fetchall():
-                    emby_id = parse_emby_id(row[1])
-                    if emby_id and int(row[0] or 0) > 0:
-                        maps["shows"][int(row[0])] = emby_id
-            except (sqlite3.Error, TypeError, ValueError):
-                pass
+                rows = conn.execute("SELECT idShow, strPath FROM tvshow_view").fetchall()
+            except sqlite3.Error as exc:
+                raise KodiLibraryReadError(f"query tvshow_view failed: {exc}") from exc
+            for row in rows:
+                try:
+                    show_id = int(row[0] or 0)
+                except (TypeError, ValueError):
+                    continue
+                emby_id = parse_emby_id(row[1])
+                if emby_id and show_id > 0:
+                    maps["shows"][show_id] = emby_id
     finally:
         try:
             conn.close()
@@ -704,7 +717,7 @@ def sync_once(
         except Exception:  # noqa: BLE001 - 库被占用/损坏时保留队列
             media, maps = {}, {}
             library_ok = False
-        if library_ok and db_path and not os.path.isfile(db_path):
+        if library_ok and (not db_path or not os.path.isfile(db_path)):
             library_ok = False
         fav_ids = read_kodi_favorites(fav_path, maps)
         changes = prepare_actions(state, media, fav_ids, now) if library_ok else 0
@@ -741,7 +754,7 @@ def sync_once(
             "failed": result["failed"],
             "skipped": result["skipped"],
             "changes": changes,
-            "last_error": result["last_error"],
+            "last_error": state["last_error"],
             "last_success": state.get("last_success", 0),
         }
 

@@ -406,6 +406,22 @@ if patch_applied >= 7:
     else:
         print("PASS R207 FilteredMovies 时长/A-Z/关键词/方案/最近搜索静态断言")
 
+# 4.12 R240：SQLite 审计补丁（LIKE 转义/title 排序/非法过滤回退）
+if patch_applied >= 9:
+    r240_errors = []
+    sq = open(os.path.join(src, "lib/sqlite_library.py"), encoding="utf-8", errors="replace").read()
+    for token in ("_like_pattern", "ESCAPE", 'method == "title"', "Invalid library request",
+                  "between filter requires two bounds"):
+        if token not in sq:
+            r240_errors.append(f"sqlite_library.py 缺少 R240 标记 {token}")
+    addon_xml = open(os.path.join(src, "addon.xml"), encoding="utf-8", errors="replace").read()
+    if "R240 escapes SQLite LIKE wildcards" not in addon_xml:
+        r240_errors.append("addon.xml 缺少 R240 news 标记")
+    if r240_errors:
+        fail.extend(r240_errors)
+    else:
+        print("PASS R240 SQLite LIKE 转义/title 排序/非法过滤回退断言")
+
 # 5. 可安装性：目录结构必须是 addon_id/addon.xml
 if fail:
     for f in fail:
