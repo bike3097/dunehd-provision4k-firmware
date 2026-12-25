@@ -11,9 +11,9 @@
 ```
 fastvfs-harness/
 ├── build_and_run.sh          # 引擎层一键：编译 + 起服务 + 跑 + 清理
-├── build_and_run_builtin.sh  # 内置层一键：提取 101.50 + 叠加 109 + stub 编译 + 运行
+├── build_and_run_builtin.sh  # 内置层一键：提取 101.50 + 叠加 109/122/125 + stub 编译 + 运行
 ├── gen_builtin_test_tree.py  # 从 fastvfs 补丁解析 new file 到临时树（支持 overlay 后续补丁）
-├── test_server.py            # 本地 HTTP 服务：Range/302/慢速/403 等端点及 32MB /big.iso
+├── test_server.py            # 本地 HTTP 服务：Range/302/慢速/403/并发统计等端点及 32MB /big.iso、80MB /large.iso
 ├── harness                   # 编译产物（gitignore，勿提交）
 ├── builtin/                  # 内置层测试的轻量 Kodi stub + main.cpp
 │   ├── URL.h / IFile.h / SpecialProtocol.h
@@ -90,13 +90,15 @@ overlay 到已提取的 101.50 源码树，因此内置层回归始终覆盖当�
 
 ```
 引擎层:  ========== 结果: PASS=42 FAIL=0 ==========
-内置层:  RESULT PASS=68 FAIL=0
+内置层:  RESULT PASS=79 FAIL=0
 ```
 
-内置层 68 条断言含 R211 新增的 ISO 直取、延迟 Worker、随机直取不重置 Worker、MKV 尾预取保留
-与 summary `direct=` 日志断言；WB 构建机（系统 libcurl 满足 >= 7.83）同样实测 `68/0` 与 `42/0`。
+内置层 79 条断言含 R211 的 ISO 直取、延迟 Worker、随机直取不重置 Worker、MKV 尾预取保留
+与 summary `direct=` 日志断言，以及 R247 新增的 80MB 大 ISO 并行预取（4 连接、4MB 分块、48MB 窗口）、
+`/stats` 并发峰值（max_active>=2）、Seek 64MB 触发窗口重定位/回退 8MB、summary `prefetch_ok>0` 与
+`prefetch_fail=0` 断言；WB 构建机（系统 libcurl 满足 >= 7.83）同样实测 `79/0` 与 `42/0`。
 引擎层与内置层在宿主 ASan+UBSan 下通过。历史基线：2026-12-18 宿主/ aarch64 qemu 为 PASS=36 / 26；
-2026-12-21 内置层为 PASS=55；2026-12-22 R211 后为 PASS=68。日志侧确认引擎真实执行了 `Stat Success`、
+2026-12-21 内置层为 PASS=55；2026-12-22 R211 后为 PASS=68；2026-12-25 R247 后为 PASS=79。日志侧确认引擎真实执行了 `Stat Success`、
 `DownloadRange 发送 Range`、`Accept-Ranges` 探测、302 `Effective URL` 更新等路径，非空跑。
 
 ## 上游版本

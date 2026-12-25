@@ -5,6 +5,7 @@
 import http.server
 import socketserver
 import sys
+import threading
 import time
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 18923
@@ -12,6 +13,11 @@ PATTERN = b"FASTVFS-HARNESS-PATTERN-"  # 24 bytes
 PAYLOAD = (PATTERN * ((4 * 1024 * 1024) // len(PATTERN) + 1))[: 4 * 1024 * 1024]  # 精确 4MB
 BIG_SIZE = 32 * 1024 * 1024
 BIG_PAYLOAD = (PATTERN * (BIG_SIZE // len(PATTERN) + 1))[:BIG_SIZE]  # R211 随机读直取测试
+# R247: >=64MB 大 ISO 走多连接并行预取；每 256KB 延迟 20ms（约 12.8MB/s/连接）以制造可观测的并发覆盖
+LARGE_SIZE = 80 * 1024 * 1024
+LARGE_PAYLOAD = (PATTERN * (LARGE_SIZE // len(PATTERN) + 1))[:LARGE_SIZE]
+_LARGE_LOCK = threading.Lock()
+_LARGE_STATE = {"active": 0, "max": 0}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -25,6 +31,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return PAYLOAD[: 256 * 1024]
         if path == "/big.iso":
             return BIG_PAYLOAD
+        if path == "/large.iso":
+            return LARGE_PAYLOAD
         return PAYLOAD
 
     def do_HEAD(self):
@@ -61,8 +69,60 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except BrokenPipeError:
             pass
 
+    def _handle_large_range(self, path_only):
+        body = self._body(path_only)
+        rng = self.headers.get("Range")
+        if not (rng and rng.startswith("bytes=")):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Accept-Ranges", "bytes")
+            self.end_headers()
+            return
+        spec = rng.split("=", 1)[1].split(",")[0]
+        parts = spec.split("-")
+        start = int(parts[0]) if parts[0] else 0
+        end = min(int(parts[1]), len(body) - 1) if len(parts) > 1 and parts[1] else len(body) - 1
+        if start > end:
+            self.send_response(416)
+            self.send_header("Content-Range", "bytes */%d" % len(body))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        data = body[start : end + 1]
+        with _LARGE_LOCK:
+            _LARGE_STATE["active"] += 1
+            _LARGE_STATE["max"] = max(_LARGE_STATE["max"], _LARGE_STATE["active"])
+        try:
+            self.send_response(206)
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, len(body)))
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Accept-Ranges", "bytes")
+            self.end_headers()
+            for off in range(0, len(data), 256 * 1024):
+                if off > 0:
+                    time.sleep(0.02)
+                self.wfile.write(data[off : off + 256 * 1024])
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            with _LARGE_LOCK:
+                _LARGE_STATE["active"] -= 1
+
     def do_GET(self):
         path_only = self.path.split("?", 1)[0]
+        if path_only == "/large.iso":
+            self._handle_large_range(path_only)
+            return
+        if path_only == "/stats":
+            with _LARGE_LOCK:
+                body = ("max_active_large=%d\n" % _LARGE_STATE["max"]).encode("ascii")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path_only == "/expired-redirect.iso":
             # 清除旧签名缓存后重新访问原始 URL，应 302 到新鲜的 /signed/2.iso。
             self.send_response(302)

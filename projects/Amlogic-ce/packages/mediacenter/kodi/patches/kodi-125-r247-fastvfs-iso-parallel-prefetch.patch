@@ -1,0 +1,623 @@
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.cpp
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+@@ -34,6 +34,20 @@
+ std::atomic<size_t> CCurlBuffer::LRU_TOTAL_SIZE{100 * 1024 * 1024};
+ std::atomic<size_t> CCurlBuffer::LRU_MAX_BLOCKS{100};
+ 
++// R247: ISO 顺序播放多连接并行预取。
++// beta91/beta92 日志实测 95.9GB 4K UHD 原盘（约 140 分钟，平均码率 ~11.4MB/s）单连接
++// 流式预读只有 4~6MB/s，LRU/RingBuffer 长期追不上播放，每数秒卡顿并触发 decoder timeout。
++// 顺序读稳定后启用 N 条 Range 连接按 4MB 分块并行预取并直接写入全局 LRU。
++namespace
++{
++constexpr int64_t kPrefetchChunkBlocks = 2;   // 每次 Range 2 个 2MB LRU 块 = 4MB
++constexpr int64_t kPrefetchWindowBlocks = 24; // 预取窗口 48MB（LRU 总 50 块 = 100MB）
++constexpr int64_t kPrefetchMinFileBytes = 64LL * 1024 * 1024; // 小文件保持 R211 单 Worker
++constexpr int kPrefetchWaitMs = 1800;         // 等待预取块上限，超时回退单块直取
++constexpr int kPrefetchMaxFailures = 3;       // 连续失败降级回单连接 Worker
++constexpr int kPrefetchMaxConnections = 8;
++} // namespace
++
+ // 日志脱敏：抹除 scheme://user:pass@ 中的凭据，供无 VFSUrl 对象的字符串使用
+ static std::string RedactUrlString(const std::string &url)
+ {
+@@ -662,6 +676,7 @@
+   if (m_closed)
+     return;
+   m_closed = true;
++  StopPrefetch();
+ 
+   FastVFSLog(FVL_DEBUG, "FastVFS: Close() called, logical pos=%lld, ForWrite=%d", m_logical_position, m_for_write);
+ 
+@@ -782,6 +797,10 @@
+   m_stat_direct_fetch_ok.store(0, std::memory_order_relaxed);
+   m_stat_direct_fetch_fail.store(0, std::memory_order_relaxed);
+   m_stat_lazy_prune.store(0, std::memory_order_relaxed);
++  m_stat_prefetch_chunks_ok.store(0, std::memory_order_relaxed);
++  m_stat_prefetch_chunks_fail.store(0, std::memory_order_relaxed);
++  m_stat_prefetch_blocks_ok.store(0, std::memory_order_relaxed);
++  m_stat_prefetch_reseek.store(0, std::memory_order_relaxed);
+   m_last_lru_block.store(-1, std::memory_order_relaxed);
+   m_logged_first_lru_hit.store(false, std::memory_order_relaxed);
+   m_logged_first_lru_fill.store(false, std::memory_order_relaxed);
+@@ -797,7 +816,7 @@
+   FastVFSLog(FVL_INFO,
+             "FastVFS: %s summary reads=%llu bytes=%llu seeks=%llu lru_hit=%llu lru_miss=%llu "
+             "ring_fill=%llu resets=%llu tail_ok=%llu tail_fail=%llu direct=%llu direct_fail=%llu "
+-            "prune=%llu errors=%llu elapsed_ms=%lld url=%s",
++            "prune=%llu errors=%llu elapsed_ms=%lld prefetch_ok=%llu prefetch_fail=%llu prefetch_blocks=%llu reseek=%llu url=%s",
+             reason ? reason : "close",
+             static_cast<unsigned long long>(m_stat_read_calls.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_bytes_read.load(std::memory_order_relaxed)),
+@@ -812,7 +831,12 @@
+             static_cast<unsigned long long>(m_stat_direct_fetch_fail.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_lazy_prune.load(std::memory_order_relaxed)),
+             static_cast<unsigned long long>(m_stat_errors.load(std::memory_order_relaxed)),
+-            elapsed_ms, m_safe_url.c_str());
++            elapsed_ms,
++            static_cast<unsigned long long>(m_stat_prefetch_chunks_ok.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_prefetch_chunks_fail.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_prefetch_blocks_ok.load(std::memory_order_relaxed)),
++            static_cast<unsigned long long>(m_stat_prefetch_reseek.load(std::memory_order_relaxed)),
++            m_safe_url.c_str());
+ }
+ 
+ // -----------------------------------------------------------------------------------------
+@@ -820,6 +844,14 @@
+ // -----------------------------------------------------------------------------------------
+ void CCurlBuffer::ResetForReuse()
+ {
++  StopPrefetch();
++  m_prefetch_active.store(false, std::memory_order_relaxed);
++  m_prefetch_degraded.store(false, std::memory_order_relaxed);
++  m_prefetch_epoch.store(0, std::memory_order_relaxed);
++  m_prefetch_next_chunk.store(0, std::memory_order_relaxed);
++  m_read_hint_block.store(-1, std::memory_order_relaxed);
++  m_prefetch_seq_streak.store(0, std::memory_order_relaxed);
++  m_prefetch_failures.store(0, std::memory_order_relaxed);
+   bool stalled_worker = false;
+   {
+     std::lock_guard<std::mutex> lock(m_ring_buffer_mutex);
+@@ -1831,6 +1863,14 @@
+   // 重置运行状态确保安全
+   m_is_running = false;
+   m_opened_for_read = true;
++  StopPrefetch();
++  m_prefetch_active.store(false, std::memory_order_relaxed);
++  m_prefetch_degraded.store(false, std::memory_order_relaxed);
++  m_prefetch_epoch.store(0, std::memory_order_relaxed);
++  m_prefetch_next_chunk.store(0, std::memory_order_relaxed);
++  m_read_hint_block.store(-1, std::memory_order_relaxed);
++  m_prefetch_seq_streak.store(0, std::memory_order_relaxed);
++  m_prefetch_failures.store(0, std::memory_order_relaxed);
+   ResetStats();
+ 
+   const std::string orig_ext = GetFileExtensionFromUrl(m_file_url);
+@@ -2097,7 +2137,25 @@
+   return false;
+ }
+ 
+-bool CCurlBuffer::DownloadRange(CURL_HANDLE *curl, int64_t start, int64_t length, std::vector<uint8_t> &buffer)
++int CCurlBuffer::RangeProgressCallback(void *clientp, curl_off_t dltotal, curl_off_t dlnow,
++                                       curl_off_t ultotal, curl_off_t ulnow)
++{
++  (void)dltotal;
++  (void)dlnow;
++  (void)ultotal;
++  (void)ulnow;
++  const auto *ctx = static_cast<const RangeCancelContext *>(clientp);
++  if (!ctx)
++    return 0;
++  if (ctx->stop && ctx->stop->load(std::memory_order_relaxed))
++    return 1;
++  if (ctx->epoch && ctx->epoch->load(std::memory_order_relaxed) != ctx->expected_epoch)
++    return 1;
++  return 0;
++}
++
++bool CCurlBuffer::DownloadRange(CURL_HANDLE *curl, int64_t start, int64_t length, std::vector<uint8_t> &buffer,
++                                const RangeCancelContext *cancel)
+ {
+   if (!curl)
+     return false;
+@@ -2119,9 +2177,19 @@
+       buffer.resize(last_received);
+     return false;
+   };
++  auto is_cancelled = [cancel]()
++  {
++    if (!cancel)
++      return false;
++    if (cancel->stop && cancel->stop->load(std::memory_order_relaxed))
++      return true;
++    return cancel->epoch && cancel->epoch->load(std::memory_order_relaxed) != cancel->expected_epoch;
++  };
+ 
+   while (retries < m_net_max_retries)
+   {
++    if (is_cancelled())
++      return fail();
+     // 复用 SetupCurlOptions 的部分逻辑，但需要手动设置 WriteFunction
+     // [Retry] 每次重试前重置 handle 状态
+     curl_easy_reset(curl);
+@@ -2134,6 +2202,13 @@
+ 
+     // Use new helper
+     SetupDownloadRangeOptions(curl, target_url, start, length);
++    if (cancel)
++    {
++      // R247: 并行预取的 Range 下载需要可中止（seek/stop/epoch 变更立即退出，不阻塞 Close）
++      curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
++      curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, CCurlBuffer::RangeProgressCallback);
++      curl_easy_setopt(curl, CURLOPT_XFERINFODATA, const_cast<RangeCancelContext *>(cancel));
++    }
+ 
+     if (retries == 0) // Reduce log spam
+     {
+@@ -2157,6 +2232,8 @@
+     CURLcode res = curl_easy_perform(curl);
+ 
+     last_received = ctx.offset;
++    if (is_cancelled())
++      return fail();
+     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response_code);
+ 
+     if (res == CURLE_OK && (response_code == 200 || response_code == 206))
+@@ -2302,6 +2379,282 @@
+ }
+ 
+ // -----------------------------------------------------------------------------------------
++// R247: ISO 多连接并行预取
++// -----------------------------------------------------------------------------------------
++bool CCurlBuffer::IsParallelPrefetchEligible() const
++{
++  if (m_parallel_prefetch_conns < 2)
++    return false;
++  if (!m_is_iso.load(std::memory_order_relaxed) || !m_support_range.load(std::memory_order_relaxed))
++    return false;
++  return m_total_size.load(std::memory_order_relaxed) >= kPrefetchMinFileBytes;
++}
++
++bool CCurlBuffer::PrefetchBlockCached(int64_t block_num) const
++{
++  const int64_t lru_block = static_cast<int64_t>(LRU_BLOCK_SIZE.load(std::memory_order_relaxed));
++  const int64_t total = m_total_size.load(std::memory_order_relaxed);
++  if (block_num < 0 || lru_block <= 0)
++    return false;
++  const int64_t block_start = block_num * lru_block;
++  if (total > 0 && block_start >= total)
++    return false;
++  int64_t expected = lru_block;
++  if (total > 0)
++    expected = std::min<int64_t>(expected, total - block_start);
++  std::shared_ptr<std::vector<uint8_t>> block;
++  {
++    std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
++    block = g_lru_cache.Get(m_file_url, m_mod_time, block_num);
++  }
++  return block && static_cast<int64_t>(block->size()) >= expected;
++}
++
++bool CCurlBuffer::WaitForPrefetchedBlock(int64_t block_num, int timeout_ms)
++{
++  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
++  for (;;)
++  {
++    if (PrefetchBlockCached(block_num))
++      return true;
++    if (m_prefetch_stop.load(std::memory_order_relaxed) ||
++        m_prefetch_degraded.load(std::memory_order_relaxed))
++      return false;
++    if (std::chrono::steady_clock::now() >= deadline)
++      return false;
++    std::unique_lock<std::mutex> lock(m_prefetch_mutex);
++    m_prefetch_cv.wait_for(lock, std::chrono::milliseconds(25));
++  }
++}
++
++void CCurlBuffer::DegradePrefetch(const char *reason)
++{
++  bool expected = false;
++  if (!m_prefetch_degraded.compare_exchange_strong(expected, true, std::memory_order_relaxed))
++    return;
++  {
++    std::lock_guard<std::mutex> lock(m_prefetch_mutex);
++    m_prefetch_epoch.fetch_add(1, std::memory_order_relaxed);
++  }
++  m_prefetch_cv.notify_all();
++  FastVFSLog(FVL_WARNING,
++             "FastVFS: ISO parallel prefetch degraded (%s); fallback to single Worker url=%s",
++             reason ? reason : "unknown", m_safe_url.c_str());
++}
++
++void CCurlBuffer::StartPrefetch(int64_t hint_block)
++{
++  if (m_prefetch_started.exchange(true, std::memory_order_acq_rel))
++    return;
++  const int conns = std::max(2, std::min(m_parallel_prefetch_conns, kPrefetchMaxConnections));
++  if (hint_block < 0)
++    hint_block = 0;
++  // 从当前块所在 chunk 起步（包含当前块）：触发预取的当块也在预取范围内，避免等满超时
++  const int64_t chunk = hint_block / kPrefetchChunkBlocks;
++  {
++    std::lock_guard<std::mutex> lock(m_prefetch_mutex);
++    m_prefetch_degraded.store(false, std::memory_order_relaxed);
++    m_prefetch_stop.store(false, std::memory_order_relaxed);
++    m_prefetch_failures.store(0, std::memory_order_relaxed);
++    m_prefetch_next_chunk.store(chunk, std::memory_order_relaxed);
++    m_prefetch_epoch.fetch_add(1, std::memory_order_relaxed);
++    m_prefetch_active.store(true, std::memory_order_relaxed);
++  }
++  const int64_t lru_block = static_cast<int64_t>(LRU_BLOCK_SIZE.load(std::memory_order_relaxed));
++  const long long chunk_mb = static_cast<long long>((kPrefetchChunkBlocks * lru_block) / (1024 * 1024));
++  const long long window_mb = static_cast<long long>((kPrefetchWindowBlocks * lru_block) / (1024 * 1024));
++  FastVFSLog(FVL_INFO,
++             "FastVFS: ISO parallel prefetch active conns=%d chunk=%lldMB window=%lldMB url=%s",
++             conns, chunk_mb, window_mb, m_safe_url.c_str());
++  m_prefetch_threads.clear();
++  m_prefetch_threads.reserve(static_cast<size_t>(conns));
++  for (int i = 0; i < conns; ++i)
++    m_prefetch_threads.emplace_back(&CCurlBuffer::PrefetchThread, this);
++  m_prefetch_cv.notify_all();
++}
++
++void CCurlBuffer::StopPrefetch()
++{
++  {
++    std::lock_guard<std::mutex> lock(m_prefetch_mutex);
++    m_prefetch_active.store(false, std::memory_order_relaxed);
++    m_prefetch_stop.store(true, std::memory_order_relaxed);
++    m_prefetch_epoch.fetch_add(1, std::memory_order_relaxed);
++  }
++  m_prefetch_cv.notify_all();
++  for (auto &t : m_prefetch_threads)
++  {
++    if (t.joinable())
++      t.join();
++  }
++  m_prefetch_threads.clear();
++  m_prefetch_started.store(false, std::memory_order_relaxed);
++  m_prefetch_stop.store(false, std::memory_order_relaxed);
++}
++
++void CCurlBuffer::RelocatePrefetch(int64_t block_num)
++{
++  if (block_num < 0)
++    return;
++  {
++    std::lock_guard<std::mutex> lock(m_prefetch_mutex);
++    m_prefetch_epoch.fetch_add(1, std::memory_order_relaxed);
++    m_prefetch_next_chunk.store(block_num / kPrefetchChunkBlocks, std::memory_order_relaxed);
++    m_prefetch_failures.store(0, std::memory_order_relaxed);
++  }
++  m_stat_prefetch_reseek.fetch_add(1, std::memory_order_relaxed);
++  m_prefetch_cv.notify_all();
++  FastVFSLog(FVL_DEBUG, "FastVFS: ISO parallel prefetch relocated block=%lld chunk=%lld",
++             static_cast<long long>(block_num), static_cast<long long>(block_num / kPrefetchChunkBlocks));
++}
++
++void CCurlBuffer::UpdatePrefetchReadHint(int64_t block_num, bool sequential_next)
++{
++  const int64_t prev = m_read_hint_block.exchange(block_num, std::memory_order_relaxed);
++  if (!m_prefetch_started.load(std::memory_order_relaxed))
++  {
++    if (sequential_next)
++    {
++      const int streak = m_prefetch_seq_streak.fetch_add(1, std::memory_order_relaxed) + 1;
++      // 连续 3 个块顺序推进（两段相邻）才启动：ISO 初始化阶段的随机元数据探测不触发预取
++      if (streak >= 2)
++        StartPrefetch(block_num);
++    }
++    else
++    {
++      m_prefetch_seq_streak.store(0, std::memory_order_relaxed);
++    }
++    return;
++  }
++  if (m_prefetch_degraded.load(std::memory_order_relaxed))
++    return;
++  if (prev >= 0 && (block_num < prev || block_num > prev + 8))
++  {
++    RelocatePrefetch(block_num);
++    return;
++  }
++  if (block_num > prev)
++    m_prefetch_cv.notify_all();
++}
++
++void CCurlBuffer::PrefetchThread()
++{
++  CURL_HANDLE *curl = curl_easy_init();
++  if (!curl)
++  {
++    FastVFSLog(FVL_WARNING, "FastVFS: parallel prefetch curl_easy_init failed");
++    return;
++  }
++  const int64_t lru_block = static_cast<int64_t>(LRU_BLOCK_SIZE.load(std::memory_order_relaxed));
++  for (;;)
++  {
++    int64_t chunk_num = -1;
++    int64_t epoch = 0;
++    {
++      std::unique_lock<std::mutex> lock(m_prefetch_mutex);
++      for (;;)
++      {
++        if (m_prefetch_stop.load(std::memory_order_relaxed))
++          break;
++        if (!m_prefetch_active.load(std::memory_order_relaxed) ||
++            m_prefetch_degraded.load(std::memory_order_relaxed))
++        {
++          m_prefetch_cv.wait_for(lock, std::chrono::milliseconds(100));
++          continue;
++        }
++        const int64_t hint = m_read_hint_block.load(std::memory_order_relaxed);
++        if (hint < 0)
++        {
++          m_prefetch_cv.wait_for(lock, std::chrono::milliseconds(100));
++          continue;
++        }
++        const int64_t next = m_prefetch_next_chunk.load(std::memory_order_relaxed);
++        if (next * kPrefetchChunkBlocks >= hint + kPrefetchWindowBlocks)
++        {
++          m_prefetch_cv.wait_for(lock, std::chrono::milliseconds(100));
++          continue;
++        }
++        chunk_num = next;
++        m_prefetch_next_chunk.store(next + 1, std::memory_order_relaxed);
++        epoch = m_prefetch_epoch.load(std::memory_order_relaxed);
++        break;
++      }
++    }
++    if (chunk_num < 0)
++      break;
++
++    const int64_t total = m_total_size.load(std::memory_order_relaxed);
++    const int64_t chunk_start = chunk_num * kPrefetchChunkBlocks * lru_block;
++    if (total > 0 && chunk_start >= total)
++      continue;
++    int64_t chunk_len = kPrefetchChunkBlocks * lru_block;
++    if (total > 0 && chunk_start + chunk_len > total)
++      chunk_len = total - chunk_start;
++    if (chunk_len <= 0)
++      continue;
++
++    std::vector<uint8_t> data(static_cast<size_t>(chunk_len));
++    RangeCancelContext cancel;
++    cancel.stop = &m_prefetch_stop;
++    cancel.epoch = &m_prefetch_epoch;
++    cancel.expected_epoch = epoch;
++    const auto t0 = std::chrono::steady_clock::now();
++    const bool ok = DownloadRange(curl, chunk_start, chunk_len, data, &cancel);
++    const long long elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
++                                     std::chrono::steady_clock::now() - t0)
++                                     .count();
++    const bool current = !m_prefetch_stop.load(std::memory_order_relaxed) &&
++                         m_prefetch_epoch.load(std::memory_order_relaxed) == epoch;
++    if (!current)
++    {
++      FastVFSLog(FVL_DEBUG, "FastVFS: parallel prefetch chunk discarded (epoch changed) start=%lld",
++                 static_cast<long long>(chunk_start));
++      continue;
++    }
++    if (ok && static_cast<int64_t>(data.size()) == chunk_len)
++    {
++      int64_t blocks = 0;
++      for (int64_t b = 0; b < kPrefetchChunkBlocks; ++b)
++      {
++        const int64_t offset = b * lru_block;
++        if (offset >= chunk_len)
++          break;
++        const int64_t block_bytes = std::min(lru_block, chunk_len - offset);
++        if (block_bytes <= 0)
++          continue;
++        const int64_t block_num = chunk_num * kPrefetchChunkBlocks + b;
++        {
++          std::lock_guard<std::mutex> lru_lock(g_lru_cache_mutex);
++          g_lru_cache.Put(m_file_url, m_mod_time, block_num, data.data() + offset, static_cast<size_t>(block_bytes));
++        }
++        ++blocks;
++      }
++      m_stat_prefetch_chunks_ok.fetch_add(1, std::memory_order_relaxed);
++      m_stat_prefetch_blocks_ok.fetch_add(static_cast<uint64_t>(blocks), std::memory_order_relaxed);
++      m_prefetch_failures.store(0, std::memory_order_relaxed);
++      FastVFSLog(FVL_DEBUG, "FastVFS: parallel prefetch chunk ok start=%lld bytes=%lld blocks=%lld elapsed_ms=%lld",
++                 static_cast<long long>(chunk_start), static_cast<long long>(chunk_len),
++                 static_cast<long long>(blocks), elapsed_ms);
++      m_prefetch_cv.notify_all();
++    }
++    else
++    {
++      m_stat_prefetch_chunks_fail.fetch_add(1, std::memory_order_relaxed);
++      const int fails = m_prefetch_failures.fetch_add(1, std::memory_order_relaxed) + 1;
++      FastVFSLog(FVL_WARNING,
++                 "FastVFS: parallel prefetch chunk failed start=%lld bytes=%lld elapsed_ms=%lld fails=%d/%d",
++                 static_cast<long long>(chunk_start), static_cast<long long>(chunk_len), elapsed_ms,
++                 fails, kPrefetchMaxFailures);
++      if (fails >= kPrefetchMaxFailures)
++        DegradePrefetch("chunk failures");
++      else
++        m_prefetch_cv.notify_all();
++    }
++  }
++  curl_easy_cleanup(curl);
++}
++
++// -----------------------------------------------------------------------------------------
+ // 真正的工作函数：Worker Thread 下的 Progress Callback
+ // -----------------------------------------------------------------------------------------
+ // libcurl xferinfo callback ABI requires void*.
+@@ -3325,6 +3678,21 @@
+     int64_t block_num = current_pos / LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
+     size_t block_offset = (size_t)(current_pos % LRU_BLOCK_SIZE.load(std::memory_order_relaxed));
+ 
++    // R247: ISO 多连接预取模式按“块切换”更新提示/连续读计数（同一块内的多次 Read 不重复计数）
++    bool iso_prefetch_eligible = false;
++    bool iso_prefetch_sequential = false;
++    if (use_lru_accel && m_is_iso.load(std::memory_order_relaxed) && IsParallelPrefetchEligible())
++    {
++      iso_prefetch_eligible = true;
++      const int64_t prev_block = m_last_lru_block.load(std::memory_order_relaxed);
++      if (block_num != prev_block)
++      {
++        const int64_t old_prev = m_last_lru_block.exchange(block_num, std::memory_order_relaxed);
++        iso_prefetch_sequential = (old_prev >= 0 && block_num == old_prev + 1);
++        UpdatePrefetchReadHint(block_num, iso_prefetch_sequential);
++      }
++    }
++
+     // ---------------------------------------------------------
+     // 1. 检查 LRU 块缓存
+     // ---------------------------------------------------------
+@@ -3447,28 +3815,64 @@
+                      "FastVFS: ISO direct-range mode active (tail prefetch skipped, lazy sequential worker)");
+         }
+       }
+-      const int64_t prev_block = m_last_lru_block.exchange(block_num, std::memory_order_relaxed);
+-      const bool sequential_next = (prev_block >= 0 && block_num == prev_block + 1);
+-      bool in_or_near_ring = false;
+-      {
+-        std::lock_guard<std::mutex> rb_lock(m_ring_buffer_mutex);
+-        const int64_t download_end = m_download_position.load(std::memory_order_relaxed);
+-        const int64_t buf_start = download_end - (int64_t)m_rb_bytes_available;
+-        const bool exact_ring_hit =
+-            block_start >= buf_start && block_end_ideal <= download_end;
+-        const bool near_ring =
+-            download_end > buf_start && block_start < download_end + lru_block_now &&
+-            block_end_ideal > buf_start;
+-        if (exact_ring_hit || near_ring)
+-          in_or_near_ring = true;
++      if (iso_prefetch_eligible)
++      {
++        const bool prefetch_alive = m_prefetch_started.load(std::memory_order_relaxed) &&
++                                    !m_prefetch_degraded.load(std::memory_order_relaxed);
++        if (prefetch_alive)
++        {
++          if (iso_prefetch_sequential)
++          {
++            if (WaitForPrefetchedBlock(block_num, kPrefetchWaitMs))
++              continue;
++            if (FetchBlockDirect(block_num, block_start, initial_block_size))
++              continue;
++            DegradePrefetch("prefetch wait timeout and direct fetch failed");
++          }
++          else
++          {
++            // 非连续读（菜单/章节元数据随机访问）：直接单块直取，不等待预取窗口
++            if (FetchBlockDirect(block_num, block_start, initial_block_size))
++              continue;
++            DegradePrefetch("random direct fetch failed");
++          }
++        }
++        else if (!m_prefetch_degraded.load(std::memory_order_relaxed))
++        {
++          // 并行预取尚未启动（连续读未满阈值）：ISO 起播/探测继续单块直取，不启动单连接 Worker
++          if (FetchBlockDirect(block_num, block_start, initial_block_size))
++            continue;
++          FastVFSLog(FVL_DEBUG,
++                     "FastVFS: ISO direct-range miss fallback to worker block=%lld",
++                     (long long)block_num);
++        }
++        // 已降级或直取失败：落到下方单连接 Worker 路径兜底
+       }
+-      if (!in_or_near_ring && !sequential_next)
++      else
+       {
+-        if (FetchBlockDirect(block_num, block_start, initial_block_size))
+-          continue;
+-        FastVFSLog(FVL_DEBUG,
+-                   "FastVFS: ISO direct-range miss fallback to worker block=%lld",
+-                   (long long)block_num);
++        const int64_t prev_block = m_last_lru_block.exchange(block_num, std::memory_order_relaxed);
++        const bool sequential_next = (prev_block >= 0 && block_num == prev_block + 1);
++        bool in_or_near_ring = false;
++        {
++          std::lock_guard<std::mutex> rb_lock(m_ring_buffer_mutex);
++          const int64_t download_end = m_download_position.load(std::memory_order_relaxed);
++          const int64_t buf_start = download_end - (int64_t)m_rb_bytes_available;
++          const bool exact_ring_hit =
++              block_start >= buf_start && block_end_ideal <= download_end;
++          const bool near_ring =
++              download_end > buf_start && block_start < download_end + lru_block_now &&
++              block_end_ideal > buf_start;
++          if (exact_ring_hit || near_ring)
++            in_or_near_ring = true;
++        }
++        if (!in_or_near_ring && !sequential_next)
++        {
++          if (FetchBlockDirect(block_num, block_start, initial_block_size))
++            continue;
++          FastVFSLog(FVL_DEBUG,
++                     "FastVFS: ISO direct-range miss fallback to worker block=%lld",
++                     (long long)block_num);
++        }
+       }
+     }
+     else
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.h b/xbmc/filesystem/StreamFast/CurlBuffer.h
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.h
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.h
+@@ -87,6 +87,9 @@
+   bool m_accel_non_video = false; // 对非视频文件也启用 LRU 加速
+   bool m_enable_redirect = true;  // 跟随 302 跳转
+ 
++  // R247: ISO 多连接并行预取连接数（0/1 关闭；仅对 >=64MB 且支持 Range 的 ISO 启用）
++  int m_parallel_prefetch_conns = 4;
++
+   // -----------------------------------------------------------------------
+   // Network Timeouts & Limits
+   // -----------------------------------------------------------------------
+@@ -138,10 +141,28 @@
+   static size_t WorkerHeaderCallback(char *buffer, size_t size, size_t nitems, void *userp);
+ 
+   // 缓存填充专用
+-  bool DownloadRange(CURL_HANDLE *curl, int64_t start, int64_t length, std::vector<uint8_t> &buffer);
++  struct RangeCancelContext
++  {
++    const std::atomic<bool> *stop = nullptr;
++    const std::atomic<int64_t> *epoch = nullptr;
++    int64_t expected_epoch = 0;
++  };
++  static int RangeProgressCallback(void *clientp, curl_off_t dltotal, curl_off_t dlnow, curl_off_t ultotal, curl_off_t ulnow);
++  bool DownloadRange(CURL_HANDLE *curl, int64_t start, int64_t length, std::vector<uint8_t> &buffer,
++                     const RangeCancelContext *cancel = nullptr);
+   static size_t CacheWriteCallback(void *contents, size_t size, size_t nmemb, void *userp);
+   // R211 ISO 随机读直取：只下载单个 LRU 块，不打断正在顺序预读的 Worker。
+   bool FetchBlockDirect(int64_t block_num, int64_t block_start, int64_t block_size);
++  // R247 ISO 顺序播放多连接并行预取（绕开 115CDN 单连接 3~8MB/s 的吞吐上限）
++  bool IsParallelPrefetchEligible() const;
++  void PrefetchThread();
++  void StartPrefetch(int64_t hint_block);
++  void StopPrefetch();
++  void RelocatePrefetch(int64_t block_num);
++  void DegradePrefetch(const char *reason);
++  void UpdatePrefetchReadHint(int64_t block_num, bool sequential_next);
++  bool WaitForPrefetchedBlock(int64_t block_num, int timeout_ms);
++  bool PrefetchBlockCached(int64_t block_num) const;
+ 
+   // 内部辅助
+   void SetupBaseCurlOptions(CURL_HANDLE *curl, const std::string &target_url);
+@@ -237,6 +258,23 @@
+   std::atomic<bool> m_logged_first_lru_fill{false};
+   std::atomic<bool> m_logged_iso_direct{false};
+   std::mutex m_direct_fetch_mutex;
++  // R247 ISO 多连接并行预取状态
++  std::atomic<bool> m_prefetch_started{false};
++  std::atomic<bool> m_prefetch_active{false};
++  std::atomic<bool> m_prefetch_stop{false};
++  std::atomic<bool> m_prefetch_degraded{false};
++  std::atomic<int64_t> m_prefetch_epoch{0};
++  std::atomic<int64_t> m_prefetch_next_chunk{0};
++  std::atomic<int64_t> m_read_hint_block{-1};
++  std::atomic<int> m_prefetch_seq_streak{0};
++  std::atomic<int> m_prefetch_failures{0};
++  std::atomic<uint64_t> m_stat_prefetch_chunks_ok{0};
++  std::atomic<uint64_t> m_stat_prefetch_chunks_fail{0};
++  std::atomic<uint64_t> m_stat_prefetch_blocks_ok{0};
++  std::atomic<uint64_t> m_stat_prefetch_reseek{0};
++  std::mutex m_prefetch_mutex;
++  std::condition_variable m_prefetch_cv;
++  std::vector<std::thread> m_prefetch_threads;
+   std::chrono::steady_clock::time_point m_stat_start;
+   bool m_opened_for_read = false;
+ 

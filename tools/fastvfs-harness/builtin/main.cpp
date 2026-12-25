@@ -7,6 +7,9 @@
 #include <vector>
 #include <unistd.h>
 #include <climits>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 
 static int g_pass = 0, g_fail = 0;
 #define CHECK(cond, ...) do { if (cond) { printf("  [PASS] "); printf(__VA_ARGS__); printf("\n"); ++g_pass; } else { printf("  [FAIL] "); printf(__VA_ARGS__); printf("\n"); ++g_fail; } } while(0)
@@ -14,6 +17,30 @@ static int g_pass = 0, g_fail = 0;
 static std::string base() {
   const char* env = getenv("FASTVFS_HARNESS_PORT");
   return std::string("http://127.0.0.1:") + (env && *env ? env : "18923");
+}
+static int fetch_large_max_active() {
+  const char* env = getenv("FASTVFS_HARNESS_PORT");
+  const int port = (env && *env) ? atoi(env) : 18923;
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) return -1;
+  sockaddr_in addr{};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons((uint16_t)port);
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  if (connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0) { close(fd); return -1; }
+  const char req[] = "GET /stats HTTP/1.0\r\nHost: localhost\r\n\r\n";
+  if (send(fd, req, sizeof(req) - 1, 0) < 0) { close(fd); return -1; }
+  std::string body;
+  char buf[1024];
+  for (;;) {
+    ssize_t n = recv(fd, buf, sizeof(buf), 0);
+    if (n <= 0) break;
+    body.append(buf, (size_t)n);
+  }
+  close(fd);
+  const size_t pos = body.find("max_active_large=");
+  if (pos == std::string::npos) return -1;
+  return atoi(body.c_str() + pos + strlen("max_active_large="));
 }
 static std::vector<uint8_t> expected(size_t total) {
   std::vector<uint8_t> v(total);
@@ -179,10 +206,53 @@ int main() {
     fb.Close();
   }
 
+  // R247: >=64MB ISO 顺序读走 4 连接并行预取（4MB Range 分块直接写 LRU）；seek 重定位后内容一致
+  {
+    const size_t large_bytes = 80 * 1024 * 1024;
+    CFastCurlFile fl;
+    CURL lcurl(base() + "/large.iso");
+    CHECK(fl.Open(lcurl), "R247 large.iso(80MB) Open");
+    CHECK(fl.GetLength() == (int64_t)large_bytes, "R247 large.iso GetLength == 80MB");
+    std::vector<uint8_t> lb(256 * 1024);
+    const char* kPat = "FASTVFS-HARNESS-PATTERN-";
+    const size_t kPatLen = strlen(kPat);
+    bool seq_ok = true;
+    for (size_t off = 0; off < 24 * 1024 * 1024; off += lb.size()) {
+      ssize_t rn = fl.Read(lb.data(), lb.size());
+      if (rn != (ssize_t)lb.size()) { seq_ok = false; break; }
+      for (size_t i = 0; i < lb.size(); ++i)
+        if (lb[i] != (uint8_t)kPat[(off + i) % kPatLen]) { seq_ok = false; break; }
+      if (!seq_ok) break;
+    }
+    CHECK(seq_ok, "R247 large.iso 顺序读 24MB（触发多连接并行预取）内容正确");
+    const size_t seek_off = 64 * 1024 * 1024;
+    CHECK(fl.Seek((int64_t)seek_off, SEEK_SET) == (int64_t)seek_off, "R247 Seek 64MB 重定位预取窗口");
+    bool seek_ok = true;
+    for (int k = 0; k < 2; ++k) {
+      const size_t off = seek_off + (size_t)k * lb.size();
+      ssize_t rn = fl.Read(lb.data(), lb.size());
+      if (rn != (ssize_t)lb.size()) { seek_ok = false; break; }
+      for (size_t i = 0; i < lb.size(); ++i)
+        if (lb[i] != (uint8_t)kPat[(off + i) % kPatLen]) { seek_ok = false; break; }
+    }
+    CHECK(seek_ok, "R247 64MB 处读取内容正确");
+    const size_t back_off = 8 * 1024 * 1024;
+    CHECK(fl.Seek((int64_t)back_off, SEEK_SET) == (int64_t)back_off, "R247 回退 Seek 8MB");
+    ssize_t bn = fl.Read(lb.data(), lb.size());
+    bool back_ok = bn == (ssize_t)lb.size();
+    for (size_t i = 0; back_ok && i < lb.size(); ++i)
+      if (lb[i] != (uint8_t)kPat[(back_off + i) % kPatLen]) back_ok = false;
+    CHECK(back_ok, "R247 回退读取内容正确");
+    fl.Close();
+    const int max_active = fetch_large_max_active();
+    CHECK(max_active >= 2, "R247 服务器观测到并行 Range 连接（max_active=%d）", max_active);
+  }
+
   usleep(1700000); // 等 DeferredSessions 过期，收集各会话 close summary
   bool info_opened = false, info_lru = false, info_tail = false, info_summary = false;
   bool big_lazy_worker = false, big_no_reset_direct = false;
   bool info_iso_direct = false, info_direct_fill = false, info_direct_summary = false;
+  bool info_prefetch_active = false, info_prefetch_stats = false, info_prefetch_reseek = false;
   bool warn_range_guard = false;
   bool warn_403_retry = false;
   bool warn_403_limit = false;
@@ -201,6 +271,16 @@ int main() {
       if (m.find("FastVFS: ISO direct-range mode active") != std::string::npos) info_iso_direct = true;
       if (m.find("source=direct-range") != std::string::npos) info_direct_fill = true;
       if (m.find("summary reads=") != std::string::npos && m.find("direct=") != std::string::npos) info_direct_summary = true;
+      if (m.find("/large.iso") != std::string::npos &&
+          m.find("ISO parallel prefetch active conns=4 chunk=4MB window=48MB") != std::string::npos)
+        info_prefetch_active = true;
+      if (m.find("/large.iso") != std::string::npos && m.find("summary reads=") != std::string::npos &&
+          m.find("prefetch_ok=") != std::string::npos && m.find("prefetch_ok=0 ") == std::string::npos &&
+          m.find("prefetch_fail=0 ") != std::string::npos)
+        info_prefetch_stats = true;
+      if (m.find("/large.iso") != std::string::npos && m.find("reseek=") != std::string::npos &&
+          m.find("reseek=0 ") == std::string::npos)
+        info_prefetch_reseek = true;
     }
     if (kv.first == LOGWARNING &&
         (m.find("DownloadRange server ignored Range") != std::string::npos ||
@@ -219,6 +299,9 @@ int main() {
   CHECK(info_iso_direct, "正常级别 INFO 可见 ISO 直取模式启用");
   CHECK(info_direct_fill, "正常级别 INFO 可见 ISO 直取块填充");
   CHECK(info_direct_summary, "正常级别 INFO summary 包含直取统计 direct=");
+  CHECK(info_prefetch_active, "R247 正常级别 INFO 可见 ISO 并行预取启用(4 连接/4MB 分块/48MB 窗口)");
+  CHECK(info_prefetch_stats, "R247 summary 包含并行预取成功统计且无失败(prefetch_ok>0/prefetch_fail=0)");
+  CHECK(info_prefetch_reseek, "R247 大跨度 Seek 触发预取窗口重定位(reseek>0)");
   CHECK(big_lazy_worker, "R211 ISO Worker 在相邻块才启动（pos=2MB，不从 0 空转）");
   CHECK(big_no_reset_direct, "R211 远端随机块直取后 Worker resets=0 且 direct=2");
   CHECK(warn_range_guard, "Range 异常响应产生正常级别 WARNING");
