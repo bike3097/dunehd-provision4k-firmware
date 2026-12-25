@@ -37,4 +37,4 @@
 
 ## 四、提交与推送
 
-- 主提交与推送：待提交（`R252: 参考 CoreELEC 22 截图源码修复截屏花屏（beta99）`）。
+- `27664509ee`（`R252: 参考 CoreELEC 22 截图源码修复截屏花屏（beta99）`），已推送 `github-dune:bike3097/dunehd-provision4k-firmware.git` `ff11f405d5..27664509ee`（`coreelec-21-cpm`）。
