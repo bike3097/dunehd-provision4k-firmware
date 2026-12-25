@@ -8825,7 +8825,7 @@ scope = open(os.path.join(root, "scripts/lint-scope.txt"), encoding="utf-8").rea
 assert ("py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/"
         "patch-r228-wizard-installaddon.py") in scope
 py_scope = [line[4:] for line in scope.splitlines() if line.startswith("py: ")]
-assert len(py_scope) == 49 and len(set(py_scope)) == 49, len(py_scope)
+assert len(py_scope) == 51 and len(set(py_scope)) == 51, len(py_scope)
 wiz = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/"
                                 "patch-r228-wizard-installaddon.py"), encoding="utf-8").read()
 assert wiz.endswith("\n")
@@ -9551,6 +9551,36 @@ then
   ok "R243：音量曲线平方律映射（50%=-12dB、100%=0dB、0%静音）、补丁 123 入 24 补丁序列、体积/文档/烟测断言通过"
 else
   ng "R243 音量曲线修复门禁失败"
+fi
+
+# R244: 2026-12-25 当日修改（R239-R243）源码审计、回归与 WB 交接文档门禁
+if python3 -B - "$ROOT" <<'PYR244'
+import os
+import subprocess
+import sys
+
+root = sys.argv[1]
+rc = subprocess.call(
+    [sys.executable, "-B", os.path.join(root, "tools/dune-r244/test_audit_today.py")]
+)
+assert rc == 0, "R244 audit regression test failed"
+for doc in ("docs/fix/R244_audit_today.md", "docs/wb-followup-R244.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+notes = open(
+    os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta93"),
+    encoding="utf-8",
+).read()
+for tok in ("R244", "审计", "EmbyCancelTransfer", "24 个", "R243", "R239"):
+    assert tok in notes, tok
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for tok in ("R244_audit_today.md", "wb-followup-R244.md", "R244"):
+    assert tok in readme, tok
+print("R244 today audit / handoff assertions OK")
+PYR244
+then
+  ok "R244：当日 R239-R243 源码审计、Emby cancel 回调、槽位真值表/孤儿 SQL 回归与 WB 交接文档门禁通过"
+else
+  ng "R244 当日源码审计门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

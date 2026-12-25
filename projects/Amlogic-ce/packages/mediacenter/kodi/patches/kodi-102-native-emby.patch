@@ -410,10 +410,10 @@ index aa6d03b..4e346e2 100644
              StreamFast/tinyxml2.h
 diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
 new file mode 100644
-index 0000000..3f5d66c
+index 0000000..77b5768
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.cpp
-@@ -0,0 +1,1496 @@
+@@ -0,0 +1,1511 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -465,6 +465,18 @@ index 0000000..3f5d66c
 +using namespace EMBY;
 +
 +constexpr size_t kMaxResponseBytes = 32ULL * 1024ULL * 1024ULL;
++
++// R244: abort a blocking libcurl connect promptly when the Emby service is disabled or
++// re-enabled (the old event thread is joined by StartEventListener on the caller thread).
++int EmbyCancelTransfer(void* clientp,
++                       curl_off_t /*dltotal*/,
++                       curl_off_t /*dlnow*/,
++                       curl_off_t /*ultotal*/,
++                       curl_off_t /*ulnow*/)
++{
++  const auto* cancelled = static_cast<const std::function<bool()>*>(clientp);
++  return (cancelled && *cancelled && (*cancelled)()) ? 1 : 0;
++}
 +
 +class CEmbyHttpFile : public XFILE::CCurlFile
 +{
@@ -1525,6 +1537,9 @@ index 0000000..3f5d66c
 +  curl_easy_setopt(handle, CURLOPT_CONNECT_ONLY, 1L);
 +  curl_easy_setopt(handle, CURLOPT_CONNECTTIMEOUT, 8L);
 +  curl_easy_setopt(handle, CURLOPT_NOSIGNAL, 1L);
++  curl_easy_setopt(handle, CURLOPT_NOPROGRESS, 0L);
++  curl_easy_setopt(handle, CURLOPT_XFERINFOFUNCTION, EmbyCancelTransfer);
++  curl_easy_setopt(handle, CURLOPT_XFERINFODATA, &cancelled);
 +  curl_easy_setopt(handle, CURLOPT_SSL_VERIFYPEER, 0L);
 +  curl_easy_setopt(handle, CURLOPT_SSL_VERIFYHOST, 0L);
 +

@@ -33,7 +33,10 @@ def test_emby_writeback_marker():
         session = os.path.join(tmp, "emby_session.json")
         lock = os.path.join(tmp, "wb.lock")
         Path(state).write_text(json.dumps({"pending": {"x": {"id": "x"}}}), encoding="utf-8")
-        Path(session).write_text(json.dumps({"serverUrl": "http://127.0.0.1:9", "userId": "u", "accessToken": "t"}), encoding="utf-8")
+        Path(session).write_text(
+            json.dumps({"serverUrl": "http://127.0.0.1:9", "userId": "u", "accessToken": "t"}),
+            encoding="utf-8",
+        )
 
         sentinel_api = object()
         result = wb.sync_once(
@@ -43,9 +46,13 @@ def test_emby_writeback_marker():
             api=sentinel_api,
             marker_path=marker,
         )
-        assert result["status"] == "disabled" and result["ok"] is True and result["pushed"] == 0, result
+        assert (
+            result["status"] == "disabled" and result["ok"] is True and result["pushed"] == 0
+        ), result
         # 原状态文件不被禁用状态改写
-        assert json.loads(Path(state).read_text(encoding="utf-8")).get("pending"), "pending queue must be preserved"
+        assert json.loads(Path(state).read_text(encoding="utf-8")).get(
+            "pending"
+        ), "pending queue must be preserved"
         assert "已关闭" in wb.status_text({}, enabled=False)
 
         os.environ["DUNE_EMBY_ENABLED"] = "1"
@@ -91,17 +98,17 @@ def test_default_toggle_and_slot():
     class FakeDialog:
         seq = []
 
-        def select(self, heading, items, *a, **kw):
-            FakeDialog.last = (heading, list(items), kw)
+        def select(self, heading, items, *_args, **kwargs):
+            FakeDialog.last = (heading, list(items), kwargs)
             return self.seq.pop(0) if self.seq else -1
 
-        def notification(self, *a, **kw):
-            notifications.append((a, kw))
+        def notification(self, *args, **kwargs):
+            notifications.append((args, kwargs))
 
-        def textviewer(self, *a, **kw):
-            shown.append(a)
+        def textviewer(self, *args, **_kwargs):
+            shown.append(args)
 
-        def ok(self, *a, **kw):
+        def ok(self, *_args, **_kwargs):
             pass
 
     fake_xbmc = types.ModuleType("xbmc")
@@ -109,14 +116,14 @@ def test_default_toggle_and_slot():
     fake_xbmc.LOGINFO = 1
     fake_xbmc.LOGWARNING = 2
     fake_xbmc.LOGERROR = 3
-    fake_xbmc.log = lambda *a, **kw: None
-    fake_xbmc.executebuiltin = lambda cmd: commands.append(cmd)
+    fake_xbmc.log = lambda *args, **kwargs: None  # pylint: disable=unnecessary-lambda
+    fake_xbmc.executebuiltin = commands.append
     fake_xbmc.executeJSONRPC = fake_rpc
-    fake_xbmc.getCondVisibility = lambda cond: False
-    fake_xbmc.getInfoLabel = lambda label: ""
+    fake_xbmc.getCondVisibility = lambda cond: False  # pylint: disable=unnecessary-lambda
+    fake_xbmc.getInfoLabel = lambda label: ""  # pylint: disable=unnecessary-lambda
     sys.modules["xbmc"] = fake_xbmc
     fa = types.ModuleType("xbmcaddon")
-    fa.Addon = lambda: FakeAddon()
+    fa.Addon = FakeAddon
     sys.modules["xbmcaddon"] = fa
     fg = types.ModuleType("xbmcgui")
     fg.NOTIFICATION_INFO = "info"
@@ -151,25 +158,39 @@ def test_default_toggle_and_slot():
 
     # 关闭状态下禁止回写同步，不调用 sync_once
     called = {"sync": 0}
-    real_emby_module = dc._emby_module
+    real_emby_module = dc._emby_module  # pylint: disable=protected-access
+
     class FakeWB:
         @staticmethod
         def sync_once():
             called["sync"] += 1
             return {"status": "ok"}
-    dc._emby_module = lambda: FakeWB
+
+    dc._emby_module = lambda: FakeWB  # pylint: disable=protected-access,unnecessary-lambda
     rpc_state["enabled"] = False
-    dc._emby_sync_and_show(True)
+    dc._emby_sync_and_show(True)  # pylint: disable=protected-access
     assert called["sync"] == 0
     assert shown and shown[-1][0] == dc.L(30705) and shown[-1][1] == dc.L(30804)
     rpc_state["enabled"] = True
-    dc._emby_sync_and_show(False)
+    dc._emby_sync_and_show(False)  # pylint: disable=protected-access
     assert called["sync"] == 1
-    dc._emby_module = real_emby_module
+    dc._emby_module = real_emby_module  # pylint: disable=protected-access
 
     # 槽位选项：11 项，剧库在留空之前，选中写入 home.slotN=juku
     values = [v for v, _lbl in dc.SLOT_OPTIONS]
-    assert values == ["movies", "tvshows", "music", "tv", "video", "pictures", "network", "settings", "favorites", "juku", "none"], values
+    assert values == [
+        "movies",
+        "tvshows",
+        "music",
+        "tv",
+        "video",
+        "pictures",
+        "network",
+        "settings",
+        "favorites",
+        "juku",
+        "none",
+    ], values
     FakeDialog.seq = [values.index("juku")]
     assert dc.handle_slot_command(["2"]) is True
     assert commands[-1] == "Skin.SetString(home.slot2,juku)"
@@ -192,16 +213,34 @@ def test_service_unit_and_skin_contracts():
     assert "RunScript(script.dune-control,emby-toggle)" in settings
     assert "$VAR[EmbyEnabledLabelVar]" in settings
     includes = (skin / "Includes.xml").read_text(encoding="utf-8")
-    assert '<param name="act3">noop</param>' in includes and '<param name="cond3">false</param>' in includes
+    assert (
+        '<param name="act3">noop</param>' in includes
+        and '<param name="cond3">false</param>' in includes
+    )
     assert '<onclick condition="$PARAM[cond3]">$PARAM[act3]</onclick>' in includes
     myvideo = (skin / "MyVideoNav.xml").read_text(encoding="utf-8")
-    assert "$INFO[ListItem.Art(poster)]" in myvideo and "<aspectratio>scale</aspectratio>" not in myvideo
+    assert (
+        "$INFO[ListItem.Art(poster)]" in myvideo
+        and "<aspectratio>scale</aspectratio>" not in myvideo
+    )
 
-    p119 = (ROOT / "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-119-r233-video-group-nav-fallback.patch").read_text(encoding="utf-8")
+    p119 = (
+        ROOT
+        / "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-119-r233-video-group-nav-fallback.patch"
+    ).read_text(encoding="utf-8")
     assert "if (item.IsPlugin())" in p119 and "return true;" in p119
-    p102 = (ROOT / "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-102-native-emby.patch").read_text(encoding="utf-8")
-    for tok in ('setting id="emby.enabled"', "SETTING_EMBY_ENABLED", "SetEnabled(bool enabled)",
-                "STR_EMBY_DISABLED_STATUS", "emby_disabled", "Task::Type::PURGE", "PurgeLibrary"):
+    p102 = (
+        ROOT / "projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-102-native-emby.patch"
+    ).read_text(encoding="utf-8")
+    for tok in (
+        'setting id="emby.enabled"',
+        "SETTING_EMBY_ENABLED",
+        "SetEnabled(bool enabled)",
+        "STR_EMBY_DISABLED_STATUS",
+        "emby_disabled",
+        "Task::Type::PURGE",
+        "PurgeLibrary",
+    ):
         assert tok in p102, tok
 
 

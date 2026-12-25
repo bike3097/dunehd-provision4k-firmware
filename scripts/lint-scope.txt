@@ -49,6 +49,8 @@ py: tools/filteredmovies-r199/test_r199.py
 py: tools/filteredmovies-r207/test_r207.py
 py: tools/dune-control-r207/test_p1.py
 py: tools/dune-control-r208/test_p2.py
+py: tools/dune-control-r242/test_emby_switch.py
+py: tools/dune-r244/test_audit_today.py
 py: tools/kodi-r243/test_volume_curve.py
 # --- Shell ---
 sh: scripts/ci-local.sh

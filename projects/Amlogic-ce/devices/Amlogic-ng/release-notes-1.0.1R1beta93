@@ -1,5 +1,19 @@
 DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc171，dune-control 1.0.16，dune-features 1.0.11，dune-selftest v6.3）
 
+一、R244（并入未构建 beta93）：2026-12-25 当日 R239–R243 源码审计与 WB 交接
+
+  1. 审计范围：2026-12-25 五次提交（R239 AI PQ/VXP 恢复+搜索入口、R240 SQLite 审计、R241 皮肤时间码、R242 Emby 开关/剧库兼容、R243 音量曲线）全部源码 diff（59 文件，源码/Kodi 补丁/皮肤/脚本/测试）。
+  2. 审计修复：
+     - 补丁 102（CEmbyWebSocket::Connect）新增 curl 进度取消回调 `EmbyCancelTransfer`（CURLOPT_XFERINFOFUNCTION + CURLOPT_XFERINFODATA + NOPROGRESS=0）：Emby 关闭/快速重新开启时中止阻塞的连接调用，避免 GUI 回调线程 join 旧事件线程阻塞至 8s connect 超时。
+     - `tools/dune-control-r242/test_emby_switch.py` 清理 pylint 告警（unused-argument/unnecessary-lambda/protected-access）并按 100 列 black 格式化；与新增 `tools/dune-r244/test_audit_today.py` 一并登记 `scripts/lint-scope.txt`（Python 自研门禁 49→51 文件）。
+     - `picture-preset-restore.service` 补文件末尾换行；无功能变化。
+  3. 审计核验（未发现问题/已加回归）：
+     - Emby 开关：Settings.cpp 已注册 CMediaSettings 回调；SetEnabled 先写禁用 marker 再判断 m_running，不在 GUI 线程 join 事件/扫描线程；PURGE 仅清理 emby:// 库条目，保留 session。
+     - 兼容入口：Home.xml 7 槽×10 选项真值表每种组合恰好 1 个按钮可见，影片/剧集 cond2/cond3 互斥穷举（仅剧库启用且 Emby 关闭走剧库），7 个剧库按钮与 1164–1170 焦点底座齐全。
+     - Emby 孤儿清理 SQL 以 SQLite 内存 schema 实测：多版本 movie 的 videoversion 文件保留，真正孤儿 emby:// 文件删除，空路径逐层清理；FilteredMovies 0009 `ESCAPE` 仅用于 LIKE/NOT LIKE（_TEXT_OPERATORS 全为 LIKE 系列），参数绑定无注入；`verify-addon-filteredmovies --tarball` 全 PASS。
+     - R239 restore 脚本幂等/失败返回 0、R241 时间码尺寸/格式、R243 音量曲线公式与补丁顺序均复核通过；补丁 102/105/117/119 在干净基线零 fuzz 应用通过，EmbyClient/EmbyService/MediaSettings g++ 语法编译通过。
+  4. 门禁/文档：新增 tools/dune-r244/test_audit_today.py；smoke-test-dune 追加 R244 块；lint 两轮 FAIL=0 SKIP=1（Python 51）、smoke 两轮 PASS=354 FAIL=0 SKIP=113；详见 docs/fix/R244_audit_today.md、docs/wb-followup-R244.md。
+
 一、R243（并入未构建 beta93）：Kodi 音量曲线修复（电视音量 33 时 CoreELEC 需 >50 才有声）
 
   1. 问题与根因：用户电视音量 33 时，CoreELEC 音量要 50 以上才听得到声音。上游 Kodi 音量百分比使用 60dB 线性 dB 刻度：50% = -30dB（幅度仅 3.16%）、40% = -36dB、25% = -45dB，低音量段衰减过快，OSD 显示 0–100% 与实际听感严重不符；硬件/驱动与 ALSA sink 无异常（ALSA sink 默认 `HasVolume=false`，音量由 ActiveAE 软件 Deamplify 执行）。
