@@ -1,0 +1,535 @@
+diff --git a/xbmc/platform/linux/ScreenshotSurfaceAML.cpp b/xbmc/platform/linux/ScreenshotSurfaceAML.cpp
+index ab5d233..9e03e2e 100644
+--- a/xbmc/platform/linux/ScreenshotSurfaceAML.cpp
++++ b/xbmc/platform/linux/ScreenshotSurfaceAML.cpp
+@@ -9,14 +9,45 @@
+ 
+ #include "guilib/GUIComponent.h"
+ #include "guilib/GUIWindowManager.h"
++#include "guilib/IDirtyRegionSolver.h"
+ #include "ServiceBroker.h"
++#include "settings/AdvancedSettings.h"
++#include "settings/SettingsComponent.h"
+ #include "threads/SingleLock.h"
+ #include "ScreenshotSurfaceAML.h"
+ #include "utils/Screenshot.h"
+ #include "utils/ScreenshotAML.h"
+ #include "utils/log.h"
++#include "windowing/GraphicContext.h"
+ #include "system_gl.h"
+ 
++#include <algorithm>
++#include <cstring>
++#include <functional>
++#include <memory>
++#include <new>
++#include <utility>
++
++namespace
++{
++class CScopeExit
++{
++public:
++  explicit CScopeExit(std::function<void()> fn) : m_fn(std::move(fn)) {}
++  ~CScopeExit()
++  {
++    if (m_fn)
++      m_fn();
++  }
++
++  CScopeExit(const CScopeExit&) = delete;
++  CScopeExit& operator=(const CScopeExit&) = delete;
++
++private:
++  std::function<void()> m_fn;
++};
++} // namespace
++
+ void CScreenshotSurfaceAML::Register()
+ {
+   CScreenShot::Register(CScreenshotSurfaceAML::CreateSurface);
+@@ -37,104 +68,192 @@ bool CScreenshotSurfaceAML::Capture()
+   if (!gui->GetWindowManager().BeginRenderExclusion())
+     return false;
+ 
+-  std::lock_guard lock(winSystem->GetGfxContext());
++  CScopeExit renderExclusionGuard([&]() { gui->GetWindowManager().EndRenderExclusion(); });
++
++  auto& gfx = winSystem->GetGfxContext();
++  std::lock_guard lock(gfx);
+ 
+-  // Save GL state changed by the full-screen clear below and restore it after capture.
++  // Save every GL / GraphicContext state we touch and restore it via RAII on all paths.
++  GLint savedFbo = 0;
++  glGetIntegerv(GL_FRAMEBUFFER_BINDING, &savedFbo);
++  GLint savedViewport[4] = {0, 0, 0, 0};
++  glGetIntegerv(GL_VIEWPORT, savedViewport);
++  GLint savedScissorBox[4] = {0, 0, 0, 0};
++  glGetIntegerv(GL_SCISSOR_BOX, savedScissorBox);
+   const GLboolean scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
+   GLboolean colorMask[4];
+   glGetBooleanv(GL_COLOR_WRITEMASK, colorMask);
+   GLfloat clearColor[4];
+   glGetFloatv(GL_COLOR_CLEAR_VALUE, clearColor);
+-  auto restoreGlState = [&]() {
+-    glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
+-    glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+-    if (scissorEnabled)
+-      glEnable(GL_SCISSOR_TEST);
+-    else
+-      glDisable(GL_SCISSOR_TEST);
+-  };
+-  auto finishCapture = [&]() {
+-    restoreGlState();
+-    gui->GetWindowManager().EndRenderExclusion();
+-  };
+-
+-  // Hardware-decoded video is presented on a separate Amlogic plane. The GUI
+-  // backbuffer only contains the transparent OSD/subtitle overlay, and partial
+-  // dirty-region rendering can leave stale pixels outside the repainted area.
+-  // Clear the whole backbuffer to transparent black and force a full redraw
+-  // before reading it back, otherwise stale GPU memory leaks into the screenshot.
+-  glDisable(GL_SCISSOR_TEST);
+-  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+-  glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+-  glClear(GL_COLOR_BUFFER_BIT);
+-  if (scissorEnabled)
+-    glEnable(GL_SCISSOR_TEST);
+-  winSystem->GetGfxContext().ResetScissors();
+-
+-  gui->GetWindowManager().MarkDirty();
+-  gui->GetWindowManager().Render();
+-  glFinish();
++  GLboolean depthMask = GL_FALSE;
++  glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMask);
++  const GLboolean blendEnabled = glIsEnabled(GL_BLEND);
++  const GLboolean depthTestEnabled = glIsEnabled(GL_DEPTH_TEST);
++  GLint blendSrcRgb = 0, blendDstRgb = 0, blendSrcAlpha = 0, blendDstAlpha = 0;
++  glGetIntegerv(GL_BLEND_SRC_RGB, &blendSrcRgb);
++  glGetIntegerv(GL_BLEND_DST_RGB, &blendDstRgb);
++  glGetIntegerv(GL_BLEND_SRC_ALPHA, &blendSrcAlpha);
++  glGetIntegerv(GL_BLEND_DST_ALPHA, &blendDstAlpha);
++  GLint packAlignment = 4;
++  glGetIntegerv(GL_PACK_ALIGNMENT, &packAlignment);
++  const RENDER_ORDER savedRenderOrder = gfx.GetRenderOrder();
++  const CRect savedGfxScissors = gfx.GetScissors();
++
++  const auto settingsComponent = CServiceBroker::GetSettingsComponent();
++  const auto advancedSettings =
++      settingsComponent ? settingsComponent->GetAdvancedSettings() : nullptr;
++  const int savedAsyncFullscreenOSD = advancedSettings ? advancedSettings->m_videoAsyncFullscreenOSD : 0;
++  const int savedDirtyRegionsAlgo =
++      advancedSettings ? advancedSettings->m_guiAlgorithmDirtyRegions : 0;
++  const int savedBufferAgePartialRedraw =
++      advancedSettings ? advancedSettings->m_guiBufferAgePartialRedraw : 0;
++
++  {
++    CScopeExit stateGuard([&]() {
++      if (advancedSettings)
++      {
++        advancedSettings->m_videoAsyncFullscreenOSD = savedAsyncFullscreenOSD;
++        advancedSettings->m_guiAlgorithmDirtyRegions = savedDirtyRegionsAlgo;
++        advancedSettings->m_guiBufferAgePartialRedraw = savedBufferAgePartialRedraw;
++      }
++      glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(savedFbo));
++      glViewport(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3]);
++      glBlendFuncSeparate(blendSrcRgb, blendDstRgb, blendSrcAlpha, blendDstAlpha);
++      if (blendEnabled)
++        glEnable(GL_BLEND);
++      else
++        glDisable(GL_BLEND);
++      if (depthTestEnabled)
++        glEnable(GL_DEPTH_TEST);
++      else
++        glDisable(GL_DEPTH_TEST);
++      glDepthMask(depthMask);
++      glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
++      glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
++      glPixelStorei(GL_PACK_ALIGNMENT, packAlignment);
++      gfx.SetRenderOrder(savedRenderOrder);
++      gfx.SetScissors(savedGfxScissors);
++      glScissor(savedScissorBox[0], savedScissorBox[1], savedScissorBox[2], savedScissorBox[3]);
++      if (scissorEnabled)
++        glEnable(GL_SCISSOR_TEST);
++      else
++        glDisable(GL_SCISSOR_TEST);
++      gui->GetWindowManager().MarkDirty();
++    });
++
++    // While BeginRenderExclusion holds m_guiRenderExclusion the async OSD worker cannot
++    // render. Temporarily force mode 0 so RenderPass* calls live DoRender() on the default
++    // backbuffer instead of RenderGuiRenderTarget's worker FBO quad composite (which relies
++    // on leftover matrix uniforms and leaves non-premultiplied blend func behind). Also
++    // force full-viewport rendering so dirty-region scissors cannot drop cleared areas.
++    if (advancedSettings)
++    {
++      advancedSettings->m_videoAsyncFullscreenOSD = 0;
++      advancedSettings->m_guiAlgorithmDirtyRegions = DIRTYREGION_SOLVER_FILL_VIEWPORT_ALWAYS;
++      advancedSettings->m_guiBufferAgePartialRedraw = 0;
++    }
++
++    const int screenW = gfx.GetWidth();
++    const int screenH = gfx.GetHeight();
++    if (screenW <= 0 || screenH <= 0)
++    {
++      CLog::Log(LOGERROR, "CScreenshotSurfaceAML::Capture - invalid gfx size {}x{}", screenW, screenH);
++      return false;
++    }
++
++    glBindFramebuffer(GL_FRAMEBUFFER, 0);
++    glViewport(0, 0, screenW, screenH);
++    glDisable(GL_SCISSOR_TEST);
++    gfx.ResetScissors();
++    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
++    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
++    glClear(GL_COLOR_BUFFER_BIT);
++
++    gui->GetWindowManager().MarkDirty();
++    gui->GetWindowManager().Render();
++    glFinish();
++
++    // Bind and verify the default backbuffer full-screen viewport before reading it back.
++    glBindFramebuffer(GL_FRAMEBUFFER, 0);
++    glViewport(0, 0, screenW, screenH);
++    glDisable(GL_SCISSOR_TEST);
++    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+ 
+ #ifndef HAS_GLES
+-  glReadBuffer(GL_BACK);
++    glReadBuffer(GL_BACK);
+ #endif
+ 
+-  // get current viewport
+-  GLint viewport[4];
+-  glGetIntegerv(GL_VIEWPORT, viewport);
+-  m_width = viewport[2];
+-  m_height = viewport[3];
+-  if (m_width <= 0 || m_height <= 0)
+-  {
+-    CLog::Log(LOGERROR, "CScreenshotSurfaceAML::Capture - invalid viewport {}x{}", m_width, m_height);
+-    finishCapture();
+-    return false;
+-  }
++    GLint viewport[4] = {0, 0, 0, 0};
++    glGetIntegerv(GL_VIEWPORT, viewport);
++    m_width = screenW;
++    m_height = screenH;
++    if (viewport[0] != 0 || viewport[1] != 0 || viewport[2] != m_width || viewport[3] != m_height)
++    {
++      CLog::Log(LOGERROR, "CScreenshotSurfaceAML::Capture - viewport mismatch {} {} {} {}",
++                viewport[0], viewport[1], viewport[2], viewport[3]);
++      return false;
++    }
+ 
+-  m_stride = m_width * 4;
+-  const size_t surfaceSize = static_cast<size_t>(m_stride) * m_height;
+-  std::unique_ptr<unsigned char[]> surface(new unsigned char[surfaceSize]);
++    m_stride = m_width * 4;
++    const size_t surfaceSize = static_cast<size_t>(m_stride) * m_height;
++    std::unique_ptr<unsigned char[]> surface(new (std::nothrow) unsigned char[surfaceSize]);
++    if (!surface)
++    {
++      CLog::Log(LOGERROR, "CScreenshotSurfaceAML::Capture - failed to allocate {} bytes", surfaceSize);
++      return false;
++    }
+ 
+-  // Make sure a stale GL error does not abort a valid screenshot.
+-  while (glGetError() != GL_NO_ERROR)
+-  {
+-  }
++    // Make sure a stale GL error does not abort a valid screenshot.
++    while (glGetError() != GL_NO_ERROR)
++    {
++    }
+ 
+-  // read pixels from the backbuffer
+ #if HAS_GLES >= 2
+-  glReadPixels(viewport[0], viewport[1], m_width, m_height, GL_RGBA, GL_UNSIGNED_BYTE,
+-               reinterpret_cast<GLvoid*>(surface.get()));
++    glReadPixels(0, 0, m_width, m_height, GL_RGBA, GL_UNSIGNED_BYTE,
++                 reinterpret_cast<GLvoid*>(surface.get()));
+ #else
+-  glReadPixels(viewport[0], viewport[1], m_width, m_height, GL_BGRA, GL_UNSIGNED_BYTE,
+-               reinterpret_cast<GLvoid*>(surface.get()));
++    glReadPixels(0, 0, m_width, m_height, GL_BGRA, GL_UNSIGNED_BYTE,
++                 reinterpret_cast<GLvoid*>(surface.get()));
+ #endif
+-  const GLenum readError = glGetError();
+-  finishCapture();
+-
+-  if (readError != GL_NO_ERROR)
+-  {
+-    CLog::Log(LOGERROR, "CScreenshotSurfaceAML::Capture - glReadPixels failed: 0x{:04x}", readError);
+-    return false;
+-  }
++    const GLenum readError = glGetError();
++    if (readError != GL_NO_ERROR)
++    {
++      CLog::Log(LOGERROR, "CScreenshotSurfaceAML::Capture - glReadPixels failed: 0x{:04x}", readError);
++      return false;
++    }
+ 
+-  // make a new buffer and copy the read image to it with the Y axis inverted
+-  m_buffer = new unsigned char[surfaceSize];
+-  for (int y = 0; y < m_height; y++)
+-  {
+-#ifdef HAS_GLES
+-    // we need to save in BGRA order so XOR Swap RGBA -> BGRA
+-    unsigned char* swap_pixels = surface.get() + (m_height - y - 1) * m_stride;
+-    for (int x = 0; x < m_width; x++, swap_pixels += 4)
++    std::unique_ptr<unsigned char[]> outBuffer(new (std::nothrow) unsigned char[surfaceSize]);
++    if (!outBuffer)
+     {
+-      std::swap(swap_pixels[0], swap_pixels[2]);
++      CLog::Log(LOGERROR, "CScreenshotSurfaceAML::Capture - failed to allocate {} output bytes",
++                surfaceSize);
++      return false;
+     }
++    for (int y = 0; y < m_height; y++)
++    {
++      unsigned char* dst = outBuffer.get() + y * m_stride;
++      const unsigned char* src = surface.get() + (m_height - y - 1) * m_stride;
++#ifdef HAS_GLES
++      // Flip Y and convert RGBA -> BGRA (memory order [B,G,R,A] for XB_FMT_A8R8G8B8).
++      for (int x = 0; x < m_width; x++)
++      {
++        dst[x * 4 + 0] = src[x * 4 + 2];
++        dst[x * 4 + 1] = src[x * 4 + 1];
++        dst[x * 4 + 2] = src[x * 4 + 0];
++        dst[x * 4 + 3] = src[x * 4 + 3];
++      }
++#else
++      memcpy(dst, src, m_stride);
+ #endif
+-    memcpy(m_buffer + y * m_stride, surface.get() + (m_height - y - 1) * m_stride, m_stride);
++    }
++    m_buffer = outBuffer.release();
+   }
+ 
+   CLog::Log(LOGDEBUG, "CScreenshotSurfaceAML::Capture - captured {}x{}", m_width, m_height);
+ 
+-  // Captures the current visible videobuffer and blend it into m_buffer (captured overlay)
++  // Captures the current visible videobuffer and blends it into m_buffer (captured overlay).
++  // GL state and render exclusion were already restored by the scope guards above; if the
++  // video layer cannot be read and verified cleanly, m_buffer keeps the clean overlay.
+   CScreenshotAML::CaptureVideoFrame(m_buffer, m_width, m_height);
+   return true;
+ }
+diff --git a/xbmc/utils/ScreenshotAML.cpp b/xbmc/utils/ScreenshotAML.cpp
+index cf46683..c37a34d 100644
+--- a/xbmc/utils/ScreenshotAML.cpp
++++ b/xbmc/utils/ScreenshotAML.cpp
+@@ -9,6 +9,7 @@
+ #include "utils/ScreenshotAML.h"
+ #include "utils/log.h"
+ 
++#include <algorithm>
+ #include <cerrno>
+ #include <cstring>
+ #include <memory>
+@@ -21,13 +22,25 @@
+ 
+ #include <sys/ioctl.h>
+ 
+-// taken from linux/amlogic/amports/amvideocap.h - needs to be synced - no changes expected though
++// taken from linux/amlogic/media/video_sink/amvideocap.h - needs to be synced - no changes expected though
+ #define AMVIDEOCAP_IOC_MAGIC  'V'
++#define AMVIDEOCAP_IOW_SET_WANTFRAME_FORMAT     _IOW(AMVIDEOCAP_IOC_MAGIC, 0x01, int)
+ #define AMVIDEOCAP_IOW_SET_WANTFRAME_WIDTH      _IOW(AMVIDEOCAP_IOC_MAGIC, 0x02, int)
+ #define AMVIDEOCAP_IOW_SET_WANTFRAME_HEIGHT     _IOW(AMVIDEOCAP_IOC_MAGIC, 0x03, int)
+-#define AMVIDEOCAP_IOW_SET_CANCEL_CAPTURE       _IOW(AMVIDEOCAP_IOC_MAGIC, 0x33, int)
++#define AMVIDEOCAP_IOW_SET_WANTFRAME_AT_FLAGS   _IOW(AMVIDEOCAP_IOC_MAGIC, 0x06, int)
++#define AMVIDEOCAP_IOR_GET_FRAME_FORMAT         _IOR(AMVIDEOCAP_IOC_MAGIC, 0x10, int)
++#define AMVIDEOCAP_IOR_GET_FRAME_WIDTH          _IOR(AMVIDEOCAP_IOC_MAGIC, 0x11, int)
++#define AMVIDEOCAP_IOR_GET_FRAME_HEIGHT         _IOR(AMVIDEOCAP_IOC_MAGIC, 0x12, int)
+ 
+-// capture format already defaults to GE2D_FORMAT_S24_RGB - no need to pull in all the ge2d headers :)
++// taken from linux/amlogic/media/ge2d/ge2d.h (not exported in the cross toolchain uapi headers):
++// GE2D_FORMAT_S24_BGR = GE2D_FMT_S24_RGB | GE2D_COLOR_MAP_BGR888
++//                     = (GE2D_LITTLE_ENDIAN (1 << 24) | 0x00200) | (5 << 20) = 0x01500200
++#define GE2D_FORMAT_S24_BGR 0x01500200
++
++// Driver amvideocap.c CAP_WIDTH_MAX / CAP_HEIGHT_MAX and CAP_FLAG_AT_CURRENT defaults.
++#define AMVIDEOCAP_MAX_WIDTH  3840
++#define AMVIDEOCAP_MAX_HEIGHT 2160
++#define AMVIDEOCAP_CAP_FLAG_AT_CURRENT 0
+ 
+ #define CAPTURE_DEVICEPATH "/dev/amvideocap0"
+ 
+@@ -41,6 +54,16 @@ void CScreenshotAML::CaptureVideoFrame(unsigned char *buffer, int iWidth, int iH
+     return;
+   }
+ 
++  const int alignedWidth = (iWidth + 31) & ~31;
++  const int stride = alignedWidth * 3;
++  const size_t buffSize = static_cast<size_t>(stride) * iHeight;
++  if (alignedWidth > AMVIDEOCAP_MAX_WIDTH || iHeight > AMVIDEOCAP_MAX_HEIGHT)
++  {
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - {}x{} exceeds driver cap limits, keeping overlay",
++              iWidth, iHeight);
++    return;
++  }
++
+   const int captureFd = open(CAPTURE_DEVICEPATH, O_RDWR, 0);
+   if (captureFd < 0)
+   {
+@@ -49,18 +72,26 @@ void CScreenshotAML::CaptureVideoFrame(unsigned char *buffer, int iWidth, int iH
+     return;
+   }
+ 
+-  const int stride = ((iWidth + 31) & ~31) * 3;
+-  const int buffSize = stride * iHeight;
+-  const int alignedWidth = stride / 3;
+-
+-  if (ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_WIDTH, alignedWidth) < 0)
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - set width {} failed: {} ({})", alignedWidth,
+-              strerror(errno), errno);
+-  if (ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_HEIGHT, iHeight) < 0)
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - set height {} failed: {} ({})", iHeight,
++  // amvideocap_ioctl stores SET_WANTFRAME_* arguments by value (arg), not by pointer.
++  // Explicitly request 24-bit BGR so memory order [B,G,R] matches videoPtr[0]=B / [2]=R below.
++  if (ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_FORMAT, GE2D_FORMAT_S24_BGR) < 0)
++  {
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - set format failed: {} ({}), keeping overlay",
+               strerror(errno), errno);
++    close(captureFd);
++    return;
++  }
++  if (ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_WIDTH, alignedWidth) < 0 ||
++      ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_HEIGHT, iHeight) < 0)
++  {
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - set size {}x{} failed: {} ({}), keeping overlay",
++              alignedWidth, iHeight, strerror(errno), errno);
++    close(captureFd);
++    return;
++  }
++  // Capture the current frame on read() (*ppos == 0), not an end-of-frame callback.
++  ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_AT_FLAGS, AMVIDEOCAP_CAP_FLAG_AT_CURRENT);
+ 
+-  // videobuffer should be rgb according to docu - but it is bgr ...
+   std::unique_ptr<unsigned char[]> videoBuffer(new (std::nothrow) unsigned char[buffSize]);
+   if (!videoBuffer)
+   {
+@@ -70,52 +101,97 @@ void CScreenshotAML::CaptureVideoFrame(unsigned char *buffer, int iWidth, int iH
+     return;
+   }
+ 
++  // amvideocap_fops has no .llseek, so pread() is invalid; a fresh fd starts at *ppos == 0.
++  // amvideocap_read() triggers a new capture only when *ppos == 0 and returns one frame
++  // (min(count, byte_per_pix * out.width_aligned * out.height)); later reads with *ppos > 0
++  // only read remaining bytes from that same capture. Handle EINTR and partial reads.
++  if (lseek(captureFd, 0, SEEK_SET) < 0)
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - lseek unsupported: {} ({})", strerror(errno),
++              errno);
++
++  size_t totalRead = 0;
++  bool readFailed = false;
++  int readErrno = 0;
+   errno = 0;
+-  const ssize_t readSize = pread(captureFd, videoBuffer.get(), buffSize, 0);
+-  const int readErrno = errno;
++  while (totalRead < buffSize)
++  {
++    const ssize_t n = read(captureFd, videoBuffer.get() + totalRead, buffSize - totalRead);
++    if (n < 0)
++    {
++      if (errno == EINTR)
++        continue;
++      readFailed = true;
++      readErrno = errno;
++      break;
++    }
++    if (n == 0)
++      break;
++    totalRead += static_cast<size_t>(n);
++  }
++
++  int outFormat = 0, outWidth = 0, outHeight = 0;
++  const bool formatOk = ioctl(captureFd, AMVIDEOCAP_IOR_GET_FRAME_FORMAT, &outFormat) >= 0;
++  const bool widthOk = ioctl(captureFd, AMVIDEOCAP_IOR_GET_FRAME_WIDTH, &outWidth) >= 0;
++  const bool heightOk = ioctl(captureFd, AMVIDEOCAP_IOR_GET_FRAME_HEIGHT, &outHeight) >= 0;
+   close(captureFd);
+ 
+-  if (readSize < 0)
++  if (readFailed || totalRead != buffSize)
+   {
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - read failed: {} ({}), keeping overlay",
+-              strerror(readErrno), readErrno);
++    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - read {} of {} bytes failed ({}), keeping overlay",
++              totalRead, buffSize, readFailed ? strerror(readErrno) : "short read");
+     return;
+   }
+-  if (readSize != buffSize)
++  if (!formatOk || !widthOk || !heightOk || outFormat != GE2D_FORMAT_S24_BGR ||
++      outWidth != alignedWidth || outHeight != iHeight)
+   {
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - short read {} of {} bytes, keeping overlay",
+-              readSize, buffSize);
++    CLog::Log(LOGDEBUG,
++              "CScreenshotAML::CaptureVideoFrame - frame verify failed (ioctl {}{}{}, fmt 0x{:x} want "
++              "0x{:x}, w {}/{}, h {}/{}), keeping overlay",
++              formatOk, widthOk, heightOk, outFormat, GE2D_FORMAT_S24_BGR, outWidth, alignedWidth,
++              outHeight, iHeight);
+     return;
+   }
+ 
+-  if (!bBlendToBuffer)
+-    memset(buffer, 0xff, static_cast<size_t>(iWidth) * iHeight * 4);
+-
+   for (int y = 0; y < iHeight; ++y)
+   {
+-    unsigned char *videoPtr = videoBuffer.get() + y * stride;
++    unsigned char *videoPtr = videoBuffer.get() + static_cast<size_t>(y) * stride;
+ 
+     for (int x = 0; x < iWidth; ++x, buffer += 4, videoPtr += 3)
+     {
+-      const float alpha = buffer[3] / 255.0f;
++      if (!bBlendToBuffer)
++      {
++        buffer[0] = videoPtr[0];
++        buffer[1] = videoPtr[1];
++        buffer[2] = videoPtr[2];
++        buffer[3] = 0xff;
++        continue;
++      }
+ 
+-      if (bBlendToBuffer)
++      const int alpha = buffer[3];
++      if (alpha == 0)
+       {
+-        //B
+-        buffer[0] = static_cast<unsigned char>(alpha * buffer[0] + (1.0f - alpha) * videoPtr[0]);
+-        //G
+-        buffer[1] = static_cast<unsigned char>(alpha * buffer[1] + (1.0f - alpha) * videoPtr[1]);
+-        //R
+-        buffer[2] = static_cast<unsigned char>(alpha * buffer[2] + (1.0f - alpha) * videoPtr[2]);
+-        //A
+-        buffer[3] = 0xff;// we are solid now
++        // Transparent background: pure clean video pixels.
++        buffer[0] = videoPtr[0];
++        buffer[1] = videoPtr[1];
++        buffer[2] = videoPtr[2];
+       }
+-      else
++      else if (alpha < 255)
+       {
+-        memcpy(buffer, videoPtr, 3);
++        // GUI renders with premultiplied output over a transparent clear (e.g. composite
++        // uses glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)), so Porter-Duff over is
++        // overlayRGB + (1 - alpha) * videoRGB. Clamping prevents any byte wrap-around.
++        const float invAlpha = (255 - alpha) / 255.0f;
++        buffer[0] = static_cast<unsigned char>(
++            std::clamp(static_cast<int>(buffer[0] + invAlpha * videoPtr[0] + 0.5f), 0, 255));
++        buffer[1] = static_cast<unsigned char>(
++            std::clamp(static_cast<int>(buffer[1] + invAlpha * videoPtr[1] + 0.5f), 0, 255));
++        buffer[2] = static_cast<unsigned char>(
++            std::clamp(static_cast<int>(buffer[2] + invAlpha * videoPtr[2] + 0.5f), 0, 255));
+       }
++      // alpha == 255: overlay pixel is fully opaque, leave its RGB untouched.
++      buffer[3] = 0xff;
+     }
+   }
+ 
+-  CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - blended video layer {}x{}", iWidth, iHeight);
++  CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - blended verified video layer {}x{}", iWidth, iHeight);
+ }

@@ -173,10 +173,10 @@ def main():
 
     cc = open(os.path.join(ROOT, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
     assert 'P_R243="$PATCH_DIR/kodi-123-r243-volume-curve.patch"' in cc
-    assert '"$P_R238" "$P_R243" "$P_CMV40"' in cc
+    assert '"$P_R238" "$P_R243" "$P_R246" "$P_CMV40"' in cc
     assert 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R243"' in cc
     assert '--patch "$P_R243"' in cc
-    assert "二十四个内置补丁" in cc and "二十四补丁全量编译检查" in cc
+    assert "二十五个内置补丁" in cc and "二十五补丁全量编译检查" in cc
     assert cc.index("P_R238=") < cc.index("P_R243=") < cc.index("P_CMV40=")
 
     readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
