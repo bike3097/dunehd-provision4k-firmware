@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc171" provider-name="WorkBuddy">
+<addon id="skin.bluray" name="BluRay 蓝光" version="2.0.0~rc172" provider-name="WorkBuddy">
   <requires>
     <import addon="xbmc.gui" version="5.17.0" />
   </requires>
@@ -24,6 +24,7 @@
     <disclaimer lang="en_GB">Please set Kodi language to Simplified Chinese for full Chinese UI. Some dialogs may fall back to Estuary.</disclaimer>
     <disclaimer lang="zh_CN">请将 Kodi 语言设为简体中文以获得完整的中文界面；部分对话框可能回退到 Estuary。</disclaimer>
     <news>
+v2.0.0~rc172 - 【R248】OSD 左右时间码居中覆盖进度底片（148px 底片/标签同 x 对齐，修复左侧 00:00:36 偏移）；主界面「剧库」槽位直达剧库剧集分类，未安装时回退原生剧集库，不再进插件管理页。
 v2.0.0~rc171 - 【R242】新增 Emby 总开关（关＝停同步/回写并移除 Emby 库条目，影片/连续剧入口切剧库分类）；底部导航新增「剧库」槽位；修正插件条目误弹原生详情页并适配海报比例。
 v2.0.0~rc170 - 【R238/R239/R241】OSD「更多」/画质列表补 itemgap=0，修复第 9 行 TinyPPI 透明/裁切；时间码改 hh:mm:ss，R241 扩底片/标签至 148/132px 防省略号；全屏信息页/音乐 OSD 统一到秒；详情页「搜索」进 FilteredMovies 搜索插件（禁用回退原生搜索）。
 v2.0.0~rc169 - 【R231】影片页点击回退：补丁 117 让虚拟根/文件夹/播放列表/父目录/添加源在 Action(Info) 未命中时回退默认 Select 导航；修复空“已观看 / %”标签条件；补齐 33 个 Kodi Default*.png 默认图标，消除 missing texture 与根列表无图标。

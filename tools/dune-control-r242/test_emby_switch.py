@@ -206,8 +206,10 @@ def test_service_unit_and_skin_contracts():
     home = (skin / "Home.xml").read_text(encoding="utf-8")
     assert home.count('content="HomeNavButton"') == 70
     assert home.count("plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1") == 7
-    assert home.count("plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1") == 7
-    assert home.count("RunAddon(plugin.video.juku)") == 7
+    assert home.count("plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1") == 14
+    assert home.count("RunAddon(plugin.video.juku)") == 0
+    assert home.count("ActivateWindow(AddonBrowser)") == 0
+    assert home.count("ActivateWindow(Videos,videodb://tvshows/titles/,return)") == 14
     assert home.count("System.GetBool(emby.enabled)") == 28
     settings = (skin / "Settings.xml").read_text(encoding="utf-8")
     assert "RunScript(script.dune-control,emby-toggle)" in settings

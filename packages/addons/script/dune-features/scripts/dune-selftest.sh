@@ -46,7 +46,11 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.3"
+SELFTEST_VER="6.4"
+# [v6.4][R248 日志复查] 20k 默认图标清单补齐 8 个 DefaultAddon*.png（33→41）；
+#   验收4 decoder timeout 排除停播 CloseFile 2 秒内的 flush 超时误报；
+#   新增 20p：Emby 后台探测(VideoThumbLoader) 0 次、FastVFS 视频并行预取(kernel/INFO)、
+#   8 个 DefaultAddon* 缺图日志 0 命中。
 # [v6.3][R239 AI PQ/搜索入口] 21 节新增保存档位与 aipq_set_policy 运行态一致性检查；
 #   UNITS 增 picture-preset-restore.service；日志包补采 VXP 持久化档位。
 # [v6.3][R238 双轨 ISO 花屏/TinyPPI 行/时间码] 新增 20o：DTS 配对补丁/皮肤 itemgap/秒级时间码；
@@ -2292,6 +2296,23 @@ _cnt_a82() {
   printf '%s' "$_ca82_n"
 }
 
+# [v6.4/R248] decoder timeout 有效计数：忽略停播/关闭窗口 2 秒内的 decoder flush 超时误报
+_cnt_timeout_effective() {
+  [ -r "$1" ] || { printf '0'; return; }
+  awk '
+  function t2s(t, a) { split(t, a, ":"); return (a[1] * 3600 + a[2] * 60 + a[3]) }
+  {
+    ts = $2
+    line = $0
+    if (index(line, "CVideoPlayer::CloseFile") > 0) last_close = ts
+    if ((index(line, "CAMLCodec::GetPicture") > 0 && index(line, "decoder timeout") > 0) ||
+        index(line, "decoder timeout - elf:") > 0) {
+      if (!(last_close != "" && ts != "" && t2s(ts) - t2s(last_close) <= 2.0)) cnt++
+    }
+  }
+  END { print cnt + 0 }' "$1" 2>/dev/null
+}
+
 # 验收 1：全新刷机/旧插件残留与安装树
 _a82_old=""
 for _a82_id in plugin.video.emby plugin.video.emby.vfs vfs.stream.fast script.dune-settings script.dune-features; do
@@ -2396,9 +2417,9 @@ if [ -r "$_a82_klog" ] || [ -r "$_a82_kold" ]; then
   # [v5.7/R230] 仅匹配真实解码超时；OpenDecoder 的 "decoder timeout: 5s" 是正常配置日志。
   # [v6.3/R238] 只统计当前 kodi.log；kodi.old 仅当头部固件版本与当前版本一致时纳入，
   # 避免刷入 beta93 后仍在 kodi.old 命中 beta92 旧镜像的历史 timeout 导致误报。
-  _a82_timeout=$(_cnt_a82 'CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:' "$_a82_klog")
+  _a82_timeout=$(_cnt_timeout_effective "$_a82_klog")
   if [ -r "$_a82_kold" ] && [ -n "$FW_VERSION" ] && head -n 20 "$_a82_kold" 2>/dev/null | grep -qF "): ${FW_VERSION} ("; then
-    _a82_timeout=$((_a82_timeout + $(_cnt_a82 'CAMLCodec::GetPicture.*decoder timeout|decoder timeout - elf:' "$_a82_kold")))
+    _a82_timeout=$((_a82_timeout + $(_cnt_timeout_effective "$_a82_kold")))
   fi
   for _a82_lf in "$_a82_klog" "$_a82_kold"; do
     [ -r "$_a82_lf" ] || continue
@@ -2643,14 +2664,17 @@ DefaultMovieTitle.png DefaultYear.png DefaultActor.png DefaultDirector.png Defau
 DefaultCountry.png DefaultTags.png DefaultVideoVersions.png DefaultPartyMode.png \
 DefaultPlaylist.png DefaultMusicVideos.png DefaultSets.png DefaultDVDRom.png DefaultDVDFull.png \
 DefaultBluray.png DefaultRemovableDisk.png DefaultRecentlyAddedMovies.png \
-DefaultRecentlyAddedEpisodes.png DefaultInProgressShows.png DefaultCDDA.png"
+DefaultRecentlyAddedEpisodes.png DefaultInProgressShows.png DefaultCDDA.png \
+DefaultAddonInfoProvider.png DefaultAddonLookAndFeel.png DefaultAddonPVRClient.png \
+DefaultAddonInputstream.png DefaultAddonRepository.png DefaultAddonService.png \
+DefaultAddonAudioDecoder.png DefaultAddonProgram.png"
 if [ -d "$_SKD20K/media" ]; then
   _r231_miss_icon=""
   for _r231_ic in $_R231_ICONS; do
     [ -s "$_SKD20K/media/$_r231_ic" ] || _r231_miss_icon="$_r231_miss_icon $_r231_ic"
   done
   if [ -z "$_r231_miss_icon" ]; then
-    pass "R231 默认图标" "skin.bluray/media 含 33 个 Default*.png（根列表/文件/播放列表/插件等不再缺图标）"
+    pass "R231 默认图标" "skin.bluray/media 含 41 个 Default*.png（根列表/文件/播放列表/插件等不再缺图标）"
   else
     fail "R231 默认图标" "缺失:${_r231_miss_icon}（beta82 出现 missing texture，根列表无图标）"
   fi
@@ -2936,6 +2960,52 @@ if [ -r "${ROOT}/usr/lib/coreelec/aipq-engine.sh" ] || [ -r "${ROOT}/usr/lib/cor
   fi
 else
   info "R239 画质档位恢复服务" "画质引擎脚本未安装（mock/未安装，跳过）"
+fi
+
+# ---------- 20q. R248 日志复查：Emby 后台探测/视频并行预取/OSD 时间对齐 (v6.4，只读) ----------
+section "20q. R248 Emby 后台探测 / 视频并行预取 / OSD 时间对齐 (只读；真机需升级 beta96 后复测)"
+_R248_KBIN="${ROOT}/usr/lib/kodi/kodi.bin"
+if [ -f "$_R248_KBIN" ]; then
+  if has strings; then
+    if strings "$_R248_KBIN" 2>/dev/null | grep -qF 'CVideoThumbLoader: skip emby:// stream probe (R248)'; then
+      pass "R248 Emby 后台探测补丁" "kodi.bin 含 skip emby:// stream probe 标记（补丁 126 已编入）"
+    else
+      fail "R248 Emby 后台探测补丁" "kodi.bin 缺 R248 跳过 emby:// 探测标记（旧 Kodi 仍会探测 emby://play/N，返回卡顿/播放抢带宽）"
+    fi
+  else
+    info "R248 Emby 后台探测补丁" "本环境无 strings，跳过 kodi.bin 核验（构建期 smoke 已覆盖）"
+  fi
+else
+  info "R248 Emby 后台探测补丁" "未发现 kodi.bin（mock/非标准根，跳过）"
+fi
+if [ -r "$_a82_klog" ]; then
+  _r248_probe=$(_cnt_a82 'LoadItemLookup.*trying to extract filestream details from video file emby://play' "$_a82_klog")
+  if [ "$_r248_probe" -gt 0 ]; then
+    fail "R248 Emby 后台探测日志" "kodi.log 仍有 ${_r248_probe} 行 emby://play 后台流探测（补丁 126 未生效/旧 Kodi）"
+  else
+    pass "R248 Emby 后台探测日志" "kodi.log 无 emby://play 后台流探测（VideoThumbLoader 不再打开剧集播放流）"
+  fi
+  _r248_pref=$(_cnt_a82 'FastVFS: video parallel prefetch active' "$_a82_klog")
+  _r248_pref_old=$(_cnt_a82 'FastVFS: parallel prefetch chunk (ok|failed)' "$_a82_klog")
+  if [ "$_r248_pref" -gt 0 ] || [ "$_r248_pref_old" -gt 0 ]; then
+    pass "R248 视频并行预取日志" "已见视频并行预取日志（active=${_r248_pref}/chunk=${_r248_pref_old}，补丁 127 对 MKV/MP4/TS/ISO 生效）"
+  else
+    info "R248 视频并行预取日志" "kodi.log 尚无视频并行预取日志（播放一次 >=64MB 的 Emby MKV/ISO 后再跑脚本）"
+  fi
+fi
+_R248_OSD="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/VideoOSD.xml"
+if [ -r "$_R248_OSD" ]; then
+  _r248_osd_ok=1
+  grep -qF '<posx>210</posx><posy>812</posy><width>148</width><height>32</height>' "$_R248_OSD" 2>/dev/null || _r248_osd_ok=0
+  grep -qF '<posx>1562</posx><posy>812</posy><width>148</width><height>32</height>' "$_R248_OSD" 2>/dev/null || _r248_osd_ok=0
+  [ "$(grep -cF '<align>center</align><aligny>center</aligny>' "$_R248_OSD" 2>/dev/null || true)" -ge 2 ] || _r248_osd_ok=0
+  if [ "$_r248_osd_ok" -eq 1 ]; then
+    pass "R248 OSD 时间对齐" "左右时间码与底片同 x/宽(210/148、1562/148)且居中，不再偏到蓝框外"
+  else
+    fail "R248 OSD 时间对齐" "VideoOSD.xml 时间码未与底片对齐/未居中（仍为旧皮肤）"
+  fi
+else
+  info "R248 OSD 时间对齐" "未发现 skin.bluray/1080p/VideoOSD.xml（mock/未安装，跳过）"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------

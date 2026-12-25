@@ -1,0 +1,31 @@
+--- a/xbmc/video/VideoThumbLoader.cpp
++++ b/xbmc/video/VideoThumbLoader.cpp
+@@ -33,6 +33,8 @@
+ #include "video/VideoManagerTypes.h"
+ #include "video/guilib/VideoVersionHelper.h"
+ 
++#include <atomic>
++
+ #include <algorithm>
+ #include <cstdlib>
+ #include <utility>
+@@ -232,6 +234,19 @@
+   if (pItem->m_bIsShareOrDrive || pItem->IsParentFolder() || pItem->GetPath() == "add")
+     return false;
+ 
++  // R248: Emby items are resolved through the Emby VFS; extracting stream details from an
++  // emby://play/N URL opens the real playback stream (PlaybackInfo + full container probe)
++  // on the background thumbnail loader. That stalls window teardown (Back to Home), spawns
++  // extra FastVFS sessions during playback and floods CEmbyFile errors after logout. Emby
++  // metadata is written by library sync, so skip the probe here.
++  if (StringUtils::StartsWith(pItem->GetPath(), "emby://"))
++  {
++    static std::atomic<bool> logged{false};
++    if (!logged.exchange(true))
++      CLog::Log(LOGDEBUG, "CVideoThumbLoader: skip emby:// stream probe (R248)");
++    return false;
++  }
++
+   if (pItem->HasVideoInfoTag() && !pItem->GetVideoInfoTag()->m_type.empty() &&
+       pItem->GetVideoInfoTag()->m_type != MediaTypeMovie &&
+       pItem->GetVideoInfoTag()->m_type != MediaTypeTvShow &&

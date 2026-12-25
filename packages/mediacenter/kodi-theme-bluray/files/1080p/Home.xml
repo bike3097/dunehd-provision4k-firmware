@@ -241,12 +241,12 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242：剧库直达（独立插件，不集成进固件）；未安装/未启用时退回插件管理 -->
+      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
       <include content="HomeNavButton">
         <param name="id" value="1164"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot1),juku)"/>
-        <param name="act1" value="RunAddon(plugin.video.juku)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(AddonBrowser)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
       </include>
 
       <!-- ===== 槽位 2（默认 tvshows） ===== -->
@@ -306,12 +306,12 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242：剧库直达（独立插件，不集成进固件）；未安装/未启用时退回插件管理 -->
+      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
       <include content="HomeNavButton">
         <param name="id" value="1165"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot2),juku)"/>
-        <param name="act1" value="RunAddon(plugin.video.juku)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(AddonBrowser)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
       </include>
 
       <!-- ===== 槽位 3（默认 music） ===== -->
@@ -371,12 +371,12 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242：剧库直达（独立插件，不集成进固件）；未安装/未启用时退回插件管理 -->
+      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
       <include content="HomeNavButton">
         <param name="id" value="1166"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot3),juku)"/>
-        <param name="act1" value="RunAddon(plugin.video.juku)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(AddonBrowser)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
       </include>
 
       <!-- ===== 槽位 4（默认 network） ===== -->
@@ -436,12 +436,12 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242：剧库直达（独立插件，不集成进固件）；未安装/未启用时退回插件管理 -->
+      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
       <include content="HomeNavButton">
         <param name="id" value="1167"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot4),juku)"/>
-        <param name="act1" value="RunAddon(plugin.video.juku)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(AddonBrowser)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
       </include>
 
       <!-- ===== 槽位 5（默认 settings） ===== -->
@@ -501,12 +501,12 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242：剧库直达（独立插件，不集成进固件）；未安装/未启用时退回插件管理 -->
+      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
       <include content="HomeNavButton">
         <param name="id" value="1168"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot5),juku)"/>
-        <param name="act1" value="RunAddon(plugin.video.juku)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(AddonBrowser)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
       </include>
 
       <!-- ===== 槽位 6（默认 favorites） ===== -->
@@ -566,12 +566,12 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242：剧库直达（独立插件，不集成进固件）；未安装/未启用时退回插件管理 -->
+      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
       <include content="HomeNavButton">
         <param name="id" value="1169"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot6),juku)"/>
-        <param name="act1" value="RunAddon(plugin.video.juku)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(AddonBrowser)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
       </include>
 
       <!-- ===== 槽位 7（默认 none） ===== -->
@@ -631,12 +631,12 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242：剧库直达（独立插件，不集成进固件）；未安装/未启用时退回插件管理 -->
+      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
       <include content="HomeNavButton">
         <param name="id" value="1170"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot7),juku)"/>
-        <param name="act1" value="RunAddon(plugin.video.juku)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(AddonBrowser)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
       </include>
 
     </control>

@@ -99,9 +99,12 @@ def test_home_slot_matrix_and_entry_conditions():
             button = visible[0]
             if value == "juku":
                 assert button["label"] == "$LOCALIZE[31874]"
-                assert button["act1"] == "RunAddon(plugin.video.juku)"
+                assert button["act1"] == (
+                    "ActivateWindow(Videos,plugin://plugin.video.juku/"
+                    "?action=category&typeId=2&page=1,return)"
+                )
                 assert button["cond1"] == "System.AddonIsEnabled(plugin.video.juku)"
-                assert button["act2"] == "ActivateWindow(AddonBrowser)"
+                assert button["act2"] == "ActivateWindow(Videos,videodb://tvshows/titles/,return)"
                 assert button["cond2"] == "!System.AddonIsEnabled(plugin.video.juku)"
         # none 不应显示任何按钮
         assert not [b for b in slot_buttons if visible_for(b, slot, "none")]

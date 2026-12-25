@@ -2362,7 +2362,7 @@ index 0000000..61c5054
 +    if (!EMBY::CEmbyService::GetInstance().BuildImageRequest(itemId, type, tag, width, imageUrl,
 +                                                              token))
 +    {
-+      CLog::Log(LOGWARNING, "CEmbyFile: no Emby session for image {}", itemId);
++      CLog::Log(LOGDEBUG, "CEmbyFile: no Emby session for image {}", itemId);
 +      return false;
 +    }
 +    m_image.SetTimeout(15);

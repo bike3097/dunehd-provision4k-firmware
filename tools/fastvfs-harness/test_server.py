@@ -31,7 +31,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return PAYLOAD[: 256 * 1024]
         if path == "/big.iso":
             return BIG_PAYLOAD
-        if path == "/large.iso":
+        if path in ("/large.iso", "/large.mkv"):
             return LARGE_PAYLOAD
         return PAYLOAD
 
@@ -111,7 +111,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path_only = self.path.split("?", 1)[0]
-        if path_only == "/large.iso":
+        if path_only in ("/large.iso", "/large.mkv"):
             self._handle_large_range(path_only)
             return
         if path_only == "/stats":

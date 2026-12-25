@@ -1,0 +1,86 @@
+diff -ruN a/addon.xml b/addon.xml
+--- a/addon.xml	2026-12-25 19:02:25.528357874 +0800
++++ b/addon.xml	2026-12-25 19:37:32.160876182 +0800
+@@ -1,6 +1,6 @@
+ <addon id="plugin.video.filteredmovies"
+        name="Filtered Movies"
+-       version="1.6.7"
++       version="1.6.8"
+        provider-name="forbxy">
+ 
+     <requires>
+@@ -50,7 +50,8 @@
+ 6. Set movie fanart as the global Kodi background.
+ 7. System-level actions to restart Kodi, switch VS10 mode, or reboot to Android; bind them to keys with controller switcher.</description>
+         <license>GPL-2.0-only</license>
+-        <news>1.6.7: fetch genre names in direct SQLite mode so the concert tab works; include TV show playcount in mixed/documentary sorting; R207 adds saved filter presets, recent title search, A-Z quick jump and runtime filters.
++        <news>1.6.8: fix search/preset keyboard input (Kodi Dialog.input defaultt argument) and remove the conditional fade animation that could leave the poster wall invisible after filter refresh; timeout probing of Emby items is skipped in Kodi core.
++1.6.7: fetch genre names in direct SQLite mode so the concert tab works; include TV show playcount in mixed/documentary sorting; R207 adds saved filter presets, recent title search, A-Z quick jump and runtime filters.
+ R240 escapes SQLite LIKE wildcards and fixes title sorting.
+ 1.6.6: show the fanart global-background menu on skin.bluray and save it as the skin.bluray custom wallpaper/global menu backdrop.
+ 1.6.5: invalidate progress query cache on SQLite WAL commits; unique cache temp files for concurrent refreshes.
+diff -ruN a/lib/default_entry.py b/lib/default_entry.py
+--- a/lib/default_entry.py	2026-12-25 19:02:25.510357818 +0800
++++ b/lib/default_entry.py	2026-12-25 19:37:32.160876182 +0800
+@@ -823,7 +823,6 @@
+             xml_file = horizon_xml
+ 
+     home = xbmcgui.Window(10000)
+-    home.clearProperty("MFG.IsRefreshing")
+     home.setProperty("MFG.ResultCount", "0")
+     home.setProperty("MFG.AZLabel", "A-Z")
+     home.setProperty("MFG.SearchLabel", "搜索")
+@@ -900,11 +899,6 @@
+     # cacheToDisc=False 确保每次刷新都不保留之前的焦点位置，从而回到开头
+     xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+ 
+-    if not reload_param.startswith("first_"):
+-        # 首次加载要的是快,不使用淡入效果
+-        # 列表加载完成，触发淡入动画
+-        xbmc.sleep(100)
+-        home.setProperty("MFG.IsRefreshing", "false")
+     log(f"Filtered list populated with {len(list_items)} items")
+ 
+ 
+diff -ruN a/lib/window_handler.py b/lib/window_handler.py
+--- a/lib/window_handler.py	2026-12-25 19:02:25.511357821 +0800
++++ b/lib/window_handler.py	2026-12-25 19:37:32.159876179 +0800
+@@ -347,7 +347,7 @@
+             return
+         if idx == input_idx:
+             try:
+-                term = xbmcgui.Dialog().input(_loc(32055), default=current)
++                term = xbmcgui.Dialog().input(_loc(32055), current)
+             except Exception as e:
+                 log(f"Search input failed: {e}", xbmc.LOGWARNING)
+                 return
+@@ -379,7 +379,7 @@
+             return
+         if idx == 0:
+             try:
+-                name = xbmcgui.Dialog().input(_loc(32061), default=time.strftime("%m-%d %H:%M"))
++                name = xbmcgui.Dialog().input(_loc(32061), time.strftime("%m-%d %H:%M"))
+             except Exception as e:
+                 log(f"Preset name input failed: {e}", xbmc.LOGWARNING)
+                 return
+@@ -563,7 +563,6 @@
+     def refresh_container(self):
+         log("Refreshing container via ReloadID")
+         home = xbmcgui.Window(10000)
+-        home.setProperty("MFG.IsRefreshing", "true")
+         self._save_state_to_skin()
+ 
+         reload_id = str(time.time())
+diff -ruN a/resources/skins/Default/1080i/Custom_5111_MovieFilter.xml b/resources/skins/Default/1080i/Custom_5111_MovieFilter.xml
+--- a/resources/skins/Default/1080i/Custom_5111_MovieFilter.xml	2026-12-25 19:02:25.512357825 +0800
++++ b/resources/skins/Default/1080i/Custom_5111_MovieFilter.xml	2026-12-25 19:37:32.160876182 +0800
+@@ -1210,9 +1210,6 @@
+             <animation type="Conditional" condition="Control.HasFocus(9999) + Integer.IsGreater(Container(9999).CurrentItem,5)" reversible="true">
+                 <effect type="slide" end="0,-280" time="500" tween="cubic" easing="inout" />
+             </animation>
+-            <animation type="Conditional" condition="String.IsEqual(Window(Home).Property(MFG.IsRefreshing),true)" reversible="true">
+-                <effect type="fade" start="100" end="0" time="100" />
+-            </animation>
+             <onup>9998</onup>
+             <wraparound>true</wraparound>
+             <onclick condition="String.IsEqual(ListItem.DBType,tvshow)">ActivateWindow(videos,videodb://tvshows/titles/$INFO[ListItem.DBID]/,return)</onclick>

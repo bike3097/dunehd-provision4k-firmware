@@ -1,0 +1,114 @@
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.cpp
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+@@ -2376,13 +2376,14 @@
+ }
+ 
+ // -----------------------------------------------------------------------------------------
+-// R247: ISO 多连接并行预取
++// R247/R248: 大视频多连接并行预取（ISO/MKV/MP4/TS）
+ // -----------------------------------------------------------------------------------------
+ bool CCurlBuffer::IsParallelPrefetchEligible() const
+ {
+   if (m_parallel_prefetch_conns < 2)
+     return false;
+-  if (!m_is_iso.load(std::memory_order_relaxed) || !m_support_range.load(std::memory_order_relaxed))
++  // R248: 大视频（ISO/MKV/MP4/TS 等）统一走多连接 Range 预取；不再只限 ISO
++  if (!m_is_video.load(std::memory_order_relaxed) || !m_support_range.load(std::memory_order_relaxed))
+     return false;
+   return m_total_size.load(std::memory_order_relaxed) >= kPrefetchMinFileBytes;
+ }
+@@ -2435,7 +2436,7 @@
+   }
+   m_prefetch_cv.notify_all();
+   FastVFSLog(FVL_WARNING,
+-             "FastVFS: ISO parallel prefetch degraded (%s); fallback to single Worker url=%s",
++             "FastVFS: video parallel prefetch degraded (%s); fallback to single Worker url=%s",
+              reason ? reason : "unknown", m_safe_url.c_str());
+ }
+ 
+@@ -2461,7 +2462,7 @@
+   const long long chunk_mb = static_cast<long long>((kPrefetchChunkBlocks * lru_block) / (1024 * 1024));
+   const long long window_mb = static_cast<long long>((kPrefetchWindowBlocks * lru_block) / (1024 * 1024));
+   FastVFSLog(FVL_INFO,
+-             "FastVFS: ISO parallel prefetch active conns=%d chunk=%lldMB window=%lldMB url=%s",
++             "FastVFS: video parallel prefetch active conns=%d chunk=%lldMB window=%lldMB url=%s",
+              conns, chunk_mb, window_mb, m_safe_url.c_str());
+   m_prefetch_threads.clear();
+   m_prefetch_threads.reserve(static_cast<size_t>(conns));
+@@ -2501,7 +2502,7 @@
+   }
+   m_stat_prefetch_reseek.fetch_add(1, std::memory_order_relaxed);
+   m_prefetch_cv.notify_all();
+-  FastVFSLog(FVL_DEBUG, "FastVFS: ISO parallel prefetch relocated block=%lld chunk=%lld",
++  FastVFSLog(FVL_DEBUG, "FastVFS: video parallel prefetch relocated block=%lld chunk=%lld",
+              static_cast<long long>(block_num), static_cast<long long>(block_num / kPrefetchChunkBlocks));
+ }
+ 
+@@ -2513,7 +2514,7 @@
+     if (sequential_next)
+     {
+       const int streak = m_prefetch_seq_streak.fetch_add(1, std::memory_order_relaxed) + 1;
+-      // 连续 3 个块顺序推进（两段相邻）才启动：ISO 初始化阶段的随机元数据探测不触发预取
++      // 连续 3 个块顺序推进（两段相邻）才启动：视频初始化阶段的随机元数据探测不触发预取
+       if (streak >= 2)
+         StartPrefetch(block_num);
+     }
+@@ -3674,10 +3675,10 @@
+     int64_t block_num = current_pos / LRU_BLOCK_SIZE.load(std::memory_order_relaxed);
+     size_t block_offset = (size_t)(current_pos % LRU_BLOCK_SIZE.load(std::memory_order_relaxed));
+ 
+-    // R247: ISO 多连接预取模式按“块切换”更新提示/连续读计数（同一块内的多次 Read 不重复计数）
++    // R247/R248: 大视频多连接预取模式按“块切换”更新提示/连续读计数（同一块内的多次 Read 不重复计数）
+     bool iso_prefetch_eligible = false;
+     bool iso_prefetch_sequential = false;
+-    if (use_lru_accel && m_is_iso.load(std::memory_order_relaxed) && IsParallelPrefetchEligible())
++    if (use_lru_accel && m_is_video.load(std::memory_order_relaxed) && IsParallelPrefetchEligible())
+     {
+       iso_prefetch_eligible = true;
+       const int64_t prev_block = m_last_lru_block.load(std::memory_order_relaxed);
+@@ -3823,14 +3824,14 @@
+               continue;
+             if (FetchBlockDirect(block_num, block_start, initial_block_size))
+               continue;
+-            FastVFSLog(FVL_WARNING, "FastVFS: ISO prefetch wait timeout and direct fetch failed block=%lld, fallback to worker", static_cast<long long>(block_num));
++            FastVFSLog(FVL_WARNING, "FastVFS: prefetch wait timeout and direct fetch failed block=%lld, fallback to worker", static_cast<long long>(block_num));
+           }
+           else
+           {
+             // 非连续读（菜单/章节元数据随机访问）：直接单块直取，不等待预取窗口
+             if (FetchBlockDirect(block_num, block_start, initial_block_size))
+               continue;
+-            FastVFSLog(FVL_WARNING, "FastVFS: ISO random direct fetch failed block=%lld, fallback to worker", static_cast<long long>(block_num));
++            FastVFSLog(FVL_WARNING, "FastVFS: random direct fetch failed block=%lld, fallback to worker", static_cast<long long>(block_num));
+           }
+         }
+         else if (!m_prefetch_degraded.load(std::memory_order_acquire))
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.h
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.h
+@@ -87,7 +87,7 @@
+   bool m_accel_non_video = false; // 对非视频文件也启用 LRU 加速
+   bool m_enable_redirect = true;  // 跟随 302 跳转
+ 
+-  // R247: ISO 多连接并行预取连接数（0/1 关闭；仅对 >=64MB 且支持 Range 的 ISO 启用）
++  // R247/R248: 大视频多连接并行预取连接数（0/1 关闭；对 >=64MB 且支持 Range 的 ISO/MKV/MP4/TS 启用）
+   int m_parallel_prefetch_conns = 4;
+ 
+   // -----------------------------------------------------------------------
+@@ -153,7 +153,7 @@
+   static size_t CacheWriteCallback(void *contents, size_t size, size_t nmemb, void *userp);
+   // R211 ISO 随机读直取：只下载单个 LRU 块，不打断正在顺序预读的 Worker。
+   bool FetchBlockDirect(int64_t block_num, int64_t block_start, int64_t block_size);
+-  // R247 ISO 顺序播放多连接并行预取（绕开 115CDN 单连接 3~8MB/s 的吞吐上限）
++  // R247/R248 大视频顺序播放多连接并行预取（绕开 115CDN 单连接 3~8MB/s 的吞吐上限）
+   bool IsParallelPrefetchEligible() const;
+   void PrefetchThread();
+   void StartPrefetch(int64_t hint_block);
+@@ -258,7 +258,7 @@
+   std::atomic<bool> m_logged_first_lru_fill{false};
+   std::atomic<bool> m_logged_iso_direct{false};
+   std::mutex m_direct_fetch_mutex;
+-  // R247 ISO 多连接并行预取状态
++  // R247/R248 大视频多连接并行预取状态
+   std::atomic<bool> m_prefetch_started{false};
+   std::atomic<bool> m_prefetch_active{false};
+   std::atomic<bool> m_prefetch_stop{false};

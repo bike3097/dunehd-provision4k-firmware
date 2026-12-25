@@ -107,8 +107,8 @@ py_dep = [e.get("version") for e in root.iter("import") if e.get("addon") == "xb
 if not py_dep:
     fail.append("addon.xml 没有声明 xbmc.python 依赖")
 print(f"PASS addon.xml  id={root.get('id')}  version={ver}  xbmc.python>={py_dep[0] if py_dep else '?'}")
-if ver != "1.6.7":
-    fail.append(f"addon.xml version={ver} 期望 R202 后的 1.6.7")
+if ver != "1.6.8":
+    fail.append(f"addon.xml version={ver} 期望 R248 后的 1.6.8")
 
 # 3. 运行期契约（皮肤调用的接口 + 选择器窗口）
 need = ["default.py", "service.py",
@@ -361,7 +361,7 @@ if patch_applied >= 5:
 if patch_applied >= 6:
     r202_errors = []
     addon_xml = open(os.path.join(src, "addon.xml"), encoding="utf-8", errors="replace").read()
-    for token in ('version="1.6.7"', "1.6.7: fetch genre names in direct SQLite mode"):
+    for token in ("1.6.7: fetch genre names in direct SQLite mode",):
         if token not in addon_xml:
             r202_errors.append(f"addon.xml 缺少 R202 标记 {token}")
     sq = open(os.path.join(src, "lib/sqlite_library.py"), encoding="utf-8", errors="replace").read()
@@ -421,6 +421,26 @@ if patch_applied >= 9:
         fail.extend(r240_errors)
     else:
         print("PASS R240 SQLite LIKE 转义/title 排序/非法过滤回退断言")
+
+# 4.13 R248：搜索/预设键盘输入参数修复 + 海报墙条件淡出 bug 清理
+if patch_applied >= 10:
+    r248_errors = []
+    wh = open(os.path.join(src, "lib/window_handler.py"), encoding="utf-8", errors="replace").read()
+    if "default=" in wh or wh.count("xbmcgui.Dialog().input(_loc(") < 2:
+        r248_errors.append("window_handler.py 搜索/预设 Dialog.input 仍带 default= 或缺少两处输入调用")
+    de = open(os.path.join(src, "lib/default_entry.py"), encoding="utf-8", errors="replace").read()
+    if "MFG.IsRefreshing" in de or "MFG.IsRefreshing" in wh:
+        r248_errors.append("IsRefreshing 淡出逻辑未清理")
+    f5111 = open(os.path.join(src, "resources/skins/Default/1080i/Custom_5111_MovieFilter.xml"), encoding="utf-8", errors="replace").read()
+    if "MFG.IsRefreshing" in f5111:
+        r248_errors.append("Custom_5111_MovieFilter.xml 仍含 IsRefreshing 条件 fade")
+    addon_xml = open(os.path.join(src, "addon.xml"), encoding="utf-8", errors="replace").read()
+    if 'version="1.6.8"' not in addon_xml or "1.6.8: fix search/preset keyboard input" not in addon_xml:
+        r248_errors.append("addon.xml 缺少 1.6.8/R248 标记")
+    if r248_errors:
+        fail.extend(r248_errors)
+    else:
+        print("PASS R248 FilteredMovies 搜索/预设键盘输入与海报墙淡出修复断言")
 
 # 5. 可安装性：目录结构必须是 addon_id/addon.xml
 if fail:

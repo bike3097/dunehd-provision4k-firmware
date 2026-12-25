@@ -1,3 +1,9 @@
+2.0.0~rc172 (2026-12-25) R248 OSD 时间码对齐 + 剧库槽位落点修复：
+  1) VideoOSD 左右时间码标签改为与底片同 x/宽（210/148、1562/148）并居中，
+     修复左侧 00:00:36 偏移到蓝框外；控制台时间仍为 hh:mm:ss。
+  2) 主界面「剧库」槽位在 plugin.video.juku 启用时直达 category&typeId=2 剧集列表，
+     未安装/未启用时回退原生剧集库 videodb://tvshows/titles/，不再进入插件管理页。
+
 2.0.0~rc171 (2026-12-25) R242 Emby/剧库共存与 Emby 总开关：
   1) 设置 → Emby 列表首项新增「Emby 开关：已开启/已关闭」，调用 dune-control 的
      emby-toggle 读写 Kodi 核心设置 emby.enabled；关闭时原生 Emby 服务停止后台同步、

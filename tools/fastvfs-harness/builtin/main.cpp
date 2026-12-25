@@ -248,11 +248,34 @@ int main() {
     CHECK(max_active >= 2, "R247 服务器观测到并行 Range 连接（max_active=%d）", max_active);
   }
 
+  // R248: 大 MKV 同样启用多连接并行预取（不再只限 ISO）
+  {
+    const size_t mkv_read = 12 * 1024 * 1024;
+    CFastCurlFile fl;
+    CURL lcurl(base() + "/large.mkv");
+    CHECK(fl.Open(lcurl), "R248 large.mkv(80MB) Open");
+    CHECK(fl.GetLength() == (int64_t)(80 * 1024 * 1024), "R248 large.mkv GetLength == 80MB");
+    std::vector<uint8_t> mb(256 * 1024);
+    const char* kPat = "FASTVFS-HARNESS-PATTERN-";
+    const size_t kPatLen = strlen(kPat);
+    bool mkv_ok = true;
+    for (size_t off = 0; off < mkv_read; off += mb.size()) {
+      ssize_t rn = fl.Read(mb.data(), mb.size());
+      if (rn != (ssize_t)mb.size()) { mkv_ok = false; break; }
+      for (size_t i = 0; i < mb.size(); ++i)
+        if (mb[i] != (uint8_t)kPat[(off + i) % kPatLen]) { mkv_ok = false; break; }
+      if (!mkv_ok) break;
+    }
+    CHECK(mkv_ok, "R248 large.mkv 顺序读 12MB（触发并行预取）内容正确");
+    fl.Close();
+  }
+
   usleep(1700000); // 等 DeferredSessions 过期，收集各会话 close summary
   bool info_opened = false, info_lru = false, info_tail = false, info_summary = false;
   bool big_lazy_worker = false, big_no_reset_direct = false;
   bool info_iso_direct = false, info_direct_fill = false, info_direct_summary = false;
   bool info_prefetch_active = false, info_prefetch_stats = false, info_prefetch_reseek = false;
+  bool info_prefetch_mkv = false, info_prefetch_mkv_stats = false;
   bool warn_range_guard = false;
   bool warn_403_retry = false;
   bool warn_403_limit = false;
@@ -272,7 +295,7 @@ int main() {
       if (m.find("source=direct-range") != std::string::npos) info_direct_fill = true;
       if (m.find("summary reads=") != std::string::npos && m.find("direct=") != std::string::npos) info_direct_summary = true;
       if (m.find("/large.iso") != std::string::npos &&
-          m.find("ISO parallel prefetch active conns=4 chunk=4MB window=48MB") != std::string::npos)
+          m.find("video parallel prefetch active conns=4 chunk=4MB window=48MB") != std::string::npos)
         info_prefetch_active = true;
       if (m.find("/large.iso") != std::string::npos && m.find("summary reads=") != std::string::npos &&
           m.find("prefetch_ok=") != std::string::npos && m.find("prefetch_ok=0 ") == std::string::npos &&
@@ -281,6 +304,13 @@ int main() {
       if (m.find("/large.iso") != std::string::npos && m.find("reseek=") != std::string::npos &&
           m.find("reseek=0 ") == std::string::npos)
         info_prefetch_reseek = true;
+      if (m.find("/large.mkv") != std::string::npos &&
+          m.find("video parallel prefetch active conns=4 chunk=4MB window=48MB") != std::string::npos)
+        info_prefetch_mkv = true;
+      if (m.find("/large.mkv") != std::string::npos && m.find("summary reads=") != std::string::npos &&
+          m.find("prefetch_ok=") != std::string::npos && m.find("prefetch_ok=0 ") == std::string::npos &&
+          m.find("prefetch_fail=0 ") != std::string::npos)
+        info_prefetch_mkv_stats = true;
     }
     if (kv.first == LOGWARNING &&
         (m.find("DownloadRange server ignored Range") != std::string::npos ||
@@ -299,9 +329,11 @@ int main() {
   CHECK(info_iso_direct, "正常级别 INFO 可见 ISO 直取模式启用");
   CHECK(info_direct_fill, "正常级别 INFO 可见 ISO 直取块填充");
   CHECK(info_direct_summary, "正常级别 INFO summary 包含直取统计 direct=");
-  CHECK(info_prefetch_active, "R247 正常级别 INFO 可见 ISO 并行预取启用(4 连接/4MB 分块/48MB 窗口)");
+  CHECK(info_prefetch_active, "R247/R248 正常级别 INFO 可见视频并行预取启用(4 连接/4MB 分块/48MB 窗口)");
   CHECK(info_prefetch_stats, "R247 summary 包含并行预取成功统计且无失败(prefetch_ok>0/prefetch_fail=0)");
   CHECK(info_prefetch_reseek, "R247 大跨度 Seek 触发预取窗口重定位(reseek>0)");
+  CHECK(info_prefetch_mkv, "R248 大 MKV 启用并行预取（video parallel prefetch active）");
+  CHECK(info_prefetch_mkv_stats, "R248 大 MKV summary prefetch_ok>0/prefetch_fail=0");
   CHECK(big_lazy_worker, "R211 ISO Worker 在相邻块才启动（pos=2MB，不从 0 空转）");
   CHECK(big_no_reset_direct, "R211 远端随机块直取后 Worker resets=0 且 direct=2");
   CHECK(warn_range_guard, "Range 异常响应产生正常级别 WARNING");

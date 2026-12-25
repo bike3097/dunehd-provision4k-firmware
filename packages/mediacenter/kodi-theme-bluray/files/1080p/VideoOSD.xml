@@ -55,8 +55,8 @@
       <param name="color" value="$VAR[ThemePanelNoFocusVar]"/>
     </include>
     <control type="label">
-      <posx>218</posx><posy>812</posy><width>132</width><height>32</height>
-      <font>font12</font><align>right</align><aligny>center</aligny>
+      <posx>210</posx><posy>812</posy><width>148</width><height>32</height>
+      <font>font12</font><align>center</align><aligny>center</aligny>
       <textcolor>$VAR[ThemeBrightVar]</textcolor>
       <label>$INFO[Player.Time(hh:mm:ss)]</label>
     </control>
@@ -70,8 +70,8 @@
       <param name="color" value="$VAR[ThemePanelNoFocusVar]"/>
     </include>
     <control type="label">
-      <posx>1570</posx><posy>812</posy><width>132</width><height>32</height>
-      <font>font12</font><aligny>center</aligny>
+      <posx>1562</posx><posy>812</posy><width>148</width><height>32</height>
+      <font>font12</font><align>center</align><aligny>center</aligny>
       <textcolor>$VAR[ThemeBrightVar]</textcolor>
       <label>$INFO[Player.Duration(hh:mm:ss)]</label>
     </control>
