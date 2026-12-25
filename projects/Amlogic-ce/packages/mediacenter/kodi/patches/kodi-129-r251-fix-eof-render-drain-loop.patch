@@ -1,0 +1,14 @@
+--- a/xbmc/cores/VideoPlayer/VideoPlayer.cpp
++++ b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+@@ -2139,7 +2139,10 @@
+       logM(LOGINFO, "EOF render-drain wait exceeded {}s, proceeding with exit",
+         std::chrono::duration_cast<std::chrono::seconds>(kEofRenderWaitMax).count());
+       m_eofRenderWaitStart = {};
+-      return m_VideoPlayerVideo->HasData() || waitingForVideoEof;
++      // R251: the drain deadline already elapsed; stop waiting even if the decoder still
++      // reports queued/in-flight output (dual-layer FEL ISO never clears those flags).
++      // Returning true here restarted the 5s wait forever and delayed player exit.
++      return false;
+     }
+   }
+   else if (m_eofRenderWaitStart != std::chrono::steady_clock::time_point{})

@@ -29,6 +29,15 @@ makeinstall_target() {
       -e 's/^regrev=.*/regrev=0/' \
       -e 's/^country_list=.*/country_list=CN:CN\/0/' \
       "$CFG"
+    # [Aurora4Pro][R251] WiFi 稳定性：关闭 PCIe ASPM/L1SS（避免 BCM43752
+    #   链路省电状态导致的高延迟/掉流），并将 DHD DPC 线程固定在 CPU1
+    #   （CPU1 由 smp-affinity.sh 隔离给 WiFi，不再挂 vdec/CEC/pre_di）。
+    #   dhd_dpc_prio=0 必须走 modprobe options（创建线程的时机早于 config.txt
+    #   解析），这里只放 attach 之后的运行时参数。
+    for kv in 'dpc_cpucore=1' 'l1ss=0' 'aspm=0'; do
+      key=${kv%%=*}
+      grep -q "^${key}=" "$CFG" || echo "$kv" >> "$CFG"
+    done
   fi
 
   cd $INSTALL/$(get_full_firmware_dir)/brcm
