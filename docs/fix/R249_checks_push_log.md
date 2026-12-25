@@ -20,6 +20,8 @@
 | `bash tools/emby-r146/compile_check_all.sh` | SKIP（缺权威 Kodi 基线 tar/构建目录，rc=3） | 同左 |
 
 > SKIP=113 为本机无镜像构建产物（`build.DuneHD-Amlogic-ng.arm-21/image` 与 `target/*.tar`）时的镜像级判据，与 R248 口径一致。
+>
+> 合入远端 WB 提交 `8797c9dc6a`（beta96 构建发布回执）并解决 `README.md`、`tools/emby-r146/compile_check_all.sh` 冲突后，对最终树再次连续两轮执行 `lint.sh` 和 `smoke-test-dune`：结果同上（`PASS=356 FAIL=0 SKIP=113`、`FAIL=0 SKIP=1`，RC=0）。`compile_check_all.sh` 保留 WB 的 `--no-backup-if-mismatch` 参数和 27 补丁口径（含 `P_R249`）。
 
 ## 2. TinyPPI 21.3 元数据回退口径复核
 
@@ -44,6 +46,6 @@
 
 ## 5. 提交与推送
 
-- 主提交：待推送后回填。
-- 推送：待回填。
+- 主提交：`490138b979faefa5bba255c73f85e17c547a704d`（R249: beta96 日志复查一次性修复——TinyPPI 21.3 DV 元数据回退、删除 125/127、补丁 128、皮肤 rc173、beta97）。
+- 推送：已推送 `origin coreelec-21-cpm`，`8797c9dc6a..490138b979  coreelec-21-cpm -> coreelec-21-cpm`（已先 rebase 到远端 beta96 构建发布提交 `8797c9dc6a` 之上）。
 - 本记录第 5 节由随后 docs 提交回填并推送同一分支，不改动代码与门禁文件。
