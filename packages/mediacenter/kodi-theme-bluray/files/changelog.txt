@@ -7,6 +7,10 @@
   3) [R239] DialogVideoInfo.xml 控件 302 右上「搜索」：关闭详情页后调用
      RunScript(plugin.video.filteredmovies, ?mode=launch_filter) 打开搜索/筛选插件；
      插件禁用时回退原生 VideoLibrary.Search。
+  4) [R241] 皮肤 UI 布局加固：OSD 左右时间码底片 134→148px、标签 118→132px（左右屏边距
+     对称 210px、距进度条 12px），消除 hh:mm:ss 在 24px 字下被截成 00:00:... 的风险；
+     DialogFullScreenInfo 顶栏/元数据与 MusicOSD 时间统一 (hh:mm:ss) 到秒；
+     复核「更多」grouplist itemgap=0 与 416/462/508/554 八组高度/LiveTV 组合一致。
 
 2.0.0~rc169 (2026-12-24) R231 影片页点击无反应与列表 UI 修复：
   1) 配合 Kodi 补丁 117：MyVideoNav 的 Action(Info) 在虚拟根/文件夹/播放列表/父目录/添加源

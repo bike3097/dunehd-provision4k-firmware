@@ -24,7 +24,7 @@
     <disclaimer lang="en_GB">Please set Kodi language to Simplified Chinese for full Chinese UI. Some dialogs may fall back to Estuary.</disclaimer>
     <disclaimer lang="zh_CN">请将 Kodi 语言设为简体中文以获得完整的中文界面；部分对话框可能回退到 Estuary。</disclaimer>
     <news>
-v2.0.0~rc170 - 【R238/R239】OSD「更多」/画质列表补 itemgap=0，修复默认 5px 行距累积致第 9 行 TinyPPI 透明/裁切；时间码改 hh:mm:ss 并加深色底片与高对比字色；详情页右上「搜索」改为先关详情页再启 FilteredMovies 搜索/筛选插件（禁用时回退原生 VideoLibrary.Search）。
+v2.0.0~rc170 - 【R238/R239/R241】OSD「更多」/画质列表补 itemgap=0，修复第 9 行 TinyPPI 透明/裁切；时间码改 hh:mm:ss，R241 扩底片/标签至 148/132px 防省略号；全屏信息页/音乐 OSD 统一到秒；详情页「搜索」进 FilteredMovies 搜索插件（禁用回退原生搜索）。
 v2.0.0~rc169 - 【R231】影片页点击回退：补丁 117 让虚拟根/文件夹/播放列表/父目录/添加源在 Action(Info) 未命中时回退默认 Select 导航；修复空“已观看 / %”标签条件；补齐 33 个 Kodi Default*.png 默认图标，消除 missing texture 与根列表无图标。
 v2.0.0~rc168 - 【R228】插件信息页简介框加高到 420（约 8 行），截图面板下移并缩至 120；插件设置页对话框加高到 960、底部说明框加高到 128，修复 TinyPPI 设置说明末行被裁；配合 TinyPPI 服务属性补丁稳定 OSD「更多」面板行数。
 v2.0.0~rc167 - 【R223】修复首次点击「插件管理」退回主页：删除 AddonBrowser.xml 中 rc16 遗留的首次跳主页判断与 bluray.routed.home 标记，窗口首次加载不再跳回主界面。

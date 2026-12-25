@@ -53,7 +53,7 @@
     <control type="label">
       <posx>676</posx><posy>8</posy><width>150</width><height>48</height>
       <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
-      <label>$INFO[Player.Time]</label>
+      <label>$INFO[Player.Time(hh:mm:ss)]</label>
     </control>
     <include content="SeekProgress">
       <param name="x" value="836"/><param name="y" value="29"/>
@@ -62,12 +62,12 @@
     <control type="label">
       <posx>1546</posx><posy>8</posy><width>150</width><height>48</height>
       <font>Small</font><textcolor>$VAR[ThemeBrightVar]</textcolor><aligny>center</aligny>
-      <label>$INFO[Player.Duration]</label>
+      <label>$INFO[Player.Duration(hh:mm:ss)]</label>
     </control>
     <control type="label">
       <posx>1706</posx><posy>8</posy><width>158</width><height>48</height>
       <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor><align>right</align><aligny>center</aligny>
-      <label>-$INFO[Player.TimeRemaining]</label>
+      <label>-$INFO[Player.TimeRemaining(hh:mm:ss)]</label>
     </control>
     <!-- 全屏点击层：按 OK 呼出 OSD（同时关闭本对话框） -->
     <control type="button" id="999">
@@ -99,7 +99,7 @@
       <control type="label">
         <posx>160</posx><posy>86</posy><width>1600</width><height>32</height>
         <font>Small</font><textcolor>$VAR[ThemeSecondaryVar]</textcolor>
-        <label>$INFO[VideoPlayer.Year]  ·  $INFO[VideoPlayer.Genre]  ·  $INFO[VideoPlayer.Duration]  ·  $INFO[VideoPlayer.Rating]</label>
+        <label>$INFO[VideoPlayer.Year]  ·  $INFO[VideoPlayer.Genre]  ·  $INFO[VideoPlayer.Duration(hh:mm:ss)]  ·  $INFO[VideoPlayer.Rating]</label>
       </control>
 
       <control type="textbox">

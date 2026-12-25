@@ -51,7 +51,7 @@
       <control type="label">
         <posx>290</posx><posy>140</posy><width>900</width><height>32</height>
         <font>Small</font><textcolor>$VAR[ThemeMutedVar]</textcolor>
-        <label>$INFO[Player.Time] / $INFO[Player.Duration]</label>
+        <label>$INFO[Player.Time(hh:mm:ss)] / $INFO[Player.Duration(hh:mm:ss)]</label>
       </control>
 
       <control type="grouplist" id="200">

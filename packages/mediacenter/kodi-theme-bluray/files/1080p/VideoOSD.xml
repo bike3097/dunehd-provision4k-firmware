@@ -46,13 +46,16 @@
     <!-- ================= 一级（R124）：进度条 + 底部 6 图标（带文字） =================
          几何：6 × 120 槽位 + 5 × 12 间隙 = 780，居中后 left=570；
          图标 56px、文字在图标下，纵向 880~984，落在底部渐变上。 -->
-    <!-- R238：时间码用 hh:mm:ss 明示到秒，并加半透明深色底片，避免亮画面（尤其花屏/雪片）上看不清。 -->
+    <!-- R238/R241：时间码用 hh:mm:ss 明示到秒，并加半透明深色底片，避免亮画面（尤其花屏/雪片）上看不清。
+         R241：font12 实际渲染 00:00:00 约 112px，原 118px 标签仅剩 6px 余量，边界字体回退仍会
+         截成 00:00:...；底片/标签统一扩到 148/132px（左右各留 8px 内边距、距进度条 12px，左右边距
+         对称 210px），无论字体度量偏差或 99:59:59 都完整显示到秒、不出现省略号。 -->
     <include content="SolidRect">
-      <param name="x" value="224"/><param name="y" value="806"/><param name="w" value="134"/><param name="h" value="44"/>
+      <param name="x" value="210"/><param name="y" value="806"/><param name="w" value="148"/><param name="h" value="44"/>
       <param name="color" value="$VAR[ThemePanelNoFocusVar]"/>
     </include>
     <control type="label">
-      <posx>232</posx><posy>812</posy><width>118</width><height>32</height>
+      <posx>218</posx><posy>812</posy><width>132</width><height>32</height>
       <font>font12</font><align>right</align><aligny>center</aligny>
       <textcolor>$VAR[ThemeBrightVar]</textcolor>
       <label>$INFO[Player.Time(hh:mm:ss)]</label>
@@ -63,11 +66,11 @@
       <param name="info" value="Player.Progress"/>
     </include>
     <include content="SolidRect">
-      <param name="x" value="1562"/><param name="y" value="806"/><param name="w" value="134"/><param name="h" value="44"/>
+      <param name="x" value="1562"/><param name="y" value="806"/><param name="w" value="148"/><param name="h" value="44"/>
       <param name="color" value="$VAR[ThemePanelNoFocusVar]"/>
     </include>
     <control type="label">
-      <posx>1570</posx><posy>812</posy><width>118</width><height>32</height>
+      <posx>1570</posx><posy>812</posy><width>132</width><height>32</height>
       <font>font12</font><aligny>center</aligny>
       <textcolor>$VAR[ThemeBrightVar]</textcolor>
       <label>$INFO[Player.Duration(hh:mm:ss)]</label>

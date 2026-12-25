@@ -1,5 +1,12 @@
 DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc170，dune-control 1.0.15，dune-features 1.0.11，dune-selftest v6.3）
 
+一、R241（并入未构建 beta93）：皮肤 UI 布局加固（OSD 时间码/更多面板/全屏信息时间格式）
+
+  1. 问题：beta92 实屏截图显示 OSD 左下/右下时间码被截成 00:00:... / 02:28:...；更多浮层第 9 行 TinyPPI 落到 462px 玻璃底板外呈透明/裁切；全屏信息页与音乐 OSD 时间仍用默认 mm:ss/hh:mm:ss 混合格式。
+  2. 修复：VideoOSD 左右时间码底片 134→148px、标签 118→132px（左 210/右 1562，左右屏边距对称 210px、距进度条 12px；font12 的 hh:mm:ss 约 112px，留 ≥20px 余量，不再省略号截断）；保留 R238 的 grouplist itemgap=0 与 416/462/508/554 八组高度/边框逻辑，并复核播放列表/碟片菜单/TinyPPI/LiveTV 全组合行高精确匹配；DialogFullScreenInfo 顶栏/底部与 MusicOSD 时间统一 `(hh:mm:ss)`。
+  3. 门禁/文档：smoke-test-dune 追加 R241 皮肤布局断言；skin_audit/verify-skin-clean 通过；详见 docs/fix/R241_skin_ui_layout.md、docs/wb-followup-R241.md。
+  4. 版本说明：与 R238–R240 一起并入尚未 WB 构建的 beta93（皮肤仍 2.0.0~rc170）；真机需确认 OSD 时间码完整到秒、更多面板第 9 行 TinyPPI 在底板内、信息页/音乐 OSD 时间到秒。
+
 一、R240（并入未构建 beta93）：SQLite 数据库 / 字段 / SQL 注入审计与修复
 
   1. 审计范围：FilteredMovies 插件 SQLite 直读层（上游 e1f368af + 补丁 0001–0008 最终树）、dune-control Emby 回写读库、dune-selftest MyVideos 统计、Kodi 原生 Emby 102 补丁 SQL、kodi-fs-maintain SQLite 维护脚本。

@@ -9368,6 +9368,72 @@ else
   ng "R240 SQLite 数据库/字段/SQL 注入审计修复门禁失败"
 fi
 
+# R241: 皮肤 UI 布局加固（时间码 hh:mm:ss 全链路、OSD 时间码宽框、更多面板行距回归）
+if python3 -B - "$ROOT" <<'PYR241'
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p")
+
+def parse(name):
+    path = os.path.join(skin, name)
+    ET.parse(path)
+    return open(path, encoding="utf-8").read()
+
+osd = parse("VideoOSD.xml")
+dfs = parse("DialogFullScreenInfo.xml")
+music = parse("MusicOSD.xml")
+seek = parse("DialogSeekBar.xml")
+vfs = parse("VideoFullScreen.xml")
+
+# OSD 左下/右下时间码：完整 hh:mm:ss，底片 148px / 标签 132px，左右边距对称且不压进度条
+for tok in (
+    '<param name="x" value="210"/><param name="y" value="806"/><param name="w" value="148"/><param name="h" value="44"/>',
+    '<param name="x" value="1562"/><param name="y" value="806"/><param name="w" value="148"/><param name="h" value="44"/>',
+    '<posx>218</posx><posy>812</posy><width>132</width><height>32</height>',
+    '<posx>1570</posx><posy>812</posy><width>132</width><height>32</height>',
+    '$INFO[Player.Time(hh:mm:ss)]',
+    '$INFO[Player.Duration(hh:mm:ss)]',
+):
+    assert tok in osd, tok
+assert '<param name="x" value="210"/>' in osd and '<param name="x" value="1562"/>' in osd
+assert osd.count('<itemgap>0</itemgap>') >= 2
+assert '<posx>232</posx><posy>812</posy><width>118</width>' not in osd
+assert '<posx>1570</posx><posy>812</posy><width>118</width>' not in osd
+
+# 全屏信息页/音乐 OSD 统一 hh:mm:ss，不再出现裸 Player.Time/Duration
+for name, text in (("DialogFullScreenInfo.xml", dfs), ("MusicOSD.xml", music)):
+    for bad in ("$INFO[Player.Time]", "$INFO[Player.Duration]", "-$INFO[Player.TimeRemaining]", "$INFO[VideoPlayer.Duration]"):
+        assert bad not in text, (name, bad)
+    assert "(hh:mm:ss)" in text, name
+assert "$INFO[Player.Time(hh:mm:ss)]" in dfs
+assert "$INFO[Player.Duration(hh:mm:ss)]" in dfs
+assert "-$INFO[Player.TimeRemaining(hh:mm:ss)]" in dfs
+assert "$INFO[VideoPlayer.Duration(hh:mm:ss)]" in dfs
+assert "$INFO[Player.Time(hh:mm:ss)] / $INFO[Player.Duration(hh:mm:ss)]" in music
+assert "Player.Time(hh:mm:ss)" in seek and "Player.Duration(hh:mm:ss)" in seek
+assert "VideoPlayer.Time(hh:mm:ss)" in vfs and "VideoPlayer.Duration(hh:mm:ss)" in vfs
+
+for doc in ("docs/fix/R241_skin_ui_layout.md",):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta93"), encoding="utf-8").read()
+for tok in ("R241", "时间码", "148", "132", "hh:mm:ss"):
+    assert tok in notes, tok
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for tok in ("R241_skin_ui_layout.md", "R241"):
+    assert tok in readme, tok
+changelog = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/changelog.txt"), encoding="utf-8").read()
+assert "R241" in changelog and changelog.startswith("2.0.0~rc170")
+print("R241 skin UI layout assertions OK")
+PYR241
+then
+  ok "R241：OSD 时间码 148/132px 宽框防省略号、全屏信息页/音乐 OSD hh:mm:ss 统一、更多面板 itemgap=0 回归与 beta93 文档门禁通过"
+else
+  ng "R241 皮肤 UI 布局修复门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi
