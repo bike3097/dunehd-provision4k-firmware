@@ -39,4 +39,6 @@
 
 ## 5. 提交与推送
 
-- 待提交回填。
+- 主提交：`8b2915fef4` `R248: beta95 日志复查一次性修复（补丁126/127、FilteredMovies 1.6.8、皮肤rc172、selftest v6.4、beta96）`（父提交 `4647548837`）。
+- 推送：`git push origin coreelec-21-cpm` 成功，`github-dune:bike3097/dunehd-provision4k-firmware.git` 分支 `coreelec-21-cpm` 更新 `4647548837..8b2915fef4`，`PUSH_RC=0`。
+- 本记录第 5 节由随后 docs 提交回填并推送同一分支，不改动代码与门禁文件。
