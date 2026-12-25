@@ -1,0 +1,57 @@
+--- a/xbmc/cores/AudioEngine/Utils/AEUtil.h
++++ b/xbmc/cores/AudioEngine/Utils/AEUtil.h
+@@ -8,7 +8,9 @@
+ 
+ #pragma once
+ 
++#include <algorithm>
+ #include <chrono>
++#include <cmath>
+ 
+ #include "AEAudioFormat.h"
+ #include "PlatformDefs.h"
+@@ -106,29 +108,35 @@
+   static const char* StreamTypeToStr(const enum CAEStreamInfo::DataType dataType);
+ 
+   /*! \brief convert a volume percentage (as a proportion) to a dB gain
+-   We assume a dB range of 60dB, i.e. assume that 0% volume corresponds
+-   to a reduction of 60dB.
++   R243: use a quadratic (square-law) amplitude taper instead of the upstream
++   60dB-linear taper.  50% maps to -12dB (upstream -30dB), 100% to 0dB and
++   0% to -60dB (GainToScale returns 0).  This keeps moderate volume percentages
++   audible at normal TV levels while preserving 0dB maximum output.
+    \param value the volume from 0..1
+    \return the corresponding gain in dB from -60dB .. 0dB.
+    \sa GainToScale
+    */
+   static inline float PercentToGain(const float value)
+   {
+-    static const float db_range = 60.0f;
+-    return (value - 1)*db_range;
++    const float level = std::clamp(value, 0.0f, 1.0f);
++    if (level <= 0.0f)
++      return -60.0f;
++    // gain = level^2 -> dB = 20*log10(level^2) = 40*log10(level)
++    return std::max(-60.0f, 40.0f * std::log10(level));
+   }
+ 
+   /*! \brief convert a dB gain to volume percentage (as a proportion)
+-   We assume a dB range of 60dB, i.e. assume that 0% volume corresponds
+-   to a reduction of 60dB.
+-   \param the corresponding gain in dB from -60dB .. 0dB.
++   Inverse of PercentToGain: value = 10^(gain/40), clamped to 0..1.
++   \param gain the corresponding gain in dB from -60dB .. 0dB.
+    \return value the volume from 0..1
+    \sa ScaleToGain
+    */
+   static inline float GainToPercent(const float gain)
+   {
+-    static const float db_range = 60.0f;
+-    return 1+(gain/db_range);
++    const float clamped = std::clamp(gain, -60.0f, 0.0f);
++    if (clamped <= -60.0f)
++      return 0.0f;
++    return std::clamp(std::pow(10.0f, clamped / 40.0f), 0.0f, 1.0f);
+   }
+ 
+   /*! \brief convert a dB gain to a scale factor for audio manipulation

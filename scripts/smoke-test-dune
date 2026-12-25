@@ -7443,7 +7443,7 @@ for tok in (
     assert tok in kp, tok
 assert "+  m_hasUPower = message.SendSystem(upowerError) != nullptr;" in kp
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "二十三个内置补丁"):
+for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "二十四个内置补丁"):
     assert tok in cc, tok
 assert cc.index("P_R215=") < cc.index("P_R218="), "R218 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R215"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"')
@@ -7613,8 +7613,8 @@ for tok in (
     "kodi-113-r222-remove-duplicate-cache.patch",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R222"',
     '--patch "$P_R222"',
-    "二十三个内置补丁",
-    "二十三补丁全量编译检查",
+    "二十四个内置补丁",
+    "二十四补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R221=") < cc.index("P_R222="), "R222 patch order"
@@ -8484,8 +8484,8 @@ for tok in (
     "kodi-114-r230-screenshot-aml-backbuffer.patch",
     "kodi-115-r230-powerdown-shutdown.patch",
     "kodi-116-r230-xbpythonshutdown.patch",
-    "二十三个内置补丁",
-    "二十三补丁全量编译检查",
+    "二十四个内置补丁",
+    "二十四补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_SCREEN"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_POWER"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_PYTHON"',
@@ -8542,8 +8542,8 @@ cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="
 for tok in (
     "P_R231=",
     "kodi-117-r231-video-nav-click-fallback.patch",
-    "二十三个内置补丁",
-    "二十三补丁全量编译检查",
+    "二十四个内置补丁",
+    "二十四补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"',
     '--patch "$P_R231"',
 ):
@@ -8641,8 +8641,8 @@ cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="
 for tok in (
     "P_R232=",
     "kodi-118-r232-libinput-repeat-noise.patch",
-    "二十三个内置补丁",
-    "二十三补丁全量编译检查",
+    "二十四个内置补丁",
+    "二十四补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"',
     '--patch "$P_R232"',
 ):
@@ -8733,8 +8733,8 @@ for tok in (
     "P_R233_DEL=",
     "kodi-119-r233-video-group-nav-fallback.patch",
     "kodi-120-r233-screenshot-delete-array.patch",
-    "二十三个内置补丁",
-    "二十三补丁全量编译检查",
+    "二十四个内置补丁",
+    "二十四补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_NAV"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_DEL"',
     '--patch "$P_R233_NAV"',
@@ -8825,7 +8825,7 @@ scope = open(os.path.join(root, "scripts/lint-scope.txt"), encoding="utf-8").rea
 assert ("py: projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/"
         "patch-r228-wizard-installaddon.py") in scope
 py_scope = [line[4:] for line in scope.splitlines() if line.startswith("py: ")]
-assert len(py_scope) == 48 and len(set(py_scope)) == 48, len(py_scope)
+assert len(py_scope) == 49 and len(set(py_scope)) == 49, len(py_scope)
 wiz = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/scripts/"
                                 "patch-r228-wizard-installaddon.py"), encoding="utf-8").read()
 assert wiz.endswith("\n")
@@ -8857,7 +8857,7 @@ for tok in ("R234_audit_retest_fix.md", "wb-followup-R234.md",
     assert tok in readme, tok
 
 patch_files = [f for f in os.listdir(patch_dir) if f.endswith(".patch")]
-assert len(patch_files) == 23, len(patch_files)
+assert len(patch_files) == 24, len(patch_files)
 print("R234 full audit retest/fix assertions OK")
 PYR234
 then
@@ -8959,9 +8959,9 @@ for tok in (
 ):
     assert tok in readme, tok
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-assert "二十三个内置补丁" in cc
+assert "二十四个内置补丁" in cc
 kpatch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
-assert len([f for f in os.listdir(kpatch_dir) if f.endswith(".patch")]) == 23
+assert len([f for f in os.listdir(kpatch_dir) if f.endswith(".patch")]) == 24
 print("R235 TinyPPI 2.13.0 upgrade/v2 migration/old residue cleanup assertions OK")
 PYR235
 then
@@ -9089,8 +9089,8 @@ for tok in (
     "kodi-121-r237-dt-dl-annexb-extradata.patch",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R237"',
     '--patch "$P_R237"',
-    "二十三个内置补丁",
-    "二十三补丁全量编译检查",
+    "二十四个内置补丁",
+    "二十四补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R233_DEL=") < cc.index("P_R237="), "R237 patch order"
@@ -9107,13 +9107,13 @@ for doc in ("docs/fix/R237_dt_dl_iso_annexb_extradata.md", "docs/wb-followup-R23
 readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
 for tok in (
     "R237_dt_dl_iso_annexb_extradata.md", "wb-followup-R237.md",
-    "release-notes-1.0.1R1beta93", "beta92", "补丁 121", "共 23 个",
+    "release-notes-1.0.1R1beta93", "beta92", "补丁 121", "共 24 个",
     "dune-selftest v6.3", "dune-features 1.0.11", "AVAHI_DAEMON=yes",
     "R236_aurora4pro_duneremote_compat.md",
 ):
     assert tok in readme, tok
 patch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
-assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 23
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 24
 print("R237 DT-DL ISO Annex-B extradata / FastVFS Stat fallback assertions OK")
 PYR237
 then
@@ -9220,15 +9220,15 @@ for doc in ("docs/fix/R238_dt_dl_dts_pairing.md", "docs/wb-followup-R238.md"):
     assert os.path.isfile(os.path.join(root, doc)), doc
 readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
 for tok in ("R238_dt_dl_dts_pairing.md", "wb-followup-R238.md", "release-notes-1.0.1R1beta93",
-            "1.0.1R1beta93", "共 23 个", "2.0.0~rc170", "dune-selftest v6.3", "dune-features 1.0.11"):
+            "1.0.1R1beta93", "共 24 个", "2.0.0~rc170", "dune-selftest v6.3", "dune-features 1.0.11"):
     assert tok in readme, tok
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "二十三个内置补丁", "二十三补丁全量编译检查"):
+for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "二十四个内置补丁", "二十四补丁全量编译检查"):
     assert tok in cc, tok
 fh = open(os.path.join(root, "tools/fastvfs-harness/build_and_run_builtin.sh"), encoding="utf-8").read()
 assert "PATCH_R238" in fh and 'gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" "$PATCH_R238"' in fh
-assert cc.index("P_R237=") < cc.index("P_R238=") < cc.index("P_CMV40=")
-assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 23
+assert cc.index("P_R237=") < cc.index("P_R238=") < cc.index("P_R243=") < cc.index("P_CMV40=")
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 24
 print("R238 DTS pairing / itemgap / timecode / sources / TinyPPI poll assertions OK")
 PYR238
 then
@@ -9513,7 +9513,7 @@ unit = open(os.path.join(dc, "system.d/dune-emby-writeback.service"), encoding="
 assert "ConditionPathExists=!/storage/.kodi/userdata/emby_disabled" in unit
 
 # Kodi 补丁 102 / 119（不新增补丁，总数仍 23）
-assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 23
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 24
 p102 = open(os.path.join(patch_dir, "kodi-102-native-emby.patch"), encoding="utf-8").read()
 for tok in ('setting id="emby.enabled"', "SETTING_EMBY_ENABLED", "SetEnabled(bool enabled)",
             "IsEnabled() const", "Task::Type::PURGE", "QueuePurgeTask", "PurgeLibrary",
@@ -9532,6 +9532,25 @@ then
   ok "R242：Emby 总开关/回写门控、补丁 102/119、皮肤剧库槽位与入口切换、双语文案及 beta93 文档门禁通过"
 else
   ng "R242 Emby 总开关/剧库共存修复门禁失败"
+fi
+
+# R243: Kodi 音量曲线（TV 音量 33 时 CoreELEC 需 >50 才有声 -> 平方律 50%=-12dB）
+if python3 -B - "$ROOT" <<'PYR243'
+import os
+import subprocess
+import sys
+
+root = sys.argv[1]
+rc = subprocess.call(
+    [sys.executable, "-B", os.path.join(root, "tools/kodi-r243/test_volume_curve.py")]
+)
+assert rc == 0, "R243 volume curve test failed"
+print("R243 volume curve assertions OK")
+PYR243
+then
+  ok "R243：音量曲线平方律映射（50%=-12dB、100%=0dB、0%静音）、补丁 123 入 24 补丁序列、体积/文档/烟测断言通过"
+else
+  ng "R243 音量曲线修复门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
