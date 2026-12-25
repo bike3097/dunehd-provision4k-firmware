@@ -49,3 +49,7 @@
 - 主提交：`490138b979faefa5bba255c73f85e17c547a704d`（R249: beta96 日志复查一次性修复——TinyPPI 21.3 DV 元数据回退、删除 125/127、补丁 128、皮肤 rc173、beta97）。
 - 推送：已推送 `origin coreelec-21-cpm`，`8797c9dc6a..490138b979  coreelec-21-cpm -> coreelec-21-cpm`（已先 rebase 到远端 beta96 构建发布提交 `8797c9dc6a` 之上）。
 - 本记录第 5 节由随后 docs 提交回填并推送同一分支，不改动代码与门禁文件。
+
+## WB 实跑回填（beta97 已发布）
+
+WB 构建机具备 Kodi 基线 tar、构建树与 aarch64 工具链，已按 `docs/wb-followup-R249.md` 干净解包重建并发布 beta97：27 补丁零 fuzz / 46/46、harness 68/0、smoke 474/0/29、lint 0/0、kdk 0/0；`.tar` SHA256 `a05ae56bf7a03a0431b79d993c30c5b122748c456423de5d65dc2ab9574544e1`，`-Generic.img.gz` SHA256 `1952dc8571515a0a469ea2cf84e1119758e251c2108e863b541fb136d3b025db`。详见 `docs/fix/BETA97_WB_BUILD_RECEIPT.md`。真机验收按回归矩阵第 31 条执行，内核 CPU1 soft lockup 仍需 WB 在 linux-amlogic 侧排查。
