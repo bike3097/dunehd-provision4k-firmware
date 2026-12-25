@@ -34,4 +34,4 @@
 
 ## 四、提交与推送
 
-- 主提交与推送：见 git 历史（`R251: 修复 FEL ISO 片尾 20 秒卡顿并治理 WiFi 软中断锁死（beta98）`），远端 `origin/coreelec-21-cpm`。
+- 主提交与推送：`a0e75ddcc9`（`R251: 修复 FEL ISO 片尾 20 秒卡顿并治理 WiFi 软中断锁死（beta98）`），已推送 `github-dune:bike3097/dunehd-provision4k-firmware.git` `985cfbdd59..a0e75ddcc9`（`coreelec-21-cpm`）。
