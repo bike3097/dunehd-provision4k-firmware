@@ -7,7 +7,10 @@
        onload 是内核支持的窗口根动作(GUIWindow.cpp:188)，SetViewMode(51) 保证默认海报墙。 -->
   <onload>Container.SetViewMode(51)</onload>
   <coordinates><left>0</left><top>0</top></coordinates>
-  <include>AnimWindowSlide</include>
+  <!-- rc173/R249: 返回主界面不做 WindowClose 淡出等待（out=0），消除海报墙返回卡顿一下 -->
+  <include content="AnimWindowSlide">
+    <param name="out" value="0"/>
+  </include>
   <controls>
     <include>GlobalBackground</include>
     <include>TopBar</include>

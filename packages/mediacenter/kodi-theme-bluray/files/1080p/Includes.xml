@@ -1417,12 +1417,16 @@
   <!-- rc91 板块切换动画（社区影库主界面→详情页的横向推入）：
        整窗做 80px 轻推 + 淡入，不做全宽位移——全宽滑动会在 4K 面板上露出下层窗口黑边，
        80px 既有方向感又不露底。WindowClose 只淡出，避免返回时与主界面背景互相穿插。 -->
+  <!-- rc173/R249: 新增 out 参数（默认 180ms）。海报墙返回主界面时 WindowClose 淡出
+       会让 Window Deinit 多等约 190ms（实测 beta96 两次返回 190/197ms），
+       MyVideoNav 调用处将 out 设为 0，保留进入推入动画、返回即时。 -->
   <include name="AnimWindowSlide">
     <param name="time">280</param>
+    <param name="out">180</param>
     <definition>
       <animation effect="slide" start="80,0" end="0,0" time="$PARAM[time]" tween="cubic" easing="out">WindowOpen</animation>
       <animation effect="fade" start="0" end="100" time="240" tween="sine" easing="out">WindowOpen</animation>
-      <animation effect="fade" start="100" end="0" time="180" tween="sine" easing="in">WindowClose</animation>
+      <animation effect="fade" start="100" end="0" time="$PARAM[out]" tween="sine" easing="in">WindowClose</animation>
     </definition>
   </include>
 

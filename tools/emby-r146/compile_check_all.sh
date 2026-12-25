@@ -49,11 +49,10 @@ P_R237="$PATCH_DIR/kodi-121-r237-dt-dl-annexb-extradata.patch"
 P_R238="$PATCH_DIR/kodi-122-r238-dt-dl-dts-pairing.patch"
 P_R243="$PATCH_DIR/kodi-123-r243-volume-curve.patch"
 P_R246="$PATCH_DIR/kodi-124-r246-screenshot-capture-fix.patch"
-P_R247="$PATCH_DIR/kodi-125-r247-fastvfs-iso-parallel-prefetch.patch"
 P_R248_PROBE="$PATCH_DIR/kodi-126-r248-skip-emby-thumb-probe.patch"
-P_R248_FASTVFS="$PATCH_DIR/kodi-127-r248-fastvfs-video-parallel-prefetch.patch"
+P_R249="$PATCH_DIR/kodi-128-r249-fix-cache-state-churn.patch"
 P_CMV40="$PATCH_DIR/kodi-dovi-cmv40-compat.patch"
-for p in "$P_FAST" "$P_EMBY" "$P_DV_L5" "$P_DOVI_U64" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215" "$P_R218" "$P_R221" "$P_R222" "$P_R230_SCREEN" "$P_R230_POWER" "$P_R230_PYTHON" "$P_R231" "$P_R232" "$P_R233_NAV" "$P_R233_DEL" "$P_R237" "$P_R238" "$P_R243" "$P_R246" "$P_R247" "$P_R248_PROBE" "$P_R248_FASTVFS" "$P_CMV40"; do
+for p in "$P_FAST" "$P_EMBY" "$P_DV_L5" "$P_DOVI_U64" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215" "$P_R218" "$P_R221" "$P_R222" "$P_R230_SCREEN" "$P_R230_POWER" "$P_R230_PYTHON" "$P_R231" "$P_R232" "$P_R233_NAV" "$P_R233_DEL" "$P_R237" "$P_R238" "$P_R243" "$P_R246" "$P_R248_PROBE" "$P_CMV40" "$P_R249"; do
   [ -f "$p" ] || { echo "FAIL: 补丁不存在 $p"; exit 1; }
 done
 
@@ -64,7 +63,7 @@ tar -xzf "$TAR" -C "$TMP" || { echo "FAIL: 解包权威基线失败"; exit 1; }
 SRC=$(find "$TMP" -maxdepth 1 -type d -name 'xbmc-*' | head -1)
 [ -n "$SRC" ] || { echo "FAIL: 解包后找不到 xbmc 源码目录"; exit 1; }
 
-echo "== 干净基线零 fuzz 应用二十八个内置补丁（含 R222 移除重复缓存、R230 截图/关机、R231/R233 点击回退、R232 输入噪声、R237 Annex-B extradata、R238 双轨 DTS 配对/参数集去重、R243 音量曲线、R246 截屏花屏修复、R247 FastVFS ISO 多连接并行预取与 R248 Emby 后台探测跳过/视频并行预取扩展） =="
+echo "== 干净基线零 fuzz 应用二十七个内置补丁（含 R222 移除重复缓存、R230 截图/关机、R231/R233 点击回退、R232 输入噪声、R237 Annex-B extradata、R238 双轨 DTS 配对/参数集去重、R243 音量曲线、R246 截屏花屏修复、R248 Emby 后台探测跳过、R249 移除并行预取恢复单 Worker 与缓存状态抖动守卫） =="
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_FAST" --no-backup-if-mismatch) || { echo "FAIL: FastVFS 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_EMBY" --no-backup-if-mismatch) || { echo "FAIL: Emby 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_DV_L5" --no-backup-if-mismatch) || { echo "FAIL: R103 DV L5 字幕信号补丁应用失败"; exit 1; }
@@ -89,17 +88,16 @@ echo "== 干净基线零 fuzz 应用二十八个内置补丁（含 R222 移除�
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R238" --no-backup-if-mismatch) || { echo "FAIL: R238 双轨 ISO DTS 配对/参数集去重补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R243" --no-backup-if-mismatch) || { echo "FAIL: R243 音量平方律曲线补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R246" --no-backup-if-mismatch) || { echo "FAIL: R246 截屏花屏修复补丁应用失败"; exit 1; }
-(cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R247" --no-backup-if-mismatch) || { echo "FAIL: R247 FastVFS ISO 多连接并行预取补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R248_PROBE" --no-backup-if-mismatch) || { echo "FAIL: R248 跳过 Emby 后台探测补丁应用失败"; exit 1; }
-(cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R248_FASTVFS" --no-backup-if-mismatch) || { echo "FAIL: R248 FastVFS 视频并行预取补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40" --no-backup-if-mismatch) || { echo "FAIL: dovi cmv40 兼容补丁应用失败"; exit 1; }
+(cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R249" --no-backup-if-mismatch) || { echo "FAIL: R249 缓存状态抖动守卫补丁应用失败"; exit 1; }
 REJ=$(find "$SRC" \( -name '*.rej' -o -name '*.orig' \) | wc -l)
 [ "$REJ" -eq 0 ] || { echo "FAIL: 检测到 $REJ 个 .rej/.orig"; exit 1; }
 
-echo "== 二十八补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
+echo "== 二十七补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
 python3 tools/emby-r146/compile_check.py \
   --build-dir "$BUILD_DIR" --kodi-src "$SRC" \
   --outdir "$TMP/obj" \
   --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME" --patch "$P_ISO" --patch "$P_R215" --patch "$P_R218" --patch "$P_R221" --patch "$P_R222" \
-  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_R231" --patch "$P_R232" --patch "$P_R233_NAV" --patch "$P_R233_DEL" --patch "$P_R237" --patch "$P_R238" --patch "$P_R243" --patch "$P_R246" --patch "$P_R247" --patch "$P_R248_PROBE" --patch "$P_R248_FASTVFS" --patch "$P_CMV40"
+  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_R231" --patch "$P_R232" --patch "$P_R233_NAV" --patch "$P_R233_DEL" --patch "$P_R237" --patch "$P_R238" --patch "$P_R243" --patch "$P_R246" --patch "$P_R248_PROBE" --patch "$P_CMV40" --patch "$P_R249"
 exit $?

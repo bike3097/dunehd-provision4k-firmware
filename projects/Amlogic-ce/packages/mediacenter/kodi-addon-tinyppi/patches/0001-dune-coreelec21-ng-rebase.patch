@@ -140,7 +140,7 @@ index cbe07e7..a8bcb0f 100644
 +msgid "Dynamic L1 synthesis is enabled, but this frame fell back to static HDR10 mapping."
 +msgstr "已启用动态 L1 合成，但当前帧回退至静态 HDR10 映射。"
 diff --git a/resources/lib/info/dvinfo.py b/resources/lib/info/dvinfo.py
-index a97d8a1..93ff255 100644
+index a97d8a1..b35a0c0 100644
 --- a/resources/lib/info/dvinfo.py
 +++ b/resources/lib/info/dvinfo.py
 @@ -45,6 +45,7 @@ CoreELEC 22 on Amlogic only; on anything else the label stays empty and every
@@ -169,7 +169,58 @@ index a97d8a1..93ff255 100644
  
  # What is playing, which is what the latched fields are kept against: they
  # describe this title's grade and nothing of the next one's (see _hold_static).
-@@ -120,6 +126,16 @@ _FIELDS = (
+@@ -84,6 +90,50 @@ _HDR_DETAIL_LABEL = "VideoPlayer.HdrDetail"
+ # published: what may leave the box is the overlay's own setting to make.
+ _SOURCE_LABEL     = "Player.FilenameAndPath"
+ 
++# Kodi 21.3 (CPM/avdvplus) publishes the parsed Dolby Vision / HDR10 metadata
++# as individual Player.Process infolabels in addition to the raw side-data
++# JSON.  They are read on every snapshot and merged into the parsed structure
++# only where it has no value, so every downstream row works on both Kodi 21.3
++# (whether or not the raw RPU payload is present or parseable) and CoreELEC 22.
++_NATIVE_LABELS = (
++    ("has_config", "Player.Process(video.dovi.has.config)"),
++    ("version_major", "Player.Process(video.dovi.version.major)"),
++    ("version_minor", "Player.Process(video.dovi.version.minor)"),
++    ("profile", "Player.Process(video.dovi.profile)"),
++    ("level", "Player.Process(video.dovi.level)"),
++    ("rpu_present", "Player.Process(video.dovi.rpu.present)"),
++    ("el_present", "Player.Process(video.dovi.el.present)"),
++    ("bl_present", "Player.Process(video.dovi.bl.present)"),
++    ("bl_compat", "Player.Process(video.dovi.bl.signal.compatibility)"),
++    ("el_type", "Player.Process(video.dovi.el.type)"),
++    ("dual_track", "Player.Process(video.dovi.dual.track)"),
++    ("meta_version", "Player.Process(video.dovi.meta.version)"),
++    ("source_meta_version", "Player.Process(video.source.dovi.meta.version)"),
++    ("l1_min_pq", "Player.Process(video.dovi.l1.min.pq)"),
++    ("l1_max_pq", "Player.Process(video.dovi.l1.max.pq)"),
++    ("l1_avg_pq", "Player.Process(video.dovi.l1.avg.pq)"),
++    ("has_l5", "Player.Process(video.dovi.has.l5)"),
++    ("l5_left", "Player.Process(video.dovi.l5.left.offset)"),
++    ("l5_right", "Player.Process(video.dovi.l5.right.offset)"),
++    ("l5_top", "Player.Process(video.dovi.l5.top.offset)"),
++    ("l5_bottom", "Player.Process(video.dovi.l5.bottom.offset)"),
++    ("has_l6", "Player.Process(video.dovi.has.l6)"),
++    ("l6_max_cll", "Player.Process(video.dovi.l6.max.cll)"),
++    ("l6_max_fall", "Player.Process(video.dovi.l6.max.fall)"),
++    ("l6_min_lum", "Player.Process(video.dovi.l6.min.lum)"),
++    ("l6_max_lum", "Player.Process(video.dovi.l6.max.lum)"),
++    ("source_min_pq", "Player.Process(video.dovi.source.min.pq)"),
++    ("source_max_pq", "Player.Process(video.dovi.source.max.pq)"),
++    ("hdr_has_mdcv", "Player.Process(video.hdr.has.mdcv)"),
++    ("hdr_min_lum", "Player.Process(video.hdr.min.lum)"),
++    ("hdr_max_lum", "Player.Process(video.hdr.max.lum)"),
++    ("hdr_has_cll", "Player.Process(video.hdr.has.cll)"),
++    ("hdr_max_cll", "Player.Process(video.hdr.max.cll)"),
++    ("hdr_max_fall", "Player.Process(video.hdr.max.fall)"),
++)
++_NATIVE_KEYS = tuple(name for name, _ in _NATIVE_LABELS)
++_META_VERSION_RE = re.compile(r"^CMv\s*(\d+(?:\.\d+)?)")
++
+ # How long a derived field dict stays valid.  Short enough that every polling
+ # pass sees the current frame's metadata, long enough that the getters of one
+ # pass share a single infolabel read and a single parse.
+@@ -120,6 +170,16 @@ _FIELDS = (
      "dv_el_type",
      "bit_depth",
      "hdr10plus_present",
@@ -186,7 +237,7 @@ index a97d8a1..93ff255 100644
  )
  
  # Fields the stream carries only now and then rather than in every frame; see
-@@ -138,6 +154,8 @@ _lock              = threading.Lock()
+@@ -138,6 +198,8 @@ _lock              = threading.Lock()
  _snapshot_key      = None
  _snapshot_info: dict[str, str] = dict.fromkeys(_FIELDS, "")
  _snapshot_parsed: dict | None  = None
@@ -195,7 +246,7 @@ index a97d8a1..93ff255 100644
  _snapshot_playing  = False
  _snapshot_until    = 0.0
  
-@@ -233,7 +251,140 @@ def _parse(raw: str, mapping: bool = False) -> dict:
+@@ -233,7 +295,292 @@ def _parse(raw: str, mapping: bool = False) -> dict:
      return parsed if isinstance(parsed, dict) else _empty_sidedata()
  
  
@@ -331,13 +382,165 @@ index a97d8a1..93ff255 100644
 +        ])
 +
 +
++def _read_native_labels() -> tuple[str, ...]:
++    """Read the Kodi 21.3 native Dolby Vision / HDR10 infolabels."""
++    return tuple(xbmc.getInfoLabel(label) for _, label in _NATIVE_LABELS)
++
++
++def _native_int(native: dict[str, str], key: str) -> int | None:
++    value = (native.get(key) or "").strip()
++    if not value:
++        return None
++    try:
++        return int(float(value))
++    except (TypeError, ValueError):
++        return None
++
++
++def _native_float(native: dict[str, str], key: str) -> float | None:
++    value = (native.get(key) or "").strip()
++    if not value:
++        return None
++    try:
++        return float(value)
++    except (TypeError, ValueError):
++        return None
++
++
++def _apply_native_kodi21(parsed: dict, native: tuple[str, ...] | None) -> dict:
++    """Merge Kodi 21.3 native Dolby Vision / HDR10 labels into *parsed*.
++
++    Does nothing when no native labels are non-empty.  Existing parsed sections
++    are kept; only missing RPU / config / static-SEI data is reconstructed, so
++    a successfully parsed raw RPU is never overwritten.
++    """
++    if not native or not any(native):
++        return parsed
++    values = dict(zip(_NATIVE_KEYS, native))
++    has_any = (
++        values.get("meta_version") or values.get("source_meta_version")
++        or values.get("has_config") == "1" or values.get("hdr_has_cll") == "1"
++        or values.get("hdr_has_mdcv") == "1"
++    )
++    if not has_any:
++        return parsed
++
++    out = dict(parsed)
++    rpu = dict(parsed.get("rpu") or {})
++    config = dict(parsed.get("config") or {})
++
++    if not config and values.get("has_config") == "1":
++        profile = _native_int(values, "profile")
++        compat = _native_int(values, "bl_compat")
++        major = _native_int(values, "version_major")
++        minor = _native_int(values, "version_minor")
++        level = _native_int(values, "level")
++        if profile is not None:
++            config["profile"] = profile
++        if compat is not None:
++            config["compat_id"] = compat
++        if major is not None:
++            config["version_major"] = major
++        if minor is not None:
++            config["version_minor"] = minor
++        if level is not None:
++            config["level"] = level
++        config["rpu_present"] = values.get("rpu_present") == "1"
++        config["bl_present"] = values.get("bl_present") == "1"
++        config["el_present"] = values.get("el_present") == "1"
++
++    raw_el = (values.get("el_type") or "").strip().lower()
++    el_type = {"full": "FEL", "minimum": "MEL"}.get(raw_el, "")
++    if el_type and not (rpu.get("header") or {}).get("el_type"):
++        header = dict(rpu.get("header") or {})
++        header["el_type"] = el_type
++        rpu["header"] = header
++
++    if not rpu.get("profile"):
++        profile = _native_int(values, "profile")
++        if profile:
++            rpu["profile"] = profile
++
++    if not rpu.get("cm_version"):
++        match = _META_VERSION_RE.match((values.get("meta_version") or "").strip())
++        if not match:
++            match = _META_VERSION_RE.match((values.get("source_meta_version") or "").strip())
++        if match:
++            rpu["cm_version"] = match.group(1)
++
++    l1_min = _native_int(values, "l1_min_pq")
++    l1_max = _native_int(values, "l1_max_pq")
++    l1_avg = _native_int(values, "l1_avg_pq")
++    if not rpu.get("l1") and None not in (l1_min, l1_max, l1_avg):
++        if values.get("meta_version") or values.get("rpu_present") == "1":
++            rpu["l1"] = {
++                "min_pq": l1_min,
++                "max_pq": l1_max,
++                "avg_pq": l1_avg,
++                "min_nits": _pq_to_nits(l1_min),
++                "max_nits": _pq_to_nits(l1_max),
++                "avg_nits": _pq_to_nits(l1_avg),
++            }
++
++    if not rpu.get("l5") and values.get("has_l5") == "1":
++        offsets = [_native_int(values, key) for key in
++                   ("l5_left", "l5_right", "l5_top", "l5_bottom")]
++        if None not in offsets:
++            rpu["l5"] = dict(zip(("left", "right", "top", "bottom"), offsets))
++
++    if not rpu.get("l6") and values.get("has_l6") == "1":
++        max_lum = _native_float(values, "l6_max_lum")
++        min_lum = _native_float(values, "l6_min_lum")
++        max_cll = _native_int(values, "l6_max_cll")
++        max_fall = _native_int(values, "l6_max_fall")
++        if None not in (max_lum, min_lum, max_cll, max_fall):
++            rpu["l6"] = {
++                "max_lum_nits": max_lum,
++                "min_lum_nits": min_lum,
++                "max_cll": max_cll,
++                "max_fall": max_fall,
++            }
++
++    if not rpu.get("source"):
++        src_max = _native_int(values, "source_max_pq")
++        src_min = _native_int(values, "source_min_pq")
++        if src_max or src_min:
++            rpu["source"] = {
++                "max_pq": src_max,
++                "min_pq": src_min,
++                "max_nits": _pq_to_nits(src_max) if src_max is not None else None,
++                "min_nits": _pq_to_nits(src_min) if src_min is not None else None,
++            }
++
++    if rpu:
++        out["rpu"] = rpu
++    if config:
++        out["config"] = config
++    if not out.get("structure") and values.get("dual_track") in ("DT-DL", "ST-DL"):
++        out["structure"] = values["dual_track"]
++
++    if not out.get("mdcv") and values.get("hdr_has_mdcv") == "1":
++        max_lum = _native_float(values, "hdr_max_lum")
++        min_lum = _native_float(values, "hdr_min_lum")
++        if max_lum is not None and min_lum is not None:
++            out["mdcv"] = {"max_luminance": max_lum, "min_luminance": min_lum}
++
++    if not out.get("cll") and values.get("hdr_has_cll") == "1":
++        max_cll = _native_int(values, "hdr_max_cll")
++        max_fall = _native_int(values, "hdr_max_fall")
++        if max_cll is not None and max_fall is not None:
++            out["cll"] = {"max_cll": max_cll, "max_fall": max_fall}
++
++    return out
++
++
 +def _derive(
-+    key: tuple[str, str, str, bool, str]
++    key: tuple[str, str, str, bool, str, tuple[str, ...] | None]
 +) -> tuple[dict | None, dict[str, str], dict | None, dict | None]:
      """Parse one raw payload and derive the fields, never raising.
  
      Returns the parse result alongside the derived fields, so a caller after
-@@ -250,9 +401,15 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
+@@ -250,9 +597,16 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
      global _logged_derive_error
  
      parsed = None
@@ -346,6 +549,7 @@ index a97d8a1..93ff255 100644
      try:
          parsed = _parse(key[0], key[3])
 -        return parsed, _build_info(parsed, key[1], key[2])
++        parsed = _apply_native_kodi21(parsed, key[5])
 +        fields = _build_info(parsed, key[1], key[2])
 +        if fields.get("hdr_format") != "dolbyvision" and key[4]:
 +            out_meta, out_parsed = _parse_output_sidedata(key[4], key[3])
@@ -354,7 +558,7 @@ index a97d8a1..93ff255 100644
      except Exception as exc:
          if not _logged_derive_error:
              _logged_derive_error = True
-@@ -261,7 +418,7 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
+@@ -261,7 +615,7 @@ def _derive(key: tuple[str, str, str, bool]) -> tuple[dict | None, dict[str, str
                  "DV/HDR fields stay empty for now",
                  xbmc.LOGWARNING,
              )
@@ -363,7 +567,7 @@ index a97d8a1..93ff255 100644
  
  
  def _hold_static(fields: dict[str, str], source: str) -> None:
-@@ -320,6 +477,7 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+@@ -320,6 +674,7 @@ def _snapshot() -> tuple[dict[str, str], bool]:
      the subtree again is the ordinary one the next changed frame would cost.
      """
      global _snapshot_key, _snapshot_info, _snapshot_parsed
@@ -371,7 +575,7 @@ index a97d8a1..93ff255 100644
      global _snapshot_playing, _snapshot_until, _latched_source
  
      now = time.monotonic()
-@@ -330,11 +488,13 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+@@ -330,20 +685,26 @@ def _snapshot() -> tuple[dict[str, str], bool]:
      if not xbmc.getCondVisibility("Player.HasVideo"):
          empty = _empty_info()
          with _lock:
@@ -390,15 +594,21 @@ index a97d8a1..93ff255 100644
              _latched.clear()
              _latched_source = ""
          return empty, False
-@@ -344,6 +504,7 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+ 
++    raw_sidedata = xbmc.getInfoLabel(_SIDEDATA_LABEL)
++    native = _read_native_labels()
+     key = (
+-        xbmc.getInfoLabel(_SIDEDATA_LABEL),
++        raw_sidedata,
          xbmc.getInfoLabel(_HDR_TYPE_LABEL),
          xbmc.getInfoLabel(_HDR_DETAIL_LABEL),
          now < _mapping_until,
 +        xbmc.getInfoLabel(_OUTPUT_SIDEDATA_LABEL),
++        native,
      )
  
      with _lock:
-@@ -352,18 +513,20 @@ def _snapshot() -> tuple[dict[str, str], bool]:
+@@ -352,18 +713,20 @@ def _snapshot() -> tuple[dict[str, str], bool]:
              _snapshot_until   = now + _SNAPSHOT_TTL
              return _snapshot_info, True
  
@@ -425,7 +635,7 @@ index a97d8a1..93ff255 100644
      return fields, True
  
  
-@@ -398,6 +561,19 @@ def get_sidedata(mapping: bool = False) -> dict | None:
+@@ -398,6 +761,19 @@ def get_sidedata(mapping: bool = False) -> dict | None:
          return _snapshot_parsed
  
  
@@ -445,7 +655,7 @@ index a97d8a1..93ff255 100644
  # --- Value formatting ------------------------------------------------------
  
  def _fmt_num(value) -> str:
-@@ -410,18 +586,20 @@ def _fmt_num(value) -> str:
+@@ -410,18 +786,20 @@ def _fmt_num(value) -> str:
      return str(value)
  
  
@@ -472,7 +682,7 @@ index a97d8a1..93ff255 100644
      return str(int(round(value)))
  
  
-@@ -700,7 +878,7 @@ def _build_info(parsed: dict, hdr_label: str, hdr_detail: str) -> dict[str, str]
+@@ -700,7 +1078,7 @@ def _build_info(parsed: dict, hdr_label: str, hdr_detail: str) -> dict[str, str]
      l1 = (rpu or {}).get("l1")
      if l1:
          info["l1_nits"] = _joined([
@@ -481,7 +691,7 @@ index a97d8a1..93ff255 100644
          ])
          info["l1_pq"] = _joined([
              _fmt_num(l1.get(key)) for key in ("min_pq", "max_pq", "avg_pq")
-@@ -918,3 +1096,77 @@ def get_bit_depth() -> str:
+@@ -918,3 +1296,77 @@ def get_bit_depth() -> str:
      enhancement layer reports the reconstructed VDR depth, every other stream
      its base-layer depth."""
      return _value("bit_depth")

@@ -8,8 +8,6 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch"
 PATCH_ISO="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-109-r211-fastvfs-iso-stream.patch"
 PATCH_R238="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-122-r238-dt-dl-dts-pairing.patch"
-PATCH_R247="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-125-r247-fastvfs-iso-parallel-prefetch.patch"
-PATCH_R248="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-127-r248-fastvfs-video-parallel-prefetch.patch"
 PORT="${FASTVFS_BUILTIN_PORT:-18924}"
 BIN_NAME="builtin_test"
 SRV_PID=""
@@ -45,11 +43,7 @@ if [ "$CURL_VER" != "unknown" ]; then
 fi
 
 echo "[1/4] 从补丁提取内置 FastVFS 源码..."
-if [ -f "$PATCH_ISO" ] && [ -f "$PATCH_R238" ] && [ -f "$PATCH_R247" ] && [ -f "$PATCH_R248" ]; then
-  python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" "$PATCH_R238" "$PATCH_R247" "$PATCH_R248" || exit 1
-elif [ -f "$PATCH_ISO" ] && [ -f "$PATCH_R238" ] && [ -f "$PATCH_R247" ]; then
-  python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" "$PATCH_R238" "$PATCH_R247" || exit 1
-elif [ -f "$PATCH_ISO" ] && [ -f "$PATCH_R238" ]; then
+if [ -f "$PATCH_ISO" ] && [ -f "$PATCH_R238" ]; then
   python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" "$PATCH_R238" || exit 1
 elif [ -f "$PATCH_ISO" ]; then
   python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" || exit 1

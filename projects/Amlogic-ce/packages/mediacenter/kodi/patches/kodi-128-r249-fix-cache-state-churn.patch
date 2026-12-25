@@ -1,0 +1,19 @@
+--- a/xbmc/cores/VideoPlayer/VideoPlayer.cpp
++++ b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+@@ -2814,8 +2814,14 @@
+           // The original 20% threshold causes false rebuffering with high bitrate content.
+           int audioThreshold = 20;
+           int videoThreshold = m_processInfo->IsVideoHwDecoder() ? 5 : 20;
+-          if ((m_VideoPlayerAudio->GetLevel() <= audioThreshold) ||
+-              (m_VideoPlayerVideo->GetLevel() <= videoThreshold))
++          // R249: only enter rebuffering when both stream queues can accept data.
++          // If video packets are already full (e.g. decoder blocked on Reset or a
++          // rolling channel with slow FastVFS reads), SetCaching(FULL) immediately
++          // fell back to INIT -> PLAY -> DONE and looped hundreds of times per
++          // second, flooding the log while the player could not recover.
++          if (((m_VideoPlayerAudio->GetLevel() <= audioThreshold) ||
++               (m_VideoPlayerVideo->GetLevel() <= videoThreshold)) &&
++              m_VideoPlayerAudio->AcceptsData() && m_VideoPlayerVideo->AcceptsData())
+           {
+             SetCaching(CACHESTATE_FULL);
+           }
