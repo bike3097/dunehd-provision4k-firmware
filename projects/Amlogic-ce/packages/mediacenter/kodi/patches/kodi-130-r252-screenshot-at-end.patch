@@ -1,0 +1,226 @@
+--- a/xbmc/utils/ScreenshotAML.cpp
++++ b/xbmc/utils/ScreenshotAML.cpp
+@@ -24,26 +24,52 @@
+ 
+ // taken from linux/amlogic/media/video_sink/amvideocap.h - needs to be synced - no changes expected though
+ #define AMVIDEOCAP_IOC_MAGIC  'V'
+-#define AMVIDEOCAP_IOW_SET_WANTFRAME_FORMAT     _IOW(AMVIDEOCAP_IOC_MAGIC, 0x01, int)
+-#define AMVIDEOCAP_IOW_SET_WANTFRAME_WIDTH      _IOW(AMVIDEOCAP_IOC_MAGIC, 0x02, int)
+-#define AMVIDEOCAP_IOW_SET_WANTFRAME_HEIGHT     _IOW(AMVIDEOCAP_IOC_MAGIC, 0x03, int)
+-#define AMVIDEOCAP_IOW_SET_WANTFRAME_AT_FLAGS   _IOW(AMVIDEOCAP_IOC_MAGIC, 0x06, int)
+-#define AMVIDEOCAP_IOR_GET_FRAME_FORMAT         _IOR(AMVIDEOCAP_IOC_MAGIC, 0x10, int)
+-#define AMVIDEOCAP_IOR_GET_FRAME_WIDTH          _IOR(AMVIDEOCAP_IOC_MAGIC, 0x11, int)
+-#define AMVIDEOCAP_IOR_GET_FRAME_HEIGHT         _IOR(AMVIDEOCAP_IOC_MAGIC, 0x12, int)
+-
+-// taken from linux/amlogic/media/ge2d/ge2d.h (not exported in the cross toolchain uapi headers):
+-// GE2D_FORMAT_S24_BGR = GE2D_FMT_S24_RGB | GE2D_COLOR_MAP_BGR888
+-//                     = (GE2D_LITTLE_ENDIAN (1 << 24) | 0x00200) | (5 << 20) = 0x01500200
+-#define GE2D_FORMAT_S24_BGR 0x01500200
++#define AMVIDEOCAP_IOW_SET_WANTFRAME_FORMAT       _IOW(AMVIDEOCAP_IOC_MAGIC, 0x01, int)
++#define AMVIDEOCAP_IOW_SET_WANTFRAME_WIDTH        _IOW(AMVIDEOCAP_IOC_MAGIC, 0x02, int)
++#define AMVIDEOCAP_IOW_SET_WANTFRAME_HEIGHT       _IOW(AMVIDEOCAP_IOC_MAGIC, 0x03, int)
++#define AMVIDEOCAP_IOW_SET_WANTFRAME_WAIT_MAX_MS  _IOW(AMVIDEOCAP_IOC_MAGIC, 0x05, unsigned long long)
++#define AMVIDEOCAP_IOW_SET_WANTFRAME_AT_FLAGS     _IOW(AMVIDEOCAP_IOC_MAGIC, 0x06, int)
++#define AMVIDEOCAP_IOR_GET_FRAME_FORMAT           _IOR(AMVIDEOCAP_IOC_MAGIC, 0x10, int)
++#define AMVIDEOCAP_IOR_GET_FRAME_WIDTH            _IOR(AMVIDEOCAP_IOC_MAGIC, 0x11, int)
++#define AMVIDEOCAP_IOR_GET_FRAME_HEIGHT           _IOR(AMVIDEOCAP_IOC_MAGIC, 0x12, int)
++
++#define CAP_FLAG_AT_CURRENT 0
++#define CAP_FLAG_AT_END 2
++
++// Default amvideocap format on this kernel: GE2D_FORMAT_S24_RGB (0x01000200).
++// As in CoreELEC 22 ScreenshotAML.cpp, the 24-bit pixels are byte-ordered B,G,R on little endian.
++#define GE2D_FORMAT_S24_RGB 0x01000200
+ 
+-// Driver amvideocap.c CAP_WIDTH_MAX / CAP_HEIGHT_MAX and CAP_FLAG_AT_CURRENT defaults.
+-#define AMVIDEOCAP_MAX_WIDTH  3840
++// amvideocap.c CAP_WIDTH_MAX / CAP_HEIGHT_MAX and sc2_s905x4 DTB max_size = 8 MiB.
++#define AMVIDEOCAP_MAX_WIDTH 3840
+ #define AMVIDEOCAP_MAX_HEIGHT 2160
+-#define AMVIDEOCAP_CAP_FLAG_AT_CURRENT 0
++#define AMVIDEOCAP_MAX_BUFFER_BYTES (8U * 1024U * 1024U)
++
++// Match CoreELEC 22: wait for the frame-end callback so the captured vframe is still live.
++// 60 ms covers 23.976/24 fps frame intervals; paused/static video falls back to AT_CURRENT.
++#define AMVIDEOCAP_WAIT_MAX_MS 60
++#define AMVIDEOCAP_AT_END_ATTEMPTS 4
++#define AMVIDEOCAP_RETRY_SLEEP_US 10000
+ 
+ #define CAPTURE_DEVICEPATH "/dev/amvideocap0"
+ 
++namespace
++{
++bool ConfigureCapture(int fd, int width, int height, int atFlags, bool waitMax)
++{
++  if (ioctl(fd, AMVIDEOCAP_IOW_SET_WANTFRAME_FORMAT, GE2D_FORMAT_S24_RGB) < 0 ||
++      ioctl(fd, AMVIDEOCAP_IOW_SET_WANTFRAME_WIDTH, width) < 0 ||
++      ioctl(fd, AMVIDEOCAP_IOW_SET_WANTFRAME_HEIGHT, height) < 0 ||
++      ioctl(fd, AMVIDEOCAP_IOW_SET_WANTFRAME_AT_FLAGS, atFlags) < 0)
++    return false;
++
++  if (waitMax && ioctl(fd, AMVIDEOCAP_IOW_SET_WANTFRAME_WAIT_MAX_MS,
++                       static_cast<unsigned long long>(AMVIDEOCAP_WAIT_MAX_MS)) < 0)
++    return false;
++  return true;
++}
++} // namespace
++
+ //the buffer format is BGRA (4 byte)
+ void CScreenshotAML::CaptureVideoFrame(unsigned char *buffer, int iWidth, int iHeight, bool bBlendToBuffer)
+ {
+@@ -57,10 +83,12 @@
+   const int alignedWidth = (iWidth + 31) & ~31;
+   const int stride = alignedWidth * 3;
+   const size_t buffSize = static_cast<size_t>(stride) * iHeight;
+-  if (alignedWidth > AMVIDEOCAP_MAX_WIDTH || iHeight > AMVIDEOCAP_MAX_HEIGHT)
++  if (alignedWidth > AMVIDEOCAP_MAX_WIDTH || iHeight > AMVIDEOCAP_MAX_HEIGHT ||
++      buffSize > AMVIDEOCAP_MAX_BUFFER_BYTES)
+   {
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - {}x{} exceeds driver cap limits, keeping overlay",
+-              iWidth, iHeight);
++    CLog::Log(LOGWARNING,
++              "CScreenshotAML::CaptureVideoFrame - {}x{} ({} bytes) exceeds amvideocap limits, keeping overlay",
++              iWidth, iHeight, buffSize);
+     return;
+   }
+ 
+@@ -72,82 +100,81 @@
+     return;
+   }
+ 
+-  // amvideocap_ioctl stores SET_WANTFRAME_* arguments by value (arg), not by pointer.
+-  // Explicitly request 24-bit BGR so memory order [B,G,R] matches videoPtr[0]=B / [2]=R below.
+-  if (ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_FORMAT, GE2D_FORMAT_S24_BGR) < 0)
+-  {
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - set format failed: {} ({}), keeping overlay",
+-              strerror(errno), errno);
+-    close(captureFd);
+-    return;
+-  }
+-  if (ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_WIDTH, alignedWidth) < 0 ||
+-      ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_HEIGHT, iHeight) < 0)
+-  {
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - set size {}x{} failed: {} ({}), keeping overlay",
+-              alignedWidth, iHeight, strerror(errno), errno);
+-    close(captureFd);
+-    return;
+-  }
+-  // Capture the current frame on read() (*ppos == 0), not an end-of-frame callback.
+-  ioctl(captureFd, AMVIDEOCAP_IOW_SET_WANTFRAME_AT_FLAGS, AMVIDEOCAP_CAP_FLAG_AT_CURRENT);
+-
+   std::unique_ptr<unsigned char[]> videoBuffer(new (std::nothrow) unsigned char[buffSize]);
+   if (!videoBuffer)
+   {
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - failed to allocate {} bytes, keeping overlay",
++    CLog::Log(LOGWARNING, "CScreenshotAML::CaptureVideoFrame - failed to allocate {} bytes, keeping overlay",
+               buffSize);
+     close(captureFd);
+     return;
+   }
+ 
+-  // amvideocap_fops has no .llseek, so pread() is invalid; a fresh fd starts at *ppos == 0.
+-  // amvideocap_read() triggers a new capture only when *ppos == 0 and returns one frame
+-  // (min(count, byte_per_pix * out.width_aligned * out.height)); later reads with *ppos > 0
+-  // only read remaining bytes from that same capture. Handle EINTR and partial reads.
+-  if (lseek(captureFd, 0, SEEK_SET) < 0)
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - lseek unsupported: {} ({})", strerror(errno),
+-              errno);
+-
+-  size_t totalRead = 0;
+-  bool readFailed = false;
+-  int readErrno = 0;
+-  errno = 0;
+-  while (totalRead < buffSize)
++  // CoreELEC 22 screenshot path: arm CAP_FLAG_AT_END and wait for the next displayed frame.
++  // ext_get_cur_video_frame() (AT_CURRENT) returns cur_dispbuf without taking a reference and
++  // races with frame recycling/decoder reset, which is what produced garbage/colour-bar frames
++  // during 4K 10-bit/DV playback. The end-frame callback runs before the frame is released.
++  ssize_t readSize = -1;
++  bool capturedAtEnd = false;
++  bool videoLayerOff = false;
++  if (ConfigureCapture(captureFd, alignedWidth, iHeight, CAP_FLAG_AT_END, true))
+   {
+-    const ssize_t n = read(captureFd, videoBuffer.get() + totalRead, buffSize - totalRead);
+-    if (n < 0)
++    for (int attempt = 0; attempt < AMVIDEOCAP_AT_END_ATTEMPTS; ++attempt)
+     {
+-      if (errno == EINTR)
+-        continue;
+-      readFailed = true;
+-      readErrno = errno;
+-      break;
++      errno = 0;
++      readSize = pread(captureFd, videoBuffer.get(), buffSize, 0);
++      if (readSize == static_cast<ssize_t>(buffSize))
++      {
++        capturedAtEnd = true;
++        break;
++      }
++
++      const int readErrno = errno;
++      if (readSize < 0 && readErrno == ENODATA)
++      {
++        // No video layer is active; keep the clean GUI overlay.
++        videoLayerOff = true;
++        break;
++      }
++      if (readSize < 0 && readErrno != EAGAIN && readErrno != EINTR)
++        break;
++
++      if (attempt + 1 < AMVIDEOCAP_AT_END_ATTEMPTS)
++        usleep(AMVIDEOCAP_RETRY_SLEEP_US);
+     }
+-    if (n == 0)
+-      break;
+-    totalRead += static_cast<size_t>(n);
+   }
+ 
+-  int outFormat = 0, outWidth = 0, outHeight = 0;
++  // Paused/static playback does not produce another frame-end callback: fall back once to the
++  // current displayed frame (safe while the decoder is idle).
++  if (!capturedAtEnd && !videoLayerOff &&
++      ConfigureCapture(captureFd, alignedWidth, iHeight, CAP_FLAG_AT_CURRENT, false))
++  {
++    errno = 0;
++    readSize = pread(captureFd, videoBuffer.get(), buffSize, 0);
++  }
++
++  int outFormat = 0;
++  int outWidth = 0;
++  int outHeight = 0;
+   const bool formatOk = ioctl(captureFd, AMVIDEOCAP_IOR_GET_FRAME_FORMAT, &outFormat) >= 0;
+   const bool widthOk = ioctl(captureFd, AMVIDEOCAP_IOR_GET_FRAME_WIDTH, &outWidth) >= 0;
+   const bool heightOk = ioctl(captureFd, AMVIDEOCAP_IOR_GET_FRAME_HEIGHT, &outHeight) >= 0;
++  const int finalErrno = errno;
+   close(captureFd);
+ 
+-  if (readFailed || totalRead != buffSize)
++  if (readSize != static_cast<ssize_t>(buffSize))
+   {
+-    CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - read {} of {} bytes failed ({}), keeping overlay",
+-              totalRead, buffSize, readFailed ? strerror(readErrno) : "short read");
++    CLog::Log(LOGDEBUG,
++              "CScreenshotAML::CaptureVideoFrame - captured {} of {} bytes (errno {} {}), keeping overlay",
++              readSize, buffSize, finalErrno, strerror(finalErrno));
+     return;
+   }
+-  if (!formatOk || !widthOk || !heightOk || outFormat != GE2D_FORMAT_S24_BGR ||
++  if (!formatOk || !widthOk || !heightOk || outFormat != GE2D_FORMAT_S24_RGB ||
+       outWidth != alignedWidth || outHeight != iHeight)
+   {
+     CLog::Log(LOGDEBUG,
+               "CScreenshotAML::CaptureVideoFrame - frame verify failed (ioctl {}{}{}, fmt 0x{:x} want "
+               "0x{:x}, w {}/{}, h {}/{}), keeping overlay",
+-              formatOk, widthOk, heightOk, outFormat, GE2D_FORMAT_S24_BGR, outWidth, alignedWidth,
++              formatOk, widthOk, heightOk, outFormat, GE2D_FORMAT_S24_RGB, outWidth, alignedWidth,
+               outHeight, iHeight);
+     return;
+   }
+@@ -193,5 +220,6 @@
+     }
+   }
+ 
+-  CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - blended verified video layer {}x{}", iWidth, iHeight);
++  CLog::Log(LOGDEBUG, "CScreenshotAML::CaptureVideoFrame - blended verified video layer {}x{} (at_end={})",
++            iWidth, iHeight, capturedAtEnd);
+ }
