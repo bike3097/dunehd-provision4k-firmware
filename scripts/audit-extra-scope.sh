@@ -31,6 +31,18 @@ step() {
     fi
 }
 
+# 优先用当前 Python 的 ruff 模块；孤立 ruff CLI 可用时回退到 CLI，避免因解释器环境误报 FAIL。
+run_ruff() {
+    if python3 -m ruff --version >/dev/null 2>&1; then
+        python3 -m ruff "$@"
+    elif command -v ruff >/dev/null 2>&1; then
+        ruff "$@"
+    else
+        echo "ruff 未安装" >&2
+        return 127
+    fi
+}
+
 # ---------- 1. FilteredMovies 插件源码 ----------
 audit_filteredmovies() {
     TAR=$(ls -1 sources/kodi-addon-filteredmovies/*.tar.gz 2>/dev/null | head -1)
@@ -80,14 +92,14 @@ PY
     # shellcheck disable=SC2086
     (cd "$SRC" && python3 -m pyflakes $PY_FILES) || return 1
     # shellcheck disable=SC2086
-    (cd "$SRC" && python3 -m ruff check --select F,E9 $PY_FILES) || return 1
+    (cd "$SRC" && run_ruff check --select F,E9 $PY_FILES) || return 1
 }
 
 # ---------- 2. 自研 Python 真实错误子集 ----------
 audit_python_errors() {
     PY_LIST=$(sed -n 's/^py: //p' scripts/lint-scope.txt)
     # shellcheck disable=SC2086
-    python3 -m ruff check --select F,E9 $PY_LIST
+    run_ruff check --select F,E9 $PY_LIST
 }
 
 # ---------- 3. 自研 XML 全集 ----------
@@ -119,14 +131,27 @@ PY
 
 # ---------- 4. Ant 全家桶 ----------
 audit_ant() {
-    command -v ant >/dev/null 2>&1 || return 3
-    ant -f packages/mediacenter/kodi-theme-bluray/verify/build.xml validate audit kdk lint
+    ANT_BIN="${ANT_BIN:-}"
+    if [ -z "$ANT_BIN" ]; then
+        ANT_BIN=$(command -v ant || true)
+    fi
+    [ -n "$ANT_BIN" ] || return 3
+    if [ -z "${JAVA_HOME:-}" ] && command -v java >/dev/null 2>&1; then
+        JAVA_HOME=$(java -XshowSettings:properties -version 2>&1 |
+            sed -n 's/^[[:space:]]*java\.home = //p' | head -1)
+    fi
+    [ -n "${JAVA_HOME:-}" ] && [ -d "$JAVA_HOME" ] || return 3
+    JAVA_HOME="$JAVA_HOME" "$ANT_BIN" -f \
+        packages/mediacenter/kodi-theme-bluray/verify/build.xml validate audit kdk lint
 }
 
 # ---------- 5. DTS/DTB 一致性 ----------
 audit_dtb() {
     cmp -s 3rdparty/bootloader/dtb.img 3rdparty/bootloader/sc2_s905x4_tencent_aurora4pro.dtb || {
         echo "dtb.img 与单板 DTB 不一致"; return 1;
+    }
+    command -v dtc >/dev/null 2>&1 || {
+        echo "dtc 未安装，跳过 DTB 反编译检查（dtb.img 与单板 DTB 字节一致）"; return 3;
     }
     dtc -I dtb -O dts -o "$LOGDIR/dtb-decompiled.dts" 3rdparty/bootloader/dtb.img 2>/dev/null || return 1
     python3 -B scripts/check-r219-dtb.py "$LOGDIR/dtb-decompiled.dts"

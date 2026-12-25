@@ -51,3 +51,8 @@
 
 - 尚未在真机/TV 实屏上截图复核（本环境无 Kodi 运行态）；已完成源码、字体度量与静态门禁验证。
 - beta93 尚未 WB 构建；需把本皮肤修订随 beta93 一起打包（版本仍 rc170）。
+
+## 七、复测与推送日志
+
+- 2026-12-25 完成 Python 全家桶（py_compile/pyflakes/flake8/pylint/black/mypy/ruff）、XML 全家桶（88 个自研 XML + Ant Xerces + skin_audit/verify-skin-clean/button contract）、Ant 全家桶（validate/audit/kdk/lint）、Shell 全家桶（bash -n/dash -n/shellcheck）与 kdk 官方校验复测，全部 PASS；完整结果见 `docs/fix/R241_checks_push_log.md`。
+- 本机缺失的 `aarch64-linux-gnu-gcc/qemu-aarch64` 与 `dtc` 在额外复测中明确记 SKIP，不计为通过项。
