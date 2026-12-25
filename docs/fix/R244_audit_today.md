@@ -61,4 +61,4 @@
 
 - 本机无完整交叉构建树与 FFmpeg 开发头文件：未编译完整 `kodi.bin`，`GUIWindowVideoBase.cpp` 仍为补丁应用 + 人工复核；需 WB 按 `docs/wb-followup-R244.md` 构建并真机验收。
 - beta93 尚未 WB 构建；真机验收项详见 `docs/wb-followup-R244.md`（R239–R243 全部功能 + R244 回归重点）。
-- 剧库插件保持独立安装（不集成进固件）：最终包为 `plugin.video.juku-0.81.6-linux-arm64-clean.zip`（SHA256 `9588ed6440027f8e612c28148bd3247c704429964710a6a3bd548342f66ff9fe`；相对 0.81.4 移除每小时 UpdateAddonRepos 并清理上游/旧 clean 仓库）；**配套仓库包已撤下不推荐**（旧 `repository.juku.clean-1.0.5.zip` 虽为本地 file:// 离线源不指向上游，但仓库更新路径有被上游更高版本覆盖同 id 插件的风险）。
+- 剧库插件保持独立安装（不集成进固件）：最终包为 `plugin.video.juku-0.81.6-linux-arm64-clean.zip`（SHA256 `bb451293e08e81e61f6abe383c24da87daab3215ae66c3c91c65515483cc3b8a`；相对 0.81.4 移除每小时 UpdateAddonRepos 并清理上游/旧 clean 仓库）；**配套仓库包已撤下不推荐**（旧 `repository.juku.clean-1.0.5.zip` 虽为本地 file:// 离线源不指向上游，但仓库更新路径有被上游更高版本覆盖同 id 插件的风险）。

@@ -85,7 +85,7 @@ Kodi 补丁序列（24 个，零 fuzz）：
 
 - **最终插件包（唯一推荐，单独安装/更新）**：`plugin.video.juku-0.81.6-linux-arm64-clean.zip`
   - 大小约 17MB；`addon id="plugin.video.juku" version="0.81.6" platform="linux-aarch64"`；
-  - SHA256：`9588ed6440027f8e612c28148bd3247c704429964710a6a3bd548342f66ff9fe`；
+  - SHA256：`bb451293e08e81e61f6abe383c24da87daab3215ae66c3c91c65515483cc3b8a`；
   - 相对 0.81.5/0.81.4：移除每小时 `UpdateAddonRepos`/`check_addon_repo_updates`/定时循环；0.81.6 恢复个人网盘非媒体文件点击提示与只读主账号读取（`/api/private/emby/config`），不恢复 Emby 服务/路由；`service_cleaner.py` 启动时同时移除上游 `repository.juku` 与旧 `repository.juku.clean` 仓库；daemon 25 个入口 `RET` 封堵不变（原 2 + 新增 23；保留浏览/搜索/网盘登录播放/私有库浏览/播放历史/Web 17654，不写 Kodi 库、不提供 Emby 协议）；
   - `unzip -t` 无错误；11 个 Python 文件 compile/pyflakes 通过；zip 内无 `UpdateAddonRepos`；清理器 mock 实测移除两仓库且保留插件。
 - **仓库包已撤下，不随插件交付**：旧 `repository.juku.clean-1.0.5.zip`（0.81.4）与更早 1.0.4 不要再安装；虽然 `repository.juku.clean` 本身是本地 `file:///storage/.kodi/addons/repository.juku.clean/` 离线源（不指向上游 URL），但使用仓库会引入 Kodi 更新检查路径，且上游 `repository.juku` 或其它仓库可凭更高版本覆盖同 id 的 clean 插件。WB 不要把任何剧库仓库包放进镜像。
