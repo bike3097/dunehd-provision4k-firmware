@@ -45,4 +45,6 @@
 
 ## 5. 提交与推送
 
-（提交后回填首轮提交哈希与 `origin/coreelec-21-cpm` 推送结果；回填改动以单独 docs 提交记录，不改动本轮代码/门禁）
+- 首轮修复提交：`559cbbd550` `R247: 修复蓝光原盘卡顿（补丁125 FastVFS ISO 多连接并行预取），升至 beta95`（父提交 `9dba14f0e6` beta94）。提交内容：补丁 125、`CurlBuffer` 源码改动、harness 服务端/内置用例/构建脚本、`compile_check_all.sh`（26 补丁）、`options`/beta95 发布说明、README、`smoke-test-dune` R247 门禁、R243/R244 测试计数兼容与三份文档。
+- 推送：`git push origin coreelec-21-cpm` 成功，远端 `github-dune:bike3097/dunehd-provision4k-firmware.git` 分支 `coreelec-21-cpm` 更新 `9dba14f0e6..559cbbd550`，`PUSH_RC=0`。
+- 本记录第 5 节由紧随其后的 docs 提交回填并推送同一分支，不改动任何代码与门禁文件；后续 beta95 的 WB 构建回执与真机日志待补。
