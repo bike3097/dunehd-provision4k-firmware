@@ -12,7 +12,7 @@
 | `bash scripts/lint.sh` | `FAIL=0 SKIP=1`，RC=0 | `FAIL=0 SKIP=1`，RC=0 |
 | `bash scripts/verify-kdk --strict` | PASS（errors=0 warnings=0 muted=0） | 同左 |
 | `scripts/verify-addon-filteredmovies --tarball sources/kodi-addon-filteredmovies/fm.tar.gz` | 全 PASS，RC=0 | 同左 |
-| `scripts/verify-skin-clean.py` | PASS（include 58、media 158、163→字符串 262、版本一致） | 同左 |
+| `scripts/verify-skin-clean.py` | PASS（include 58、media 158、字符串 262、版本一致） | 同左 |
 | `scripts/skin_button_contract.py` | PASS(78)，RC=0 | 同左 |
 | `packages/mediacenter/kodi-theme-bluray/verify/skin_audit.py` | 全部通过，RC=0 | 同左 |
 | `bash tools/emby-r146/compile_check_all.sh` | SKIP（缺权威 Kodi 基线 tar/构建目录，rc=3） | 同左 |
@@ -34,3 +34,9 @@
 
 - WB 真实构建皮肤 rc174 与 dune-control 1.0.17 镜像、真机旧 `home.slotN=juku` 配置回退显示、原版剧库插件独立启动与播放；本机无 Kodi 基线 tar/构建目录，compile_check_all.sh SKIP。
 - SSH 内核 CPU1 soft lockup 需 WB 在 linux-amlogic 源码/驱动侧排查。
+
+## 5. 提交与推送
+
+- 主提交：`ac1e0eda8c`（R250: 移除自定义剧库入口并核查 SSH 偶发重连失败（并入 beta97））。
+- 推送：已推送 `origin coreelec-21-cpm`，`7f6c346b35..ac1e0eda8c  coreelec-21-cpm -> coreelec-21-cpm`。
+- 本记录第 5 节由随后 docs 提交回填并推送同一分支，不改动代码与门禁文件。
