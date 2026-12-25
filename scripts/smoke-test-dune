@@ -9774,13 +9774,13 @@ assert 'DUNE_RELEASE_TAG="1.0.1R1beta95"' in options
 notes_path = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta95")
 notes = open(notes_path, encoding="utf-8").read()
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta95")
-for tok in ("R247", "补丁 125", p125_name, "共 26 个", "1.0.1R1beta95", "未 WB 构建", "并行预取", "115CDN", "decoder timeout", "prefetch_ok"):
+for tok in ("R247", "补丁 125", p125_name, "共 26 个", "1.0.1R1beta95", "已 WB 构建发布", "并行预取", "115CDN", "decoder timeout", "prefetch_ok"):
     assert tok in notes, tok
 doc = open(os.path.join(root, "docs/fix/R247_fastvfs_iso_parallel_prefetch.md"), encoding="utf-8").read()
 for tok in ("CurlBuffer.cpp", "CurlBuffer.h", "kodi-125-r247-fastvfs-iso-parallel-prefetch.patch", "4 条", "48MB",
             "prefetch_ok", "RelocatePrefetch", "回滚", "真机"):
     assert tok in doc, tok
-for extra in ("docs/fix/R247_checks_push_log.md", "docs/wb-followup-R247.md"):
+for extra in ("docs/fix/R247_checks_push_log.md", "docs/wb-followup-R247.md", "docs/fix/BETA95_WB_BUILD_RECEIPT.md"):
     assert os.path.isfile(os.path.join(root, extra)), extra
 readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
 for tok in ("R247", "1.0.1R1beta95", "kodi-125-r247-fastvfs-iso-parallel-prefetch.patch"):

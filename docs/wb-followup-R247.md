@@ -16,7 +16,7 @@
 
 ## 2. 构建要求
 
-1. 在干净 Kodi 21.3 基线上按顺序应用补丁 101.50 → 102 → … → 124 → **125** → `kodi-dovi-cmv40-compat.patch`，必须 `--fuzz=0 --batch` 零 `.rej/.orig`。`tools/emby-r146/compile_check_all.sh` 已登记 `P_R247`，但本机缺 `sources/kodi/kodi-*.tar.gz` 与 `build.*` 构建树，开发机执行会按设计 `SKIP exit 3`；**WB 构建机上必须实际跑通 `compile_check_all.sh` 并回执 PASS，不能以 SKIP 替代**。
+1. 在干净 Kodi 21.3 基线上按顺序应用补丁 101.50 → 102 → … → 124 → **125** → `kodi-dovi-cmv40-compat.patch`，必须 `--fuzz=0 --batch` 零 `.rej/.orig`。`tools/emby-r146/compile_check_all.sh` 已登记 `P_R247`；开发机缺权威 Kodi 基线 tar 与 aarch64 交叉工具链；WB 构建机已具备 `sources/kodi/kodi-e0614*.tar.gz`、`build.DuneHD-Amlogic-ng.arm-21` 构建树及 aarch64 工具链，真实全量交叉编译须在 WB 构建机完成，**WB 构建机上必须实际跑通 `compile_check_all.sh` 并回执 PASS，不能以 SKIP 替代**。
 2. 重编 `kodi.bin`，生成 `1.0.1R1beta95` 镜像并回填构建回执（镜像名、SHA256、编译/门禁日志）。
 3. 本机已完成：补丁应用一致性、FastVFS harness 普通/ASan+UBSan 构建（79 项全过）、cppcheck/clang-tidy 审计。真实 aarch64 交叉编译与真机播放验收由 WB 完成。
 
@@ -42,5 +42,5 @@
 ## 5. 回滚与风险
 
 - 回滚：去掉补丁 125 及 `compile_check_all.sh` 中 `P_R247`，补丁数回到 25，重编 `kodi.bin` 回刷 beta94；无配置/数据库迁移。
-- 风险：4 条并发连接可能触发 115CDN 并发限流，已设计 3 次失败降级回单连接 Worker；极端弱网下预取线程 join 可能等连接超时（最长 10s，仅发生在 DeferredSessions 清理线程）。真机若发现退出卡顿或持续 degraded，请回传日志再评估窗口/连接数。
+- 风险：4 条并发连接可能触发 115CDN 并发限流，已设计 3 次失败降级回单连接 Worker；预取连接已单独收紧为 connect 3s / total 5s / low-speed 3s，join 最长约 5s。DeferredSessions 淘汰/清理路径持全局锁调用 Close，可能短时阻塞打开新片，但已受此上限约束。真机若发现退出卡顿或持续 degraded，请回传日志再评估窗口/连接数。
 - 不涉及：剧库独立插件、Emby 总开关、TinyPPI、截屏花屏（R246）、双轨 DTS 配对（R238）与日志噪声（R238/R232）均未改动。

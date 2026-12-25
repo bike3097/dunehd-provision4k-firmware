@@ -59,7 +59,7 @@ MKV/MP4、小 ISO（<64MB）、非 Range 流、Emby 本地代理读等全部走 
 - 线程池：默认 4 条线程（`m_parallel_prefetch_conns = 4`），每条线程独立 `curl_easy_init()` handle，循环领取下一个 chunk；每次 `DownloadRange(url, start, 4MB, ..., &cancel_ctx)`。
 - 分块与窗口：`kPrefetchChunkBlocks = 2`（2×2MB LRU 块 = 4MB/请求）；`kPrefetchWindowBlocks = 24`（48MB 窗口）；LRU 总容量 50 块 = 100MB，窗口不覆盖当前读块，保留余量。每次 chunk 成功后拆成 2 个 LRU 块调用 `g_lru_cache.Put()` 并唤醒等待线程；日志正常级别 INFO：`FastVFS: ISO parallel prefetch active conns=4 chunk=4MB window=48MB`、每块成功/失败明细。
 - 读取等待与兜底：LRU 未命中且顺序块时优先 `WaitForPrefetchedBlock(block_num, 1800ms)`；命中直接返回；超时或随机块用 R211 的 `FetchBlockDirect()` 单块直取兜底。预取未启动前只走单块直取，不提前启动单连接 Worker 空转。
-- 降级：单个 chunk 失败会清空该 chunk 缓存并继续其他 chunk；失败累计达到 3 次（`kPrefetchMaxFailures`）调用 `DegradePrefetch()`：epoch 递增中止其余在途 Range、设置 `m_prefetch_degraded`，后续读取落回原单连接 Worker 路径；WARNING 日志 `FastVFS: ISO parallel prefetch degraded (...); fallback to single Worker url=...`。取消（stop/epoch 变化）不记失败。
+- 降级：单个 chunk 失败不写入该 chunk 的 LRU 块并继续其他 chunk；失败累计达到 3 次（`kPrefetchMaxFailures`）调用 `DegradePrefetch()`：epoch 递增中止其余在途 Range、设置 `m_prefetch_degraded`，后续读取落回原单连接 Worker 路径；WARNING 日志 `FastVFS: ISO parallel prefetch degraded (...); fallback to single Worker url=...`。取消（stop/epoch 变化）不记失败。
 - Seek 重定位：`Read()` 检测到回退或跨窗口（>8 块）时调用 `RelocatePrefetch(block_num)`：epoch 递增使在途旧 Range 的进度回调立即返回中止并丢弃旧数据（`parallel prefetch chunk discarded (epoch changed)`），预取游标跳到新目标 chunk；等待中的读取立即被唤醒，不会继续等旧位置的块。
 - 生命周期与取消：`RangeCancelContext{stop, epoch, expected_epoch}` 传入 `DownloadRange`，新设置的 `CURLOPT_NOPROGRESS=0` + `CURLOPT_XFERINFOFUNCTION=RangeProgressCallback` + `CURLOPT_XFERINFODATA` 让取消在传输中生效；`Close()`、`ResetForReuse()`、`Open()` 调 `StopPrefetch()` 置 stop、递增 epoch 并 join 线程。`Close()` 对全加速 ISO 仍走 DeferredSessions 延迟销毁，线程 join 在清理线程执行，不新增 GUI 线程同步阻塞点。
 - 统计与日志：`LogSessionSummary` 原有字段保持不变，在 `prune=... errors=... elapsed_ms=...` 之后追加 `prefetch_ok=%llu prefetch_fail=%llu prefetch_blocks=%llu reseek=%llu url=%s`；`ResetStats()` 清零新增计数。
@@ -69,6 +69,10 @@ MKV/MP4、小 ISO（<64MB）、非 Range 流、Emby 本地代理读等全部走 
 - `tools/fastvfs-harness/test_server.py`：新增 80MB `/large.iso`（每 256KB 延迟 20ms，约 12.8MB/s/连接）与 `/stats`（返回 `max_active_large`）。
 - `tools/fastvfs-harness/builtin/main.cpp`：新增 POSIX socket 查询 `/stats`（避免与 stub `CURL` 冲突）和 11 项 R247 断言：80MB ISO 打开长度、顺序读 24MB 内容校验、`Seek(64MB)` 重定位预取窗口并读校验、回退 `Seek(8MB)` 读校验、服务器观测 `max_active>=2`（实测 9）、INFO 启用日志、summary `prefetch_ok>0 prefetch_fail=0`、`reseek>0`。
 - `tools/fastvfs-harness/build_and_run_builtin.sh`：叠加补丁 109、122、125 后编译运行（需 libcurl >= 7.83，本机使用静态 libcurl 8.6.0）。
+
+### 3.4 R247 审计加固
+
+并行预取 Range 收紧 connect 3s / total 5s / low-speed 3s，join ≤5s；预取状态改用 acquire/release/acq_rel；单次直取失败仅告警回退 Worker，降级仍限 3 次 chunk 失败，线程自退释放 curl handle。
 
 ## 4. 验证
 
@@ -80,15 +84,15 @@ MKV/MP4、小 ISO（<64MB）、非 Range 流、Emby 本地代理读等全部走 
 | FastVFS harness ASan+UBSan 版 | 见 `docs/fix/R247_checks_push_log.md`（开发树 79/0；提交前按仓库补丁链再复测） |
 | `cppcheck 2.13.0`（warning/performance/portability，inconclusive） | 修改后的 `CurlBuffer.cpp` 无新增告警；仅上游 `tinyxml2.h:206 uninitMemberVar` 既有 3 条 |
 | `clang-tidy 14`（默认 check + clang-analyzer/bugprone/cert/performance/concurrency 集合） | 用户代码 0 条内存/并发/未初始化错误；其余为隐式整型提升等既有形状类提示，未新增风险 |
-| `compile_check_all.sh` | 已登记 P_R247（26 补丁序列）；本机缺 Kodi 基线 tar 与 aarch64 构建树，按设计 `SKIP exit 3`，真实交叉编译需 WB 执行 |
+| `compile_check_all.sh` | 已登记 P_R247（26 补丁序列）；开发机缺权威 Kodi 基线 tar 与 aarch64 交叉工具链；WB 构建机已具备 `sources/kodi/kodi-e0614*.tar.gz`、`build.DuneHD-Amlogic-ng.arm-21` 构建树及 aarch64 工具链，真实全量交叉编译须在 WB 构建机完成 |
 
 ## 5. 边界与未验证项
 
-- 本机没有 Kodi 源码基线 tar、WB 构建目录与 aarch64 交叉工具链，未执行真实 Kodi/aarch64 编译和镜像构建；`compile_check_all.sh` 的真实通过结果须由 WB 在 beta95 构建机产出。
+- 开发机缺权威 Kodi 基线 tar 与 aarch64 交叉工具链；WB 构建机已具备 `sources/kodi/kodi-e0614*.tar.gz`、`build.DuneHD-Amlogic-ng.arm-21` 构建树及 aarch64 工具链，真实全量交叉编译须在 WB 构建机完成；未执行真实 Kodi/aarch64 编译和镜像构建，`compile_check_all.sh` 的真实通过结果须由 WB 在 beta95 构建机产出。
 - 未在腾讯极光 4 Pro 真机播放 95.9GB 原盘，未验证实际无线环境下的持续吞吐、发热/功耗与多连接对路由器的压力；需要 WB 构建 beta95 后真机验收。
 - 多连接会增加同时在途请求数（默认 4，最大 8）。若 115CDN 对同账号并发连接限流，代码在连续 3 次分块失败后自动降级单连接 Worker，行为回退到 R211；降级后的吞吐仍受单连接上限约束。日志出现 `ISO parallel prefetch degraded` 时请把完整 `kodi.log` 交回分析。
 - 非 ISO 的 MKV/MP4 以及 <64MB 小 ISO 未启用并行预取，其卡顿问题不在本轮范围；如后续出现同等码率不足，再按相同边界单独评估。
-- 预取线程在 `Close()` 的 DeferredSessions 清理阶段 join；极端情况下若连接停滞在 DNS/connect，join 可能延后至 curl 连接超时（10s），仅影响清理线程，不阻塞 GUI；如真机出现关闭卡顿，再评估为预取单独收紧 connect timeout。
+- 预取线程在 `Close()` 的 DeferredSessions 清理/淘汰路径 join；预取连接已单独收紧为 connect 3s / total 5s / low-speed 3s，join 最长约 5s。DeferredSessions 淘汰/清理路径持全局锁调用 Close，可能短时阻塞打开新片，但已受此上限约束。
 
 ## 6. 回滚
 
