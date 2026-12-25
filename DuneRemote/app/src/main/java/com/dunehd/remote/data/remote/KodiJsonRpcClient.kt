@@ -271,12 +271,28 @@ class KodiJsonRpcClient {
 
     suspend fun fetchLibraryPage(config: DeviceConfig, request: LibraryRequest): LibraryPage = withContext(Dispatchers.IO) {
         when (request.category) {
+            LibraryCategory.ALL -> fetchAllLibraryPage(config, request)
             LibraryCategory.MOVIES -> fetchScopedLibraryPage(config, request, "Movies")
             LibraryCategory.TV_SHOWS -> fetchScopedLibraryPage(config, request, "TVShows")
             LibraryCategory.SEASONS -> fetchSeasons(config, request)
             LibraryCategory.EPISODES -> fetchEpisodes(config, request)
             LibraryCategory.SEARCH -> searchLibrary(config, request)
         }
+    }
+
+    private fun fetchAllLibraryPage(config: DeviceConfig, request: LibraryRequest): LibraryPage {
+        val fetchLimit = (request.start + request.limit).coerceAtLeast(request.limit)
+        val movies = fetchScopedLibraryPage(
+            config,
+            LibraryRequest(category = LibraryCategory.MOVIES, limit = fetchLimit, query = request.query),
+            "Movies"
+        )
+        val shows = fetchScopedLibraryPage(
+            config,
+            LibraryRequest(category = LibraryCategory.TV_SHOWS, limit = fetchLimit, query = request.query),
+            "TVShows"
+        )
+        return KodiLibraryParser.mergeLibraryPages(movies, shows, request.start, request.limit)
     }
 
     private fun fetchScopedLibraryPage(

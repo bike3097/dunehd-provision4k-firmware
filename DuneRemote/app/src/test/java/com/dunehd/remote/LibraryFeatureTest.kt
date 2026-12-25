@@ -227,6 +227,96 @@ class LibraryFeatureTest {
     }
 
     @Test
+    fun `merges all library pages across movies and shows`() {
+        val movies = LibraryPage(
+            items = listOf(LibraryItem(LibraryItemType.MOVIE, 7, "Movie A"), LibraryItem(LibraryItemType.MOVIE, 8, "Movie B")),
+            total = 2
+        )
+        val shows = LibraryPage(
+            items = listOf(LibraryItem(LibraryItemType.TV_SHOW, 11, "Show C")),
+            total = 1
+        )
+        val first = KodiLibraryParser.mergeLibraryPages(movies, shows, 0, 2)
+        assertEquals(listOf("Movie A", "Movie B"), first.items.map { it.title })
+        assertEquals(3, first.total)
+        assertTrue(first.hasMore)
+
+        val second = KodiLibraryParser.mergeLibraryPages(movies, shows, 2, 2)
+        assertEquals(listOf("Show C"), second.items.map { it.title })
+        assertFalse(second.hasMore)
+    }
+
+    @Test
+    fun `auto loads all library and supports filters drilldown and playback`() = runTest(dispatcher) {
+        val repo = FakeRemoteRepository()
+        repo.libraryPages[LibraryCategory.ALL] = LibraryPage(
+            items = listOf(
+                LibraryItem(LibraryItemType.MOVIE, 7, "Movie A"),
+                LibraryItem(LibraryItemType.TV_SHOW, 11, "Show B")
+            ),
+            total = 2,
+            hasMore = false
+        )
+        repo.libraryPages[LibraryCategory.MOVIES] = LibraryPage(
+            items = listOf(LibraryItem(LibraryItemType.MOVIE, 7, "Movie A")),
+            total = 1,
+            hasMore = false
+        )
+        repo.libraryPages[LibraryCategory.TV_SHOWS] = LibraryPage(
+            items = listOf(LibraryItem(LibraryItemType.TV_SHOW, 11, "Show B")),
+            total = 1,
+            hasMore = false
+        )
+        repo.libraryPages[LibraryCategory.SEASONS] = LibraryPage(
+            items = listOf(LibraryItem(LibraryItemType.SEASON, 1, "Season 1", tvShowId = 11)),
+            total = 1
+        )
+        val viewModel = RemoteViewModel(
+            repo,
+            FakeSettingsStore(DeviceConfig(host = "192.168.1.13")),
+            FakeDeviceDiscovery(),
+            FakeDeviceWaker()
+        )
+        advanceUntilIdle()
+        viewModel.saveAndConnect()
+        advanceUntilIdle()
+
+        viewModel.onLibraryAction(LibraryUiAction.EnsureLoaded)
+        advanceUntilIdle()
+        assertEquals(LibraryCategory.ALL, repo.libraryCalls.last().category)
+        assertEquals(2, viewModel.uiState.value.library.items.size)
+        assertTrue(viewModel.uiState.value.library.path.isEmpty())
+
+        val callsAfterFirstLoad = repo.libraryCalls.size
+        viewModel.onLibraryAction(LibraryUiAction.EnsureLoaded)
+        advanceUntilIdle()
+        assertEquals(callsAfterFirstLoad, repo.libraryCalls.size)
+
+        val show = viewModel.uiState.value.library.items.first { it.type == LibraryItemType.TV_SHOW }
+        viewModel.onLibraryAction(LibraryUiAction.OpenItem(show))
+        advanceUntilIdle()
+        assertEquals(LibraryCategory.SEASONS, repo.libraryCalls.last().category)
+        assertEquals(11, repo.libraryCalls.last().tvShowId)
+
+        viewModel.onLibraryAction(LibraryUiAction.Back)
+        advanceUntilIdle()
+        assertEquals(LibraryCategory.TV_SHOWS, viewModel.uiState.value.library.path.last().category)
+
+        viewModel.onLibraryAction(LibraryUiAction.Back)
+        advanceUntilIdle()
+        assertEquals(LibraryCategory.ALL, repo.libraryCalls.last().category)
+        assertTrue(viewModel.uiState.value.library.path.isEmpty())
+
+        viewModel.onLibraryAction(LibraryUiAction.OpenCategory(LibraryCategory.MOVIES))
+        advanceUntilIdle()
+        assertEquals(LibraryCategory.MOVIES, repo.libraryCalls.last().category)
+        val movie = viewModel.uiState.value.library.items.first()
+        viewModel.onLibraryAction(LibraryUiAction.OpenItem(movie))
+        advanceUntilIdle()
+        assertEquals(listOf(7), repo.playedLibraryItems.map { it.id })
+    }
+
+    @Test
     fun `opens episode library directly for current playing show`() = runTest(dispatcher) {
         val repo = FakeRemoteRepository()
         val viewModel = RemoteViewModel(

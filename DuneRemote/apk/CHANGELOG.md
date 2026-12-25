@@ -1,5 +1,19 @@
 # DuneRemote APK 更新日志
 
+## v1.4.3 — 2026-12-25（versionCode 28）
+
+### 影视库动态聚合列表
+- 进入「媒体 → 影视库」并连接 CoreELEC 后自动拉取动态影视列表，不再停在静态分类页；默认「全部」合并 Kodi VideoLibrary 的电影与剧集，分页加载、下拉刷新。
+- 新增「全部 / 电影 / 电视剧」筛选；点击电影直接发 `Player.Open` 续播，点击剧集进入季/分集列表并播放分集。
+- 影视库数据范围与 Kodi 视频资料库一致：已同步进 Kodi 的 Emby 影片、已扫描入库的 NAS/SMB 影片都会显示；剧库 clean 插件不写 Kodi 资料库，需在剧库插件内浏览或经 Emby/STRM 入库后显示；未同步的 Emby 库仍走「Emby」页。
+- 修复从分类返回后无内容的问题：返回「全部」时自动重载聚合列表；搜索返回沿用原逻辑。
+
+### 验证
+- 单元测试 89/89 PASS（连续两轮重跑）；Detekt 0 issue；Android Lint `No issues found`（连续两轮）。
+- Release 构建成功，APK Signature Scheme v2 通过，证书 SHA-256 `e74864fbf5df744852fdf2b0c6f697388d0fca27bc582a944dd8e9b8b2644a19`，与 v1.4.2 一致，可覆盖安装。
+- APK：`DuneRemote-v1.4.3.apk`（2,378,216 字节）
+- SHA-256：`654c53c26855e8c6dcbaaaabd237dcf839bd4b1e63f84da8a02c79976fefad62`
+
 ## v1.4.2 — 2026-12-24（versionCode 27）
 
 ### 源码审计问题修复

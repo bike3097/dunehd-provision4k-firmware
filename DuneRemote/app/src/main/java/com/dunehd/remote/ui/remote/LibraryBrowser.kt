@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -64,6 +65,7 @@ import com.dunehd.remote.ui.theme.DuneColors
 @Suppress("LongParameterList")
 fun LibraryBrowser(
     state: RemoteUiState,
+    onEnsureLoaded: () -> Unit,
     onOpenCategory: (LibraryCategory) -> Unit,
     onOpenItem: (LibraryItem) -> Unit,
     onBack: () -> Unit,
@@ -76,6 +78,9 @@ fun LibraryBrowser(
 ) {
     val library = state.library
     val connected = state.connectionStatus == ConnectionStatus.CONNECTED
+    LaunchedEffect(connected) {
+        if (connected) onEnsureLoaded()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LibrarySearchBar(
             query = library.searchQuery,
@@ -109,9 +114,11 @@ fun LibraryBrowser(
                 onBack = onBack,
                 onLoadMore = onLoadMoreSearch
             )
-        } else if (library.path.isEmpty()) {
-            LibraryRootContent(onOpenCategory)
         } else {
+            LibraryCategoryTabs(
+                selected = library.path.lastOrNull()?.category ?: LibraryCategory.ALL,
+                onSelect = onOpenCategory
+            )
             LibraryFolderContent(
                 state = state,
                 onOpenItem = onOpenItem,
@@ -193,57 +200,39 @@ private fun LibrarySearchBar(
 }
 
 @Composable
-private fun LibraryRootContent(
-    onOpenCategory: (LibraryCategory) -> Unit
+private fun LibraryCategoryTabs(
+    selected: LibraryCategory,
+    onSelect: (LibraryCategory) -> Unit
 ) {
-    MonitorCard {
-        Text(
-            text = stringResource(R.string.library_title),
-            color = DuneColors.GoldLight,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.library_root_hint),
-            color = DuneColors.TextSecondary,
-            fontSize = 11.sp,
-            lineHeight = 16.sp
-        )
-        Spacer(Modifier.height(12.dp))
-        LibraryCategoryCard(
-            title = stringResource(R.string.library_category_movies),
-            subtitle = stringResource(R.string.library_category_movies_desc),
-            onClick = { onOpenCategory(LibraryCategory.MOVIES) }
-        )
-        Spacer(Modifier.height(10.dp))
-        LibraryCategoryCard(
-            title = stringResource(R.string.library_category_tvshows),
-            subtitle = stringResource(R.string.library_category_tvshows_desc),
-            onClick = { onOpenCategory(LibraryCategory.TV_SHOWS) }
-        )
-    }
-}
-
-@Composable
-private fun LibraryCategoryCard(title: String, subtitle: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(DuneColors.PanelSoft.copy(alpha = 0.9f))
-            .border(1.dp, DuneColors.Gold.copy(alpha = 0.35f), shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = DuneColors.GoldLight, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(3.dp))
-            Text(text = subtitle, color = DuneColors.TextSecondary, fontSize = 11.sp, lineHeight = 16.sp)
+    val tabs = listOf(
+        LibraryCategory.ALL to R.string.library_category_all,
+        LibraryCategory.MOVIES to R.string.library_category_movies,
+        LibraryCategory.TV_SHOWS to R.string.library_category_tvshows
+    )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        tabs.forEach { (category, labelRes) ->
+            val isSelected = category == selected
+            val shape = RoundedCornerShape(12.dp)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(shape)
+                    .background(if (isSelected) DuneColors.Gold.copy(alpha = 0.18f) else DuneColors.Panel.copy(alpha = 0.92f))
+                    .border(0.8.dp, if (isSelected) DuneColors.Gold else DuneColors.Gold.copy(alpha = 0.25f), shape)
+                    .clickable(role = Role.Button) { onSelect(category) }
+                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(labelRes),
+                    color = if (isSelected) DuneColors.GoldLight else DuneColors.TextSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
-        Text(text = "›", color = DuneColors.GoldLight, fontSize = 22.sp, fontWeight = FontWeight.Light)
     }
 }
 
@@ -260,9 +249,17 @@ private fun LibraryFolderContent(
     LibrarySectionHeader(
         title = libraryFolderTitle(folder),
         loading = library.loading,
-        onBack = onBack,
+        onBack = if (folder == null) null else onBack,
         onRefresh = onRefresh
     )
+    if (folder == null) {
+        Text(
+            text = stringResource(R.string.library_root_hint),
+            color = DuneColors.TextMuted,
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
+    }
     val error = library.error
     when {
         error != null -> LibraryErrorCard(error = error, onRetry = onRefresh)
@@ -321,7 +318,7 @@ private fun SearchResultsContent(
 private fun LibrarySectionHeader(
     title: String,
     loading: Boolean,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onRefresh: (() -> Unit)?
 ) {
     Row(
@@ -330,11 +327,13 @@ private fun LibrarySectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-            TextButton(
-                onClick = onBack,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp)
-            ) {
-                Text(text = stringResource(R.string.library_back), color = DuneColors.GoldLight, fontSize = 13.sp)
+            if (onBack != null) {
+                TextButton(
+                    onClick = onBack,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(text = stringResource(R.string.library_back), color = DuneColors.GoldLight, fontSize = 13.sp)
+                }
             }
             Text(
                 text = title,
@@ -567,9 +566,10 @@ private fun seasonDisplayTitle(seasonNumber: Int): String =
 
 @Composable
 private fun libraryFolderTitle(folder: LibraryFolder?): String {
-    if (folder == null) return stringResource(R.string.library_title)
+    if (folder == null) return stringResource(R.string.library_root_title)
     if (folder.title.isNotBlank()) return folder.title
     return when (folder.category) {
+        LibraryCategory.ALL -> stringResource(R.string.library_root_title)
         LibraryCategory.MOVIES -> stringResource(R.string.library_category_movies)
         LibraryCategory.TV_SHOWS -> stringResource(R.string.library_category_tvshows)
         LibraryCategory.SEASONS -> stringResource(R.string.library_category_seasons)

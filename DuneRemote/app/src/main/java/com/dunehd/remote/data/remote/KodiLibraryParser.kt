@@ -11,29 +11,47 @@ import org.json.JSONObject
 /** Kodi VideoLibrary 返回的 movies/tvshows/seasons/episodes 解析。 */
 object KodiLibraryParser {
     fun parseLibraryPage(result: JSONObject, category: LibraryCategory, fallbackStart: Int = 0): LibraryPage {
+        if (category == LibraryCategory.ALL || category == LibraryCategory.SEARCH) return LibraryPage()
         val arrayKey = when (category) {
             LibraryCategory.MOVIES -> "movies"
             LibraryCategory.TV_SHOWS -> "tvshows"
             LibraryCategory.SEASONS -> "seasons"
             LibraryCategory.EPISODES -> "episodes"
-            LibraryCategory.SEARCH -> return LibraryPage()
+            else -> return LibraryPage()
         }
         val rows = result.optJSONArray(arrayKey)
-        val items = when (category) {
-            LibraryCategory.MOVIES -> parseMovies(rows)
-            LibraryCategory.TV_SHOWS -> parseTvShows(rows)
-            LibraryCategory.SEASONS -> parseSeasons(rows)
-            LibraryCategory.EPISODES -> parseEpisodes(rows)
-            LibraryCategory.SEARCH -> emptyList()
-        }
+        val items = parseItems(category, rows)
         val limits = result.optJSONObject("limits")
         val total = limits?.optInt("total", items.size) ?: items.size
         val end = limits?.optInt("end", fallbackStart + items.size) ?: (fallbackStart + items.size)
         return LibraryPage(items = items, total = total, hasMore = end < total)
     }
 
+    private fun parseItems(category: LibraryCategory, rows: JSONArray?): List<LibraryItem> = when (category) {
+        LibraryCategory.MOVIES -> parseMovies(rows)
+        LibraryCategory.TV_SHOWS -> parseTvShows(rows)
+        LibraryCategory.SEASONS -> parseSeasons(rows)
+        LibraryCategory.EPISODES -> parseEpisodes(rows)
+        else -> emptyList()
+    }
+
     /** 合并电影/剧集搜索结果并按统一偏移分页，避免两类目命中数不一致时漏项。 */
     fun mergeSearchPages(
+        movies: LibraryPage,
+        shows: LibraryPage,
+        start: Int,
+        limit: Int
+    ): LibraryPage = mergePages(movies, shows, start, limit)
+
+    /** 合并影视库全部电影与剧集，按统一偏移分页，作为“全部影视”动态列表数据源。 */
+    fun mergeLibraryPages(
+        movies: LibraryPage,
+        shows: LibraryPage,
+        start: Int,
+        limit: Int
+    ): LibraryPage = mergePages(movies, shows, start, limit)
+
+    private fun mergePages(
         movies: LibraryPage,
         shows: LibraryPage,
         start: Int,

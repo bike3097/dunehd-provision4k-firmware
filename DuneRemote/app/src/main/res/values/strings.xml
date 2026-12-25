@@ -295,12 +295,12 @@
     <!-- v1.2.0 影视库选片 + 监控路径 -->
     <string name="media_section_playback">播放工具</string>
     <string name="media_section_library">影视库</string>
+    <string name="library_root_title">全部影视</string>
+    <string name="library_category_all">全部</string>
     <string name="library_title">影视库</string>
-    <string name="library_root_hint">跟随 Kodi 媒体库，包含 Emby Next Gen 同步影片；可按片名、演员或年份搜索，点击海报直接发送播放。</string>
+    <string name="library_root_hint">读取 Kodi 视频资料库：已同步进 Kodi 的 Emby 影片与已扫描入库的 NAS/SMB 影片都会动态汇总显示，点击海报直接播放。剧库插件内容不写入 Kodi 资料库，需在剧库插件内浏览或经 Emby/STRM 入库后显示。</string>
     <string name="library_category_movies">电影</string>
-    <string name="library_category_movies_desc">浏览 Kodi 电影库（含 Emby 同步电影），海报选片并续播</string>
     <string name="library_category_tvshows">电视剧</string>
-    <string name="library_category_tvshows_desc">按剧集 → 季 → 分集浏览，点击分集续播</string>
     <string name="library_category_episodes">分集</string>
     <string name="library_search_placeholder">搜索片名、演员或年份</string>
     <string name="library_search_action">搜索</string>

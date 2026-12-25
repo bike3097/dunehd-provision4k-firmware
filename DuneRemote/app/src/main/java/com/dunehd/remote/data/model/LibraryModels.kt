@@ -2,6 +2,7 @@ package com.dunehd.remote.data.model
 
 /** 影视库浏览层级；对应 Kodi VideoLibrary JSON-RPC 和 Emby Next Gen 同步进 Kodi 的条目。 */
 enum class LibraryCategory {
+    ALL,
     MOVIES,
     TV_SHOWS,
     SEASONS,

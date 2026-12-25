@@ -295,12 +295,12 @@
     <!-- v1.2.0 library picker + monitor path -->
     <string name="media_section_playback">Playback tools</string>
     <string name="media_section_library">Library</string>
+    <string name="library_root_title">All Movies &amp; Shows</string>
+    <string name="library_category_all">All</string>
     <string name="library_title">Library</string>
-    <string name="library_root_hint">Browse the Kodi library, including Emby Next Gen synced videos. Search by title, actor or year, and tap a poster to play.</string>
+    <string name="library_root_hint">Reads the Kodi video library: Emby items synced into Kodi and scanned NAS/SMB items are listed dynamically; tap a poster to play. Juku plugin libraries are not written into Kodi unless imported via Emby/STRM.</string>
     <string name="library_category_movies">Movies</string>
-    <string name="library_category_movies_desc">Browse Kodi movies, including Emby synced movies, and resume playback</string>
     <string name="library_category_tvshows">TV shows</string>
-    <string name="library_category_tvshows_desc">Browse show → season → episode and resume playback</string>
     <string name="library_category_episodes">Episodes</string>
     <string name="library_search_placeholder">Search title, actor or year</string>
     <string name="library_search_action">Search</string>

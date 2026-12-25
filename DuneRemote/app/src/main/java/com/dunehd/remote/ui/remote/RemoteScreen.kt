@@ -536,6 +536,7 @@ private fun MediaTabBody(
             }
             MediaSection.LIBRARY -> LibraryBrowser(
                 state = state,
+                onEnsureLoaded = { onLibraryAction(LibraryUiAction.EnsureLoaded) },
                 onOpenCategory = { onLibraryAction(LibraryUiAction.OpenCategory(it)) },
                 onOpenItem = { onLibraryAction(LibraryUiAction.OpenItem(it)) },
                 onBack = { onLibraryAction(LibraryUiAction.Back) },

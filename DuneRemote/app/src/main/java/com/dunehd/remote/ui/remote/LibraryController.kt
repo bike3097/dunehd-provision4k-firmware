@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 sealed interface LibraryUiAction {
+    data object EnsureLoaded : LibraryUiAction
     data class OpenCategory(val category: LibraryCategory) : LibraryUiAction
     data class OpenItem(val item: LibraryItem) : LibraryUiAction
     data class OpenCurrentEpisodes(
@@ -49,6 +50,7 @@ class LibraryController(
 
     fun handle(action: LibraryUiAction) {
         when (action) {
+            LibraryUiAction.EnsureLoaded -> ensureLoaded()
             is LibraryUiAction.OpenCategory -> openRoot(action.category)
             is LibraryUiAction.OpenItem -> openItem(action.item)
             is LibraryUiAction.OpenCurrentEpisodes -> openCurrentEpisodes(action.tvShowId, action.seasonNumber)
@@ -70,10 +72,37 @@ class LibraryController(
         }
     }
 
+    private fun ensureLoaded() {
+        val lib = getState().library
+        if (lib.searchActive || lib.path.isNotEmpty() || lib.loading) return
+        if (lib.items.isNotEmpty() || lib.searchQuery.isNotBlank()) return
+        if (!ensureConnected()) return
+        openRoot(LibraryCategory.ALL)
+    }
+
     private fun openRoot(category: LibraryCategory) {
         if (!ensureConnected()) return
-        if (category != LibraryCategory.MOVIES && category != LibraryCategory.TV_SHOWS) return
-        openPath(listOf(LibraryFolder(category, "")))
+        when (category) {
+            LibraryCategory.ALL -> openAllRoot()
+            LibraryCategory.MOVIES, LibraryCategory.TV_SHOWS -> openPath(listOf(LibraryFolder(category, "")))
+            else -> return
+        }
+    }
+
+    private fun openAllRoot() {
+        val seq = ++loadSeq
+        searchSeq++
+        val config = getState().config
+        updateState { current ->
+            current.copy(library = LibraryUiState(path = emptyList(), loading = true))
+        }
+        loadPage(
+            config = config,
+            request = LibraryRequest(category = LibraryCategory.ALL, limit = LibraryRequest.DEFAULT_LIMIT),
+            path = emptyList(),
+            seq = seq,
+            append = false
+        )
     }
 
     private fun back(): Boolean {
@@ -97,23 +126,11 @@ class LibraryController(
             return true
         }
         if (lib.path.isEmpty()) return false
-        loadSeq++
         val nextPath = lib.path.dropLast(1)
         if (nextPath.isEmpty()) {
-            updateState { state ->
-                state.copy(
-                    library = state.library.copy(
-                        path = emptyList(),
-                        items = emptyList(),
-                        total = 0,
-                        hasMore = false,
-                        loading = false,
-                        loadingMore = false,
-                        error = null
-                    )
-                )
-            }
+            openAllRoot()
         } else {
+            loadSeq++
             openPath(nextPath)
         }
         return true
@@ -125,6 +142,8 @@ class LibraryController(
             submitSearch()
         } else if (lib.path.isNotEmpty()) {
             openPath(lib.path)
+        } else {
+            openRoot(LibraryCategory.ALL)
         }
     }
 
@@ -255,17 +274,17 @@ class LibraryController(
     private fun loadMore() {
         val state = getState()
         val lib = state.library
-        val last = lib.path.lastOrNull() ?: return
+        val last = lib.path.lastOrNull()
         if (!canLoadMoreFolder(lib)) return
         val seq = ++loadSeq
         updateState { it.copy(library = it.library.copy(loadingMore = true, error = null)) }
         loadPage(
             config = state.config,
             request = LibraryRequest(
-                category = last.category,
+                category = last?.category ?: LibraryCategory.ALL,
                 start = lib.items.size,
-                tvShowId = last.tvShowId,
-                seasonNumber = last.seasonNumber,
+                tvShowId = last?.tvShowId,
+                seasonNumber = last?.seasonNumber,
                 limit = LibraryRequest.DEFAULT_LIMIT
             ),
             path = lib.path,
