@@ -136,7 +136,7 @@
         <control type="image">
           <posx>12</posx><posy>6</posy><width>262</width><height>360</height>
           <texture background="true" fallback="poster_default.png">$INFO[ListItem.Art(poster)]</texture>
-          <aspectratio>scale</aspectratio>
+          <aspectratio>keep</aspectratio>
           <fadetime>150</fadetime>
         </control>
         <!-- rc90：删掉覆盖整张海报的 20% 黑遮罩（参考图海报是亮的，旧遮罩把图压暗发灰）；焦点辨识由 focusedlayout 描边承担。 -->
@@ -166,7 +166,7 @@
         <control type="image">
           <posx>12</posx><posy>6</posy><width>262</width><height>360</height>
           <texture background="true" fallback="poster_default.png">$INFO[ListItem.Art(poster)]</texture>
-          <aspectratio>scale</aspectratio>
+          <aspectratio>keep</aspectratio>
           <fadetime>150</fadetime>
         </control>
         <!-- rc91 海报角标（对齐社区 OPPO Cinema 影库）：4K 徽标 / HDR 徽标 / 观看进度，全部来自 InfoLabel，

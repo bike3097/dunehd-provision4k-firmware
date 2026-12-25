@@ -1,3 +1,17 @@
+2.0.0~rc171 (2026-12-25) R242 Emby/剧库共存与 Emby 总开关：
+  1) 设置 → Emby 列表首项新增「Emby 开关：已开启/已关闭」，调用 dune-control 的
+     emby-toggle 读写 Kodi 核心设置 emby.enabled；关闭时原生 Emby 服务停止后台同步、
+     事件监听与服务器扫描，移除 Kodi 视频库里的 emby:// 条目，回写定时器经
+     userdata/emby_disabled 标记暂停；开启后按保存的会话全量重建 Emby 库。
+  2) 底部导航 7 个槽位新增「剧库」入口（dune-control 槽位选择器 11 项），直接运行
+     plugin.video.juku；未安装/未启用时进入插件管理。底部 7 槽按钮 63→70，同步更新
+     HomeFocusTile、SkinSettings 兜底循环与变量显示名。
+  3) Emby 开关关闭且剧库插件启用时，主页「影片/连续剧」入口自动切到剧库
+     category&typeId=1/2 分类；Emby 开启或剧库不可用时仍走 Kodi 视频库。HomeNavButton
+     新增 act3/cond3 条件分支。
+  4) MyVideoNav 海报图 aspectratio 由 scale 改 keep，避免剧库 16:9 菜单缩略图在
+     2:3 海报框内被纵向拉伸。
+
 2.0.0~rc170 (2026-12-24) R238 OSD 更多面板行距与播放时间码：
   1) VideoOSD 的「更多」列表 grouplist 70103 与画质子列表 grouplist 70105 补 itemgap=0，
      消除 Kodi 默认 5px 行距累积；9 行（含 TinyPPI）精确落在 462 高玻璃面板内，

@@ -23,7 +23,7 @@
  // R231: MyVideoNav 容器把点击统一映射为 Action(Info)。虚拟根/文件夹/播放列表/父目录/
  // 分享入口/添加源并不是“可展示资料”的视频条目，必须回退默认 Select 导航；否则
  // Action(Info) 被容器吞掉后 OnItemInfo 静默失败，表现为按 OK 无任何反应。
-@@ -96,12 +112,20 @@
+@@ -96,12 +112,24 @@
        (item.IsPlayList() && !URIUtils::HasExtension(item.GetDynPath(), ".strm")))
      return true;
  
@@ -38,9 +38,13 @@
 +  if (item.m_bIsFolder && item.IsVideoDb() && !IsVideoInfoFolder(item))
 +    return true;
 +
-+  // 插件条目（HasAddonInfo）、数据库对象（HasVideoInfoTag）以及不可识别的
-+  // videodb 条目仍交给 OnItemInfo；其余虚拟根、库目录与普通目录走默认导航。
-+  if (item.HasAddonInfo() || item.HasVideoInfoTag())
++  // R242: 视频插件（例如剧库 plugin.video.juku）拥有自己的目录、详情页与播放链路；
++  // 不能把 plugin:// 条目送进 Kodi 原生视频详情页，回退 OnSelect 走默认导航/播放。
++  if (item.HasAddonInfo())
++    return false;
++  if (item.IsPlugin())
++    return true;
++  if (item.HasVideoInfoTag())
      return false;
  
 -  return item.IsLibraryFolder() || item.m_bIsFolder;

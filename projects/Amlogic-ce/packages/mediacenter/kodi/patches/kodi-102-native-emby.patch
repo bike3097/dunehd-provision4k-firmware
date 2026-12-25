@@ -1,8 +1,8 @@
 diff --git a/addons/resource.language.en_gb/resources/strings.po b/addons/resource.language.en_gb/resources/strings.po
-index 691d32c..c67108a 100644
+index 691d32c..3790827 100644
 --- a/addons/resource.language.en_gb/resources/strings.po
 +++ b/addons/resource.language.en_gb/resources/strings.po
-@@ -26864,3 +26864,179 @@ msgstr ""
+@@ -26864,3 +26864,203 @@ msgstr ""
  msgctxt "#69999"
  msgid "Enable this to disable noise reduction. Requires reboot. FOR BETTER VIDEO PROCESSING LEAVE THIS SETTING ENABLED (i.e., DISABLE NOISE REDUCTION)."
  msgstr ""
@@ -182,11 +182,35 @@ index 691d32c..c67108a 100644
 +msgctxt "#39653"
 +msgid "Emby library updated: {} changed, {} removed"
 +msgstr ""
++
++msgctxt "#39654"
++msgid "Enable Emby"
++msgstr ""
++
++msgctxt "#39655"
++msgid "When disabled, Emby stops background sync, event updates and server scan, removes Emby entries from the Kodi video library, and pauses Kodi to Emby writeback. The signed-in session is kept so enabling resumes sync."
++msgstr ""
++
++msgctxt "#39656"
++msgid "Emby is disabled. Enable it in Settings > Emby first."
++msgstr ""
++
++msgctxt "#39657"
++msgid "Emby enabled. Syncing the Emby library in the background..."
++msgstr ""
++
++msgctxt "#39658"
++msgid "Emby disabled. Background sync stopped and Emby library entries are being removed."
++msgstr ""
++
++msgctxt "#39659"
++msgid "Emby is disabled"
++msgstr ""
 diff --git a/system/settings/settings.xml b/system/settings/settings.xml
-index 26a0514..430b193 100755
+index 26a0514..22d180a 100755
 --- a/system/settings/settings.xml
 +++ b/system/settings/settings.xml
-@@ -5436,4 +5436,58 @@
+@@ -5436,4 +5436,63 @@
        </group>
      </category>
    </section>
@@ -195,6 +219,11 @@ index 26a0514..430b193 100755
 +      <!-- Native Emby account / sync / scan dialog (CGUIDialogEmby) keeps these settings in
 +           sync with the dedicated Settings > Emby menu entry. -->
 +      <group id="4" label="39611">
++        <setting id="emby.enabled" type="boolean" label="39654" help="39655">
++          <level>1</level>
++          <default>true</default>
++          <control type="toggle" />
++        </setting>
 +        <setting id="emby.server" type="string" label="39612" help="39613">
 +          <level>1</level>
 +          <default></default>
@@ -381,7 +410,7 @@ index aa6d03b..4e346e2 100644
              StreamFast/tinyxml2.h
 diff --git a/xbmc/filesystem/Emby/EmbyClient.cpp b/xbmc/filesystem/Emby/EmbyClient.cpp
 new file mode 100644
-index 0000000..1b84f6b
+index 0000000..3f5d66c
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyClient.cpp
 @@ -0,0 +1,1496 @@
@@ -2472,7 +2501,7 @@ index 0000000..d9d9bbc
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyLibrary.cpp b/xbmc/filesystem/Emby/EmbyLibrary.cpp
 new file mode 100644
-index 0000000..a064995
+index 0000000..f23a45a
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyLibrary.cpp
 @@ -0,0 +1,1744 @@
@@ -4295,10 +4324,10 @@ index 0000000..82d1fcf
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.cpp b/xbmc/filesystem/Emby/EmbyService.cpp
 new file mode 100644
-index 0000000..07f3da0
+index 0000000..522168a
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.cpp
-@@ -0,0 +1,1199 @@
+@@ -0,0 +1,1399 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -4353,6 +4382,10 @@ index 0000000..07f3da0
 +constexpr int STR_SYNC_SUMMARY = 39637;
 +constexpr int STR_SYNC_UP_TO_DATE = 39652;
 +constexpr int STR_SYNC_EVENTS_SUMMARY = 39653;
++constexpr int STR_EMBY_DISABLED_ACTION = 39656;
++constexpr int STR_EMBY_ENABLED_NOTICE = 39657;
++constexpr int STR_EMBY_DISABLED_NOTICE = 39658;
++constexpr int STR_EMBY_DISABLED_STATUS = 39659;
 +
 +std::string GetStr(const rapidjson::Value& obj, const char* key)
 +{
@@ -4505,6 +4538,55 @@ index 0000000..07f3da0
 +std::string CEmbyService::SessionFilePath()
 +{
 +  return CSpecialProtocol::TranslatePath("special://profile/emby_session.json");
++}
++
++std::string CEmbyService::DisabledMarkerPath()
++{
++  // The Kodi->Emby writeback timer runs outside Kodi, so the master switch is mirrored as a
++  // marker file next to emby_session.json. Presence means Emby is disabled.
++  return CSpecialProtocol::TranslatePath("special://profile/emby_disabled");
++}
++
++bool CEmbyService::ReadEnabledSetting()
++{
++  const auto component = CServiceBroker::GetSettingsComponent();
++  if (!component)
++    return true;
++  const auto settings = component->GetSettings();
++  if (!settings)
++    return true;
++  return settings->GetBool(CSettings::SETTING_EMBY_ENABLED);
++}
++
++void CEmbyService::UpdateDisabledMarker() const
++{
++  const std::string path = DisabledMarkerPath();
++  if (m_enabled.load())
++  {
++    XFILE::CFile::Delete(path);
++    return;
++  }
++  try
++  {
++    XFILE::CFile file;
++    if (file.OpenForWrite(path, true))
++    {
++      const char payload[] = "disabled\n";
++      file.Write(payload, sizeof(payload) - 1);
++      file.Close();
++#if !defined(TARGET_WINDOWS)
++      chmod(path.c_str(), S_IRUSR | S_IWUSR);
++#endif
++    }
++    else
++    {
++      CLog::Log(LOGWARNING, "EmbyService: failed to write disabled marker {}", path);
++    }
++  }
++  catch (const std::exception& e)
++  {
++    CLog::Log(LOGWARNING, "EmbyService: failed to write disabled marker: {}", e.what());
++  }
 +}
 +
 +std::string CEmbyService::NewDeviceId()
@@ -4693,6 +4775,101 @@ index 0000000..07f3da0
 +  }
 +}
 +
++bool CEmbyService::IsEnabled() const
++{
++  return m_enabled.load();
++}
++
++void CEmbyService::SetEnabled(bool enabled)
++{
++  const bool previous = m_enabled.exchange(enabled);
++  if (previous == enabled)
++    return;
++  CLog::Log(LOGINFO, "EmbyService: master switch changed to {}", enabled ? "enabled" : "disabled");
++  UpdateDisabledMarker();
++  if (!m_running.load())
++    return;
++  if (!enabled)
++  {
++    // Cancel background threads without joining on the GUI thread; their cancelled predicates
++    // observe m_enabled and Stop()/Start*() join them when they next run.
++    {
++      std::lock_guard lock(m_eventLifecycleMutex);
++      m_eventGeneration.fetch_add(1);
++      m_eventStop.store(true);
++    }
++    m_eventWaitCv.notify_all();
++    {
++      std::lock_guard lock(m_scanLifecycleMutex);
++      m_scanGeneration.fetch_add(1);
++      m_scanWatcherStop.store(true);
++    }
++    m_scanWaitCv.notify_all();
++    {
++      std::lock_guard lock(m_taskMutex);
++      m_tasks.erase(std::remove_if(m_tasks.begin(), m_tasks.end(),
++                                   [](const Task& t) { return t.type != Task::Type::PURGE; }),
++                    m_tasks.end());
++      Task purge;
++      purge.type = Task::Type::PURGE;
++      m_tasks.push_back(std::move(purge));
++    }
++    m_taskCv.notify_one();
++    SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++                g_localizeStrings.Get(STR_EMBY_DISABLED_STATUS));
++    NotifyInfo(g_localizeStrings.Get(STR_EMBY_DISABLED_NOTICE));
++    return;
++  }
++  LoadSession();
++  const EmbySession session = GetSession();
++  SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++              g_localizeStrings.Get(39640));
++  if (!session.IsAuthenticated())
++    return;
++  {
++    std::lock_guard lock(m_taskMutex);
++    Task sync;
++    sync.type = Task::Type::SYNC;
++    sync.background = true;
++    sync.forceFull = true; // the library was purged while disabled: rebuild from scratch
++    m_tasks.push_back(std::move(sync));
++  }
++  m_taskCv.notify_one();
++  StartEventListener(session);
++  NotifyInfo(g_localizeStrings.Get(STR_EMBY_ENABLED_NOTICE));
++}
++
++void CEmbyService::QueuePurgeTask()
++{
++  if (!m_running.load() || m_stopRequested.load())
++    return;
++  {
++    std::lock_guard lock(m_taskMutex);
++    if (!m_running.load())
++      return;
++    Task purge;
++    purge.type = Task::Type::PURGE;
++    m_tasks.push_back(std::move(purge));
++  }
++  m_taskCv.notify_one();
++}
++
++void CEmbyService::PurgeLibrary(const char* reason)
++{
++  std::string error;
++  if (CEmbyLibrary::Purge(error))
++  {
++    CLog::Log(LOGINFO, "EmbyService: Emby library entries removed ({})", reason);
++    if (CServiceBroker::IsAddonInterfaceUp())
++      CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::VideoLibrary, "OnRefresh");
++  }
++  else
++  {
++    CLog::Log(LOGWARNING, "EmbyService: failed to purge Emby library ({}): {}", reason, error);
++  }
++  ClearPlaybackCache(reason);
++}
++
 +void CEmbyService::Start()
 +{
 +  {
@@ -4704,22 +4881,30 @@ index 0000000..07f3da0
 +  }
 +  ClearStoredPassword();
 +  LoadSession();
++  m_enabled.store(ReadEnabledSetting());
++  UpdateDisabledMarker();
++  const bool enabled = m_enabled.load();
++  SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++              g_localizeStrings.Get(enabled ? 39640 : STR_EMBY_DISABLED_STATUS));
++  m_thread = std::thread(&CEmbyService::Worker, this);
++  if (!enabled)
++  {
++    CLog::Log(LOGINFO, "EmbyService: disabled in settings; background sync and event listener skipped");
++    QueuePurgeTask();
++    return;
++  }
++  const EmbySession session = GetSession();
++  if (!session.IsAuthenticated())
++    return;
 +  {
 +    std::lock_guard lock(m_taskMutex);
-+    if (GetSession().IsAuthenticated())
-+    {
-+      Task sync;
-+      sync.type = Task::Type::SYNC;
-+      sync.background = true;
-+      m_tasks.push_back(std::move(sync));
-+    }
++    Task sync;
++    sync.type = Task::Type::SYNC;
++    sync.background = true;
++    m_tasks.push_back(std::move(sync));
 +  }
-+  SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
-+              g_localizeStrings.Get(39640));
-+  m_thread = std::thread(&CEmbyService::Worker, this);
-+  const EmbySession session = GetSession();
-+  if (session.IsAuthenticated())
-+    StartEventListener(session);
++  m_taskCv.notify_one();
++  StartEventListener(session);
 +}
 +
 +void CEmbyService::Stop()
@@ -4742,6 +4927,8 @@ index 0000000..07f3da0
 +
 +void CEmbyService::StartServerScanWatcher(const EmbySession& session)
 +{
++  if (!m_enabled.load())
++    return;
 +  std::lock_guard lock(m_scanLifecycleMutex);
 +  const uint64_t generation = m_scanGeneration.fetch_add(1) + 1;
 +  m_scanWatcherStop.store(true);
@@ -4766,7 +4953,7 @@ index 0000000..07f3da0
 +
 +void CEmbyService::QueueBackgroundSync()
 +{
-+  if (!m_running.load() || m_stopRequested.load())
++  if (!m_running.load() || m_stopRequested.load() || !m_enabled.load())
 +    return;
 +  Task task;
 +  task.type = Task::Type::SYNC;
@@ -4786,7 +4973,7 @@ index 0000000..07f3da0
 +{
 +  if (added.empty() && updated.empty() && removed.empty())
 +    return;
-+  if (!m_running.load() || m_stopRequested.load())
++  if (!m_running.load() || m_stopRequested.load() || !m_enabled.load())
 +    return;
 +  Task task;
 +  task.type = Task::Type::APPLY_EVENTS;
@@ -4805,7 +4992,7 @@ index 0000000..07f3da0
 +
 +void CEmbyService::StartEventListener(const EmbySession& session)
 +{
-+  if (!session.IsAuthenticated())
++  if (!session.IsAuthenticated() || !m_enabled.load())
 +    return;
 +  std::lock_guard lock(m_eventLifecycleMutex);
 +  const uint64_t generation = m_eventGeneration.fetch_add(1) + 1;
@@ -4832,7 +5019,8 @@ index 0000000..07f3da0
 +void CEmbyService::WatchEvents(const EmbySession& session, uint64_t generation)
 +{
 +  const auto cancelled = [this, generation] {
-+    return m_stopRequested.load() || m_eventStop.load() || m_eventGeneration.load() != generation;
++    return m_stopRequested.load() || m_eventStop.load() || !m_enabled.load() ||
++           m_eventGeneration.load() != generation;
 +  };
 +  const std::string serverLabel = session.serverName.empty() ? "Emby" : session.serverName;
 +  int backoffSeconds = 1;
@@ -4951,7 +5139,7 @@ index 0000000..07f3da0
 +  int consecutiveErrors = 0;
 +
 +  const auto cancelled = [this, generation] {
-+    return m_stopRequested.load() || m_scanWatcherStop.load() ||
++    return m_stopRequested.load() || m_scanWatcherStop.load() || !m_enabled.load() ||
 +           m_scanGeneration.load() != generation;
 +  };
 +
@@ -5041,6 +5229,13 @@ index 0000000..07f3da0
 +                                const std::string& username,
 +                                const std::string& password)
 +{
++  if (!m_enabled.load())
++  {
++    SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++                g_localizeStrings.Get(STR_EMBY_DISABLED_STATUS));
++    NotifyWarning(g_localizeStrings.Get(STR_EMBY_DISABLED_ACTION));
++    return;
++  }
 +  Task task;
 +  task.type = Task::Type::LOGIN;
 +  task.server = server;
@@ -5055,6 +5250,13 @@ index 0000000..07f3da0
 +
 +void CEmbyService::RequestSync()
 +{
++  if (!m_enabled.load())
++  {
++    SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++                g_localizeStrings.Get(STR_EMBY_DISABLED_STATUS));
++    NotifyWarning(g_localizeStrings.Get(STR_EMBY_DISABLED_ACTION));
++    return;
++  }
 +  Task task;
 +  task.type = Task::Type::SYNC;
 +  task.forceFull = true;
@@ -5078,6 +5280,13 @@ index 0000000..07f3da0
 +
 +void CEmbyService::RequestServerScan()
 +{
++  if (!m_enabled.load())
++  {
++    SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++                g_localizeStrings.Get(STR_EMBY_DISABLED_STATUS));
++    NotifyWarning(g_localizeStrings.Get(STR_EMBY_DISABLED_ACTION));
++    return;
++  }
 +  Task task;
 +  task.type = Task::Type::SERVER_SCAN;
 +  {
@@ -5114,6 +5323,11 @@ index 0000000..07f3da0
 +
 +void CEmbyService::Process(const Task& task)
 +{
++  if (!m_enabled.load() && task.type != Task::Type::LOGOUT && task.type != Task::Type::PURGE)
++  {
++    CLog::Log(LOGDEBUG, "EmbyService: dropping queued task while Emby is disabled");
++    return;
++  }
 +  switch (task.type)
 +  {
 +    case Task::Type::LOGIN:
@@ -5179,24 +5393,19 @@ index 0000000..07f3da0
 +        m_session = EmbySession();
 +        m_session.deviceId = m_deviceId;
 +      }
-+      ClearPlaybackCache("logout");
 +      // The library cannot serve emby:// paths any more, so drop the entries instead of leaving
 +      // unplayable ghosts behind in "Movies" / "TV shows".
-+      std::string error;
-+      if (CEmbyLibrary::Purge(error))
-+      {
-+        if (CServiceBroker::IsAddonInterfaceUp())
-+          CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::VideoLibrary, "OnRefresh");
-+      }
-+      else
-+      {
-+        CLog::Log(LOGWARNING, "EmbyService: failed to purge Emby library on logout: {}", error);
-+      }
++      PurgeLibrary("logout");
 +      SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
 +                  g_localizeStrings.Get(STR_LOGOUT_DONE));
 +      NotifyInfo(g_localizeStrings.Get(STR_LOGOUT_DONE));
 +      break;
 +    }
++    case Task::Type::PURGE:
++      PurgeLibrary("disabled");
++      SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++                  g_localizeStrings.Get(STR_EMBY_DISABLED_STATUS));
++      break;
 +    case Task::Type::SERVER_SCAN:
 +    {
 +      // Drop any previous watcher first so a failed refresh request cannot be overwritten by a
@@ -5236,6 +5445,11 @@ index 0000000..07f3da0
 +
 +void CEmbyService::DoSync(bool background, bool forceFull)
 +{
++  if (!m_enabled.load())
++  {
++    CLog::Log(LOGDEBUG, "EmbyService: sync skipped because Emby is disabled");
++    return;
++  }
 +  // Sync progress owns the activity status while it runs; do not let an older server-scan
 +  // watcher interleave its status updates. Background reconciliation must yield to an active
 +  // server scan instead of cancelling its progress display.
@@ -5299,13 +5513,19 @@ index 0000000..07f3da0
 +  EmbySyncSummary summary;
 +  std::string error;
 +  if (!CEmbyLibrary::Sync(client, session, summary, error, progress,
-+                          [this] { return m_stopRequested.load(); }, forceFull))
++                          [this] { return m_stopRequested.load() || !m_enabled.load(); },
++                          forceFull))
 +  {
-+    if (m_stopRequested.load())
++    if (m_stopRequested.load() || !m_enabled.load())
 +    {
-+      CLog::Log(LOGINFO, "EmbyService: library sync cancelled during shutdown");
++      CLog::Log(LOGINFO, "EmbyService: library sync cancelled ({})",
++                m_enabled.load() ? "shutdown" : "disabled");
 +      ClearPlaybackCache("sync-cancelled");
-+      updateSyncActivity(EmbyActivityStatus::State::IDLE, 0, g_localizeStrings.Get(39650));
++      if (!m_enabled.load())
++        SetActivity(EmbyActivityStatus::Kind::NONE, EmbyActivityStatus::State::IDLE, 0,
++                    g_localizeStrings.Get(STR_EMBY_DISABLED_STATUS));
++      else
++        updateSyncActivity(EmbyActivityStatus::State::IDLE, 0, g_localizeStrings.Get(39650));
 +      return;
 +    }
 +    CLog::Log(LOGWARNING, "EmbyService: library sync failed: {}", error);
@@ -5342,6 +5562,11 @@ index 0000000..07f3da0
 +
 +void CEmbyService::DoApplyEvents(const Task& task)
 +{
++  if (!m_enabled.load())
++  {
++    CLog::Log(LOGDEBUG, "EmbyService: library event skipped because Emby is disabled");
++    return;
++  }
 +  const EmbySession session = GetSession();
 +  if (!session.IsAuthenticated())
 +  {
@@ -5351,11 +5576,13 @@ index 0000000..07f3da0
 +  CEmbyClient client(session);
 +  EmbySyncSummary summary;
 +  std::string error;
-+  if (!CEmbyLibrary::ApplyEvents(client, session, task.added, task.updated, task.removed, summary,
-+                                 error, [this] { return m_stopRequested.load(); }))
++  if (!CEmbyLibrary::ApplyEvents(
++          client, session, task.added, task.updated, task.removed, summary, error,
++          [this] { return m_stopRequested.load() || !m_enabled.load(); }))
 +  {
-+    if (m_stopRequested.load())
-+      CLog::Log(LOGINFO, "EmbyService: library event apply cancelled during shutdown");
++    if (m_stopRequested.load() || !m_enabled.load())
++      CLog::Log(LOGINFO, "EmbyService: library event apply cancelled ({})",
++                m_enabled.load() ? "shutdown" : "disabled");
 +    else
 +      CLog::Log(LOGWARNING, "EmbyService: library event apply failed: {}", error);
 +    return;
@@ -5384,7 +5611,7 @@ index 0000000..07f3da0
 +
 +bool CEmbyService::ResolvePlaybackUrl(const std::string& itemId, std::string& outUrl)
 +{
-+  if (itemId.empty())
++  if (itemId.empty() || !m_enabled.load())
 +    return false;
 +
 +  const auto now = std::chrono::steady_clock::now();
@@ -5479,6 +5706,8 @@ index 0000000..07f3da0
 +                                     std::string& outUrl,
 +                                     std::string& outToken) const
 +{
++  if (!m_enabled.load())
++    return false;
 +  const EmbySession session = GetSession();
 +  if (!session.IsAuthenticated() || itemId.empty() || type.empty())
 +    return false;
@@ -5501,10 +5730,10 @@ index 0000000..07f3da0
 \ No newline at end of file
 diff --git a/xbmc/filesystem/Emby/EmbyService.h b/xbmc/filesystem/Emby/EmbyService.h
 new file mode 100644
-index 0000000..2a6bd81
+index 0000000..63417dd
 --- /dev/null
 +++ b/xbmc/filesystem/Emby/EmbyService.h
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,199 @@
 +/*
 + *  Copyright (C) 2026 Team Kodi
 + *  This file is part of Kodi - https://kodi.tv
@@ -5563,6 +5792,12 @@ index 0000000..2a6bd81
 +  void Start();
 +  void Stop();
 +
++  // Master switch from Settings > Emby (emby.enabled). Disabling cancels background sync,
++  // event listening and server scans, drops queued work and purges Emby videos from Kodi's
++  // library; the signed-in session is kept and a full sync runs when re-enabled.
++  bool IsEnabled() const;
++  void SetEnabled(bool enabled);
++
 +  void LoginAndSync(const std::string& server,
 +                    const std::string& username,
 +                    const std::string& password);
@@ -5603,7 +5838,8 @@ index 0000000..2a6bd81
 +      SYNC,
 +      LOGOUT,
 +      SERVER_SCAN,
-+      APPLY_EVENTS
++      APPLY_EVENTS,
++      PURGE
 +    };
 +    Type type = Type::SYNC;
 +    bool background = false;
@@ -5632,6 +5868,8 @@ index 0000000..2a6bd81
 +  void DoSync(bool background = false, bool forceFull = false);
 +  void DoApplyEvents(const Task& task);
 +  void QueueBackgroundSync();
++  void QueuePurgeTask();
++  void PurgeLibrary(const char* reason);
 +  void QueueLibraryEvents(const std::vector<std::string>& added,
 +                          const std::vector<std::string>& updated,
 +                          const std::vector<std::string>& removed);
@@ -5646,11 +5884,14 @@ index 0000000..2a6bd81
 +  void StopServerScanWatcher();
 +  void WatchServerScan(const EmbySession& session, uint64_t generation);
 +  static void ClearStoredPassword();
++  static bool ReadEnabledSetting();
 +  void LoadSession();
 +  void SaveSession(const EmbySession& session) const;
 +  static void ClearSessionFile();
 +  int ClearPlaybackCache(const std::string& reason);
 +  static std::string SessionFilePath();
++  static std::string DisabledMarkerPath();
++  void UpdateDisabledMarker() const;
 +  static std::string NewDeviceId();
 +  static void NotifyInfo(const std::string& message);
 +  static void NotifyWarning(const std::string& message);
@@ -5671,6 +5912,7 @@ index 0000000..2a6bd81
 +  std::deque<Task> m_tasks;
 +  std::atomic<bool> m_running{false};
 +  std::atomic<bool> m_stopRequested{false};
++  std::atomic<bool> m_enabled{true};
 +  std::thread m_thread;
 +
 +  std::mutex m_scanLifecycleMutex;
@@ -6171,7 +6413,7 @@ index 1235d69..a87f4a4 100644
      {"pictures", WINDOW_PICTURES},
      {"filemanager", WINDOW_FILES},
 diff --git a/xbmc/settings/MediaSettings.cpp b/xbmc/settings/MediaSettings.cpp
-index 9cbdbf7..da68274 100644
+index 9cbdbf7..b4d6460 100644
 --- a/xbmc/settings/MediaSettings.cpp
 +++ b/xbmc/settings/MediaSettings.cpp
 @@ -12,6 +12,7 @@
@@ -6214,14 +6456,30 @@ index 9cbdbf7..da68274 100644
    else if (settingId == CSettings::SETTING_VIDEOLIBRARY_EXPORT)
      CBuiltins::GetInstance().Execute("exportlibrary(video)");
    else if (settingId == CSettings::SETTING_VIDEOLIBRARY_IMPORT)
+@@ -374,6 +393,14 @@ void CMediaSettings::OnSettingChanged(const std::shared_ptr<const CSetting>& set
+   if (setting == nullptr)
+     return;
+ 
++  if (setting->GetId() == CSettings::SETTING_EMBY_ENABLED)
++  {
++    const auto enabled = std::static_pointer_cast<const CSettingBool>(setting);
++    if (enabled)
++      EMBY::CEmbyService::GetInstance().SetEnabled(enabled->GetValue());
++    return;
++  }
++
+   if (setting->GetId() == CSettings::SETTING_VIDEOLIBRARY_SHOWUNWATCHEDPLOTS)
+     CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::VideoLibrary, "OnRefresh");
+ }
 diff --git a/xbmc/settings/Settings.cpp b/xbmc/settings/Settings.cpp
-index 16a2e41..e6cfb5f 100644
+index 16a2e41..0786e59 100644
 --- a/xbmc/settings/Settings.cpp
 +++ b/xbmc/settings/Settings.cpp
-@@ -592,6 +592,10 @@ void CSettings::InitializeISettingCallbacks()
+@@ -592,6 +592,11 @@ void CSettings::InitializeISettingCallbacks()
    settingSet.insert(CSettings::SETTING_VIDEOLIBRARY_IMPORT);
    settingSet.insert(CSettings::SETTING_VIDEOLIBRARY_EXPORT);
    settingSet.insert(CSettings::SETTING_VIDEOLIBRARY_SHOWUNWATCHEDPLOTS);
++  settingSet.insert(CSettings::SETTING_EMBY_ENABLED);
 +  settingSet.insert(CSettings::SETTING_EMBY_LOGIN);
 +  settingSet.insert(CSettings::SETTING_EMBY_SYNC);
 +  settingSet.insert(CSettings::SETTING_EMBY_SERVER_SCAN);
@@ -6230,15 +6488,16 @@ index 16a2e41..e6cfb5f 100644
  
    settingSet.clear();
 diff --git a/xbmc/settings/Settings.h b/xbmc/settings/Settings.h
-index 5afd8e7..ead71ff 100644
+index 5afd8e7..8f74d4c 100644
 --- a/xbmc/settings/Settings.h
 +++ b/xbmc/settings/Settings.h
-@@ -103,6 +103,15 @@ public:
+@@ -103,6 +103,16 @@ public:
        "videolibrary.showvideoversionsasfolder";
    static constexpr auto SETTING_LOCALE_AUDIOLANGUAGE = "locale.audiolanguage";
    static constexpr auto SETTING_VIDEOPLAYER_PREFERDEFAULTFLAG = "videoplayer.preferdefaultflag";
 +
 +  // [Aurora4Pro] 原生 Emby
++  static constexpr auto SETTING_EMBY_ENABLED = "emby.enabled";
 +  static constexpr auto SETTING_EMBY_SERVER = "emby.server";
 +  static constexpr auto SETTING_EMBY_USERNAME = "emby.username";
 +  static constexpr auto SETTING_EMBY_PASSWORD = "emby.password";
@@ -6297,7 +6556,7 @@ index 42f83e3..77f885a 100644
    settingElement.SetAttribute(SETTING_XML_ATTR_ID, setting->GetId());
  
 diff --git a/xbmc/video/VideoDatabase.cpp b/xbmc/video/VideoDatabase.cpp
-index 021bcdc..123420d 100644
+index 021bcdc..d5e92b1 100644
 --- a/xbmc/video/VideoDatabase.cpp
 +++ b/xbmc/video/VideoDatabase.cpp
 @@ -10022,6 +10022,94 @@ void CVideoDatabase::GetMusicVideoDirectorsByName(const std::string& strSearch,

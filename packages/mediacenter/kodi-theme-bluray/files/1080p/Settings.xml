@@ -397,6 +397,8 @@
         <include content="SettingOptionItemFocusedR"><param name="tw" value="874"/><param name="col" value="55"/></include>
       </focusedlayout>
       <content>
+        <!-- R242：Emby 总开关（读写 Kodi 设置 emby.enabled；关闭时停止后台同步/事件监听、移除 Emby 库条目并暂停回写） -->
+        <item><label>$VAR[EmbyEnabledLabelVar]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,emby-toggle)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
         <item><label>$LOCALIZE[31855]</label><onclick>ActivateWindow(1118)</onclick></item>
         <!-- R207：Emby 回写（Kodi→Emby）立即同步 / 状态 / 音乐会归类规则 -->
         <item><label>$LOCALIZE[31861]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,emby-sync)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>

@@ -3791,7 +3791,7 @@ assert mod.handle_slot_command(["3"]) is True
 assert commands[-1] == "Skin.SetString(home.slot3,tv)", commands
 heading, items, kw = FakeDialog.calls[-1]
 assert heading == "L30640 3", heading
-assert len(items) == 10 and items[2].endswith("L30005"), items
+assert len(items) == 11 and items[2].endswith("L30005"), items
 assert kw.get("preselect") == 2, kw
 # cancel leaves value untouched
 before = len(commands)
@@ -4481,7 +4481,7 @@ for lang in ("zh_cn", "en_gb"):
         encoding="utf-8",
     ).read()
     ids = re.findall(r'msgctxt\s+"#(\d+)"', po)
-    assert len(ids) == 260 and len(set(ids)) == 260, (lang, len(ids))
+    assert len(ids) == 263 and len(set(ids)) == 263, (lang, len(ids))
     assert not (set(ids) - refs), (lang, sorted(set(ids) - refs, key=int))
     assert "31644" in ids and "31870" in ids, (lang, "idloc strings kept")
     for gone in ("31000", "31700", "31830", "31851"):
@@ -8336,7 +8336,7 @@ assert ds.count("<width>1820</width><height>960</height>") == 2
 assert "<posx>50</posx><posy>812</posy><width>1720</width><height>128</height>" in ds
 skin_addon = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/package.mk"), encoding="utf-8").read()
-assert ('version="2.0.0~rc' + '170"') in skin_addon and ('PKG_VERSION="2.0.0~rc' + '170"') in skin_pkg
+assert ('version="2.0.0~rc' + '171"') in skin_addon and ('PKG_VERSION="2.0.0~rc' + '171"') in skin_pkg
 osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/VideoOSD.xml"), encoding="utf-8").read()
 assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
 
@@ -8582,10 +8582,10 @@ verify = open(os.path.join(root, "scripts/verify-skin-clean.py"), encoding="utf-
 assert "KODI_DEFAULT_ICONS" in verify and "assets - refs - KODI_DEFAULT_ICONS" in verify
 skin_addon = open(os.path.join(skin, "addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/package.mk"), encoding="utf-8").read()
-assert 'version="2.0.0~rc170"' in skin_addon and 'PKG_VERSION="2.0.0~rc170"' in skin_pkg
+assert 'version="2.0.0~rc171"' in skin_addon and 'PKG_VERSION="2.0.0~rc171"' in skin_pkg
 assert "v2.0.0~rc169 - 【R231】" in skin_addon
 changelog = open(os.path.join(skin, "changelog.txt"), encoding="utf-8").read()
-assert changelog.startswith("2.0.0~rc170")
+assert changelog.startswith("2.0.0~rc171")
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta93"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
@@ -8706,7 +8706,9 @@ for tok in (
 ):
     assert tok in p119, tok
 assert "if (item.HasAddonInfo() || item.HasVideoInfoTag() || item.IsVideoDb())" not in p119.replace("-  if (item.HasAddonInfo() || item.HasVideoInfoTag() || item.IsVideoDb())", "")
-assert "+  if (item.HasAddonInfo() || item.HasVideoInfoTag())" in p119
+assert "+  if (item.HasAddonInfo())" in p119
+assert "+  if (item.IsPlugin())" in p119
+assert "+  if (item.HasVideoInfoTag())" in p119
 assert "-  if (item.HasAddonInfo() || item.HasVideoInfoTag() || item.IsVideoDb())" in p119
 
 p120_path = os.path.join(patch_dir, "kodi-120-r233-screenshot-delete-array.patch")
@@ -9165,10 +9167,10 @@ assert not any("packet.pts - it->pts" in line for line in _added122)
 skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray")
 skin_addon = open(os.path.join(skin, "files/addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(skin, "package.mk"), encoding="utf-8").read()
-assert 'version="2.0.0~rc170"' in skin_addon and 'PKG_VERSION="2.0.0~rc170"' in skin_pkg
+assert 'version="2.0.0~rc171"' in skin_addon and 'PKG_VERSION="2.0.0~rc171"' in skin_pkg
 assert "v2.0.0~rc170" in skin_addon
 changelog = open(os.path.join(skin, "files/changelog.txt"), encoding="utf-8").read()
-assert changelog.startswith("2.0.0~rc170")
+assert changelog.startswith("2.0.0~rc171")
 osd_path = os.path.join(skin, "files/1080p/VideoOSD.xml")
 osd = open(osd_path, encoding="utf-8").read()
 ET.parse(osd_path)
@@ -9425,13 +9427,111 @@ readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
 for tok in ("R241_skin_ui_layout.md", "R241"):
     assert tok in readme, tok
 changelog = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/changelog.txt"), encoding="utf-8").read()
-assert "R241" in changelog and changelog.startswith("2.0.0~rc170")
+assert "R241" in changelog and changelog.startswith("2.0.0~rc171")
 print("R241 skin UI layout assertions OK")
 PYR241
 then
   ok "R241：OSD 时间码 148/132px 宽框防省略号、全屏信息页/音乐 OSD hh:mm:ss 统一、更多面板 itemgap=0 回归与 beta93 文档门禁通过"
 else
   ng "R241 皮肤 UI 布局修复门禁失败"
+fi
+
+# R242: Emby 总开关 / 剧库（Juku）共存兼容与导航/皮肤适配（并入待构建 beta93）
+if python3 -B - "$ROOT" <<'PYR242'
+import os
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray")
+dc = os.path.join(root, "packages/addons/script/dune-control")
+patch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
+
+# 版本/文档
+skin_addon = open(os.path.join(skin, "files/addon.xml"), encoding="utf-8").read()
+skin_pkg = open(os.path.join(skin, "package.mk"), encoding="utf-8").read()
+assert 'version="2.0.0~rc171"' in skin_addon and 'PKG_VERSION="2.0.0~rc171"' in skin_pkg
+assert "v2.0.0~rc171" in skin_addon and len(re.search(r"<news>\s*(.*?)\s*</news>", skin_addon, re.S).group(1)) <= 1500
+changelog = open(os.path.join(skin, "files/changelog.txt"), encoding="utf-8").read()
+assert "R242" in changelog and changelog.startswith("2.0.0~rc171")
+dc_addon = open(os.path.join(dc, "addon.xml"), encoding="utf-8").read()
+dc_pkg = open(os.path.join(dc, "package.mk"), encoding="utf-8").read()
+assert 'version="1.0.16"' in dc_addon and 'PKG_VERSION="1.0.16"' in dc_pkg
+assert "[B]1.0.16[/B]" in dc_addon
+for doc in ("docs/fix/R242_emby_juku_switch.md", "docs/wb-followup-R242.md"):
+    assert os.path.isfile(os.path.join(root, doc)), doc
+notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta93"), encoding="utf-8").read()
+for tok in ("R242", "2.0.0~rc171", "dune-control 1.0.16", "emby.enabled", "emby_disabled", "plugin.video.juku"):
+    assert tok in notes, tok
+readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+for tok in ("R242_emby_juku_switch.md", "wb-followup-R242.md", "2.0.0~rc171", "script.dune-control 1.0.16", "R242"):
+    assert tok in readme, tok
+
+# 皮肤 XML 契约
+sdir = os.path.join(skin, "files/1080p")
+for name in ("Home.xml", "Includes.xml", "Variables.xml", "SkinSettings.xml", "Settings.xml", "MyVideoNav.xml"):
+    ET.parse(os.path.join(sdir, name))
+home = open(os.path.join(sdir, "Home.xml"), encoding="utf-8").read()
+inc = open(os.path.join(sdir, "Includes.xml"), encoding="utf-8").read()
+varsx = open(os.path.join(sdir, "Variables.xml"), encoding="utf-8").read()
+skinset = open(os.path.join(sdir, "SkinSettings.xml"), encoding="utf-8").read()
+settings = open(os.path.join(sdir, "Settings.xml"), encoding="utf-8").read()
+myvideo = open(os.path.join(sdir, "MyVideoNav.xml"), encoding="utf-8").read()
+assert home.count('content="HomeNavButton"') == 70
+assert home.count('RunAddon(plugin.video.juku)') == 7
+assert home.count("plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1") == 7
+assert home.count("plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1") == 7
+assert home.count("System.GetBool(emby.enabled)") == 28
+assert "Control.HasFocus(1164)" in home and "Control.HasFocus(1170)" in home
+assert '<param name="act3">noop</param>' in inc and '<param name="cond3">false</param>' in inc
+assert '<onclick condition="$PARAM[cond3]">$PARAM[act3]</onclick>' in inc
+assert 'name="EmbyEnabledLabelVar"' in varsx and "System.GetBool(emby.enabled)" in varsx
+assert sum(1 for n in range(1, 8) if f"home.slot{n}),juku" in varsx) == 7
+assert sum(1 for n in range(1, 8) if f"home.slot{n}),juku" in skinset) >= 7
+assert "RunScript(script.dune-control,emby-toggle)" in settings
+assert "$VAR[EmbyEnabledLabelVar]" in settings
+assert myvideo.count("<aspectratio>keep</aspectratio>") >= 3 and "<aspectratio>scale</aspectratio>" not in myvideo
+for po_lang in ("zh_cn", "en_gb"):
+    po = open(os.path.join(skin, f"files/language/resource.language.{po_lang}/strings.po"), encoding="utf-8").read()
+    for sid in (31872, 31873, 31874):
+        assert f'msgctxt "#{sid}"' in po, (po_lang, sid)
+    dc_po = open(os.path.join(dc, f"resources/language/resource.language.{po_lang}/strings.po"), encoding="utf-8").read()
+    for sid in (30651, 30804, 30805, 30806, 30807, 30808):
+        assert f'msgctxt "#{sid}"' in dc_po, (po_lang, sid)
+
+# dune-control 代码/系统单元
+dc_py = open(os.path.join(dc, "default.py"), encoding="utf-8").read()
+for tok in ('EMBY_TOGGLE_COMMAND = "emby-toggle"', 'EMBY_SETTING_ENABLED = "emby.enabled"',
+            '("juku", 30651)', 'def handle_emby_toggle_command', 'def _emby_is_enabled'):
+    assert tok in dc_py, tok
+wb = open(os.path.join(dc, "emby_writeback.py"), encoding="utf-8").read()
+for tok in ('DISABLED_MARKER_FILE = "emby_disabled"', "def is_emby_enabled", '"status": "disabled"', "marker_path=None"):
+    assert tok in wb, tok
+unit = open(os.path.join(dc, "system.d/dune-emby-writeback.service"), encoding="utf-8").read()
+assert "ConditionPathExists=!/storage/.kodi/userdata/emby_disabled" in unit
+
+# Kodi 补丁 102 / 119（不新增补丁，总数仍 23）
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 23
+p102 = open(os.path.join(patch_dir, "kodi-102-native-emby.patch"), encoding="utf-8").read()
+for tok in ('setting id="emby.enabled"', "SETTING_EMBY_ENABLED", "SetEnabled(bool enabled)",
+            "IsEnabled() const", "Task::Type::PURGE", "QueuePurgeTask", "PurgeLibrary",
+            "STR_EMBY_DISABLED_STATUS", "emby_disabled", "forceFull = true", "ReadEnabledSetting"):
+    assert tok in p102, tok
+p119 = open(os.path.join(patch_dir, "kodi-119-r233-video-group-nav-fallback.patch"), encoding="utf-8").read()
+assert "if (item.IsPlugin())" in p119 and "回退 OnSelect" in p119
+assert "HasAddonInfo()" in p119 and "HasVideoInfoTag()" in p119
+
+# 离线回归测试
+rc = subprocess.call([sys.executable, "-B", os.path.join(root, "tools/dune-control-r242/test_emby_switch.py")])
+assert rc == 0, "R242 test_emby_switch.py failed"
+print("R242 Emby switch / Juku compatibility assertions OK")
+PYR242
+then
+  ok "R242：Emby 总开关/回写门控、补丁 102/119、皮肤剧库槽位与入口切换、双语文案及 beta93 文档门禁通过"
+else
+  ng "R242 Emby 总开关/剧库共存修复门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

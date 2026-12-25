@@ -394,6 +394,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot1),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot1),video)">$LOCALIZE[31013]</value>
     <value condition="String.IsEqual(Skin.String(home.slot1),tv)">$LOCALIZE[31852]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot1),juku)">$LOCALIZE[31874]</value>
     <value condition="String.IsEqual(Skin.String(home.slot1),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31017]</value>
   </variable>
@@ -407,6 +408,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot2),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot2),video)">$LOCALIZE[31013]</value>
     <value condition="String.IsEqual(Skin.String(home.slot2),tv)">$LOCALIZE[31852]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot2),juku)">$LOCALIZE[31874]</value>
     <value condition="String.IsEqual(Skin.String(home.slot2),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31018]</value>
   </variable>
@@ -420,6 +422,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot3),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot3),video)">$LOCALIZE[31013]</value>
     <value condition="String.IsEqual(Skin.String(home.slot3),tv)">$LOCALIZE[31852]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot3),juku)">$LOCALIZE[31874]</value>
     <value condition="String.IsEqual(Skin.String(home.slot3),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31011]</value>
   </variable>
@@ -433,6 +436,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot4),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot4),video)">$LOCALIZE[31013]</value>
     <value condition="String.IsEqual(Skin.String(home.slot4),tv)">$LOCALIZE[31852]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot4),juku)">$LOCALIZE[31874]</value>
     <value condition="String.IsEqual(Skin.String(home.slot4),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31014]</value>
   </variable>
@@ -446,6 +450,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot5),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot5),video)">$LOCALIZE[31013]</value>
     <value condition="String.IsEqual(Skin.String(home.slot5),tv)">$LOCALIZE[31852]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot5),juku)">$LOCALIZE[31874]</value>
     <value condition="String.IsEqual(Skin.String(home.slot5),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31015]</value>
   </variable>
@@ -459,6 +464,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot6),settings)">$LOCALIZE[31015]</value>
     <value condition="String.IsEqual(Skin.String(home.slot6),video)">$LOCALIZE[31013]</value>
     <value condition="String.IsEqual(Skin.String(home.slot6),tv)">$LOCALIZE[31852]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot6),juku)">$LOCALIZE[31874]</value>
     <value condition="String.IsEqual(Skin.String(home.slot6),none)">$LOCALIZE[31508]</value>
     <value>$LOCALIZE[31016]</value>
   </variable>
@@ -473,6 +479,7 @@
     <value condition="String.IsEqual(Skin.String(home.slot7),favorites)">$LOCALIZE[31016]</value>
     <value condition="String.IsEqual(Skin.String(home.slot7),video)">$LOCALIZE[31013]</value>
     <value condition="String.IsEqual(Skin.String(home.slot7),tv)">$LOCALIZE[31852]</value>
+    <value condition="String.IsEqual(Skin.String(home.slot7),juku)">$LOCALIZE[31874]</value>
     <value>$LOCALIZE[31508]</value>
   </variable>
 
@@ -855,6 +862,12 @@
        数据源 Skin.String(ui.sort) 由排序菜单每项 onclick 记忆；Kodi 内核在容器切换时
        会把排序方法写入 Window.Property(Current.SortMethod)，优先采用它以保持与外部
        （视图菜单/遥控器排序键）一致，未设置时回退到皮肤记忆值，再回退到「添加时间」。 -->
+  <!-- R242：设置 → Emby 列表首项开关状态；直接读 Kodi 核心设置 emby.enabled。 -->
+  <variable name="EmbyEnabledLabelVar">
+    <value condition="!System.GetBool(emby.enabled)">$LOCALIZE[31873]</value>
+    <value>$LOCALIZE[31872]</value>
+  </variable>
+
   <variable name="SortLabelVar">
     <value condition="String.IsEqual(Skin.String(ui.sort),title)">$LOCALIZE[31806]</value>
     <value condition="String.IsEqual(Skin.String(ui.sort),year)">$LOCALIZE[31807]</value>

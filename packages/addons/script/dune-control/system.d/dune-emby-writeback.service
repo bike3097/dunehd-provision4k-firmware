@@ -5,6 +5,7 @@ Description=Dune Emby writeback (Kodi to Emby)
 After=network-online.target kodi.service
 Wants=network-online.target
 ConditionPathExists=/storage/.kodi/userdata/emby_session.json
+ConditionPathExists=!/storage/.kodi/userdata/emby_disabled
 
 [Service]
 Type=oneshot

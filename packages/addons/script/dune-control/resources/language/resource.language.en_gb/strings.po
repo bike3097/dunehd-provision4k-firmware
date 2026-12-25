@@ -877,3 +877,27 @@ msgstr "View configured mounts"
 msgctxt "#30803"
 msgid "Delete network mount {name}?"
 msgstr "Delete network mount {name}?"
+
+msgctxt "#30651"
+msgid "Juku"
+msgstr "Juku"
+
+msgctxt "#30804"
+msgid "Emby is disabled. Enable the Emby switch in Settings > Emby first."
+msgstr "Emby is disabled. Enable the Emby switch in Settings > Emby first."
+
+msgctxt "#30805"
+msgid "Emby enabled. Background sync resumed and the Emby library will be resynced."
+msgstr "Emby enabled. Background sync resumed and the Emby library will be resynced."
+
+msgctxt "#30806"
+msgid "Emby disabled. Background sync stopped and Emby library entries were removed."
+msgstr "Emby disabled. Background sync stopped and Emby library entries were removed."
+
+msgctxt "#30807"
+msgid "Failed to switch Emby: {detail}"
+msgstr "Failed to switch Emby: {detail}"
+
+msgctxt "#30808"
+msgid "Emby switch: OFF (writeback and sync paused)"
+msgstr "Emby switch: OFF (writeback and sync paused)"

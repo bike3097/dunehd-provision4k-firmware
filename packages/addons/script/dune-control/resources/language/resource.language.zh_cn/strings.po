@@ -877,3 +877,27 @@ msgstr "查看已配置挂载"
 msgctxt "#30803"
 msgid "Delete network mount {name}?"
 msgstr "删除网络挂载 {name}？"
+
+msgctxt "#30651"
+msgid "Juku"
+msgstr "剧库"
+
+msgctxt "#30804"
+msgid "Emby is disabled. Enable the Emby switch in Settings > Emby first."
+msgstr "Emby 已关闭，请先在设置 → Emby 中开启 Emby 开关。"
+
+msgctxt "#30805"
+msgid "Emby enabled. Background sync resumed and the Emby library will be resynced."
+msgstr "Emby 已开启，后台同步已恢复，正在重新同步 Emby 库。"
+
+msgctxt "#30806"
+msgid "Emby disabled. Background sync stopped and Emby library entries were removed."
+msgstr "Emby 已关闭，后台同步已停止，Emby 库条目已被移除。"
+
+msgctxt "#30807"
+msgid "Failed to switch Emby: {detail}"
+msgstr "切换 Emby 开关失败：{detail}"
+
+msgctxt "#30808"
+msgid "Emby switch: OFF (writeback and sync paused)"
+msgstr "Emby 开关：已关闭（回写与同步已暂停）"

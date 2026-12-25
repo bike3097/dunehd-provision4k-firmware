@@ -103,6 +103,7 @@ SLOT_OPTIONS = [
     ("network", 30647),
     ("settings", 30648),
     ("favorites", 30649),
+    ("juku", 30651),
     ("none", 30650),
 ]
 
@@ -837,6 +838,8 @@ EMBY_SYNC_COMMAND = "emby-sync"
 EMBY_STATUS_COMMAND = "emby-status"
 EMBY_RULES_COMMAND = "emby-rules"
 EMBY_MENU_COMMAND = "emby"
+EMBY_TOGGLE_COMMAND = "emby-toggle"
+EMBY_SETTING_ENABLED = "emby.enabled"
 PLAYER_MEMORY_COMMAND = "player-memory"
 
 _EMBY_STATUS_IDS = {
@@ -1182,8 +1185,42 @@ def _emby_status_text(state):
     return "\n".join(lines)
 
 
+def _emby_is_enabled():
+    """Emby 总开关（Kodi 设置 emby.enabled）；RPC 读不到时以回写禁用标记兜底。"""
+    value = _setting_bool_get(EMBY_SETTING_ENABLED)
+    if value is not None:
+        return value
+    try:
+        return _emby_module().is_emby_enabled()
+    except Exception:  # noqa: BLE001 - 兜底视为开启，由 sync_once 再判标记
+        return True
+
+
+def handle_emby_toggle_command(_args=None):
+    """设置页 Emby 开关：写 Kodi 原生 emby.enabled，C++/回写服务即时响应。"""
+    current = _setting_bool_get(EMBY_SETTING_ENABLED)
+    if current is None:
+        LOG.error("EMBY", "toggle: Settings.GetSettingValue failed")
+        _notify(L(30807).format(detail="Settings.GetSettingValue failed"), error=True)
+        return False
+    target = not current
+    ok, detail = _setting_bool_set_detail(EMBY_SETTING_ENABLED, target)
+    if not ok:
+        _notify(L(30807).format(detail=detail[:160]), error=True)
+        return False
+    LOG.info("EMBY", f"toggle {EMBY_SETTING_ENABLED}={target}")
+    _notify(L(30805 if target else 30806))
+    return True
+
+
 def _emby_sync_and_show(verbose=True):
     mod = _emby_module()
+    if not _emby_is_enabled():
+        if verbose:
+            _show(30705, L(30804))
+        else:
+            _notify(L(30804), error=True)
+        return
     try:
         result = mod.sync_once()
     except Exception as exc:  # noqa: BLE001 - 同步异常反馈到 UI
@@ -1191,6 +1228,12 @@ def _emby_sync_and_show(verbose=True):
         _notify(L(30742).format(error=exc), error=True)
         return
     status = str(result.get("status") or "")
+    if status == "disabled":
+        if verbose:
+            _show(30705, L(30804))
+        else:
+            _notify(L(30804), error=True)
+        return
     if status == "no_session":
         if verbose:
             _show(30705, L(30708))
@@ -1227,6 +1270,8 @@ def handle_emby_status_command(_args=None):
     mod = _emby_module()
     state = mod.load_state()
     text = _emby_status_text(state)
+    if not _emby_is_enabled():
+        text += "\n\n" + L(30808)
     if mod.load_session() is None:
         text += "\n\n" + L(30708)
     _show(30706, text)
@@ -2325,6 +2370,9 @@ def main():
         return
     if cmd == LIVE_COMMAND:
         handle_live_command(sys.argv[2:])
+        return
+    if cmd == EMBY_TOGGLE_COMMAND:
+        handle_emby_toggle_command(sys.argv[2:])
         return
     if cmd == EMBY_SYNC_COMMAND:
         handle_emby_sync_command(sys.argv[2:])

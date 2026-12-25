@@ -32,6 +32,7 @@ import xml.etree.ElementTree as ET
 
 DEFAULT_STATE_DIR = "/storage/.config/dune-settings"
 STATE_FILE = "emby_writeback.json"
+DISABLED_MARKER_FILE = "emby_disabled"
 TICKS_PER_SECOND = 10_000_000
 POSITION_TOLERANCE_SECONDS = 5
 MAX_BASELINE = 5000
@@ -78,6 +79,21 @@ def default_session_path():
         return os.environ["DUNE_EMBY_SESSION_FILE"]
     root = os.environ.get("DUNE_STORAGE_ROOT") or "/storage"
     return os.path.join(root, ".kodi", "userdata", "emby_session.json")
+
+
+def default_disabled_marker_path():
+    if os.environ.get("DUNE_EMBY_DISABLED_MARKER"):
+        return os.environ["DUNE_EMBY_DISABLED_MARKER"]
+    root = os.environ.get("DUNE_STORAGE_ROOT") or "/storage"
+    return os.path.join(root, ".kodi", "userdata", DISABLED_MARKER_FILE)
+
+
+def is_emby_enabled(marker_path=None):
+    """Emby 总开关由原生 C++ 服务写 profile/emby_disabled 标记镜像；标记存在即禁用。"""
+    override = os.environ.get("DUNE_EMBY_ENABLED")
+    if override is not None:
+        return str(override).strip().lower() not in ("0", "false", "no", "off", "disabled")
+    return not os.path.exists(marker_path or default_disabled_marker_path())
 
 
 def default_favourites_path():
@@ -669,6 +685,7 @@ def sync_once(
     api=None,
     now=None,
     timeout=5.0,
+    marker_path=None,
 ):
     """执行一次同步；返回状态字典，不抛网络/文件异常（顶层兜底由调用方记录）。"""
     now = float(now if now is not None else time.time())
@@ -688,6 +705,16 @@ def sync_once(
                 "last_success": state.get("last_success", 0),
             }
         state = load_state(state_path)
+        if not is_emby_enabled(marker_path):
+            return {
+                "ok": True,
+                "status": "disabled",
+                "pending": len(state.get("pending") or {}),
+                "pushed": 0,
+                "failed": 0,
+                "changes": 0,
+                "last_success": state.get("last_success", 0),
+            }
         session = load_session(session_path)
         if session is None:
             state["last_run"] = int(now)
@@ -759,7 +786,7 @@ def sync_once(
         }
 
 
-def status_text(state):
+def status_text(state, enabled=None):
     """生成设置页展示用的多行状态文本（时间为本地时间）。"""
 
     def _fmt(value):
@@ -781,6 +808,8 @@ def status_text(state):
     ]
     if state.get("last_error"):
         lines.append(f"最近错误：{state['last_error']}")
+    if enabled is False or (enabled is None and not is_emby_enabled()):
+        lines.append("Emby 开关：已关闭（回写与同步已暂停）")
     return "\n".join(lines)
 
 

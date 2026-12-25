@@ -1,4 +1,19 @@
-DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc170，dune-control 1.0.15，dune-features 1.0.11，dune-selftest v6.3）
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta93（皮肤 2.0.0~rc171，dune-control 1.0.16，dune-features 1.0.11，dune-selftest v6.3）
+
+一、R242（并入未构建 beta93）：Emby 总开关 / 剧库（Juku）共存与皮肤/导航兼容
+
+  1. 问题：用户独立安装清理版剧库插件（plugin.video.juku 0.81.4）后，要求皮肤与固件同时兼容剧库和原生 Emby，并给 Emby 单独加开关以便在两者间切换。
+  2. 兼容性缺陷与修复：
+     - 点击剧库菜单项误弹 Kodi 原生视频详情页：MyVideoNav 容器统一 onclick=Action(Info)，而剧库根菜单条目是带 VideoInfoTag 的 plugin:// 目录（mediatype=movie/tvshow）。Kodi 补丁 119（IsVideoNavigationItem）新增 `item.IsPlugin()` 回退 OnSelect，插件目录正常进入剧库二级页、可播放条目按默认行为播放；本地库/Emby 条目仍走自定义详情页。
+     - 剧库根菜单 16:9 缩略图在 MyVideoNav 2:3 海报框内被纵向拉伸：海报图 aspectratio 由 scale 改 keep（Emby 2:3 海报仍完整适配）。
+     - 底部导航新增「剧库」直达：7 个槽位均支持 juku（dune-control SLOT_OPTIONS 10→11 项，原热键循环兜底同步）；用 nav_video 图标资源，未安装/未启用 plugin.video.juku 时退回插件管理。HomeNavButton 由 63→70，HomeFocusTile/SkinSettings/Variables 全链路同步。
+     - Emby 关闭且剧库启用时，主页「影片/连续剧」入口自动切到剧库 category&typeId=1/2 分类；Emby 开启或剧库不可用时走原 Kodi 视频库（HomeNavButton 新增 act3/cond3 分支，条件读取核心设置 System.GetBool(emby.enabled)）。
+  3. Emby 总开关：
+     - 原生 Emby 设置新增 `emby.enabled`（默认 true），CMediaSettings 回调调用 CEmbyService::SetEnabled；关闭时取消后台同步/事件监听/服务器扫描与排队任务，从 Kodi 视频库移除 emby:// 条目（复用 Purge），写 `userdata/emby_disabled` 标记并暂停 Kodi→Emby 回写；保留 emby_session.json，重新开启时按保存会话全量重建库。
+     - 设置→Emby 列表首项新增「Emby 开关：已开启/已关闭」，dune-control 1.0.16 新增 emby-toggle 命令经 JSON-RPC 读写 emby.enabled；同步/状态/规则入口在关闭时给出明确提示。
+     - dune-emby-writeback.service 增加 `ConditionPathExists=!/storage/.kodi/userdata/emby_disabled`；emby_writeback.py 增加 emby_disabled 标记兜底（disabled 状态不读写队列/不访问 API）。
+     - 补丁 102 保持一个补丁（内置补丁仍 23 个），未新增补丁编号。
+  4. 门禁/文档：新增 tools/dune-control-r242/test_emby_switch.py；smoke-test-dune 追加 R242 块；kdk/皮肤审计/verify-skin-clean/lint 全家桶通过；详见 docs/fix/R242_emby_juku_switch.md、docs/wb-followup-R242.md。
 
 一、R241（并入未构建 beta93）：皮肤 UI 布局加固（OSD 时间码/更多面板/全屏信息时间格式）
 
