@@ -84,7 +84,7 @@ LAYOUT_TAGS = {
 }
 COMPAT_FONTS = ("font23_narrow", "font12_title", "font12", "font13_title", "font32", "font24_title")
 SHARED_USAGE = {
-    "1080p/Home.xml": {"HomeNavButton": 70},
+    "1080p/Home.xml": {"HomeNavButton": 63},
     "1080p/VideoOSD.xml": {"OsdMenuRow": 15, "OsdQualityRow": 3, "OsdGlassTitle": 2},
     "1080p/MyVideoNav.xml": {"PosterSortRow": 8, "GlassDivider": 8},
 }

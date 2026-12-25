@@ -1,4 +1,11 @@
-DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta97（皮肤 2.0.0~rc173，dune-control 1.0.16，dune-features 1.0.12，dune-selftest v6.4）
+DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta97（皮肤 2.0.0~rc174，dune-control 1.0.17，dune-features 1.0.12，dune-selftest v6.4）
+
+一、R250（并入未构建 beta97）：按 beta94 实测反馈移除自定义「剧库」入口；核查 SSH 偶发重连失败
+
+  1. 剧库入口：beta94 实测确认原版剧库插件可直接独立使用，不再需要固件/皮肤提供的自定义剧库入口。Home.xml 恢复 R242 之前版本：7 个槽位×9 个候选（均为原底部导航项，HomeNavButton 70→63），删除 1164–1170 七个剧库按钮、焦点底座及「剧库」槽位显示；影片/连续剧按钮固定打开 videodb://movies|tvshows/titles/，不再按 emby.enabled / plugin.video.juku 自动切到剧库分类。SkinSettings.xml 恢复 10 项循环（收藏→留空→默认），Variables.xml 删除 7 处 juku 名称分支与 31874 字符串；dune-control 1.0.17 的 SLOT_OPTIONS 删除 ("juku", 30651) 恢复 10 项并删除双语文案 30651。旧配置中已写入 home.slotN=juku 的机器按默认项兜底显示，不会留下空槽。
+  2. 保留项：Emby 总开关（Settings 首项、emby.enabled、回写禁用标记）、Kodi 补丁 102/119（插件目录点击回退 OnSelect）、MyVideoNav 海报 aspectratio=keep、rc173 的 MyVideoNav 返回 out=0、全部 Emby 禁用保护单测与修复保留；原版剧库插件仍可安装后从插件菜单按默认方式使用。
+  3. SSH 偶发重连失败核查（dune-logs-v6.4 的 journalctl.txt，2026-12-25）：sshd 01:26:09 启动后持续监听 0.0.0.0:22 和 ::22，自检「SSH 22 端口 :: 监听中」PASS；21:21:16 root 从 192.168.1.9:32722 登录；21:28:49 内核报 rcu_sched stalls on CPU1，21:29:15 NMI watchdog BUG: soft lockup - CPU#1 stuck for 22s（PC=__do_softirq），21:29:18 kernel vfm_map_store 解码器复位同时 sshd-session 记录 Read error/Connection reset by peer，21:29:42 root 从 192.168.1.9:27417 重新登录成功。期间无 sshd 崩溃/重启、无认证失败、无 wlan0 deauth/掉线；SSH 失联与内核 CPU1 软中断锁死、解码器 Reset 完全重合，系统恢复后 SSH 自行恢复。sshd 配置/端口/防火墙无需改动，根因仍为内核/驱动侧 CPU1 soft lockup（见 R249 第 1 条与 WB 交接），本轮未改 SSH。
+  4. 版本/门禁：beta97 版本号不变（尚未 WB 构建），组件版本皮肤 2.0.0~rc173→rc174、dune-control 1.0.16→1.0.17；docs/fix/R250_remove_juku_entry.md、docs/wb-followup-R250.md 新增；回归单测 test_emby_switch.py / test_audit_today.py 与 smoke R242 块改为校验“Emby 开关保留、剧库入口及 70 按钮/11 项槽位/31874/30651 彻底移除”，lint/smoke 两轮见 docs/fix/R250_checks_push_log.md。
 
 一、R249（并入 beta97）：beta96 真机日志一次性复查修复（TinyPPI DV 元数据取不到 / 缓存状态抖动 / 删除失效并行预取 / 海报墙返回去淡出 / WiFi 卡顿根因）
 

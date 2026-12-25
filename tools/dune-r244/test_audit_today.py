@@ -61,7 +61,7 @@ def test_home_slot_matrix_and_entry_conditions():
         for inc in grouplist.findall("include")
         if inc.get("content") == "HomeNavButton"
     ]
-    assert len(buttons) == 70, len(buttons)
+    assert len(buttons) == 63, len(buttons)
     options = (
         "movies",
         "tvshows",
@@ -72,7 +72,6 @@ def test_home_slot_matrix_and_entry_conditions():
         "favorites",
         "video",
         "tv",
-        "juku",
     )
 
     def visible_for(param, slot, value):
@@ -92,46 +91,28 @@ def test_home_slot_matrix_and_entry_conditions():
 
     for slot in range(1, 8):
         slot_buttons = [b for b in buttons if ("home.slot%d" % slot) in b.get("visible", "")]
-        assert len(slot_buttons) == 10, (slot, len(slot_buttons))
+        assert len(slot_buttons) == 9, (slot, len(slot_buttons))
         for value in options:
             visible = [b for b in slot_buttons if visible_for(b, slot, value)]
             assert len(visible) == 1, (slot, value, len(visible))
-            button = visible[0]
-            if value == "juku":
-                assert button["label"] == "$LOCALIZE[31874]"
-                assert button["act1"] == (
-                    "ActivateWindow(Videos,plugin://plugin.video.juku/"
-                    "?action=category&typeId=2&page=1,return)"
-                )
-                assert button["cond1"] == "System.AddonIsEnabled(plugin.video.juku)"
-                assert button["act2"] == "ActivateWindow(Videos,videodb://tvshows/titles/,return)"
-                assert button["cond2"] == "!System.AddonIsEnabled(plugin.video.juku)"
-        # none 不应显示任何按钮
         assert not [b for b in slot_buttons if visible_for(b, slot, "none")]
 
+    home = open(os.path.join(SKIN_DIR, "Home.xml"), encoding="utf-8").read()
+    assert "plugin.video.juku" not in home and "剧库" not in home
+    assert "System.GetBool(emby.enabled)" not in home
     for slot in range(1, 8):
         slot_buttons = [b for b in buttons if ("home.slot%d" % slot) in b.get("visible", "")]
         for b in slot_buttons:
-            if b.get("key") not in ("movies", "tvshows"):
-                continue
-            cond2 = b["cond2"]
-            cond3 = b["cond3"]
-            assert "TypeId" not in b["cond2"]
-            assert "plugin://plugin.video.juku/?action=category&typeId=" in b["act2"]
-            assert "videodb://" in b["act3"]
-            # 真值表：仅当剧库启用且 Emby 关闭时走剧库，其余所有情况走视频库
-            for juku_on in (False, True):
-                for emby_on in (False, True):
-                    c2 = juku_on and not emby_on
-                    c3 = emby_on or not juku_on
-                    assert c2 != c3, (slot, b["key"], juku_on, emby_on)
-            assert "System.AddonIsEnabled(plugin.video.juku)" in cond2
-            assert "!System.GetBool(emby.enabled)" in cond2
-            assert "System.GetBool(emby.enabled)" in cond3
-            assert "!System.AddonIsEnabled(plugin.video.juku)" in cond3
-    home = open(os.path.join(SKIN_DIR, "Home.xml"), encoding="utf-8").read()
+            if b.get("key") == "movies":
+                assert b["act2"] == "ActivateWindow(Videos,videodb://movies/titles/,return)"
+                assert b["cond2"] == "true" and "act3" not in b
+            if b.get("key") == "tvshows":
+                assert b["act2"] == "ActivateWindow(Videos,videodb://tvshows/titles/,return)"
+                assert b["cond2"] == "true" and "act3" not in b
     for juku_id in range(1164, 1171):
-        assert "Control.HasFocus(%d)" % juku_id in home
+        assert "Control.HasFocus(%d)" % juku_id not in home
+    for kept_id in range(1157, 1164):
+        assert "Control.HasFocus(%d)" % kept_id in home
 
 
 def test_orphan_sql_keeps_movie_versions_and_removes_orphans():

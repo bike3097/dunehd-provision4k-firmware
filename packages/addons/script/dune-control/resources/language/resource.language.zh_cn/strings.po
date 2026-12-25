@@ -528,7 +528,6 @@ msgctxt "#30706"
 msgid "Sync status"
 msgstr "同步状态"
 
-
 msgctxt "#30708"
 msgid "Not signed in to Emby or the session file is invalid"
 msgstr "未登录 Emby 或会话文件无效"
@@ -572,7 +571,6 @@ msgstr "排除类型"
 msgctxt "#30718"
 msgid "Remove rule item"
 msgstr "移除规则项"
-
 
 msgctxt "#30720"
 msgid "Rules saved"
@@ -877,10 +875,6 @@ msgstr "查看已配置挂载"
 msgctxt "#30803"
 msgid "Delete network mount {name}?"
 msgstr "删除网络挂载 {name}？"
-
-msgctxt "#30651"
-msgid "Juku"
-msgstr "剧库"
 
 msgctxt "#30804"
 msgid "Emby is disabled. Enable the Emby switch in Settings > Emby first."

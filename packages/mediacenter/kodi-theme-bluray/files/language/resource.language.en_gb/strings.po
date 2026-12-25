@@ -1061,7 +1061,3 @@ msgstr "Emby switch: ON (click to disable)"
 msgctxt "#31873"
 msgid "Emby switch: OFF (click to enable)"
 msgstr "Emby switch: OFF (click to enable)"
-
-msgctxt "#31874"
-msgid "Juku"
-msgstr "Juku"

@@ -70,10 +70,10 @@
       </definition>
     </include>
 
-  <!-- R181/R242 首页底部导航按钮公用类：按钮壳与事件槽收口到这里，Home 仅传每槽差异参数。
-       三槽 onclick 用条件门（act1/cond1 必执行，act2/cond2 与 act3/cond3 默认关闭的 noop），
-       覆盖单动作(音乐/图片/设置/收藏/电视/剧库)、双动作(影视/视频/网络)与
-       R242 Emby 开关/剧库入口条件切换形态。 -->
+  <!-- R181 首页底部导航按钮公用类：Home.xml 原来 63 个按钮每个都重复 inline NavFocusStyle +
+       label/onfocus/onup/双槽 onclick；现在按钮壳与事件槽全部收口到这里，Home 仅传每槽差异参数。
+       两槽 onclick 用条件门（act1/cond1 必执行，act2/cond2 默认关闭的 noop），
+       覆盖单动作(音乐/图片/设置/收藏/电视)、双动作(影视/视频)与网络条件双动作三种形态。 -->
   <include name="HomeNavButton">
     <param name="id">1101</param>
     <param name="visible">true</param>
@@ -83,8 +83,6 @@
     <param name="cond1">true</param>
     <param name="act2">noop</param>
     <param name="cond2">false</param>
-    <param name="act3">noop</param>
-    <param name="cond3">false</param>
     <definition>
       <control type="button" id="$PARAM[id]">
         <visible>$PARAM[visible]</visible>
@@ -96,7 +94,6 @@
         <onup>1200</onup>
         <onclick condition="$PARAM[cond1]">$PARAM[act1]</onclick>
         <onclick condition="$PARAM[cond2]">$PARAM[act2]</onclick>
-        <onclick condition="$PARAM[cond3]">$PARAM[act3]</onclick>
       </control>
     </definition>
   </include>

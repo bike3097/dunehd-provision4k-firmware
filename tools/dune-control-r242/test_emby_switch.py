@@ -176,7 +176,7 @@ def test_default_toggle_and_slot():
     assert called["sync"] == 1
     dc._emby_module = real_emby_module  # pylint: disable=protected-access
 
-    # 槽位选项：11 项，剧库在留空之前，选中写入 home.slotN=juku
+    # 槽位选项：R250 移除自定义剧库入口后恢复 10 项；选中写入 home.slotN
     values = [v for v, _lbl in dc.SLOT_OPTIONS]
     assert values == [
         "movies",
@@ -188,13 +188,12 @@ def test_default_toggle_and_slot():
         "network",
         "settings",
         "favorites",
-        "juku",
         "none",
     ], values
-    FakeDialog.seq = [values.index("juku")]
+    FakeDialog.seq = [values.index("favorites")]
     assert dc.handle_slot_command(["2"]) is True
-    assert commands[-1] == "Skin.SetString(home.slot2,juku)"
-    assert len(FakeDialog.last[1]) == 11
+    assert commands[-1] == "Skin.SetString(home.slot2,favorites)"
+    assert len(FakeDialog.last[1]) == 10
 
 
 def test_service_unit_and_skin_contracts():
@@ -204,22 +203,17 @@ def test_service_unit_and_skin_contracts():
 
     skin = ROOT / "packages/mediacenter/kodi-theme-bluray/files/1080p"
     home = (skin / "Home.xml").read_text(encoding="utf-8")
-    assert home.count('content="HomeNavButton"') == 70
-    assert home.count("plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1") == 7
-    assert home.count("plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1") == 14
-    assert home.count("RunAddon(plugin.video.juku)") == 0
+    assert home.count('content="HomeNavButton"') == 63
+    assert "plugin.video.juku" not in home and "剧库" not in home
     assert home.count("ActivateWindow(AddonBrowser)") == 0
-    assert home.count("ActivateWindow(Videos,videodb://tvshows/titles/,return)") == 14
-    assert home.count("System.GetBool(emby.enabled)") == 28
+    assert home.count("ActivateWindow(Videos,videodb://tvshows/titles/,return)") == 7
+    assert home.count("ActivateWindow(Videos,videodb://movies/titles/,return)") == 7
+    assert "System.GetBool(emby.enabled)" not in home
     settings = (skin / "Settings.xml").read_text(encoding="utf-8")
     assert "RunScript(script.dune-control,emby-toggle)" in settings
     assert "$VAR[EmbyEnabledLabelVar]" in settings
     includes = (skin / "Includes.xml").read_text(encoding="utf-8")
-    assert (
-        '<param name="act3">noop</param>' in includes
-        and '<param name="cond3">false</param>' in includes
-    )
-    assert '<onclick condition="$PARAM[cond3]">$PARAM[act3]</onclick>' in includes
+    assert "act3" not in includes and "cond3" not in includes
     myvideo = (skin / "MyVideoNav.xml").read_text(encoding="utf-8")
     assert (
         "$INFO[ListItem.Art(poster)]" in myvideo

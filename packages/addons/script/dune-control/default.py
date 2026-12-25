@@ -103,7 +103,6 @@ SLOT_OPTIONS = [
     ("network", 30647),
     ("settings", 30648),
     ("favorites", 30649),
-    ("juku", 30651),
     ("none", 30650),
 ]
 

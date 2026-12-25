@@ -138,31 +138,31 @@
          抬升块从 y=780 起，比导航条上沿 y=860 高出 80px，还原真机选中项凸出栏面的层次。 -->
     <include content="HomeFocusTile">
       <param name="x" value="50"/>
-      <param name="visible" value="Control.HasFocus(1101) | Control.HasFocus(1102) | Control.HasFocus(1103) | Control.HasFocus(1104) | Control.HasFocus(1105) | Control.HasFocus(1106) | Control.HasFocus(1107) | Control.HasFocus(1108) | Control.HasFocus(1157) | Control.HasFocus(1164)"/>
+      <param name="visible" value="Control.HasFocus(1101) | Control.HasFocus(1102) | Control.HasFocus(1103) | Control.HasFocus(1104) | Control.HasFocus(1105) | Control.HasFocus(1106) | Control.HasFocus(1107) | Control.HasFocus(1108) | Control.HasFocus(1157)"/>
     </include>
     <include content="HomeFocusTile">
       <param name="x" value="310"/>
-      <param name="visible" value="Control.HasFocus(1109) | Control.HasFocus(1110) | Control.HasFocus(1111) | Control.HasFocus(1112) | Control.HasFocus(1113) | Control.HasFocus(1114) | Control.HasFocus(1115) | Control.HasFocus(1116) | Control.HasFocus(1158) | Control.HasFocus(1165)"/>
+      <param name="visible" value="Control.HasFocus(1109) | Control.HasFocus(1110) | Control.HasFocus(1111) | Control.HasFocus(1112) | Control.HasFocus(1113) | Control.HasFocus(1114) | Control.HasFocus(1115) | Control.HasFocus(1116) | Control.HasFocus(1158)"/>
     </include>
     <include content="HomeFocusTile">
       <param name="x" value="570"/>
-      <param name="visible" value="Control.HasFocus(1117) | Control.HasFocus(1118) | Control.HasFocus(1119) | Control.HasFocus(1120) | Control.HasFocus(1121) | Control.HasFocus(1122) | Control.HasFocus(1123) | Control.HasFocus(1124) | Control.HasFocus(1159) | Control.HasFocus(1166)"/>
+      <param name="visible" value="Control.HasFocus(1117) | Control.HasFocus(1118) | Control.HasFocus(1119) | Control.HasFocus(1120) | Control.HasFocus(1121) | Control.HasFocus(1122) | Control.HasFocus(1123) | Control.HasFocus(1124) | Control.HasFocus(1159)"/>
     </include>
     <include content="HomeFocusTile">
       <param name="x" value="830"/>
-      <param name="visible" value="Control.HasFocus(1125) | Control.HasFocus(1126) | Control.HasFocus(1127) | Control.HasFocus(1128) | Control.HasFocus(1129) | Control.HasFocus(1130) | Control.HasFocus(1131) | Control.HasFocus(1132) | Control.HasFocus(1160) | Control.HasFocus(1167)"/>
+      <param name="visible" value="Control.HasFocus(1125) | Control.HasFocus(1126) | Control.HasFocus(1127) | Control.HasFocus(1128) | Control.HasFocus(1129) | Control.HasFocus(1130) | Control.HasFocus(1131) | Control.HasFocus(1132) | Control.HasFocus(1160)"/>
     </include>
     <include content="HomeFocusTile">
       <param name="x" value="1090"/>
-      <param name="visible" value="Control.HasFocus(1133) | Control.HasFocus(1134) | Control.HasFocus(1135) | Control.HasFocus(1136) | Control.HasFocus(1137) | Control.HasFocus(1138) | Control.HasFocus(1139) | Control.HasFocus(1140) | Control.HasFocus(1161) | Control.HasFocus(1168)"/>
+      <param name="visible" value="Control.HasFocus(1133) | Control.HasFocus(1134) | Control.HasFocus(1135) | Control.HasFocus(1136) | Control.HasFocus(1137) | Control.HasFocus(1138) | Control.HasFocus(1139) | Control.HasFocus(1140) | Control.HasFocus(1161)"/>
     </include>
     <include content="HomeFocusTile">
       <param name="x" value="1350"/>
-      <param name="visible" value="Control.HasFocus(1141) | Control.HasFocus(1142) | Control.HasFocus(1143) | Control.HasFocus(1144) | Control.HasFocus(1145) | Control.HasFocus(1146) | Control.HasFocus(1147) | Control.HasFocus(1148) | Control.HasFocus(1162) | Control.HasFocus(1169)"/>
+      <param name="visible" value="Control.HasFocus(1141) | Control.HasFocus(1142) | Control.HasFocus(1143) | Control.HasFocus(1144) | Control.HasFocus(1145) | Control.HasFocus(1146) | Control.HasFocus(1147) | Control.HasFocus(1148) | Control.HasFocus(1162)"/>
     </include>
     <include content="HomeFocusTile">
       <param name="x" value="1610"/>
-      <param name="visible" value="Control.HasFocus(1149) | Control.HasFocus(1150) | Control.HasFocus(1151) | Control.HasFocus(1152) | Control.HasFocus(1153) | Control.HasFocus(1154) | Control.HasFocus(1155) | Control.HasFocus(1156) | Control.HasFocus(1163) | Control.HasFocus(1170)"/>
+      <param name="visible" value="Control.HasFocus(1149) | Control.HasFocus(1150) | Control.HasFocus(1151) | Control.HasFocus(1152) | Control.HasFocus(1153) | Control.HasFocus(1154) | Control.HasFocus(1155) | Control.HasFocus(1156) | Control.HasFocus(1163)"/>
     </include>
 
     <!-- 底部横向导航（可配置）：7 个槽位 × 8 个候选入口，同槽位互斥显示。
@@ -187,17 +187,15 @@
       <!-- ===== 槽位 1（默认 movies） ===== -->
       <include content="HomeNavButton">
         <param name="id" value="1101"/><param name="key" value="movies"/><param name="label" value="$LOCALIZE[31017]"/>
-        <param name="visible" value="![String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),tv) | String.IsEqual(Skin.String(home.slot1),juku) | String.IsEqual(Skin.String(home.slot1),none)]"/>
+        <param name="visible" value="![String.IsEqual(Skin.String(home.slot1),tvshows) | String.IsEqual(Skin.String(home.slot1),music) | String.IsEqual(Skin.String(home.slot1),pictures) | String.IsEqual(Skin.String(home.slot1),network) | String.IsEqual(Skin.String(home.slot1),settings) | String.IsEqual(Skin.String(home.slot1),favorites) | String.IsEqual(Skin.String(home.slot1),video) | String.IsEqual(Skin.String(home.slot1),tv) | String.IsEqual(Skin.String(home.slot1),none)]"/>
         <param name="act1" value="SetProperty(media.root,movies,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1102"/><param name="key" value="tvshows"/><param name="label" value="$LOCALIZE[31018]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot1),tvshows)"/>
         <param name="act1" value="SetProperty(media.root,tvshows,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1103"/><param name="key" value="music"/><param name="label" value="$LOCALIZE[31011]"/>
@@ -241,28 +239,19 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
-      <include content="HomeNavButton">
-        <param name="id" value="1164"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
-        <param name="visible" value="String.IsEqual(Skin.String(home.slot1),juku)"/>
-        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
-      </include>
 
       <!-- ===== 槽位 2（默认 tvshows） ===== -->
       <include content="HomeNavButton">
         <param name="id" value="1109"/><param name="key" value="movies"/><param name="label" value="$LOCALIZE[31017]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot2),movies)"/>
         <param name="act1" value="SetProperty(media.root,movies,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1110"/><param name="key" value="tvshows"/><param name="label" value="$LOCALIZE[31018]"/>
-        <param name="visible" value="![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),tv) | String.IsEqual(Skin.String(home.slot2),juku) | String.IsEqual(Skin.String(home.slot2),none)]"/>
+        <param name="visible" value="![String.IsEqual(Skin.String(home.slot2),movies) | String.IsEqual(Skin.String(home.slot2),music) | String.IsEqual(Skin.String(home.slot2),pictures) | String.IsEqual(Skin.String(home.slot2),network) | String.IsEqual(Skin.String(home.slot2),settings) | String.IsEqual(Skin.String(home.slot2),favorites) | String.IsEqual(Skin.String(home.slot2),video) | String.IsEqual(Skin.String(home.slot2),tv) | String.IsEqual(Skin.String(home.slot2),none)]"/>
         <param name="act1" value="SetProperty(media.root,tvshows,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1111"/><param name="key" value="music"/><param name="label" value="$LOCALIZE[31011]"/>
@@ -306,32 +295,23 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
-      <include content="HomeNavButton">
-        <param name="id" value="1165"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
-        <param name="visible" value="String.IsEqual(Skin.String(home.slot2),juku)"/>
-        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
-      </include>
 
       <!-- ===== 槽位 3（默认 music） ===== -->
       <include content="HomeNavButton">
         <param name="id" value="1117"/><param name="key" value="movies"/><param name="label" value="$LOCALIZE[31017]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot3),movies)"/>
         <param name="act1" value="SetProperty(media.root,movies,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1118"/><param name="key" value="tvshows"/><param name="label" value="$LOCALIZE[31018]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot3),tvshows)"/>
         <param name="act1" value="SetProperty(media.root,tvshows,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1119"/><param name="key" value="music"/><param name="label" value="$LOCALIZE[31011]"/>
-        <param name="visible" value="![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),tv) | String.IsEqual(Skin.String(home.slot3),juku) | String.IsEqual(Skin.String(home.slot3),none)]"/>
+        <param name="visible" value="![String.IsEqual(Skin.String(home.slot3),movies) | String.IsEqual(Skin.String(home.slot3),tvshows) | String.IsEqual(Skin.String(home.slot3),pictures) | String.IsEqual(Skin.String(home.slot3),network) | String.IsEqual(Skin.String(home.slot3),settings) | String.IsEqual(Skin.String(home.slot3),favorites) | String.IsEqual(Skin.String(home.slot3),video) | String.IsEqual(Skin.String(home.slot3),tv) | String.IsEqual(Skin.String(home.slot3),none)]"/>
         <param name="act1" value="ActivateWindow(Music)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
@@ -371,28 +351,19 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
-      <include content="HomeNavButton">
-        <param name="id" value="1166"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
-        <param name="visible" value="String.IsEqual(Skin.String(home.slot3),juku)"/>
-        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
-      </include>
 
       <!-- ===== 槽位 4（默认 network） ===== -->
       <include content="HomeNavButton">
         <param name="id" value="1125"/><param name="key" value="movies"/><param name="label" value="$LOCALIZE[31017]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot4),movies)"/>
         <param name="act1" value="SetProperty(media.root,movies,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1126"/><param name="key" value="tvshows"/><param name="label" value="$LOCALIZE[31018]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot4),tvshows)"/>
         <param name="act1" value="SetProperty(media.root,tvshows,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1127"/><param name="key" value="music"/><param name="label" value="$LOCALIZE[31011]"/>
@@ -408,7 +379,7 @@
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1129"/><param name="key" value="network"/><param name="label" value="$LOCALIZE[31014]"/>
-        <param name="visible" value="![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),tv) | String.IsEqual(Skin.String(home.slot4),juku) | String.IsEqual(Skin.String(home.slot4),none)]"/>
+        <param name="visible" value="![String.IsEqual(Skin.String(home.slot4),movies) | String.IsEqual(Skin.String(home.slot4),tvshows) | String.IsEqual(Skin.String(home.slot4),music) | String.IsEqual(Skin.String(home.slot4),pictures) | String.IsEqual(Skin.String(home.slot4),settings) | String.IsEqual(Skin.String(home.slot4),favorites) | String.IsEqual(Skin.String(home.slot4),video) | String.IsEqual(Skin.String(home.slot4),tv) | String.IsEqual(Skin.String(home.slot4),none)]"/>
         <param name="act1" value="RunAddon(service.coreelec.settings,connman)"/><param name="cond1" value="System.AddonIsEnabled(service.coreelec.settings)"/>
         <param name="act2" value="ActivateWindow(NetworkSetup)"/><param name="cond2" value="!System.AddonIsEnabled(service.coreelec.settings)"/>
       </include>
@@ -436,28 +407,19 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
-      <include content="HomeNavButton">
-        <param name="id" value="1167"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
-        <param name="visible" value="String.IsEqual(Skin.String(home.slot4),juku)"/>
-        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
-      </include>
 
       <!-- ===== 槽位 5（默认 settings） ===== -->
       <include content="HomeNavButton">
         <param name="id" value="1133"/><param name="key" value="movies"/><param name="label" value="$LOCALIZE[31017]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot5),movies)"/>
         <param name="act1" value="SetProperty(media.root,movies,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1134"/><param name="key" value="tvshows"/><param name="label" value="$LOCALIZE[31018]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot5),tvshows)"/>
         <param name="act1" value="SetProperty(media.root,tvshows,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1135"/><param name="key" value="music"/><param name="label" value="$LOCALIZE[31011]"/>
@@ -479,7 +441,7 @@
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1138"/><param name="key" value="settings"/><param name="label" value="$LOCALIZE[31015]"/>
-        <param name="visible" value="![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),tv) | String.IsEqual(Skin.String(home.slot5),juku) | String.IsEqual(Skin.String(home.slot5),none)]"/>
+        <param name="visible" value="![String.IsEqual(Skin.String(home.slot5),movies) | String.IsEqual(Skin.String(home.slot5),tvshows) | String.IsEqual(Skin.String(home.slot5),music) | String.IsEqual(Skin.String(home.slot5),pictures) | String.IsEqual(Skin.String(home.slot5),network) | String.IsEqual(Skin.String(home.slot5),favorites) | String.IsEqual(Skin.String(home.slot5),video) | String.IsEqual(Skin.String(home.slot5),tv) | String.IsEqual(Skin.String(home.slot5),none)]"/>
         <param name="act1" value="ActivateWindow(Settings)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
@@ -501,28 +463,19 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
-      <include content="HomeNavButton">
-        <param name="id" value="1168"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
-        <param name="visible" value="String.IsEqual(Skin.String(home.slot5),juku)"/>
-        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
-      </include>
 
       <!-- ===== 槽位 6（默认 favorites） ===== -->
       <include content="HomeNavButton">
         <param name="id" value="1141"/><param name="key" value="movies"/><param name="label" value="$LOCALIZE[31017]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot6),movies)"/>
         <param name="act1" value="SetProperty(media.root,movies,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1142"/><param name="key" value="tvshows"/><param name="label" value="$LOCALIZE[31018]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot6),tvshows)"/>
         <param name="act1" value="SetProperty(media.root,tvshows,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1143"/><param name="key" value="music"/><param name="label" value="$LOCALIZE[31011]"/>
@@ -550,7 +503,7 @@
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1147"/><param name="key" value="favorites"/><param name="label" value="$LOCALIZE[31016]"/>
-        <param name="visible" value="![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),tv) | String.IsEqual(Skin.String(home.slot6),juku) | String.IsEqual(Skin.String(home.slot6),none)]"/>
+        <param name="visible" value="![String.IsEqual(Skin.String(home.slot6),movies) | String.IsEqual(Skin.String(home.slot6),tvshows) | String.IsEqual(Skin.String(home.slot6),music) | String.IsEqual(Skin.String(home.slot6),pictures) | String.IsEqual(Skin.String(home.slot6),network) | String.IsEqual(Skin.String(home.slot6),settings) | String.IsEqual(Skin.String(home.slot6),video) | String.IsEqual(Skin.String(home.slot6),tv) | String.IsEqual(Skin.String(home.slot6),none)]"/>
         <param name="act1" value="ActivateWindow(FavouritesBrowser)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
@@ -566,28 +519,19 @@
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
       </include>
-      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
-      <include content="HomeNavButton">
-        <param name="id" value="1169"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
-        <param name="visible" value="String.IsEqual(Skin.String(home.slot6),juku)"/>
-        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
-      </include>
 
       <!-- ===== 槽位 7（默认 none） ===== -->
       <include content="HomeNavButton">
         <param name="id" value="1149"/><param name="key" value="movies"/><param name="label" value="$LOCALIZE[31017]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot7),movies)"/>
         <param name="act1" value="SetProperty(media.root,movies,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=1&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://movies/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1150"/><param name="key" value="tvshows"/><param name="label" value="$LOCALIZE[31018]"/>
         <param name="visible" value="String.IsEqual(Skin.String(home.slot7),tvshows)"/>
         <param name="act1" value="SetProperty(media.root,tvshows,home)"/><param name="cond1" value="true"/>
-        <param name="act2" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond2" value="System.AddonIsEnabled(plugin.video.juku) + !System.GetBool(emby.enabled)"/>
-        <param name="act3" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond3" value="System.GetBool(emby.enabled) | !System.AddonIsEnabled(plugin.video.juku)"/>
+        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="true"/>
       </include>
       <include content="HomeNavButton">
         <param name="id" value="1151"/><param name="key" value="music"/><param name="label" value="$LOCALIZE[31011]"/>
@@ -630,13 +574,6 @@
         <param name="visible" value="String.IsEqual(Skin.String(home.slot7),tv)"/>
         <param name="act1" value="ActivateWindow(TVChannels)"/><param name="cond1" value="true"/>
         <param name="act2" value="noop"/><param name="cond2" value="false"/>
-      </include>
-      <!-- R242/R248：剧库直达分类列表（独立插件，不集成进固件）；未安装/未启用时回退原生剧集库，不再进插件管理页 -->
-      <include content="HomeNavButton">
-        <param name="id" value="1170"/><param name="key" value="video"/><param name="label" value="$LOCALIZE[31874]"/>
-        <param name="visible" value="String.IsEqual(Skin.String(home.slot7),juku)"/>
-        <param name="act1" value="ActivateWindow(Videos,plugin://plugin.video.juku/?action=category&amp;typeId=2&amp;page=1,return)"/><param name="cond1" value="System.AddonIsEnabled(plugin.video.juku)"/>
-        <param name="act2" value="ActivateWindow(Videos,videodb://tvshows/titles/,return)"/><param name="cond2" value="!System.AddonIsEnabled(plugin.video.juku)"/>
       </include>
 
     </control>
