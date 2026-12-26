@@ -37,4 +37,6 @@
 
 ## 四、提交与推送
 
-- 待回填。
+- 主提交：`e762d13c12`（`R257: 内核/媒体启动错误日志源头治理（beta104）`）
+- 已推送：`a0bc1ae41e..e762d13c12` 至 `origin`（`github-dune:bike3097/dunehd-provision4k-firmware.git`）分支 `coreelec-21-cpm`
+- 本文件回填提交紧随主提交之后推送
