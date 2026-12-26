@@ -46,7 +46,7 @@
 |---|---|---|
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta107.tar` | 273,848,320 | `25ced4f98bb0aa2159a92b02933964fc9b82ed6141a07e19ae760604a4e28413` |
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta107-Generic.img.gz` | 250,007,819 | `3c698b72824166c42e8ecb6b6e6cd282fe2904dc45f1edd7e3709af494037ca5` |
-| `dune-selftest.sh` / `dune-selftest.txt`（v6.8） | 194,xxx | `c7c61bbee91734fc315d86a5d68c467de11e175f1a30fd3e7d61f12f0e5c0c4e` |
+| `dune-selftest.sh` / `dune-selftest.txt`（v6.8） | 199,435 | `c7c61bbee91734fc315d86a5d68c467de11e175f1a30fd3e7d61f12f0e5c0c4e` |
 | `Image.lzo` | — | `bfd1bc46bf53bcaf13a7cd7f43c048512f73d58758838fb2a62e4619c49df985` |
 | `kodi.bin` | — | `005eed9b6b4623f30421c7f7ead7cc9b4eb983e29e9f70c37605b608944e1fae` |
 
