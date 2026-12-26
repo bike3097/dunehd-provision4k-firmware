@@ -10334,7 +10334,8 @@ for tok in ('ACTION!="add|change", GOTO="r256_io_end"', 'ENV{DEVTYPE}=="disk"',
     assert tok in io_rule, tok
 assert "mmcblk[0-9]*" not in io_rule and "p[0-9]" not in io_rule
 
-for rel in ("docs/fix/R256_coreelec_lowlevel.md", "docs/wb-followup-R256.md", "docs/fix/R256_checks_push_log.md"):
+for rel in ("docs/fix/R256_coreelec_lowlevel.md", "docs/wb-followup-R256.md", "docs/fix/R256_checks_push_log.md",
+            "docs/fix/BETA103_WB_BUILD_RECEIPT.md"):
     assert os.path.isfile(os.path.join(root, rel)), rel
 doc = rd("docs/fix/R256_coreelec_lowlevel.md")
 for tok in ("R256", "zram", "1GiB", "swappiness=100", "deadline", "read_ahead_kb=512",
@@ -10348,9 +10349,15 @@ for tok in ("1.0.1R1beta103", "zram", "/proc/swaps", "swappiness", "dirty_backgr
 readme = rd("README.md")
 for tok in ("1.0.1R1beta103", "R256", "R256_coreelec_lowlevel.md", "wb-followup-R256.md",
             "R256_checks_push_log.md", "zram", "dirty_background_bytes", "deadline",
-            "rmem_max", "1.0.1R1beta102", "2.0.0~rc175", "R255", "DuneRemote v1.5.0",
+            "rmem_max", "BETA103_WB_BUILD_RECEIPT.md", "1.0.1R1beta102", "2.0.0~rc175", "R255", "DuneRemote v1.5.0",
             "1.0.1R1beta101", "2.0.0~rc174", "R254", "共 30 个"):
     assert tok in readme, tok
+receipt = rd("docs/fix/BETA103_WB_BUILD_RECEIPT.md")
+for tok in ("BETA103 WB 专属处理回执", "coreelec-21-cpm", "cc04556d49", "1.0.1R1beta103",
+            "2.0.0~rc175", "14d60123e1", "6029cfcfd91e0fe6", "不是 4.9.337", "4.9.269",
+            "PASS=362 FAIL=0 SKIP=113", "全量", "回填"):
+    assert tok in receipt, tok
+assert "待 WB 处理/待回填" in receipt
 
 # Kodi 补丁 / 内核设备补丁数保持不变；皮肤仍 rc175
 assert len([f for f in os.listdir(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")) if f.endswith(".patch")]) == 30
