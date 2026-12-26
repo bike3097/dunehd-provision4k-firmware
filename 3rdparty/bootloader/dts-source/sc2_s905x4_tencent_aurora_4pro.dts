@@ -392,6 +392,18 @@
 		phandle = <0x19>;
 	};
 
+	/* [4Pro R258] 恢复 4.9 mesonsc2.dtsi 的 VRTC 节点（R11 社区 DTB 漏拷）。
+	 * 原厂 5.4 DTS 同样保留 0xfe010288 VRTC 报警寄存器；缺此节点时
+	 * CONFIG_AMLOGIC_VRTC=y 无设备可绑定，rtc0 不存在，hctosys 报错且
+	 * 关机时间/闹钟唤醒无法经 SCPI 保存。 */
+	rtc {
+		compatible = "amlogic, aml_vrtc";
+		alarm_reg_addr = <0xfe010288>;
+		timer_e_addr = <0xfe0100ec>;
+		init_date = "2020/01/01";
+		status = "okay";
+	};
+
 	cpu_info {
 		compatible = "amlogic, cpuinfo";
 		cpuinfo_cmd = <0x82000044>;
@@ -1730,8 +1742,13 @@
 		status = "okay";
 		/* 4Pro uses dwc3 in host-only xHCI mode (no OTG port); declare it
 		 * explicitly so dwc3 does not warn "dr_mode forced to host".
+		 * [4Pro R258] 原厂 4Pro DTB：该控制器只走 USB2 high-speed 且
+		 * 禁用 USB2 suspend PHY（snps,dis_u2_susphy_quirk），与板级
+		 * 无 USB3 端口/零端口 root hub 的硬件连接一致。
 		 */
 		dr_mode = "host";
+		maximum-speed = "high-speed";
+		snps,dis_u2_susphy_quirk;
 		reg = <0x00 0xfde00000 0x00 0x100000>;
 		interrupts = <0x00 0x82 0x04>;
 		usb-phy = <0x17 0x18>;
@@ -2080,6 +2097,10 @@
 					#address-cells = <0x01>;
 					reg = <0x45>;
 					compatible = "ti,tca6507";
+					/* [4Pro R258] 原厂 DTB 的 ctl_gpio = GPIOD_11(40)：
+					 * TCA6507 灯条供电/使能门控，原厂驱动 probe 时拉高。
+					 * 仅接 mainline LED 驱动而不拉高该脚会导致灯条无输出。 */
+					ctl_gpio = <0x16 0x28 0x00>;
 
 					led-blue@2 {
 						linux,default-trigger = "default-on";
@@ -3703,6 +3724,22 @@
 		key_code = <0x258>;
 		key-gpios = <0x16 0x20 0x00>;
 		detect_mode = <0x00>;
+	};
+
+	/* [4Pro R258] 原厂 4Pro DTB 的 SARADC 按键（vol-/vol+/power，通道 0），
+	 * 内核 CONFIG_AMLOGIC_ADC_KEYPADS=y 已内建但社区 DTB 漏节点，导致实体
+	 * 音量/电源键无 input 设备；数值/键值与原厂 4Pro DTB 一致。 */
+	adc_keypad {
+		compatible = "amlogic, adc_keypad";
+		status = "okay";
+		key_name = "vol-", "vol+", "power";
+		key_num = <0x03>;
+		io-channels = <0xd3 0x00>;
+		io-channel-names = "key-chan-0";
+		key_chan = <0x00 0x00 0x00>;
+		key_code = <0x72 0x73 0x74>;
+		key_val = <0x276 0x38e 0x14>;
+		key_tolerance = <0x28 0x28 0x28>;
 	};
 
 	provisionkey {

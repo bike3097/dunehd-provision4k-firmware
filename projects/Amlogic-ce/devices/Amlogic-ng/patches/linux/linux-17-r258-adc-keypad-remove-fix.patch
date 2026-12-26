@@ -1,0 +1,14 @@
+--- a/drivers/amlogic/input/keyboard/adc_keypad.c
++++ b/drivers/amlogic/input/keyboard/adc_keypad.c
+@@ -601,8 +601,10 @@
+ 
+ 	class_unregister(&kp->kp_class);
+ 	cancel_delayed_work_sync(&kp->work);
++	/* input_unregister_device() drops the last reference and frees the
++	 * device; calling input_free_device() here would double-put it.
++	 */
+ 	input_unregister_device(kp->input);
+-	input_free_device(kp->input);
+ 	meson_adc_kp_list_free(kp);
+ 	kfree(kp);
+ 

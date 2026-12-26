@@ -46,7 +46,10 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.5"
+SELFTEST_VER="6.6"
+# [v6.6][R258 原厂固件内核/DTS 对齐] 新增 20r：只读核验 VRTC 节点/rtc0(aml_vrtc)、
+#   ADC keypad 输入设备、TCA6507 ctl_gpio 与标准 LED class、dwc3 high-speed 属性，
+#   并校验 R258 已修复噪声回归；防止旧 DTB/旧内核未生效。
 # [v6.5][R257 内核噪声治理] KNOWN_NOISE 收窄：移除 R257 已在内核/媒体模块/DTB
 #   源头修复的 18 类启动日志（CVBS/ION/胶片颗粒/DMA池/ASoC T9015/TDM控制/USB hub/
 #   dwc3 dr_mode/hidepid=invisible/cgroup2 nsdelegate/rtc hctosys/缓存层级/asoc debug/
@@ -3020,6 +3023,73 @@ if [ -r "$_R248_OSD" ]; then
   fi
 else
   info "R248 OSD 时间对齐" "未发现 skin.bluray/1080p/VideoOSD.xml（mock/未安装，跳过）"
+fi
+
+# ---------- 20r. R258 原厂固件内核/DTS 对齐 (v6.6，只读) ----------
+section "20r. R258 原厂固件内核/DTS 对齐 (只读；真机需升级 beta105 后复测)"
+_DT20R="${ROOT}/proc/device-tree"
+if [ -d "$_DT20R" ]; then
+  _dt20r_missing=""
+  if [ -f "$_DT20R/rtc/compatible" ] && grep -aq 'aml_vrtc' "$_DT20R/rtc/compatible" 2>/dev/null; then
+    pass "R258 VRTC 设备树" "rtc/compatible 含 amlogic, aml_vrtc（CONFIG_AMLOGIC_VRTC 可绑定 rtc0）"
+  else
+    _dt20r_missing="${_dt20r_missing} rtc"
+  fi
+  if [ -f "$_DT20R/adc_keypad/compatible" ] && grep -aq 'adc_keypad' "$_DT20R/adc_keypad/compatible" 2>/dev/null; then
+    pass "R258 ADC 按键设备树" "adc_keypad 节点存在（vol-/vol+/power 实体验证键）"
+  else
+    _dt20r_missing="${_dt20r_missing} adc_keypad"
+  fi
+  if [ -f "$_DT20R/soc/apb4@fe000000/i2c@6c000/tca6507@45/ctl_gpio" ]; then
+    pass "R258 TCA6507 电源门控" "tca6507@45/ctl_gpio 存在（GPIO 门控由驱动 probe 拉高）"
+  else
+    _dt20r_missing="${_dt20r_missing} tca6507-ctl_gpio"
+  fi
+  if [ -f "$_DT20R/dwc3@fde00000/maximum-speed" ] && grep -aq 'high-speed' "$_DT20R/dwc3@fde00000/maximum-speed" 2>/dev/null; then
+    pass "R258 DWC3 USB2 限速" "dwc3 maximum-speed=high-speed 且驱动声明 host-only"
+  else
+    _dt20r_missing="${_dt20r_missing} dwc3-maximum-speed"
+  fi
+  if [ -z "$_dt20r_missing" ]; then
+    pass "R258 原厂固件 DTB 节点" "VRTC / ADC keypad / TCA6507 ctl_gpio / DWC3 high-speed 均已随镜像生效"
+  elif [ -n "$SYSROOT" ]; then
+    info "R258 原厂固件 DTB 节点" "mock 根缺少:${_dt20r_missing}（真机应包含）"
+  else
+    fail "R258 原厂固件 DTB 节点" "DTB 缺少:${_dt20r_missing}（旧 DTB 未生效，检查 beta105 镜像）"
+  fi
+else
+  info "R258 原厂固件 DTB 节点" "无 /proc/device-tree（mock/非标准根，跳过）"
+fi
+_RTC20R="${ROOT}/sys/class/rtc/rtc0"
+if [ -r "${_RTC20R}/name" ]; then
+  _rtc20r_name="$(cat "${_RTC20R}/name" 2>/dev/null | tr -d '\r\n')"
+  case "$_rtc20r_name" in
+    aml_vrtc) pass "R258 VRTC rtc0" "rtc0 已注册（name=${_rtc20r_name}，hctosys/关机保存/闹钟唤醒可用）" ;;
+    *) warn "R258 VRTC rtc0" "rtc0 存在但 name=${_rtc20r_name:-未知}（预期 aml_vrtc）" ;;
+  esac
+elif [ -n "$SYSROOT" ]; then
+  info "R258 VRTC rtc0" "mock 根未提供 sys/class/rtc/rtc0（运行时项跳过）"
+else
+  fail "R258 VRTC rtc0" "无 /sys/class/rtc/rtc0（VRTC 节点或 aml_vrtc 驱动未生效，返回旧行为）"
+fi
+_R258_INPUT="${ROOT}/proc/bus/input/devices"
+if [ -r "$_R258_INPUT" ]; then
+  if grep -q 'Name="adc_keypad"' "$_R258_INPUT" 2>/dev/null; then
+    pass "R258 ADC keypad 输入" "adc_keypad input 设备已注册（实体 vol-/vol+/power）"
+  else
+    warn "R258 ADC keypad 输入" "未见 Name=\"adc_keypad\"（检查 SARADC 通道/节点是否被上游改动）"
+  fi
+elif [ -n "$SYSROOT" ]; then
+  info "R258 ADC keypad 输入" "mock 根未提供 proc/bus/input/devices（运行时项跳过）"
+else
+  info "R258 ADC keypad 输入" "无 /proc/bus/input/devices，无法检查 input 设备"
+fi
+if [ -d "${ROOT}/sys/class/leds/strip-blue" ]; then
+  pass "R258 TCA6507 LED 注册" "标准 LED class strip-blue 已注册（ctl_gpio 已拉高，支持 strip-red/green/blue 亮度/触发）"
+elif [ -n "$SYSROOT" ]; then
+  info "R258 TCA6507 LED 注册" "mock 根未提供 sys/class/leds/strip-blue（运行时项跳过）"
+else
+  warn "R258 TCA6507 LED 注册" "无 strip-blue LED class（检查 leds_tca6507 模块与 I2C 0x45/ctl_gpio）"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------

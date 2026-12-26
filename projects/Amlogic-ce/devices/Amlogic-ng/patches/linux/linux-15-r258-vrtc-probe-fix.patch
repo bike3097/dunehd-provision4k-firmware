@@ -1,0 +1,72 @@
+--- a/drivers/amlogic/vrtc/aml_vrtc.c
++++ b/drivers/amlogic/vrtc/aml_vrtc.c
+@@ -39,6 +39,9 @@
+ 
+ static void send_power_btn_wakeup(void)
+ {
++	if (!vinput_dev)
++		return;
++
+ 	if ((get_resume_method() == RTC_WAKEUP) ||
+ 		(get_resume_method() == AUTO_WAKEUP)) {
+ 		input_event(vinput_dev, EV_KEY, KEY_POWER, 1);
+@@ -73,6 +76,7 @@
+ 	if (r) {
+ 		pr_err("failed to register power button: %d\n", r);
+ 		input_free_device(vinput_dev);
++		vinput_dev = NULL;
+ 	}
+ 
+ 	return r;
+@@ -178,12 +182,8 @@
+ {
+ 	unsigned long alarm_secs, cur_secs;
+ 	int ret;
+-	struct	rtc_device *vrtc;
+-
+ 	struct rtc_time cur_rtc_time;
+ 
+-	vrtc = dev_get_drvdata(dev);
+-
+ 	if (alarm->enabled) {
+ 		ret = rtc_tm_to_time(&alarm->time, &alarm_secs);
+ 		if (ret)
+@@ -246,11 +246,18 @@
+ 	device_init_wakeup(&pdev->dev, 1);
+ 	vrtc = rtc_device_register("aml_vrtc", &pdev->dev,
+ 		&aml_vrtc_ops, THIS_MODULE);
+-	if (!vrtc)
+-		return -1;
+-	platform_set_drvdata(pdev, vrtc);
++	if (IS_ERR(vrtc)) {
++		ret = PTR_ERR(vrtc);
++		dev_err(&pdev->dev, "failed to register rtc device: %d\n", ret);
++		return ret;
++	}
+ 
+-	vinput_dev_init(pdev);
++	ret = vinput_dev_init(pdev);
++	if (ret) {
++		rtc_device_unregister(vrtc);
++		return ret;
++	}
++	platform_set_drvdata(pdev, vrtc);
+ 
+ 	debugfs_create_u32("wakeup", 0644, NULL, &wakeup);
+ 	debugfs_create_u32("wakeup_time", 0644, NULL, &wakeup_time);
+@@ -262,9 +269,13 @@
+ {
+ 	struct rtc_device *vrtc = platform_get_drvdata(dev);
+ 
+-	input_unregister_device(vinput_dev);
++	if (vinput_dev) {
++		input_unregister_device(vinput_dev);
++		vinput_dev = NULL;
++	}
+ 
+-	rtc_device_unregister(vrtc);
++	if (vrtc)
++		rtc_device_unregister(vrtc);
+ 
+ 	return 0;
+ }
