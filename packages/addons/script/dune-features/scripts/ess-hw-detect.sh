@@ -62,13 +62,19 @@ detect_ess() {
   fi
 }
 
-# FIP 显示屏：framebuffer/vfd 面板节点（内置 FIP 遗留探测）
+# FIP 显示屏：仅认真正的 FIP/VFD 面板节点或 framebuffer 名称含 fip/vfd。
+# [R262] 不再用 /dev/fb1 判定：Amlogic 4.9 在 4Pro（无内置 FIP 屏）也会注册
+#   /dev/fb1，导致旧探测在 4Pro 上误报 fip_display=present。
 detect_fip() {
-  if exists_any /sys/class/display/fip /sys/class/display/vfd /dev/fb1 /sys/class/vfd; then
+  if exists_any /sys/class/display/fip /sys/class/display/vfd /sys/class/vfd; then
     echo "present"
-  else
-    echo "not_present"
+    return
   fi
+  for _fb in "${SYSROOT}"/sys/class/graphics/fb[0-9]*; do
+    [ -r "${_fb}/name" ] || continue
+    grep -qi 'fip\|vfd' "${_fb}/name" 2>/dev/null && { echo "present"; return; }
+  done
+  echo "not_present"
 }
 
 # USB 外接 VFD：4Pro APK 实锤的 FD650/TM1628 节点（外置模块插入后才出现）
@@ -83,13 +89,20 @@ detect_usb_vfd() {
   fi
 }
 
-# 本机指示：TCA6507 LED（4Pro 有）
+# 本机指示：TCA6507 LED（4Pro 有；R258 起驱动注册 strip-red/green/blue LED class）
+# [R262] 4Pro 的 TCA6507 挂在 I2C 控制器的动态总线号上（如 1-0045，不一定是 0-0045），
+#   且 LED class 名是 strip-blue/strip-red/strip-green；旧探测只认 led-blue/0-0045，
+#   导致真机上明明有 TCA6507 灯条却报 led_indicator=not_present。
 detect_led() {
-  if exists_any /sys/class/leds/led-blue /sys/bus/i2c/devices/0-0045; then
+  if exists_any /sys/class/leds/led-blue \
+    /sys/class/leds/strip-blue /sys/class/leds/strip-red /sys/class/leds/strip-green; then
     echo "present"
-  else
-    echo "not_present"
+    return
   fi
+  for _i2c in "${SYSROOT}"/sys/bus/i2c/devices/*-0045; do
+    [ -e "$_i2c" ] && { echo "present"; return; }
+  done
+  echo "not_present"
 }
 
 ESS=$(detect_ess)
@@ -116,7 +129,7 @@ emit_json() {
     "usb_vfd": $(json_val "$USBVFD"),
     "led_indicator": $(json_val "$LED")
   },
-  "note": "ESS DAC/内置 FIP 无硬件时返回 not_present 并隐藏；usb_vfd 为 4Pro 逆向证实的 USB 外接 VFD 能力（FD650/TM1628，插入模块后出现）；led_indicator 为 4Pro 实际 TCA6507 蓝灯。"
+  "note": "ESS DAC/内置 FIP 无硬件时返回 not_present 并隐藏；fip_display 仅在真实 FIP/VFD 节点或 framebuffer 名含 fip/vfd 时为 present（R262 修复 4Pro 上 /dev/fb1 误报）；usb_vfd 为 4Pro 逆向证实的 USB 外接 VFD 能力（FD650/TM1628，插入模块后出现）；led_indicator 为 4Pro 实际 TCA6507 灯条（strip-blue/red/green 或 I2C *-0045）。"
 }
 EOF
 }
@@ -127,6 +140,9 @@ emit_probe() {
   log "  fip_display   = ${FIP}          (内置 FIP，4Pro 无)"
   log "  usb_vfd       = ${USBVFD}       (USB 外接 VFD：FD650/TM1628，4Pro 逆向证实支持)"
   log "  led_indicator = ${LED}  (4Pro TCA6507 蓝灯)"
+  if [ "$LED" = "present" ]; then
+    log "本机指示: TCA6507 灯条 LED 已就绪（strip-blue/red/green）"
+  fi
   if [ "$ESS" = "not_present" ] && [ "$FIP" = "not_present" ] && [ "$USBVFD" = "not_present" ]; then
     log "结论: 本机无 ESS DAC/内置 FIP，未检测到 USB VFD 模块；相关设置项隐藏（未插外接模块属正常）。"
   fi

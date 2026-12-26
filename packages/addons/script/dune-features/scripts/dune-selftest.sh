@@ -46,7 +46,10 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.7"
+SELFTEST_VER="6.8"
+# [v6.8][R262 截图/续播复查] 20s 增补：详情页续播按钮改由 C++ 控制显隐（皮肤不再写
+#   ListItem.IsResumable）、ess-hw-detect 在 4Pro 上 fip_display=not_present /
+#   led_indicator=present（strip-blue/red/green 或 *-0045）。
 # [v6.7][R261 真机日志复查] 新增 20s：快进/快退键位单次 30s 步进与 OSD 按钮核验、
 #   DHD 103 overlay 残留/版本符号不匹配与 WARNING: CPU 检查、截屏 R261 clean overlay 日志；
 #   内核崩溃硬信号补 4.9 实际大小写 "Call trace:"。
@@ -3145,6 +3148,28 @@ if [ -r "${ROOT}/storage/.kodi/temp/kodi.log" ] && grep -q 'R261 clean overlay s
   pass "R261 截屏路径" "kodi.log 已出现 R261 clean overlay screenshot（仅干净 GUI/字幕覆盖层，无视频层脏帧混入）"
 else
   info "R261 截屏路径" "尚无 R261 截屏日志（升级后任意播放画面截一张即可验证）"
+fi
+_DVI20S="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/DialogVideoInfo.xml"
+if [ -r "$_DVI20S" ]; then
+  if grep -q 'id="9"' "$_DVI20S" 2>/dev/null && ! grep -q '<visible>ListItem.IsResumable</visible>' "$_DVI20S" 2>/dev/null; then
+    pass "R262 续播按钮显隐" "DialogVideoInfo id=9 显隐由 C++ GetResumePoint().IsPartWay() 控制（皮肤不再用 ListItem.IsResumable 条件）"
+  else
+    fail "R262 续播按钮显隐" "DialogVideoInfo 仍依赖 ListItem.IsResumable 皮肤条件（插件/Emby 条目上会隐藏续播按钮）"
+  fi
+fi
+_ESS20S="${ROOT}/usr/lib/coreelec/ess-hw-detect.sh"
+if [ -r "$_ESS20S" ]; then
+  _ESS_JSON="$(SYSROOT="$ROOT" sh "$_ESS20S" --json 2>/dev/null)"
+  if printf '%s' "$_ESS_JSON" | grep -q '"fip_display": "not_present"' 2>/dev/null && \
+     printf '%s' "$_ESS_JSON" | grep -q '"led_indicator": "present"' 2>/dev/null; then
+    pass "R262 硬件探测准确性" "ess-hw-detect 识别 4Pro 无 FIP（不再被 /dev/fb1 误报）且识别 TCA6507 灯条 LED"
+  elif [ -e "${ROOT}/sys/class/leds/strip-blue" ]; then
+    warn "R262 硬件探测准确性" "ess-hw-detect 输出与 4Pro 实际不符（应 fip_display=not_present、led_indicator=present）"
+  else
+    info "R262 硬件探测准确性" "当前环境未检测到 strip-blue LED（mock/非 4Pro，跳过）"
+  fi
+elif [ -n "$SYSROOT" ]; then
+  info "R262 硬件探测准确性" "mock 根未提供 ess-hw-detect.sh（运行时项跳过）"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------

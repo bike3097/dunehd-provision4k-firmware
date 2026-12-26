@@ -1,0 +1,30 @@
+--- a/xbmc/video/dialogs/GUIDialogVideoInfo.cpp
++++ b/xbmc/video/dialogs/GUIDialogVideoInfo.cpp
+@@ -527,10 +527,23 @@
+   }
+ 
+   // Check for resumability
+-  if (m_movieItem->GetVideoInfoTag()->GetResumePoint().IsPartWay())
+-    CONTROL_ENABLE(CONTROL_BTN_RESUME);
+-  else
+-    CONTROL_DISABLE(CONTROL_BTN_RESUME);
++  // R262: explicitly show/hide id=9 resume button based on C++ bookmark state.
++  // The skin no longer relies on ListItem.IsResumable (which can be stale/missing
++  // for plugin-provided video items), so the button visibility always matches
++  // the exact same GetResumePoint().IsPartWay() condition used for Play(true).
++  if (GetControl(CONTROL_BTN_RESUME))
++  {
++    if (m_movieItem->GetVideoInfoTag()->GetResumePoint().IsPartWay())
++    {
++      CONTROL_ENABLE(CONTROL_BTN_RESUME);
++      SET_CONTROL_VISIBLE(CONTROL_BTN_RESUME);
++    }
++    else
++    {
++      CONTROL_DISABLE(CONTROL_BTN_RESUME);
++      SET_CONTROL_HIDDEN(CONTROL_BTN_RESUME);
++    }
++  }
+ 
+   CONTROL_ENABLE(CONTROL_BTN_PLAY);
+ 

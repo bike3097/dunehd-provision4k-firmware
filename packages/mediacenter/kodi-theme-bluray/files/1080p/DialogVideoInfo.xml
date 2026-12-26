@@ -209,11 +209,12 @@
         <texturenofocus colordiffuse="$VAR[ThemePlayButtonDimVar]">button_capsule.png</texturenofocus>
         <label>→ $LOCALIZE[208]</label>
       </control>
-      <!-- 继续播放：原生 C++ Play(true) 从 Kodi 书签续播；无播放记录时隐藏。
-           R255：Kodi 21.3 CGUIDialogVideoInfo::Update() 只对 id=9 做
-           CONTROL_ENABLE/DISABLE，不会隐藏按钮；旧条件 PercentPlayed>0 会在进度
-           <0.5% 被取整为 0 时误隐藏。改用 ListItem.IsResumable，与 C++ 的
-           GetResumePoint().IsPartWay() 同一判定：未播放/已看完隐藏，有书签显示。 -->
+      <!-- 继续播放：原生 C++ Play(true) 从 Kodi 书签续播。
+           R262：按钮显隐完全交给 C++（补丁 kodi-133-r262-resume-button-visibility.patch）：
+           CGUIDialogVideoInfo::Update() 按 GetResumePoint().IsPartWay() 对 id=9
+           SET_CONTROL_VISIBLE / SET_CONTROL_HIDDEN，并同步 ENABLE/DISABLE。
+           不再在皮肤写 <visible>ListItem.IsResumable</visible>（插件列表项/部分
+           Emby 条目上该条件会误判导致按钮始终不显示）；未播放/已看完由 C++ 隐藏。 -->
       <control type="button" id="9">
         <width>176</width><height>72</height>
         <font>Menu</font><align>center</align>
@@ -222,7 +223,6 @@
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31597]</label>
-        <visible>ListItem.IsResumable</visible>
       </control>
       <!-- 选集观看：仅剧集显示；先关闭模态详情页再跳季/集列表 -->
       <control type="button" id="60">
