@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
                     onTinyPpiAction = viewModel::onTinyPpiAction,
                     onLibraryAction = viewModel::onLibraryAction,
                     onEmbyAction = viewModel::onEmbyAction,
+                    onHistoryAction = viewModel::onHistoryAction,
                     onPvrAction = viewModel::onPvrAction,
                     onThemeModeChange = viewModel::setThemeMode,
                     onThemeStyleChange = viewModel::setThemeStyle,

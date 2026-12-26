@@ -5,6 +5,7 @@ import com.dunehd.remote.data.model.LibraryItem
 import com.dunehd.remote.data.model.LibraryPage
 import com.dunehd.remote.data.model.LibraryRequest
 import com.dunehd.remote.data.model.MonitorInfo
+import com.dunehd.remote.data.model.PlaybackHistoryEntry
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistSelection
@@ -89,4 +90,10 @@ class KodiRemoteRepository(
 
     override suspend fun playStream(config: DeviceConfig, url: String) =
         client.playStream(config, url)
+
+    override suspend fun fetchPlaybackHistory(config: DeviceConfig): List<PlaybackHistoryEntry> =
+        client.fetchPlaybackHistory(config)
+
+    override suspend fun seekPlayer(config: DeviceConfig, seconds: Int) =
+        client.seekPlayer(config, seconds)
 }

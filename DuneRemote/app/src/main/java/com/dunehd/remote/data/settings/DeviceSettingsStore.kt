@@ -7,6 +7,7 @@ import com.dunehd.remote.core.DuneLog
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.EmbyConfig
 import com.dunehd.remote.data.model.InputPreferences
+import com.dunehd.remote.data.model.PlaybackHistoryEntry
 import com.dunehd.remote.data.model.SecurityPreferences
 import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.ThemeStyle
@@ -246,6 +247,21 @@ class DeviceSettingsStore(
         }
     }
 
+    override suspend fun loadPlaybackHistory(): List<PlaybackHistoryEntry> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            PlaybackHistoryCodec.decode(prefs.getString(KEY_PLAYBACK_HISTORY, "").orEmpty())
+        }
+    }
+
+    override suspend fun savePlaybackHistory(entries: List<PlaybackHistoryEntry>) {
+        val encoded = PlaybackHistoryCodec.encode(entries)
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                prefs.edit { putString(KEY_PLAYBACK_HISTORY, encoded) }
+            }
+        }
+    }
+
     private fun readStoredDevices(): List<DeviceConfig> =
         DeviceCodec.decodeAll(prefs.getString(KEY_DEVICES, "").orEmpty())
 
@@ -298,5 +314,6 @@ class DeviceSettingsStore(
         const val KEY_INPUT_PREFS = "input_preferences_v1"
         const val KEY_SECURITY_PREFS = "security_preferences_v1"
         const val KEY_EMBY_CONFIG = "emby_config_v1"
+        const val KEY_PLAYBACK_HISTORY = "playback_history_v1"
     }
 }

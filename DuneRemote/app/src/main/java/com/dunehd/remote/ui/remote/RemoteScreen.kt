@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dunehd.remote.R
@@ -71,7 +72,8 @@ import com.dunehd.remote.ui.theme.LocalDuneColors
 private enum class MediaSection(val labelRes: Int) {
     PLAYBACK(R.string.media_section_playback),
     LIBRARY(R.string.media_section_library),
-    EMBY(R.string.media_section_emby)
+    EMBY(R.string.media_section_emby),
+    HISTORY(R.string.media_section_history)
 }
 
 private enum class RemoteTab(val labelRes: Int, val icon: ImageVector) {
@@ -120,6 +122,7 @@ fun RemoteScreen(
     onTinyPpiAction: (TinyPpiUiAction) -> Unit,
     onLibraryAction: (LibraryUiAction) -> Unit,
     onEmbyAction: (EmbyUiAction) -> Unit,
+    onHistoryAction: (HistoryUiAction) -> Unit,
     onPvrAction: (PvrUiAction) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onThemeStyleChange: (ThemeStyle) -> Unit,
@@ -143,7 +146,9 @@ fun RemoteScreen(
     }
 
     BackHandler {
-        if (selectedTab == RemoteTab.MEDIA && mediaSection == MediaSection.LIBRARY && state.library.hasHistory) {
+        if (selectedTab == RemoteTab.MEDIA && mediaSection == MediaSection.HISTORY && state.history.hasActiveFilter) {
+            onHistoryAction(HistoryUiAction.Back)
+        } else if (selectedTab == RemoteTab.MEDIA && mediaSection == MediaSection.LIBRARY && state.library.hasHistory) {
             onLibraryAction(LibraryUiAction.Back)
         } else if (selectedTab == RemoteTab.MEDIA && mediaSection == MediaSection.EMBY && state.emby.hasHistory) {
             onEmbyAction(EmbyUiAction.Back)
@@ -277,7 +282,8 @@ fun RemoteScreen(
                                                 )
                                             },
                                             onLibraryAction = onLibraryAction,
-                                            onEmbyAction = onEmbyAction
+                                            onEmbyAction = onEmbyAction,
+                                            onHistoryAction = onHistoryAction
                                         )
 
                                         RemoteTab.MONITOR -> PlaybackMonitorPage(
@@ -372,7 +378,8 @@ fun RemoteScreen(
                                         )
                                     },
                                     onLibraryAction = onLibraryAction,
-                                    onEmbyAction = onEmbyAction
+                                    onEmbyAction = onEmbyAction,
+                                    onHistoryAction = onHistoryAction
                                 )
 
                                 RemoteTab.MONITOR -> PlaybackMonitorPage(
@@ -506,7 +513,8 @@ private fun MediaTabBody(
     onOpenPlaylist: () -> Unit,
     onOpenEpisodeLibrary: () -> Unit,
     onLibraryAction: (LibraryUiAction) -> Unit,
-    onEmbyAction: (EmbyUiAction) -> Unit
+    onEmbyAction: (EmbyUiAction) -> Unit,
+    onHistoryAction: (HistoryUiAction) -> Unit
 ) {
     Column {
         MediaSectionTabs(
@@ -550,6 +558,11 @@ private fun MediaTabBody(
             MediaSection.EMBY -> EmbyPage(
                 state = state,
                 onAction = onEmbyAction
+            )
+            MediaSection.HISTORY -> HistoryPage(
+                state = state,
+                onAction = onHistoryAction,
+                onOpenSettings = onOpenSettings
             )
         }
     }
@@ -665,8 +678,10 @@ private fun MediaSectionTabs(
                 Text(
                     text = stringResource(section.labelRes),
                     color = if (active) DuneColors.GoldLight else DuneColors.TextSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    fontSize = 11.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

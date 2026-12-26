@@ -496,4 +496,23 @@
     <string name="settings_devices_empty">还没有保存的设备</string>
     <string name="library_season_specials">特别篇</string>
     <string name="library_season_number">第 %1$d 季</string>
+    <!-- 历史播放 -->
+    <string name="media_section_history">历史播放</string>
+    <string name="history_title">历史播放</string>
+    <string name="history_subtitle">播放过的电影与剧集自动记录，点击从上次进度接着播</string>
+    <plurals name="history_total_count">
+        <item quantity="other">共 %1$d 条 · 按电影 / 剧集 / 其他分类</item>
+    </plurals>
+    <string name="history_connect_hint">请先连接 CoreELEC 播放设备；离线可查看历史记录，连接后点击条目即可续播。</string>
+    <string name="history_filter_all">全部</string>
+    <string name="history_filter_movies">电影</string>
+    <string name="history_filter_episodes">剧集</string>
+    <string name="history_filter_other">其他</string>
+    <string name="history_syncing">同步中…</string>
+    <string name="history_loading">正在同步历史播放记录…</string>
+    <string name="history_empty">暂无播放记录，播放过的影片和剧集会自动出现在这里</string>
+    <string name="history_resume_position">继续播放 · %1$s</string>
+    <string name="history_source_emby">Emby</string>
+    <string name="toast_history_play_sent">已发送播放指令，正在从上次进度续播</string>
+    <string name="toast_history_resume_failed">已开始播放，但自动跳转上次进度失败</string>
 </resources>

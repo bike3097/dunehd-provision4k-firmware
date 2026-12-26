@@ -496,7 +496,7 @@ private fun LibraryItemCard(
 }
 
 @Composable
-private fun KodiPoster(config: DeviceConfig, art: String, title: String, modifier: Modifier = Modifier) {
+internal fun KodiPoster(config: DeviceConfig, art: String, title: String, modifier: Modifier = Modifier) {
     val bitmap by produceState<ImageBitmap?>(initialValue = null, config.displayAddress, art) {
         value = if (art.isBlank()) null else KodiArtworkLoader.load(config, art)
     }

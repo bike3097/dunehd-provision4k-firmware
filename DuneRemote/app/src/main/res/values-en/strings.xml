@@ -499,4 +499,24 @@
     <string name="settings_devices_empty">No saved devices yet</string>
     <string name="library_season_specials">Specials</string>
     <string name="library_season_number">Season %1$d</string>
+    <!-- Playback history -->
+    <string name="media_section_history">History</string>
+    <string name="history_title">Playback history</string>
+    <string name="history_subtitle">Played movies and episodes are recorded automatically; tap to resume</string>
+    <plurals name="history_total_count">
+        <item quantity="one">%1$d item · grouped by Movie / Episode / Other</item>
+        <item quantity="other">%1$d items · grouped by Movie / Episode / Other</item>
+    </plurals>
+    <string name="history_connect_hint">Connect to a CoreELEC device to resume; history stays available offline.</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_movies">Movies</string>
+    <string name="history_filter_episodes">Episodes</string>
+    <string name="history_filter_other">Other</string>
+    <string name="history_syncing">Syncing…</string>
+    <string name="history_loading">Syncing playback history…</string>
+    <string name="history_empty">No playback history yet. Played movies and episodes appear here automatically.</string>
+    <string name="history_resume_position">Resume at %1$s</string>
+    <string name="history_source_emby">Emby</string>
+    <string name="toast_history_play_sent">Play command sent; resuming from last position</string>
+    <string name="toast_history_resume_failed">Playback started, but seeking to the last position failed</string>
 </resources>

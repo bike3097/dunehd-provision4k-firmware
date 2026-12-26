@@ -54,7 +54,8 @@ class EmbyController(
         val update: ((RemoteUiState) -> RemoteUiState) -> Unit,
         val emit: (RemoteUiEvent) -> Unit,
         val ensureKodiConnected: () -> Boolean,
-        val refreshSnapshot: suspend () -> Unit
+        val refreshSnapshot: suspend () -> Unit,
+        val onPlaybackStarted: (EmbyItem) -> Unit = {}
     )
 
     private var loadSeq = 0
@@ -641,9 +642,10 @@ class EmbyController(
         updateEmby { it.copy(detailPlaying = true) }
         scope.launch {
             try {
-                val targetId = resolvePlayableItemId(embyConfig, detail.item)
-                val streamUrl = repository.resolveStreamUrl(embyConfig, targetId)
+                val target = resolvePlayableItem(embyConfig, detail.item)
+                val streamUrl = repository.resolveStreamUrl(embyConfig, target.id)
                 playback.playStream(host.state().config, streamUrl)
+                host.onPlaybackStarted(target)
                 updateEmby { it.copy(detailPlaying = false) }
                 host.refreshSnapshot()
                 host.emit(RemoteUiEvent.Message(UiText.Resource(R.string.toast_emby_play_sent)))
@@ -657,8 +659,8 @@ class EmbyController(
         }
     }
 
-    private suspend fun resolvePlayableItemId(config: EmbyConfig, item: EmbyItem): String {
-        if (item.isPlayable) return item.id
+    private suspend fun resolvePlayableItem(config: EmbyConfig, item: EmbyItem): EmbyItem {
+        if (item.isPlayable) return item
         if (item.isSeason || item.isSeries) {
             val page = repository.fetchItems(
                 config,
@@ -671,7 +673,7 @@ class EmbyController(
                     sortOrder = "Ascending"
                 )
             )
-            return page.items.firstOrNull()?.id ?: throw EmbyException(R.string.error_emby_no_episode)
+            return page.items.firstOrNull() ?: throw EmbyException(R.string.error_emby_no_episode)
         }
         throw EmbyException(R.string.error_emby_not_playable)
     }

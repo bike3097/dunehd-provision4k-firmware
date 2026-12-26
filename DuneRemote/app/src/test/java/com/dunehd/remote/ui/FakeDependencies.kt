@@ -15,6 +15,7 @@ import com.dunehd.remote.data.model.EmbyItem
 import com.dunehd.remote.data.model.LibraryItem
 import com.dunehd.remote.data.model.LibraryPage
 import com.dunehd.remote.data.model.LibraryRequest
+import com.dunehd.remote.data.model.PlaybackHistoryEntry
 import com.dunehd.remote.data.model.MediaTrack
 import com.dunehd.remote.data.model.InputPreferences
 import com.dunehd.remote.data.model.MonitorInfo
@@ -69,6 +70,8 @@ class FakeSettingsStore(
     var securityPreferencesSaveCount = 0
     var embyConfig = EmbyConfig()
     var embySaveCount = 0
+    var playbackHistory: List<PlaybackHistoryEntry> = emptyList()
+    var playbackHistorySaveCount = 0
 
     init {
         if (devices.isNotEmpty()) saved = devices.first()
@@ -142,6 +145,13 @@ class FakeSettingsStore(
         embyConfig = config
     }
 
+    override suspend fun loadPlaybackHistory(): List<PlaybackHistoryEntry> = playbackHistory
+
+    override suspend fun savePlaybackHistory(entries: List<PlaybackHistoryEntry>) {
+        playbackHistorySaveCount++
+        playbackHistory = entries
+    }
+
     private companion object {
         const val DEFAULT_DEVICE_ID = "device-1"
     }
@@ -210,6 +220,11 @@ class FakeRemoteRepository(
     )
     var failLibrary = false
     val playedStreams = mutableListOf<String>()
+    val seekCalls = mutableListOf<Int>()
+    var failSeek = false
+    var playbackHistory: List<PlaybackHistoryEntry> = emptyList()
+    var failPlaybackHistory = false
+    var playbackHistoryFetchCount = 0
     var libraryPages: MutableMap<com.dunehd.remote.data.model.LibraryCategory, LibraryPage> = mutableMapOf()
 
     override suspend fun getServerInfo(config: DeviceConfig): ServerInfo {
@@ -328,6 +343,17 @@ class FakeRemoteRepository(
 
     override suspend fun playStream(config: DeviceConfig, url: String) {
         playedStreams += url
+    }
+
+    override suspend fun fetchPlaybackHistory(config: DeviceConfig): List<PlaybackHistoryEntry> {
+        playbackHistoryFetchCount++
+        if (failPlaybackHistory) throw IOException("历史播放加载失败")
+        return playbackHistory
+    }
+
+    override suspend fun seekPlayer(config: DeviceConfig, seconds: Int) {
+        if (failSeek) throw IOException("跳转失败")
+        seekCalls += seconds
     }
 }
 

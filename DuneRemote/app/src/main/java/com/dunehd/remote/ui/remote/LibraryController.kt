@@ -40,7 +40,8 @@ class LibraryController(
     private val updateState: ((RemoteUiState) -> RemoteUiState) -> Unit,
     private val emitEvent: (RemoteUiEvent) -> Unit,
     private val ensureConnected: () -> Boolean,
-    private val refreshSnapshot: suspend () -> Unit
+    private val refreshSnapshot: suspend () -> Unit,
+    private val onPlaybackStarted: (LibraryItem) -> Unit = {}
 ) {
     private var loadSeq = 0
     private var searchSeq = 0
@@ -426,6 +427,7 @@ class LibraryController(
             try {
                 repository.playLibraryItem(config, item)
                 DuneLog.i("ViewModel", "Library play command accepted: id=${item.id}")
+                onPlaybackStarted(item)
                 startPlayCooldown(playKey)
                 refreshSnapshot()
                 emitEvent(RemoteUiEvent.Message(UiText.Resource(R.string.toast_library_play_sent)))

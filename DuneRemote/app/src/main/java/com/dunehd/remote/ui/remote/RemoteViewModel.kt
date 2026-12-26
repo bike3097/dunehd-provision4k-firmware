@@ -12,6 +12,7 @@ import com.dunehd.remote.data.model.DiscoveredDevice
 import com.dunehd.remote.data.model.EmbyConfig
 import com.dunehd.remote.data.model.InputPreferences
 import com.dunehd.remote.data.model.MonitorInfo
+import com.dunehd.remote.data.model.PlaybackHistoryEntry
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PvrUiAction
 import com.dunehd.remote.data.model.RemoteAction
@@ -52,7 +53,7 @@ class RemoteViewModel(
     private val settingsStore: SettingsStore,
     private val discovery: DeviceDiscovery,
     private val waker: DeviceWaker,
-    embyRepository: EmbyRepository = EmbyApiClient()
+    private val embyRepository: EmbyRepository = EmbyApiClient()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RemoteUiState())
@@ -97,6 +98,18 @@ class RemoteViewModel(
         emitEvent = { _events.tryEmit(it) },
         refresh = { refreshSnapshotForCurrentPage() }
     )
+    private val historyController = HistoryController(
+        repository = repository,
+        embyRepository = embyRepository,
+        settingsStore = settingsStore,
+        scope = viewModelScope,
+        host = HistoryController.Host(
+            state = { _uiState.value },
+            update = { transform -> _uiState.update(transform) },
+            emit = { _events.tryEmit(it) },
+            ensureKodiConnected = { isConnectedOrPrompt() }
+        )
+    )
     private val embyController = EmbyController(
         repository = embyRepository,
         playback = repository,
@@ -107,7 +120,8 @@ class RemoteViewModel(
             update = { transform -> _uiState.update(transform) },
             emit = { _events.tryEmit(it) },
             ensureKodiConnected = { isConnectedOrPrompt() },
-            refreshSnapshot = { refreshSnapshotForCurrentPage() }
+            refreshSnapshot = { refreshSnapshotForCurrentPage() },
+            onPlaybackStarted = { historyController.recordEmbyPlayback(it) }
         )
     )
     private val libraryController = LibraryController(
@@ -117,7 +131,8 @@ class RemoteViewModel(
         updateState = { transform -> _uiState.update(transform) },
         emitEvent = { _events.tryEmit(it) },
         ensureConnected = { isConnectedOrPrompt() },
-        refreshSnapshot = { refreshSnapshotForCurrentPage() }
+        refreshSnapshot = { refreshSnapshotForCurrentPage() },
+        onPlaybackStarted = { historyController.recordLibraryPlayback(it) }
     )
 
     init {
@@ -152,6 +167,7 @@ class RemoteViewModel(
             val securityPreferences = loadSecurityPreferencesSafely(settingsStore)
             NetworkSecurityPolicy.update(securityPreferences)
             val embyConfig = loadEmbyConfigSafely(settingsStore)
+            val playbackHistory = loadPlaybackHistorySafely(settingsStore)
             val saved = active ?: devices.firstOrNull() ?: DeviceConfig()
             configLoaded = true
             DuneLog.i(
@@ -171,6 +187,7 @@ class RemoteViewModel(
                 tinyPpiStatus = if (tinyConfig.enabled) TinyPpiStatus.UNAVAILABLE else TinyPpiStatus.DISABLED,
                 tinyPpiDraft = tinyConfig,
                 emby = EmbyUiState(config = embyConfig, draft = embyConfig),
+                history = HistoryUiState(entries = playbackHistory),
                 showConnectionDialog = !saved.isValid
             )
             if (foreground && !autoConnectAttempted) {
@@ -199,6 +216,7 @@ class RemoteViewModel(
     fun onAppBackground() {
         foreground = false
         DuneLog.d("ViewModel", "App background, stop polling and realtime")
+        historyController.flush()
         stopPolling()
         stopRealtime()
         cancelReconnect()
@@ -326,6 +344,7 @@ class RemoteViewModel(
     fun disconnect() {
         DuneLog.i("ViewModel", "Manual disconnect")
         shouldAutoReconnect = false
+        historyController.finishActivePlayback()
         connectJob?.cancel()
         connectJob = null
         stopPolling()
@@ -439,6 +458,7 @@ class RemoteViewModel(
                 failureCount = 0
                 if (action == RemoteAction.STOP) {
                     _uiState.update { it.copy(player = PlayerSnapshot.idle()) }
+                    historyController.finishActivePlayback()
                 }
                 if (action in SNAPSHOT_REFRESH_ACTIONS) {
                     refreshSnapshotForCurrentPage()
@@ -493,6 +513,7 @@ class RemoteViewModel(
             try {
                 repository.shutdown(config)
                 DuneLog.i("ViewModel", "Shutdown command accepted")
+                historyController.finishActivePlayback()
                 shouldAutoReconnect = false
                 connectJob?.cancel()
                 connectJob = null
@@ -940,6 +961,8 @@ class RemoteViewModel(
 
     fun onEmbyAction(action: EmbyUiAction) = embyController.handle(action)
 
+    fun onHistoryAction(action: HistoryUiAction) = historyController.handle(action)
+
     private suspend fun persistActive(config: DeviceConfig): DeviceConfig {
         val saved = settingsStore.saveDevice(config)
         settingsStore.setActiveDevice(saved.id)
@@ -1065,6 +1088,7 @@ class RemoteViewModel(
                         )
                     }
                 }
+                historyController.observeSnapshot(snapshot)
             }
         } catch (e: CancellationException) {
             throw e
@@ -1077,6 +1101,7 @@ class RemoteViewModel(
             if (failureCount >= MAX_POLL_FAILURES) {
                 failureCount = 0
                 DuneLog.e("ViewModel", "Connection lost after $MAX_POLL_FAILURES poll failures, scheduling reconnect")
+                historyController.finishActivePlayback()
                 stopPolling()
                 stopRealtime()
                 _uiState.update {
@@ -1183,6 +1208,17 @@ private val SNAPSHOT_REFRESH_ACTIONS = setOf(
     RemoteAction.INFO,
     RemoteAction.CODEC_INFO
 )
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun loadPlaybackHistorySafely(store: SettingsStore): List<PlaybackHistoryEntry> =
+    try {
+        store.loadPlaybackHistory()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        DuneLog.w("ViewModel", "Load playback history failed", e)
+        emptyList()
+    }
 
 @Suppress("TooGenericExceptionCaught")
 private suspend fun loadEmbyConfigSafely(store: SettingsStore): EmbyConfig =

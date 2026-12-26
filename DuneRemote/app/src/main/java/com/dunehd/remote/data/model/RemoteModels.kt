@@ -75,7 +75,12 @@ data class PlayerSnapshot(
     val streamInfo: PlaybackStreamInfo = PlaybackStreamInfo(),
     /** 当前播放条目所属剧集库 ID；非剧集或信息缺失时为 null，用于“剧集库选集”直达分集。 */
     val tvShowId: Int? = null,
-    val seasonNumber: Int? = null
+    val seasonNumber: Int? = null,
+    /** Player.GetItem 返回的媒体类型（movie / episode 等）与视频库 DBID，用于历史播放归类。 */
+    val dbType: String = "",
+    val dbId: Int = 0,
+    /** 当前条目海报（art.poster / art.thumb / thumbnail），历史记录离线展示用。 */
+    val poster: String = ""
 ) {
     companion object {
         fun idle(): PlayerSnapshot = PlayerSnapshot()

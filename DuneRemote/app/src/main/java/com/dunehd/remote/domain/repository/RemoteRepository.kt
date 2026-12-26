@@ -42,4 +42,6 @@ interface RemoteRepository : LibraryRepository, StreamPlayback {
     suspend fun setSubtitle(config: DeviceConfig, playerId: Int, subtitleIndex: Int?)
     suspend fun fetchPlaylist(config: DeviceConfig): PlaylistSelection
     suspend fun playPlaylistItem(config: DeviceConfig, playerId: Int, index: Int)
+    /** 当前播放器跳转到指定秒数；历史播放对直链流恢复上次进度时使用。 */
+    suspend fun seekPlayer(config: DeviceConfig, seconds: Int)
 }

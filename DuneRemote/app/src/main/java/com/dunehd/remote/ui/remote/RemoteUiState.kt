@@ -12,6 +12,8 @@ import com.dunehd.remote.data.model.InputPreferences
 import com.dunehd.remote.data.model.LibraryFolder
 import com.dunehd.remote.data.model.LibraryItem
 import com.dunehd.remote.data.model.MonitorInfo
+import com.dunehd.remote.data.model.PlaybackHistoryEntry
+import com.dunehd.remote.data.model.PlaybackHistoryFilter
 import com.dunehd.remote.data.model.PlayerSnapshot
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistSelection
@@ -46,6 +48,20 @@ data class LibraryUiState(
 ) {
     val hasHistory: Boolean
         get() = searchActive || searchQuery.isNotBlank() || path.isNotEmpty()
+}
+
+data class HistoryUiState(
+    val entries: List<PlaybackHistoryEntry> = emptyList(),
+    val filter: PlaybackHistoryFilter = PlaybackHistoryFilter.ALL,
+    val syncing: Boolean = false,
+    val error: UiText? = null,
+    val playingKey: String? = null
+) {
+    val filteredEntries: List<PlaybackHistoryEntry>
+        get() = entries.filter { it.matchesFilter(filter) }
+
+    val hasActiveFilter: Boolean
+        get() = filter != PlaybackHistoryFilter.ALL
 }
 
 data class EmbyUiState(
@@ -142,6 +158,7 @@ data class RemoteUiState(
     val playlistError: UiText? = null,
     val library: LibraryUiState = LibraryUiState(),
     val emby: EmbyUiState = EmbyUiState(),
+    val history: HistoryUiState = HistoryUiState(),
     val pvr: PvrUiState = PvrUiState()
 )
 

@@ -13,6 +13,7 @@ Dune Remote 是一款面向 **腾讯极光 4 Pro / Dune HD Pro Vision 4K（CoreE
 - 监控页通过 `XBMC.GetInfoLabels` 读取 CoreELEC `DialogPlayerProcessInfo` 使用的 InfoLabels（视频/音频解码器、像素格式、去隔行、实时码率、HDR/杜比视界、缓存、CPU/内存/温度/频率、队列等），并保留 `Player.GetItem(streamdetails)` 媒体信息与设备信息。
 - **TinyPPI 监控增强（可选）**：设置页新增「监控增强」分组与使用说明，可配置 TinyPPI Web 面板端口（默认 `8099`）与访问令牌；开启后监控页通过 TinyPPI HTTP API `/api/state` 显示 HDR 源/有效/输出、帧率、视频处理、音频、系统分组与杜比视界元数据，并把 CPU/温度/内存/缓存合并到设备负载卡片；连接失败自动回退 CoreELEC InfoLabels。
 - **原生 Emby 客户端（自研，不依赖 Kodi 插件）**：支持 Emby 服务器直连登录、加密保存凭据、媒体库/剧集/季/分集浏览、搜索、追剧式影片详情页（backdrop、评分/年份/时长/分级/题材、简介、媒体规格、文件路径、演员）、收藏、触发服务器媒体库扫描并显示进度、详情页一键让 Kodi 播放（兼容 STRM/302 直链）。界面遵循 OPPO Cinema 风格：宽屏多列海报墙 + 16:9 沉浸式详情页。
+- **历史播放与续播（v1.5.0）**：媒体页新增「历史播放」页签，所有播放过的电影、剧集 / 分集、其他视频按类型分类，按最近播放倒序持久保存（最多 300 条，覆盖安装保留，卸载清除）；支持「全部 / 电影 / 剧集 / 其他」筛选、同步刷新、类型与 Emby 来源角标、播放进度条与续播时间。播放开始时立即入库，播放中按 Kodi `Player.GetItem` 快照更新断点，停止/退出/切后台落盘；播放进度达到 95% 视为看完并清除续播点。点击电影/剧集/其他历史条目从上次断点继续播放（Kodi 库条目走 `Player.Open(resume=true)`，Emby 与直链条目重新解析地址后 `Player.Seek` 续播），已看完条目从头播放。
 - **影视库动态聚合列表（v1.4.3）**：媒体 → 影视库连接设备后自动读取 Kodi 视频资料库，默认「全部」汇总电影与剧集并分页加载；可切换「全部 / 电影 / 电视剧」，点击电影直接下发 Kodi `Player.Open` 续播，点击剧集进入季 → 分集播放。数据范围与 Kodi 资料库一致：已同步进 Kodi 的 Emby 影片、已扫描入库的 NAS/SMB 影片都会显示；剧库 clean 插件不写 Kodi 资料库，需在剧库插件内浏览或经 Emby/STRM 入库后才会出现在影视库。未同步的 Emby 媒体库仍可在「Emby」页直接浏览播放。
 - **剧集库选集（P2）**：媒体页提供「剧集库选集」，当前播放为剧集时按 `tvshowid` 直达 `VideoLibrary.GetEpisodes` 分集页，不依赖当前播放列表。
 - **自定义按键与反馈（P2）**：设置 → 外观 → 按键与反馈，可调触感轻/中/强、按键音开关与底部 4 个快捷按键布局（9 个动作互不重复）。
@@ -29,12 +30,13 @@ Dune Remote 是一款面向 **腾讯极光 4 Pro / Dune HD Pro Vision 4K（CoreE
 1. 在播放器进入 Kodi `设置 → 服务 → 控制`：确认已开启「允许通过 HTTP 远程控制」（默认端口 `8080`）。本定制固件 beta62+（含 beta91）默认开启 8080、认证开启，用户名为 `kodi`、默认密码为 `kodi`，首次连接后建议在 Kodi 中修改密码；若曾手动关闭，请重新开启并填写用户名和密码（空密码时 Kodi 会拒绝启动 8080 服务）。
 2. 如需 WebSocket 实时推送（9090）：进入 `设置 → 服务 → 控制 → 应用程序控制`，开启「允许其他系统上的程序控制 Kodi」（`Allow remote control from applications on other systems`）。固件默认只监听 `127.0.0.1:9090`（`services.esallinterfaces=false`），未开启时 App 会自动回退 HTTP 轮询，不影响遥控与监控；该接口无独立密码，建议只在可信局域网开启。
 3. 确保手机与播放器位于同一局域网；固件 beta91+ 已启用 Avahi/Zeroconf（`_xbmc-jsonrpc-h._tcp`），可在连接弹窗点击「扫描局域网设备」自动发现并填入 IP。Android 17 首次启动请允许「本地网络」权限。
-4. 安装 APK：Release 包位于 `app/build/outputs/apk/release/app-release.apk`（已签名混淆），Debug 包位于 `app/build/outputs/apk/debug/app-debug.apk`。
+4. 安装 APK：Release 包位于 `app/build/outputs/apk/release/app-release.apk`（已签名混淆），历史版本位于 `apk/`，Debug 包位于 `app/build/outputs/apk/debug/app-debug.apk`。
 5. 首次启动点击「连接设备」，填写设备 IP（例如 `192.168.1.13`）、端口 `8080` 与第 1 步设置的用户名/密码，测试并保存。
 
 ### 下载与更新日志
 
-- 最新 APK 与历史版本位于 GitHub 二进制目录 [`apk/`](apk/README.md)，当前版本 `v1.4.3`。
+- 最新 APK 与历史版本位于 GitHub 二进制目录 [`apk/`](apk/README.md)，当前版本 `v1.5.0`。
+- v1.5.0 历史播放与续播说明见 [`docs/v1.5.0-历史播放与续播说明.md`](docs/v1.5.0-历史播放与续播说明.md)。
 - 版本更新日志见 [`apk/CHANGELOG.md`](apk/CHANGELOG.md)。
 - v1.4.3 影视库动态列表与来源说明见 [`docs/v1.4.3-影视库动态列表与来源说明.md`](docs/v1.4.3-影视库动态列表与来源说明.md)。
 - v1.4.2 审计修复记录见 [`docs/v1.4.2-源码审计修复报告.md`](docs/v1.4.2-源码审计修复报告.md)。

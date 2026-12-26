@@ -1,5 +1,21 @@
 # DuneRemote APK 更新日志
 
+## v1.5.0 — 2026-12-26（versionCode 29）
+
+### 历史播放与续播
+- 媒体页新增第 4 个页签「历史播放」：持久保存所有播放过的视频，按「电影 / 剧集 / 其他」分类，支持全部与分类筛选、最近播放倒序、最多 300 条。
+- 播放开始时立即写入历史；播放中通过 Kodi `Player.GetItem` 快照跟踪当前内容与断点（每 5 秒节流落盘）；停止、退出、切后台、连接丢失、关机前落盘。达到 95% 视为看完并清除续播点，历史仍保留。
+- Kodi 视频库历史通过 `VideoLibrary.GetMovies` / `GetEpisodes` 的 `lastplayed` 回补合并，旧播放记录也能看到；本地正在播放的较新进度优先。
+- 点击历史条目续播：Kodi 影视库条目使用 `Player.Open`（`options.resume=true`）；Emby 条目重新解析播放地址后 `Player.Seek` 到断点；直链条目 `Player.Open` 后 `Player.Seek` 到断点；已看完或断点无效则从头播放。
+- 历史页展示海报、类型角标、Emby 来源角标、进度条、续播时间；支持手动同步刷新；隐藏本地已删/已看完的续播点仍保留条目。
+- 播放记录仅保存公开元数据（标题、类型、ID、GUID、年份、集数、海报、断点/总时长、最近时间），不保存访问令牌、密码或带鉴权的播放 URL。
+
+### 验证
+- 单元测试 102/102 PASS（含新增 `HistoryFeatureTest` 11 项、`KodiJsonRpcClientMockWebServerTest` 新增 2 项，连续两轮）；Detekt 0 issue；Android Lint `No issues found`；Release 构建成功。
+- APK Signature Scheme v2 通过，证书 SHA-256 `e74864fbf5df744852fdf2b0c6f697388d0fca27bc582a944dd8e9b8b2644a19`，与 v1.4.3 一致，可覆盖安装。
+- APK：`DuneRemote-v1.5.0.apk`（2,401,996 字节）
+- SHA-256：`6029cfcfd91e0fe6708a97c5894a0e9583de6dc6ecb759ff58559a52a0cbab1e`
+
 ## v1.4.3 — 2026-12-25（versionCode 28）
 
 ### 影视库动态聚合列表

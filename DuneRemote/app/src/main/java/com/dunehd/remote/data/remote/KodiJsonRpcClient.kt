@@ -19,6 +19,7 @@ import com.dunehd.remote.data.model.PvrBroadcast
 import com.dunehd.remote.data.model.PvrChannel
 import com.dunehd.remote.data.model.PvrParser
 import com.dunehd.remote.data.model.PvrTimer
+import com.dunehd.remote.data.model.PlaybackHistoryEntry
 import com.dunehd.remote.data.model.PlaybackTracks
 import com.dunehd.remote.data.model.PlaylistSelection
 import com.dunehd.remote.data.model.RemoteAction
@@ -379,6 +380,39 @@ class KodiJsonRpcClient {
         return JSONObject().put("or", terms)
     }
 
+    suspend fun fetchPlaybackHistory(config: DeviceConfig): List<PlaybackHistoryEntry> =
+        withContext(Dispatchers.IO) {
+            val limits = JSONObject().put("start", 0).put("end", HISTORY_FETCH_LIMIT)
+            val sort = JSONObject().put("method", "lastplayed").put("order", "descending")
+            val movieArgs = JSONObject()
+                .put("sort", sort)
+                .put("limits", limits)
+                .put(
+                    "properties",
+                    JSONArray(
+                        listOf(
+                            "title", "year", "art", "thumbnail", "file",
+                            "resume", "runtime", "lastplayed", "playcount"
+                        )
+                    )
+                )
+            val episodeArgs = JSONObject()
+                .put("sort", JSONObject().put("method", "lastplayed").put("order", "descending"))
+                .put("limits", JSONObject().put("start", 0).put("end", HISTORY_FETCH_LIMIT))
+                .put(
+                    "properties",
+                    JSONArray(
+                        listOf(
+                            "title", "showtitle", "season", "episode", "tvshowid", "art",
+                            "thumbnail", "file", "resume", "runtime", "lastplayed", "playcount"
+                        )
+                    )
+                )
+            val movies = call(config, "VideoLibrary.GetMovies", movieArgs).optJSONObject("result")
+            val episodes = call(config, "VideoLibrary.GetEpisodes", episodeArgs).optJSONObject("result")
+            KodiHistoryParser.parsePlaybackHistory(movies, episodes)
+        }
+
     suspend fun playLibraryItem(config: DeviceConfig, item: LibraryItem) = withContext(Dispatchers.IO) {
         val idKey = when (item.type) {
             LibraryItemType.MOVIE -> "movieid"
@@ -403,6 +437,28 @@ class KodiJsonRpcClient {
             method = "Player.Open",
             params = JSONObject().put("item", JSONObject().put("file", url)),
             readTimeoutMs = PLAYER_OPEN_READ_TIMEOUT_MS
+        )
+        Unit
+    }
+
+    suspend fun seekPlayer(config: DeviceConfig, seconds: Int) = withContext(Dispatchers.IO) {
+        if (seconds <= 0) return@withContext
+        val player = requireActivePlayer(config)
+        val safeSeconds = seconds.coerceAtLeast(0)
+        val hours = safeSeconds / 3600
+        val minutes = (safeSeconds % 3600) / 60
+        val secs = safeSeconds % 60
+        val time = JSONObject()
+            .put("hours", hours)
+            .put("minutes", minutes)
+            .put("seconds", secs)
+            .put("milliseconds", 0)
+        call(
+            config,
+            method = "Player.Seek",
+            params = JSONObject()
+                .put("playerid", player.first)
+                .put("value", JSONObject().put("time", time))
         )
         Unit
     }
@@ -432,7 +488,7 @@ class KodiJsonRpcClient {
                     JSONArray(
                         listOf(
                             "title", "showtitle", "season", "episode", "tvshowid",
-                            "artist", "album", "thumbnail", "file", "streamdetails"
+                            "artist", "album", "thumbnail", "file", "streamdetails", "art"
                         )
                     )
                 )
@@ -470,8 +526,20 @@ class KodiJsonRpcClient {
             filePath = item?.optString("file", "").orEmpty(),
             streamInfo = KodiMediaParser.parseStreamInfo(item, props),
             tvShowId = item?.optInt("tvshowid", -1)?.takeIf { it > 0 },
-            seasonNumber = item?.optInt("season", -1)?.takeIf { it >= 0 }
+            seasonNumber = item?.optInt("season", -1)?.takeIf { it >= 0 },
+            dbType = item?.optString("type", "").orEmpty(),
+            dbId = item?.optInt("id", -1)?.takeIf { it > 0 } ?: 0,
+            poster = itemPoster(item)
         )
+    }
+
+    private fun itemPoster(item: JSONObject?): String {
+        val art = item?.optJSONObject("art")
+        return art?.optString("poster", "").orEmpty().ifBlank {
+            art?.optString("thumb", "").orEmpty().ifBlank {
+                item?.optString("thumbnail", "").orEmpty()
+            }
+        }
     }
 
     private fun call(
@@ -622,6 +690,7 @@ class KodiJsonRpcClient {
         const val HTTP_FORBIDDEN = 403
         const val MAX_ERROR_BODY_LENGTH = 120
         const val SUBTITLE_OFF = "off"
+        const val HISTORY_FETCH_LIMIT = 200
         val HTTP_SUCCESS_RANGE = 200..299
         val WHITESPACE_REGEX = Regex("\\s+")
     }

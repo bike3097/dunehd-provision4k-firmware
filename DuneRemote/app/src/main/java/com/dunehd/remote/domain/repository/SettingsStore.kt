@@ -3,6 +3,7 @@ package com.dunehd.remote.domain.repository
 import com.dunehd.remote.data.model.DeviceConfig
 import com.dunehd.remote.data.model.EmbyConfig
 import com.dunehd.remote.data.model.InputPreferences
+import com.dunehd.remote.data.model.PlaybackHistoryEntry
 import com.dunehd.remote.data.model.SecurityPreferences
 import com.dunehd.remote.data.model.ThemeMode
 import com.dunehd.remote.data.model.ThemeStyle
@@ -38,4 +39,8 @@ interface SettingsStore {
     /** P3 仅 HTTPS 与主机白名单。 */
     suspend fun loadSecurityPreferences(): SecurityPreferences = SecurityPreferences()
     suspend fun saveSecurityPreferences(preferences: SecurityPreferences) {}
+
+    /** 遥控器历史播放记录（按类型与最近播放时间持久化）。 */
+    suspend fun loadPlaybackHistory(): List<PlaybackHistoryEntry> = emptyList()
+    suspend fun savePlaybackHistory(entries: List<PlaybackHistoryEntry>) {}
 }
