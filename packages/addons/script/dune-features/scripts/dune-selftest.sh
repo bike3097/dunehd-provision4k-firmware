@@ -46,7 +46,12 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.4"
+SELFTEST_VER="6.5"
+# [v6.5][R257 内核噪声治理] KNOWN_NOISE 收窄：移除 R257 已在内核/媒体模块/DTB
+#   源头修复的 18 类启动日志（CVBS/ION/胶片颗粒/DMA池/ASoC T9015/TDM控制/USB hub/
+#   dwc3 dr_mode/hidepid=invisible/cgroup2 nsdelegate/rtc hctosys/缓存层级/asoc debug/
+#   media_clock 门控/mux 等），并新增“R257 内核噪声源头治理”零命中校验，
+#   防止补丁未随镜像生效时被旧白名单吞掉。
 # [v6.4][R248 日志复查] 20k 默认图标清单补齐 8 个 DefaultAddon*.png（33→41）；
 #   验收4 decoder timeout 排除停播 CloseFile 2 秒内的 flush 超时误报；
 #   新增 20p：Emby 后台探测(VideoThumbLoader) 0 次、FastVFS 视频并行预取(kernel/INFO)、
@@ -868,7 +873,9 @@ section "15. 内核日志错误扫描"
 # 已知无害噪声白名单：Amlogic 4.9.269 + CoreELEC 21.x 在本机型的固定启动 probe 打印，
 # 官方原厂固件与本项目所有历史版本同样打印，对启动/播放/DV/WiFi 零功能影响。
 # 仅归类计数、不告警；崩溃硬信号与未知 error 仍单独暴露，绝不掩盖真故障。
-KNOWN_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film grain not support|failed to init DMA memory pool|aml_iomap: (read|write) cbus reg|aucpu_fw|load aucpu_fw|load start_aucpu_fw|vad_platform_probe|ASoC: Failed to add route|Failed to add I2SIn CLK|failed add snd tdm controls|Failed to add audio effects|Configuration mismatch. dr_mode forced to host|config failed, hub doesn.t have any ports|Cannot enable. Maybe the USB cable is bad|BIG FAT WARNING|is removable. suspend/resume may not work|older than systemd.s required baseline|bpf-firewall|get gate .* control failed|bus:host_access.*error|fail to init PTP|WL_AP_OWE_BKPORT not patched|vout: error: no matched vout mode, exit|Could not get rate \(-23\)|ramoops|pstore:|mtdoops:|Kernel command line:|No filesystem errors found|asoc debug:'
+KNOWN_NOISE='aml_iomap: (read|write) cbus reg|aucpu_fw|load aucpu_fw|load start_aucpu_fw|vad_platform_probe|Failed to add audio effects|Cannot enable. Maybe the USB cable is bad|BIG FAT WARNING|is removable. suspend/resume may not work|older than systemd.s required baseline|bpf-firewall|bus:host_access.*error|WL_AP_OWE_BKPORT not patched|vout: error: no matched vout mode, exit|Could not get rate \(-23\)|ramoops|pstore:|mtdoops:|Kernel command line:|No filesystem errors found'
+# R257 已在源码/DTB 源头治理的 dmesg 噪声：0 命中才算通过；不得再放入 KNOWN_NOISE。
+R257_FIXED_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film grain not support|failed to init DMA memory pool|ASoC: Failed to add route|ASoC: mux .* has no paths|Failed to add I2SIn CLK|failed add snd tdm controls|Configuration mismatch. dr_mode forced to host|config failed, hub doesn.t have any ports|Unsupported the hub|Unable to detect cache hierarchy|fail to init PTP|get gate .* control (failed|ok)|get mux clk err|asoc debug:|hctosys: unable to open rtc|proc: unrecognized mount option "hidepid=invisible"|cgroup2: unknown option "nsdelegate"'
 # 崩溃硬信号：命中即判 FAIL，不受白名单屏蔽。
 # 注意区分大小写：内核真崩溃打印为 "Call Trace:" / "Oops:" / "Kernel panic"，
 # 必须带冒号/首字母大写，避免误伤正常的 ramoops/mtdoops（持久日志设备名含小写 oops）。
@@ -921,10 +928,17 @@ else
   fi
   pass "内核日志错误扫描" "error/failed 共 ${KNOWN_N:-0} 行命中已知噪声白名单${_healed_msg}；无崩溃信号、无未知 error"
 fi
-info "已知无害噪声" "${KNOWN_N:-0} 行已归类忽略：CVBS时钟/ion内存/DMA池/cbus寄存器/aucpu固件/VAD/ASoC音频路由/USB hub/BIG FAT WARNING/systemd内核基线/BPF/dhd历史等"
+info "已知无害噪声" "${KNOWN_N:-0} 行已归类忽略：历史白名单（cbus/aucpu/vad/effects/USB枚举/systemd基线/BPF/dhd等）；R257 已源头修复项不再纳入白名单"
 if [ "$WLAN_HEALED" -eq 1 ] && [ "${HEALED_N:-0}" -gt 0 ]; then
   info "已自愈历史错误" "${HEALED_N} 行 WiFi 首载失败(dhdpcie probe/ramsize/max-retry)发生在固件下载前、已由 step0 硬件复位救回；wlan0 当前为真固件 MAC 且健康，故降为提示不告警（wlan0 真挂掉时本规则不启用，仍会 FAIL）"
   printf '%s\n' "$HEALED_HIT" | tail -n 20 >> "$LOG" 2>/dev/null
+fi
+FIXED_N="$(printf '%s\n' "$DMESG" | grep -iE "$R257_FIXED_NOISE" 2>/dev/null | grep -c . 2>/dev/null)"
+if [ "${FIXED_N:-0}" -eq 0 ]; then
+  pass "R257 内核噪声源头治理" "已修复的内核/媒体/DTB dmesg 噪声 0 命中（CVBS/ION/胶片颗粒/DMA池/ASoC T9015/TDM控制/USB hub/dwc3驱动模式/hidepid/nsdelegate/rtc/缓存层级/asoc debug/media_clock）"
+else
+  warn "R257 内核噪声回归" "${FIXED_N:-0} 行已修复噪声仍出现（检查 linux-14/media 004 补丁与 DTB 是否随镜像生效，见下方摘录）"
+  printf '%s\n' "$DMESG" | grep -iE "$R257_FIXED_NOISE" | tail -n 20 >> "$LOG" 2>/dev/null
 fi
 
 # ---------- 16. 网络 MTU 只读探测（R47，合并自 dune-mtu-tuner）----------

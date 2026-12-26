@@ -1,0 +1,277 @@
+--- a/drivers/amlogic/media/common/ion_dev/dev_ion.c
++++ b/drivers/amlogic/media/common/ion_dev/dev_ion.c
+@@ -205,15 +205,15 @@
+ 	/* init reserved memory */
+ 	err = of_reserved_mem_device_init(&pdev->dev);
+ 	if (err != 0)
+-		ION_INFO("failed get reserved memory\n");
++		ION_DEBUG("optional reserved memory not available\n");
+ 	err = of_reserved_mem_device_init_by_idx(&pdev->dev,
+ 		pdev->dev.of_node, 1);
+ 	if (err != 0)
+-		ION_INFO("failed get fb memory\n");
++		ION_DEBUG("optional fb reserved memory not available\n");
+ 	err = of_reserved_mem_device_init_by_idx(&pdev->dev,
+ 		pdev->dev.of_node, 2);
+ 	if (err != 0)
+-		ION_INFO("failed get secure memory\n");
++		ION_DEBUG("optional secure reserved memory not available\n");
+ 	heaps = kcalloc(num_heaps, sizeof(struct ion_heap *), GFP_KERNEL);
+ 	if (!heaps)
+ 		return -ENOMEM;
+--- a/drivers/amlogic/media/video_sink/video_hw.c
++++ b/drivers/amlogic/media/video_sink/video_hw.c
+@@ -6600,7 +6600,7 @@
+ #else
+ static int fgrain_init(u8 layer_id, u32 table_size)
+ {
+-	pr_info("warning: film grain not support!\n");
++	pr_debug("film grain is not supported on this platform\n");
+ 	return 0;
+ }
+ 
+--- a/drivers/amlogic/media/vout/cvbs/cvbs_out.c
++++ b/drivers/amlogic/media/vout/cvbs/cvbs_out.c
+@@ -1474,19 +1474,19 @@
+ 	cvbs_drv->clk_gate_state = 0;
+ 	cvbs_drv->venci_top_gate = devm_clk_get(dev, "venci_top_gate");
+ 	if (IS_ERR(cvbs_drv->venci_top_gate))
+-		cvbs_log_err("error: %s: clk venci_top_gate\n", __func__);
++		dev_dbg(dev, "optional clk venci_top_gate not available\n");
+ 
+ 	cvbs_drv->venci_0_gate = devm_clk_get(dev, "venci_0_gate");
+ 	if (IS_ERR(cvbs_drv->venci_0_gate))
+-		cvbs_log_err("error: %s: clk venci_0_gate\n", __func__);
++		dev_dbg(dev, "optional clk venci_0_gate not available\n");
+ 
+ 	cvbs_drv->venci_1_gate = devm_clk_get(dev, "venci_1_gate");
+ 	if (IS_ERR(cvbs_drv->venci_1_gate))
+-		cvbs_log_err("error: %s: clk venci_1_gate\n", __func__);
++		dev_dbg(dev, "optional clk venci_1_gate not available\n");
+ 
+ 	cvbs_drv->vdac_clk_gate = devm_clk_get(dev, "vdac_clk_gate");
+ 	if (IS_ERR(cvbs_drv->vdac_clk_gate))
+-		cvbs_log_err("error: %s: clk vdac_clk_gate\n", __func__);
++		dev_dbg(dev, "optional clk vdac_clk_gate not available\n");
+ }
+ 
+ static void cvbsout_clktree_remove(struct device *dev)
+--- a/drivers/base/cacheinfo.c
++++ b/drivers/base/cacheinfo.c
+@@ -211,7 +211,7 @@
+ 	 */
+ 	ret = cache_shared_cpu_map_setup(cpu);
+ 	if (ret) {
+-		pr_warn("Unable to detect cache hierarchy for CPU %d\n", cpu);
++		pr_debug("no DT cache hierarchy for CPU %d\n", cpu);
+ 		goto free_ci;
+ 	}
+ 	return 0;
+--- a/drivers/base/dma-coherent.c
++++ b/drivers/base/dma-coherent.c
+@@ -291,6 +291,9 @@
+ {
+ 	struct dma_coherent_mem *mem = rmem->priv;
+ 
++	if (!rmem->size)
++		return -ENODEV;
++
+ 	if (!mem &&
+ 	    !dma_init_coherent_memory(rmem->base, rmem->base, rmem->size,
+ 				      DMA_MEMORY_MAP | DMA_MEMORY_EXCLUSIVE,
+--- a/drivers/net/ethernet/stmicro/stmmac/stmmac_main.c
++++ b/drivers/net/ethernet/stmicro/stmmac/stmmac_main.c
+@@ -1800,8 +1800,10 @@
+ 
+ 	if (init_ptp) {
+ 		ret = stmmac_init_ptp(priv);
+-		if (ret)
+-			netdev_warn(priv->dev, "fail to init PTP.\n");
++		if (ret == -EOPNOTSUPP)
++			netdev_dbg(priv->dev, "PTP not supported by hardware\n");
++		else if (ret)
++			netdev_warn(priv->dev, "fail to init PTP (%d).\n", ret);
+ 	}
+ 
+ #ifdef CONFIG_DEBUG_FS
+--- a/drivers/rtc/hctosys.c
++++ b/drivers/rtc/hctosys.c
+@@ -34,7 +34,7 @@
+ 	struct rtc_device *rtc = rtc_class_open(CONFIG_RTC_HCTOSYS_DEVICE);
+ 
+ 	if (rtc == NULL) {
+-		pr_info("unable to open rtc device (%s)\n",
++		pr_debug("no rtc device (%s), skipping hctosys\n",
+ 			CONFIG_RTC_HCTOSYS_DEVICE);
+ 		goto err_open;
+ 	}
+--- a/drivers/usb/core/hub.c
++++ b/drivers/usb/core/hub.c
+@@ -1379,7 +1379,7 @@
+ 		message = "hub has too many ports!";
+ 		ret = -ENODEV;
+ 		goto fail;
+-	} else if (hub->descriptor->bNbrPorts == 0) {
++	} else if (hub->descriptor->bNbrPorts == 0 && hdev->parent) {
+ 		message = "hub doesn't have any ports!";
+ 		ret = -ENODEV;
+ 		goto fail;
+--- a/fs/proc/root.c
++++ b/fs/proc/root.c
+@@ -39,11 +39,14 @@
+ }
+ 
+ enum {
+-	Opt_gid, Opt_hidepid, Opt_err,
++	Opt_gid, Opt_hidepid, Opt_hidepid_invisible, Opt_hidepid_ptraceable,
++	Opt_err,
+ };
+ 
+ static const match_table_t tokens = {
+ 	{Opt_hidepid, "hidepid=%u"},
++	{Opt_hidepid_invisible, "hidepid=invisible"},
++	{Opt_hidepid_ptraceable, "hidepid=ptraceable"},
+ 	{Opt_gid, "gid=%u"},
+ 	{Opt_err, NULL},
+ };
+@@ -79,6 +82,12 @@
+ 			}
+ 			pid->hide_pid = option;
+ 			break;
++		case Opt_hidepid_invisible:
++			pid->hide_pid = 2;
++			break;
++		case Opt_hidepid_ptraceable:
++			pid->hide_pid = 1;
++			break;
+ 		default:
+ 			pr_err("proc: unrecognized mount option \"%s\" "
+ 			       "or missing value\n", p);
+--- a/kernel/cgroup.c
++++ b/kernel/cgroup.c
+@@ -2095,7 +2095,10 @@
+ 		cgroup_enable_task_cg_lists();
+ 
+ 	if (is_v2) {
+-		if (data) {
++		/* systemd mounts cgroup2 with "nsdelegate"; it is a no-op on 4.9.
++		 * Accept only this known option and keep rejecting anything else.
++		 */
++		if (data && strcmp(data, "nsdelegate")) {
+ 			pr_err("cgroup2: unknown option \"%s\"\n", (char *)data);
+ 			put_cgroup_ns(ns);
+ 			return ERR_PTR(-EINVAL);
+--- a/sound/soc/amlogic/auge/audio_controller.c
++++ b/sound/soc/amlogic/auge/audio_controller.c
+@@ -126,7 +126,7 @@
+ {
+ 	struct aml_audio_controller *actrl;
+ 
+-	pr_info("asoc debug: %s-%d\n", __func__, __LINE__);
++	pr_debug("asoc debug: %s-%d\n", __func__, __LINE__);
+ 	actrl = devm_kzalloc(&pdev->dev, sizeof(*actrl), GFP_KERNEL);
+ 	if (!actrl)
+ 		return -ENOMEM;
+--- a/sound/soc/amlogic/auge/extn.c
++++ b/sound/soc/amlogic/auge/extn.c
+@@ -217,7 +217,7 @@
+ 	struct extn *p_extn;
+ 	int ret = 0;
+ 
+-	pr_info("asoc debug: %s-%d\n", __func__, __LINE__);
++	pr_debug("asoc debug: %s-%d\n", __func__, __LINE__);
+ 
+ 	p_extn = (struct extn *)dev_get_drvdata(dev);
+ 
+@@ -276,7 +276,7 @@
+ 	struct snd_pcm_runtime *runtime = substream->runtime;
+ 	struct extn *p_extn = runtime->private_data;
+ 
+-	pr_info("asoc debug: %s-%d\n", __func__, __LINE__);
++	pr_debug("asoc debug: %s-%d\n", __func__, __LINE__);
+ 
+ 	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK)
+ 		aml_audio_unregister_frddr(p_extn->dev, substream);
+@@ -509,7 +509,7 @@
+ 	struct snd_card *card = cpu_dai->component->card->snd_card;
+ 	struct extn *p_extn = snd_soc_dai_get_drvdata(cpu_dai);
+ 
+-	pr_info("asoc debug: %s-%d\n", __func__, __LINE__);
++	pr_debug("asoc debug: %s-%d\n", __func__, __LINE__);
+ 
+ 	extn_create_controls(card, p_extn);
+ 
+--- a/sound/soc/amlogic/auge/tdm.c
++++ b/sound/soc/amlogic/auge/tdm.c
+@@ -1859,11 +1859,17 @@
+ {
+ 	int ret = 0;
+ 	struct aml_tdm *p_tdm = snd_soc_dai_get_drvdata(cpu_dai);
++	struct snd_soc_card *card = cpu_dai->component->card;
+ 
+-	ret = snd_soc_add_dai_controls(cpu_dai, snd_tdm_controls,
+-					ARRAY_SIZE(snd_tdm_controls));
+-	if (ret < 0)
+-		pr_err("%s, failed add snd tdm controls\n", __func__);
++	/* I2SIn CLK is a card-global control (it measures the global TDM input
++	 * clock); only add it on the first TDM DAI of the card.
++	 */
++	if (!snd_soc_card_get_kcontrol(card, "I2SIn CLK")) {
++		ret = snd_soc_add_dai_controls(cpu_dai, snd_tdm_controls,
++						ARRAY_SIZE(snd_tdm_controls));
++		if (ret < 0)
++			pr_err("%s, failed add snd tdm controls\n", __func__);
++	}
+ 
+ 	if (p_tdm->clk_tuning_enable == 1) {
+ 		ret = snd_soc_add_dai_controls(cpu_dai,
+--- a/sound/soc/codecs/amlogic/aml_codec_t9015.c
++++ b/sound/soc/codecs/amlogic/aml_codec_t9015.c
+@@ -289,16 +289,9 @@
+ 			     0, 0, NULL, 0),
+ 	SND_SOC_DAPM_OUT_DRV("LORN_OUT_EN", SND_SOC_NOPM,
+ 			     0, 0, NULL, 0),
+-
+-	/*MUX output source select */
+-	SND_SOC_DAPM_MUX("Lineout left P switch", SND_SOC_NOPM,
+-			 0, 0, &line_out_lp_mux),
+-	SND_SOC_DAPM_MUX("Lineout left N switch", SND_SOC_NOPM,
+-			 0, 0, &line_out_ln_mux),
+-	SND_SOC_DAPM_MUX("Lineout right P switch", SND_SOC_NOPM,
+-			 0, 0, &line_out_rp_mux),
+-	SND_SOC_DAPM_MUX("Lineout right N switch", SND_SOC_NOPM,
+-			 0, 0, &line_out_rn_mux),
++	/* V2/AUGE has no internal DAC widgets, so the lineout muxes have no
++	 * source paths; omit them instead of registering broken DAPM muxes.
++	 */
+ };
+ 
+ static const struct snd_soc_dapm_route T9015_audio_dapm_routes[] = {
+@@ -326,6 +319,16 @@
+ 	{"Lineout right P", NULL, "LORP_OUT_EN"},
+ };
+ 
++/* AUGE V2 path has no Left/Right DAC DAPM widgets; only wire the DRV outputs
++ * to the output pins (the mux switches are omitted in the V2 widget list).
++ */
++static const struct snd_soc_dapm_route T9015_audio_dapm_routes_V2[] = {
++	{"Lineout left N", NULL, "LOLN_OUT_EN"},
++	{"Lineout left P", NULL, "LOLP_OUT_EN"},
++	{"Lineout right N", NULL, "LORN_OUT_EN"},
++	{"Lineout right P", NULL, "LORP_OUT_EN"},
++};
++
+ static int aml_T9015_set_dai_fmt(struct snd_soc_dai *dai, unsigned int fmt)
+ {
+ 	struct snd_soc_codec *codec = dai->codec;
+@@ -589,8 +592,8 @@
+ 		.num_controls = ARRAY_SIZE(T9015_audio_snd_controls),
+ 		.dapm_widgets = T9015_audio_dapm_widgets_V2,
+ 		.num_dapm_widgets = ARRAY_SIZE(T9015_audio_dapm_widgets_V2),
+-		.dapm_routes = T9015_audio_dapm_routes,
+-		.num_dapm_routes = ARRAY_SIZE(T9015_audio_dapm_routes),
++		.dapm_routes = T9015_audio_dapm_routes_V2,
++		.num_dapm_routes = ARRAY_SIZE(T9015_audio_dapm_routes_V2),
+ 	}
+ };
+ 

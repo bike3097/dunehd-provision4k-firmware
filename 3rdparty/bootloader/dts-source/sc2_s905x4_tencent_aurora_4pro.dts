@@ -1728,6 +1728,10 @@
 	dwc3@fde00000 {
 		compatible = "synopsys, dwc3";
 		status = "okay";
+		/* 4Pro uses dwc3 in host-only xHCI mode (no OTG port); declare it
+		 * explicitly so dwc3 does not warn "dr_mode forced to host".
+		 */
+		dr_mode = "host";
 		reg = <0x00 0xfde00000 0x00 0x100000>;
 		interrupts = <0x00 0x82 0x04>;
 		usb-phy = <0x17 0x18>;

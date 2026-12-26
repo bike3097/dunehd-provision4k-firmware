@@ -1,0 +1,30 @@
+--- a/drivers/common/media_clock/clk/clkg12.c
++++ b/drivers/common/media_clock/clk/clkg12.c
+@@ -433,7 +433,7 @@
+ 	do {
+ 		node = &nodes[num - 1];
+ 		if (IS_ERR_OR_NULL(node) || (IS_ERR_OR_NULL(node->clk)))
+-			pr_info("get mux clk err.\n");
++			pr_debug("optional mux clk not available\n");
+ 
+ 		if (!strcmp(node->name, "clk_vdec_mux"))
+ 			gclk.vdec_mux_node = node;
+--- a/drivers/common/media_clock/switch/amports_gate.c
++++ b/drivers/common/media_clock/switch/amports_gate.c
+@@ -98,13 +98,10 @@
+ 		gates[i].clk = devm_clk_get(dev, gates[i].name);
+ 		if (IS_ERR_OR_NULL(gates[i].clk)) {
+ 			gates[i].clk = NULL;
+-			pr_info("get gate %s control failed %p\n",
+-				gates[i].name,
+-				gates[i].clk);
++			pr_debug("optional gate %s not available\n",
++				 gates[i].name);
+ 		} else {
+-			pr_info("get gate %s control ok %p\n",
+-				gates[i].name,
+-				gates[i].clk);
++			pr_debug("gate %s ready\n", gates[i].name);
+ 		}
+ 		gates[i].ref_count = 0;
+ 		mutex_init(&gates[i].mutex);

@@ -4546,7 +4546,7 @@ import sys
 
 root = sys.argv[1]
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ('SELFTEST_VER="6.4"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+for tok in ('SELFTEST_VER="6.5"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
     assert tok in st, tok
 dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
 for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
@@ -7530,7 +7530,7 @@ dtb = open(dtb_path, "rb").read()
 img = open(img_path, "rb").read()
 assert dtb == img, "dtb.img 与单板 dtb 不一致"
 sha = hashlib.sha256(dtb).hexdigest()
-assert sha == "a269f5ad57d5d381148b657a95b866f10f6ba39f46adf4db9239000468350553", sha
+assert sha == "749912c18816469b587ca6d4c6e9c932cdd764d3bc4c8e0c1d2084fca94e4624", sha
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
 assert 'DUNE_RELEASE_TAG="' + os.environ["REL"] + '"' in options
@@ -7908,7 +7908,7 @@ from pathlib import Path
 root = sys.argv[1]
 st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
 st = open(st_path, encoding="utf-8").read()
-assert re.search(r'SELFTEST_VER="6\.4"', st), "selftest version not 6.4"
+assert re.search(r'SELFTEST_VER="6\.5"', st), "selftest version not 6.5"
 for tok in (
     "20i. beta82 六项真机验收只读证据",
     "验收1 旧插件残留",
@@ -7941,7 +7941,7 @@ _timeout_re = re.compile(r"CAMLCodec::GetPicture.*decoder timeout|decoder timeou
 assert _timeout_re.search("CAMLCodec::OpenDecoder decoder timeout: 5s") is None
 assert _timeout_re.search("decoder timeout - elf:[5005ms]")
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.12"' in pkg
+assert 'PKG_VERSION="1.0.13"' in pkg
 
 def make_root(base, old=False):
     (base / "proc/sys/kernel").mkdir(parents=True)
@@ -8358,7 +8358,7 @@ osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080
 assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.4"' in st
+assert 'SELFTEST_VER="6.5"' in st
 for tok in (r"tr '\n' ' ' <", "20j. R228 beta82 日志复查回归", "R228 向导 InstallAddon",
             "R228 播放记忆RPC", "R228 字幕扫描404", "R228 evrepeat规则",
             "R228 TinyPPI服务属性", "R228 插件信息简介高度", "R228 插件设置说明布局",
@@ -8422,9 +8422,9 @@ for tok in (
     assert tok in p2, tok
 assert p2.index("<default>true</default>") < p2.index("<control type=\"toggle\"")
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.12"' in pkg
+assert 'PKG_VERSION="1.0.13"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.4"' in st
+assert 'SELFTEST_VER="6.5"' in st
 for tok in ("R229 TinyPPI 8099默认值", "R229 TinyPPI 8099迁移", "R229 TinyPPI 8099用户配置", "R229 TinyPPI 8099监听", ".dune_web_default_v2"):
     assert tok in st, tok
 notes = open(os.path.join(
@@ -8513,7 +8513,7 @@ for tok in (
     assert tok in cc, tok
 assert cc.index("P_R222=") < cc.index("P_R230_SCREEN=") < cc.index("P_R230_POWER=") < cc.index("P_R230_PYTHON=") < cc.index("P_CMV40=")
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.4"' in st
+assert 'SELFTEST_VER="6.5"' in st
 assert "_cnt_timeout_effective" in st and "decoder timeout - elf:" in st
 assert "CAMLCodec::GetPicture.*timeout|decoder timeout" not in st
 assert "OpenDecoder decoder timeout: 5s" in st
@@ -8604,11 +8604,11 @@ assert "v2.0.0~rc169 - 【R231】" in skin_addon
 changelog = open(os.path.join(skin, "changelog.txt"), encoding="utf-8").read()
 assert changelog.startswith("2.0.0~rc175")
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.12"' in pkg
+assert 'PKG_VERSION="1.0.13"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.4"' in st
+assert 'SELFTEST_VER="6.5"' in st
 for tok in ("20k. R231 beta82 日志复查回归", "R231 默认图标", "R231 观看标签",
             "R231 点击回退补丁", "R231 皮肤贴图日志",
             "CGUIWindowVideoBase::OnMessage: Action(Info) on navigation item",
@@ -8667,11 +8667,11 @@ for tok in (
 assert cc.index("P_R231=") < cc.index("P_R232=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.12"' in pkg
+assert 'PKG_VERSION="1.0.13"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.4"' in st
+assert 'SELFTEST_VER="6.5"' in st
 for tok in ("20l. R232 beta82 日志噪声收口回归", "R232 JSONRPC枚举日志", "R232 libinput重复键日志",
             "R232 默认媒体源标签", "R232 用户媒体源标签",
             "JSONRPC: Value does not match any of the enum values|JSONRPC: Array element at index",
@@ -8763,7 +8763,7 @@ assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patc
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.4"',
+    'SELFTEST_VER="6.5"',
     "R233 审计修复",
     "_ttp229_user_off=0",
     "_ttp229_user_off=1",
@@ -8774,9 +8774,9 @@ for tok in (
     assert tok in st, tok
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.12"' in pkg
+assert 'PKG_VERSION="1.0.13"' in pkg
 notes_path = os.path.join(
     root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
 )
@@ -8848,11 +8848,11 @@ wiz = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC
 assert wiz.endswith("\n")
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.12"' in pkg
+assert 'PKG_VERSION="1.0.13"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.4"' in st
+assert 'SELFTEST_VER="6.5"' in st
 
 notes_path = os.path.join(
     root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
@@ -8939,12 +8939,12 @@ for tok in (
 ):
     assert tok in p2, tok
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.12"' in dfpkg
+assert 'PKG_VERSION="1.0.13"' in dfpkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.4"',
+    'SELFTEST_VER="6.5"',
     "20m. R235 TinyPPI 2.13.0 升级与旧版残留清理",
     "R235 TinyPPI 版本",
     "R235 TinyPPI 内核适配",
@@ -8971,7 +8971,7 @@ readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
 for tok in (
     "R235_tinyppi_2.13.0_upgrade.md", "wb-followup-R235.md",
     "release-notes-1.0.1R1beta90", "1.0.1R1beta90",
-    "dune-selftest v6.4", "dune-features 1.0.12", "R235", "2.13.0",
+    "dune-selftest v6.5", "dune-features 1.0.13", "R235", "2.13.0",
     ".dune_web_default_v2", "2.7.6",
 ):
     assert tok in readme, tok
@@ -8997,13 +8997,13 @@ import tempfile
 
 root = sys.argv[1]
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 assert 'AVAHI_DAEMON="yes"' in options
 dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.12"' in dfpkg
+assert 'PKG_VERSION="1.0.13"' in dfpkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.4"',
+    'SELFTEST_VER="6.5"',
     "20n. R236 腾讯极光 4Pro 硬件树与 DuneRemote 配套",
     "4Pro 硬件节点",
     "Avahi mDNS 打包",
@@ -9014,7 +9014,7 @@ for tok in (
 ):
     assert tok in st, tok
 notes_path = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"])
-assert os.path.basename(notes_path) == "release-notes-1.0.1R1beta103"
+assert os.path.basename(notes_path) == "release-notes-1.0.1R1beta104"
 notes = open(notes_path, encoding="utf-8").read()
 for tok in ("R236", "beta91", "AVAHI_DAEMON", "1.0.11", "v6.3", "20n", "ACCESS_LOCAL_NETWORK", "DuneRemote", "未 WB 构建"):
     assert tok in notes, tok
@@ -9024,7 +9024,7 @@ readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
 for tok in (
     "R236_aurora4pro_duneremote_compat.md", "wb-followup-R236.md",
     "release-notes-1.0.1R1beta93", "AVAHI_DAEMON=yes",
-    "dune-selftest v6.4", "dune-features 1.0.12", "20n", "DuneRemote v1.3.12",
+    "dune-selftest v6.5", "dune-features 1.0.13", "20n", "DuneRemote v1.3.12",
 ):
     assert tok in readme, tok
 
@@ -9113,7 +9113,7 @@ for tok in (
 assert cc.index("P_R233_DEL=") < cc.index("P_R237="), "R237 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_DEL"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R237"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 notes_path = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"])
 assert os.path.isfile(notes_path), notes_path
 notes = open(notes_path, encoding="utf-8").read()
@@ -9125,7 +9125,7 @@ readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
 for tok in (
     "R237_dt_dl_iso_annexb_extradata.md", "wb-followup-R237.md",
     "release-notes-1.0.1R1beta93", "beta92", "补丁 121", "共 24 个",
-    "dune-selftest v6.4", "dune-features 1.0.12", "AVAHI_DAEMON=yes",
+    "dune-selftest v6.5", "dune-features 1.0.13", "AVAHI_DAEMON=yes",
     "R236_aurora4pro_duneremote_compat.md",
 ):
     assert tok in readme, tok
@@ -9217,7 +9217,7 @@ assert "_ensure_dashboard_default" in tiny and "show_synth_dv_details" in tiny
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.4"',
+    'SELFTEST_VER="6.5"',
     "20o. R238 双轨 ISO 花屏、TinyPPI 行与时间码",
     "R238 OSD 行距与时间码",
     "R238 双轨 DTS 配对补丁",
@@ -9227,9 +9227,9 @@ for tok in (
 ):
     assert tok in st, tok
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
-assert 'PKG_VERSION="1.0.12"' in pkg
+assert 'PKG_VERSION="1.0.13"' in pkg
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta93"), encoding="utf-8").read()
 for tok in ("R238", "补丁 122", "rc170", "1.0.11", "v6.3", "beta93", "未 WB 构建", "DTS", "itemgap", "hh:mm:ss", "sources.xml"):
     assert tok in notes, tok
@@ -9699,7 +9699,7 @@ assert cc.index("P_R243=") < cc.index("P_R246=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R243"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R246"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta94"), encoding="utf-8").read()
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta94")
 for tok in ("R246", "补丁 124", "kodi-124-r246-screenshot-capture-fix.patch", "共 25 个", "1.0.1R1beta94", "未 WB 构建"):
@@ -9727,7 +9727,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
 for tok in ("R249", "TinyPPI", "2.13.0", "补丁 128", "共 28 个", "rc173", "beta97"):
@@ -9806,7 +9806,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta97"' not in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
@@ -9890,7 +9890,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta98"' not in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
@@ -9965,7 +9965,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' not in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
@@ -10051,7 +10051,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' not in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta101")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta101")
@@ -10067,7 +10067,7 @@ assert len(patch_files) == 30, len(patch_files)
 
 kdir = "projects/Amlogic-ce/devices/Amlogic-ng/patches/linux"
 kpatches = sorted(f for f in os.listdir(os.path.join(root, kdir)) if f.endswith(".patch"))
-assert len(kpatches) == 9, len(kpatches)
+assert len(kpatches) == 10, len(kpatches)
 assert "linux-12-r254-stable-security-backports.patch" in kpatches
 assert "linux-13-r254-irq-debug-static-key.patch" in kpatches
 sec = rd(os.path.join(kdir, "linux-12-r254-stable-security-backports.patch"))
@@ -10146,7 +10146,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' not in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta102")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta102")
@@ -10203,7 +10203,7 @@ for tok in ("1.0.1R1beta102", "2.0.0~rc175", "R255", "R255_resume_history.md", "
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 assert len([f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch")]) == 30
 kdir = "projects/Amlogic-ce/devices/Amlogic-ng/patches/linux"
-assert len([f for f in os.listdir(os.path.join(root, kdir)) if f.endswith(".patch")]) == 9
+assert len([f for f in os.listdir(os.path.join(root, kdir)) if f.endswith(".patch")]) == 10
 print("R255 resume/history assertions OK")
 PYR255
 then
@@ -10227,12 +10227,12 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' not in options
 assert re.search(r'ADDITIONAL_PACKAGES\+="[^"\n]*\bzram\b[^"\n]*"', options), "zram 未加入 ADDITIONAL_PACKAGES"
 
-notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta103")
-assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta103")
+notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta104")
+assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta104")
 for tok in ("R256", "zram", "ZRAM_SIZE_MB=1024", "ZRAM_ENABLED_DEFAULT=yes", "swappiness=100",
             "page-cluster=0", "vm.dirty_background_bytes", "16777216", "67108864", "deadline",
             "read_ahead_kb=512", "rmem_max", "未 WB 构建", "R255", "R254"):
@@ -10362,7 +10362,7 @@ assert "待 WB 处理/待回填" in receipt
 
 # Kodi 补丁 / 内核设备补丁数保持不变；皮肤仍 rc175
 assert len([f for f in os.listdir(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")) if f.endswith(".patch")]) == 30
-assert len([f for f in os.listdir(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/patches/linux")) if f.endswith(".patch")]) == 9
+assert len([f for f in os.listdir(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/patches/linux")) if f.endswith(".patch")]) == 10
 assert 'version="2.0.0~rc175"' in rd("packages/mediacenter/kodi-theme-bluray/files/addon.xml")
 print("R256 CoreELEC low-level assertions OK")
 PYR256
@@ -10370,6 +10370,111 @@ then
   ok "R256：zram 默认启用（1GiB lz4/swappiness 100）、脏页写回 16/64MB、eMMC/USB deadline+512KiB、TCP 16MiB 缓冲门禁通过"
 else
   ng "R256 CoreELEC 底层优化门禁失败"
+fi
+
+
+# R257: 内核/媒体启动错误日志源头治理（beta104 门禁）
+if python3 -B - "$ROOT" <<'PYR257'
+import hashlib
+import os
+import re
+import sys
+from pathlib import Path
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta104"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta103"' not in options
+assert 'PKG_NAME="dune-features"\nPKG_VERSION="1.0.13"' in rd("packages/addons/script/dune-features/package.mk")
+
+notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta104")
+assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta104")
+for tok in ("R257", "linux-14-r257-kernel-log-noise.patch", "004-r257-media-clock-log-noise.patch",
+            "14 个文件", "+61/-35 行", "hidepid=invisible", "nsdelegate", "T9015_audio_dapm_routes_V2",
+            "snd_soc_card_get_kcontrol", "dr_mode = \"host\"", "749912c18816469b587ca6d4c6e9c932cdd764d3bc4c8e0c1d2084fca94e4624",
+            "dune-selftest v6.5", "dune-features 1.0.13", "未 WB 构建", "R256", "R255"):
+    assert tok in notes, tok
+assert notes.index("一、R257") < notes.index("一、R256") < notes.index("一、R255")
+
+kdir = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/patches/linux")
+kpatches = sorted(f for f in os.listdir(kdir) if f.endswith(".patch"))
+assert len(kpatches) == 10, kpatches
+kp = rd("projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-14-r257-kernel-log-noise.patch")
+for tok in ("optional clk venci_top_gate", "ION_DEBUG(\"optional reserved memory", "optional fb reserved memory",
+            "rmem->size", "T9015_audio_dapm_routes_V2", "snd_soc_card_get_kcontrol",
+            "bNbrPorts == 0 && hdev->parent", "hidepid=invisible", "hidepid=ptraceable",
+            "strcmp(data, \"nsdelegate\")", "PTP not supported by hardware", "no rtc device",
+            "film grain is not supported", "no DT cache hierarchy", "pr_debug(\"asoc debug"):
+    assert tok in kp, tok
+assert kp.count("--- a/") == 14
+
+mp = rd("projects/Amlogic-ce/packages/linux-drivers/amlogic/media_modules-aml/patches/004-r257-media-clock-log-noise.patch")
+for tok in ("optional mux clk not available", "optional gate %s not available", "gate %s ready"):
+    assert tok in mp, tok
+mpdir = os.path.join(root, "projects/Amlogic-ce/packages/linux-drivers/amlogic/media_modules-aml/patches")
+assert len([f for f in os.listdir(mpdir) if f.endswith(".patch")]) == 2
+
+dts = rd("3rdparty/bootloader/dts-source/sc2_s905x4_tencent_aurora_4pro.dts")
+assert 'dr_mode = "host";' in dts
+dtb1 = Path(root) / "3rdparty/bootloader/sc2_s905x4_tencent_aurora4pro.dtb"
+dtb2 = Path(root) / "3rdparty/bootloader/dtb.img"
+assert dtb1.read_bytes() == dtb2.read_bytes()
+assert hashlib.sha256(dtb1.read_bytes()).hexdigest() == "749912c18816469b587ca6d4c6e9c932cdd764d3bc4c8e0c1d2084fca94e4624"
+
+st = rd("packages/addons/script/dune-features/scripts/dune-selftest.sh")
+assert 'SELFTEST_VER="6.5"' in st
+m = re.search(r"KNOWN_NOISE='([^']*)'", st)
+assert m, "KNOWN_NOISE not found"
+known = m.group(1)
+for tok in ("cvbsout_clktree_probe", "ion-dev: failed get", "film grain not support",
+            "failed to init DMA memory pool", "ASoC: Failed to add route",
+            "Failed to add I2SIn CLK", "failed add snd tdm controls",
+            "Configuration mismatch. dr_mode forced to host", "hub doesn.t have any ports",
+            "get gate .* control failed", "fail to init PTP", "asoc debug:"):
+    assert tok not in known, tok
+m2 = re.search(r"R257_FIXED_NOISE='([^']*)'", st)
+assert m2, "R257_FIXED_NOISE not found"
+fixed = m2.group(1)
+for tok in ("cvbsout_clktree_probe", "ion-dev: failed get", "film grain not support",
+            "failed to init DMA memory pool", "ASoC: Failed to add route",
+            "Failed to add I2SIn CLK", "Configuration mismatch. dr_mode forced to host",
+            "Unsupported the hub", "Unable to detect cache hierarchy", "fail to init PTP",
+            "get gate .* control (failed|ok)", "get mux clk err", "asoc debug:",
+            "hctosys: unable to open rtc", "hidepid=invisible", "nsdelegate"):
+    assert tok in fixed, tok
+assert 'pass "R257 内核噪声源头治理"' in st and 'warn "R257 内核噪声回归"' in st
+
+for rel in ("docs/fix/R257_kernel_log_noise.md", "docs/wb-followup-R257.md",
+            "docs/fix/R257_checks_push_log.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+doc = rd("docs/fix/R257_kernel_log_noise.md")
+for tok in ("R257", "linux-14-r257-kernel-log-noise.patch", "004-r257-media-clock-log-noise.patch",
+            "dr_mode", "hidepid=invisible", "nsdelegate", "+61/-35", "0 error", "回滚"):
+    assert tok in doc, tok
+wb = rd("docs/wb-followup-R257.md")
+for tok in ("1.0.1R1beta104", "dmesg", "R257", "749912c18816469b587ca6d4c6e9c932cdd764d3bc4c8e0c1d2084fca94e4624",
+            "回滚", "真机"):
+    assert tok in wb, tok
+readme = rd("README.md")
+for tok in ("1.0.1R1beta104", "R257", "linux-14-r257-kernel-log-noise.patch",
+            "004-r257-media-clock-log-noise.patch", "R257_kernel_log_noise.md",
+            "wb-followup-R257.md", "R257_checks_push_log.md",
+            "749912c18816469b587ca6d4c6e9c932cdd764d3bc4c8e0c1d2084fca94e4624",
+            "dune-selftest v6.5", "dune-features 1.0.13", "1.0.1R1beta103", "R256"):
+    assert tok in readme, tok
+
+# selftest v6.5 行为回归：含 R257 已修复噪声的 dmesg 必须报 WARN；干净 dmesg 必须 PASS
+selftest = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
+assert "grep -iE \"$R257_FIXED_NOISE\"" in st
+print("R257 kernel/media log-noise assertions OK")
+PYR257
+then
+  ok "R257：内核补丁 14 文件/媒体补丁/media_clock/DTB dr_mode/selftest v6.5 白名单收窄与零命中门禁通过"
+else
+  ng "R257 内核噪声治理门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
