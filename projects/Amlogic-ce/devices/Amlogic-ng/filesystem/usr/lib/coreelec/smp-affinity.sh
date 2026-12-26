@@ -16,12 +16,14 @@ assign_irq() {
     cpu="$2"
     [ -d "/sys/devices/system/cpu/cpu$cpu" ] || cpu=1
     aff=$((1 << cpu))
-    haff=`printf '%x\n' $aff`
-    for i in `find /proc/irq/ -name "$pattern" 2>/dev/null`; do
-        if [ -f "$i/$SMP" ]; then
-            echo "echo $haff > $i/$SMP"
-            echo $haff > "$i/$SMP"
-        fi
+    haff=$(printf '%x\n' "$aff")
+    # [R261] /proc/irq/N/<action> 本身是动作名文件，smp_affinity 在父目录 /proc/irq/N/。
+    # 旧实现拼成 /proc/irq/N/<action>/../smp_affinity 且未抑制写错误，日志出现 EIO；
+    # 同时 echo 调试行会污染 stdout。这里只取父目录并静默忽略不可写的 IRQ。
+    for action in $(find /proc/irq -mindepth 2 -maxdepth 2 -name "$pattern" 2>/dev/null); do
+        irqdir=$(dirname "$action")
+        [ -f "$irqdir/smp_affinity" ] || continue
+        printf '%s\n' "$haff" > "$irqdir/smp_affinity" 2>/dev/null || true
     done
 }
 

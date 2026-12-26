@@ -46,7 +46,10 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.6"
+SELFTEST_VER="6.7"
+# [v6.7][R261 真机日志复查] 新增 20s：快进/快退键位单次 30s 步进与 OSD 按钮核验、
+#   DHD 103 overlay 残留/版本符号不匹配与 WARNING: CPU 检查、截屏 R261 clean overlay 日志；
+#   内核崩溃硬信号补 4.9 实际大小写 "Call trace:"。
 # [v6.6][R258 原厂固件内核/DTS 对齐] 新增 20r：只读核验 VRTC 节点/rtc0(aml_vrtc)、
 #   ADC keypad 输入设备、TCA6507 ctl_gpio 与标准 LED class、dwc3 high-speed 属性，
 #   并校验 R258 已修复噪声回归；防止旧 DTB/旧内核未生效。
@@ -882,7 +885,7 @@ R257_FIXED_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film
 # 崩溃硬信号：命中即判 FAIL，不受白名单屏蔽。
 # 注意区分大小写：内核真崩溃打印为 "Call Trace:" / "Oops:" / "Kernel panic"，
 # 必须带冒号/首字母大写，避免误伤正常的 ramoops/mtdoops（持久日志设备名含小写 oops）。
-CRASH_SIG='Call Trace:|Oops:|Kernel panic|BUG:|Out of memory|oom-kill|Segmentation fault'
+CRASH_SIG='Call Trace:|Call trace:|Oops:|Kernel panic|BUG:|Out of memory|oom-kill|Segmentation fault|WARNING: CPU:'
 
 ALL_ERR="$(printf '%s\n' "$DMESG" | grep -iE 'error|failed|call trace|oops|panic|BUG:' 2>/dev/null)"
 CRASH_HIT="$(printf '%s\n' "$ALL_ERR" | grep -E "$CRASH_SIG" 2>/dev/null)"
@@ -942,6 +945,14 @@ if [ "${FIXED_N:-0}" -eq 0 ]; then
 else
   warn "R257 内核噪声回归" "${FIXED_N:-0} 行已修复噪声仍出现（检查 linux-14/media 004 补丁与 DTB 是否随镜像生效，见下方摘录）"
   printf '%s\n' "$DMESG" | grep -iE "$R257_FIXED_NOISE" | tail -n 20 >> "$LOG" 2>/dev/null
+fi
+R261_DHD_ERR='disagrees about version of symbol|KERNEL_VERSION = 4\.9\.255|dhdpci: module verification failed|__local_bh_enable_ip'
+R261_DHD_N="$(printf '%s\n' "$DMESG" | grep -iE "$R261_DHD_ERR" 2>/dev/null | grep -c . 2>/dev/null)"
+if [ "${R261_DHD_N:-0}" -eq 0 ]; then
+  pass "R261 DHD 驱动匹配" "dmesg 无 103 预编译 overlay 版本符号不匹配/WARNING: CPU（101 源码模块与 4.9.269 vermagic 一致）"
+else
+  fail "R261 DHD 驱动匹配" "仍有 ${R261_DHD_N} 行 DHD 版本不匹配/内核 WARNING（ap6xxx-aml 103 overlay 或旧模块残留）"
+  printf '%s\n' "$DMESG" | grep -iE "$R261_DHD_ERR" | tail -n 20 >> "$LOG" 2>/dev/null
 fi
 
 # ---------- 16. 网络 MTU 只读探测（R47，合并自 dune-mtu-tuner）----------
@@ -3090,6 +3101,50 @@ elif [ -n "$SYSROOT" ]; then
   info "R258 TCA6507 LED 注册" "mock 根未提供 sys/class/leds/strip-blue（运行时项跳过）"
 else
   warn "R258 TCA6507 LED 注册" "无 strip-blue LED class（检查 leds_tca6507 模块与 I2C 0x45/ctl_gpio）"
+fi
+
+# ---------- 20s. R261 快进/快退步进、截屏 overlay-only 与启动脚本修复 (v6.7，只读) ----------
+section "20s. R261 快进/快退步进与截屏/启动修复核验 (只读；真机需升级 beta106 后复测)"
+_KM20S=""
+for _kmf in "${ROOT}/usr/share/kodi/system/keymaps/zz-bluray-playback.xml" "${ROOT}/storage/.kodi/userdata/keymaps/zz-bluray-playback.xml"; do
+  [ -r "$_kmf" ] && { _KM20S="$_kmf"; break; }
+done
+if [ -n "$_KM20S" ] && [ -r "$_KM20S" ]; then
+  if grep -q 'PlayerControl(SmallSkipForward)' "$_KM20S" 2>/dev/null \
+     && grep -q 'PlayerControl(SmallSkipBackward)' "$_KM20S" 2>/dev/null \
+     && grep -q '<fastforward>PlayerControl(SmallSkipForward)</fastforward>' "$_KM20S" 2>/dev/null \
+     && grep -q '<rewind>PlayerControl(SmallSkipBackward)</rewind>' "$_KM20S" 2>/dev/null; then
+    pass "R261 快进/快退让步进" "遥控 forward/reverse 与键盘 f/r/fastforward/rewind 均映射 SmallSkipForward/Backward（单次 30s，不再持续倍速）"
+  else
+    fail "R261 快进/快退让步进" "keymap 缺少 SmallSkipForward/Backward 覆盖（旧映射仍会进入 FastForward/Rewind 倍速锁死）"
+  fi
+else
+  if [ -n "$SYSROOT" ]; then
+    info "R261 快进/快退让步进" "mock 根未提供 zz-bluray-playback.xml（运行时项跳过）"
+  else
+    fail "R261 快进/快退让步进" "未找到 zz-bluray-playback.xml"
+  fi
+fi
+_OSD20S="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/VideoOSD.xml"
+if [ -r "$_OSD20S" ]; then
+  if grep -q 'PlayerControl(SmallSkipBackward)' "$_OSD20S" 2>/dev/null \
+     && grep -q 'PlayerControl(SmallSkipForward)' "$_OSD20S" 2>/dev/null; then
+    pass "R261 OSD 步进按钮" "VideoOSD 快退/快进按钮已改为 SmallSkipBackward/SmallSkipForward"
+  else
+    fail "R261 OSD 步进按钮" "VideoOSD 仍使用 PlayerControl(Rewind/Forward) 持续倍速"
+  fi
+elif [ -n "$SYSROOT" ]; then
+  info "R261 OSD 步进按钮" "mock 根未提供 skin.bluray VideoOSD.xml（运行时项跳过）"
+fi
+if [ -f "${ROOT}/usr/lib/kernel-overlays/base/lib/modules/4.9.269/ap6xxx-aml/dhdpci.ko" ]; then
+  fail "R261 DHD overlay 清理" "103 预编译 overlay dhdpci.ko 仍存在（覆盖 ap6xxx-aml 101 源码构建产物）"
+else
+  pass "R261 DHD overlay 清理" "无 103 预编译 overlay dhdpci.ko，使用 ap6xxx-aml 源码模块"
+fi
+if [ -r "${ROOT}/storage/.kodi/temp/kodi.log" ] && grep -q 'R261 clean overlay screenshot' "${ROOT}/storage/.kodi/temp/kodi.log" 2>/dev/null; then
+  pass "R261 截屏路径" "kodi.log 已出现 R261 clean overlay screenshot（仅干净 GUI/字幕覆盖层，无视频层脏帧混入）"
+else
+  info "R261 截屏路径" "尚无 R261 截屏日志（升级后任意播放画面截一张即可验证）"
 fi
 
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------

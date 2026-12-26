@@ -179,7 +179,7 @@ def main():
     )
     assert 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R243"' in cc
     assert '--patch "$P_R243"' in cc
-    assert "三十个内置补丁" in cc and "三十补丁全量编译检查" in cc
+    assert "三十一个内置补丁" in cc and "三十一补丁全量编译检查" in cc
     assert cc.index("P_R238=") < cc.index("P_R243=") < cc.index("P_CMV40=")
 
     readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()

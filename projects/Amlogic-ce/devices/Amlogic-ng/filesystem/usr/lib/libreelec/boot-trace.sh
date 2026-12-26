@@ -99,6 +99,7 @@ kodi_was_alive=0
 crash_n=0
 prev_crash=0
 stable_hits=0
+loop_n=0
 
 while :; do
   ensure_flash_rw
@@ -186,6 +187,12 @@ while :; do
     exit 0
   fi
 
-  sync
+  # [R261] 不再每 3 秒对 USB /flash 全盘 sync（会与同盘 Kodi DB/日志争 I/O，
+  # 把冷启动拖到 20~30s 增加进桌面失败概率）；每 4 轮 alive（约 12s）落盘一次，
+  # 崩溃/退出事件、M1/M2/M3、超时收尾仍有独立同步。
+  loop_n=$((loop_n + 1))
+  if [ $((loop_n % 4)) -eq 0 ]; then
+    sync
+  fi
   sleep "$INTERVAL"
 done

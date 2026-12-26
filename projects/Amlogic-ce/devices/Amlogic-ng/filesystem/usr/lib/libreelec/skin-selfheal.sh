@@ -76,6 +76,34 @@ heal_file() {
   log "heal(invalid): $f skin '$cur' -> $TARGET_SKIN"
 }
 
+# [R261] 修复 CAddon[skin.bluray]: failed to load addon settings 噪声：
+# 开机早期若皮肤 settings.xml 被并发写坏/截断（含空文件/半截 XML），TinyXML 直接
+# 返回加载失败。启动前做轻量完整性校验；坏文件改名留存后删除，让 Kodi 下次保存
+# 时按当前皮肤默认值重建，绝不带着半截 XML 进入桌面。合法文件原样保留。
+heal_skin_settings() {
+  f="$1"
+  [ -f "$f" ] || return 0
+  valid=0
+  if command -v python3 >/dev/null 2>&1; then
+    if python3 -c 'import sys,xml.etree.ElementTree as E; E.parse(sys.argv[1])' "$f" >/dev/null 2>&1; then
+      valid=1
+    fi
+  else
+    # busybox fallback：至少要求首尾标签成对且非空
+    if grep -q '<settings>' "$f" 2>/dev/null && grep -q '</settings>' "$f" 2>/dev/null; then
+      valid=1
+    fi
+  fi
+  [ "$valid" = 1 ] && { log "ok: skin settings valid: $f"; return 0; }
+  ts=$(date '+%Y%m%d%H%M%S' 2>/dev/null)
+  cp -f "$f" "$f.skin-selfheal.bad-$ts" 2>/dev/null
+  rm -f "$f" 2>/dev/null
+  sync
+  log "WARN: invalid skin settings quarantined: $f -> $f.skin-selfheal.bad-$ts"
+}
+heal_skin_settings "/storage/.kodi/userdata/addon_data/skin.bluray/settings.xml"
+heal_skin_settings "/storage/.kodi.FAILED/userdata/addon_data/skin.bluray/settings.xml"
+
 # 正常使用的用户配置
 heal_file "/storage/.kodi/userdata/guisettings.xml"
 # safe-mode 的失败配置副本（避免下次从 .kodi.FAILED 恢复回坏值）

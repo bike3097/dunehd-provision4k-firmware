@@ -31,6 +31,7 @@ import signal
 import subprocess
 import sys  # nosec B404 - 固定脚本+固定参数，无外部拼接
 import time
+import xml.etree.ElementTree as ET
 
 import dune_menu_log as LOG
 import xbmc
@@ -66,6 +67,15 @@ CHARSETS = [
 CHARSET_SETTING = "subtitles.charset"
 # [R77] Kodi 原生 AC3 转码开关（对应 Dune ro.dunehd.eac3_convert 的本机可移植能力）。
 AUDIO_SETTING_AC3_TRANSCODE = "audiooutput.ac3transcode"
+# [R261] audiooutput.ac3transcode 在 Kodi 中是 audiooutput.ac3passthrough 的子项，
+# 直通/AC3 直通未开启时 JSON-RPC 会拒绝 Get/SetSettingValue(-32602 Invalid params)。
+# 读取回退到 Kodi 持久化文件，保证菜单能显示真实状态；写入被依赖隐藏时给出可操作提示。
+GUISETTINGS_XML = (
+    os.environ.get("DUNE_GUISETTINGS_XML") or "/storage/.kodi/userdata/guisettings.xml"
+)
+AC3_HIDDEN_HINT = (
+    "AC3 转码仅在开启「音频直通」和「AC3 直通」后生效：请先在 设置→播放→音频 中开启这两项。"
+)
 
 # [R78] PPPoE 备用拨号配置（与 pppoe-ctl.sh 保持同路径/同 key）。
 PPPOE_DIR = "/storage/.config/pppoe"
@@ -260,15 +270,7 @@ def _charset_set(value):
     return "error" not in data and data.get("result") is not None
 
 
-def _setting_bool_get(setting):
-    """读取布尔设置；RPC 失败/缺 result/非布尔返回 None，供 UI 诚实报错。"""
-    data = _rpc("Settings.GetSettingValue", {"setting": setting})
-    result = data.get("result")
-    if not isinstance(result, dict) or "value" not in result:
-        if "error" in data:
-            LOG.warn("RPC", f"GetSettingValue {setting} failed: {data.get('error')!r}")
-        return None
-    value = result.get("value")
+def _parse_bool_token(value):
     if isinstance(value, bool):
         return value
     if isinstance(value, str):
@@ -280,13 +282,51 @@ def _setting_bool_get(setting):
     return None
 
 
+def _guisettings_bool(setting):
+    """[R261] RPC 因父项依赖隐藏而拒绝时，回退读取 guisettings.xml 的真实持久化值。"""
+    try:
+        root = ET.parse(GUISETTINGS_XML).getroot()
+    except (OSError, ET.ParseError):
+        return None
+    for node in root.findall("setting"):
+        if node.get("id") == setting:
+            raw = node.get("value")
+            if raw is None:
+                raw = (node.text or "").strip()
+            return _parse_bool_token(raw)
+    return None
+
+
+def _setting_bool_get(setting):
+    """读取布尔设置；RPC 失败时回退 guisettings.xml，仍失败返回 None。"""
+    data = _rpc("Settings.GetSettingValue", {"setting": setting})
+    result = data.get("result")
+    if isinstance(result, dict) and "value" in result:
+        value = _parse_bool_token(result.get("value"))
+        if value is not None:
+            return value
+    fallback = _guisettings_bool(setting)
+    if fallback is not None:
+        LOG.debug("AUDIO", f"GetSettingValue {setting} 隐藏，已从 guisettings.xml 读取={fallback}")
+        return fallback
+    if "error" in data:
+        LOG.warn("RPC", f"GetSettingValue {setting} failed: {data.get('error')!r}")
+    return None
+
+
 def _setting_bool_set_detail(setting, value):
     """[R216] 写入布尔设置并返回 (ok, 详情)，用于失败时把 RPC 原始错误展示/记日志。"""
     data = _rpc("Settings.SetSettingValue", {"setting": setting, "value": bool(value)})
     ok = "error" not in data and data.get("result") is not None
+    detail = json.dumps(data, ensure_ascii=False)
     if not ok:
-        LOG.warn("RPC", f"SetSettingValue {setting}={bool(value)} failed: {data.get('error')!r}")
-    return ok, json.dumps(data, ensure_ascii=False)
+        err = data.get("error") if isinstance(data, dict) else None
+        if isinstance(err, dict) and err.get("code") == -32602:
+            detail = f"{detail}\n{AC3_HIDDEN_HINT}"
+            LOG.info("AUDIO", f"SetSettingValue {setting} 因设置项当前不可见被拒，已提示依赖项")
+        else:
+            LOG.warn("RPC", f"SetSettingValue {setting}={bool(value)} failed: {err!r}")
+    return ok, detail
 
 
 def _show(title_id, text):

@@ -94,7 +94,7 @@
         <param name="texture" value="osd_rewind.png"/>
         <param name="texture2" value="osd_previous.png"/>
         <param name="selected" value="VideoPlayer.Content(episodes)"/>
-        <param name="onclick" value="PlayerControl(Rewind)"/>
+        <param name="onclick" value="PlayerControl(SmallSkipBackward)"/>
         <param name="onclick_vis" value="!VideoPlayer.Content(episodes)"/>
         <param name="onclick2" value="RunScript(script.dune-control,prev)"/>
         <param name="onclick2_vis" value="VideoPlayer.Content(episodes) + System.AddonIsEnabled(script.dune-control)"/>
@@ -129,7 +129,7 @@
         <param name="texture" value="osd_forward.png"/>
         <param name="texture2" value="osd_next.png"/>
         <param name="selected" value="VideoPlayer.Content(episodes)"/>
-        <param name="onclick" value="PlayerControl(Forward)"/>
+        <param name="onclick" value="PlayerControl(SmallSkipForward)"/>
         <param name="onclick_vis" value="!VideoPlayer.Content(episodes)"/>
         <param name="onclick2" value="RunScript(script.dune-control,next)"/>
         <param name="onclick2_vis" value="VideoPlayer.Content(episodes) + System.AddonIsEnabled(script.dune-control)"/>

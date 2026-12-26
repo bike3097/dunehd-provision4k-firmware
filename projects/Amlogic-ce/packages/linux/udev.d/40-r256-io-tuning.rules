@@ -5,7 +5,7 @@
 
 ACTION!="add|change", GOTO="r256_io_end"
 
-SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="mmcblk[0-9]|mmcblk1[0-9]", ATTR{queue/scheduler}="deadline", ATTR{queue/read_ahead_kb}="512", ATTR{queue/nr_requests}="128"
-SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]", ATTR{queue/scheduler}="deadline", ATTR{queue/read_ahead_kb}="512", ATTR{queue/nr_requests}="128"
+SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="mmcblk[0-9]|mmcblk1[0-9]", ATTR{queue/scheduler}="deadline", ATTR{queue/read_ahead_kb}="512"
+SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]", ATTR{queue/scheduler}="deadline", ATTR{queue/read_ahead_kb}="512"
 
 LABEL="r256_io_end"

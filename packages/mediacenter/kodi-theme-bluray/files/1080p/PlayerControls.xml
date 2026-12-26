@@ -73,7 +73,7 @@
           <param name="radiosize" value="56"/><param name="radioposx" value="32"/><param name="radioposy" value="4"/>
           <param name="textoffsety" value="72"/><param name="texture" value="osd_rewind.png"/>
           <param name="texture2" value="osd_rewind.png"/><param name="label" value="$LOCALIZE[31401]"/>
-          <param name="onclick" value="PlayerControl(Rewind)"/>
+          <param name="onclick" value="PlayerControl(SmallSkipBackward)"/>
         </include>
         <include content="OSDIconButton">
           <param name="id" value="605"/><param name="x" value="660"/><param name="y" value="0"/>
@@ -81,7 +81,7 @@
           <param name="radiosize" value="56"/><param name="radioposx" value="32"/><param name="radioposy" value="4"/>
           <param name="textoffsety" value="72"/><param name="texture" value="osd_forward.png"/>
           <param name="texture2" value="osd_forward.png"/><param name="label" value="$LOCALIZE[31404]"/>
-          <param name="onclick" value="PlayerControl(Forward)"/>
+          <param name="onclick" value="PlayerControl(SmallSkipForward)"/>
         </include>
         <include content="OSDIconButton">
           <param name="id" value="607"/><param name="x" value="792"/><param name="y" value="0"/>
