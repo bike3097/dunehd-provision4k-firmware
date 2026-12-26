@@ -10,7 +10,8 @@
     CONTROL_IMAGE      = 3    C++ 先 GetControl(3) 判空再写 art("thumb")；本页按参考图不放小海报
     CONTROL_TEXTAREA   = 4    C++ 用 SetLabel(4, 剧情) 写入，必须可滚动
     CONTROL_BTN_PLAY   = 8    点击 → Play()
-    CONTROL_BTN_RESUME = 9    点击 → Play(true)；无续播点时被 DISABLE
+    CONTROL_BTN_RESUME = 9    点击 → Play(true)；无续播点被 DISABLE；
+                              显隐由皮肤 <visible>ListItem.IsResumable</visible> 控制（R255）
     CONTROL_BTN_PLAY_TRAILER = 11
     CONTROL_BTN_DIRECTOR     = 13
     CONTROL_LIST       = 50   演员列表；本页按参考图不显示右侧演员栏（缺控件时 LABEL_BIND 被安全忽略）
@@ -208,7 +209,11 @@
         <texturenofocus colordiffuse="$VAR[ThemePlayButtonDimVar]">button_capsule.png</texturenofocus>
         <label>→ $LOCALIZE[208]</label>
       </control>
-      <!-- 继续播放：原生 C++ Play(true)，无续播点时 C++ 禁用 -->
+      <!-- 继续播放：原生 C++ Play(true) 从 Kodi 书签续播；无播放记录时隐藏。
+           R255：Kodi 21.3 CGUIDialogVideoInfo::Update() 只对 id=9 做
+           CONTROL_ENABLE/DISABLE，不会隐藏按钮；旧条件 PercentPlayed>0 会在进度
+           <0.5% 被取整为 0 时误隐藏。改用 ListItem.IsResumable，与 C++ 的
+           GetResumePoint().IsPartWay() 同一判定：未播放/已看完隐藏，有书签显示。 -->
       <control type="button" id="9">
         <width>176</width><height>72</height>
         <font>Menu</font><align>center</align>
@@ -217,7 +222,7 @@
         <texturefocus colordiffuse="$VAR[RowFocusBgVar]">button_capsule.png</texturefocus>
         <texturenofocus colordiffuse="$VAR[ThemePanelNoFocusVar]">button_capsule.png</texturenofocus>
         <label>$LOCALIZE[31597]</label>
-        <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
+        <visible>ListItem.IsResumable</visible>
       </control>
       <!-- 选集观看：仅剧集显示；先关闭模态详情页再跳季/集列表 -->
       <control type="button" id="60">

@@ -8353,7 +8353,7 @@ assert ds.count("<width>1820</width><height>960</height>") == 2
 assert "<posx>50</posx><posy>812</posy><width>1720</width><height>128</height>" in ds
 skin_addon = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/package.mk"), encoding="utf-8").read()
-assert ('version="2.0.0~rc' + '174"') in skin_addon and ('PKG_VERSION="2.0.0~rc' + '174"') in skin_pkg
+assert ('version="2.0.0~rc' + '175"') in skin_addon and ('PKG_VERSION="2.0.0~rc' + '175"') in skin_pkg
 osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p/VideoOSD.xml"), encoding="utf-8").read()
 assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
 
@@ -8599,12 +8599,12 @@ verify = open(os.path.join(root, "scripts/verify-skin-clean.py"), encoding="utf-
 assert "KODI_DEFAULT_ICONS" in verify and "assets - refs - KODI_DEFAULT_ICONS" in verify
 skin_addon = open(os.path.join(skin, "addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/package.mk"), encoding="utf-8").read()
-assert 'version="2.0.0~rc174"' in skin_addon and 'PKG_VERSION="2.0.0~rc174"' in skin_pkg
+assert 'version="2.0.0~rc175"' in skin_addon and 'PKG_VERSION="2.0.0~rc175"' in skin_pkg
 assert "v2.0.0~rc169 - 【R231】" in skin_addon
 changelog = open(os.path.join(skin, "changelog.txt"), encoding="utf-8").read()
-assert changelog.startswith("2.0.0~rc174")
+assert changelog.startswith("2.0.0~rc175")
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8667,7 +8667,7 @@ for tok in (
 assert cc.index("P_R231=") < cc.index("P_R232=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8774,7 +8774,7 @@ for tok in (
     assert tok in st, tok
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 notes_path = os.path.join(
@@ -8848,7 +8848,7 @@ wiz = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC
 assert wiz.endswith("\n")
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8939,7 +8939,7 @@ for tok in (
 ):
     assert tok in p2, tok
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in dfpkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8997,7 +8997,7 @@ import tempfile
 
 root = sys.argv[1]
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 assert 'AVAHI_DAEMON="yes"' in options
 dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in dfpkg
@@ -9014,7 +9014,7 @@ for tok in (
 ):
     assert tok in st, tok
 notes_path = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"])
-assert os.path.basename(notes_path) == "release-notes-1.0.1R1beta101"
+assert os.path.basename(notes_path) == "release-notes-1.0.1R1beta102"
 notes = open(notes_path, encoding="utf-8").read()
 for tok in ("R236", "beta91", "AVAHI_DAEMON", "1.0.11", "v6.3", "20n", "ACCESS_LOCAL_NETWORK", "DuneRemote", "未 WB 构建"):
     assert tok in notes, tok
@@ -9113,7 +9113,7 @@ for tok in (
 assert cc.index("P_R233_DEL=") < cc.index("P_R237="), "R237 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_DEL"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R237"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 notes_path = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"])
 assert os.path.isfile(notes_path), notes_path
 notes = open(notes_path, encoding="utf-8").read()
@@ -9184,10 +9184,10 @@ assert not any("packet.pts - it->pts" in line for line in _added122)
 skin = os.path.join(root, "packages/mediacenter/kodi-theme-bluray")
 skin_addon = open(os.path.join(skin, "files/addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(skin, "package.mk"), encoding="utf-8").read()
-assert 'version="2.0.0~rc174"' in skin_addon and 'PKG_VERSION="2.0.0~rc174"' in skin_pkg
+assert 'version="2.0.0~rc175"' in skin_addon and 'PKG_VERSION="2.0.0~rc175"' in skin_pkg
 assert "v2.0.0~rc170" in skin_addon
 changelog = open(os.path.join(skin, "files/changelog.txt"), encoding="utf-8").read()
-assert changelog.startswith("2.0.0~rc174")
+assert changelog.startswith("2.0.0~rc175")
 osd_path = os.path.join(skin, "files/1080p/VideoOSD.xml")
 osd = open(osd_path, encoding="utf-8").read()
 ET.parse(osd_path)
@@ -9229,7 +9229,7 @@ for tok in (
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta93"), encoding="utf-8").read()
 for tok in ("R238", "补丁 122", "rc170", "1.0.11", "v6.3", "beta93", "未 WB 构建", "DTS", "itemgap", "hh:mm:ss", "sources.xml"):
     assert tok in notes, tok
@@ -9445,7 +9445,7 @@ readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
 for tok in ("R241_skin_ui_layout.md", "R241"):
     assert tok in readme, tok
 changelog = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/changelog.txt"), encoding="utf-8").read()
-assert "R241" in changelog and changelog.startswith("2.0.0~rc174")
+assert "R241" in changelog and changelog.startswith("2.0.0~rc175")
 print("R241 skin UI layout assertions OK")
 PYR241
 then
@@ -9470,10 +9470,10 @@ patch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/pa
 # 版本/文档
 skin_addon = open(os.path.join(skin, "files/addon.xml"), encoding="utf-8").read()
 skin_pkg = open(os.path.join(skin, "package.mk"), encoding="utf-8").read()
-assert 'version="2.0.0~rc174"' in skin_addon and 'PKG_VERSION="2.0.0~rc174"' in skin_pkg
-assert "v2.0.0~rc174" in skin_addon and len(re.search(r"<news>\s*(.*?)\s*</news>", skin_addon, re.S).group(1)) <= 1500
+assert 'version="2.0.0~rc175"' in skin_addon and 'PKG_VERSION="2.0.0~rc175"' in skin_pkg
+assert "v2.0.0~rc175" in skin_addon and len(re.search(r"<news>\s*(.*?)\s*</news>", skin_addon, re.S).group(1)) <= 1500
 changelog = open(os.path.join(skin, "files/changelog.txt"), encoding="utf-8").read()
-assert "R242" in changelog and "R250" in changelog and changelog.startswith("2.0.0~rc174")
+assert "R242" in changelog and "R250" in changelog and changelog.startswith("2.0.0~rc175")
 dc_addon = open(os.path.join(dc, "addon.xml"), encoding="utf-8").read()
 dc_pkg = open(os.path.join(dc, "package.mk"), encoding="utf-8").read()
 assert 'version="1.0.17"' in dc_addon and 'PKG_VERSION="1.0.17"' in dc_pkg
@@ -9699,7 +9699,7 @@ assert cc.index("P_R243=") < cc.index("P_R246=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R243"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R246"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta94"), encoding="utf-8").read()
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta94")
 for tok in ("R246", "补丁 124", "kodi-124-r246-screenshot-capture-fix.patch", "共 25 个", "1.0.1R1beta94", "未 WB 构建"):
@@ -9727,7 +9727,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
 for tok in ("R249", "TinyPPI", "2.13.0", "补丁 128", "共 28 个", "rc173", "beta97"):
@@ -9752,10 +9752,10 @@ for tok in ("_apply_native_kodi21", "_read_native_labels", "native = _read_nativ
 assert "_sidedata_has_rpu" not in tp
 
 skin = "packages/mediacenter/kodi-theme-bluray"
-assert 'version="2.0.0~rc174"' in rd(skin + "/files/addon.xml")
-assert 'PKG_VERSION="2.0.0~rc174"' in rd(skin + "/package.mk")
+assert 'version="2.0.0~rc175"' in rd(skin + "/files/addon.xml")
+assert 'PKG_VERSION="2.0.0~rc175"' in rd(skin + "/package.mk")
 changelog = rd(skin + "/files/changelog.txt")
-assert changelog.startswith("2.0.0~rc174") and "R249" in changelog
+assert changelog.startswith("2.0.0~rc175") and "R249" in changelog
 inc = rd(skin + "/files/1080p/Includes.xml")
 assert '<param name="out">180</param>' in inc and 'time="$PARAM[out]"' in inc
 mvn = rd(skin + "/files/1080p/MyVideoNav.xml")
@@ -9784,7 +9784,7 @@ for rel in ("docs/fix/R249_log_review_fix.md", "docs/wb-followup-R249.md", "docs
     assert os.path.isfile(os.path.join(root, rel)), rel
 readme = rd("README.md")
 for tok in ("1.0.1R1beta100", "R249", "R249_log_review_fix.md", "kodi-128-r249-fix-cache-state-churn.patch",
-            "2.0.0~rc174", "TinyPPI", "28 个"):
+            "2.0.0~rc175", "TinyPPI", "28 个"):
     assert tok in readme, tok
 print("R249 beta96 log review fix assertions OK")
 PYR249
@@ -9806,7 +9806,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta97"' not in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
@@ -9890,7 +9890,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta98"' not in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
@@ -9965,7 +9965,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' not in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
@@ -10051,7 +10051,7 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' not in options
 notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta101")
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta101")
@@ -10129,6 +10129,86 @@ then
   ok "R254：4.9.269 内核 304 上游安全/稳定性回填 + debug_lockup static key + BPF/SLAB/STRICT_DEVMEM/BBR+fq，beta101 门禁通过"
 else
   ng "R254 内核安全回填与优化门禁失败"
+fi
+
+
+# R255: 详情页继续播放条件改用 ListItem.IsResumable（与 Kodi 21.3 C++ 书签判定一致）
+# + 皮肤 rc175 / 固件 beta102 / DuneRemote v1.5.0 历史播放（beta102 门禁）
+if python3 -B - "$ROOT" <<'PYR255'
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta102"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta101"' not in options
+notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta102")
+assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta102")
+for tok in ("R255", "DialogVideoInfo.xml", "ListItem.IsResumable", "PercentPlayed", "CONTROL_ENABLE",
+            "DuneRemote v1.5.0", "HistoryFeatureTest", "102/102", "6029cfcfd91e0fe6", "未 WB 构建",
+            "R254", "皮肤 2.0.0~rc175", "Kodi 内置补丁仍 30 个"):
+    assert tok in notes, tok
+assert notes.index("一、R255") < notes.index("一、R254") < notes.index("一、历史版本记录（beta100")
+
+skin = "packages/mediacenter/kodi-theme-bluray"
+skin_addon = rd(skin + "/files/addon.xml")
+skin_pkg = rd(skin + "/package.mk")
+assert 'version="2.0.0~rc175"' in skin_addon and 'PKG_VERSION="2.0.0~rc175"' in skin_pkg
+assert 'version="2.0.0~rc174"' not in skin_addon and 'PKG_VERSION="2.0.0~rc174"' not in skin_pkg
+assert "v2.0.0~rc175" in skin_addon and "ListItem.IsResumable" in skin_addon
+news = re.search(r"<news>\s*(.*?)\s*</news>", skin_addon, re.S).group(1)
+assert len(news) <= 1500, len(news)
+changelog = rd(skin + "/files/changelog.txt")
+assert changelog.startswith("2.0.0~rc175") and "R255" in changelog and "ListItem.IsResumable" in changelog
+
+dvi_path = os.path.join(root, skin, "files/1080p/DialogVideoInfo.xml")
+ET.parse(dvi_path)
+dvi = rd(skin + "/files/1080p/DialogVideoInfo.xml")
+# id=9（继续播放）只由 ListItem.IsResumable 控制可见；不再用取整的 PercentPlayed
+m9 = re.search(r'<control type="button" id="9">.*?</control>', dvi, re.S)
+assert m9 and "<visible>ListItem.IsResumable</visible>" in m9.group(0)
+assert "PercentPlayed" not in m9.group(0) and "onclick" not in m9.group(0)
+# id=8（播放）保持从头播放，无自定义 onclick；defaultcontrol=8
+m8 = re.search(r'<control type="button" id="8">.*?</control>', dvi, re.S)
+assert m8 and "onclick" not in m8.group(0)
+assert '<defaultcontrol always="true">8</defaultcontrol>' in dvi
+# Includes.xml 的 R231 海报进度条件仍被保留（不扩大本轮范围）
+inc = rd(skin + "/files/1080p/Includes.xml")
+assert "Integer.IsGreater(ListItem.PercentPlayed,0)" in inc
+
+for rel in ("docs/fix/R255_resume_history.md", "docs/wb-followup-R255.md", "docs/fix/R255_checks_push_log.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+doc = rd("docs/fix/R255_resume_history.md")
+for tok in ("ListItem.IsResumable", "PercentPlayed", "DialogVideoInfo.xml", "CONTROL_BTN_RESUME",
+            "Play(true)", "DuneRemote v1.5.0", "6029cfcfd91e0fe6", "回滚"):
+    assert tok in doc, tok
+wb = rd("docs/wb-followup-R255.md")
+for tok in ("1.0.1R1beta102", "2.0.0~rc175", "DialogVideoInfo.xml", "ListItem.IsResumable",
+            "DuneRemote-v1.5.0.apk", "6029cfcfd91e0fe6", "SHA256", "R255"):
+    assert tok in wb, tok
+
+readme = rd("README.md")
+for tok in ("1.0.1R1beta102", "2.0.0~rc175", "R255", "R255_resume_history.md", "wb-followup-R255.md",
+            "R255_checks_push_log.md", "ListItem.IsResumable", "DuneRemote v1.5.0",
+            "1.0.1R1beta101", "2.0.0~rc174", "R254", "共 30 个"):
+    assert tok in readme, tok
+
+# Kodi 补丁数与内核补丁数在 R255 不变
+pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
+assert len([f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch")]) == 30
+kdir = "projects/Amlogic-ce/devices/Amlogic-ng/patches/linux"
+assert len([f for f in os.listdir(os.path.join(root, kdir)) if f.endswith(".patch")]) == 9
+print("R255 resume/history assertions OK")
+PYR255
+then
+  ok "R255：详情页继续播放改用 ListItem.IsResumable、皮肤 rc175 / 固件 beta102、DuneRemote v1.5.0 历史播放门禁通过"
+else
+  ng "R255 详情页续播与历史播放门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

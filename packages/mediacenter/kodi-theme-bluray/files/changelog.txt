@@ -1,3 +1,14 @@
+2.0.0~rc175 (2026-12-26) R255 详情页续播按钮条件修正：
+  1) DialogVideoInfo.xml 的「继续播放」按钮（id=9）可见条件由
+     Integer.IsGreater(ListItem.PercentPlayed,0) 改为 ListItem.IsResumable。
+     Kodi 21.3 CGUIDialogVideoInfo::Update() 只对 id=9 做 ENABLE/DISABLE，
+     不会隐藏按钮；旧 PercentPlayed 是取整百分比，断点 <0.5% 会被判成 0
+     而误隐藏。ListItem.IsResumable 等价于 GetResumePoint().IsPartWay()，
+     未播放/已看完隐藏，有书签显示并从 Kodi 书签续播。
+  2) 「播放」（id=8）保持从头播放，defaultcontrol=8、选集/收藏/返回/搜索
+     结构与原生 C++ 点击行为不变；配合 DuneRemote v1.5.0 历史播放页。
+  3) 同步固件 beta102、门禁与文档。
+
 2.0.0~rc174 (2026-12-25) R250 移除自定义剧库入口：
   1) 按真机反馈不再保留自定义剧库入口：Home.xml 恢复 7 槽×9 候选的底部导航
      （HomeNavButton 70→63，删除 1164–1170 剧库按钮与焦点底座），影片/连续剧按钮固定
