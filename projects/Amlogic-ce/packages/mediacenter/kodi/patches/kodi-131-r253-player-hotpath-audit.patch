@@ -1,0 +1,418 @@
+diff --git a/xbmc/cores/VideoPlayer/VideoPlayer.cpp b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+--- a/xbmc/cores/VideoPlayer/VideoPlayer.cpp
++++ b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+@@ -2136,7 +2136,12 @@
+     m_renderManager.HasFutureFrame(m_clock.GetClock()) ||
+     m_VideoPlayerVideo->IsOutputPictureInFlight();
+ 
+-  if (waitingForRender)
++  // R253: watchdog also covers decoder-only drain (IsInited && !IsEOS with no
++  // queued/in-flight renderer frame). Previously the timer was armed only for
++  // waitingForRender, so a decoder that never reported EOS could hold the EOF
++  // loop forever; both drain states now share the same 5s deadline.
++  const bool waitingForDrain = waitingForRender || waitingForVideoEof;
++  if (waitingForDrain)
+   {
+     const auto now = std::chrono::steady_clock::now();
+ 
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp
+@@ -749,8 +749,12 @@
+ 
+ void CActiveAreaDetector::SetManualAspect(const std::string& aspect)
+ {
+-  std::lock_guard<std::mutex> lock(m_mutex);
+-  m_manualAspect = aspect;
++  // Parse once on the setting-change path; TryGetActiveArea() runs per frame
++  // from the render thread and now reads a single atomic without m_mutex.
++  uint32_t parsed = 0;
++  if (!ParseAspectRatio(aspect, parsed))
++    parsed = 0;
++  m_manualAspectX1000.store(parsed, std::memory_order_release);
+ }
+ 
+ void CActiveAreaDetector::SetPeriodicRescan(bool enabled, int intervalSec)
+@@ -797,13 +801,8 @@
+                                             int& topPx,
+                                             int& bottomPx) const
+ {
+-  uint32_t arX1000 = 0;
+-  std::string aspect;
+-  {
+-    std::lock_guard<std::mutex> lock(m_mutex);
+-    aspect = m_manualAspect;
+-  }
+-  if (!ParseAspectRatio(aspect, arX1000))
++  const uint32_t arX1000 = m_manualAspectX1000.load(std::memory_order_acquire);
++  if (arX1000 == 0)
+     return false;
+   if (frameWidth <= 0 || frameHeight <= 0)
+     return false;
+@@ -953,10 +952,12 @@
+         return;
+       now = std::chrono::steady_clock::now();
+     }
+-    if (!l5Scan && !m_havePending && !m_variableAR &&
+-        m_l5Available.load(std::memory_order_acquire) &&
+-        now - m_lastScanTime < std::chrono::seconds(kHeartbeatIntervalSec))
+-      continue;
++    // R253: once the black-bar area is stable and Dolby Vision L5 metadata is
++  // available, periodic background file decode/seek adds nothing; rely on
++  // NotifyL5Transition / overlay events to wake the detector on AR changes.
++  if (!l5Scan && !m_havePending && !m_variableAR && m_stable.load(std::memory_order_acquire) &&
++      m_l5Available.load(std::memory_order_acquire))
++    continue;
+     const int failBackoffSec =
+         (m_consecFailedScans >= 20) ? 60
+                                     : ((m_consecFailedScans >= 5) ? kHeartbeatIntervalSec : 0);
+diff --git a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.h b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.h
+--- a/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.h
++++ b/xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.h
+@@ -56,7 +56,9 @@
+   std::condition_variable m_cv;
+ 
+   std::string m_filePath;
+-  std::string m_manualAspect{"auto"};
++  // R253: parsed aspect ratio * 1000, 0 = auto/invalid. Stored atomically so the
++  // per-frame TryGetActiveArea() render hot path never locks m_mutex.
++  std::atomic<uint32_t> m_manualAspectX1000{0};
+ 
+   std::atomic<bool> m_stop{false};
+   std::atomic<bool> m_suspended{false};
+diff --git a/xbmc/filesystem/FastCurlFile.cpp b/xbmc/filesystem/FastCurlFile.cpp
+--- a/xbmc/filesystem/FastCurlFile.cpp
++++ b/xbmc/filesystem/FastCurlFile.cpp
+@@ -11,6 +11,7 @@
+ #include <map>
+ #include <mutex>
+ #include <thread>
++#include <vector>
+ 
+ #include "URL.h"
+ #include "utils/log.h"
+@@ -27,7 +28,7 @@
+ 
+ struct CachedSession
+ {
+-  CCurlBuffer* buffer = nullptr;
++  std::unique_ptr<CCurlBuffer> buffer;
+   std::chrono::steady_clock::time_point expireAt;
+ };
+ 
+@@ -40,67 +41,78 @@
+     return instance;
+   }
+ 
+-  CCurlBuffer* Take(const std::string& key)
++  std::unique_ptr<CCurlBuffer> Take(const std::string& key)
+   {
+     std::lock_guard<std::mutex> lock(m_mutex);
+     auto it = m_cache.find(key);
+     if (it == m_cache.end())
+       return nullptr;
+-    CCurlBuffer* buffer = it->second.buffer;
++    std::unique_ptr<CCurlBuffer> buffer = std::move(it->second.buffer);
+     m_cache.erase(it);
+     return buffer;
+   }
+ 
+   void Put(const std::string& key, std::unique_ptr<CCurlBuffer> buffer)
+   {
+-    std::lock_guard<std::mutex> lock(m_mutex);
+-    EnsureThreadLocked();
+-
+-    auto it = m_cache.find(key);
+-    if (it != m_cache.end())
++    // R253: retired/evicted buffers join their worker threads after releasing
++    // m_mutex. Calling Close() under the lock could stall Open()/Close() on the
++    // UI thread for the full curl connect/low-speed timeout while an expired
++    // session's worker was still unwinding.
++    std::vector<std::unique_ptr<CCurlBuffer>> retired;
++    bool evictedOldest = false;
+     {
+-      it->second.buffer->Close();
+-      delete it->second.buffer;
+-      m_cache.erase(it);
+-    }
++      std::lock_guard<std::mutex> lock(m_mutex);
++      EnsureThreadLocked();
+ 
+-    // 快速连续打开多个不同 URL 时，限制延迟关闭会话总数，超限先回收最早过期的一个。
+-    if (m_cache.size() >= kMaxDeferredSessions)
+-    {
+-      auto oldest = std::min_element(m_cache.begin(), m_cache.end(),
+-                                     [](const auto& a, const auto& b) { return a.second.expireAt < b.second.expireAt; });
+-      if (oldest != m_cache.end())
++      auto it = m_cache.find(key);
++      if (it != m_cache.end())
++      {
++        retired.push_back(std::move(it->second.buffer));
++        m_cache.erase(it);
++      }
++
++      // 快速连续打开多个不同 URL 时，限制延迟关闭会话总数，超限先回收最早过期的一个。
++      if (m_cache.size() >= kMaxDeferredSessions)
+       {
+-        FastVFSLog(FVL_INFO, "FastVFS: deferred session limit (%zu) reached, evicting oldest session",
+-                  kMaxDeferredSessions);
+-        oldest->second.buffer->Close();
+-        delete oldest->second.buffer;
+-        m_cache.erase(oldest);
++        auto oldest = std::min_element(m_cache.begin(), m_cache.end(),
++                                       [](const auto& a, const auto& b) { return a.second.expireAt < b.second.expireAt; });
++        if (oldest != m_cache.end())
++        {
++          retired.push_back(std::move(oldest->second.buffer));
++          m_cache.erase(oldest);
++          evictedOldest = true;
++        }
+       }
++
++      CachedSession session;
++      session.buffer = std::move(buffer);
++      session.expireAt = std::chrono::steady_clock::now() + std::chrono::milliseconds(kCloseDelayMs);
++      m_cache[key] = std::move(session);
++      m_cv.notify_one();
+     }
+ 
+-    CachedSession session;
+-    session.buffer = buffer.release();
+-    session.expireAt = std::chrono::steady_clock::now() + std::chrono::milliseconds(kCloseDelayMs);
+-    m_cache[key] = session;
+-    m_cv.notify_one();
++    retired.clear(); // closes workers outside m_mutex
++    if (evictedOldest)
++      FastVFSLog(FVL_INFO, "FastVFS: deferred session limit (%zu) reached, evicted oldest session",
++                kMaxDeferredSessions);
+   }
+ 
+   ~DeferredSessions()
+   {
++    std::thread worker;
++    std::vector<std::unique_ptr<CCurlBuffer>> leftover;
+     {
+       std::lock_guard<std::mutex> lock(m_mutex);
+       m_running = false;
+       for (auto& entry : m_cache)
+-      {
+-        entry.second.buffer->Close();
+-        delete entry.second.buffer;
+-      }
++        leftover.push_back(std::move(entry.second.buffer));
+       m_cache.clear();
++      worker = std::move(m_thread);
+     }
+     m_cv.notify_all();
+-    if (m_thread.joinable())
+-      m_thread.join();
++    if (worker.joinable())
++      worker.join();
++    leftover.clear();
+   }
+ 
+ private:
+@@ -117,34 +129,41 @@
+ 
+   void CleanupLoop()
+   {
+-    std::unique_lock<std::mutex> lock(m_mutex);
+-    while (m_running)
++    while (true)
+     {
+-      if (m_cache.empty())
+-      {
+-        m_cv.wait(lock);
+-        continue;
+-      }
+-      auto earliest = std::min_element(m_cache.begin(), m_cache.end(),
+-                                       [](const auto& a, const auto& b) { return a.second.expireAt < b.second.expireAt; });
+-      // Copy deadline: wait_until releases the mutex while waiting, and Take()/Put() may erase
+-      // the map node, so passing a reference to the node's time_point is a use-after-free.
+-      const auto next_expire = earliest->second.expireAt;
+-      m_cv.wait_until(lock, next_expire);
+-      const auto now = std::chrono::steady_clock::now();
+-      for (auto it = m_cache.begin(); it != m_cache.end();)
++      std::vector<std::unique_ptr<CCurlBuffer>> expired;
+       {
+-        if (now >= it->second.expireAt)
++        std::unique_lock<std::mutex> lock(m_mutex);
++        if (!m_running)
++          break;
++        if (m_cache.empty())
+         {
+-          it->second.buffer->Close();
+-          delete it->second.buffer;
+-          it = m_cache.erase(it);
++          m_cv.wait(lock, [this] { return !m_running || !m_cache.empty(); });
++          continue;
+         }
+-        else
++        auto earliest = std::min_element(m_cache.begin(), m_cache.end(),
++                                         [](const auto& a, const auto& b) { return a.second.expireAt < b.second.expireAt; });
++        // Copy deadline: wait_until releases the mutex while waiting, and Take()/Put() may erase
++        // the map node, so passing a reference to the node's time_point is a use-after-free.
++        const auto next_expire = earliest->second.expireAt;
++        m_cv.wait_until(lock, next_expire);
++        if (!m_running)
++          break;
++        const auto now = std::chrono::steady_clock::now();
++        for (auto it = m_cache.begin(); it != m_cache.end();)
+         {
+-          ++it;
++          if (now >= it->second.expireAt)
++          {
++            expired.push_back(std::move(it->second.buffer));
++            it = m_cache.erase(it);
++          }
++          else
++          {
++            ++it;
++          }
+         }
+       }
++      expired.clear(); // closes workers outside m_mutex
+     }
+   }
+ 
+@@ -303,10 +322,9 @@
+   m_url = url.Get();
+ 
+   // 先尝试复用延迟关闭的同 URL 会话（仅 ISO/视频全加速目标会进入缓存）。
+-  // cppcheck-suppress constVariablePointer ; ownership is transferred into m_buffer below
+-  if (auto* const cached = DeferredSessions::Instance().Take(m_url))
++  if (auto cached = DeferredSessions::Instance().Take(m_url))
+   {
+-    m_buffer.reset(cached);
++    m_buffer = std::move(cached);
+     m_buffer->ResetForReuse();
+     m_opened = true;
+     return true;
+@@ -357,8 +375,9 @@
+   if (!buffer)
+     return -1;
+ 
+-  // 已打开的实例直接返回当前流状态，避免重跑 HEAD 重置 CCurlBuffer 内部状态。
+-  if (m_opened && m_buffer)
++  // 已打开实例仅在查询同一 URL 时复用当前流状态，避免把当前文件的
++  // 长度/目录标志错报给同对象上的其他探测 URL；其他 URL 仍走独立 HEAD 探测。
++  if (m_opened && m_buffer && m_url == url.Get())
+   {
+     std::memset(buffer, 0, sizeof(*buffer));
+     buffer->st_size = m_buffer->GetLength();
+diff --git a/xbmc/filesystem/StreamFast/CurlBuffer.cpp b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+--- a/xbmc/filesystem/StreamFast/CurlBuffer.cpp
++++ b/xbmc/filesystem/StreamFast/CurlBuffer.cpp
+@@ -3262,7 +3262,11 @@
+       m_stat_bytes_read.fetch_add(static_cast<uint64_t>(ret), std::memory_order_relaxed);
+     return ret;
+   };
+-  FastVFSLog(FVL_DEBUG, "FastVFS: Read() requested %zu bytes (Pos: %lld)", size, (long long)m_logical_position);
++  // R253: per-read / per-LRU-hit / per-block / per-seek DEBUG logs were removed
++  // from this hot path. Read handles 256KB per call and hit every block during
++  // playback; the unconditional log calls produced ~30k lines per session and
++  // spent playback-thread time formatting messages even when DEBUG was filtered.
++  // First-hit/first-fill INFO lines and the close summary counters remain.
+ 
+   // [EOF Check]
+   const int64_t total_size_at_start = m_total_size.load(std::memory_order_relaxed);
+@@ -3369,7 +3373,6 @@
+             FastVFSLog(FVL_INFO, "FastVFS: LRU first hit block=%lld offset=%zu copy=%zu",
+                       (long long)block_num, block_offset, to_copy);
+           }
+-          FastVFSLog(FVL_DEBUG, "FastVFS: LRU hit Block#%lld, Offset: %zu, Copy: %zu", block_num, block_offset, to_copy);
+           continue; // 处理下一块
+         }
+         // block_offset >= block_valid_size: 这是 EOF 处的部分块，且已经读过了
+@@ -3671,7 +3674,6 @@
+         total_read += to_copy;
+         m_logical_position += to_copy;
+ 
+-        FastVFSLog(FVL_DEBUG, "FastVFS: RingBuffer -> LRU Block#%lld (%zu bytes). Read %zu bytes.", block_num, block_size, total_read);
+         block_populated = true;
+         break; // 跳出内循环，继续外循环处理下一块
+       }
+@@ -3865,9 +3867,7 @@
+   if (total_size > 0 && target_pos > total_size)
+     target_pos = total_size;
+ 
+-  FastVFSLog(FVL_DEBUG, "FastVFS: Seek() requested %lld (whence: %d). Logical pos updated (was: %lld).",
+-            (long long)target_pos, whence, (long long)m_logical_position);
+-
++  // R253: per-seek DEBUG logging removed from hot path (seek count is in close summary).
+   m_logical_position = target_pos;
+ 
+   // 续播/拖动进度条优化: 大跨度 Seek 时主动通知 Worker 立即从新位置下载,
+diff --git a/xbmc/filesystem/StreamFast/FastVFSCompat.cpp b/xbmc/filesystem/StreamFast/FastVFSCompat.cpp
+--- a/xbmc/filesystem/StreamFast/FastVFSCompat.cpp
++++ b/xbmc/filesystem/StreamFast/FastVFSCompat.cpp
+@@ -1,4 +1,5 @@
+ #include "FastVFSCompat.h"
++#include "ServiceBroker.h"
+ 
+ #include <cctype>
+ #include <cstdio>
+@@ -73,6 +74,7 @@
+ {
+   static const char* kSensitiveHeaders[] = {
+       "Authorization:", "Proxy-Authorization:", "Cookie:", "Set-Cookie:",
++      "X-Emby-Token:", "X-MediaBrowser-Token:",
+   };
+   std::string out;
+   out.reserve(msg.size());
+@@ -113,27 +115,48 @@
+   if (!fmt)
+     return;
+ 
++  static const int kLevelMap[] = {LOGDEBUG, LOGINFO, LOGWARNING, LOGERROR, LOGFATAL};
++  const int log_level =
++      (level >= FVL_DEBUG && level <= FVL_FATAL) ? kLevelMap[level] : LOGINFO;
++
++  // R253: drop disabled levels before formatting/redaction. FastVFS::Read logs on
++  // every 256KB read; unconditional vsnprintf + heap allocation + URL/header
++  // redaction ran on the playback thread even at normal INFO log level.
++  // IsLoggingUp() also covers static teardown (DeferredSessions closes after
++  // DestroyLogging during exit).
++  if (!CServiceBroker::IsLoggingUp() ||
++      !CServiceBroker::GetLogging().IsLogLevelLogged(log_level))
++    return;
++
+   va_list ap;
+   va_start(ap, fmt);
+   va_list ap2;
+   va_copy(ap2, ap);
+-  int needed = vsnprintf(nullptr, 0, fmt, ap);
++
++  // Most FastVFS log lines fit in a stack buffer: format once, no heap allocation.
++  char stack_buf[512];
++  const int needed = vsnprintf(stack_buf, sizeof(stack_buf), fmt, ap);
+   va_end(ap);
++  if (needed < 0)
++  {
++    va_end(ap2);
++    return;
++  }
+ 
+   std::string msg;
+-  if (needed > 0)
++  if (static_cast<size_t>(needed) < sizeof(stack_buf))
++  {
++    msg.assign(stack_buf, static_cast<size_t>(needed));
++  }
++  else
+   {
+-    // 使用 vector<char> 提供 needed+1 字节空间，避免写 std::string 的 null 终止符越界/UB
+     std::vector<char> buf(static_cast<size_t>(needed) + 1, '\0');
+     vsnprintf(buf.data(), buf.size(), fmt, ap2);
+     msg.assign(buf.data(), static_cast<size_t>(needed));
+   }
+   va_end(ap2);
++
+   RedactUrlsInMessage(msg);
+   RedactSensitiveHeaders(msg);
+-
+-  static const int kLevelMap[] = {LOGDEBUG, LOGINFO, LOGWARNING, LOGERROR, LOGFATAL};
+-  const int log_level =
+-      (level >= FVL_DEBUG && level <= FVL_FATAL) ? kLevelMap[level] : LOGINFO;
+   CLog::Log(log_level, "{}", msg);
+ }

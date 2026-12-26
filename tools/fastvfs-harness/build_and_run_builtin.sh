@@ -5,9 +5,13 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-PATCH="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch"
-PATCH_ISO="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-109-r211-fastvfs-iso-stream.patch"
-PATCH_R238="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-122-r238-dt-dl-dts-pairing.patch"
+PATCH_DIR="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches"
+PATCH="$PATCH_DIR/kodi-101.50-builtin-fastvfs.patch"
+PATCH_ISO="$PATCH_DIR/kodi-109-r211-fastvfs-iso-stream.patch"
+PATCH_R222="$PATCH_DIR/kodi-113-r222-remove-duplicate-cache.patch"
+PATCH_R237="$PATCH_DIR/kodi-121-r237-dt-dl-annexb-extradata.patch"
+PATCH_R238="$PATCH_DIR/kodi-122-r238-dt-dl-dts-pairing.patch"
+PATCH_R253="$PATCH_DIR/kodi-131-r253-player-hotpath-audit.patch"
 PORT="${FASTVFS_BUILTIN_PORT:-18924}"
 BIN_NAME="builtin_test"
 SRV_PID=""
@@ -43,17 +47,15 @@ if [ "$CURL_VER" != "unknown" ]; then
 fi
 
 echo "[1/4] 从补丁提取内置 FastVFS 源码..."
-if [ -f "$PATCH_ISO" ] && [ -f "$PATCH_R238" ]; then
-  python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" "$PATCH_R238" || exit 1
-elif [ -f "$PATCH_ISO" ]; then
-  python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" || exit 1
-else
-  python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" || exit 1
-fi
+EXTRA_PATCHES=()
+for p in "$PATCH_ISO" "$PATCH_R222" "$PATCH_R237" "$PATCH_R238" "$PATCH_R253"; do
+  [ -f "$p" ] && EXTRA_PATCHES+=("$p")
+done
+python3 "$HERE/gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "${EXTRA_PATCHES[@]}" || exit 1
 cp "$WORK_DIR/xbmc/filesystem/FastCurlFile.cpp" "$WORK_DIR/xbmc/filesystem/FastCurlFile.h" "$WORK_DIR/" || exit 1
 cp -r "$WORK_DIR/xbmc/filesystem/StreamFast" "$WORK_DIR/StreamFast" || exit 1
 cp "$HERE/builtin/URL.h" "$HERE/builtin/IFile.h" "$HERE/builtin/SpecialProtocol.h" \
-   "$HERE/builtin/main.cpp" "$WORK_DIR/" || exit 1
+   "$HERE/builtin/ServiceBroker.h" "$HERE/builtin/main.cpp" "$WORK_DIR/" || exit 1
 mkdir -p "$WORK_DIR/utils"
 cp "$HERE/builtin/utils/log.h" "$HERE/builtin/utils/SystemInfo.h" "$WORK_DIR/utils/" || exit 1
 

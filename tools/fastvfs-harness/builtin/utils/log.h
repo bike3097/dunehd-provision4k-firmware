@@ -40,6 +40,7 @@ public:
     ((out += ToStr(args)), ...);
     fvtest::AddLog(level, std::move(out));
   }
+  bool IsLogLevelLogged(int) const { return true; }
 private:
   template<typename T> static std::string ToStr(const T& v) { std::ostringstream os; os << " " << v; return os.str(); }
 };

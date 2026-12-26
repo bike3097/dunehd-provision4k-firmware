@@ -7453,7 +7453,7 @@ for tok in (
     assert tok in kp, tok
 assert "+  m_hasUPower = message.SendSystem(upowerError) != nullptr;" in kp
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "二十九个内置补丁"):
+for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "三十个内置补丁"):
     assert tok in cc, tok
 assert cc.index("P_R215=") < cc.index("P_R218="), "R218 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R215"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"')
@@ -7623,8 +7623,8 @@ for tok in (
     "kodi-113-r222-remove-duplicate-cache.patch",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R222"',
     '--patch "$P_R222"',
-    "二十九个内置补丁",
-    "二十九补丁全量编译检查",
+    "三十个内置补丁",
+    "三十补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R221=") < cc.index("P_R222="), "R222 patch order"
@@ -8501,8 +8501,8 @@ for tok in (
     "kodi-114-r230-screenshot-aml-backbuffer.patch",
     "kodi-115-r230-powerdown-shutdown.patch",
     "kodi-116-r230-xbpythonshutdown.patch",
-    "二十九个内置补丁",
-    "二十九补丁全量编译检查",
+    "三十个内置补丁",
+    "三十补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_SCREEN"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_POWER"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_PYTHON"',
@@ -8559,8 +8559,8 @@ cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="
 for tok in (
     "P_R231=",
     "kodi-117-r231-video-nav-click-fallback.patch",
-    "二十九个内置补丁",
-    "二十九补丁全量编译检查",
+    "三十个内置补丁",
+    "三十补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"',
     '--patch "$P_R231"',
 ):
@@ -8604,7 +8604,7 @@ assert "v2.0.0~rc169 - 【R231】" in skin_addon
 changelog = open(os.path.join(skin, "changelog.txt"), encoding="utf-8").read()
 assert changelog.startswith("2.0.0~rc174")
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8658,8 +8658,8 @@ cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="
 for tok in (
     "P_R232=",
     "kodi-118-r232-libinput-repeat-noise.patch",
-    "二十九个内置补丁",
-    "二十九补丁全量编译检查",
+    "三十个内置补丁",
+    "三十补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"',
     '--patch "$P_R232"',
 ):
@@ -8667,7 +8667,7 @@ for tok in (
 assert cc.index("P_R231=") < cc.index("P_R232=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8750,8 +8750,8 @@ for tok in (
     "P_R233_DEL=",
     "kodi-119-r233-video-group-nav-fallback.patch",
     "kodi-120-r233-screenshot-delete-array.patch",
-    "二十九个内置补丁",
-    "二十九补丁全量编译检查",
+    "三十个内置补丁",
+    "三十补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_NAV"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_DEL"',
     '--patch "$P_R233_NAV"',
@@ -8774,7 +8774,7 @@ for tok in (
     assert tok in st, tok
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 notes_path = os.path.join(
@@ -8848,7 +8848,7 @@ wiz = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC
 assert wiz.endswith("\n")
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8874,7 +8874,7 @@ for tok in ("R234_audit_retest_fix.md", "wb-followup-R234.md",
     assert tok in readme, tok
 
 patch_files = [f for f in os.listdir(patch_dir) if f.endswith(".patch")]
-assert len(patch_files) == 29, len(patch_files)
+assert len(patch_files) == 30, len(patch_files)
 print("R234 full audit retest/fix assertions OK")
 PYR234
 then
@@ -8939,7 +8939,7 @@ for tok in (
 ):
     assert tok in p2, tok
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in dfpkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
@@ -8976,9 +8976,9 @@ for tok in (
 ):
     assert tok in readme, tok
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-assert "二十九个内置补丁" in cc
+assert "三十个内置补丁" in cc
 kpatch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
-assert len([f for f in os.listdir(kpatch_dir) if f.endswith(".patch")]) == 29
+assert len([f for f in os.listdir(kpatch_dir) if f.endswith(".patch")]) == 30
 print("R235 TinyPPI 2.13.0 upgrade/v2 migration/old residue cleanup assertions OK")
 PYR235
 then
@@ -8997,7 +8997,7 @@ import tempfile
 
 root = sys.argv[1]
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 assert 'AVAHI_DAEMON="yes"' in options
 dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in dfpkg
@@ -9014,7 +9014,7 @@ for tok in (
 ):
     assert tok in st, tok
 notes_path = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"])
-assert os.path.basename(notes_path) == "release-notes-1.0.1R1beta99"
+assert os.path.basename(notes_path) == "release-notes-1.0.1R1beta100"
 notes = open(notes_path, encoding="utf-8").read()
 for tok in ("R236", "beta91", "AVAHI_DAEMON", "1.0.11", "v6.3", "20n", "ACCESS_LOCAL_NETWORK", "DuneRemote", "未 WB 构建"):
     assert tok in notes, tok
@@ -9106,14 +9106,14 @@ for tok in (
     "kodi-121-r237-dt-dl-annexb-extradata.patch",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R237"',
     '--patch "$P_R237"',
-    "二十九个内置补丁",
-    "二十九补丁全量编译检查",
+    "三十个内置补丁",
+    "三十补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R233_DEL=") < cc.index("P_R237="), "R237 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_DEL"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R237"')
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 notes_path = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"])
 assert os.path.isfile(notes_path), notes_path
 notes = open(notes_path, encoding="utf-8").read()
@@ -9130,7 +9130,7 @@ for tok in (
 ):
     assert tok in readme, tok
 patch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
-assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 29
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 30
 print("R237 DT-DL ISO Annex-B extradata / FastVFS Stat fallback assertions OK")
 PYR237
 then
@@ -9229,7 +9229,7 @@ for tok in (
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.12"' in pkg
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta93"), encoding="utf-8").read()
 for tok in ("R238", "补丁 122", "rc170", "1.0.11", "v6.3", "beta93", "未 WB 构建", "DTS", "itemgap", "hh:mm:ss", "sources.xml"):
     assert tok in notes, tok
@@ -9240,12 +9240,12 @@ for tok in ("R238_dt_dl_dts_pairing.md", "wb-followup-R238.md", "release-notes-1
             "1.0.1R1beta93", "共 24 个", "2.0.0~rc170", "dune-selftest v6.3", "dune-features 1.0.11"):
     assert tok in readme, tok
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "二十九个内置补丁", "二十九补丁全量编译检查"):
+for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "三十个内置补丁", "三十补丁全量编译检查"):
     assert tok in cc, tok
 fh = open(os.path.join(root, "tools/fastvfs-harness/build_and_run_builtin.sh"), encoding="utf-8").read()
-assert "PATCH_R238" in fh and 'gen_builtin_test_tree.py" "$PATCH" "$WORK_DIR" "$PATCH_ISO" "$PATCH_R238"' in fh
+assert "PATCH_R238" in fh and "EXTRA_PATCHES" in fh and '"$PATCH_R238"' in fh
 assert cc.index("P_R237=") < cc.index("P_R238=") < cc.index("P_R243=") < cc.index("P_CMV40=")
-assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 29
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 30
 print("R238 DTS pairing / itemgap / timecode / sources / TinyPPI poll assertions OK")
 PYR238
 then
@@ -9537,7 +9537,7 @@ unit = open(os.path.join(dc, "system.d/dune-emby-writeback.service"), encoding="
 assert "ConditionPathExists=!/storage/.kodi/userdata/emby_disabled" in unit
 
 # Kodi 补丁 102 / 119（不新增补丁，总数仍 27）
-assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 29
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 30
 p102 = open(os.path.join(patch_dir, "kodi-102-native-emby.patch"), encoding="utf-8").read()
 for tok in ('setting id="emby.enabled"', "SETTING_EMBY_ENABLED", "SetEnabled(bool enabled)",
             "IsEnabled() const", "Task::Type::PURGE", "QueuePurgeTask", "PurgeLibrary",
@@ -9622,7 +9622,7 @@ assert os.path.isfile(p124_path), p124_path
 assert os.path.isfile(os.path.join(patch_dir, "kodi-114-r230-screenshot-aml-backbuffer.patch"))
 assert os.path.isfile(os.path.join(patch_dir, "kodi-120-r233-screenshot-delete-array.patch"))
 patch_files = sorted(f for f in os.listdir(patch_dir) if f.endswith(".patch"))
-assert len(patch_files) == 29, len(patch_files)
+assert len(patch_files) == 30, len(patch_files)
 assert patch_files.index("kodi-123-r243-volume-curve.patch") < patch_files.index(p124_name) < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 # 解析 124 的每个文件 diff 的新增行与删除行，做精确静态契约断言
@@ -9693,13 +9693,13 @@ for tok in ("AMVIDEOCAP_IOR_GET_FRAME_FORMAT", "AMVIDEOCAP_IOR_GET_FRAME_WIDTH",
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
 for tok in ('P_R246="$PATCH_DIR/kodi-124-r246-screenshot-capture-fix.patch"',
             'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R246"', '--patch "$P_R246"',
-            "二十九个内置补丁", "二十九补丁全量编译检查"):
+            "三十个内置补丁", "三十补丁全量编译检查"):
     assert tok in cc, tok
 assert cc.index("P_R243=") < cc.index("P_R246=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R243"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R246"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
 
 options = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/options"), encoding="utf-8").read()
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 notes = open(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta94"), encoding="utf-8").read()
 assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta94")
 for tok in ("R246", "补丁 124", "kodi-124-r246-screenshot-capture-fix.patch", "共 25 个", "1.0.1R1beta94", "未 WB 构建"):
@@ -9727,15 +9727,15 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
-notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta99")
-assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta99")
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
+notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
+assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
 for tok in ("R249", "TinyPPI", "2.13.0", "补丁 128", "共 28 个", "rc173", "beta97"):
     assert tok in notes, tok
 
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 29, len(patch_files)
+assert len(patch_files) == 30, len(patch_files)
 assert "kodi-125-r247-fastvfs-iso-parallel-prefetch.patch" not in patch_files
 assert "kodi-127-r248-fastvfs-video-parallel-prefetch.patch" not in patch_files
 assert "kodi-126-r248-skip-emby-thumb-probe.patch" in patch_files
@@ -9762,7 +9762,7 @@ mvn = rd(skin + "/files/1080p/MyVideoNav.xml")
 assert '<include content="AnimWindowSlide">' in mvn and '<param name="out" value="0"/>' in mvn
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R249=", "kodi-128-r249-fix-cache-state-churn.patch", "二十九个内置补丁", "二十九补丁全量编译检查",
+for tok in ("P_R249=", "kodi-128-r249-fix-cache-state-churn.patch", "三十个内置补丁", "三十补丁全量编译检查",
             '--patch "$P_R249"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R249"'):
     assert tok in cc, tok
 for bad in ("P_R247", "P_R248_FASTVFS", "kodi-125-", "kodi-127-", "二十七个内置补丁", "二十七补丁全量编译检查", "二十八个内置补丁", "二十八补丁全量编译检查"):
@@ -9783,7 +9783,7 @@ assert "R249 已物理移除 R247/R248 并行预取" in hreadme
 for rel in ("docs/fix/R249_log_review_fix.md", "docs/wb-followup-R249.md", "docs/fix/R249_checks_push_log.md"):
     assert os.path.isfile(os.path.join(root, rel)), rel
 readme = rd("README.md")
-for tok in ("1.0.1R1beta99", "R249", "R249_log_review_fix.md", "kodi-128-r249-fix-cache-state-churn.patch",
+for tok in ("1.0.1R1beta100", "R249", "R249_log_review_fix.md", "kodi-128-r249-fix-cache-state-churn.patch",
             "2.0.0~rc174", "TinyPPI", "28 个"):
     assert tok in readme, tok
 print("R249 beta96 log review fix assertions OK")
@@ -9806,10 +9806,10 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta97"' not in options
-notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta99")
-assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta99")
+notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
+assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
 for tok in ("R251", "kodi-129-r251-fix-eof-render-drain-loop.patch", "return false;",
             "dhd_dpc_prio=0", "dpc_cpucore=1", "l1ss=0", "aspm=0", "dhdpcie:*",
             "共 28 个", "beta98", "未 WB 构建", "R249", "R250", "R235", "R236"):
@@ -9818,7 +9818,7 @@ assert notes.index("R251") < notes.index("R249")
 
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 29, len(patch_files)
+assert len(patch_files) == 30, len(patch_files)
 p129 = rd(os.path.join(pdir, "kodi-129-r251-fix-eof-render-drain-loop.patch"))
 for tok in ("xbmc/cores/VideoPlayer/VideoPlayer.cpp", "R251", "EOF render-drain wait exceeded",
             "m_eofRenderWaitStart = {}", "return false;"):
@@ -9827,7 +9827,7 @@ assert "+      return false;" in p129
 assert patch_files.index("kodi-128-r249-fix-cache-state-churn.patch") < patch_files.index("kodi-129-r251-fix-eof-render-drain-loop.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R251=", "kodi-129-r251-fix-eof-render-drain-loop.patch", "二十九个内置补丁", "二十九补丁全量编译检查",
+for tok in ("P_R251=", "kodi-129-r251-fix-eof-render-drain-loop.patch", "三十个内置补丁", "三十补丁全量编译检查",
             '--patch "$P_R251"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R251"'):
     assert tok in cc, tok
 for bad in ("二十七个内置补丁", "二十七补丁全量编译检查"):
@@ -9867,8 +9867,8 @@ for tok in ("compile_check_all.sh", "dhd_dpc_prio=0", "EOF render-drain", "soft 
             "smp_affinity", "SHA256", "R251"):
     assert tok in wb, tok
 readme = rd("README.md")
-for tok in ("1.0.1R1beta99", "R251", "R251_wifi_lockup_and_eof_fix.md", "wb-followup-R251.md",
-            "kodi-129-r251-fix-eof-render-drain-loop.patch", "R252", "kodi-130-r252-screenshot-at-end.patch", "共 29 个", "29 个"):
+for tok in ("1.0.1R1beta100", "R251", "R251_wifi_lockup_and_eof_fix.md", "wb-followup-R251.md",
+            "kodi-129-r251-fix-eof-render-drain-loop.patch", "R252", "kodi-130-r252-screenshot-at-end.patch", "共 30 个", "30 个"):
     assert tok in readme, tok
 print("R251 EOF drain loop + WiFi DPC kthread/CPU1 isolation assertions OK")
 PYR251
@@ -9890,19 +9890,19 @@ def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
 
 options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
-assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
 assert 'DUNE_RELEASE_TAG="1.0.1R1beta98"' not in options
-notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta99")
-assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta99")
+notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
+assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
 for tok in ("R252", "kodi-130-r252-screenshot-at-end.patch", "CAP_FLAG_AT_END",
             "AMVIDEOCAP_IOW_SET_WANTFRAME_WAIT_MAX_MS", "GE2D_FORMAT_S24_RGB", "at_end=", "8 MiB",
-            "共 29 个", "beta99", "R251", "R246", "未 WB 构建"):
+            "共 30 个", "beta99", "R251", "R246", "未 WB 构建"):
     assert tok in notes, tok
 assert notes.index("R252") < notes.index("一、历史版本记录")
 
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 29, len(patch_files)
+assert len(patch_files) == 30, len(patch_files)
 p130 = rd(os.path.join(pdir, "kodi-130-r252-screenshot-at-end.patch"))
 added = "\n".join(l for l in p130.splitlines() if l.startswith("+"))
 removed = "\n".join(l for l in p130.splitlines() if l.startswith("-"))
@@ -9919,7 +9919,7 @@ assert "pread(captureFd" in added
 assert patch_files.index("kodi-129-r251-fix-eof-render-drain-loop.patch") < patch_files.index("kodi-130-r252-screenshot-at-end.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R252=", "kodi-130-r252-screenshot-at-end.patch", "二十九个内置补丁", "二十九补丁全量编译检查",
+for tok in ("P_R252=", "kodi-130-r252-screenshot-at-end.patch", "三十个内置补丁", "三十补丁全量编译检查",
             '--patch "$P_R252"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R252"'):
     assert tok in cc, tok
 for bad in ("二十八个内置补丁", "二十八补丁全量编译检查"):
@@ -9927,7 +9927,7 @@ for bad in ("二十八个内置补丁", "二十八补丁全量编译检查"):
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R251"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R252"')
 
 vc = rd("tools/kodi-r243/test_volume_curve.py")
-assert "P_R252" in vc and "二十九个内置补丁" in vc and "二十九补丁全量编译检查" in vc
+assert "P_R252" in vc and "三十个内置补丁" in vc and "三十补丁全量编译检查" in vc
 
 for rel in ("docs/fix/R252_screenshot_at_end_fix.md", "docs/wb-followup-R252.md",
             "docs/fix/R252_checks_push_log.md"):
@@ -9942,8 +9942,8 @@ for tok in ("compile_check_all.sh", "CAP_FLAG_AT_END", "at_end=1", "at_end=0",
             "4K", "截屏", "SHA256", "R252"):
     assert tok in wb, tok
 readme = rd("README.md")
-for tok in ("1.0.1R1beta99", "R252", "R252_screenshot_at_end_fix.md", "wb-followup-R252.md",
-            "kodi-130-r252-screenshot-at-end.patch", "共 29 个", "29 个"):
+for tok in ("1.0.1R1beta100", "R252", "R252_screenshot_at_end_fix.md", "wb-followup-R252.md",
+            "kodi-130-r252-screenshot-at-end.patch", "共 30 个", "30 个"):
     assert tok in readme, tok
 print("R252 CoreELEC22 screenshot AT_END/WAIT_MAX_MS/pread assertions OK")
 PYR252
@@ -9951,6 +9951,93 @@ then
   ok "R252：参考 CoreELEC 22 改用 CAP_FLAG_AT_END 帧尾回调抓视频层 + S24_RGB/pread/8MiB 缓冲保护，29 补丁 / beta99 门禁通过"
 else
   ng "R252 截屏花屏修复门禁失败"
+fi
+
+# R253: 在播播放器 / XBMC 播放链路系统性审计优化（补丁 131：FastVFSLog 级别早退 + 栈缓冲 +
+# 退出安全；删除每读/每块/每次 seek DEBUG 刷屏；DeferredSessions 锁外 join；Stat URL 校验；
+# ActiveArea 手动比例原子化 + 稳定 L5 跳过周期扫描；EOF decoder-drain watchdog；beta100、30 补丁）
+if python3 -B - "$ROOT" <<'PYR253'
+import os
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+options = rd("projects/Amlogic-ce/devices/Amlogic-ng/options")
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta100"' in options
+assert 'DUNE_RELEASE_TAG="1.0.1R1beta99"' not in options
+notes = rd("projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta100")
+assert notes.splitlines()[0].startswith("DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta100")
+for tok in ("R253", "kodi-131-r253-player-hotpath-audit.patch", "FastVFSLog", "IsLoggingUp",
+            "IsLogLevelLogged", "Read() requested", "Seek() requested", "DeferredSessions",
+            "m_url", "m_manualAspectX1000", "L5", "IsWaitingForVideoDrainAtEof", "watchdog",
+            "共 30 个", "beta100", "X-Emby-Token", "未 WB 构建"):
+    assert tok in notes, tok
+assert notes.index("R253") < notes.index("一、历史版本记录")
+
+pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
+patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
+assert len(patch_files) == 30, len(patch_files)
+p131 = rd(os.path.join(pdir, "kodi-131-r253-player-hotpath-audit.patch"))
+added = "\n".join(l for l in p131.splitlines() if l.startswith("+"))
+removed = "\n".join(l for l in p131.splitlines() if l.startswith("-"))
+for tok in ("xbmc/filesystem/StreamFast/FastVFSCompat.cpp", "xbmc/filesystem/StreamFast/CurlBuffer.cpp",
+            "xbmc/filesystem/FastCurlFile.cpp", "xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.cpp",
+            "xbmc/cores/VideoPlayer/VideoRenderers/ActiveAreaDetector.h", "xbmc/cores/VideoPlayer/VideoPlayer.cpp",
+            "IsLoggingUp()", "IsLogLevelLogged(log_level)", "char stack_buf[512]",
+            "X-Emby-Token", "X-MediaBrowser-Token", "retired.clear()", "leftover.clear()",
+            "std::unique_ptr<CCurlBuffer> buffer", "m_url == url.Get()", "m_manualAspectX1000",
+            "waitingForDrain = waitingForRender || waitingForVideoEof", "Dolby Vision L5 metadata"):
+    assert tok in added, tok
+for tok in ("FastVFS: Read() requested", "FastVFS: LRU hit Block#", "FastVFS: Seek() requested",
+            "FastVFS: RingBuffer -> LRU", "std::string m_manualAspect"):
+    assert tok in removed, tok
+assert patch_files.index("kodi-130-r252-screenshot-at-end.patch") < patch_files.index("kodi-131-r253-player-hotpath-audit.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
+
+cc = rd("tools/emby-r146/compile_check_all.sh")
+for tok in ("P_R253=", "kodi-131-r253-player-hotpath-audit.patch", "三十个内置补丁", "三十补丁全量编译检查",
+            '--patch "$P_R253"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R253"'):
+    assert tok in cc, tok
+for bad in ("二十九个内置补丁", "二十九补丁全量编译检查"):
+    assert bad not in cc, bad
+assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R252"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R253"')
+
+vc = rd("tools/kodi-r243/test_volume_curve.py")
+assert "P_R253" in vc and "三十个内置补丁" in vc and "三十补丁全量编译检查" in vc
+
+harness = rd("tools/fastvfs-harness/build_and_run_builtin.sh")
+for tok in ("PATCH_R253", "PATCH_R222", "PATCH_R237", "kodi-131-r253-player-hotpath-audit.patch",
+            "ServiceBroker.h", "EXTRA_PATCHES"):
+    assert tok in harness, tok
+stub = rd("tools/fastvfs-harness/builtin/utils/log.h")
+assert "IsLogLevelLogged" in stub
+broker = rd("tools/fastvfs-harness/builtin/ServiceBroker.h")
+for tok in ("IsLoggingUp", "GetLogging"):
+    assert tok in broker, tok
+
+for rel in ("docs/fix/R253_player_hotpath_audit.md", "docs/wb-followup-R253.md",
+            "docs/fix/R253_checks_push_log.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+doc = rd("docs/fix/R253_player_hotpath_audit.md")
+for tok in ("FastVFSLog", "IsLoggingUp", "IsLogLevelLogged", "Read() requested", "Seek() requested",
+            "DeferredSessions", "m_url == url.Get()", "m_manualAspectX1000", "L5",
+            "IsWaitingForVideoDrainAtEof", "kodi-131-r253-player-hotpath-audit.patch", "回滚"):
+    assert tok in doc, tok
+wb = rd("docs/wb-followup-R253.md")
+for tok in ("compile_check_all.sh", "kodi-131-r253-player-hotpath-audit.patch", "FastVFSLog",
+            "DeferredSessions", "ActiveArea", "watchdog", "SHA256", "R253"):
+    assert tok in wb, tok
+readme = rd("README.md")
+for tok in ("1.0.1R1beta100", "R253", "R253_player_hotpath_audit.md", "wb-followup-R253.md",
+            "kodi-131-r253-player-hotpath-audit.patch", "共 30 个", "30 个"):
+    assert tok in readme, tok
+print("R253 player hot-path audit assertions OK")
+PYR253
+then
+  ok "R253：FastVFS 日志早退/降噪与锁外回收、Stat URL 校验、ActiveArea 原子/L5 跳过、EOF watchdog，30 补丁 / beta100 门禁通过"
+else
+  ng "R253 在播播放器热路径审计优化门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

@@ -73,7 +73,7 @@ overlay 到已提取的 101.50 源码树，因此内置层回归始终覆盖当�
 
 `build_and_run_builtin.sh` 从 `kodi-101.50-builtin-fastvfs.patch` 提取
 `FastCurlFile` / `FastVFSCompat` / 生成的 `CurlBuffer`，配合 `builtin/` 下的轻量 Kodi stub
-（`URL/IFile/CLog/CSpecialProtocol/CSysInfo`）直接编译运行，验证：
+（`URL/IFile/CLog/CSpecialProtocol/CSysInfo/ServiceBroker`）直接编译运行，验证：
 
 - `CFastCurlFile::IsEligible` 路由（query/`|` 选项、Emby 流、ISO 虚拟目录、海报/JSON/非媒体拒绝、SMB/NFS 本地 NAS 不接管）
 - 真实 `Open/Read/Seek/Stat/IoControl/Close` 与 1.5s 延迟会话复用/过期重开
@@ -85,6 +85,10 @@ overlay 到已提取的 101.50 源码树，因此内置层回归始终覆盖当�
   连续相邻块才延迟启动流式 Worker（`worker start pos=2097152`）；远端随机块直取后
   close summary 断言 `resets=0 direct=2`；ISO 跳过阻塞尾块预取，MKV 仍保留尾块预取；
   日志断言覆盖 `ISO direct-range mode active`、`source=direct-range`、`direct=%llu direct_fail=%llu`。
+- R253（补丁 131）：`build_and_run_builtin.sh` 依次叠加 P_R222/P_R237/P_R238/P_R253，stub 新增
+  `ServiceBroker.h` 与 `CLog::IsLogLevelLogged`，覆盖 `FastVFSLog` 级别早退/栈缓冲/退出保护、
+  Emby Token 头脱敏、DeferredSessions 锁外回收、`Stat` URL 校验；本机 libcurl 7.81 不满足
+  `curl_easy_header`（>=7.83）时脚本按既有逻辑返回 3，完整运行由 WB 构建机执行。
 
 ## 当前结果（2026-12-22，本机 g++ 11.4 + 静态 libcurl 8.6.0）
 
