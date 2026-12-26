@@ -1,0 +1,137 @@
+diff --git a/drivers/amlogic/debug/debug_lockup.c b/drivers/amlogic/debug/debug_lockup.c
+--- a/drivers/amlogic/debug/debug_lockup.c
++++ b/drivers/amlogic/debug/debug_lockup.c
+@@ -27,6 +27,7 @@
+ #include <linux/module.h>
+ #include <linux/uaccess.h>
+ #include <linux/amlogic/debug_ftrace_ramoops.h>
++#include <linux/amlogic/debug_lockup.h>
+ 
+ /*isr trace*/
+ #define ns2ms			(1000 * 1000)
+@@ -66,6 +67,8 @@
+ core_param(irq_check_en, irq_check_en, int, 0644);
+ static int isr_check_en = 1;
+ core_param(isr_check_en, isr_check_en, int, 0644);
++DEFINE_STATIC_KEY_FALSE(irq_check_enabled);
++EXPORT_SYMBOL_GPL(irq_check_enabled);
+ static unsigned long out_thr = OUT_WIN;
+ core_param(out_thr, out_thr, ulong, 0644);
+ 
+@@ -317,6 +320,14 @@
+ 
+ 
+ 
++static void debug_lockup_sync_irq_key(void)
++{
++	if (irq_check_en)
++		static_branch_enable(&irq_check_enabled);
++	else
++		static_branch_disable(&irq_check_enabled);
++}
++
+ static struct dentry *debug_lockup;
+ #define debug_fs(x)					\
+ static ssize_t x##_write(struct file *file, const char __user *userbuf,\
+@@ -333,6 +344,7 @@
+ 	if (ret)					\
+ 		return -1;				\
+ 	x = (typeof(x))val;				\
++	debug_lockup_sync_irq_key();		\
+ 	if (irq_check_en || isr_check_en)			\
+ 		aml_wdt_disable_dbg();			\
+ 	pr_info("%s:%ld\n", __func__, (unsigned long)x);	\
+@@ -381,6 +393,7 @@
+ 			    debug_lockup, NULL, &isr_check_en_debug_ops);
+ 	debugfs_create_file("irq_check_en", S_IFREG | 0664,
+ 			    debug_lockup, NULL, &irq_check_en_debug_ops);
++	debug_lockup_sync_irq_key();
+ 	if (irq_check_en || isr_check_en)
+ 		aml_wdt_disable_dbg();
+ 	irq_flg = 1;
+diff --git a/drivers/amlogic/debug/irqflags_debug_arm.h b/drivers/amlogic/debug/irqflags_debug_arm.h
+--- a/drivers/amlogic/debug/irqflags_debug_arm.h
++++ b/drivers/amlogic/debug/irqflags_debug_arm.h
+@@ -46,14 +46,14 @@
+ 		"mrs	%0, " IRQMASK_REG_NAME_R "	@ arch_local_irq_save\n"
+ 		"cpsid	i"
+ 		: "=r" (flags) : : "memory", "cc");
+-	irq_trace_start(flags);
++	aml_irq_trace_start(flags);
+ 	return flags;
+ }
+ 
+ #define arch_local_irq_enable arch_local_irq_enable
+ static inline void arch_local_irq_enable(void)
+ {
+-	irq_trace_stop(0);
++	aml_irq_trace_stop(0);
+ 	asm volatile(
+ 		"	cpsie i			@ arch_local_irq_enable"
+ 		:
+@@ -192,7 +192,7 @@
+ #define arch_local_irq_restore arch_local_irq_restore
+ static inline void arch_local_irq_restore(unsigned long flags)
+ {
+-	irq_trace_stop(flags);
++	aml_irq_trace_stop(flags);
+ 	asm volatile(
+ 		"msr	" IRQMASK_REG_NAME_W ", %0	@ local_irq_restore"
+ 		:
+diff --git a/drivers/amlogic/debug/irqflags_debug_arm64.h b/drivers/amlogic/debug/irqflags_debug_arm64.h
+--- a/drivers/amlogic/debug/irqflags_debug_arm64.h
++++ b/drivers/amlogic/debug/irqflags_debug_arm64.h
+@@ -35,13 +35,13 @@
+ 		: "=r" (flags)
+ 		:
+ 		: "memory");
+-	 irq_trace_start(flags);
++	aml_irq_trace_start(flags);
+ 	return flags;
+ }
+ 
+ static inline void arch_local_irq_enable(void)
+ {
+-	irq_trace_stop(0);
++	aml_irq_trace_stop(0);
+ 
+ 	asm volatile(
+ 		"msr	daifclr, #2		// arch_local_irq_enable"
+@@ -88,7 +88,7 @@
+  */
+ static inline void arch_local_irq_restore(unsigned long flags)
+ {
+-	irq_trace_stop(flags);
++	aml_irq_trace_stop(flags);
+ 	asm volatile(
+ 		"msr	daif, %0		// arch_local_irq_restore"
+ 	:
+diff --git a/include/linux/amlogic/debug_lockup.h b/include/linux/amlogic/debug_lockup.h
+--- a/include/linux/amlogic/debug_lockup.h
++++ b/include/linux/amlogic/debug_lockup.h
+@@ -18,9 +18,25 @@
+ #ifndef __debug_lockup_h_
+ #define __debug_lockup_h_
+ 
++#include <linux/jump_label.h>
++
++extern struct static_key_false irq_check_enabled;
++
+ 
+ void irq_trace_stop(unsigned long flag);
+ void irq_trace_start(unsigned long flag);
++
++static inline void aml_irq_trace_start(unsigned long flags)
++{
++	if (static_branch_unlikely(&irq_check_enabled))
++		irq_trace_start(flags);
++}
++
++static inline void aml_irq_trace_stop(unsigned long flags)
++{
++	if (static_branch_unlikely(&irq_check_enabled))
++		irq_trace_stop(flags);
++}
+ void pr_lockup_info(int cpu);
+ void lockup_hook(int cpu);
+ void isr_in_hook(unsigned int c, unsigned long long *t,

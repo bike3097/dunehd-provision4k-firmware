@@ -1,0 +1,305 @@
+sha	subject	apply_mode
+aa039ddb54de538e32fb957693e6089c8576dfe3	ptrace: make ptrace() fail if the tracee changed its pid unexpectedly	clean
+5716a37020e08b3e93d2f4f7ed14ebf137029dd5	cifs: fix memory leak in smb2_copychunk_range	clean
+6555a006b21ab49090b9a7b36e92d0421db19328	Bluetooth: SMP: Fail if remote and local public keys are identical	clean
+3cfc8ca6984d14417aadba41fa5e3f9dc8c87c22	proc: Check /proc/$pid/attr/ writes against file opener	clean
+5551cb1c68d4ecdabf8b9ea33410f68532b895cc	mac80211: do not accept/forward invalid EAPOL frames	clean
+77c559407276ed4a8854dafc4a5efc8608e51906	Bluetooth: cmtp: fix file refcount when cmtp_attach_device fails	clean
+17728616a4c85baf0edc975c60ba4e4157684d9a	mld: fix panic in mld_newpack()	clean
+75aa7baab3e18a98f232f14dd9cc6965bcf9b31a	Bluetooth: fix the erroneous flush_work() order	clean
+3c62132da179fd30531958d51c68ba4915996556	Bluetooth: use correct lock to prevent UAF of hdev object	clean
+bc7892c38f48b2ad125439e5d4c86eefd85d1005	ALSA: timer: Fix master timer notification	clean
+5b3a9a2be59478b013a430ac57b0f3d65471b071	ext4: fix bug on in ext4_es_cache_extent as ext4_split_extent_at failed	clean
+63ac7652ec80a7854aad2ebffd828d32531faa91	proc: Track /proc/$pid/attr/ opener mm_struct	clean
+beb1e67a5ca8d69703c776db9000527f44c0c93c	usb: fix various gadgets null ptr deref on 10gbps cabling.	clean
+fd24be23abf3e94260be0f00bb42c7e91d495f87	usb: fix various gadget panics on 10gbps cabling	clean
+0c78dc6cbd99cad6445e1981211efc9bbbd56596	perf: Fix data race between pin_count increment/decrement	clean
+b08854de4375b4bc8225b6513d586ebba9e5d038	proc: only require mm_struct for writing	clean
+48e4c0d41c32b56a1b8d881ebc137108fc9119d6	net: ipconfig: Don't override command-line hostnames or domains	clean
+086e92b1d68c6338535f715aad173f8cf4bfbc8c	net: ipv4: fix memory leak in netlbl_cipsov4_add_std	clean
+e3c36c773aed0fef8b1d3d555b43393ec564400f	udp: fix race between close() and udp_abort()	clean
+0dc13e75507faa17ac9f7562b4ef7bf8fcd78422	net: ipv4: fix memory leak in ip_mc_add1_src	clean
+a1461c0d7c155c969395d2757e17795bd7e7f5e0	net/af_unix: fix a data-race in unix_dgram_sendmsg / unix_release_sock	clean
+0889f0a3bb2de535f48424491d8f9d5954a3cde8	inet: use bigger hash table for IP ID generation	clean
+d34f5f236a55bd6598aee10f72c22f5e6e50bcb1	ping: Check return value of function 'ping_queue_rcv_skb'	clean
+25dcc64fa0c9399653e1fd1a4bad6c1e8cb31f3f	ext4: fix kernel infoleak via ext4_extent_header	clean
+647701a413dc8187d7c5b1875ee621b3ca215545	media: dvb_net: avoid speculation from net slot	clean
+07fc71a4f42ae8530187f62850a98573ae5b7537	Bluetooth: mgmt: Fix slab-out-of-bounds in tlv_data_is_valid	clean
+371566f63cbd0bb6fbb25b8fe9d5798268d35af9	udf: Fix NULL pointer dereference in udf_symlink function	clean
+3fc852e59c0a48094cc0f1b2e866604986bbcd31	ipv6: use prandom_u32() for ID generation	clean
+345bafc04fa2dea44dbdc8bda5633de256a74262	Bluetooth: Fix the HCI to MGMT status conversion table	clean
+54ec4c414cf6cc8ba3eb6bee7452c37da6c00437	mac80211: fix memory corruption in EAPOL handling	clean
+c5157b3e775dac31d51b11f993a06a84dc11fc8c	seq_file: disallow extremely large seq buffer allocations	clean
+24e3442ae97591b1dc6e99664cb7b598c0a5bd55	net: ipv6: fix return value of ip6_skb_dst_mtu	clean
+b3c50b264890e9d936f4ad2adae187b3b8c3237c	tcp: annotate data races around tp->mtu_info	clean
+947644647b3e6b3e6a7db2b71f3ecc598ace27b5	proc: Avoid mixing integer types in mem_rw()	clean
+1f02ba8b5b42fe25cab3d8e6f400e10c4c688700	net: split out functions related to registering inflight socket files	clean
+1f63eec1c8489c6edd9ca96dd36c8638f595e234	workqueue: fix UAF in pwq_unbound_release_workfn()	clean
+57d42738839f7110428a63c159d2c8b0584afd7e	net: Fix zero-copy head len calculation.	clean
+d309b6a2658cd5dfd3ecdcbe698e5ee645d933b1	ALSA: seq: Fix racy deletion of subscriber	clean
+0e77f979a97d3d517fad0b51249ba6fb8ae2d365	Bluetooth: defer cleanup of resources in hci_unregister_dev()	clean
+347bebf79545e2f1c8dedd1ace02d15f3837eed8	tcp_bbr: fix u32 wrap bug in round logic if bbr_init() called after 2B packets	clean
+b8c000ef69cedec78a83832c8fa615872151e9fa	Bluetooth: hidp: use correct wait queue when removing ctrl_wait	clean
+41d5dfa408130433cc5f037ad89bed854bf936f7	ip_gre: add validation for csum_start	clean
+7067b09fe587cbd47544a3047a40c64e4d636fff	ext4: fix race writing to an inline_data file while its xattrs are changing	clean
+b43c8a457a925483afbbed27c51f28a492baa63b	ALSA: pcm: fix divide error in snd_pcm_lib_ioctl	clean
+e9924c4204ede999b0515fd31a370a1e27f676bc	igmp: Add ip_mc_list lock in ip_check_mc_rcu	clean
+403c6c43907775dd3a76c4d6306e55b92002cdd5	udf: Check LVID earlier	clean
+703884a1dfb7844c3ba9899132bbab73d2e4240c	udf_get_extendedattr() had no boundary checks.	clean
+dd87efbeac57711c0037101987a92f4671040de2	media: dvb-usb: fix uninit-value in dvb_usb_adapter_dvb_init	clean
+a715a58207c073b25a9b0b1820c6381a2dd24466	media: dvb-usb: fix uninit-value in vp702x_read_mac_addr	clean
+fd3fd1a4e692860a0055384afb6f130c99d1a686	Bluetooth: sco: prevent information leak in sco_conn_defer_accept()	clean
+0cd974f2e7a5f0b819c8f483dff299f8b3bc139c	tcp: seq_file: Avoid skipping sk during tcp_seek_last_pos	clean
+7c779102f369eb7afa19b40172a304e55d0f5374	Bluetooth: increase BTNAMSIZ to 21 chars to fix potential buffer overflow	clean
+22c66af08230a7030bdb88accffaec3424695631	Bluetooth: fix repeated calls to sco_sock_kill	clean
+b3bb6fa71b808c24b917d1cfd0db82a47b405994	Bluetooth: Move shutdown callback before flushing tx and rx queue	clean
+0687bf2829adf88d2f5384ac9a460f960e9f9439	Bluetooth: add timeout sanity check to hci_inquiry	clean
+8878af780747f498551b7d360cae61b415798f18	CIFS: Fix a potencially linear read overflow	clean
+f10ce783bcc4d8ea454563a7d56ae781640e7dcb	ipv4: make exception cache less predictible	clean
+62d927c42ec565a832a8c3f2e6e7b6c7846f253a	usb: gadget: u_ether: fix a potential null pointer dereference	clean
+2f7094f7432d216a003c36a335778968e55b5ad6	ipv4: ip_output.c: Fix out-of-bounds warning in ip_copy_addrs()	clean
+9bf4b86e6b94de0dde94cd1ba59d69e038689df6	flow_dissector: Fix out-of-bounds warnings	clean
+433c3febcb837cf8f2758660c6a89e1d734c55dc	Bluetooth: skip invalid hci_sync_conn_complete_evt	clean
+2240cbbd0d710c3b07ef5380fb6a1dfaedaf980b	Bluetooth: avoid circular locks in sco_sock_connect	clean
+cbe418dc3816164d1f1c3704df02a4efe4ebfa7a	cifs: fix wrong release in sess_alloc_buffer() failed path	clean
+69407175c62f56070be65257d196a8ef2b9fabe7	net/af_unix: fix a data-race in unix_dgram_poll	clean
+b3507f2bef0795116eb6d7e49025e72ee8e93024	tcp: fix tp->undo_retrans accounting in tcp_sacktag_one()	clean
+7c26d7b1f07209a8f514e5821023379645433bc9	cifs: fix incorrect check for null pointer in header_assemble	clean
+31de381aef0ab1b342f62485118dc8a19363dc78	mac80211: fix use-after-free in CCMP/GCMP RX	clean
+204cbee378f6b0b4aa9daa5c533f122fe26a5109	ext4: fix potential infinite loop in ext4_dx_readdir()	clean
+b8e3343e113e4174f09683db92e084d21ac71c27	net: udp: annotate data race around udp_sk(sk)->corkflag	clean
+c3a2856d3ddd0bbf05390e411f692b7e07239cb8	netfilter: ipset: Fix oversized kvmalloc() calls	clean
+286f94453fb34f7bd6b696861c89f9a13f498721	ovl: fix missing negative dentry check in ovl_rename()	clean
+4fd6663eb01bc3c73143cd27fefd7b8351bc6aa6	bpf: Fix integer overflow in prealloc_elems_and_freelist()	clean
+9e3614f513f653d4040371294e6fba1452435901	rtnetlink: fix if_nlmsg_stats_size() under estimation	clean
+a86b3285f31f8c9e14ae00a68c8191e57217c6c6	netfilter: ip6_tables: zero-initialize fragment offset	clean
+2db11e4501fb078acb1e0aaf54f308a691e3156d	mac80211: Drop frames from invalid MAC address in ad-hoc mode	clean
+c6dbb65de6a2864e19058b15a2d8a01485925cf6	ALSA: seq: Fix a potential UAF by wrong private_free call order	clean
+52ed5a196b1146e0368e95edc23c38fa1b50825a	vfs: check fd has read access in kernel_read_file_from_fd()	clean
+d0991a99e6fe811da6f1c464df209ad452df8989	ALSA: timer: Fix use-after-free problem	clean
+404680c7e94f4e0ee9a32c4cf328d70316de598c	ALSA: timer: Unconditionally unlink slave instances, too	clean
+045644540e75a9898a49003e91e24d609f1897b0	bpf: Prevent increasing bpf_jit_limit above max	clean
+0045dd6ebe3b070b140d4bf23c97512a7adc3d1e	signal: Remove the bogus sigkill_pending in ptrace_stop	clean
+61a2ded8bf257c4fbc1908475f92b297ead66976	ALSA: mixer: oss: Fix racy access to slots	clean
+d95acd8b4e56231c9c1a2ac10df7fc847dfcaa7d	ALSA: mixer: fix deadlock in snd_mixer_oss_set_volume	clean
+9bbe312ebea40c9b586c2b07a0d0948ff418beca	Bluetooth: sco: Fix lock_sock() blockage by memcpy_from_msg()	clean
+d19ea7da0eeb61be28ec05d8b8bddec3dde71610	Bluetooth: fix use-after-free error in lock_sock_nested()	clean
+e162fc16b2cbbd23bf8eb34c39577c325fff1833	media: usb: dvd-usb: fix uninit-value bug in dibusb_read_eeprom_byte()	clean
+fdcd8b63eaf42a92cc06ae79a0f31b30214ae790	mm/zsmalloc.c: close race window between zs_pool_dec_isolated() and zs_unregister_migration()	clean
+997443875a7223dc2b55e2e81b69985670b4d078	sched/core: Mitigate race cpus_share_cache()/update_top_cache_domain()	clean
+935efb0d7cd75035ce272937748e40a0b5f60c49	tcp_cubic: fix spurious Hystart ACK train detections for not-cwnd-limited flows	clean
+33a7d698f30fa0b99d50569e9909d3baa65d8f6a	proc/vmcore: fix clearing user buffer by properly using clear_user()	clean
+10ade6a196b701bc0922c435bae8df68304a6683	net: return correct error code	clean
+8c64ae0b6e6126fda9c291ae18c21ee98e12f523	ALSA: ctl: Fix copy of updated id with element read/write	clean
+502e1146873d870f87da3b8f93d6bf2de5f38d0c	ALSA: pcm: oss: Fix negative period/buffer sizes	clean
+b02a41eebcc36d4f07196780f2e165ca2c499257	ALSA: pcm: oss: Limit the period size to 16MB	clean
+3d9b92b3b14690e8991b506961fdbe60bd3e49f5	ALSA: pcm: oss: Handle missing errors in snd_pcm_oss_change_params*()	clean
+f01e02acc52eabd7185c8fc7e934ab2eb527e1bc	net, neigh: clear whole pneigh_entry at alloc time	clean
+d2ca6859ea96c6d4c6ad3d6873a308a004882419	USB: gadget: detect too-big endpoint 0 requests	clean
+bc3897592775f232e877c27a573c9585161b7188	USB: gadget: zero allocate endpoint 0 buffers	clean
+35531ec82046dc072bb841c452b7cea193af42f3	usb: core: config: fix validation of wMaxPacketValue entries	clean
+994d611bfe38762a30ed60db49af8cdeaf7586dc	usb: core: config: using bit mask instead of individual bits	clean
+4dbf2224984ffa03e68c350b1733d32bcc4292d1	USB: gadget: bRequestType is a bitfield, not a enum	clean
+be3e5649770c846e00f9be37e1c29918d4078c72	ALSA: jack: Check the return value of kstrdup()	clean
+cc8c8028c21b2a3842a1e98e99e55028df275919	usb: gadget: f_fs: Clear ffs_eventfd in ffs_data_clear.	clean
+e73164e89d1be561228a4534e1091369ee4ba41a	net: fix use-after-free in tw_timer_handler	clean
+e03883b97da6c3d5dabfbfe347ea943a3f465da9	ip6_vti: initialize __ip6_tnl_parm struct in vti6_siocdevprivate	clean
+bc3d0644d9d04d69fbd6b8e94262c247c2d896d5	net: udp: fix alignment problem in udp4_seq_show()	clean
+4b146a8b79cc0f4bc8fd72daa3ef9e2156b1fde7	USB: core: Fix bug in resuming hub's handling of wakeup requests	clean
+2e7c5fffc28c128215297b09e427cb51e89f3f46	USB: Fix "slab-out-of-bounds Write" bug in usb_hcd_poll_rh_status	clean
+4929c804e3f1ac37533c6e820b59b2338d82a9d2	Bluetooth: cmtp: fix possible panic when cmtp_init_sockets() fails	clean
+7d4238edd3bf8b8c75571cc3b382bc10438ac588	Bluetooth: stop proccessing malicious adv data	clean
+050ba77574e4c9a8c08312cb30a113afb12c12af	media: dmxdev: fix UAF when dvb_register_device() fails	clean
+eb57c696c377c182e2437f7a4070a368eeea5adc	ALSA: jack: Add missing rwsem around snd_ctl_remove() calls	clean
+ce7304759d40903dd8a6e582aff56963f65db940	ALSA: PCM: Add missing rwsem around snd_ctl_remove() calls	clean
+c2e03764cbd1789db661a9646253e15a887b9e85	ALSA: oss: fix compile error when OSS_DEBUG is enabled	clean
+69f728dac41d13fc3e8d4514684e476ebd0d61f5	Bluetooth: Fix debugfs entry leak in hci_register_dev()	clean
+17788822eee336033560485853e82576a0259609	usb: gadget: f_fs: Use stream_open() for endpoint files	clean
+6f0bdfcd04ebd9ffc10461058a890a7a03286ca9	ALSA: seq: Set upper limit of processed events	clean
+0626ef106a772226b5e823b67f50f9c986c0549e	ext4: set csum seed in tmp inode while migrating to extents	clean
+581658a6111b88e9b672c5cfc6e2239c32922603	ext4: Fix BUG_ON in ext4_bread when write quota data	clean
+ab5edcdd0e37f03d2d95f0daef145c700c2a890d	ext4: don't use the orphan list when migrating an inode	clean
+f87f80d8afe6c300f58c58a70d5b1e6f5165f39d	af_unix: annote lockless accesses to unix_tot_inflight & gc_in_progress	clean
+f49f0e65a95664b648e058aa923f651ec08dfeb7	cipso,calipso: resolve a number of problems with the DOI refcounts	clean
+7889b38a7f21ed19314f83194622b195d328465c	Bluetooth: refactor malicious adv data check	clean
+de10d14ce3aacba73c835cb979a85ef9683c193f	udf: Restore i_lenAlloc when inode expansion fails	clean
+f24454e42b5a58267928b0de53b0dd9b43e4dd46	udf: Fix NULL ptr deref when converting from inline format	clean
+b50f5ca60475710bbc9a3af32fbfc17b1e69c2f0	USB: core: Fix hang in usb_kill_urb by adding memory barriers	clean
+be1ca30331c7923c6f376610c1bd6059be9b1908	net: fix information leakage in /proc/net/ptype	clean
+daac3482a5b526f93dafe61da2ae061afe3e1f89	ipv4: raw: lock the socket in raw_bind()	clean
+ff3617bc0622f2914a8334cb35227290239325d1	ipv4: tcp: send zero IPID in SYNACK messages	clean
+587ad3aa4787c00541f39f0343da44caae3dcac8	netfilter: nat: remove l4 protocol port rovers	clean
+a2acd9e43b55d4477babb6e2a20896e6c3506cb9	netfilter: nat: limit port clash resolution attempts	clean
+2cf180360d66bd657e606c1217e0e668e6faa303	rtnetlink: make sure to refresh master_dev/m_ops in __rtnl_newlink()	clean
+bfce19548a2ba1e007c84fe725d70a9c3caf46a1	af_packet: fix data-race in packet_setsockopt / packet_setsockopt	clean
+48d64974be2fedf2b7beae0a39a05ca654af04a7	ext4: fix error handling in ext4_restore_inline_data()	clean
+80c529322600dfb1f985b5e3f14c3c6f522ce154	ipmr,ip6mr: acquire RTNL before calling ip[6]mr_free_table() on failure path	clean
+f3bcd744b0bc8dcc6cdb3ac5be20f54aecfb78a4	USB: gadget: validate interface OS descriptor requests	clean
+ff0a90739925734c91c7e39befe3f4378e0c1369	usb: gadget: rndis: check size of RNDIS_MSG_SET command	clean
+5bb337134df729efdda987d543525239f2f6baf8	xfrm: Don't accidentally set RTO_ONLINK in decode_session4()	clean
+279f527401db1a06272371167903da921c6654d9	net: __pskb_pull_tail() & pskb_carve_frag_list() drop_monitor friends	clean
+45d006c2c7ed7baf1fa258fa7b5bc9923d3a983e	gso: do not skip outer ip header in case of ipip and net_failover	clean
+9f5d8ba538ef81cd86ea587ca3f8c77e26bea405	usb: gadget: rndis: add spinlock for rndis response list	clean
+da834d6c1147c7519a9e55b510a03b7055104749	cifs: fix double free race when mount fails in cifs_get_root()	clean
+be1bb345f180482b0e57768d967ef020d7cba592	usb: gadget: don't release an existing dev->buf	clean
+e09100044e658fb7906494ed5109323ba64f3e7a	usb: gadget: clear related members when goto fail	clean
+80080bbcb25d386add6482aea9969e89834a8678	xfrm: fix MTU regression	clean
+a7b9ab04c5932dee7ec95e0abc58b0df350c0dd2	net-sysfs: add check for netdevice being present to speed_show	clean
+a09abc44c7de39f54e4bafa2c90aa4455eead8e5	tcp: make tcp_read_sock() more robust	clean
+b9d5772d60f8e7ef34e290f72fc20e3a4883e7d0	net/packet: fix slab-out-of-bounds access in packet_recvmsg()	clean
+8b3e4d26bc9cd0f6373d0095b9ffd99e7da8006b	usb: gadget: rndis: prevent integer overflow in rndis_set_response()	clean
+4325124dde6726267813c736fee61226f1d38f0b	usb: gadget: Fix use-after-free bug by not setting udc->dev.driver	clean
+08fe8723ffe50d76860dc8ea5ed16005e59c0d62	net: ipv6: fix skb_over_panic in __ip6_append_data	clean
+6c9f0dd8f00e525a3726d12f7b83ad05d01f9df3	ALSA: pcm: Add stream lock during PCM reset ioctl operations	clean
+615716af8644813355e014314a0bc1e961250f5a	mac80211: fix potential double free on mesh join	clean
+4f96b94a8342fac058117962f1a76fc7ebd1c245	ptrace: Check PTRACE_O_SUSPEND_SECCOMP permission on PTRACE_SEIZE	clean
+e1c5d46f05aa23d740daae5cd3a6472145afac42	af_netlink: Fix shift out of bounds in group mask calculation	clean
+82b3151d8bb78d9ea915bc2fb4f3a1eb099c68b7	netfilter: nf_conntrack_tcp: preserve liberal flag in tcp options	clean
+5db60e76edf5680ff1f3a7221036fc44b308f146	ext4: don't BUG if someone dirty pages without asking ext4 first	clean
+c41de54b0a963e59e4dd04c029a4a6d73f45ef9c	Bluetooth: Fix use after free in hci_send_acl	clean
+be8173bc1a596e68d64b3a505d40d4d62778084d	mm: fix race between MADV_FREE reclaim and blkdev direct IO read	clean
+a05540f3903bd8295e8c4cd90dd3d416239a115b	mmmremap.c: avoid pointless invalidate_range_start/end on mremap(old_size=0)	clean
+8510c2346d9e47a72b7f018a36ef0c39483e53d6	mm/mempolicy: fix mpol_new leak in shared_policy_replace	clean
+f708382e0a3fcded15fe20d71a8fbdfd5ae694fe	mm: don't skip swap entry even if zap_details specified	clean
+3e582749e742e662a8e9bb37cffac62dccaaa1e2	cifs: potential buffer overflow in handling symlinks	clean
+77af45df08768401602472f3e3879dce14f55497	ALSA: pcm: Test for "silence" field in struct "pcm_format_data"	clean
+f7c51d906832809b390024655eff783ad8a53ad1	net/packet: fix packet_sock xmit return value checking	clean
+a84775fdf64684c2ca0b894bde4b60b9db73b461	cifs: Check the IOCB_DIRECT flag, not O_DIRECT	clean
+ea5e8a8fe3ff5bacfba92ddc604486162d03bb9d	ext4: limit length to bitmap_maxbytes - blocksize in punch_hole	clean
+4f658e7745517526f4af56bf88d74ea5047da980	ext4: fix overhead calculation to account for the reserved gdt blocks	clean
+53eded330e9489ce963f64c9aa7cc4856fafa4f4	ext4: force overhead calculation if the s_overhead_cluster makes no sense	clean
+60eb65df83e165fdda319998fa7ce7853fa8646d	xhci: stop polling roothubs after shutdown	clean
+5d31cc50162176f54ca20f2b8277308e35473da3	tcp: fix potential xmit stalls caused by TCP_NOTSENT_LOWAT	clean
+7815943e670c52997072a7561d369cab241a7713	net: igmp: respect RCU rules in ip_mc_source() and ip_mc_msfilter()	clean
+2b29404f4eea7da878a8a8c5b301d9adf6f56d55	net: sched: prevent UAF on tc_ctl_tfilter when temporarily dropping rtnl_lock	clean
+9a8736b2da28b24f01707f592ff059b9f90a058c	net: ipv6: ensure we call ipv6_mc_down() at most once	clean
+b104109c9fdf750710a09bbffccb52d38e5c9336	Bluetooth: Fix the creation of hdev->name	clean
+5e4656b5b33056a23b7a5f87abcc4f86f006fdff	ipv4: drop dst in multicast routing path	clean
+f5f0de6f4245377fa2639c79d2d6ad22a564a5f5	ping: fix address binding wrt vrf	clean
+a1466528d8ae5d9a3bb29781f0098fa3476e9e1c	perf: Fix sys_perf_event_open() race against self	clean
+8fea6446ef7dd0e3a714ab0c477c0e9de900a48c	bpf: Enlarge offset check value to INT_MAX in bpf_skb_{load,store}_bytes	clean
+74bab3bcf422593c582e47130aa8eb41ebb2dc09	ALSA: jack: Access input_dev under mutex	clean
+9de3dc09e56f8deacd2bdbf4cecb71e11a312405	Bluetooth: fix dangling sco_conn and use-after-free in sco_sock_timeout	clean
+88cc8f963febe192d6ded9df7217f92f380b449a	wifi: mac80211: fix use-after-free in chanctx code	clean
+1a3a15bf6f9963d755270cbdb282863b84839195	ext4: fix use-after-free in ext4_rename_dir_prepare	clean
+19918ec7717d87d5ab825884a46b26b21375d7ce	ext4: fix bug_on in ext4_writepages	clean
+93bbf0498ba20eadcd7132bd3cfdaff54eb72751	ext4: verify dir block before splitting it	clean
+3db889f883e65bbd3b1401279bfc1e9ed255c481	tcp: tcp_rtx_synack() can be called from process context	clean
+43d709352562693822f931dad1087ade1a014e25	cifs: return errors during session setup during reconnects	clean
+29e13f6b38f0816af2012e0725507754e8f4569c	tcp: fix tcp_mtup_probe_success vs wrong snd_cwnd	clean
+6880fb2e64331b9fdc85d3f32b1d7e81ad8703f1	ext4: fix bug_on ext4_mb_use_inode_pa	clean
+984ceb2fc8f2b8cd7d38f9702ba5586c30804153	ext4: make variable "count" signed	clean
+0dc2fca8e4f9ac4a40e8424a10163369cca0cc06	ext4: add reserved GDT blocks check	clean
+2764f82bbc158d106693ae3ced3675cf4b963b35	cipso: Fix data-races around sysctl.	clean
+1740e5922fbb705637ae9fa5203db132fc45f9f6	icmp: Fix data-races around sysctl.	clean
+c3b596eb8b4b857dacf223b741ce703fae54e4f7	ipv4: Fix data-races around sysctl_ip_dynaddr.	clean
+3bbd868099287ff9027db59029b502fcfa2202a0	perf/core: Fix data race between perf_event_set_output() and perf_mmap_close()	clean
+9b5dc7ad6da1373d3c60d4b869d688f996e5d219	tcp: Fix a data-race around sysctl_tcp_probe_threshold.	clean
+a84b4afaca2573ed3aed1f8854aefe3ca5a82e72	igmp: Fix data-races around sysctl_igmp_llm_reports.	clean
+be120ad89235376ef533cb4bd4cadcdd4f236cbc	igmp: Fix a data-race around sysctl_igmp_max_memberships.	clean
+5735845906fb1d90fe597f8b503fc0a857d475e3	mm/mempolicy: fix uninit-value in mpol_rebind_policy()	clean
+5cfdb4f1e3cc2838906a5729e6fb2fc4d9d536a7	bpf: Make sure mac_header was set before using it	clean
+f52ac912c14c5bf426c0f9e0c6236dbcdf61664e	ALSA: memalloc: Align buffer allocations in page size	clean
+d255c861e268ba342e855244639a15f12d7a0bf2	Bluetooth: L2CAP: Fix use-after-free caused by l2cap_chan_put	clean
+dd3fdf3b35e747593ed7ec5e59dea9b6df03cf62	net: ping6: Fix memleak in ipv6_renew_options().	clean
+891160f1661febd279d7c2c64420fc4cadf16a2e	proc: Pass file mode to proc_pid_make_inode	clean
+a718eba7e458e2f40531be3c6b6a0028ca7fcace	ALSA: bcd2000: Fix a UAF bug on the error path of probing	clean
+77057007feeeefa649d6c5d4d5889fe276cdcc21	USB: HCD: Fix URB giveback issue in tasklet function	clean
+214c68423fd632646c68f3ec8b3c2602cf8273f3	ext4: add EXT4_INODE_HAS_XATTR_SPACE macro in xattr.h	clean
+b77dd5b2c5826ba517493319199e0c366ad22801	ext4: make sure ext4_append() always allocates new block	clean
+9337f3877a5fb8db8c563ce93cf6095b24c45151	ext4: fix use-after-free in ext4_xattr_set_entry	clean
+257974962d4a12cfb9a573859a964b7c36bd98d4	ext4: update s_overhead_clusters in the superblock during an on-line resize	clean
+2a6005425f5f7055427795a94b527e4993a48daf	ext4: fix extent status tree race in writeback error recovery path	clean
+f336fd3c4be9e95f51a9c6b4f5446a6062820558	ext4: correct max_inline_xattr_value_size computing	clean
+ec9b323094ce4689f772feffafe2775a87cebbcb	tcp: fix over estimation in sk_forced_mem_schedule()	clean
+33f4098a7fd54770a0c6420eb2c4df6c53c7724a	Bluetooth: L2CAP: Fix l2cap_global_chan_by_psm regression	clean
+7bb985e57269fb8152c182619ecb61da36e6436d	ALSA: info: Fix llseek return value when using callback	clean
+67a4874461422e633236a0286a01b483cd647113	gadgetfs: ep_io - wait until IRQ finishes	clean
+835f95d6776012f3e8d8e97a7cd142c6215a38d2	ext4: avoid remove directory when directory is corrupted	clean
+53f62a4201be1cfc1e3c971e566888b182c3ffb0	ext4: avoid resizing to a partial cluster size	clean
+6cc1e76104fdc3768dbdd790a4d84303c585f86f	ALSA: core: Add async signal helpers	clean
+900c508f6d15150396060e96fbb969df9fd54b10	ALSA: timer: Use deferred fasync helper	clean
+18e6b6e2555c93f5ca09f2b85ef1fa025c8accea	xfrm: fix refcount leak in __xfrm_policy_check()	clean
+18e28817cb516b39de6281f6db9b0618b2cc7b42	loop: Check for overflow while configuring loop	clean
+390f33a95419f7fa1254ba6b6feeabde480732f9	mm: Force TLB flush for PFNMAP mappings before unlink_file_vma()	clean
+c24ca0f172905d593ad8ab276b0992bb74353a8d	mm/rmap: Fix anon_vma->degree ambiguity leading to double-reuse	clean
+d90419b8b8322b6924f6da9da952647f2dadc21b	USB: core: Prevent nested device-reset calls	clean
+9d8b475df8f799b1001394eb93a7dfdeaccc45ea	ALSA: seq: oss: Fix data-race for max_midi_devs access	clean
+c34f890629dc950961a174ba65dfb7264d132e77	ALSA: seq: Fix data-race at module auto-loading	clean
+eb4d8d6b44a23ff2b6e2af06c8240de73dff8a7d	netfilter: nf_conntrack_irc: Fix forged IP logic	clean
+be8176c25c32607cf357317880038a1e4a935bd7	tcp: fix early ETIMEDOUT after spurious non-SACK RTO	clean
+2401f7ad97173006daddebf37bdb372cfd9d6ff1	mm: Fix TLB flush for not-first PFNMAP mappings in unmap_region()	clean
+ed71adaa8ba85bfd2363fa23248028ee1c92cca1	cifs: don't send down the destination address to sendmsg for a SOCK_STREAM	clean
+6eb181a64fdabf10be9e54de728876667da20255	wifi: mac80211: Fix UAF in ieee80211_scan_rx()	clean
+a65dd5a170fe73b87a235a762ecdea9a2fdead91	netfilter: nf_conntrack_sip: fix ct_sip_walk_headers	clean
+9255253b7740abd2879c927e7ad480431eff7bf3	netfilter: nf_conntrack_irc: Tighten matching on DCC message	clean
+4a4a73fe5794787ec659ebd55c8d343c2965cda3	ext4: make directory inode spreading reflect flexbg size	clean
+fe16be4cecd335745beee1c79aa937c097c71466	mm: prevent page_frag_alloc() from corrupting the memory	clean
+d1ff475d7c83289d0a7faef346ea3bbf90818bad	fs: fix UAF/GPF bug in nilfs_mdt_destroy	clean
+090f988f0415ff664667f85e4156e6109567e440	ALSA: oss: Fix potential deadlock at unregistration	clean
+6b2baa49c8396e2cfdae9a9aab2790c554ea086f	ALSA: rawmidi: Drop register_mutex in snd_rawmidi_free()	clean
+3b31cc533665899965e351aae6cc3c3f3b9cc076	ext4: avoid crash when inline data creation follows DIO write	clean
+dc451578446afd03c0c21913993c08898a691435	ext4: fix null-ptr-deref in ext4_write_info	clean
+c5875ea6efcb81e0419f9edbac4f4412d5867221	ext4: make ext4_lazyinit_thread freezable	clean
+6b22c5a9a3733f91ea18dc2db62c131a2b7d6bd7	ext4: place buffer head allocation before handle start	clean
+1f6e420d0c7cf964b01b52d2d249fce45bcc3d41	tcp: fix tcp_cwnd_validate() to not forget is_cwnd_limited	clean
+026c35821584eaa615c06a4f551e8e3648873fb0	ALSA: dmaengine: increment buffer pointer atomically	clean
+df778ecd470c812811cceb2d07305390a9a54f67	tcp: annotate data-race around tcp_md5sig_pool_populated	clean
+09b5325966298dd56cc04cb0ae6241009a568a40	Bluetooth: L2CAP: initialize delayed works at l2cap_chan_create()	clean
+4bcefec3636208b4c97536b26014d5935d5c10a0	Bluetooth: hci_sysfs: Fix attempting to call device_add multiple times	clean
+11e40d6c0823f699d8ad501e48d1c3ae4be386cd	Bluetooth: L2CAP: Fix user-after-free	clean
+7fc6bab3413e6a42bb1264ff7c9149808c93a4c7	usb: host: xhci: Fix potential memory leak in xhci_alloc_stream_info()	clean
+b6f5ec5e2a83feb33efa2af47d8e2c504e929d21	ext4: continue to expand file system when the target size doesn't reach	clean
+68c34ce11ef23328692aa35fa6aaafdd75913100	inet: fully convert sk->sk_rx_dst to RCU rules	clean
+5e4ce28ad907aa54f13b21d5f1dc490525957b0c	xhci: Remove device endpoints from bandwidth list when freeing the device	clean
+4dfd6a477a1525773469feaf3c514b2c0fef76b5	kernfs: fix use-after-free in __kernfs_remove	clean
+a00091dd3c1232e5134a801f2f1182dbb4bf9962	tcp: fix indefinite deferral of RTO with SACK reneging	clean
+dc30e05bb18852303084430c03ca76e69257d9ea	Bluetooth: L2CAP: Fix use-after-free caused by l2cap_reassemble_sdu	clean
+db4a0783ed78beb2ebaa32f5f785bfd79c580689	Bluetooth: L2CAP: fix use-after-free in l2cap_conn_del()	clean
+63e3d75298fac7fa50906454603dd5bb4ef22a23	Bluetooth: L2CAP: Fix attempting to access uninitialized memory	clean
+0de5ee103747fd3a24f1c010c79caabe35e8f0bb	ext4: fix warning in 'ext4_da_release_space'	clean
+5876b7f249a1ecbbcc8e35072c3828d6526d1c3a	net: gso: fix panic on frag_list with mixed head alloc types	clean
+568a47ff756f913e8b374c2af9d22cd2c772c744	ipv6: addrlabel: fix infoleak when sending struct ifaddrlblmsg to network	clean
+583fdd98d94acba1e7225e5cc29063aef0741030	udf: Fix a slab-out-of-bounds write bug in udf_find_entry()	clean
+5f0a39040e5735fe2121e7bf9c9220798f64bcab	Bluetooth: L2CAP: Fix l2cap_global_chan_by_psm	clean
+d7bbdb3ae4d63166a0a9fd4d12467ed29dbf4c05	cifs: Fix wrong return value checking when GETFLAGS	clean
+0b19171439016a8e4c97eafe543670ac86e2b8fe	tcp: cdg: allow tcp_cdg_release() to be called multiple times	clean
+bcb97acd7a5be64594264d6729c51ba8bd2bbeee	mm: fs: initialize fsdata passed to write_begin/write_end interface	clean
+c7749bafbe16f49d68ff93237bdc81209b5758c5	wifi: mac80211: Fix ack frame idr leak when mesh has no route	clean
+aaaebd6157e24bdfb42b69dcf943c78e6112dfe4	xfrm: Fix ignored return value in xfrm6_init()	clean
+ed5fd42211431c7f24af82027fc1d3422fbdea68	packet: do not set TP_STATUS_CSUM_VALID on CHECKSUM_COMPLETE	clean
+d2c9e2ebafa14a564b28e237db8d90ab7bdbd061	tcp/udp: Fix memory leak in ipv6_renew_options().	clean
+c834df40af8ec156e8c3c388a08ff7381cd90d80	Bluetooth: L2CAP: Fix accepting connection request for invalid SPSM	clean
+32646215df00b5dbc79bbeb4df69189fc2a0b234	proc: avoid integer type confusion in get_proc_long	clean
+b38486e82ecb9f3046e0184205f6b61408fc40c9	ALSA: seq: Fix function prototype mismatch in snd_seq_expand_var_event	clean
+6f915a03b18579c29c7be5763f8dbf00d5824479	Bluetooth: 6LoWPAN: add missing hci_dev_put() in get_l2cap_conn()	clean
+4a1c33851c2867a70348897e4e86338c9649a068	udf: Discard preallocation before extending file with a hole	clean
+a58ae14b9a9b644691528c3acc29acf9e0118f34	udf: Drop unused arguments of udf_delete_aext()	clean
+c8b6fa4511a7900db9fb0353b630d4d2ed1ba99c	udf: Fix preallocation discarding at indirect extent boundary	clean
+1f9eae31750287bdb1e200b16016be119090a400	udf: Do not bother looking for prealloc extents if i_lenExtents matches i_size	clean
+9391da5e025dcf917d5cdd0f23d0bf0c722d77f2	udf: Fix extending file within last block	clean
+49d5867819ab7c744852b45509e8469839c07e0e	Bluetooth: L2CAP: Fix u8 overflow	clean
+d3715b025b967c28e86940ca9de7f92ff6490692	perf: Fix possible memleak in pmu_dev_alloc()	clean
+2b6a8a1a32746981044e7ab06649c804acb4068a	media: dvb-usb: az6027: fix null-ptr-deref in az6027_i2c_xfer()	clean
+e8316584b0a6c61c9c407631040c22712b26e38c	net/tunnel: wait until all sk_user_data reader finish before releasing the sock	clean
+54c7317bde3dfea7ec6d08e7e441a3f9c9051b41	Bluetooth: hci_core: don't call kfree_skb() under spin_lock_irqsave()	clean
+ff3743d00f41d803e6ab9334962b674f3b7fd0cb	skbuff: Account for tail adjustment during pull operations	clean
+0f1a48994b3e516d5c7fd5d12204fdba7a604771	binfmt_misc: fix shift-out-of-bounds in check_special_flags	clean
+78eba2778ae10fb2a9d450e14d26eb6f6bf1f906	udf: Avoid double brelse() in udf_rename()	clean
+733bc9e226da2a7f43b10031b8ebfc26d89ec4bd	media: dvb-usb: fix memory leak in dvb_usb_adapter_init()	clean
+b026af92b2cea907c780f7168c730c816cd33311	ALSA: line6: fix stack overflow in line6_midi_transmit	clean
+0f4dfff7dc7df794b8e8b93a84330a5cbaf62b37	cifs: fix confusing debug message	clean
+08cd26a91103b3b41e10a563100ab8c6f04ce5dc	ext4: add inode table check in __ext4_get_inode_loc to aovid possible infinite loop	clean
+dd5639d36a5e4e42fd0fe05cc0b2ad9ddd3fca9d	ext4: fix undefined behavior in bit shift for ext4_check_flag_values	clean
+e76ede9d2c9e0af4573342b56d7cdbf757c18084	ext4: fix bug_on in __es_tree_search caused by bad boot loader inode	clean
+67f6d5a4043f3db0c6bb0e14a0d97a7be8bfb8b5	ext4: init quota for 'old.inode' in 'ext4_rename'	clean
+0735746664c0d494eeafaf62a729447f792eb32c	ext4: fix error code return to user-space in ext4_get_branch()	clean
+9c4ef4429f95ffb07026bf0228c0b9fd9547b2d0	ext4: avoid BUG_ON when creating xattrs	clean
+56836c32a4b5df796b19635b84a7ba4e202ffca9	ext4: initialize quota before expanding inode in setproject ioctl	clean
+88c0f7f57db4340394aa1762f50e22d4726717f5	cred: allow get_cred() and put_cred() to be given NULL.	manual-4.9.269-adapt
+a805a7bd94644207d762d9c287078fecfcf52b3e	af_unix: fix garbage collect vs MSG_PEEK	manual-4.9.269-adapt
+09818f629bafbe20e24bac919019853ea3ac5ca4	af_unix: fix races in sk_peer_pid and sk_peer_cred accesses	manual-4.9.269-adapt
+25eb77cc734edd0701b77af37c3118f6ba3aac43	bpf: fix overflow in prog accounting	manual-4.9.269-adapt
+b6ef4bc38b57e52eaeeef2efe149113b7303e609	bpf: Add kconfig knob for disabling unpriv bpf by default	manual-4.9.269-adapt
+308c6d0e1f200fd26c71270c6e6bfcf0fc6ff082	mm/slub: add missing TID updates on slab deactivation	manual-4.9.269-adapt
+0588b12c418c3e4f927ced11f27b02ef4a5bfb07	media: dvb-core: Fix double free in dvb_register_device()	manual-4.9.269-adapt
