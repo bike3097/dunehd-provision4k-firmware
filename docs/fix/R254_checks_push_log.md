@@ -47,6 +47,6 @@
 
 ## 五、提交与推送
 
-- 主提交：`待提交`（`R254: 4.9.269 内核安全回填与热路径优化（beta101）`）
-- 文档回填提交：`待推送`
-- 远端：`github-dune:bike3097/dunehd-provision4k-firmware.git` 分支 `coreelec-21-cpm`
+- 主提交：`ff77f0c220`（`R254: 4.9.269 内核安全回填与热路径优化（beta101）`）
+- 已推送：`a6167ebb61..ff77f0c220` 至 `github-dune:bike3097/dunehd-provision4k-firmware.git` 分支 `coreelec-21-cpm`
+- 文档回填提交：本文件回填提交（紧随主提交之后推送）
