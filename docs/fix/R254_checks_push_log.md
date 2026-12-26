@@ -50,3 +50,6 @@
 - 主提交：`ff77f0c220`（`R254: 4.9.269 内核安全回填与热路径优化（beta101）`）
 - 已推送：`a6167ebb61..ff77f0c220` 至 `github-dune:bike3097/dunehd-provision4k-firmware.git` 分支 `coreelec-21-cpm`
 - 文档回填提交：本文件回填提交（紧随主提交之后推送）
+## WB 实跑回填（beta103 已发布，2026-12-26）
+
+R254 内核安全回填（补丁 12/13 + 10 项配置）已并入 beta103 由 WB 干净解包全量构建上线；内核全量 `Image modules` exit 0、901 模块、无未知符号；WB 构建期回退 `CONFIG_DEBUG_ATOMIC_SLEEP=y` 以导出 `__might_sleep` 供 `dhdpci.ko` 使用，其余 R254 配置保持；门禁与产物 SHA256 见 `docs/fix/BETA103_WB_BUILD_RECEIPT.md`。

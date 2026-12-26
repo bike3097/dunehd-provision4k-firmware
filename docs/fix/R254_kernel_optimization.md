@@ -62,7 +62,7 @@
 | `CONFIG_DEVKMEM` | `=y` | 禁用 | 删除废弃 `/dev/kmem` 内核内存读写入口 |
 | `CONFIG_STRICT_DEVMEM` | 未设置 | `=y` | `/dev/mem` 限制为设备映射，不允许读写 RAM；`IO_STRICT_DEVMEM` 保持关闭以免影响设备寄存器访问 |
 | `CONFIG_SCHEDSTATS` | `=y` | 禁用 | 去掉调度器统计计数热路径开销，生产不需要 |
-| `CONFIG_DEBUG_ATOMIC_SLEEP` | `=y` | 禁用 | 去掉 `might_sleep` 等原子上下文调试检查开销 |
+| `CONFIG_DEBUG_ATOMIC_SLEEP` | `=y` | 禁用 | 去掉 `might_sleep` 等原子上下文调试检查开销（WB beta103 修正：实际回退为 `=y`，因 `dhdpci.ko` 需 `__might_sleep` 符号，见 `BETA103_WB_BUILD_RECEIPT.md`） |
 | `CONFIG_DEFAULT_BBR` / `DEFAULT_TCP_CONG` | cubic | bbr | 默认 TCP 拥塞控制改为 BBR，配合 fq 队列改善高码率流媒体在丢包/抖动链路上的吞吐稳定性 |
 
 `projects/Amlogic-ce/packages/linux/sysctl.d/`：
@@ -75,7 +75,7 @@
 ## 4. 验证
 
 - 补丁应用：`linux-12`、`linux-13` 在干净 4.9.269 源码上以 `patch -p1 --dry-run --fuzz=0 --batch` 独立验证均 rc=0、无 `.rej/.orig`；并在已按 CoreELEC 顺序套用现有设备/平台补丁（3 个历史补丁因 vendor 树上下文差异需默认 fuzz，属既有状态）的树上追加应用两补丁零 fuzz 通过并成功用于本地内核编译。
-- 配置校验：将改后的 `linux.aarch64.conf` 拷贝到已打补丁的源码树执行 `make ARCH=arm64 oldconfig`，`CONFIG_BPF_UNPRIV_DEFAULT_OFF=y`、`CONFIG_SLAB_FREELIST_RANDOM=y`、`CONFIG_STRICT_DEVMEM=y`、`CONFIG_DEVKMEM`/`CONFIG_SCHEDSTATS`/`CONFIG_DEBUG_ATOMIC_SLEEP` 关闭、`CONFIG_DEFAULT_BBR=y` 与 `CONFIG_DEFAULT_TCP_CONG="bbr"` 均保留，无配置项被丢弃。
+- 配置校验：将改后的 `linux.aarch64.conf` 拷贝到已打补丁的源码树执行 `make ARCH=arm64 oldconfig`，`CONFIG_BPF_UNPRIV_DEFAULT_OFF=y`、`CONFIG_SLAB_FREELIST_RANDOM=y`、`CONFIG_STRICT_DEVMEM=y`、`CONFIG_DEVKMEM`/`CONFIG_SCHEDSTATS` 关闭（`CONFIG_DEBUG_ATOMIC_SLEEP` 经 WB beta103 修正保留 `=y`，以导出 `__might_sleep` 供 `dhdpci.ko` 使用）、`CONFIG_DEFAULT_BBR=y` 与 `CONFIG_DEFAULT_TCP_CONG="bbr"` 均保留，无配置项被丢弃。
 - 本地 aarch64 交叉编译：在已按 CoreELEC 顺序叠加现有补丁与 `linux-12`/`linux-13` 的 4.9.269 源码树上复制改后配置，执行 `make ARCH=arm64 oldconfig`（确认上述全部配置保留）与 `make ARCH=arm64 CROSS_COMPILE=/tmp/crossbin/aarch64-linux-gnu- -j4 Image modules`，rc=0（866 个 `.ko` 全部生成；首次 `make modules` 曾报 `irq_check_enabled` 未定义，补 `EXPORT_SYMBOL_GPL` 后第二轮全量 modules 通过）；产物 `arch/arm64/boot/Image` 30,863,368 字节，SHA256 `b57c76c60ee5ec114c5e44ef4c5255d3cfac6d0c87bf2f68e33a19a41254db6b`，`vmlinux` 37M（SHA256 `14b884ec6c3c6b44fbdc0ad8382277e17e395f12726f078b5c7420050bbd69a3`）。`mm/slub.o`、`kernel/bpf/core.o`、`kernel/bpf/syscall.o`、`kernel/sysctl.o`、`net/core/sock.o`、`net/unix/af_unix.o`、`net/unix/scm.o`、`drivers/amlogic/debug/debug_lockup.o`、`fs/ext4/xattr.o`、`fs/udf/namei.o`、`fs/cifs/link.o` 均编译通过；两段构建日志合计 47 条 warning 全部位于未改动的 Amlogic 厂商驱动（cpufreq/media/lcd/led/phy 等），改动文件无新增 warning/error；KASAN/UBSAN 未开启（遵循配置）。工具链版本为 `aarch64-linux-gnu-gcc (Ubuntu 11.4.0-1ubuntu1~22.04.4) 11.4.0`，与 WB 正式工具链不同，仅用于本地编译/链接验证；正式 WB 构建与真机验收见 `docs/wb-followup-R254.md`。
 
 ## 5. 风险与回滚

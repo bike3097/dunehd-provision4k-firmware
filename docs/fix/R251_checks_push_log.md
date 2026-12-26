@@ -35,3 +35,7 @@
 ## 四、提交与推送
 
 - 主提交与推送：`a0e75ddcc9`（`R251: 修复 FEL ISO 片尾 20 秒卡顿并治理 WiFi 软中断锁死（beta98）`），已推送 `github-dune:bike3097/dunehd-provision4k-firmware.git` `985cfbdd59..a0e75ddcc9`（`coreelec-21-cpm`）。
+
+## WB 实跑回填（beta103 已发布，2026-12-26）
+
+R251/WiFi DPC 线程化/CPU1 隔离、FEL EOF 补丁 129 已并入 beta103 由 WB 干净解包全量构建上线；compile_check 30 补丁零 fuzz/46/46、harness 68/0、smoke 480/0/29、lint 0/0、kdk 0/0、ci-local 11/0/0、内核全量 Image modules exit 0 无未知符号；另 WB 构建期发现 R254 关闭 `CONFIG_DEBUG_ATOMIC_SLEEP` 导致 `dhdpci.ko` 缺 `__might_sleep` 符号，已回退该项为 `=y` 并复验。

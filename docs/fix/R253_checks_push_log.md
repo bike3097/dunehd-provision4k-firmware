@@ -41,3 +41,6 @@
 
 - `5b2bc29044`（`R253: 播放热路径系统性审计优化（beta100）`），已推送 `github-dune:bike3097/dunehd-provision4k-firmware.git` `9a6fb7ce87..5b2bc29044`（`coreelec-21-cpm`）。
 - 本记录哈希回填提交随后推送，工作树干净。
+## WB 实跑回填（beta103 已发布，2026-12-26）
+
+R253 播放热路径补丁 131 已并入 beta103 由 WB 干净解包全量构建上线；compile_check 30 补丁零 fuzz/46/46、harness 68/0、smoke 480/0/29、lint 0/0、kdk 0/0。

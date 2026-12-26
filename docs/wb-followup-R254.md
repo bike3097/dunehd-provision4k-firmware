@@ -10,7 +10,7 @@
   2. `projects/Amlogic-ce/devices/Amlogic-ng/patches/linux/linux-13-r254-irq-debug-static-key.patch`
      - `debug_lockup` 的 `irq_check_en` 改 static key，默认关闭时 `arch_local_irq_save/enable/restore` 不再调用 `irq_trace_start/stop`；4 个文件，+34/-6 行。
 - 配置改动：
-  - `projects/Amlogic-ce/devices/Amlogic-ng/linux/linux.aarch64.conf`：`CONFIG_BPF_UNPRIV_DEFAULT_OFF=y`、`CONFIG_SLAB_FREELIST_RANDOM=y`、`CONFIG_STRICT_DEVMEM=y`、`# CONFIG_IO_STRICT_DEVMEM is not set`、`# CONFIG_DEVKMEM is not set`、`# CONFIG_SCHEDSTATS is not set`、`# CONFIG_DEBUG_ATOMIC_SLEEP is not set`、`CONFIG_DEFAULT_BBR=y`、`# CONFIG_DEFAULT_CUBIC is not set`、`CONFIG_DEFAULT_TCP_CONG="bbr"`。
+  - `projects/Amlogic-ce/devices/Amlogic-ng/linux/linux.aarch64.conf`：`CONFIG_BPF_UNPRIV_DEFAULT_OFF=y`、`CONFIG_SLAB_FREELIST_RANDOM=y`、`CONFIG_STRICT_DEVMEM=y`、`# CONFIG_IO_STRICT_DEVMEM is not set`、`# CONFIG_DEVKMEM is not set`、`# CONFIG_SCHEDSTATS is not set`、`CONFIG_DEBUG_ATOMIC_SLEEP=y`（WB beta103 修正：R254 原禁用该项导致内核不导出 `__might_sleep`，`ap6xxx-aml/dhdpci.ko` 加载失败，故回退为 `=y`）、`CONFIG_DEFAULT_BBR=y`、`# CONFIG_DEFAULT_CUBIC is not set`、`CONFIG_DEFAULT_TCP_CONG="bbr"`。
   - `projects/Amlogic-ce/packages/linux/sysctl.d/qdisc.conf`：`net.core.default_qdisc = fq`。
   - `projects/Amlogic-ce/packages/linux/sysctl.d/network.conf`：`net.ipv4.tcp_congestion_control=bbr`、`net.ipv4.tcp_slow_start_after_idle=0`，保留 `tcp_no_metrics_save=1`。
 - 版本/门禁：`options` 升 `1.0.1R1beta101`；`release-notes-1.0.1R1beta101`；README；`scripts/smoke-test-dune` 版本断言更新并新增 R254 门禁块；文档三件套 `R254_kernel_optimization.md`、`R254_checks_push_log.md`、本交接单 + `R254_upstream_backports.tsv`；设备内核补丁 7→9 个（Kodi 补丁仍 30 个）。

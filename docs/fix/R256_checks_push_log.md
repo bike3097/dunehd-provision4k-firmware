@@ -39,3 +39,7 @@
   - `scripts/smoke-test-dune`、`README.md`、`docs/fix/R256_coreelec_lowlevel.md`、`docs/wb-followup-R256.md`、`docs/fix/R256_checks_push_log.md`
 - 未改动：Kodi C++ 补丁（仍 30 个）、内核设备补丁（仍 9 个）、皮肤（仍 `2.0.0~rc175`）、DuneRemote、其余插件。
 - 未验证项：当前环境无 WB 镜像构建能力（image/target 不存在，113 条 SKIP）；无真机，zram 模块真实加载/lz4 算法选择、真实 `/proc/swaps`、udev 对 mmcblk 队列的实际生效、长时间播放内存/IO/网络回归需 WB 按 `docs/wb-followup-R256.md` 验收。
+
+## WB 实跑回填（beta103 已发布，2026-12-26）
+
+R256 zram/脏页/IO/TCP 已并入 beta103 由 WB 干净解包全量构建上线；镜像内核配置、zram service（basic.target.wants）、sysctl/udev 规则与产物 SHA256 见 `docs/fix/BETA103_WB_BUILD_RECEIPT.md`。

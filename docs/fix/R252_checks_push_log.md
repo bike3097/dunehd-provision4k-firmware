@@ -38,3 +38,7 @@
 ## 四、提交与推送
 
 - `27664509ee`（`R252: 参考 CoreELEC 22 截图源码修复截屏花屏（beta99）`），已推送 `github-dune:bike3097/dunehd-provision4k-firmware.git` `ff11f405d5..27664509ee`（`coreelec-21-cpm`）。
+
+## WB 实跑回填（beta103 已发布，2026-12-26）
+
+R252 截屏 AT_END 补丁 130 已并入 beta103 由 WB 干净解包全量构建上线；`kodi.bin` 含 `blended verified video layer {}x{} (at_end={})` 符号；门禁与产物 SHA256 见 `docs/fix/BETA103_WB_BUILD_RECEIPT.md`。

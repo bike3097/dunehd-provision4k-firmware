@@ -10081,15 +10081,16 @@ for tok in ("DEFINE_STATIC_KEY_FALSE(irq_check_enabled)", "static_branch_unlikel
             "irqflags_debug_arm64.h", "irqflags_debug_arm.h"):
     assert tok in opt, tok
 
+# WB beta103 修正：R254 关闭 DEBUG_ATOMIC_SLEEP 导致内核不导出 __might_sleep，ap6xxx-aml/dhdpci.ko 加载失败，故回退该项为 =y；其余 R254 安全/网络配置保持不变
 conf = rd("projects/Amlogic-ce/devices/Amlogic-ng/linux/linux.aarch64.conf")
 for tok in ("CONFIG_BPF_UNPRIV_DEFAULT_OFF=y", "CONFIG_SLAB_FREELIST_RANDOM=y",
             "CONFIG_STRICT_DEVMEM=y", "# CONFIG_IO_STRICT_DEVMEM is not set",
             "# CONFIG_DEVKMEM is not set", "# CONFIG_SCHEDSTATS is not set",
-            "# CONFIG_DEBUG_ATOMIC_SLEEP is not set", "CONFIG_DEFAULT_BBR=y",
+            "CONFIG_DEBUG_ATOMIC_SLEEP=y", "CONFIG_DEFAULT_BBR=y",
             "# CONFIG_DEFAULT_CUBIC is not set", 'CONFIG_DEFAULT_TCP_CONG="bbr"'):
     assert tok in conf, tok
 for bad in ("CONFIG_DEVKMEM=y", "CONFIG_DEFAULT_CUBIC=y", 'CONFIG_DEFAULT_TCP_CONG="cubic"',
-            "CONFIG_SCHEDSTATS=y", "CONFIG_DEBUG_ATOMIC_SLEEP=y"):
+            "CONFIG_SCHEDSTATS=y", "# CONFIG_DEBUG_ATOMIC_SLEEP is not set"):
     assert bad not in conf, bad
 
 net = rd("projects/Amlogic-ce/packages/linux/sysctl.d/network.conf")

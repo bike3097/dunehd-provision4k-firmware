@@ -20,3 +20,7 @@
 - 当前环境无 WB 固件构建产物（image/target），113 条镜像级 smoke 判据为 SKIP；未执行 WB 镜像构建（按交接单由 WB 完成）。
 - DuneRemote 未做真机/模拟器手工 UI 走查：当前云主机无 Android 模拟器与真实电视设备；JVM 单元测试覆盖历史模型/控制器/ViewModel/RPC 契约，APK 为真实 Release 构建并签名校验通过。
 - 固件实时 R255 改动仅为皮肤 XML `<visible>` 与版本/文档/门禁，未改 Kodi C++/内核补丁，无数据库或协议迁移。
+
+## WB 实跑回填（beta103 已发布，2026-12-26）
+
+R255 皮肤 rc175 `ListItem.IsResumable` 与 DuneRemote v1.5.0 已并入 beta103 由 WB 干净解包全量构建上线；DuneRemote v1.5.0 APK SHA256 `6029cfcfd91e0fe6708a97c5894a0e9583de6dc6ecb759ff58559a52a0cbab1e` 已核对，站点无 App 专区、APK 不打包进镜像。
