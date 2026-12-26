@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# R256: eMMC/SD/USB disk I/O tuning for mixed Kodi DB/thumbnail writes and media reads.
+# deadline prevents long write bursts from starving reads; 512KiB readahead helps
+# sequential ISO/MKV reads; zram/loop keep kernel default noop.
+
+ACTION!="add|change", GOTO="r256_io_end"
+
+SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="mmcblk[0-9]|mmcblk1[0-9]", ATTR{queue/scheduler}="deadline", ATTR{queue/read_ahead_kb}="512", ATTR{queue/nr_requests}="128"
+SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]", ATTR{queue/scheduler}="deadline", ATTR{queue/read_ahead_kb}="512", ATTR{queue/nr_requests}="128"
+
+LABEL="r256_io_end"

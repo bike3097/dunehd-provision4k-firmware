@@ -16,3 +16,7 @@
 # decompression latency; 0 (read exactly the faulting page) is best.
 # Set empty to keep the kernel default (3).
 #ZRAM_PAGE_CLUSTER="0"
+
+# vm.swappiness while zram swap is active (zram has no flash wear).
+# Default build value is 100; stop restores the previous swappiness.
+#ZRAM_SWAPPINESS="100"

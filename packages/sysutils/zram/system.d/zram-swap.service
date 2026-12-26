@@ -1,6 +1,7 @@
 [Unit]
 Description=Compressed RAM swap (zram)
 DefaultDependencies=false
+After=systemd-sysctl.service
 Before=swap.target shutdown.target
 Conflicts=shutdown.target
 Wants=swap.target
@@ -12,6 +13,7 @@ Type=oneshot
 ExecStart=/usr/lib/libreelec/zram-swap start
 ExecStop=/usr/lib/libreelec/zram-swap stop
 RemainAfterExit=yes
+TimeoutStopSec=15
 
 [Install]
 WantedBy=basic.target

@@ -18,8 +18,12 @@ ZRAM_ENABLED="${ZRAM_ENABLED:-no}"
 # Swap-in readahead as log2(pages); empty = leave kernel default (3).
 # 用 - 而非 :-：未定义时默认 0；显式设空串（empty）表示保留内核默认值，不写该节点
 ZRAM_PAGE_CLUSTER="${ZRAM_PAGE_CLUSTER-0}"
+# zram has no seek/flash-wear cost; prefer swapping cold anonymous pages into
+# compressed RAM instead of dropping useful file cache. Empty = leave default.
+ZRAM_SWAPPINESS="${ZRAM_SWAPPINESS-100}"
 
 PAGE_CLUSTER_SAVED=/run/zram-swap.page-cluster
+SWAPPINESS_SAVED=/run/zram-swap.swappiness
 
 start() {
   [ "${ZRAM_ENABLED}" = "yes" ] || exit 0
@@ -42,6 +46,10 @@ start() {
     cat /proc/sys/vm/page-cluster > "${PAGE_CLUSTER_SAVED}" 2>/dev/null
     echo "${ZRAM_PAGE_CLUSTER}" > /proc/sys/vm/page-cluster 2>/dev/null
   fi
+  if [ -n "${ZRAM_SWAPPINESS}" ] && [ -r /proc/sys/vm/swappiness ]; then
+    cat /proc/sys/vm/swappiness > "${SWAPPINESS_SAVED}" 2>/dev/null
+    echo "${ZRAM_SWAPPINESS}" > /proc/sys/vm/swappiness 2>/dev/null
+  fi
 }
 
 stop() {
@@ -53,6 +61,10 @@ stop() {
   if [ -r "${PAGE_CLUSTER_SAVED}" ]; then
     cat "${PAGE_CLUSTER_SAVED}" > /proc/sys/vm/page-cluster 2>/dev/null
     rm -f "${PAGE_CLUSTER_SAVED}"
+  fi
+  if [ -r "${SWAPPINESS_SAVED}" ]; then
+    cat "${SWAPPINESS_SAVED}" > /proc/sys/vm/swappiness 2>/dev/null
+    rm -f "${SWAPPINESS_SAVED}"
   fi
 }
 

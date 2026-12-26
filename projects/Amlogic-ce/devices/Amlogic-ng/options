@@ -187,7 +187,9 @@
   #       蓝光机自带 Internet TV，这部分不能裁；插件随镜像预装，开箱即可加载频道列表。
     # [R78] ppp = 备用 PPPoE 宽带拨号用户态（pppd 2.4.9 + pppoe.so），内核已有 CONFIG_PPPOE=m；
   #       未配置账号时 pppoe.service 直接退出，不影响普通网络。
-    ADDITIONAL_PACKAGES+=" dune-features dune-control jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps audiodecoder.sacd pvr.iptvsimple ppp"
+  # [R256] zram = 1GiB lz4 压缩内存交换；4GB 机器可用内存约 3.0GiB（684MiB CMA），
+  #   默认启用避免 OOM/闪存 swap，用户可在 /storage/.config/zram.conf 覆盖 ZRAM_ENABLED=no。
+    ADDITIONAL_PACKAGES+=" dune-features dune-control jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps audiodecoder.sacd pvr.iptvsimple ppp zram"
 
   # add OOTB support for IR remote
   # IR_REMOTE_KEYMAPS+=""
@@ -244,7 +246,7 @@
   #   历史对标版本 260724_0207_r24（官方 tv184a，dune-hd.com 实锤）仅作留档，不再对外显示。
   #   CUSTOM_VERSION 覆盖 LIBREELEC_VERSION（scripts/image:114-116，进 /etc/os-release），
   #   CUSTOM_IMAGE_NAME 覆盖镜像名（scripts/image:132-133）——均不触碰 BUILD 目录。
-    DUNE_RELEASE_TAG="1.0.1R1beta102"
+    DUNE_RELEASE_TAG="1.0.1R1beta103"
     CUSTOM_VERSION="${DUNE_RELEASE_TAG}"
     CUSTOM_IMAGE_NAME="Dune-HD-Pro-Vision-4K_${DUNE_RELEASE_TAG}"
     DUNE_BRAND="Dune HD"

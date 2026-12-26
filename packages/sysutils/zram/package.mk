@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026-present Team CoreELEC (https://coreelec.org)
 
+# R256: 4GB 设备默认 1GiB lz4 压缩交换，service 默认启用；可在 options 或用户配置覆盖。
+ZRAM_SIZE_MB="${ZRAM_SIZE_MB:-1024}"
+ZRAM_ENABLED_DEFAULT="${ZRAM_ENABLED_DEFAULT:-yes}"
+
 PKG_NAME="zram"
 PKG_VERSION=""
 PKG_LICENSE="GPL"
