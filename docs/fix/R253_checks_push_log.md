@@ -39,4 +39,5 @@
 
 ## 四、提交与推送
 
-- 待提交：`R253: 播放热路径系统性审计优化（beta100）`，提交后推送 `github-dune:bike3097/dunehd-provision4k-firmware.git` `coreelec-21-cpm`；提交哈希见回填记录。
+- `5b2bc29044`（`R253: 播放热路径系统性审计优化（beta100）`），已推送 `github-dune:bike3097/dunehd-provision4k-firmware.git` `9a6fb7ce87..5b2bc29044`（`coreelec-21-cpm`）。
+- 本记录哈希回填提交随后推送，工作树干净。
