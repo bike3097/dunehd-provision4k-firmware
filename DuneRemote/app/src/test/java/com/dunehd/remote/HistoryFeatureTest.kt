@@ -119,7 +119,12 @@ class HistoryFeatureTest {
         assertEquals(30, sanitized.first().resumeSeconds)
 
         val many = (0 until PlaybackHistoryCodec.MAX_ENTRIES + 5).map { index ->
-            older.copy(key = "kodi:movie:$index", kodiId = index, lastPlayedAtMs = index.toLong())
+            older.copy(
+                key = "kodi:movie:$index",
+                kodiId = index,
+                title = "旧标题$index",
+                lastPlayedAtMs = index.toLong()
+            )
         }
         val capped = PlaybackHistoryCodec.sanitize(many)
         assertEquals(PlaybackHistoryCodec.MAX_ENTRIES, capped.size)
@@ -189,6 +194,75 @@ class HistoryFeatureTest {
         val finished = entries.first { it.key == "kodi:movie:9" }
         assertEquals(0, finished.resumeSeconds)
         assertFalse(finished.hasResume)
+    }
+
+    @Test
+    fun `codec merges duplicate movie from library and file snapshot`() {
+        val library = PlaybackHistoryEntry(
+            key = "kodi:movie:42",
+            source = PlaybackHistorySource.KODI,
+            kind = PlaybackHistoryKind.MOVIE,
+            kodiId = 42,
+            title = "谍网追凶",
+            subtitle = "2025",
+            poster = "image://poster42/",
+            resumeSeconds = 27,
+            totalSeconds = 7200,
+            lastPlayedAtMs = 1_000L
+        )
+        val fileSnapshot = library.copy(
+            key = "kodi:file:emby://play/42",
+            kodiId = null,
+            filePath = "emby://play/42",
+            poster = "",
+            wide = true,
+            lastPlayedAtMs = 2_000L
+        )
+        val merged = PlaybackHistoryCodec.sanitize(listOf(library, fileSnapshot))
+        assertEquals(1, merged.size)
+        assertEquals("kodi:movie:42", merged.first().key)
+        assertEquals(PlaybackHistoryKind.MOVIE, merged.first().kind)
+        assertEquals(42, merged.first().kodiId)
+        assertEquals(27, merged.first().resumeSeconds)
+        assertEquals("image://poster42/", merged.first().poster)
+    }
+
+    @Test
+    fun `codec merges emby movie with bluray iso other entry and upgrades to movie`() {
+        val emby = PlaybackHistoryEntry(
+            key = "emby:movie:m1",
+            source = PlaybackHistorySource.EMBY,
+            kind = PlaybackHistoryKind.MOVIE,
+            embyId = "m1",
+            title = "大闹天宫",
+            subtitle = "2012",
+            poster = "http://emby/poster.jpg",
+            lastPlayedAtMs = 1_000L
+        )
+        val iso = PlaybackHistoryEntry(
+            key = "kodi:file:http://gateway/大闹天宫 (2012).bluray.iso",
+            source = PlaybackHistorySource.KODI,
+            kind = PlaybackHistoryKind.OTHER,
+            filePath = "http://gateway/大闹天宫 (2012).bluray.iso",
+            title = "大闹天宫 (2012).bluray.iso",
+            resumeSeconds = 7,
+            totalSeconds = 3600,
+            lastPlayedAtMs = 2_000L
+        )
+        val onlyIso = PlaybackHistoryCodec.sanitize(listOf(iso))
+        assertEquals(1, onlyIso.size)
+        assertEquals(PlaybackHistoryKind.MOVIE, onlyIso.first().kind)
+        assertEquals("大闹天宫 (2012)", onlyIso.first().title)
+
+        val merged = PlaybackHistoryCodec.sanitize(listOf(emby, iso))
+        assertEquals(1, merged.size)
+        assertEquals("emby:movie:m1", merged.first().key)
+        assertEquals(PlaybackHistorySource.EMBY, merged.first().source)
+        assertEquals(PlaybackHistoryKind.MOVIE, merged.first().kind)
+        assertEquals("大闹天宫", merged.first().title)
+        assertEquals("2012", merged.first().subtitle)
+        assertEquals(7, merged.first().resumeSeconds)
+        assertEquals("http://emby/poster.jpg", merged.first().poster)
     }
 
     @Test

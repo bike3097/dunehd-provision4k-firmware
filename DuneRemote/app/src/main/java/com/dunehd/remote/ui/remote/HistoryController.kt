@@ -162,9 +162,8 @@ class HistoryController(
     }
 
     private fun recordStarted(entry: PlaybackHistoryEntry) {
-        activeKey = entry.key
         activeStartedAtMs = nowMillis()
-        upsertEntry(entry)
+        activeKey = upsertEntry(entry)
         persistAsync()
     }
 
@@ -227,10 +226,10 @@ class HistoryController(
                 lastPlayedAtMs = now
             )
         }
-        if (previousActiveKey != key) activeStartedAtMs = now
-        activeKey = key
-        upsertEntry(entry)
-        val needPersist = previousActiveKey != key || existing == null ||
+        val targetKey = upsertEntry(entry)
+        if (previousActiveKey != targetKey) activeStartedAtMs = now
+        activeKey = targetKey
+        val needPersist = previousActiveKey != targetKey || existing == null ||
             now - lastProgressPersistAtMs >= PROGRESS_PERSIST_INTERVAL_MS
         if (needPersist) {
             lastProgressPersistAtMs = now
@@ -260,18 +259,18 @@ class HistoryController(
 
     private fun resolveSnapshotKey(snapshot: PlayerSnapshot): String? {
         val active = activeKey?.let(::findEntry)
-        val embyMatch = active?.takeIf { it.source == PlaybackHistorySource.EMBY }?.takeIf { entry ->
-            val unknownStream = snapshot.dbId <= 0 &&
-                (snapshot.filePath.isBlank() || snapshot.filePath.startsWith("http", ignoreCase = true))
-            unknownStream || titleMatches(snapshot, entry)
-        }?.key
-        val kodiKey = kodiKeyForSnapshot(snapshot)
-        val activeFallback = active?.takeIf { entry ->
-            (entry.filePath.isNotBlank() && snapshot.filePath == entry.filePath) ||
-                (snapshot.filePath.isBlank() && titleMatches(snapshot, entry))
-        }?.key
         val file = snapshot.filePath.trim()
-        return embyMatch ?: kodiKey ?: activeFallback ?: when {
+        val kodiKey = kodiKeyForSnapshot(snapshot)
+        // R262: 播放中的条目若已由 App 入库（Emby 详情/影视库点击），优先沿用 activeKey，
+        // 避免 Player.GetItem 缺少 id 时又生成 kodi:file:/kodi:title: 重复条目。
+        val activeMatch = active?.takeIf { entry ->
+            (entry.filePath.isNotBlank() && file == entry.filePath) ||
+                titleMatches(snapshot, entry) ||
+                (entry.source == PlaybackHistorySource.EMBY && snapshot.dbId <= 0 &&
+                    (file.isBlank() || file.startsWith("http", ignoreCase = true) ||
+                        file.startsWith("emby://", ignoreCase = true)))
+        }?.key
+        return activeMatch ?: kodiKey ?: when {
             file.isNotBlank() -> "$KODI_FILE_PREFIX$file"
             snapshot.title.isNotBlank() -> "kodi:title:${snapshot.title}|${snapshot.subtitle}"
             else -> null
@@ -332,6 +331,9 @@ class HistoryController(
                             seasonNumber = entry.seasonNumber
                         )
                         repository.playLibraryItem(kodiConfig, item)
+                        // R262: 即使 Kodi 书签缺失（例如历史由 App 流式播放记录），也按历史进度补跳；
+                        // 静默失败，避免 Kodi 原生 resume 已成功时误报续播失败。
+                        seekIfNeeded(kodiConfig, entry.resumeSeconds, key, warnOnFailure = false)
                     }
                     entry.filePath.isNotBlank() -> {
                         repository.playStream(kodiConfig, entry.filePath)
@@ -339,8 +341,7 @@ class HistoryController(
                     }
                     else -> throw KodiRpcException(R.string.error_library_item_not_playable)
                 }
-                activeKey = entry.key
-                upsertEntry(entry.copy(lastPlayedAtMs = nowMillis()))
+                activeKey = upsertEntry(entry.copy(lastPlayedAtMs = nowMillis()))
                 persistAsync()
                 host.emit(RemoteUiEvent.Message(UiText.Resource(R.string.toast_history_play_sent)))
                 DuneLog.i("History", "History play command accepted: key=$key")
@@ -373,24 +374,28 @@ class HistoryController(
     private suspend fun seekIfNeeded(
         config: DeviceConfig,
         resumeSeconds: Int,
-        key: String
+        key: String,
+        warnOnFailure: Boolean = true
     ) {
         if (resumeSeconds <= 0) return
-        try {
-            repository.seekPlayer(config, resumeSeconds)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            DuneLog.w("History", "Resume seek first attempt failed: key=$key (${e.singleLineSummary()})")
-            delay(SEEK_RETRY_DELAY_MS)
+        var lastError: Exception? = null
+        for (attempt in 0 until MAX_SEEK_ATTEMPTS) {
             try {
                 repository.seekPlayer(config, resumeSeconds)
-            } catch (retry: CancellationException) {
-                throw retry
-            } catch (retry: Exception) {
-                DuneLog.w("History", "Resume seek retry failed: key=$key (${retry.singleLineSummary()})")
-                host.emit(RemoteUiEvent.Message(UiText.Resource(R.string.toast_history_resume_failed)))
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                if (attempt < MAX_SEEK_ATTEMPTS - 1) delay(SEEK_RETRY_DELAY_MS)
             }
+        }
+        DuneLog.w(
+            "History",
+            "Resume seek failed after $MAX_SEEK_ATTEMPTS attempts: key=$key (${lastError?.singleLineSummary()})"
+        )
+        if (warnOnFailure) {
+            host.emit(RemoteUiEvent.Message(UiText.Resource(R.string.toast_history_resume_failed)))
         }
     }
 
@@ -404,7 +409,11 @@ class HistoryController(
             try {
                 val live = repository.fetchPlaybackHistory(config)
                 val before = host.state().history.entries
+                val activeEntry = activeKey?.let(::findEntry)
                 val merged = mergeEntries(before, live, activeKey)
+                if (activeEntry != null && merged.none { it.key == activeKey }) {
+                    activeKey = merged.firstOrNull { PlaybackHistoryCodec.sameIdentity(it, activeEntry) }?.key
+                }
                 updateHistory { it.copy(entries = merged, syncing = false, error = null) }
                 if (merged != before) persistAsync()
                 DuneLog.i("History", "Synced playback history: live=${live.size}, total=${merged.size}")
@@ -458,8 +467,19 @@ class HistoryController(
     private fun findEntry(key: String): PlaybackHistoryEntry? =
         host.state().history.entries.firstOrNull { it.key == key }
 
-    private fun upsertEntry(entry: PlaybackHistoryEntry) {
-        updateEntryInternal(entry)
+    private fun upsertEntry(entry: PlaybackHistoryEntry): String {
+        var canonicalKey = entry.key
+        updateHistory { history ->
+            val byKey = LinkedHashMap<String, PlaybackHistoryEntry>()
+            history.entries.forEach { byKey[it.key] = it }
+            byKey[entry.key] = entry
+            val merged = PlaybackHistoryCodec.sanitize(byKey.values.toList())
+            canonicalKey = merged.firstOrNull { it.key == entry.key }?.key
+                ?: merged.firstOrNull { PlaybackHistoryCodec.sameIdentity(it, entry) }?.key
+                ?: entry.key
+            history.copy(entries = merged)
+        }
+        return canonicalKey
     }
 
     private fun updateEntryInternal(entry: PlaybackHistoryEntry) {
@@ -499,5 +519,6 @@ class HistoryController(
         const val PROGRESS_PERSIST_INTERVAL_MS = 5_000L
         const val ACTIVE_START_GRACE_MS = 1_500L
         const val SEEK_RETRY_DELAY_MS = 400L
+        const val MAX_SEEK_ATTEMPTS = 10
     }
 }

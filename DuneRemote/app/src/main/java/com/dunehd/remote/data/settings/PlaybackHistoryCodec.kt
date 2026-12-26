@@ -3,6 +3,7 @@ package com.dunehd.remote.data.settings
 import com.dunehd.remote.data.model.PlaybackHistoryEntry
 import com.dunehd.remote.data.model.PlaybackHistoryKind
 import com.dunehd.remote.data.model.PlaybackHistorySource
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -51,7 +52,13 @@ object PlaybackHistoryCodec {
         return sanitize(entries)
     }
 
-    /** 去重、按最近播放倒序并截断上限。 */
+    /**
+     * [R262] 去重、按最近播放倒序并截断上限。
+     * R262: 同一部影片/同一集可能同时出现 Kodi 电影库条目、Emby 条目、流式播放快照
+     * (kodi:file:...) 或文件名条目（.bluray.iso）；仅按 key 去重会留下重复卡片和
+     * 「其他」分类。这里按规范化内容身份合并，优先保留资源库/Emby 元数据。
+     */
+    @Suppress("CyclomaticComplexMethod")
     fun sanitize(entries: List<PlaybackHistoryEntry>): List<PlaybackHistoryEntry> {
         val byKey = LinkedHashMap<String, PlaybackHistoryEntry>()
         entries.forEach { entry ->
@@ -61,22 +68,196 @@ object PlaybackHistoryCodec {
                 byKey[normalized.key] = normalized
             }
         }
-        return byKey.values
+        val byIdentity = LinkedHashMap<String, PlaybackHistoryEntry>()
+        byKey.values.forEach { normalized ->
+            val identity = canonicalIdentity(normalized)
+            val existing = byIdentity[identity]
+            byIdentity[identity] = if (existing == null) normalized else merge(existing, normalized)
+        }
+        return byIdentity.values
             .sortedWith(compareByDescending<PlaybackHistoryEntry> { it.lastPlayedAtMs }.thenBy { it.title })
             .take(MAX_ENTRIES)
     }
 
-    private fun normalize(entry: PlaybackHistoryEntry): PlaybackHistoryEntry = entry.copy(
-        key = entry.key.trim(),
-        embyId = entry.embyId.trim(),
-        filePath = entry.filePath.trim(),
-        title = entry.title.trim(),
-        subtitle = entry.subtitle.trim(),
-        poster = entry.poster.trim(),
-        resumeSeconds = entry.resumeSeconds.coerceAtLeast(0),
-        totalSeconds = entry.totalSeconds.coerceAtLeast(0),
-        lastPlayedAtMs = entry.lastPlayedAtMs.coerceAtLeast(0L)
+    /** 供历史控制器在合并去重后找回当前播放条目对应的规范 key。 */
+    fun sameIdentity(a: PlaybackHistoryEntry, b: PlaybackHistoryEntry): Boolean =
+        canonicalIdentity(normalize(a)) == canonicalIdentity(normalize(b))
+
+    internal fun canonicalIdentity(entry: PlaybackHistoryEntry): String {
+        val title = stripVideoExtension(entry.title)
+        val subtitle = entry.subtitle.trim()
+        val episode = EPISODE_RE.find(subtitle) ?: EPISODE_RE.find(title)
+        if (entry.kind == PlaybackHistoryKind.EPISODE ||
+            (entry.kind != PlaybackHistoryKind.MOVIE && episode != null && hasEpisodeMarker(title, subtitle))
+        ) {
+            if (episode != null) {
+                val groups = episode.groups
+                val season = (groups[1] ?: groups[3])?.value?.toIntOrNull()
+                val number = (groups[2] ?: groups[4])?.value?.toIntOrNull()
+                val show = subtitle.substringBefore("·").ifBlank { title }
+                val showKey = normalizeText(show)
+                if (season != null && number != null) {
+                    return "episode|${showKey.ifBlank { "unknown" }}|s${season}e$number"
+                }
+            }
+            val show = subtitle.substringBefore("·").ifBlank { title }
+            return "episode|${normalizeText(show)}|${normalizeText(title)}"
+        }
+        val year = extractYear(subtitle).ifBlank { extractYear(title) }
+        val base = normalizeText(stripYearTokens(stripTechnicalTags(title))).ifBlank {
+            normalizeText(stripExtension(entry.filePath.substringAfterLast('/')))
+        }
+        return "movie|$base|$year"
+    }
+
+    private fun normalize(entry: PlaybackHistoryEntry): PlaybackHistoryEntry {
+        val cleanedTitle = stripVideoExtension(entry.title).ifBlank { entry.title.trim() }
+        val combined = "${entry.title} ${entry.subtitle}"
+        val looksEpisode = EPISODE_RE.containsMatchIn(combined) &&
+            hasEpisodeMarker(entry.title, entry.subtitle)
+        val looksMovieFile = isMovieDiscFile(entry.title) || isMovieDiscFile(entry.filePath)
+        val kind = when {
+            entry.kind == PlaybackHistoryKind.EPISODE -> PlaybackHistoryKind.EPISODE
+            entry.kind == PlaybackHistoryKind.MOVIE -> PlaybackHistoryKind.MOVIE
+            looksEpisode && entry.kind == PlaybackHistoryKind.OTHER -> PlaybackHistoryKind.EPISODE
+            looksMovieFile -> PlaybackHistoryKind.MOVIE
+            else -> entry.kind
+        }
+        val year = extractYear(entry.subtitle).ifBlank { extractYear(entry.title) }
+        var subtitle = entry.subtitle.trim()
+        if (kind == PlaybackHistoryKind.MOVIE && subtitle.isBlank() && year.isNotBlank()) {
+            subtitle = year
+        }
+        return entry.copy(
+            key = entry.key.trim(),
+            embyId = entry.embyId.trim(),
+            filePath = entry.filePath.trim(),
+            title = cleanedTitle,
+            subtitle = subtitle,
+            poster = entry.poster.trim(),
+            resumeSeconds = entry.resumeSeconds.coerceAtLeast(0),
+            totalSeconds = entry.totalSeconds.coerceAtLeast(0),
+            lastPlayedAtMs = entry.lastPlayedAtMs.coerceAtLeast(0L),
+            kind = kind
+        )
+    }
+
+    private fun merge(a: PlaybackHistoryEntry, b: PlaybackHistoryEntry): PlaybackHistoryEntry {
+        val primary = when {
+            score(b) > score(a) -> b
+            score(a) > score(b) -> a
+            b.lastPlayedAtMs > a.lastPlayedAtMs -> b
+            else -> a
+        }
+        val secondary = if (primary === a) b else a
+        val newest = if (b.lastPlayedAtMs > a.lastPlayedAtMs) b else a
+        val progress = if (newest.resumeSeconds > 0 || newest.totalSeconds > 0) newest else primary
+        val kind = listOf(primary.kind, secondary.kind).let { kinds ->
+            if (PlaybackHistoryKind.MOVIE in kinds) PlaybackHistoryKind.MOVIE
+            else if (PlaybackHistoryKind.EPISODE in kinds) PlaybackHistoryKind.EPISODE
+            else PlaybackHistoryKind.OTHER
+        }
+        val kodiId = primary.kodiId ?: secondary.kodiId
+        val embyId = primary.embyId.ifBlank { secondary.embyId }
+        val source = when {
+            kodiId != null && kind != PlaybackHistoryKind.OTHER -> PlaybackHistorySource.KODI
+            embyId.isNotBlank() && (primary.source == PlaybackHistorySource.EMBY ||
+                secondary.source == PlaybackHistorySource.EMBY) -> PlaybackHistorySource.EMBY
+            else -> primary.source
+        }
+        val key = when {
+            source == PlaybackHistorySource.KODI && kodiId != null && kind == PlaybackHistoryKind.MOVIE &&
+                primary.key.startsWith("kodi:file:") && secondary.key.startsWith("kodi:movie:") -> secondary.key
+            source == PlaybackHistorySource.KODI && kodiId != null && kind == PlaybackHistoryKind.EPISODE &&
+                primary.key.startsWith("kodi:file:") && secondary.key.startsWith("kodi:episode:") -> secondary.key
+            else -> primary.key
+        }
+        val subtitle = mergeSubtitle(primary, secondary, kind)
+        val title = listOf(primary.title, secondary.title)
+            .map { stripVideoExtension(it) }
+            .firstOrNull { it.isNotBlank() && !isMovieDiscFile(it) }
+            ?: primary.title
+        return primary.copy(
+            key = key,
+            source = source,
+            kind = kind,
+            kodiId = kodiId,
+            embyId = embyId,
+            filePath = primary.filePath.ifBlank { secondary.filePath },
+            title = title,
+            subtitle = subtitle,
+            poster = primary.poster.ifBlank { secondary.poster },
+            wide = primary.wide || secondary.wide,
+            tvShowId = primary.tvShowId ?: secondary.tvShowId,
+            seasonNumber = primary.seasonNumber ?: secondary.seasonNumber,
+            resumeSeconds = if (progress.resumeSeconds > 0) progress.resumeSeconds else maxOf(a.resumeSeconds, b.resumeSeconds),
+            totalSeconds = if (progress.totalSeconds > 0) progress.totalSeconds else maxOf(a.totalSeconds, b.totalSeconds),
+            lastPlayedAtMs = maxOf(a.lastPlayedAtMs, b.lastPlayedAtMs)
+        )
+    }
+
+    private fun mergeSubtitle(
+        primary: PlaybackHistoryEntry,
+        secondary: PlaybackHistoryEntry,
+        kind: PlaybackHistoryKind
+    ): String {
+        if (kind == PlaybackHistoryKind.MOVIE) {
+            val year = extractYear(primary.subtitle).ifBlank {
+                extractYear(secondary.subtitle).ifBlank { extractYear(primary.title) }
+            }
+            if (year.isNotBlank()) return year
+        }
+        return primary.subtitle.ifBlank { secondary.subtitle }
+    }
+
+    private fun score(entry: PlaybackHistoryEntry): Int = when {
+        entry.kodiId != null && entry.kind != PlaybackHistoryKind.OTHER -> 4
+        entry.embyId.isNotBlank() -> 3
+        entry.kodiId != null -> 2
+        entry.filePath.isNotBlank() -> 1
+        else -> 0
+    }
+
+    private fun hasEpisodeMarker(title: String, subtitle: String): Boolean =
+        EPISODE_RE.containsMatchIn(title) || EPISODE_RE.containsMatchIn(subtitle) ||
+            subtitle.contains("·") || title.contains("x", ignoreCase = true) && EPISODE_RE.containsMatchIn(title)
+
+    private fun isMovieDiscFile(value: String): Boolean =
+        DISC_EXT_RE.containsMatchIn(value.trim())
+
+    private fun stripVideoExtension(value: String): String {
+        var result = value.trim()
+        repeat(2) { result = result.replace(VIDEO_EXT_RE, "").trim() }
+        return result
+    }
+
+    private fun stripExtension(value: String): String =
+        value.trim().substringBefore('?').replace(VIDEO_EXT_RE, "").trim()
+
+    private fun extractYear(value: String): String = YEAR_RE.find(value)?.value.orEmpty()
+
+    private fun stripYearTokens(value: String): String =
+        value.replace(YEAR_PAREN_RE, " ").replace(TRAILING_YEAR_RE, " ").trim()
+
+    private fun stripTechnicalTags(value: String): String =
+        value.replace(TECHNICAL_TAG_RE, " ").replace(Regex("\\s+"), " ").trim()
+
+    private fun normalizeText(value: String): String =
+        value.lowercase(Locale.US)
+            .replace(Regex("[^a-z0-9\\u4e00-\\u9fff]+"), "")
+
+    private val VIDEO_EXT_RE = Regex(
+        """\.(?:bluray\.iso|iso|mkv|mp4|m4v|ts|m2ts|mts|avi|mov|wmv|flv|rmvb|webm|mpg|mpeg|vob|strm)$""",
+        RegexOption.IGNORE_CASE
     )
+    private val DISC_EXT_RE = Regex("""\.(?:bluray\.iso|iso)$""", RegexOption.IGNORE_CASE)
+    private val YEAR_RE = Regex("""(?<!\d)(19\d{2}|20\d{2})(?!\d)""")
+    private val YEAR_PAREN_RE = Regex("""[（(]\s*(?:19|20)\d{2}\s*[）)]""")
+    private val TRAILING_YEAR_RE = Regex("""\s+(?:19|20)\d{2}\s*$""")
+    private val TECHNICAL_TAG_RE = Regex(
+        """(?i)\b(?:bluray|blu-ray|remux|uhd|4k|2160p|1080p|720p|hdr10?|dolby[ .]?vision|dv|atmos|truehd|dts(?:-hd)?|imax|10bit|hevc|x265|h265|avc)\b"""
+    )
+    private val EPISODE_RE = Regex("""(?i)S(\d{1,2})\s*E(\d{1,2})|(?<!\d)(\d{1,2})x(\d{1,2})(?!\d)""")
 
     private fun parseEntry(obj: JSONObject): PlaybackHistoryEntry? {
         val key = obj.optString("key", "").trim()
