@@ -9,12 +9,10 @@
 """
 
 import datetime
-import json
-import os
-import tempfile
 import time
 
-DEFAULT_STATE_DIR = "/storage/.config/dune-settings"
+import state_store
+
 STATE_FILE = "live.json"
 ACTIVE_TIMER_STATES = (1, 2, 3)  # NEW / RECORDING / CONFLICT 等未完成态（Kodi 枚举）
 
@@ -27,8 +25,7 @@ class LiveError(Exception):
 
 
 def default_state_path():
-    base = os.environ.get("DUNE_SETTINGS_DIR") or DEFAULT_STATE_DIR
-    return os.path.join(base, STATE_FILE)
+    return state_store.default_path(STATE_FILE)
 
 
 def number_label(channel):
@@ -206,11 +203,7 @@ def find_timer_conflicts(channel, timers, broadcast_key="broadcastnow"):
 
 def load_state(path=None):
     path = path or default_state_path()
-    try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, ValueError):
-        data = {}
+    data = state_store.load_json(path, {})
     if not isinstance(data, dict):
         data = {}
     return {
@@ -225,28 +218,10 @@ def load_state(path=None):
 
 def save_state(state, path=None):
     path = path or default_state_path()
-    directory = os.path.dirname(path) or "."
-    try:
-        os.makedirs(directory, mode=0o700, exist_ok=True)
-    except OSError:
-        pass
     payload = dict(state)
     payload["version"] = 1
     payload["updated"] = int(time.time())
-    fd, tmp = tempfile.mkstemp(prefix=".live-", suffix=".tmp", dir=directory)
-    try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, ensure_ascii=False, sort_keys=True)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except OSError:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
+    state_store.save_json(path, payload, prefix=".live-")
 
 
 class LiveAssistant:

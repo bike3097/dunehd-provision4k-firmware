@@ -9,13 +9,12 @@
     本模块只在设置中提供状态说明，不越权改 VS10 节点。
 """
 
-import json
 import os
 import re
-import tempfile
 import time
 
-DEFAULT_STATE_DIR = "/storage/.config/dune-settings"
+import state_store
+
 STATE_FILE = "player_memory.json"
 MAX_ITEMS = 300
 AUDIO_DELAY_STEP = 0.025
@@ -25,8 +24,7 @@ DELAY_EPSILON = 0.011
 
 
 def default_state_path():
-    base = os.environ.get("DUNE_SETTINGS_DIR") or DEFAULT_STATE_DIR
-    return os.path.join(base, STATE_FILE)
+    return state_store.default_path(STATE_FILE)
 
 
 def _clean_text(value):
@@ -140,21 +138,11 @@ def sanitize_state(data):
 
 def load_state(path=None):
     path = path or default_state_path()
-    try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, ValueError):
-        data = None
-    return sanitize_state(data)
+    return sanitize_state(state_store.load_json(path, None))
 
 
 def save_state(state, path=None):
     path = path or default_state_path()
-    directory = os.path.dirname(path) or "."
-    try:
-        os.makedirs(directory, mode=0o700, exist_ok=True)
-    except OSError:
-        pass
     payload = sanitize_state(state)
     payload["version"] = 1
     items = payload["items"]
@@ -163,20 +151,7 @@ def save_state(state, path=None):
             items.items(), key=lambda kv: _safe_number(kv[1].get("updated")), reverse=True
         )
         payload["items"] = dict(ordered[:MAX_ITEMS])
-    fd, tmp = tempfile.mkstemp(prefix=".pmem-", suffix=".tmp", dir=directory)
-    try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, ensure_ascii=False, sort_keys=True)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except OSError:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
+    state_store.save_json(path, payload, prefix=".pmem-")
 
 
 def stream_pref(stream):

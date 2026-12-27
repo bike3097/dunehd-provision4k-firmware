@@ -10,6 +10,7 @@ py: packages/addons/script/dune-control/emby_writeback.py
 py: packages/addons/script/dune-control/dune_menu_log.py
 py: packages/addons/script/dune-control/settings_backup.py
 py: packages/addons/script/dune-control/ops_tools.py
+py: packages/addons/script/dune-control/state_store.py
 py: packages/addons/script/dune-features/scripts/audio-hotplug.py
 py: packages/mediacenter/kodi-theme-bluray/verify/skin_audit.py
 py: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py
@@ -90,6 +91,7 @@ sh: packages/sysutils/kodi-tmpfs-log/scripts/kodi-tmpfs-log-up.sh
 sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/boot-trace.sh
 sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/skin-selfheal.sh
 sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/sshd-default-on.sh
+sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/coreelec/smp-affinity.sh
 sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/wifi-selfheal.sh
 sh: projects/Amlogic-ce/packages/linux-drivers/amlogic/opentee_linuxdriver/scripts/dovi-loader.sh
 sh: projects/Amlogic-ce/packages/linux-drivers/amlogic/opentee_linuxdriver/scripts/tee-loader.sh

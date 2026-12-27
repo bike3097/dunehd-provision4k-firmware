@@ -1,3 +1,17 @@
+--- a/xbmc/utils/BitstreamIoWriter.h
++++ b/xbmc/utils/BitstreamIoWriter.h
+@@ -8,9 +8,10 @@
+ 
+ #pragma once
+ 
+-#include <vector>
++#include <cstddef>
+ #include <cstdint>
+ #include <type_traits>
++#include <vector>
+ 
+ class BitstreamIoWriter {
+ 
 --- a/xbmc/utils/BitstreamIoWriter.cpp
 +++ b/xbmc/utils/BitstreamIoWriter.cpp
 @@ -129,4 +129,8 @@

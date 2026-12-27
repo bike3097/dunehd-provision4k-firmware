@@ -9,10 +9,10 @@
 优先级：off > force_not > force_concert > exclude > (strict: include) > auto 启发式。
 """
 
-import json
 import os
-import tempfile
 import time
+
+import state_store
 
 DEFAULT_RULES_PATH = "/storage/.config/dune-settings/emby_rules.json"
 MODES = ("auto", "strict", "off")
@@ -32,7 +32,11 @@ BUILTIN_CONCERT_KEYWORDS = ("音乐会", "演唱会", "演奏会", "concert")
 
 
 def default_rules_path():
-    return os.environ.get("DUNE_EMBY_RULES_FILE") or DEFAULT_RULES_PATH
+    return state_store.default_path(
+        "emby_rules.json",
+        env_file="DUNE_EMBY_RULES_FILE",
+        default_dir=os.path.dirname(DEFAULT_RULES_PATH),
+    )
 
 
 def normalize_text(value):
@@ -73,12 +77,7 @@ def normalize_rules(data):
 
 def load_rules(path=None):
     path = path or default_rules_path()
-    try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, ValueError):
-        return default_rules()
-    return normalize_rules(data)
+    return normalize_rules(state_store.load_json(path, None))
 
 
 def save_rules(rules, path=None):
@@ -86,25 +85,7 @@ def save_rules(rules, path=None):
     normalized = normalize_rules(rules)
     normalized["version"] = 1
     normalized["updated"] = int(time.time())
-    directory = os.path.dirname(path) or "."
-    try:
-        os.makedirs(directory, mode=0o700, exist_ok=True)
-    except OSError:
-        pass
-    fd, tmp = tempfile.mkstemp(prefix=".emby-rules-", suffix=".tmp", dir=directory)
-    try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(normalized, handle, ensure_ascii=False, indent=2, sort_keys=True)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except OSError:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
+    state_store.save_json(path, normalized, prefix=".emby-rules-", indent=2)
     return normalized
 
 

@@ -9,8 +9,6 @@
 #   CPU2: vdec-0 + hdmi_aocec + eth0 + ir-meson；CPU3: vdec-1 + pre_di + usb + afifo0。
 #   若某个平台只有 2/3 个核，assign_irq 会退回可用 CPU（不会写非法 mask）。
 
-SMP="../smp_affinity"
-
 assign_irq() {
     pattern="$1"
     cpu="$2"
@@ -20,11 +18,12 @@ assign_irq() {
     # [R261] /proc/irq/N/<action> 本身是动作名文件，smp_affinity 在父目录 /proc/irq/N/。
     # 旧实现拼成 /proc/irq/N/<action>/../smp_affinity 且未抑制写错误，日志出现 EIO；
     # 同时 echo 调试行会污染 stdout。这里只取父目录并静默忽略不可写的 IRQ。
-    for action in $(find /proc/irq -mindepth 2 -maxdepth 2 -name "$pattern" 2>/dev/null); do
-        irqdir=$(dirname "$action")
-        [ -f "$irqdir/smp_affinity" ] || continue
-        printf '%s\n' "$haff" > "$irqdir/smp_affinity" 2>/dev/null || true
-    done
+    find /proc/irq -mindepth 2 -maxdepth 2 -name "$pattern" 2>/dev/null |
+        while IFS= read -r action; do
+            irqdir=$(dirname "$action")
+            [ -f "$irqdir/smp_affinity" ] || continue
+            printf '%s\n' "$haff" > "$irqdir/smp_affinity" 2>/dev/null || true
+        done
 }
 
 assign_irq 'dhdpcie:*' 1

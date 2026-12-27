@@ -71,17 +71,18 @@ class PlayerMemoryService(xbmc.Player):
         self.snapshot = None
         self.dirty = False
 
-    def onPlayBackStopped(self):  # noqa: N802
+    def _finish_playback(self):
         self._flush_snapshot()
         self._reset_playback()
+
+    def onPlayBackStopped(self):  # noqa: N802
+        self._finish_playback()
 
     def onPlayBackEnded(self):  # noqa: N802
-        self._flush_snapshot()
-        self._reset_playback()
+        self._finish_playback()
 
     def onPlayBackError(self):  # noqa: N802
-        self._flush_snapshot()
-        self._reset_playback()
+        self._finish_playback()
 
     def _reset_playback(self):
         self.current_key = None

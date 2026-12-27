@@ -13,6 +13,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 ADDON = REPO / "packages/addons/script/dune-control"
+sys.path.insert(0, str(ADDON))
 
 
 def load_module(name, filename):

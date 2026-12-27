@@ -38,6 +38,7 @@ makeinstall_target() {
         "${PKG_DIR}/dune_menu_log.py" "${PKG_DIR}/settings_backup.py" \
         "${PKG_DIR}/live_assistant.py" "${PKG_DIR}/emby_rules.py" \
         "${PKG_DIR}/emby_writeback.py" "${PKG_DIR}/player_memory.py" \
+        "${PKG_DIR}/state_store.py" \
         "${PKG_DIR}/ops_tools.py" \
         "${PKG_DIR}/resources" "${DEST}/"
   find "${DEST}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true

@@ -12,10 +12,10 @@
 """
 
 from pathlib import Path
-import copy
-import re
 import sys
 import xml.etree.ElementTree as ET
+
+from skin_xml_expand import expand_node, load_defs
 
 ROOT = Path(__file__).resolve().parent.parent
 SKIN = ROOT / "packages/mediacenter/kodi-theme-bluray/files/1080p"
@@ -28,69 +28,13 @@ def ok(_msg):
     stats["checks"] += 1
 
 
-def _load_include_defs():
-    root = ET.parse(SKIN / "Includes.xml").getroot()
-    return {i.get("name"): i for i in root.iter("include") if i.get("name")}
-
-
-_INCLUDE_DEFS = _load_include_defs()
-_PARAM_RE = re.compile(r"\$PARAM\[([^\]]+)\]")
-
-
-def _sub_params(node, params):
-    for elem in node.iter():
-        for attr, val in list(elem.attrib.items()):
-            if "$PARAM[" in val:
-                elem.set(attr, _PARAM_RE.sub(lambda m: params.get(m.group(1), m.group(0)), val))
-        if elem.text and "$PARAM[" in elem.text:
-            elem.text = _PARAM_RE.sub(lambda m: params.get(m.group(1), m.group(0)), elem.text)
-        if elem.tail and "$PARAM[" in elem.tail:
-            elem.tail = _PARAM_RE.sub(lambda m: params.get(m.group(1), m.group(0)), elem.tail)
-    return node
-
-
-def _expand_node(parent):
-    out = []
-    for child in list(parent):
-        if child.tag == "include" and child.get("name") is None and child.get("file") is None:
-            name = child.get("content") or (child.text or "").strip()
-            inc_def = _INCLUDE_DEFS.get(name)
-            if inc_def is None:
-                out.append(child)
-                continue
-            defaults = {p.get("name"): (p.text or "").strip() for p in inc_def.findall("param")}
-            overrides = {p.get("name"): p.get("value", "") for p in child.findall("param")}
-            params = {**defaults, **overrides}
-            definition = inc_def.find("definition")
-            src = definition if definition is not None else inc_def
-            for d in list(src):
-                if d.tag == "param":
-                    continue
-                clone = _sub_params(copy.deepcopy(d), params)
-                if clone.tag == "include" and clone.get("name") is None:
-                    holder = ET.Element("holder")
-                    holder.append(clone)
-                    _expand_node(holder)
-                    out.extend(list(holder))
-                    continue
-                if len(clone):
-                    _expand_node(clone)
-                out.append(clone)
-        else:
-            if child.get("name") is None:
-                _expand_node(child)
-            out.append(child)
-    for c in list(parent):
-        parent.remove(c)
-    for c in out:
-        parent.append(c)
-    return parent
+_INCLUDE_DEFS = load_defs(SKIN / "Includes.xml")
 
 
 def tree(name):
     root = ET.parse(SKIN / name).getroot()
     if name != "Includes.xml":
-        _expand_node(root)
+        expand_node(root, _INCLUDE_DEFS)
     return root
 
 

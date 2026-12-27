@@ -23,14 +23,14 @@ import re
 import socket
 import sqlite3
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-DEFAULT_STATE_DIR = "/storage/.config/dune-settings"
+import state_store
+
 STATE_FILE = "emby_writeback.json"
 DISABLED_MARKER_FILE = "emby_disabled"
 TICKS_PER_SECOND = 10_000_000
@@ -64,8 +64,10 @@ class KodiLibraryReadError(Exception):
 def default_settings_dir():
     if os.environ.get("DUNE_SETTINGS_DIR"):
         return os.environ["DUNE_SETTINGS_DIR"]
-    root = os.environ.get("DUNE_STORAGE_ROOT") or "/storage"
-    return os.path.join(root, ".config", "dune-settings")
+    root = os.environ.get("DUNE_STORAGE_ROOT")
+    if root:
+        return os.path.join(root, ".config", "dune-settings")
+    return state_store.DEFAULT_SETTINGS_DIR
 
 
 def default_state_path():
@@ -128,11 +130,7 @@ def default_lock_path():
 
 def load_session(path=None):
     path = path or default_session_path()
-    try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, ValueError):
-        return None
+    data = state_store.load_json(path, None)
     if not isinstance(data, dict):
         return None
     required = ("serverUrl", "userId", "accessToken")
@@ -191,21 +189,11 @@ def sanitize_state(data):
 
 def load_state(path=None):
     path = path or default_state_path()
-    try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, ValueError):
-        data = None
-    return sanitize_state(data)
+    return sanitize_state(state_store.load_json(path, None))
 
 
 def save_state(state, path=None):
     path = path or default_state_path()
-    directory = os.path.dirname(path) or "."
-    try:
-        os.makedirs(directory, mode=0o700, exist_ok=True)
-    except OSError:
-        pass
     payload = sanitize_state(state)
     baseline = payload["baseline"]
     if len(baseline) > MAX_BASELINE:
@@ -214,20 +202,7 @@ def save_state(state, path=None):
         others = [key for key in baseline if key not in active]
         keep.extend(others[-(MAX_BASELINE - len(keep)) :])
         payload["baseline"] = {key: baseline[key] for key in keep if key in baseline}
-    fd, tmp = tempfile.mkstemp(prefix=".emby-wb-", suffix=".tmp", dir=directory)
-    try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except OSError:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
+    state_store.save_json(path, payload, prefix=".emby-wb-", indent=2)
     return payload
 
 
