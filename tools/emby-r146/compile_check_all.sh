@@ -57,7 +57,8 @@ P_R252="$PATCH_DIR/kodi-130-r252-screenshot-at-end.patch"
 P_R253="$PATCH_DIR/kodi-131-r253-player-hotpath-audit.patch"
 P_R261="$PATCH_DIR/kodi-132-r261-screenshot-overlay-only.patch"
 P_R262="$PATCH_DIR/kodi-133-r262-resume-button-visibility.patch"
-for p in "$P_FAST" "$P_EMBY" "$P_DV_L5" "$P_DOVI_U64" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215" "$P_R218" "$P_R221" "$P_R222" "$P_R230_SCREEN" "$P_R230_POWER" "$P_R230_PYTHON" "$P_R231" "$P_R232" "$P_R233_NAV" "$P_R233_DEL" "$P_R237" "$P_R238" "$P_R243" "$P_R246" "$P_R248_PROBE" "$P_CMV40" "$P_R249" "$P_R251" "$P_R252" "$P_R253" "$P_R261" "$P_R262"; do
+P_R266="$PATCH_DIR/kodi-134-r266-bluray-iso-without-index.patch"
+for p in "$P_FAST" "$P_EMBY" "$P_DV_L5" "$P_DOVI_U64" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215" "$P_R218" "$P_R221" "$P_R222" "$P_R230_SCREEN" "$P_R230_POWER" "$P_R230_PYTHON" "$P_R231" "$P_R232" "$P_R233_NAV" "$P_R233_DEL" "$P_R237" "$P_R238" "$P_R243" "$P_R246" "$P_R248_PROBE" "$P_CMV40" "$P_R249" "$P_R251" "$P_R252" "$P_R253" "$P_R261" "$P_R262" "$P_R266"; do
   [ -f "$p" ] || { echo "FAIL: 补丁不存在 $p"; exit 1; }
 done
 
@@ -101,6 +102,7 @@ echo "== 干净基线零 fuzz 应用三十二个内置补丁（含 R222 移除�
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R253" --no-backup-if-mismatch) || { echo "FAIL: R253 播放热路径审计优化补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R261" --no-backup-if-mismatch) || { echo "FAIL: R261 截屏 overlay-only 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R262" --no-backup-if-mismatch) || { echo "FAIL: R262 续播按钮显隐补丁应用失败"; exit 1; }
+(cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R266" --no-backup-if-mismatch) || { echo "FAIL: R266 无 index 蓝光 ISO 补丁应用失败"; exit 1; }
 REJ=$(find "$SRC" \( -name '*.rej' -o -name '*.orig' \) | wc -l)
 [ "$REJ" -eq 0 ] || { echo "FAIL: 检测到 $REJ 个 .rej/.orig"; exit 1; }
 
@@ -109,5 +111,5 @@ python3 tools/emby-r146/compile_check.py \
   --build-dir "$BUILD_DIR" --kodi-src "$SRC" \
   --outdir "$TMP/obj" \
   --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME" --patch "$P_ISO" --patch "$P_R215" --patch "$P_R218" --patch "$P_R221" --patch "$P_R222" \
-  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_R231" --patch "$P_R232" --patch "$P_R233_NAV" --patch "$P_R233_DEL" --patch "$P_R237" --patch "$P_R238" --patch "$P_R243" --patch "$P_R246" --patch "$P_R248_PROBE" --patch "$P_CMV40" --patch "$P_R249" --patch "$P_R251" --patch "$P_R252" --patch "$P_R253" --patch "$P_R261" --patch "$P_R262"
+  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_R231" --patch "$P_R232" --patch "$P_R233_NAV" --patch "$P_R233_DEL" --patch "$P_R237" --patch "$P_R238" --patch "$P_R243" --patch "$P_R246" --patch "$P_R248_PROBE" --patch "$P_CMV40" --patch "$P_R249"   --patch "$P_R251" --patch "$P_R252" --patch "$P_R253" --patch "$P_R261" --patch "$P_R262" --patch "$P_R266"
 exit $?
