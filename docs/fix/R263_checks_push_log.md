@@ -39,7 +39,12 @@ a0fca138bc6965a5f8c092c6265cda7c8491c050a78f9ef3b937d7c74df898ac  scripts/lint-s
 b6cf2a1cd64f9a28aea7b809fe510774ee7e65caca7c5d228fd91357938ead04  docs/wb-followup-R263.md
 ```
 
-## 三、边界与后续
+## 三、推送
+
+- 固件仓库：`coreelec-21-cpm` 源码审计提交 `cdeb0e41b8`（R263 / beta108），随后回填本记录并推送 `origin`。
+- 当前已发布镜像仍为 beta107（WB 构建）；beta108 待 WB 按 `docs/wb-followup-R263.md` 构建并回填回执。
+
+## 四、边界与后续
 
 - beta108 为源码/门禁审计轮，尚未 WB 构建与真机验收；当前已发布镜像仍是 beta107。
 - 本机不能完成 WB 的完整交叉编译、官方 `compile_check_all.sh` 与 Ant 检查；已用干净 Kodi 基线的 32 补丁零 fuzz + 19 个可编译单元 + 自研 C++ 99 项 ASan/UBSan mock 单测覆盖，其余由 WB 构建机复核（见 `docs/wb-followup-R263.md`）。
