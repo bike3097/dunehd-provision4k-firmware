@@ -47,3 +47,18 @@ SHA256：29401ea928595b39125170771269b9fe57a3cd7fe04010c53cb5ec5093c3d914
 
 - 提交并推送 `coreelec-21-cpm`。
 - 按 `docs/wb-followup-R265.md` 执行 WB 增量/单包重建 `ap6xxx-aml` 并打包 beta110；回填构建产物 SHA256 与真机 pstore/WiFi 验收结果。
+## 五、img 直刷包（SSH 不可用 / 无法 .update 时）
+
+```text
+文件：Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix1-Generic.img
+大小：574,619,648 bytes
+SHA256：e7dd5b2424e56a8c3719f70744ebfd420014262d9204d583ab29ab206216273b
+
+文件：Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix1-Generic.img.gz
+大小：约 253 MB
+SHA256：9e80de654c685efb843d93eb8d7a408f70136b6642ca880a641c2a606dc3b502
+```
+
+- 基于官网 beta109 `Generic.img`（img SHA256 `22bcba66f80e42a7963ab7cb8eba5460608310e28d883253841bf8da818b3749`）制作，仅修改 FAT16 启动分区内 `/SYSTEM` 与 `/SYSTEM.MD5`。
+- FAT 分区回读：`/SYSTEM` 234,061,824 B，MD5 `735f46dc8e41b06dcdc96def24d5bb40`；其余 KERNEL.IMG、DTB/DTB.IMG、aml_autoscript、CONFIG.INI、device_trees 等文件与分区 2 均未改动。
+- 用于无法 SSH 或无法通过 `/storage/.update` 升级时，直接用 USB Burning Tool / 写卡工具刷写。
