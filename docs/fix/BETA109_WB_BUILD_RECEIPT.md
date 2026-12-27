@@ -22,7 +22,7 @@
 
 ## 三、WB 增量编译执行记录
 
-- 日志目录：`/workspace/cache/beta109-build-20261227/`（`release.log`、`mkimage.log` 及 11 项门禁日志）。
+- 日志目录（WB 工作区相对路径）：`cache/beta109-build-20261227/`（`release.log`、`mkimage.log` 及 11 项门禁日志）。
 - `scripts/image release`：exit 0（13m42s）；`scripts/image mkimage`：exit 0（1m23s）。
 - 深哈希变化自动触发 `kodi`（补丁 104 头文件修复 + 其余 31 补丁）、`dune-control` 重编：
   - `kodi-104` 零 fuzz 应用，源码 `xbmc/utils/BitstreamIoWriter.h` 第 11 行含 `#include <cstddef>`。
@@ -59,7 +59,7 @@
 | `Image.lzo`（不变） | — | `bfd1bc46bf53bcaf13a7cd7f43c048512f73d58758838fb2a62e4619c49df985` |
 | `kodi.bin` | — | `54c47677c07ac81da17936e0094a9470d3c1f9ccdb7aa5f26794d7819e3536f6` |
 
-- 站点 `/workspace/firmware-site`：发布页、更新日志、真机回归矩阵（新增第 35 条）、`log-paths.html` 同步 beta109 / v6.8；beta107 旧包撤下（404）。
+- 站点（WB 工作区相对路径）`firmware-site`：发布页、更新日志、真机回归矩阵（新增第 35 条）、`log-paths.html` 同步 beta109 / v6.8；beta107 旧包撤下（404）。
 - 线上校验：发布页、日志路径页、回归矩阵、自检脚本与 beta109 双包 HTTP 200，beta107 旧包 404。
 
 ## 七、真机验收清单（刷入 beta109 后逐项回填）
