@@ -1135,8 +1135,10 @@ P69U="$ROOT/packages/multimedia/libudfread/patches/libudfread-01-case-insensitiv
 grep -q '_ascii_name_ieq' "$P69" 2>/dev/null && grep -q '_ascii_name_ieq' "$P69U" 2>/dev/null && \
   ok "R266 UDF 补丁含大小写不敏感回退实现" || ng "R266 UDF 补丁实现缺失"
 P134="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-134-r266-bluray-iso-without-index.patch"
-[ -f "$P134" ] && grep -q 'HasBlurayPlaylist' "$P134" 2>/dev/null && grep -q 'BDMV/PLAYLIST' "$P134" 2>/dev/null && grep -q 'FindLargestBlurayM2ts' "$P134" 2>/dev/null && \
-  ok "R266 Kodi 134 无 index 蓝光 ISO 检测补丁存在（PLAYLIST + 最大 m2ts 兜底）" || ng "R266 Kodi 134 补丁缺失或内容不符"
+[ -f "$P134" ] && grep -q 'HasBlurayPlaylist' "$P134" 2>/dev/null && grep -q 'BDMV/PLAYLIST' "$P134" 2>/dev/null && grep -q 'FindLargestBlurayM2ts' "$P134" 2>/dev/null && grep -q 'XFILE::CUDFDirectory' "$P134" 2>/dev/null && ! grep -q 'XFILE::CDirectory::GetDirectory' "$P134" 2>/dev/null && \
+  ok "R266 Kodi 134 无 index 蓝光 ISO 检测补丁存在（PLAYLIST + 最大 m2ts 兜底、直读 UDF 目录不产生 DVD 误报 ERROR）" || ng "R266 Kodi 134 补丁缺失或内容不符"
+[ "$(grep -c '^diff --git ' "$P134" 2>/dev/null)" -eq "$(grep -c '^+++ ' "$P134" 2>/dev/null)" ] && \
+  ok "R266 Kodi 134 补丁头无重复（每个文件恰好一个 +++ 头）" || ng "R266 Kodi 134 补丁头重复"
 # 8c: 镜像回读版本号 + 补丁已套用(编译后)
 OSREL="$IMG/system/etc/os-release"
 if [ -f "$OSREL" ]; then
@@ -7464,7 +7466,7 @@ for tok in (
     assert tok in kp, tok
 assert "+  m_hasUPower = message.SendSystem(upowerError) != nullptr;" in kp
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "三十二个内置补丁"):
+for tok in ("P_R218=", "kodi-111-r218-log-noise.patch", 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"', '--patch "$P_R218"', "三十三个内置补丁"):
     assert tok in cc, tok
 assert cc.index("P_R215=") < cc.index("P_R218="), "R218 patch order"
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R215"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R218"')
@@ -7634,8 +7636,8 @@ for tok in (
     "kodi-113-r222-remove-duplicate-cache.patch",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R222"',
     '--patch "$P_R222"',
-    "三十二个内置补丁",
-    "三十二补丁全量编译检查",
+    "三十三个内置补丁",
+    "三十三补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R221=") < cc.index("P_R222="), "R222 patch order"
@@ -8512,8 +8514,8 @@ for tok in (
     "kodi-114-r230-screenshot-aml-backbuffer.patch",
     "kodi-115-r230-powerdown-shutdown.patch",
     "kodi-116-r230-xbpythonshutdown.patch",
-    "三十二个内置补丁",
-    "三十二补丁全量编译检查",
+    "三十三个内置补丁",
+    "三十三补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_SCREEN"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_POWER"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_PYTHON"',
@@ -8570,8 +8572,8 @@ cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="
 for tok in (
     "P_R231=",
     "kodi-117-r231-video-nav-click-fallback.patch",
-    "三十二个内置补丁",
-    "三十二补丁全量编译检查",
+    "三十三个内置补丁",
+    "三十三补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"',
     '--patch "$P_R231"',
 ):
@@ -8669,8 +8671,8 @@ cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="
 for tok in (
     "P_R232=",
     "kodi-118-r232-libinput-repeat-noise.patch",
-    "三十二个内置补丁",
-    "三十二补丁全量编译检查",
+    "三十三个内置补丁",
+    "三十三补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"',
     '--patch "$P_R232"',
 ):
@@ -8761,8 +8763,8 @@ for tok in (
     "P_R233_DEL=",
     "kodi-119-r233-video-group-nav-fallback.patch",
     "kodi-120-r233-screenshot-delete-array.patch",
-    "三十二个内置补丁",
-    "三十二补丁全量编译检查",
+    "三十三个内置补丁",
+    "三十三补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_NAV"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_DEL"',
     '--patch "$P_R233_NAV"',
@@ -8987,7 +8989,7 @@ for tok in (
 ):
     assert tok in readme, tok
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-assert "三十二个内置补丁" in cc
+assert "三十三个内置补丁" in cc
 kpatch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
 assert len([f for f in os.listdir(kpatch_dir) if f.endswith(".patch")]) == 33
 print("R235 TinyPPI 2.13.0 upgrade/v2 migration/old residue cleanup assertions OK")
@@ -9117,8 +9119,8 @@ for tok in (
     "kodi-121-r237-dt-dl-annexb-extradata.patch",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R237"',
     '--patch "$P_R237"',
-    "三十二个内置补丁",
-    "三十二补丁全量编译检查",
+    "三十三个内置补丁",
+    "三十三补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R233_DEL=") < cc.index("P_R237="), "R237 patch order"
@@ -9251,7 +9253,7 @@ for tok in ("R238_dt_dl_dts_pairing.md", "wb-followup-R238.md", "release-notes-1
             "1.0.1R1beta93", "共 24 个", "2.0.0~rc170", "dune-selftest v6.3", "dune-features 1.0.11"):
     assert tok in readme, tok
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "三十二个内置补丁", "三十二补丁全量编译检查"):
+for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "三十三个内置补丁", "三十三补丁全量编译检查"):
     assert tok in cc, tok
 fh = open(os.path.join(root, "tools/fastvfs-harness/build_and_run_builtin.sh"), encoding="utf-8").read()
 assert "PATCH_R238" in fh and "EXTRA_PATCHES" in fh and '"$PATCH_R238"' in fh
@@ -9704,7 +9706,7 @@ for tok in ("AMVIDEOCAP_IOR_GET_FRAME_FORMAT", "AMVIDEOCAP_IOR_GET_FRAME_WIDTH",
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
 for tok in ('P_R246="$PATCH_DIR/kodi-124-r246-screenshot-capture-fix.patch"',
             'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R246"', '--patch "$P_R246"',
-            "三十二个内置补丁", "三十二补丁全量编译检查"):
+            "三十三个内置补丁", "三十三补丁全量编译检查"):
     assert tok in cc, tok
 assert cc.index("P_R243=") < cc.index("P_R246=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R243"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R246"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
@@ -9773,7 +9775,7 @@ mvn = rd(skin + "/files/1080p/MyVideoNav.xml")
 assert '<include content="AnimWindowSlide">' in mvn and '<param name="out" value="0"/>' in mvn
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R249=", "kodi-128-r249-fix-cache-state-churn.patch", "三十二个内置补丁", "三十二补丁全量编译检查",
+for tok in ("P_R249=", "kodi-128-r249-fix-cache-state-churn.patch", "三十三个内置补丁", "三十三补丁全量编译检查",
             '--patch "$P_R249"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R249"'):
     assert tok in cc, tok
 for bad in ("P_R247", "P_R248_FASTVFS", "kodi-125-", "kodi-127-", "二十七个内置补丁", "二十七补丁全量编译检查", "二十八个内置补丁", "二十八补丁全量编译检查"):
@@ -9838,7 +9840,7 @@ assert "+      return false;" in p129
 assert patch_files.index("kodi-128-r249-fix-cache-state-churn.patch") < patch_files.index("kodi-129-r251-fix-eof-render-drain-loop.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R251=", "kodi-129-r251-fix-eof-render-drain-loop.patch", "三十二个内置补丁", "三十二补丁全量编译检查",
+for tok in ("P_R251=", "kodi-129-r251-fix-eof-render-drain-loop.patch", "三十三个内置补丁", "三十三补丁全量编译检查",
             '--patch "$P_R251"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R251"'):
     assert tok in cc, tok
 for bad in ("二十七个内置补丁", "二十七补丁全量编译检查"):
@@ -9931,7 +9933,7 @@ assert "pread(captureFd" in added
 assert patch_files.index("kodi-129-r251-fix-eof-render-drain-loop.patch") < patch_files.index("kodi-130-r252-screenshot-at-end.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R252=", "kodi-130-r252-screenshot-at-end.patch", "三十二个内置补丁", "三十二补丁全量编译检查",
+for tok in ("P_R252=", "kodi-130-r252-screenshot-at-end.patch", "三十三个内置补丁", "三十三补丁全量编译检查",
             '--patch "$P_R252"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R252"'):
     assert tok in cc, tok
 for bad in ("二十八个内置补丁", "二十八补丁全量编译检查"):
@@ -9939,7 +9941,7 @@ for bad in ("二十八个内置补丁", "二十八补丁全量编译检查"):
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R251"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R252"')
 
 vc = rd("tools/kodi-r243/test_volume_curve.py")
-assert "P_R252" in vc and "三十二个内置补丁" in vc and "三十二补丁全量编译检查" in vc
+assert "P_R252" in vc and "三十三个内置补丁" in vc and "三十三补丁全量编译检查" in vc
 
 for rel in ("docs/fix/R252_screenshot_at_end_fix.md", "docs/wb-followup-R252.md",
             "docs/fix/R252_checks_push_log.md"):
@@ -10008,7 +10010,7 @@ for tok in ("FastVFS: Read() requested", "FastVFS: LRU hit Block#", "FastVFS: Se
 assert patch_files.index("kodi-130-r252-screenshot-at-end.patch") < patch_files.index("kodi-131-r253-player-hotpath-audit.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R253=", "kodi-131-r253-player-hotpath-audit.patch", "三十二个内置补丁", "三十二补丁全量编译检查",
+for tok in ("P_R253=", "kodi-131-r253-player-hotpath-audit.patch", "三十三个内置补丁", "三十三补丁全量编译检查",
             '--patch "$P_R253"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R253"'):
     assert tok in cc, tok
 for bad in ("二十九个内置补丁", "二十九补丁全量编译检查"):
@@ -10016,7 +10018,7 @@ for bad in ("二十九个内置补丁", "二十九补丁全量编译检查"):
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R252"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R253"')
 
 vc = rd("tools/kodi-r243/test_volume_curve.py")
-assert "P_R253" in vc and "三十二个内置补丁" in vc and "三十二补丁全量编译检查" in vc
+assert "P_R253" in vc and "三十三个内置补丁" in vc and "三十三补丁全量编译检查" in vc
 
 harness = rd("tools/fastvfs-harness/build_and_run_builtin.sh")
 for tok in ("PATCH_R253", "PATCH_R222", "PATCH_R237", "kodi-131-r253-player-hotpath-audit.patch",
@@ -10732,8 +10734,8 @@ for tok in ("1.0.1R1beta106", "R261", "kodi-132-r261-screenshot-overlay-only.pat
 
 # compile_check 31 补丁
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R261=", "kodi-132-r261-screenshot-overlay-only.patch", "三十二个内置补丁",
-            "三十二补丁全量编译检查", '--patch "$P_R261"',
+for tok in ("P_R261=", "kodi-132-r261-screenshot-overlay-only.patch", "三十三个内置补丁",
+            "三十三补丁全量编译检查", '--patch "$P_R261"',
             'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R261"'):
     assert tok in cc, tok
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R253"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R261"')
@@ -10839,8 +10841,8 @@ for tok in ("1.0.1R1beta110", "R262", "kodi-133-r262-resume-button-visibility.pa
     assert tok in readme, tok
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R262=", "kodi-133-r262-resume-button-visibility.patch", "三十二个内置补丁",
-            "三十二补丁全量编译检查", '--patch "$P_R262"',
+for tok in ("P_R262=", "kodi-133-r262-resume-button-visibility.patch", "三十三个内置补丁",
+            "三十三补丁全量编译检查", '--patch "$P_R262"',
             'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R262"'):
     assert tok in cc, tok
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R261"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R262"')

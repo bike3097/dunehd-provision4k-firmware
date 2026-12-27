@@ -1,13 +1,11 @@
 diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
 --- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
---- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
-+++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
-@@ -28,12 +28,77 @@
+@@ -28,12 +28,78 @@
  #include "addons/addoninfo/AddonType.h"
  #include "cores/VideoPlayer/Interface/InputStreamConstants.h"
  #include "filesystem/CurlFile.h"
-+#include "filesystem/Directory.h"
++#include "filesystem/UDFDirectory.h"
  #include "filesystem/IFileTypes.h"
  #include "storage/MediaManager.h"
  #include "utils/FileUtils.h"
@@ -38,7 +36,8 @@ diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp b/
 +  url.SetHostName(image);
 +  url.SetFileName(dirPath);
 +  CFileItemList items;
-+  if (!XFILE::CDirectory::GetDirectory(url, items, XFILE::CDirectory::CHints()))
++  XFILE::CUDFDirectory directory;
++  if (!directory.GetDirectory(url, items))
 +    return false;
 +
 +  int64_t bestSize = -1;
