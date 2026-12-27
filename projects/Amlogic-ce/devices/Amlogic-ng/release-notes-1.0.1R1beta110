@@ -9,6 +9,13 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta110（皮肤 2.0.0~rc175，dune-c
 5. 验收分层：本机完成补丁 dry-run、脚本静态门禁与恢复包离线解包/哈希核对；beta110 镜像需 WB 构建后真机确认进桌面、WiFi 与 pstore 捕获结果。
 6. 自检修正：R262 续播按钮显隐检查改为只匹配真实 `<visible>ListItem.IsResumable</visible>` XML 元素行，不再误命中文件头/控件注释；hotfix2 真机日志（2026-12-27）已确认镜像内 `DialogVideoInfo.xml` 的 id=9 无 `<visible>` 条件、续播修复实际生效。
 
+二、R266（并入 beta110，日志问题修复）：非标蓝光 ISO 播放被误判为 DVD
+
+1. 现象：Emby 条目 15045《堕落2：死点 (2026)》73.9GB `.bluray.iso` 起播报 `VIDEO_TS.IFO failed` / `Error on dvdnav_open_stream`；对照 15088《速度与激情8》正常。日志显示 FastVFS 首块读取正常，但 Kodi 两次探测 `BDMV/index.bdmv`、`BDMV/INDEX.BDM` 均失败后误走 dvdnav。
+2. 根因：Kodi 对 `.iso` 仅按固定大写 UDF 路径判断蓝光结构；`libudfread 1.2.0` 与 libbluray 1.5.0 内嵌 `contrib/libudfread` 的 `_scan_dir()` 使用 `strcmp` 精确匹配，部分非标镜像把 `BDMV/index.bdmv` 写成小写/混合大小写时被误判为非蓝光。
+3. 修复：新增 `libudfread-01-case-insensitive-bdmv.patch` 与 `libbluray-69-udfread-case-insensitive-bdmv.patch`，在精确匹配失败后做 ASCII 大小写不敏感回退（精确优先，不影响标准盘）；Kodi 的 UDF 探测与 libbluray 读取同时生效。
+4. 其他：R262 自检误报已修（仅匹配真实 XML `<visible>` 行）；hotfix2 日志中的 103 模块符号不匹配/WARNING 属过渡态，由 R265 的 beta110 源码模块消除；用户已改用有线网络，WiFi 不再作为验收项。
+
 一、R264（并入 beta109，源码整理，未 WB 构建）：死代码/死文件清理与绝对路径规范化
 
 1. 临时路径不再写死：dune-control 公共状态模块新增 `temp_dir()` / `temp_path()`，默认播放控制锁与 Emby 回写锁改用系统临时目录（保留 `DUNE_CONTROL_LOCK_DIR` / `DUNE_EMBY_LOCK_PATH` 环境变量覆盖）；状态存储、回写与主入口行为保持兼容。

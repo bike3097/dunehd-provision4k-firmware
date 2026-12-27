@@ -1,0 +1,38 @@
+--- a/src/udfread.c
++++ b/src/udfread.c
+@@ -1119,6 +1119,18 @@
+     return dir->subdirs[index];
+ }
+ 
++static int _ascii_name_ieq(const char *a, const char *b)
++{
++    while (*a && *b) {
++        unsigned char ca = (unsigned char)*a++;
++        unsigned char cb = (unsigned char)*b++;
++        if (ca >= 'A' && ca <= 'Z') ca = (unsigned char)(ca - 'A' + 'a');
++        if (cb >= 'A' && cb <= 'Z') cb = (unsigned char)(cb - 'A' + 'a');
++        if (ca != cb) return 0;
++    }
++    return *a == *b;
++}
++
+ static int _scan_dir(const struct udf_dir *dir, const char *filename, uint32_t *index)
+ {
+     uint32_t i;
+@@ -1128,6 +1140,16 @@
+             *index = i;
+             return 0;
+         }
++    }
++
++    /* R266: 部分非标 Blu-ray ISO 把 BDMV/index.bdmv 存成小写或混合大小写；
++     * libbluray/Kodi 固定按 BDMV/index.bdmv 查询，精确匹配失败后做 ASCII
++     * 大小写不敏感回退，避免误判为 DVD 后报 VIDEO_TS.IFO 缺失。 */
++    for (i = 0; i < dir->num_entries; i++) {
++        if (_ascii_name_ieq(filename, dir->files[i].filename)) {
++            *index = i;
++            return 0;
++        }
+     }
+ 
+     udf_log("file %s not found\n", filename);

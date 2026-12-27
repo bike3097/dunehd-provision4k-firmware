@@ -82,3 +82,15 @@ SHA256：d52c3a06161e7a5f6a2917f4613ad4b5372d0f3c14c91b32f1bfaac4bd799c33
 文件：Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix2.tar
 SHA256：4dd7151ad8f298d93a404f017a5133e0e5663a5cd6c60a674895bf566bcb7de3
 ```
+
+
+## 七、R266 追加门禁（2026-12-27 日志修复）
+
+- 新增补丁：
+  - `packages/multimedia/libudfread/patches/libudfread-01-case-insensitive-bdmv.patch`
+  - `packages/multimedia/libbluray/patches/libbluray-69-udfread-case-insensitive-bdmv.patch`
+- 源码包 dry-run：对 libudfread 1.2.0 与 libbluray 1.5.0（含 `contrib/libudfread/src/udfread.c`）均 `patch -p1 --dry-run` 通过。
+- `scripts/smoke-test-dune`：PASS=370 FAIL=0 SKIP=113（新增 R266 补丁存在性与实现断言 2 项）。
+- `scripts/lint.sh -v`：FAIL=0 SKIP=1（aarch64 交叉 ASan 缺工具链）。
+- `scripts/audit-extra-scope.sh`：FAIL=0 SKIP=2（ant-full / aarch64-asan 依赖缺失）。
+- 报告：`docs/fix/R266_log_fix_20261227.md`。

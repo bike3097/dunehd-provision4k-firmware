@@ -1128,6 +1128,12 @@ grep -q 'Dolby Vision EL' "$P68" 2>/dev/null && \
   ok "68 号补丁含 Dolby Vision EL 修复" || ng "68 号补丁内容不符"
 grep -q 'MPLS_DV_EL_PID' "$P68" 2>/dev/null && \
   ok "68 号补丁含 EL PID 注册逻辑" || ng "68 号补丁无 EL PID 逻辑"
+# 8b2: R266 非标 Blu-ray ISO 大小写兼容（libudfread 与 libbluray 内嵌副本）
+P69="$ROOT/packages/multimedia/libbluray/patches/libbluray-69-udfread-case-insensitive-bdmv.patch"
+P69U="$ROOT/packages/multimedia/libudfread/patches/libudfread-01-case-insensitive-bdmv.patch"
+[ -f "$P69" ] && [ -f "$P69U" ] && ok "R266 libudfread/libbluray UDF 大小写回退补丁存在" || ng "R266 UDF 大小写补丁缺失"
+grep -q '_ascii_name_ieq' "$P69" 2>/dev/null && grep -q '_ascii_name_ieq' "$P69U" 2>/dev/null && \
+  ok "R266 UDF 补丁含大小写不敏感回退实现" || ng "R266 UDF 补丁实现缺失"
 # 8c: 镜像回读版本号 + 补丁已套用(编译后)
 OSREL="$IMG/system/etc/os-release"
 if [ -f "$OSREL" ]; then

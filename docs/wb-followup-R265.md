@@ -53,4 +53,17 @@
 
 ## 6. 应急说明
 
-已提供离线恢复包 `Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix1.tar`（beta109 SYSTEM 换回 103 预编译模块 + pstore 早抓取），仅用于当前无法进入系统的设备先行恢复；恢复后仍需升级 WB 构建的 beta110 完成最终修复与 0 警告验收。
+已提供离线恢复包 `Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix2.tar`（beta109 SYSTEM 换回 103 预编译模块 + pstore 早抓取），仅用于当前无法进入系统的设备先行恢复；恢复后仍需升级 WB 构建的 beta110 完成最终修复与 0 警告验收。
+
+## 7. R266 追加（beta110 需同时重建 libudfread / libbluray）
+
+真机日志发现《堕落2：死点 (2026)》（Emby 15045，73.9GB `.bluray.iso`）因 UDF 目录查询大小写敏感，被 Kodi 误判为 DVD（`VIDEO_TS.IFO failed`）。仓库新增：
+
+- `packages/multimedia/libudfread/patches/libudfread-01-case-insensitive-bdmv.patch`
+- `packages/multimedia/libbluray/patches/libbluray-69-udfread-case-insensitive-bdmv.patch`
+
+因此 beta110 增量构建除 `ap6xxx-aml` 外，必须同时强制重建 **libudfread** 与 **libbluray**（libbluray 使用内嵌 `contrib/libudfread`，两个包都要重编，不能只重编一个），并重新链接/打包 Kodi 镜像。真机复测项追加：
+
+1. 播放 Emby 15045《堕落2：死点 (2026)》：应出现 `CDVDInputStreamBluray::OpenStream - opening ISO stream`，正常进入正片，不再出现 `DVDOpenFileUDF:UDFFindFile /VIDEO_TS/VIDEO_TS.IFO failed`。
+2. 对照复测 15088《速度与激情8》标准蓝光 ISO 仍正常起播。
+3. 跑 `dune-selftest v6.9`，确认 R262 续播按钮显隐为 PASS、FAIL=0。
