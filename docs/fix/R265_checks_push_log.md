@@ -87,10 +87,11 @@ SHA256：4dd7151ad8f298d93a404f017a5133e0e5663a5cd6c60a674895bf566bcb7de3
 ## 七、R266 追加门禁（2026-12-27 日志修复）
 
 - 新增补丁：
+  - `projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-134-r266-bluray-iso-without-index.patch`（主修复：无 index.bdmv 但存在 BDMV/PLAYLIST+STREAM 时交 libbluray 按 PLAYLIST 扫描播放）
   - `packages/multimedia/libudfread/patches/libudfread-01-case-insensitive-bdmv.patch`
   - `packages/multimedia/libbluray/patches/libbluray-69-udfread-case-insensitive-bdmv.patch`
-- 源码包 dry-run：对 libudfread 1.2.0 与 libbluray 1.5.0（含 `contrib/libudfread/src/udfread.c`）均 `patch -p1 --dry-run` 通过。
-- `scripts/smoke-test-dune`：PASS=370 FAIL=0 SKIP=113（新增 R266 补丁存在性与实现断言 2 项）。
+- 源码 dry-run：Kodi 134 对 `DVDFactoryInputStream.cpp` 通过；libudfread 1.2.0、libbluray 1.5.0（含 `contrib/libudfread/src/udfread.c`）均通过。
+- `scripts/smoke-test-dune`：PASS=371 FAIL=0 SKIP=113（新增 Kodi 134 与 libudfread/libbluray 补丁断言；历史 Kodi 补丁数量断言 32→33 同步更新）。
 - `scripts/lint.sh -v`：FAIL=0 SKIP=1（aarch64 交叉 ASan 缺工具链）。
 - `scripts/audit-extra-scope.sh`：FAIL=0 SKIP=2（ant-full / aarch64-asan 依赖缺失）。
 - 报告：`docs/fix/R266_log_fix_20261227.md`。

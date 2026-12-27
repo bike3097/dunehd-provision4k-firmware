@@ -1134,6 +1134,9 @@ P69U="$ROOT/packages/multimedia/libudfread/patches/libudfread-01-case-insensitiv
 [ -f "$P69" ] && [ -f "$P69U" ] && ok "R266 libudfread/libbluray UDF 大小写回退补丁存在" || ng "R266 UDF 大小写补丁缺失"
 grep -q '_ascii_name_ieq' "$P69" 2>/dev/null && grep -q '_ascii_name_ieq' "$P69U" 2>/dev/null && \
   ok "R266 UDF 补丁含大小写不敏感回退实现" || ng "R266 UDF 补丁实现缺失"
+P134="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-134-r266-bluray-iso-without-index.patch"
+[ -f "$P134" ] && grep -q 'HasIncompleteBlurayLayout' "$P134" 2>/dev/null && grep -q 'BDMV/PLAYLIST' "$P134" 2>/dev/null && \
+  ok "R266 Kodi 134 无 index 蓝光 ISO 检测补丁存在" || ng "R266 Kodi 134 补丁缺失或内容不符"
 # 8c: 镜像回读版本号 + 补丁已套用(编译后)
 OSREL="$IMG/system/etc/os-release"
 if [ -f "$OSREL" ]; then
@@ -8882,7 +8885,7 @@ for tok in ("R234_audit_retest_fix.md", "wb-followup-R234.md",
     assert tok in readme, tok
 
 patch_files = [f for f in os.listdir(patch_dir) if f.endswith(".patch")]
-assert len(patch_files) == 32, len(patch_files)
+assert len(patch_files) == 33, len(patch_files)
 print("R234 full audit retest/fix assertions OK")
 PYR234
 then
@@ -8986,7 +8989,7 @@ for tok in (
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
 assert "三十二个内置补丁" in cc
 kpatch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
-assert len([f for f in os.listdir(kpatch_dir) if f.endswith(".patch")]) == 32
+assert len([f for f in os.listdir(kpatch_dir) if f.endswith(".patch")]) == 33
 print("R235 TinyPPI 2.13.0 upgrade/v2 migration/old residue cleanup assertions OK")
 PYR235
 then
@@ -9138,7 +9141,7 @@ for tok in (
 ):
     assert tok in readme, tok
 patch_dir = os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")
-assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 32
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 33
 print("R237 DT-DL ISO Annex-B extradata / FastVFS Stat fallback assertions OK")
 PYR237
 then
@@ -9253,7 +9256,7 @@ for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "三�
 fh = open(os.path.join(root, "tools/fastvfs-harness/build_and_run_builtin.sh"), encoding="utf-8").read()
 assert "PATCH_R238" in fh and "EXTRA_PATCHES" in fh and '"$PATCH_R238"' in fh
 assert cc.index("P_R237=") < cc.index("P_R238=") < cc.index("P_R243=") < cc.index("P_CMV40=")
-assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 32
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 33
 print("R238 DTS pairing / itemgap / timecode / sources / TinyPPI poll assertions OK")
 PYR238
 then
@@ -9545,7 +9548,7 @@ unit = open(os.path.join(dc, "system.d/dune-emby-writeback.service"), encoding="
 assert "ConditionPathExists=!/storage/.kodi/userdata/emby_disabled" in unit
 
 # Kodi 补丁 102 / 119（不新增补丁，总数仍 27）
-assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 32
+assert len([f for f in os.listdir(patch_dir) if f.endswith(".patch")]) == 33
 p102 = open(os.path.join(patch_dir, "kodi-102-native-emby.patch"), encoding="utf-8").read()
 for tok in ('setting id="emby.enabled"', "SETTING_EMBY_ENABLED", "SetEnabled(bool enabled)",
             "IsEnabled() const", "Task::Type::PURGE", "QueuePurgeTask", "PurgeLibrary",
@@ -9630,7 +9633,7 @@ assert os.path.isfile(p124_path), p124_path
 assert os.path.isfile(os.path.join(patch_dir, "kodi-114-r230-screenshot-aml-backbuffer.patch"))
 assert os.path.isfile(os.path.join(patch_dir, "kodi-120-r233-screenshot-delete-array.patch"))
 patch_files = sorted(f for f in os.listdir(patch_dir) if f.endswith(".patch"))
-assert len(patch_files) == 32, len(patch_files)
+assert len(patch_files) == 33, len(patch_files)
 assert patch_files.index("kodi-123-r243-volume-curve.patch") < patch_files.index(p124_name) < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 # 解析 124 的每个文件 diff 的新增行与删除行，做精确静态契约断言
@@ -9743,7 +9746,7 @@ for tok in ("R249", "TinyPPI", "2.13.0", "补丁 128", "共 28 个", "rc173", "b
 
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 32, len(patch_files)
+assert len(patch_files) == 33, len(patch_files)
 assert "kodi-125-r247-fastvfs-iso-parallel-prefetch.patch" not in patch_files
 assert "kodi-127-r248-fastvfs-video-parallel-prefetch.patch" not in patch_files
 assert "kodi-126-r248-skip-emby-thumb-probe.patch" in patch_files
@@ -9826,7 +9829,7 @@ assert notes.index("R251") < notes.index("R249")
 
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 32, len(patch_files)
+assert len(patch_files) == 33, len(patch_files)
 p129 = rd(os.path.join(pdir, "kodi-129-r251-fix-eof-render-drain-loop.patch"))
 for tok in ("xbmc/cores/VideoPlayer/VideoPlayer.cpp", "R251", "EOF render-drain wait exceeded",
             "m_eofRenderWaitStart = {}", "return false;"):
@@ -9911,7 +9914,7 @@ assert notes.index("R252") < notes.index("一、历史版本记录")
 
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 32, len(patch_files)
+assert len(patch_files) == 33, len(patch_files)
 p130 = rd(os.path.join(pdir, "kodi-130-r252-screenshot-at-end.patch"))
 added = "\n".join(l for l in p130.splitlines() if l.startswith("+"))
 removed = "\n".join(l for l in p130.splitlines() if l.startswith("-"))
@@ -9987,7 +9990,7 @@ assert notes.index("R253") < notes.index("一、历史版本记录")
 
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 32, len(patch_files)
+assert len(patch_files) == 33, len(patch_files)
 p131 = rd(os.path.join(pdir, "kodi-131-r253-player-hotpath-audit.patch"))
 added = "\n".join(l for l in p131.splitlines() if l.startswith("+"))
 removed = "\n".join(l for l in p131.splitlines() if l.startswith("-"))
@@ -10072,7 +10075,7 @@ assert notes.index("R254") < notes.index("一、历史版本记录")
 
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 32, len(patch_files)
+assert len(patch_files) == 33, len(patch_files)
 
 kdir = "projects/Amlogic-ce/devices/Amlogic-ng/patches/linux"
 kpatches = sorted(f for f in os.listdir(os.path.join(root, kdir)) if f.endswith(".patch"))
@@ -10212,7 +10215,7 @@ for tok in ("1.0.1R1beta102", "2.0.0~rc175", "R255", "R255_resume_history.md", "
 
 # Kodi 补丁数与内核补丁数在 R255 不变
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
-assert len([f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch")]) == 32
+assert len([f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch")]) == 33
 kdir = "projects/Amlogic-ce/devices/Amlogic-ng/patches/linux"
 assert len([f for f in os.listdir(os.path.join(root, kdir)) if f.endswith(".patch")]) == 13
 print("R255 resume/history assertions OK")
@@ -10373,7 +10376,7 @@ for tok in ("BETA103 WB 专属处理回执", "coreelec-21-cpm", "cc04556d49", "1
 assert "待 WB 处理/待回填" in receipt
 
 # Kodi 补丁 / 内核设备补丁数保持不变；皮肤仍 rc175
-assert len([f for f in os.listdir(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")) if f.endswith(".patch")]) == 32
+assert len([f for f in os.listdir(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/kodi/patches")) if f.endswith(".patch")]) == 33
 assert len([f for f in os.listdir(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/patches/linux")) if f.endswith(".patch")]) == 13
 assert 'version="2.0.0~rc175"' in rd("packages/mediacenter/kodi-theme-bluray/files/addon.xml")
 print("R256 CoreELEC low-level assertions OK")
@@ -10671,7 +10674,7 @@ assert 'msgctxt "#31435"' in rd("packages/mediacenter/kodi-theme-bluray/files/la
 # 截屏补丁 132
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 32, len(patch_files)
+assert len(patch_files) == 33, len(patch_files)
 assert patch_files.index("kodi-131-r253-player-hotpath-audit.patch") < patch_files.index("kodi-132-r261-screenshot-overlay-only.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 p132 = rd(os.path.join(pdir, "kodi-132-r261-screenshot-overlay-only.patch"))
 added = "\n".join(l for l in p132.splitlines() if l.startswith("+"))
@@ -10779,7 +10782,7 @@ assert '<defaultcontrol always="true">8</defaultcontrol>' in dvi
 
 pdir = "projects/Amlogic-ce/packages/mediacenter/kodi/patches"
 patch_files = sorted(f for f in os.listdir(os.path.join(root, pdir)) if f.endswith(".patch"))
-assert len(patch_files) == 32, len(patch_files)
+assert len(patch_files) == 33, len(patch_files)
 assert patch_files.index("kodi-132-r261-screenshot-overlay-only.patch") < patch_files.index("kodi-133-r262-resume-button-visibility.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 p133 = rd(os.path.join(pdir, "kodi-133-r262-resume-button-visibility.patch"))
 added = "\n".join(l for l in p133.splitlines() if l.startswith("+"))

@@ -55,15 +55,16 @@
 
 已提供离线恢复包 `Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix2.tar`（beta109 SYSTEM 换回 103 预编译模块 + pstore 早抓取），仅用于当前无法进入系统的设备先行恢复；恢复后仍需升级 WB 构建的 beta110 完成最终修复与 0 警告验收。
 
-## 7. R266 追加（beta110 需同时重建 libudfread / libbluray）
+## 7. R266 追加（beta110 需重建 Kodi / libudfread / libbluray）
 
-真机日志发现《堕落2：死点 (2026)》（Emby 15045，73.9GB `.bluray.iso`）因 UDF 目录查询大小写敏感，被 Kodi 误判为 DVD（`VIDEO_TS.IFO failed`）。仓库新增：
+真机日志发现《堕落2：死点 (2026)》（Emby 15045，73.9GB `.bluray.iso`）没有 `BDMV/index.bdmv`（非标 ISO），Kodi `DVDFactoryInputStream` 按 index 判断蓝光失败后误走 DVD 分支报 `VIDEO_TS.IFO failed`。仓库新增：
 
+- `projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-134-r266-bluray-iso-without-index.patch`（主修复：index 缺失但存在 `BDMV/PLAYLIST`+`BDMV/STREAM` 时交 libbluray 按 PLAYLIST 起播）
 - `packages/multimedia/libudfread/patches/libudfread-01-case-insensitive-bdmv.patch`
 - `packages/multimedia/libbluray/patches/libbluray-69-udfread-case-insensitive-bdmv.patch`
 
-因此 beta110 增量构建除 `ap6xxx-aml` 外，必须同时强制重建 **libudfread** 与 **libbluray**（libbluray 使用内嵌 `contrib/libudfread`，两个包都要重编，不能只重编一个），并重新链接/打包 Kodi 镜像。真机复测项追加：
+因此 beta110 构建除 `ap6xxx-aml` 外，必须重新编译 **Kodi**（套用编号 134 补丁，确认补丁实际命中 `DVDFactoryInputStream.cpp`）、**libudfread** 与 **libbluray**（libbluray 使用内嵌 `contrib/libudfread`，两个包都要重编），并重新链接/打包镜像。真机复测项追加：
 
-1. 播放 Emby 15045《堕落2：死点 (2026)》：应出现 `CDVDInputStreamBluray::OpenStream - opening ISO stream`，正常进入正片，不再出现 `DVDOpenFileUDF:UDFFindFile /VIDEO_TS/VIDEO_TS.IFO failed`。
-2. 对照复测 15088《速度与激情8》标准蓝光 ISO 仍正常起播。
+1. 播放 Emby 15045《堕落2：死点 (2026)》：应出现 `DVDFactoryInputStream: BDMV/index.bdmv missing, using BDMV/PLAYLIST+STREAM layout` 与 `CDVDInputStreamBluray::OpenStream - opening ISO stream`，libbluray 日志出现 `Possible incomplete BluRay image detected. No menu support.`（DEBUG 级），随后正常进入正片；不再出现 `DVDOpenFileUDF:UDFFindFile /VIDEO_TS/VIDEO_TS.IFO failed`。
+2. 对照复测 15088《速度与激情8》标准蓝光 ISO 仍正常起播；再抽测一部 DVD ISO 确认仍走 dvdnav。
 3. 跑 `dune-selftest v6.9`，确认 R262 续播按钮显隐为 PASS、FAIL=0。

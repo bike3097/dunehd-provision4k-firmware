@@ -1,0 +1,56 @@
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
+@@ -27,17 +27,39 @@
+ #include "addons/AddonManager.h"
+ #include "addons/addoninfo/AddonType.h"
+ #include "cores/VideoPlayer/Interface/InputStreamConstants.h"
++#include "filesystem/Directory.h"
+ #include "filesystem/File.h"
+ #include "filesystem/IFileTypes.h"
+ #include "storage/MediaManager.h"
+ #include "utils/FileUtils.h"
+ #include "utils/URIUtils.h"
++#include "utils/log.h"
+ #include "video/VideoFileItemClassify.h"
+ 
+ #include <memory>
+ 
+ using namespace KODI;
+ 
++#ifdef HAVE_LIBBLURAY
++namespace
++{
++// R266: 部分非标蓝光 ISO 缺失 BDMV/index.bdmv（以及 MovieObject.bdmv），
++// 但保留完整 BDMV/PLAYLIST/*.mpls + BDMV/STREAM/*.m2ts 结构。libbluray 支持
++// 这种无 index 的不完整蓝光镜像（自动按 PLAYLIST 扫描标题、no_menu_support），
++// 这里仅在 BDMV 目录布局存在时交给蓝光输入流，避免被误判成 DVD 去读 VIDEO_TS.IFO。
++bool HasIncompleteBlurayLayout(const std::string& file)
++{
++  CURL url("udf://");
++  url.SetHostName(file);
++  url.SetFileName("BDMV/PLAYLIST");
++  if (!XFILE::CDirectory::Exists(url, false))
++    return false;
++  url.SetFileName("BDMV/STREAM");
++  return XFILE::CDirectory::Exists(url, false);
++}
++} // namespace
++#endif
++
+ std::shared_ptr<CDVDInputStream> CDVDFactoryInputStream::CreateInputStream(
+     IVideoPlayer* pPlayer,
+     const CFileItem& fileitem,
+@@ -91,6 +113,13 @@
+     url.SetFileName("BDMV/INDEX.BDM");
+     if (CFileUtils::Exists(url.Get()))
+       return std::make_shared<CDVDInputStreamBluray>(pPlayer, fileitem);
++    if (HasIncompleteBlurayLayout(file))
++    {
++      CLog::Log(LOGINFO,
++                "DVDFactoryInputStream: BDMV/index.bdmv missing, using BDMV/PLAYLIST+STREAM layout for {}",
++                CURL::GetRedacted(file));
++      return std::make_shared<CDVDInputStreamBluray>(pPlayer, fileitem);
++    }
+ #endif
+ 
+     return std::make_shared<CDVDInputStreamNavigator>(pPlayer, fileitem);
