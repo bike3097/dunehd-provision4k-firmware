@@ -62,3 +62,23 @@ SHA256：9e80de654c685efb843d93eb8d7a408f70136b6642ca880a641c2a606dc3b502
 - 基于官网 beta109 `Generic.img`（img SHA256 `22bcba66f80e42a7963ab7cb8eba5460608310e28d883253841bf8da818b3749`）制作，仅修改 FAT16 启动分区内 `/SYSTEM` 与 `/SYSTEM.MD5`。
 - FAT 分区回读：`/SYSTEM` 234,061,824 B，MD5 `735f46dc8e41b06dcdc96def24d5bb40`；其余 KERNEL.IMG、DTB/DTB.IMG、aml_autoscript、CONFIG.INI、device_trees 等文件与分区 2 均未改动。
 - 用于无法 SSH 或无法通过 `/storage/.update` 升级时，直接用 USB Burning Tool / 写卡工具刷写。
+
+## 六、hotfix2 修正（hotfix1 的 SSH 登录缺陷）
+
+- 现象：刷 hotfix1 后 SSH 提示密码错误，修改密码重启后仍无效。
+- 根因：制作 hotfix1 时以普通用户解包/重打包，原 `/usr/cache/shadow` 权限为 `0000`，`mksquashfs` 无权读取，镜像内 `/usr/cache/shadow` 变成 0 字节；首次启动 `usercache-setup` 用该空文件生成 `/storage/.cache/shadow`，root 无密码条目，sshd 拒绝所有密码登录，`passwd` 修改结果也会在下次启动被空模板覆盖。
+- 修复：以官方 beta109 SYSTEM 为基准重新解包；用 pseudo 定义恢复全部 11994 条路径的 uid/gid/mode（`/usr/cache/shadow` 恢复 252 字节、模式 0000；`dbus-daemon-launch-helper` 恢复 0:81、4750）。逐路径内容/权限/属主核对：除预期的 `dhdpci.ko`（103 回退）与 `boot-trace.sh`（pstore 早抓取）外，其余 11992 条与官方 beta109 完全一致。
+- 登录：刷入 hotfix2 后为全新 `/storage`，SSH 默认 `root` / `coreelec`；登录后建议第一时间 `passwd` 修改并确认重启后仍生效。
+
+```text
+文件：Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix2-Generic.img
+大小：574,619,648 bytes
+SHA256：8c4f8e3a87600430d2d7ff24d32af1f84319a7393c49233d5ec7c47268f9b936
+SYSTEM MD5：a9855a513c40e9a6a77e45925d2c7aa9
+
+文件：Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix2-Generic.img.gz
+SHA256：d52c3a06161e7a5f6a2917f4613ad4b5372d0f3c14c91b32f1bfaac4bd799c33
+
+文件：Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix2.tar
+SHA256：4dd7151ad8f298d93a404f017a5133e0e5663a5cd6c60a674895bf566bcb7de3
+```
