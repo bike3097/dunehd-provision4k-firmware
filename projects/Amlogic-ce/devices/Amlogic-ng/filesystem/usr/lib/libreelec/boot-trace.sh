@@ -82,6 +82,22 @@ ensure_flash_rw
 } >> "$BOOTLOG" 2>/dev/null
 sync
 
+# [R265] 捕获上一轮内核 panic/硬复位留下的 pstore(ramoops) 日志。
+# beta109 在 M1 前约 9s 硬复位，普通 dmesg 全部丢失；ramoops 在下次启动仍可读。
+# 在 systemd-pstore 搬移/清理前尽早复制到 /flash，目标按启动次数独立目录保存。
+capture_pstore() {
+  src_root="$1"
+  dst_root="$2"
+  [ -d "$src_root" ] || return 0
+  [ -n "$(ls -A "$src_root" 2>/dev/null)" ] || return 0
+  mkdir -p "$dst_root" 2>/dev/null
+  cp -a "$src_root"/. "$dst_root"/ 2>/dev/null
+  stamp "pstore captured from $src_root -> $dst_root ($(ls -A "$dst_root" 2>/dev/null | tr '\n' ' '))" >> "$BOOTLOG" 2>/dev/null
+}
+capture_pstore /sys/fs/pstore "$TRACE_DIR/pstore-$n"
+capture_pstore /var/lib/systemd/pstore "$TRACE_DIR/pstore-systemd-$n"
+sync
+
 # [R51/beta11] 进桌面三里程碑耗时量化（全部用 /proc/uptime 秒，只读不改行为）
 #   M1 = trace_start：boot-trace 服务启动（≈systemd late，userspace 可达的最早点）
 #   M2 = kodi_first_alive：kodi.bin 首次出现（≈首帧前）

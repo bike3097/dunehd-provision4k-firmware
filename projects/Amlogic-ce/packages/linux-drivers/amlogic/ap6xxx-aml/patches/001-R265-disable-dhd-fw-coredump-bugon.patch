@@ -1,0 +1,16 @@
+--- a/bcmdhd.101.10.591.x/Makefile
++++ b/bcmdhd.101.10.591.x/Makefile
+@@ -470,6 +470,13 @@
+ 	DHDCFLAGS += -DBL_HEAP_START_GAP_SIZE=0x1000 -DBL_HEAP_SIZE=0x10000
+ endif
+ 
++# [R265] PCIe 构建禁用 DHD_FW_COREDUMP：c952e407 默认把 memdump_enabled 设为
++# DUMP_MEMFILE_BUGON，任何固件/链路挂死都会执行 BUG_ON(1) 直接抬走内核（beta107+
++# 启动约 9s 反复硬复位/回退安卓的根因）。保留 DHD_LOG_DUMP 日志，禁止 panic 化。
++ifeq ($(CONFIG_BCMDHD_PCIE),y)
++	DHDCFLAGS := $(filter-out -DDHD_FW_COREDUMP,$(DHDCFLAGS))
++endif
++
+ ifeq ($(CONFIG_BCMDHD_AG),y)
+ 	DHDCFLAGS += -DBAND_AG
+ endif

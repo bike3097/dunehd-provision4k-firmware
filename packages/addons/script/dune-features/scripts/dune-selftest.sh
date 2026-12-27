@@ -46,7 +46,7 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.8"
+SELFTEST_VER="6.9"
 # [v6.8][R262 截图/续播复查] 20s 增补：详情页续播按钮改由 C++ 控制显隐（皮肤不再写
 #   ListItem.IsResumable）、ess-hw-detect 在 4Pro 上 fip_display=not_present /
 #   led_indicator=present（strip-blue/red/green 或 *-0045）。
@@ -3139,10 +3139,28 @@ if [ -r "$_OSD20S" ]; then
 elif [ -n "$SYSROOT" ]; then
   info "R261 OSD 步进按钮" "mock 根未提供 skin.bluray VideoOSD.xml（运行时项跳过）"
 fi
-if [ -f "${ROOT}/usr/lib/kernel-overlays/base/lib/modules/4.9.269/ap6xxx-aml/dhdpci.ko" ]; then
-  fail "R261 DHD overlay 清理" "103 预编译 overlay dhdpci.ko 仍存在（覆盖 ap6xxx-aml 101 源码构建产物）"
+_DHD_R261_KO="${ROOT}/usr/lib/kernel-overlays/base/lib/modules/4.9.269/ap6xxx-aml/dhdpci.ko"
+if [ -f "$_DHD_R261_KO" ]; then
+  _DHD_R261_VER="$(modinfo -F version "$_DHD_R261_KO" 2>/dev/null | head -n 1)"
+  case "$_DHD_R261_VER" in
+    103.*)
+      fail "R261 DHD overlay 清理" "检测到 103 预编译 overlay dhdpci.ko（${_DHD_R261_VER}），会引入版本符号不匹配"
+      ;;
+    "")
+      if [ -n "$SYSROOT" ]; then
+        info "R261 DHD overlay 清理" "mock 根无法读取 dhdpci.ko 版本（运行时项跳过）"
+      else
+        fail "R261 DHD overlay 清理" "无法读取 dhdpci.ko 版本（模块损坏或 modinfo 不可用）"
+      fi
+      ;;
+    *)
+      pass "R261 DHD overlay 清理" "dhdpci.ko 为 ${_DHD_R261_VER} 源码构建模块（非 103 预编译 overlay）"
+      ;;
+  esac
+elif [ -n "$SYSROOT" ]; then
+  info "R261 DHD overlay 清理" "mock 根未提供 dhdpci.ko（运行时项跳过）"
 else
-  pass "R261 DHD overlay 清理" "无 103 预编译 overlay dhdpci.ko，使用 ap6xxx-aml 源码模块"
+  fail "R261 DHD overlay 清理" "缺少 ap6xxx-aml dhdpci.ko（WiFi 驱动未安装）"
 fi
 if [ -r "${ROOT}/storage/.kodi/temp/kodi.log" ] && grep -q 'R261 clean overlay screenshot' "${ROOT}/storage/.kodi/temp/kodi.log" 2>/dev/null; then
   pass "R261 截屏路径" "kodi.log 已出现 R261 clean overlay screenshot（仅干净 GUI/字幕覆盖层，无视频层脏帧混入）"

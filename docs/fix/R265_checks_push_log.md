@@ -1,0 +1,49 @@
+# R265 / beta110 门禁与交付记录
+
+- 日期：2026-12-27
+- 版本：`1.0.1R1beta110`（分支 `coreelec-21-cpm`，源码修复，待 WB 构建）
+- 基线：`2028e60e11`（beta109 回执路径修正后）
+
+## 一、门禁结果
+
+| 检查 | 结果 | 说明 |
+|---|---|---|
+| `sh -n`（boot-trace.sh / dune-selftest.sh） | PASS | 两脚本语法通过 |
+| `shellcheck -S warning`（上述两脚本） | PASS | 0 告警 |
+| `scripts/lint.sh -v` | **FAIL=0 SKIP=1** | Python 52、Shell 65、C 1 全过；kdk errors=0 warnings=0 muted=0；SKIP=aarch64 交叉 ASan 缺工具链 |
+| `scripts/audit-extra-scope.sh` | **FAIL=0 SKIP=2** | filteredmovies-source / python-ruff-FE9 / xml-scope / dtb-consistency PASS；SKIP=ant-full、aarch64-asan |
+| `scripts/smoke-test-dune` | **PASS=368 FAIL=0 SKIP=113** | 版本/发布说明/selftest v6.9 与历史回归全部通过；SKIP=未检测到 WB 镜像构建产物 |
+| c952e407 补丁 dry-run | PASS | `patch -p1 --dry-run` 命中 `bcmdhd.101.10.591.x/Makefile`，零 fuzz |
+| 恢复包 squashfs 回读 | PASS | 11995 inodes，gzip block 512K；boot-trace 含 `capture_pstore`；模块 SHA256 为 103；`/etc/release` 为 beta109 |
+| 恢复包 tar 结构 | PASS | 文件清单与官网 beta109 tar 逐项一致；`SYSTEM.md5` 已更新，`KERNEL.md5` 保持与原包一致 |
+
+## 二、关键文件 SHA256
+
+```text
+d1dfc7dd1435ba0d751db4a9506e91b5f3ded669459c08e9dc6d6b1071406647  projects/Amlogic-ce/packages/linux-drivers/amlogic/ap6xxx-aml/patches/001-R265-disable-dhd-fw-coredump-bugon.patch
+bd93049e41ae7674c86199f8bcf52547a542bade4afff5e581b3150d949ce63a  projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/boot-trace.sh
+5814451c266cf141073e58d8faab1accad6d102cb8e5daaac246f39189b203ea  packages/addons/script/dune-features/scripts/dune-selftest.sh
+de8bda73e875f478023728727887588c5b2e383fe244e341f26e1586d79a2b19  projects/Amlogic-ce/devices/Amlogic-ng/options
+029dcf7e724562baffd445ec879d6d388df8ca537da069ea4bbce290751ed77c  projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta110
+e8e1ecf1df5bed42812a9a444c46f2e7f19fa0c5b08d48621ac44483cdaf33df  docs/fix/R265_beta109_bootloop.md
+e0e7b0c39b9a00987d26fd9446f5ea66c7ad5e0ce9d46446b183cde593181001  docs/wb-followup-R265.md
+```
+
+## 三、应急恢复包
+
+```text
+文件：Dune-HD-Pro-Vision-4K_1.0.1R1beta109-hotfix1.tar
+大小：257,075,200 bytes
+SHA256：29401ea928595b39125170771269b9fe57a3cd7fe04010c53cb5ec5093c3d914
+```
+
+- 仅替换 beta109 镜像 `target/SYSTEM` 与 `SYSTEM.md5`：
+  - `dhdpci.ko`：`d18b81e649bbf40547b422a510f22e303dc5328d8269449c24ea9ef83d380a67`（103.20.56.42，beta105 已知可启动）；
+  - `boot-trace.sh`：R265 pstore 早抓取；
+  - squashfs 改 gzip 压缩（内核支持），原 LZO 内容逐项提取后重打包。
+- 恢复包用于救砖，不满足“0 警告”最终目标；最终版本为 WB 构建的 beta110。
+
+## 四、后续
+
+- 提交并推送 `coreelec-21-cpm`。
+- 按 `docs/wb-followup-R265.md` 执行 WB 增量/单包重建 `ap6xxx-aml` 并打包 beta110；回填构建产物 SHA256 与真机 pstore/WiFi 验收结果。
