@@ -4,7 +4,7 @@ R267（并入 beta111，源码审计与 WiFi 专项复核）：beta110 镜像核
 
 1. beta110 独立代码审计与镜像核对结论：原 beta109「启动约 9 秒无限重启 / 回退安卓」的直接根因（DHD_FW_COREDUMP / DUMP_MEMFILE_BUGON 触发内核 BUG_ON(1)）已从 beta110 的 dhdpci.ko 中移除，模块为 4.9.269 同树 101.10.591.33.20，module_layout CRC 0x95a37546 与镜像内其它模块一致；静态审计未发现必然触发重启进安卓的新缺陷，R266 无 index.bdmv 蓝光 ISO 修复已真实编入 beta110 镜像。最终仍以真机首次刷入验证为准（详见 docs/fix/R266_beta110_audit.md）。
 2. 补丁 134 格式与标准 DVD ISO 探测降噪：清理 kodi-134-r266-bluray-iso-without-index.patch 头部重复的 ---/+++ 行；探测 BDMV/PLAYLIST 与 BDMV/STREAM 时由 XFILE::CDirectory::GetDirectory() 改为直接调用 Kodi 21.3 已有的 XFILE::CUDFDirectory::GetDirectory()（UDF 内部静默返回 false），消除标准 DVD ISO 播放时多出的两条 ERROR 噪声，不改变蓝光 ISO 起播逻辑。
-3. WiFi 专项复核（BCM43752A2 / AP6275P，PCIe 14e4:449d）：核对 beta110 镜像 dhdpci.ko、dhdpci.conf、pcie/config.txt、固件/NVRAM、smp-affinity 与 wifi-selfheal 链路完整，无驱动侧硬缺陷；修正 wifi-power-cycle.py 等待设备重新枚举超时仍返回 0 的问题，改为与退出码说明一致的返回 3；wifi-selfheal.sh 三处日志降噪/纠偏（allow_delay_fwdl 模块参数权限 0 不可读注明非失败、ip link up 后接口已注册无需额外失败样式日志）。未改动任何 WiFi 驱动/固件/NVRAM/国家码/DPC/L1SS/ASPM 行为。
+3. WiFi 专项复核（BCM43752A2 / AP6275P，PCIe 14e4:449d）：核对 beta110 镜像 dhdpci.ko、dhdpci.conf、pcie/config.txt、固件/NVRAM、smp-affinity 与 wifi-selfheal 链路完整，无驱动侧硬缺陷；修正 wifi-power-cycle.py 等待设备重新枚举超时仍返回 0 的问题，改为与退出码说明一致的返回 3；wifi-selfheal.sh 两处日志降噪/纠偏（allow_delay_fwdl 模块参数权限 0 不可读注明非失败、ip link up 后接口已注册无需额外失败样式日志）。未改动任何 WiFi 驱动/固件/NVRAM/国家码/DPC/L1SS/ASPM 行为。
 4. 门禁补强：compile_check_all.sh 新增「补丁 +++ 头后紧跟重复 --- 头」检查；smoke-test-dune 新增 P134 直读 CUDFDirectory 与补丁头无重复断言；/README/门禁文案的补丁计数由三十二同步为三十三。
 5. 本轮为源码修复 + WB 增量编译发布（beta111）：上述补丁 134 与 WiFi 脚本修复进入 beta111 镜像，beta110 已发布包不变；真机验收未执行，不冒充完成，仍按 beta110 回执与回归矩阵逐项回填。
 

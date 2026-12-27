@@ -11,7 +11,7 @@
 | 项 | 内容 |
 |---|---|
 | R266 补丁 134 收尾 | 清理 `kodi-134-r266-bluray-iso-without-index.patch` 头部重复的 `---`/`+++`；标准 DVD ISO 探测由 `XFILE::CDirectory::GetDirectory()` 改为 Kodi 21.3 已有的 `XFILE::CUDFDirectory::GetDirectory()`（UDF 内部静默返回 false），消除标准 DVD ISO 播放时的两条 ERROR 噪声，不改变蓝光 ISO 起播逻辑 |
-| WiFi 专项复核 | `wifi-power-cycle.py` 复位等待设备重新枚举超时由打印 WARN 仍返回 0 改为返回 3（与文件头退出码说明一致）；`wifi-selfheal.sh` 三处日志降噪/纠偏（`allow_delay_fwdl=NA` 注明参数权限为 0 不可读不代表失败、`ip link up` 后接口已注册无需失败样式日志）；**未改动任何 WiFi 驱动/固件/NVRAM/国家码/DPC/L1SS/ASPM 行为** |
+| WiFi 专项复核 | `wifi-power-cycle.py` 复位等待设备重新枚举超时由打印 WARN 仍返回 0 改为返回 3（与文件头退出码说明一致）；`wifi-selfheal.sh` 两处日志降噪/纠偏（`allow_delay_fwdl=NA` 注明参数权限为 0 不可读不代表失败、`ip link up` 后接口已注册无需失败样式日志）；**未改动任何 WiFi 驱动/固件/NVRAM/国家码/DPC/L1SS/ASPM 行为** |
 | 门禁补强 | `compile_check_all.sh` 增「`+++` 后紧跟重复 `---` 头」检查；`smoke-test-dune` 新增 P134 直读 `CUDFDirectory` 与补丁头无重复断言；README / 门禁文案补丁计数由「三十二」同步为「三十三」 |
 | 版本同步 | `options` 的 `DUNE_RELEASE_TAG` 升为 `1.0.1R1beta111`；新增 `release-notes-1.0.1R1beta111`（含 R267 段落）；`smoke-test-dune` 31 处当前版本断言同步为 beta111；README 当前版本与回执指向更新 |
 
