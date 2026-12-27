@@ -13,7 +13,7 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta110（皮肤 2.0.0~rc175，dune-c
 
 1. 现象：Emby 条目 15045《堕落2：死点 (2026)》73.9GB `.bluray.iso` 起播报 `VIDEO_TS.IFO failed` / `Error on dvdnav_open_stream`；对照 15088《速度与激情8》正常。用户确认该 ISO 非标准、没有 `BDMV/index.bdmv`。
 2. 根因：Kodi `DVDFactoryInputStream` 对 `.iso` 只按 `BDMV/index.bdmv` / `BDMV/INDEX.BDM` 判断蓝光，缺失即无条件走 DVD 分支；libbluray 1.5.0 本身支持无 index 的不完整蓝光镜像（自动扫描 `BDMV/PLAYLIST/*.mpls`、标记 `no_menu_support`），被 Kodi 工厂拦截后才误报 `VIDEO_TS.IFO` 缺失。
-3. 修复：新增 `kodi-134-r266-bluray-iso-without-index.patch`，index 探测失败后若 UDF 同时存在 `BDMV/PLAYLIST` 与 `BDMV/STREAM` 目录，则交给 `CDVDInputStreamBluray` 由 libbluray 按播放列表起播；标准蓝光、DVD ISO 路径不变。另保留 `libudfread-01-case-insensitive-bdmv.patch` 与 `libbluray-69-udfread-case-insensitive-bdmv.patch` 兼容小写/混合大小写 BDMV 的非标镜像。
+3. 修复：新增 `kodi-134-r266-bluray-iso-without-index.patch`，index 探测失败后若 UDF 存在 `BDMV/PLAYLIST` 目录，则交给 `CDVDInputStreamBluray` 由 libbluray 按 `*.mpls` 播放列表扫描主标题起播（与原厂蓝光机 VLC/BD-Lite 按 playlist id 播放的思路一致）；标准蓝光、DVD ISO 路径不变。另保留 `libudfread-01-case-insensitive-bdmv.patch` 与 `libbluray-69-udfread-case-insensitive-bdmv.patch` 兼容小写/混合大小写 BDMV 的非标镜像。
 4. 其他：R262 自检误报已修（仅匹配真实 XML `<visible>` 行）；hotfix2 日志中的 103 模块符号不匹配/WARNING 属过渡态，由 R265 的 beta110 源码模块消除；用户已改用有线网络，WiFi 不再作为验收项。
 
 一、R264（并入 beta109，源码整理，未 WB 构建）：死代码/死文件清理与绝对路径规范化
