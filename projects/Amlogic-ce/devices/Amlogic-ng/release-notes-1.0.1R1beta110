@@ -7,6 +7,7 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta110（皮肤 2.0.0~rc175，dune-c
 3. 诊断增强：`boot-trace.sh` 每次启动立即把 `/sys/fs/pstore`（ramoops）复制到 `/flash/boot-trace/pstore-<boot#>/`，保留上一轮 panic 现场；`dune-selftest v6.9` 修正旧版 overlay 检查为读取模块版本，不再把源码构建模块误判为 103 预编译 overlay。
 4. 紧急恢复包（离线重打包 beta109）：SYSTEM 中 dhdpci.ko 回退为 beta105 已知可启动的 103.20.56.42 预编译模块，并合入上述 pstore 早抓取，供已升级 beta109 无法进系统时直接刷回。
 5. 验收分层：本机完成补丁 dry-run、脚本静态门禁与恢复包离线解包/哈希核对；beta110 镜像需 WB 构建后真机确认进桌面、WiFi 与 pstore 捕获结果。
+6. 自检修正：R262 续播按钮显隐检查改为只匹配真实 `<visible>ListItem.IsResumable</visible>` XML 元素行，不再误命中文件头/控件注释；hotfix2 真机日志（2026-12-27）已确认镜像内 `DialogVideoInfo.xml` 的 id=9 无 `<visible>` 条件、续播修复实际生效。
 
 一、R264（并入 beta109，源码整理，未 WB 构建）：死代码/死文件清理与绝对路径规范化
 

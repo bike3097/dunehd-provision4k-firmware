@@ -3169,7 +3169,7 @@ else
 fi
 _DVI20S="${ROOT}/usr/share/kodi/addons/skin.bluray/1080p/DialogVideoInfo.xml"
 if [ -r "$_DVI20S" ]; then
-  if grep -q 'id="9"' "$_DVI20S" 2>/dev/null && ! grep -q '<visible>ListItem.IsResumable</visible>' "$_DVI20S" 2>/dev/null; then
+  if grep -q 'id="9"' "$_DVI20S" 2>/dev/null && ! grep -qE '^[[:space:]]*<visible>[[:space:]]*ListItem\.IsResumable[[:space:]]*</visible>[[:space:]]*$' "$_DVI20S" 2>/dev/null; then
     pass "R262 续播按钮显隐" "DialogVideoInfo id=9 显隐由 C++ GetResumePoint().IsPartWay() 控制（皮肤不再用 ListItem.IsResumable 条件）"
   else
     fail "R262 续播按钮显隐" "DialogVideoInfo 仍依赖 ListItem.IsResumable 皮肤条件（插件/Emby 条目上会隐藏续播按钮）"
