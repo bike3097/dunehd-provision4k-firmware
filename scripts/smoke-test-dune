@@ -10959,7 +10959,8 @@ for rel in ("docs/fix/R264_cleanup_audit.md", "docs/wb-followup-R264.md",
             "docs/fix/R264_checks_push_log.md"):
     assert os.path.isfile(os.path.join(root, rel)), rel
 for dirpath, dirs, files in os.walk(root):
-    dirs[:] = [d for d in dirs if d != ".git"]
+    # 排除 .git 与 WB 构建树（build.* 内的 .orig 属上游 patch 自动生成产物，非源码残留）
+    dirs[:] = [d for d in dirs if d != ".git" and not d.startswith("build.")]
     for name in files:
         assert not name.endswith((".orig", ".rej", ".bak")), os.path.join(dirpath, name)
 print("R264 dead-code/path-cleanup audit assertions OK")
