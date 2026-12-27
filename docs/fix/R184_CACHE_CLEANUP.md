@@ -75,7 +75,7 @@ EmbyLibrary: cleanup scanned
 
 | 检查项 | 结果 |
 |---|---|
-| 补丁干净基线 `patch --dry-run`（`/home/user/audit-kodi/emby-r168-base`） | PASS（rc=0） |
+| 补丁干净基线 `patch --dry-run`（`~/audit-kodi/emby-r168-base`） | PASS（rc=0） |
 | Emby 5 个 cpp 局部编译检查（`tools/emby-r146/compile_check.py`） | PASS 5/5 |
 | Emby 宿主单测（`tools/emby-r146/run_tests.sh`） | PASS 78 / FAIL 0 |
 | 视频库清理 SQL 最小 SQLite schema 验证（孤儿文件/父子路径/活动引用） | PASS |

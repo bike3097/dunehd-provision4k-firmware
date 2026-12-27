@@ -6,7 +6,7 @@
 
 ```
 /usr/lib/kodi/kodi.bin: error while loading shared libraries:
-/workspace/blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/toolchain/armv8a-libreelec-linux-gnueabihf/sysroot/usr/lib/libsqlite3.so:
+blu-ray-player-system-backup/CoreELEC-cpm/build.DuneHD-Amlogic-ng.arm-21/toolchain/armv8a-libreelec-linux-gnueabihf/sysroot/usr/lib/libsqlite3.so:
 cannot open shared object file: No such file or directory
 ```
 

@@ -7,7 +7,7 @@
 - `docs/site/r213/log-paths.html`：与 `#logs` 同步后的独立日志路径页。
 - 独立分发脚本：`packages/addons/script/dune-features/scripts/dune-selftest.sh`（v5.3，SHA256 `9ccc348e8bcad2004180de06fe54accc4c3585947c120b6ee09011066e664309`）。
 
-> 当前开发环境没有 workbuddy.host 发布权限，也没有 `/workspace/firmware-site/` 站点工程；**线上页面尚未替换**。请 WB 把上述两个 HTML 合入站点工程并重新发布，同时把站点 `/dune-selftest.txt` 换成 v5.3 脚本（否则页面上的 v5.3 文案/SHA 与实际下载文件不一致）。
+> 当前开发环境没有 workbuddy.host 发布权限，也没有 `firmware-site/` 站点工程；**线上页面尚未替换**。请 WB 把上述两个 HTML 合入站点工程并重新发布，同时把站点 `/dune-selftest.txt` 换成 v5.3 脚本（否则页面上的 v5.3 文案/SHA 与实际下载文件不一致）。
 
 ## 一、检查结论与已修正问题
 
@@ -73,7 +73,7 @@
 
 > 完整构建事实见 `docs/fix/BETA75_WB_BUILD_RECEIPT.md`。
 
-- 已把 `docs/site/r213/index.html` 与 `log-paths.html` 作为站点新基底合入 `/workspace/firmware-site/`，并在此基础上升级为 beta75：标题/hero/下载链接/SHA/交付表/更新日志/功能总览/决策树/日志路径全部 beta75；#highlights 新增 beta75 段、beta74 改历史；写入 beta75 实际镜像 SHA。
+- 已把 `docs/site/r213/index.html` 与 `log-paths.html` 作为站点新基底合入 `firmware-site/`，并在此基础上升级为 beta75：标题/hero/下载链接/SHA/交付表/更新日志/功能总览/决策树/日志路径全部 beta75；#highlights 新增 beta75 段、beta74 改历史；写入 beta75 实际镜像 SHA。
 - 站点 `dune-selftest.txt` 已替换为源码 v5.3（R214 后），SHA `0d839cfb...48275`，与页面标注一致（注：交接单中的 `9ccc348e...664309` 为 R212 阶段值，R214 后已变化）。
 - beta75 镜像包入下载区，tar/img.gz SHA 三方一致。
 - 发布一致性：`beta74`/`v5.2`/旧 selftest SHA/`fa2d0ae5`/`全部 20 条`/`设计红线延续`/明文弱口令 均清零；五个 tab 锚点齐全、sharecode 外链保留、内联 JS `node --check` 通过；rc138 仅存于 beta61 历史章节（当时皮肤升级事实）。

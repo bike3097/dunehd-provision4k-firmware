@@ -480,10 +480,11 @@ else
   echo "FAIL: 缺少 tools/filteredmovies-r207/test_r207.py"; exit 1
 fi
 if [ -f "$ROOT/tools/filteredmovies-r199/check_plugin.py" ]; then
-  if python3 "$ROOT/tools/filteredmovies-r199/check_plugin.py" "$SRC" >/tmp/fm-r199-audit.log 2>&1; then
+  AUDIT_LOG="$TMPD/fm-r199-audit.log"
+  if python3 "$ROOT/tools/filteredmovies-r199/check_plugin.py" "$SRC" >"$AUDIT_LOG" 2>&1; then
     echo "PASS R199 XML + Python 全家桶检查（XML/strings/settings/kdk/pyflakes/flake8/pylint/black/mypy）"
   else
-    cat /tmp/fm-r199-audit.log
+    cat "$AUDIT_LOG"
     echo "FAIL: R199 XML + Python 全家桶检查失败"; exit 1
   fi
 else

@@ -26,9 +26,9 @@
 
 | 检查项 | 配置/命令 | 结果 |
 |---|---|---|
-| 补丁应用 | 干净基线 `/home/user/audit-kodi/emby-r168-base` 上 `git apply --check` | PATCH_OK（26 文件，3972 行） |
+| 补丁应用 | 干净基线 `~/audit-kodi/emby-r168-base` 上 `git apply --check` | PATCH_OK（26 文件，3972 行） |
 | 宿主 g++ 语法 | 5 个 Emby cpp，`-std=c++17 -Wall -Wextra -Werror -fsyntax-only` | 5/5 rc=0 |
-| aarch64 交叉语法 | 交叉 g++ `--sysroot=/home/user/.local/crossroot -fsyntax-only`（含 `-Wall -Wextra -Werror`） | 5/5 rc=0 |
+| aarch64 交叉语法 | 交叉 g++ `--sysroot=~/.local/crossroot -fsyntax-only`（含 `-Wall -Wextra -Werror`） | 5/5 rc=0 |
 | clang-tidy | 5 个 Emby cpp，`clang-analyzer/bugprone/cert/performance/concurrency/portability`，header-filter Emby 目录 | 0 error；10 条 warning 全为 `bugprone-easily-swappable-parameters` 参数形状提示（EmbyClient 6、EmbyFile 1、EmbyService 2、其余 0），无内存/并发/功能告警 |
 | cppcheck | 5 个 Emby cpp，`--enable=warning,style,performance,portability --inconclusive --std=c++17`，显式 `-D__GNUC__ -D__linux__ -DTARGET_POSIX -DTARGET_LINUX -D_GNU_SOURCE` | 退出码 0；日志中 Emby 路径 0 条，1002 行均为 Kodi 头文件既有 style 提示 |
 | Emby 单测 | `tools/emby-r146/run_tests.sh`（真实 EmbyClient + mock Emby） | PASS=70 FAIL=0 |

@@ -87,7 +87,7 @@
 ## 7. 产物与日志路径
 
 - 构建日志：`cache/BUILD-BETA66-20261219.log`、`cache/MKIMAGE-BETA66-20261219.log`、`cache/CLEAN-BETA66-20261219.log`
-- 门禁日志：`/workspace/lint-R159-20261219.log`、`/workspace/smoke-R159-20261219.log`、`/workspace/smoke-beta66-20261219.log`、`/workspace/compile-check-all-beta66-20261219.log`、`/workspace/harness-{standalone,builtin,emby}-beta66.log`
+- 门禁日志：`lint-R159-20261219.log`、`smoke-R159-20261219.log`、`smoke-beta66-20261219.log`、`compile-check-all-beta66-20261219.log`、`harness-{standalone,builtin,emby}-beta66.log`
 - 双包：`target/Dune-HD-Pro-Vision-4K_1.0.1R1beta66.*`
 
 > 本回执为构建机侧执行证据归档；真机签收以 beta66 上机结果为准。

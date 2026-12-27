@@ -47,7 +47,7 @@
 
 - **19 补丁零 fuzz 应用**：在干净 Kodi `e0614d7a6713369bbcfe42152223f1cdaec3dbf1` 基线上按 101.50→…→117→118→dovi-cmv40 顺序执行 `patch -p1 --fuzz=0 --batch`，19/19 应用成功，`.rej/.orig` 为 0。
 - **自检正/负 mock**：`dune-selftest.sh v5.9` 正/负向验证 20l：干净日志+完整默认源全 PASS；注入 JSONRPC enum/Array、libinput ENOSYS、缺三空标签的默认源、缺标签的旧 userdata，对应项 FAIL / info，能正确识别；`sh -n` 通过。
-- **全量本地门禁**：`smoke-test-dune` `PASS=338 FAIL=0 SKIP=113`；`lint.sh -v` `FAIL=0 SKIP=1`（缺 aarch64 交叉工具链）；`verify-kdk --strict` errors=0 warnings=0；`verify-skin-clean.py` PASS（media 150 全部被引用）；`skin_audit.py` 全项 PASS；`skin_button_contract.py` PASS（78 项）；`ci-local.sh` `FAIL=0 SKIP=7`（缺构建产物/交叉工具链）；`audit-extra-scope.sh` 因本机缺 `python3 -m ruff` 模块与 `dtc` PATH 记 FAIL=2 SKIP=3，使用 `/home/user/.local/bin/ruff`（FE9 全 PASS）与 `/home/user/.build/dtc`（R219 六处 DTB 反编译核验 OK）手动等价复测 PASS。
+- **全量本地门禁**：`smoke-test-dune` `PASS=338 FAIL=0 SKIP=113`；`lint.sh -v` `FAIL=0 SKIP=1`（缺 aarch64 交叉工具链）；`verify-kdk --strict` errors=0 warnings=0；`verify-skin-clean.py` PASS（media 150 全部被引用）；`skin_audit.py` 全项 PASS；`skin_button_contract.py` PASS（78 项）；`ci-local.sh` `FAIL=0 SKIP=7`（缺构建产物/交叉工具链）；`audit-extra-scope.sh` 因本机缺 `python3 -m ruff` 模块与 `dtc` PATH 记 FAIL=2 SKIP=3，使用 `~/.local/bin/ruff`（FE9 全 PASS）与 `~/.build/dtc`（R219 六处 DTB 反编译核验 OK）手动等价复测 PASS。
 - **compile_check_all.sh**：仓库本机无 `sources/kodi` 基线 tar 与含 `compile_commands.json` 的构建目录，脚本按设计 SKIP exit 3；已在权威基线 tar 上手动完成 19 补丁零 fuzz 应用（19/19、0 reject），真实 Kodi 交叉编译与 `LibInputKeyboard.cpp` 编译检查待 WB。
 - **尚未在 WB 构建镜像，也未真机复测**；beta86/R231 与 beta85/R230 同样尚未构建，统一在 beta87 验收。
 

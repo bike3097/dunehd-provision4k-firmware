@@ -62,7 +62,7 @@
 | `3rdparty/bootloader/dtb.img` | `a269f5ad57d5d381148b657a95b866f10f6ba39f46adf4db9239000468350553` |
 | 站点 `dune-selftest.txt`（v6.2） | `ce24fd8d6ec3fbfd9745338e1a447f0ce3479a8d5360bee80b8f40a84fa3c4b2` |
 
-站点已同步：`/workspace/firmware-site/index.html`（版本、下载链接与 SHA256、自检 v6.2、beta91 更新日志段）、`log-paths.html`、`DuneHD-真机回归矩阵.md`（新增第 25 条）、`dune-selftest.txt`（v6.2）、双包与 `.sha256`；对外更新日志 `/workspace/DuneHD-ProVision4K-更新日志.md` 已更新 beta91 段落（用户视角、去 AI 味、不写编译测试内容），beta82 归档。旧 beta82 双包已从站点移除，保留 beta63 回滚备查。
+站点已同步：`firmware-site/index.html`（版本、下载链接与 SHA256、自检 v6.2、beta91 更新日志段）、`log-paths.html`、`DuneHD-真机回归矩阵.md`（新增第 25 条）、`dune-selftest.txt`（v6.2）、双包与 `.sha256`；对外更新日志 `DuneHD-ProVision4K-更新日志.md` 已更新 beta91 段落（用户视角、去 AI 味、不写编译测试内容），beta82 归档。旧 beta82 双包已从站点移除，保留 beta63 回滚备查。
 
 ## 五、问题总结与修复结果
 

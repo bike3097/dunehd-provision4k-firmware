@@ -18,7 +18,7 @@
   - `python3 scripts/verify-skin-clean.py --root packages/mediacenter/kodi-theme-bluray`：PASS（news ≤1500 字符、无死项、版本一致）；
   - `python3 scripts/skin_button_contract.py`：PASS（78 checks）。
 - 补丁与 C++ 离线校验：
-  - 在干净 `/home/user/audit-kodi/emby-r168-base` 副本上按 `102 → 105 → 117 → 119` 顺序 `patch -p1 --fuzz=0 --batch` 全部 rc=0（4/4，无 .rej）；
+  - 在干净 `~/audit-kodi/emby-r168-base` 副本上按 `102 → 105 → 117 → 119` 顺序 `patch -p1 --fuzz=0 --batch` 全部 rc=0（4/4，无 .rej）；
   - `g++ -std=c++17 -DTARGET_POSIX -DTARGET_LINUX -fsyntax-only` 分别编译 `EmbyService.cpp` 与 `MediaSettings.cpp`，均 rc=0；
   - 补丁内 `system/settings/settings.xml` ElementTree 解析 PASS；
   - 皮肤/插件 81 个 XML 文件 ElementTree 解析 PASS；dune-control 与皮肤 4 个 `strings.po` `msgfmt -c` rc=0；

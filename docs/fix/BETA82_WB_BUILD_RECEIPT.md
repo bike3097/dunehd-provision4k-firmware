@@ -63,15 +63,15 @@
 
 ## 五、发布与文档
 
-- 站点 `/workspace/firmware-site/`：`index.html`、`log-paths.html`、`DuneHD-真机回归矩阵.md`（24 条）升级到 beta82；下载区双包 SHA 更新；新增「beta82 六项真机验收表」章节与 `BETA82_六项真机验收表.md` 独立可下载表；beta82 双包与自检脚本 v5.3 已就位。
-- 更新日志 `/workspace/DuneHD-ProVision4K-更新日志.md`：新增 beta82 段落（用户视角、去 AI 味），beta75 归档为历史版本，版本口径与对应关系同步。
+- 站点 `firmware-site/`：`index.html`、`log-paths.html`、`DuneHD-真机回归矩阵.md`（24 条）升级到 beta82；下载区双包 SHA 更新；新增「beta82 六项真机验收表」章节与 `BETA82_六项真机验收表.md` 独立可下载表；beta82 双包与自检脚本 v5.3 已就位。
+- 更新日志 `DuneHD-ProVision4K-更新日志.md`：新增 beta82 段落（用户视角、去 AI 味），beta75 归档为历史版本，版本口径与对应关系同步。
 - 六项真机验收表：`docs/fix/BETA82_六项真机验收表.md` 与站点同份，六项均标注「待真机执行」，含前置条件、操作步骤、证据抓取命令、通过判据与实测记录栏。
 - 旧包与日志/文档清理见本轮回执第六节。
 
 ## 六、清理记录
 
 - `target/` 与 `firmware-site/` 下 beta82 之前的所有旧刷机包（`.img.gz`）、升级包（`.tar`）、`.kernel`/`.system`、`.sha256` 已清理；仅保留当前 beta82 与站点静态页/自检脚本/验收表。
-- `/workspace/` 顶层历史一次性报告、`.log`、`.bak-*`、旧 `.sha256` 与旧皮肤 zip 已清理；`/workspace/cache/` 与仓库 `cache/` 历史日志目录已清理，仅保留本轮 `cache/incremental-beta82-20261223/` 证据。
+- `` 顶层历史一次性报告、`.log`、`.bak-*`、旧 `.sha256` 与旧皮肤 zip 已清理；`cache/` 与仓库 `cache/` 历史日志目录已清理，仅保留本轮 `cache/incremental-beta82-20261223/` 证据。
 - 保留：源码仓库、`sources/`、`.codebuddy`、当前更新日志、当前站点、有效回执/交接单/修复文档。
 
 ## 七、当前其他问题与遗留项

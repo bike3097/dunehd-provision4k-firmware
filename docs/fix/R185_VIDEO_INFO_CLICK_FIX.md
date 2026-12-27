@@ -85,7 +85,7 @@
 
 | 检查项 | 结果 |
 |---|---|
-| `patch -p1 --dry-run`（干净基线 `/home/user/audit-kodi/emby-r168-base`） | PASS（rc=0） |
+| `patch -p1 --dry-run`（干净基线 `~/audit-kodi/emby-r168-base`） | PASS（rc=0） |
 | 补丁应用至完整源码树并 `g++ -c xbmc/guilib/GUIBaseContainer.cpp` | PASS（rc=0，生成对象 `r185-baseline/GUIBaseContainer.o`） |
 | `ant validate audit kdk`（皮肤 `verify/build.xml`） | BUILD SUCCESSFUL；XML 81 项通过，语义审计全部通过，kdk errors=0 warnings=0 muted=0 |
 | `bash scripts/smoke-test-dune` | PASS 294 / FAIL 0 / SKIP 112（含新增 34r185 断言） |

@@ -6,7 +6,7 @@
 
 ## 一、门禁结果（连续两轮）
 
-环境说明：本机缺系统 PATH 中的 aarch64 交叉工具链、Ant 与 dtc；审计时通过 `/tmp/r263-tools` 包装调用 `/home/user/.local/crossroot` 内的 aarch64 gcc/qemu（`AARCH64_SYSROOT=/home/user/.local/crossroot`），通过 `/home/user/.build/dtc` 提供 dtc；不改仓库脚本默认行为。
+环境说明：本机缺系统 PATH 中的 aarch64 交叉工具链、Ant 与 dtc；审计时通过临时目录 `r263-tools` 包装调用 `~/.local/crossroot` 内的 aarch64 gcc/qemu（`AARCH64_SYSROOT=~/.local/crossroot`），通过 `~/.build/dtc` 提供 dtc；不改仓库脚本默认行为。
 
 | 检查 | 第 1 轮 | 第 2 轮 | 说明 |
 |---|---|---|---|

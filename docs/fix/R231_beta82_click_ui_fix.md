@@ -65,7 +65,7 @@
 - **18 补丁零 fuzz 应用**：在干净 Kodi `e0614d7a6713369bbcfe42152223f1cdaec3dbf1` 基线上按 101.50→116→117→dovi-cmv40 顺序执行 `patch -p1 --fuzz=0 --batch`，18/18 应用成功，`.rej/.orig` 为 0；补丁 110 的 `VideoPlayer.cpp` hunk #2 上下文补齐后不再失败。
 - **皮肤与 UI**：`verify-skin-clean.py` PASS（include 58、media 150 全部被引用，含 33 个 `KODI_DEFAULT_ICONS` 白名单）；`skin_audit.py` 全项 PASS（xml/info/var/include/texture/po/localize/version/focus）；`skin_button_contract.py` PASS（78 项）；`verify-kdk --strict` errors=0 warnings=0；`smoke-test-dune` 中 R231 正/负 mock 与文档门禁 PASS。
 - **自检 mock**：`dune-selftest.sh v5.8` 在 mock 根上正/负向验证 `20k` 四项（默认图标缺失、旧观看标签条件、kodi.bin 无回退标记、kodi.log 有 missing texture 均能 FAIL；修复后均 PASS）；`sh -n` 通过。
-- **全量本地门禁**：`lint.sh -v` FAIL=0 SKIP=1（缺 aarch64 交叉编译工具链，Python/Shell/C/KDK 全 PASS）；`ci-local.sh` FAIL=0 SKIP=7（缺构建产物/交叉工具链，smoke 内嵌 PASS）。`audit-extra-scope.sh` 因本机缺 `python3 -m ruff` 模块与 PATH 无 `dtc` 记 FAIL=2 SKIP=3，使用 `/home/user/.local/bin/ruff`（FE9 全 PASS）与 `/home/user/.build/dtc`（R219 六处 DTB 反编译核验 OK）手动等价复测 PASS。
+- **全量本地门禁**：`lint.sh -v` FAIL=0 SKIP=1（缺 aarch64 交叉编译工具链，Python/Shell/C/KDK 全 PASS）；`ci-local.sh` FAIL=0 SKIP=7（缺构建产物/交叉工具链，smoke 内嵌 PASS）。`audit-extra-scope.sh` 因本机缺 `python3 -m ruff` 模块与 PATH 无 `dtc` 记 FAIL=2 SKIP=3，使用 `~/.local/bin/ruff`（FE9 全 PASS）与 `~/.build/dtc`（R219 六处 DTB 反编译核验 OK）手动等价复测 PASS。
 - **compile_check_all.sh**：仓库本机无 `sources/kodi` 基线 tar 与含 `compile_commands.json` 的构建目录，脚本按设计 SKIP exit 3；已用权威基线 tar 手动完成 18 补丁零 fuzz 应用验证，真实 Kodi 编译仍需 WB 构建机执行。
 - `smoke-test-dune`：开发机 `PASS=337 FAIL=0 SKIP=113`（SKIP 为未构建镜像级判据）。
 - **尚未在 WB 构建镜像，也未真机复测**；beta85（R230 截屏/关机）与 beta86（R231 点击/UI）均需构建后真机验收。

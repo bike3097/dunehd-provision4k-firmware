@@ -74,7 +74,7 @@
 
 ## 4. 复测命令与实测结果
 
-以下命令均在仓库根目录 `/workspace/blu-ray-player-system-backup/CoreELEC-cpm` 实测执行（未运行 `scripts/image`、`scripts/build`、`mkimage`，未做完整固件编译）：
+以下命令均在仓库根目录 `blu-ray-player-system-backup/CoreELEC-cpm` 实测执行（未运行 `scripts/image`、`scripts/build`、`mkimage`，未做完整固件编译）：
 
 1. **25 补丁干净基线双重验证（额外独立目录复核）**：
    - 方法：从 `sources/kodi/kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1.tar.gz` 全新 `--strip-components=1` 解包两份临时目录；基准 A 按序应用原 24 个补丁并核对无 `.orig/.rej`；B 复制自 A 修改两个 `.cpp`，用 `git diff --src-prefix=a/ --dst-prefix=b/ -U3` 生成补丁 124（共 7 个 hunk，`--- a/xbmc/...` / `+++ b/xbmc/...`）；第三份全新目录 C 按最终顺序（101…123 → 124 → dovi 共 25 个）逐个执行 `patch -p1 --dry-run --fuzz=0 --batch`、`git apply --check --whitespace=nowarn` 和真实 `patch -p1 --fuzz=0 --batch` 应用。

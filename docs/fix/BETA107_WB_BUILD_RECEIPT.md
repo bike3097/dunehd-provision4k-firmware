@@ -20,7 +20,7 @@
 
 ## 三、WB 增量编译执行记录
 
-- 日志目录：`/workspace/cache/beta107-build-20261226/`（`release.log`、`mkimage.log` 及 11 项门禁日志）。
+- 日志目录：`cache/beta107-build-20261226/`（`release.log`、`mkimage.log` 及 11 项门禁日志）。
 - `scripts/image release`：exit 0（21m42s）；`scripts/image mkimage`：exit 0（1m07s）。
 - 深哈希变化自动触发 `kodi`、`ap6xxx-aml`、`dune-features`、`skin.bluray` 等重编：
   - `kodi-132-r261-screenshot-overlay-only.patch`、`kodi-133-r262-resume-button-visibility.patch` 零 fuzz 应用；源码树 `ScreenshotAML.cpp` 含 `R261 clean overlay screenshot`（1 处），`GUIDialogVideoInfo.cpp` 含 `GetResumePoint().IsPartWay()` 显式显隐（533–544 行）。
@@ -50,7 +50,7 @@
 | `Image.lzo` | — | `bfd1bc46bf53bcaf13a7cd7f43c048512f73d58758838fb2a62e4619c49df985` |
 | `kodi.bin` | — | `005eed9b6b4623f30421c7f7ead7cc9b4eb983e29e9f70c37605b608944e1fae` |
 
-- 站点 `/workspace/firmware-site`：发布页、`log-paths.html`、更新日志、真机回归矩阵（新增第 34 条）同步 beta107 / v6.8；自检脚本更新为 v6.8；beta105 旧包撤下（404）。
+- 站点 `firmware-site`：发布页、`log-paths.html`、更新日志、真机回归矩阵（新增第 34 条）同步 beta107 / v6.8；自检脚本更新为 v6.8；beta105 旧包撤下（404）。
 - 线上校验：发布页、日志路径页、回归矩阵、自检脚本与 beta107 双包 HTTP 200，beta105 旧包 404。
 
 ## 六、真机验收清单（刷入 beta107 后逐项回填）

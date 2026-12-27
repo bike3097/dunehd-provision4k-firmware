@@ -2,7 +2,7 @@
 
 日期：2026-12-26
 基线：`beta99`（源码已推 R252，未构建）→ 本轮 `1.0.1R1beta100`（合并 beta98/R251 + beta99/R252 + beta100/R253 一起构建）
-仓库：`/home/user/Doubao/chats/38459604496519170/beta23-src`，分支 `coreelec-21-cpm`
+仓库：`.`，分支 `coreelec-21-cpm`
 
 ## 一、本轮改动（源码已提交，待构建）
 

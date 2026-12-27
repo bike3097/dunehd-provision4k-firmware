@@ -8,9 +8,9 @@
 
 ```sh
 python3 projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py \
-  features --root dune=/home/user/fw_research/dune --json
+  features --root dune=~/fw_research/dune --json
 python3 projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py \
-  features --root tencent=/home/user/fw_research/tencent --json
+  features --root tencent=~/fw_research/tencent --json
 ```
 
 | 指标 | Dune r24 | 腾讯 4 Pro |

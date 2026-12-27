@@ -3,7 +3,7 @@
 ## 1. 皮肤与固件门禁（第一轮）
 
 - `python3 -B scripts/verify-skin-clean.py`：RC=0；PASS（include 58 项全使用、variable 无死项、控件 id 无重复、media 158 项全引用、字符串无死项、透明误用 0、字体引用完整、版本一致）。
-- `/home/user/tools/apache-ant-1.10.18/bin/ant -f packages/mediacenter/kodi-theme-bluray/verify/build.xml validate audit kdk`：RC=0，BUILD SUCCESSFUL；skin_audit 全部 PASS（xml 81、info 129、var 93、include 571、texture 485、po 262、localize 354 提示 94 项已人工确认、version 1、focus 203；失败 0）；kdk omega errors=0 warnings=0。
+- `~/tools/apache-ant-1.10.18/bin/ant -f packages/mediacenter/kodi-theme-bluray/verify/build.xml validate audit kdk`：RC=0，BUILD SUCCESSFUL；skin_audit 全部 PASS（xml 81、info 129、var 93、include 571、texture 485、po 262、localize 354 提示 94 项已人工确认、version 1、focus 203；失败 0）；kdk omega errors=0 warnings=0。
 - `bash scripts/lint.sh`：RC=0，FAIL=0 SKIP=1；Python/Shell/C 通过，kdk errors=0 warnings=0。
 - `bash scripts/smoke-test-dune`：RC=0；`PASS=361 FAIL=0 SKIP=113`（未检测到 WB 构建产物 image/target，113 条镜像级判据按脚本规则 SKIP）；R255 门禁 `详情页继续播放改用 ListItem.IsResumable、皮肤 rc175 / 固件 beta102、DuneRemote v1.5.0 历史播放门禁通过`。
 - 首轮发现的自身问题及修复：`addon.xml` news 中未转义 `<0.5%` 导致 XML 解析失败 → 改为「低于 0.5%」；R228 历史门禁的字符串拼接 `~rc + 174` 未随版本替换 → 更新为 175；R255 门禁对 `defaultcontrol` 误写为无 `always` 属性 → 按现状 `defaultcontrol always="true">8` 校验通过。

@@ -25,7 +25,7 @@
 见 `docs/wb-followup-beta71-R191.md`：
 
 - 7 组 summary-only 日志（5 类：ASan 两轮、lint 两轮、ABI、skin contract、verify-skin-clean）需补原始 stdout/exit code/时间戳/提交号/产物 SHA，或由 WB 书面确认接受摘要。
-- 站点 `/workspace/firmware-site/` 的 beta71 发布结果不在 Git 仓库，需归档站点 diff/校验清单与下载链接核对结果。
+- 站点 `firmware-site/` 的 beta71 发布结果不在 Git 仓库，需归档站点 diff/校验清单与下载链接核对结果。
 - 真机 19 条验收仍由用户侧执行（不属 WB 仓库修改项，继续跟踪）。
 
 ## 后续闭环（`a2ce07383b`）

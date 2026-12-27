@@ -5,7 +5,7 @@
 
 ## 检查对象与树准备
 
-- 以 `projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch` 和 `kodi-102-native-emby.patch` 为唯一来源，在干净 Kodi 树 `/home/user/audit-kodi/kodi-dune` 上按 `patch -p1 --fuzz=0 --batch` 重新打补丁得到 `/home/user/audit-kodi/emby-r167`；两个补丁均 rc=0，无 `.rej` / `.orig`，检查树与当前提交的补丁一致。
+- 以 `projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-101.50-builtin-fastvfs.patch` 和 `kodi-102-native-emby.patch` 为唯一来源，在干净 Kodi 树 `~/audit-kodi/kodi-dune` 上按 `patch -p1 --fuzz=0 --batch` 重新打补丁得到 `~/audit-kodi/emby-r167`；两个补丁均 rc=0，无 `.rej` / `.orig`，检查树与当前提交的补丁一致。
 - C/C++ 检查覆盖 Emby 全部 4 个实现文件：
   - `xbmc/filesystem/Emby/EmbyClient.cpp`
   - `xbmc/filesystem/Emby/EmbyFile.cpp`（含 R165 的 `ClassifyEmbyPath`）
@@ -18,12 +18,12 @@
 | 工具 | 命令/配置 | 结果 |
 |---|---|---|
 | g++ 11 语法与告警 | `-std=c++17 -Wall -Wextra -fsyntax-only`，Kodi 头作为 `-isystem` 并补 `deps-headers` | 4 个 cpp 均 rc=0，0 warning |
-| aarch64 g++ 11 交叉语法 | `--sysroot=/home/user/.local/crossroot` 与 `-DTARGET_POSIX -DTARGET_LINUX -D_GNU_SOURCE` | 4 个 cpp 均 rc=0，无输出 |
+| aarch64 g++ 11 交叉语法 | `--sysroot=~/.local/crossroot` 与 `-DTARGET_POSIX -DTARGET_LINUX -D_GNU_SOURCE` | 4 个 cpp 均 rc=0，无输出 |
 | cppcheck 2.13.0 | `--enable=warning,style,performance,portability --inconclusive --std=c++17` | Emby 4 个 cpp 自身 0 条；日志中的 style 提示全部来自 Kodi 第三方/系统头文件，不计入 Emby 缺陷 |
 | clang-tidy 14.0.0 | `-checks='-*,clang-analyzer-*,bugprone-*,cert-*,performance-*,concurrency-*,portability-*'`，`--header-filter='.*xbmc/filesystem/Emby/.*'`，手工 `compile_commands.json`，额外 `--extra-arg=-isystem --extra-arg=/usr/lib/gcc/x86_64-linux-gnu/11/include` | 0 error；8 条 warning 均为 `bugprone-easily-swappable-parameters` 参数形状提示（EmbyClient.cpp:67/78/487/490/570、EmbyFile.cpp:30、EmbyService.cpp:63/558），无 `clang-analyzer` 功能告警、无空指针/越界/资源泄漏告警 |
-| 宿主单测 | `tools/emby-r146/run_tests.sh`，`EMBY_SRC_DIR=/home/user/audit-kodi/emby-r167`，`EMBY_RAPIDJSON_INCLUDE=/home/user/audit-kodi/deps-headers/rapidjson/include` | `PASS=54 FAIL=0` |
+| 宿主单测 | `tools/emby-r146/run_tests.sh`，`EMBY_SRC_DIR=~/audit-kodi/emby-r167`，`EMBY_RAPIDJSON_INCLUDE=~/audit-kodi/deps-headers/rapidjson/include` | `PASS=54 FAIL=0` |
 | 宿主 ASan+UBSan | g++ `-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer`；`ASAN_OPTIONS=detect_leaks=1:abort_on_error=1`、`UBSAN_OPTIONS=halt_on_error=1` | `PASS=54 FAIL=0`，sanitizer stderr 0 行 |
-| aarch64 ASan+UBSan（qemu） | 交叉 g++ `--sysroot=/home/user/.local/crossroot -fsanitize=address,undefined -static-libasan -static-libubsan`；qemu `-L /home/user/.local/crossroot`；`ASAN_OPTIONS=detect_leaks=0:abort_on_error=1` | `PASS=54 FAIL=0`，sanitizer stderr 0 行 |
+| aarch64 ASan+UBSan（qemu） | 交叉 g++ `--sysroot=~/.local/crossroot -fsanitize=address,undefined -static-libasan -static-libubsan`；qemu `-L ~/.local/crossroot`；`ASAN_OPTIONS=detect_leaks=0:abort_on_error=1` | `PASS=54 FAIL=0`，sanitizer stderr 0 行 |
 
 说明：
 
@@ -36,8 +36,8 @@
 执行：
 
 ```bash
-PATH=/home/user/.local/bin:/home/user/.local/crossbin:$PATH \
-AARCH64_SYSROOT=/home/user/.local/crossroot/usr/aarch64-linux-gnu \
+PATH=~/.local/bin:~/.local/crossbin:$PATH \
+AARCH64_SYSROOT=~/.local/crossroot/usr/aarch64-linux-gnu \
 bash scripts/lint.sh -v
 ```
 

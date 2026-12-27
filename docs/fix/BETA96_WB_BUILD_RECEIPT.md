@@ -1,7 +1,7 @@
 # beta96（1.0.1R1beta96）WB 代码审计、R248 修复与发布回执
 
 日期：2026-12-25
-执行方：WB（本机沙箱 `/workspace/blu-ray-player-system-backup/CoreELEC-cpm`，builder 用户构建）
+执行方：WB（本机沙箱 `blu-ray-player-system-backup/CoreELEC-cpm`，builder 用户构建）
 分支：`coreelec-21-cpm`（`dunehd-provision4k-firmware`）
 对外版本：`1.0.1R1beta96`（`DUNE_RELEASE_TAG` 单点升至 beta96，beta95 已发布不复用）
 镜像内组件口径：皮肤 `skin.bluray 2.0.0~rc172`、`script.dune-control 1.0.16`、`dune-features 1.0.12`、`dune-selftest v6.4`、TinyPPI `2.13.0`、`plugin.video.filteredmovies 1.6.8`（补丁 0001–0010），Kodi 内置补丁 28 个（26→28，新增补丁 126、127）。
@@ -26,7 +26,7 @@
 命令（builder 用户，CCACHE_DISABLE=1）：
 `PROJECT=Amlogic-ce DEVICE=Amlogic-ng scripts/image release` → `... scripts/image mkimage`
 
-结果：release exit=0（约 12m35s），mkimage exit=0（约 1m18s）；重编 kodi.bin、FilteredMovies 1.6.8（补丁 0001–0010）、skin.bluray rc172、dune-features 1.0.12（含 selftest v6.4）。证据日志在 `/workspace/cache/beta96-build-20261225/`（`compile_check.log`、`release.log`、`mkimage.log`、`smoke.log`、`lint.log`、`verify-kdk.log`）。
+结果：release exit=0（约 12m35s），mkimage exit=0（约 1m18s）；重编 kodi.bin、FilteredMovies 1.6.8（补丁 0001–0010）、skin.bluray rc172、dune-features 1.0.12（含 selftest v6.4）。证据日志在 `cache/beta96-build-20261225/`（`compile_check.log`、`release.log`、`mkimage.log`、`smoke.log`、`lint.log`、`verify-kdk.log`）。
 
 ## 三、构建后全量门禁与静态核对（最终树实测）
 
@@ -46,7 +46,7 @@
 
 ## 四、发布产物与站点上线核对
 
-发布目录 `/workspace/firmware-site`（线上 `https://a306768c82f888957.app.workbuddy.host/?sharecode=VJLRPHHBVY`），beta95 旧包及其 `.sha256` 已从站点删除。
+发布目录 `firmware-site`（线上 `https://a306768c82f888957.app.workbuddy.host/?sharecode=VJLRPHHBVY`），beta95 旧包及其 `.sha256` 已从站点删除。
 
 | 产物 | 大小（字节） | SHA256 |
 |---|---|---|
@@ -58,7 +58,7 @@
 - `index.html`：标题/版本徽标/下载链接与 SHA256 改 beta96，新增 beta96 亮点区块、beta95 标历史版本，自检区更新至 v6.4，回归矩阵表补齐第 30 条（行号 1–30 连续）；
 - `log-paths.html`：版本、自检脚本路径与 SHA256 同步至 beta96 / v6.4 / R248；
 - `DuneHD-真机回归矩阵.md`（站点）：新增第 30 条（beta96 R248 日志复查修复验收），标题/判定统一 30 条，自检 v6.4 SHA256 同步；
-- `/workspace/DuneHD-ProVision4K-更新日志.md`：新增 beta96 用户视角段落（不含编译/测试/补丁内部词），beta95 标历史版本，交付表当前包与 SHA256 更新。
+- `DuneHD-ProVision4K-更新日志.md`：新增 beta96 用户视角段落（不含编译/测试/补丁内部词），beta95 标历史版本，交付表当前包与 SHA256 更新。
 - 线上实测（HTTPS + Range）：beta96 `.tar` / `.img.gz` 及各自 `.sha256`、`index.html`、`log-paths.html`、`DuneHD-真机回归矩阵.md`、`dune-selftest.txt` 全部 200 且字节数与本地一致；beta95 双包 GET 返回 404。
 
 ## 五、剧库独立交付说明（不进镜像）

@@ -18,12 +18,12 @@
 |---|---|---|
 | `scripts/lint.sh -v` | **FAIL=0 SKIP=0** | `docs/fix/logs/R164/lint.log`（含 aarch64 ASan 8 组、pyflakes/flake8/pylint/black/mypy、shellcheck、cppcheck、clang-tidy、kdk errors=0） |
 | `scripts/smoke-test-dune` | **PASS=399 FAIL=0 SKIP=29** | `docs/fix/logs/R164/smoke.log`；SKIP=29 为无镜像构建树的镜像级项。34i R164 七项全 PASS |
-| 编译后复跑 smoke | **PASS=399 FAIL=0 SKIP=29** | `/workspace/cache/r164-evidence/smoke-final.log` |
-| 编译后复跑 lint | **FAIL=0 SKIP=0** | `/workspace/cache/r164-evidence/lint-final.log` |
-| `compile_check_all.sh` | **16/16** | `/workspace/cache/r164-evidence/compile-check-all.log` |
-| `compile_check_dvl5.sh` | **2/2** | `/workspace/cache/r164-evidence/compile-check-dvl5.log` |
-| `run_tests.sh`（Emby） | **PASS=54 FAIL=0** | `/workspace/cache/r164-evidence/emby-tests.log` |
-| `build_and_run.sh`（FastVFS） | **PASS=36 FAIL=0** | `/workspace/cache/r164-evidence/fastvfs.log` |
+| 编译后复跑 smoke | **PASS=399 FAIL=0 SKIP=29** | `cache/r164-evidence/smoke-final.log` |
+| 编译后复跑 lint | **FAIL=0 SKIP=0** | `cache/r164-evidence/lint-final.log` |
+| `compile_check_all.sh` | **16/16** | `cache/r164-evidence/compile-check-all.log` |
+| `compile_check_dvl5.sh` | **2/2** | `cache/r164-evidence/compile-check-dvl5.log` |
+| `run_tests.sh`（Emby） | **PASS=54 FAIL=0** | `cache/r164-evidence/emby-tests.log` |
+| `build_and_run.sh`（FastVFS） | **PASS=36 FAIL=0** | `cache/r164-evidence/fastvfs.log` |
 | `verify-kodi-bin.py --self-test` | PASS | good PASS / alias FAIL / no-return FAIL |
 | beta67 缺陷产物 ABI 门禁 | 正确 FAIL（RC=1） | 备份 `kodi-beta67-defective.bin` MD5 `70d6080f470193527b26588b9f2519db`，门禁检出 6 组零长度别名 + PersistSettings 同址 + 析构无返回 |
 
@@ -64,7 +64,7 @@ R164 禁用 LTO 后（`-fno-lto -fno-ipa-icf`）暴露为链接错误。属上�
 
 - 清理：kodi build 目录 / `.stamps/kodi` / `install_pkg/kodi-e0614*` / sysroot 与 image 内 `kodi.bin`（清理后 kodi.bin 计数 4→0）。
 - 命令：`runuser -u builder -- env CCACHE_DISABLE=1 PROJECT=Amlogic-ce DEVICE=Amlogic-ng scripts/image release`
-- 原始日志：`/workspace/cache/r164-evidence/r164-release.log`。
+- 原始日志：`cache/r164-evidence/r164-release.log`。
 - 轮次：
   1. 首轮 `[092/327]` JsonSchemaBuilder 失败 → echo 污染 bug（已修）。
   2. 二轮 `[321/327]` kodi 链接失败 → write_n<uint64_t> 缺失（已修）。

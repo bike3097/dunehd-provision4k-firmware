@@ -2,7 +2,7 @@
 
 日期：2026-12-26
 基线：`beta97`（已发布，HEAD `985cfbdd59`）→ 本轮 `1.0.1R1beta98`
-仓库：`/home/user/Doubao/chats/38459604496519170/beta23-src`，分支 `coreelec-21-cpm`
+仓库：`.`，分支 `coreelec-21-cpm`
 
 ## 一、本轮改动（源码已提交，未构建镜像）
 

@@ -83,11 +83,11 @@
 | `python3 scripts/skin_button_contract.py` | PASS（78 checks） |
 | `bash scripts/verify-kdk --strict` | PASS：errors=0 warnings=0 muted=0 |
 | `python3 tools/emby-r146/compile_check.py`（干净基线零 fuzz 应用 101.50→102→105→106→107 后，以 107 指向 EmbyLibrary.cpp） | 1/1 编译通过（`xbmc_filesystem_Emby_EmbyLibrary.cpp.o`） |
-| 五补丁零 fuzz 序列（权威基线 `/home/user/audit-kodi/kodi-dune.tar.gz`） | PASS：101.50/102/105/106/107 应用无失败，`.rej/.orig=0`；106+107 工作树与补丁一致 |
+| 五补丁零 fuzz 序列（权威基线 `~/audit-kodi/kodi-dune.tar.gz`） | PASS：101.50/102/105/106/107 应用无失败，`.rej/.orig=0`；106+107 工作树与补丁一致 |
 | PO `msgfmt --check` | PASS：皮肤与 dune-control 四个 `.po` 均通过（皮肤 281 条、dune-control 176 条） |
 | `bash scripts/lint.sh -v` | FAIL=0 SKIP=1（Python py_compile/pyflakes/flake8/pylint/black/mypy、Shell、C、kdk 全过；aarch64 交叉 ASan 未装 SKIP） |
 | `DUNE_FM_TARBALL=/tmp/fm-r207.tar.gz bash scripts/smoke-test-dune` | PASS=316 FAIL=0 SKIP=112（112 条镜像级判据因无构建产物 SKIP） |
-| R203 既有 Emby 单测 | 以 `EMBY_SRC_DIR=/tmp/kodi-r207/xbmc-e0614d7a... EMBY_RAPIDJSON_INCLUDE=/home/user/audit-kodi/deps-headers/rapidjson/include bash tools/emby-r146/run_tests.sh` 复跑 PASS=99 FAIL=0 |
+| R203 既有 Emby 单测 | 以 `EMBY_SRC_DIR=/tmp/kodi-r207/xbmc-e0614d7a... EMBY_RAPIDJSON_INCLUDE=~/audit-kodi/deps-headers/rapidjson/include bash tools/emby-r146/run_tests.sh` 复跑 PASS=99 FAIL=0 |
 | `tools/emby-r146/compile_check_all.sh` 全量 | 本机无 `sources/kodi/kodi-e0614*.tar.gz` 与完整 build 树，按脚本设计 SKIP；已用等价手工序列验证补丁零 fuzz 与 107 单 TU 编译，完整多 TU 交叉编译留 WB 构建机执行 |
 
 ## 四、文件清单

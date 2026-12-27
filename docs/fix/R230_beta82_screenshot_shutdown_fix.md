@@ -80,7 +80,7 @@
 
 ## 五、验证与待真机项目
 
-- 补丁应用：在干净 Kodi `e0614` 基线（`/home/user/audit-kodi/kodi-dune`）上按顺序零 `--fuzz=0` 应用 101.50→116 + dovi 共 17 个补丁，全部成功、无 `.rej/.orig`，应用后目标文件与本次修改树逐字节一致。
+- 补丁应用：在干净 Kodi `e0614` 基线（`~/audit-kodi/kodi-dune`）上按顺序零 `--fuzz=0` 应用 101.50→116 + dovi 共 17 个补丁，全部成功、无 `.rej/.orig`，应用后目标文件与本次修改树逐字节一致。
 - 本地门禁：其结果见下方“门禁结果”；所有 C++ 修改仍需 WB 构建机在真实工具链下重编与真机复测后才能宣称生效。
 - 必须在 beta85 真机复测：
   1. 播放中截屏、暂停截屏、主界面截屏各一张，均无彩条/噪点/重复字幕；
@@ -93,6 +93,6 @@
 - `scripts/smoke-test-dune`：`PASS=336 FAIL=0 SKIP=113`（含 R230 补丁/17 补丁 compile_check/v5.7 正负 mock；SKIP 为开发机无构建产物镜像级判据）。
 - `scripts/lint.sh -v`：`FAIL=0 SKIP=1`（Python py_compile/pyflakes/flake8/pylint/black/mypy、Shell bash/dash/shellcheck、C cppcheck/clang-tidy/ASan+UBSan 全通过；SKIP 为缺 aarch64 交叉 ASan 工具链）。
 - `scripts/verify-kdk --strict`：`errors=0 warnings=0 muted=0` PASS。
-- `scripts/audit-extra-scope.sh`：脚本汇总 `FAIL=2 SKIP=3`，两项 FAIL 系本机环境缺 `python3 -m ruff` 模块与 `dtc` 不在 PATH（脚本日志分别为 `No module named ruff`、空日志，非源码错误）；同环境改用 `/home/user/.local/bin/ruff check --select F,E9 <lint-scope py>` 输出 `All checks passed!`，用 `/home/user/.build/dtc` 反编译并通过 `scripts/check-r219-dtb.py`（`R219 六处 DTB 属性反编译核验 OK`），等价项通过；SKIP 为缺 filteredmovies 上游源码包/ant/aarch64。
+- `scripts/audit-extra-scope.sh`：脚本汇总 `FAIL=2 SKIP=3`，两项 FAIL 系本机环境缺 `python3 -m ruff` 模块与 `dtc` 不在 PATH（脚本日志分别为 `No module named ruff`、空日志，非源码错误）；同环境改用 `~/.local/bin/ruff check --select F,E9 <lint-scope py>` 输出 `All checks passed!`，用 `~/.build/dtc` 反编译并通过 `scripts/check-r219-dtb.py`（`R219 六处 DTB 属性反编译核验 OK`），等价项通过；SKIP 为缺 filteredmovies 上游源码包/ant/aarch64。
 - `scripts/ci-local.sh`：`FAIL=0 SKIP=7`（lint/aipq-bench/skin-audit/smoke PASS；SKIP 为缺少构建产物与交叉工具链的 compile-check/ASan/harness/Emby/ant 项）。
-- 补丁应用：在干净基线 `/home/user/audit-kodi/kodi-dune` 复制到 `/tmp/kodi-verify`，按 101.50→116→dovi 顺序应用 17 个补丁，默认 fuzz 全部 `OK`，结果与 `/tmp/kodi-fresh` 修改树逐字节一致；真实交叉编译仍由 WB 构建机执行 `compile_check_all.sh`。
+- 补丁应用：在干净基线 `~/audit-kodi/kodi-dune` 复制到 `/tmp/kodi-verify`，按 101.50→116→dovi 顺序应用 17 个补丁，默认 fuzz 全部 `OK`，结果与 `/tmp/kodi-fresh` 修改树逐字节一致；真实交叉编译仍由 WB 构建机执行 `compile_check_all.sh`。

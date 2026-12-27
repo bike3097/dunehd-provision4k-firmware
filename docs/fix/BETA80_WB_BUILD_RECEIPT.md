@@ -80,7 +80,7 @@ cache：`cache/incremental-beta80-20261223/`（清理清单 `cleanup-manifest.tx
 
 ## 七、发布状态
 
-- **未发布、未推送**（按用户要求「最后增量编译暂不发布」）：站点 `/workspace/firmware-site` 未改、对外更新日志 `/workspace/DuneHD-ProVision4K-更新日志.md` 未改、GitHub/Gitee 未推送、beta80 双包仅留在 `target/` 未复制到站点下载区。
+- **未发布、未推送**（按用户要求「最后增量编译暂不发布」）：站点 `firmware-site` 未改、对外更新日志 `DuneHD-ProVision4K-更新日志.md` 未改、GitHub/Gitee 未推送、beta80 双包仅留在 `target/` 未复制到站点下载区。
 - **DuneRemote v1.3.11 APK 未处理**：按用户红线「只搞固件、不搞 APK」，由用户自行提交 GitHub Release。
 
 ## 八、当前其他问题与真机验收补充

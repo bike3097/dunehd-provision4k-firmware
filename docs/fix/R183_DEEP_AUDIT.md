@@ -32,7 +32,7 @@ beta70 发布回执**没有阻断发布的问题**：版本、产物 SHA、皮�
 
 | 检查 | 结果 | 说明 |
 |---|---|---|
-| Shell 全家桶 | FAIL=0 SKIP=0 | `scripts/lint.sh`：bash -n / dash -n / shellcheck 全部通过；`check-logging-convention.sh` 仅提示本机无 `/home/user/linux-amlogic`、`/home/user/xbmc` 两个外部树，非仓库问题 |
+| Shell 全家桶 | FAIL=0 SKIP=0 | `scripts/lint.sh`：bash -n / dash -n / shellcheck 全部通过；`check-logging-convention.sh` 仅提示本机无 `~/linux-amlogic`、`~/xbmc` 两个外部树，非仓库问题 |
 | Python 全家桶 | 通过 | lint：py_compile 31 个、pyflakes、flake8、pylint、black、mypy 全过；全仓 323 个 `.py` 语法编译通过；`audit-aipq-probe.py` PASS（fixture 准确率 10/10）；`skin_button_contract.py` PASS 78 项；`verify-skin-clean.py` PASS |
 | XML 全家桶 | 通过 | ant/Xerces 校验皮肤 81 个 XML PASS；skin_audit 81 XML / 129 INFO / 89 VAR / 537 include / 468 texture / 262 po / 337 localize / 202 focus 全通过；全仓 213 个有效 XML 良构（`config/addon/dummy.xml` 为上游提交 `a64fa13868` 的 0 字节占位文件，不参与解析） |
 | kdk | PASS（0/0/0） | kdk 3.4.0 · Kodi omega · skin.bluray：errors=0 warnings=0 muted=0；`ant -f verify/build.xml validate audit kdk` BUILD SUCCESSFUL |
@@ -52,5 +52,5 @@ beta70 发布回执**没有阻断发布的问题**：版本、产物 SHA、皮�
 
 ## 5. 日志与产物
 
-- 本轮日志：`/home/user/Doubao/chats/38459604496519170/r183-baseline/`（lint-final、asan-aarch64-final、aipq-final、fastvfs-harness-final、emby-compile5-after、emby-tests-after、cppcheck-emby-after、clang-tidy-emby-library-after、smoke-after、ant-skin、xml-all、python-all、patch-dryrun 等）；
+- 本轮日志：`../r183-baseline/`（lint-final、asan-aarch64-final、aipq-final、fastvfs-harness-final、emby-compile5-after、emby-tests-after、cppcheck-emby-after、clang-tidy-emby-library-after、smoke-after、ant-skin、xml-all、python-all、patch-dryrun 等）；
 - 修复文件：`projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-102-native-emby.patch`、`scripts/smoke-test-dune`。

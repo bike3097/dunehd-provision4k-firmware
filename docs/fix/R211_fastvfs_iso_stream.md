@@ -58,7 +58,7 @@
 
 | 门禁 | 结果 |
 |---|---|
-| 干净基线补丁序列 | `/home/user/audit-kodi/kodi-dune.tar.gz` 解包后按 `101.50→102→103→104→105→106→107→108→109→dovi-cmv40-compat` 全部 `patch -p1 --fuzz=0 --batch` 成功，`.rej/.orig` = 0 |
+| 干净基线补丁序列 | `~/audit-kodi/kodi-dune.tar.gz` 解包后按 `101.50→102→103→104→105→106→107→108→109→dovi-cmv40-compat` 全部 `patch -p1 --fuzz=0 --batch` 成功，`.rej/.orig` = 0 |
 | 内置 FastVFS harness（含 109 overlay） | `bash tools/fastvfs-harness/build_and_run_builtin.sh`（用静态 libcurl 8.6.0）**PASS=68 FAIL=0**；新增断言：ISO 直取、Worker 仅相邻块启动（`worker start pos=2097152`）、远端 24MB 随机块直取后 `resets=0 direct=2`、MKV 尾预取保留、summary `direct=` 日志 |
 | 独立引擎 harness | `bash tools/fastvfs-harness/build_and_run.sh`（静态 libcurl 8.6.0）**PASS=42 FAIL=0** |
 | `bash scripts/lint.sh -v` | **FAIL=0 SKIP=1**（仅缺 aarch64 交叉 ASan 工具；Python/Shell/C/cppcheck/clang-tidy/ASan+UBSan/kdk 全过） |
@@ -95,7 +95,7 @@
 - 新增：`projects/Amlogic-ce/devices/Amlogic-ng/release-notes-1.0.1R1beta74`
 - 文档：`docs/fix/R211_fastvfs_iso_stream.md`、`docs/wb-followup-R211.md`
 
-> 审计工作树 `/home/user/audit-kodi/kodi-r211` 仅本地审计用，未纳入仓库；harness 本地依赖静态 libcurl 8.6.0（`/tmp/curl86`，7.81 缺 `curl_easy_header`），仓库脚本未写死该路径。
+> 审计工作树 `~/audit-kodi/kodi-r211` 仅本地审计用，未纳入仓库；harness 本地依赖静态 libcurl 8.6.0（`/tmp/curl86`，7.81 缺 `curl_easy_header`），仓库脚本未写死该路径。
 
 ## 八、仍需 WB / 真机闭环
 

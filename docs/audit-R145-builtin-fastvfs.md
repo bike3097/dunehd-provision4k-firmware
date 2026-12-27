@@ -89,7 +89,7 @@ Kodi `CFile::IoControl(IOCTRL_SEEK_POSSIBLE)` 在 `IFile::IoControl` 返回 `-1`
 
 ### P2-4 检测工具/测试不可复现与覆盖缺口
 
-- `tools/fastvfs-p2/compile_check.py` 硬编码 `/workspace/repos/beta23-src/...`、`/root/.codebuddy/skills/kodi-dev/scripts/kodi_compile_check.py`，离开 WB 构建机无法运行；应改为命令行参数或仓库相对路径。
+- `tools/fastvfs-p2/compile_check.py` 硬编码 `repos/beta23-src/...`、`~/.codebuddy/skills/kodi-dev/scripts/kodi_compile_check.py`，离开 WB 构建机无法运行；应改为命令行参数或仓库相对路径。
 - `tools/fastvfs-harness` 使用 `curl_easy_header`（libcurl >= 7.83）。Ubuntu 22.04 自带 7.81 直接编译失败；README 只写“依赖 libcurl-dev”。应加 `LIBCURL_VERSION_NUM` 检查或 fallback，至少在 README 标注最低版本。
 - `tools/fastvfs-harness/src/harness.cpp` 只覆盖 206/302/无 Range/慢速四种，且慢速用例只断言 `Read >= 0`；未覆盖 ISO 尾部预取、404/空文件、多跳 302、无后缀 Emby URL、自定义头/鉴权、写操作回归、日志脱敏。不能据此认为 R145 行为全部验证。
 

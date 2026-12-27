@@ -121,7 +121,7 @@ bash scripts/verify-kdk --list      # 连被静音的也打出来
 bash scripts/verify-kdk --strict     # warning 也算失败
 
 # 三层一起跑
-/home/user/tools/apache-ant-1.10.18/bin/ant -f packages/mediacenter/kodi-theme-bluray/verify/build.xml
+~/tools/apache-ant-1.10.18/bin/ant -f packages/mediacenter/kodi-theme-bluray/verify/build.xml
 bash scripts/smoke-test-dune
 
 # 单独校验 Python 插件（例如预装的 filteredmovies 源码）

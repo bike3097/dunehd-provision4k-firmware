@@ -54,9 +54,9 @@
 
 | 检查项 | 命令/配置 | 结果 |
 |---|---|---|
-| 补丁完整性 | `git apply --check` 于干净基线 `/home/user/audit-kodi/emby-r168-base` | PATCH_OK，26 文件 |
+| 补丁完整性 | `git apply --check` 于干净基线 `~/audit-kodi/emby-r168-base` | PATCH_OK，26 文件 |
 | 宿主 g++ 语法告警 | 5 个 Emby cpp，`-std=c++17 -Wall -Wextra -fsyntax-only` | 5/5 rc=0，Emby 源码 0 warning |
-| aarch64 交叉语法 | 交叉 g++ `--sysroot=/home/user/.local/crossroot -fsyntax-only` | 5/5 rc=0 |
+| aarch64 交叉语法 | 交叉 g++ `--sysroot=~/.local/crossroot -fsyntax-only` | 5/5 rc=0 |
 | clang-tidy | 5 个 Emby cpp，`clang-analyzer/bugprone/cert/performance/concurrency/portability` | 0 error；10 条 warning 全部为 `bugprone-easily-swappable-parameters` 参数形状提示（EmbyClient 6、EmbyFile 1、EmbyLibrary 0、EmbyService 2、GUIDialogEmby 0），无功能/内存/并发告警 |
 | Emby 客户端单测 | `tools/emby-r146/run_tests.sh`（真实 `EmbyClient.cpp` + mock Emby） | `PASS=70 FAIL=0`（新增 16 条 ScheduledTasks 场景） |
 | 宿主 ASan+UBSan 单测 | g++ sanitizer + 同一 mock | `PASS=70 FAIL=0`，无 sanitizer 报错 |

@@ -14,6 +14,16 @@ DIR_MODE = 0o700
 FILE_MODE = 0o600
 
 
+def temp_dir():
+    """返回系统临时目录（由运行环境 TMPDIR 决定，不在业务模块写死绝对路径）。"""
+    return tempfile.gettempdir()
+
+
+def temp_path(filename):
+    """返回系统临时目录下的具名文件路径（锁文件/临时标记）。"""
+    return os.path.join(temp_dir(), filename)
+
+
 def default_path(
     filename,
     *,

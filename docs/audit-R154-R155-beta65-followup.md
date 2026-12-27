@@ -35,12 +35,12 @@
 
 | 检查 | 命令/环境 | 结果 |
 |---|---|---|
-| 静态全家桶 | `PATH=/home/user/.local/crossbin:$PATH AARCH64_SYSROOT=/home/user/.local/crossroot/usr/aarch64-linux-gnu bash scripts/lint.sh -v` | `FAIL=0 SKIP=0`；Python 23 文件 py_compile/pyflakes/flake8/pylint/black/mypy 全过；Shell bash -n/dash -n/shellcheck 全过；C cppcheck/clang-tidy/宿主+aarch64 ASan 16 组全过；kdk `errors=0 warnings=0 muted=513` |
+| 静态全家桶 | `PATH=~/.local/crossbin:$PATH AARCH64_SYSROOT=~/.local/crossroot/usr/aarch64-linux-gnu bash scripts/lint.sh -v` | `FAIL=0 SKIP=0`；Python 23 文件 py_compile/pyflakes/flake8/pylint/black/mypy 全过；Shell bash -n/dash -n/shellcheck 全过；C cppcheck/clang-tidy/宿主+aarch64 ASan 16 组全过；kdk `errors=0 warnings=0 muted=513` |
 | 冒烟（含 R155 新回归） | `bash scripts/smoke-test-dune` | `PASS=251 FAIL=0 SKIP=112`；新增 34b PASS；112 条镜像级 SKIP 因无构建产物 |
 | 本地 CI 汇总（默认依赖） | `CI_LOG_DIR=/tmp/r155-ci PATH=... AARCH64_SYSROOT=... bash scripts/ci-local.sh` | `FAIL=0 SKIP=5`；lint/aipq-bench/skin-audit/asan-aarch64/smoke PASS；fastvfs-harness/fastvfs-builtin/emby/compile-check-all/ant SKIP（前三项另行手动补环境通过） |
 | FastVFS 独立 harness | `CURL_CFLAGS="-I/tmp/curl86/include" CURL_LIBS="/tmp/curl86/lib/libcurl.a -lz -lssl -lcrypto" bash tools/fastvfs-harness/build_and_run.sh` | `PASS=36 FAIL=0` |
 | FastVFS 内置层 harness | 同上 `build_and_run_builtin.sh` | `PASS=26 FAIL=0` |
-| Emby 离线单测 | `EMBY_SRC_DIR=/home/user/audit-kodi/kodi-r148 EMBY_RAPIDJSON_INCLUDE=/home/user/audit-kodi/deps-headers/rapidjson/include bash tools/emby-r146/run_tests.sh` | `PASS=54 FAIL=0` |
+| Emby 离线单测 | `EMBY_SRC_DIR=~/audit-kodi/kodi-r148 EMBY_RAPIDJSON_INCLUDE=~/audit-kodi/deps-headers/rapidjson/include bash tools/emby-r146/run_tests.sh` | `PASS=54 FAIL=0` |
 | 构建后编译门禁 | `bash tools/emby-r146/compile_check_all.sh` | 本机 exit 3 SKIP（缺权威 Kodi tar / compile_commands.json，环境不可达）；未伪造 PASS |
 | `compile_check.py --help` / shellcheck | `python3 -m py_compile ...`、`bash -n ...`、`shellcheck -S warning tools/emby-r146/compile_check_all.sh` | 全部通过（rc=0） |
 | 补丁文件计数一致性 | `grep '^+++ b/'` 两补丁去重 `.cpp/.c` | 16 个，与 beta65 release-notes `16/16` 口径一致 |

@@ -18,7 +18,7 @@
 
 ## 2. Kodi 21 源码证据
 
-审计树：`/home/user/audit-kodi/kodi-r148`（Kodi 21.3 基线）
+审计树：`~/audit-kodi/kodi-r148`（Kodi 21.3 基线）
 
 - `xbmc/settings/lib/SettingsManager.cpp:1071-1122` `CSettingsManager::LoadSetting()`：
   - `ParseSettingIdentifier(settingId, categoryTag, settingTag)` 后先尝试 `node->FirstChild(categoryTag)->FirstChildElement(settingTag)`（v1）；

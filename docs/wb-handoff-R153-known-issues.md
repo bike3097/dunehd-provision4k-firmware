@@ -71,12 +71,12 @@
 
 ## 3. 编程专家 / 编程大师复测记录（R153–R155）
 
-调用技能：`/home/user/.doubao/agent_mode/workspace/.user_skills/dev-expert/SKILL.md`（编程专家 2.1.0，GPL-3.0-or-later；作者 智慧&半岛-www.52yuer.cn）与 `/home/user/.doubao/agent_mode/workspace/.user_skills/dev-god/SKILL.md`（编程大神 1.2.4）。
+调用技能：`~/.doubao/agent_mode/workspace/.user_skills/dev-expert/SKILL.md`（编程专家 2.1.0，GPL-3.0-or-later；作者 智慧&半岛-www.52yuer.cn）与 `~/.doubao/agent_mode/workspace/.user_skills/dev-god/SKILL.md`（编程大神 1.2.4）。
 执行路径：dev-expert Step 1 分析/路由 → Step 2 方案与安全门禁 → Step 3 执行（R153 只读审计；R154/R155 按用户“检查并完成相关内容”要求修复门禁脚本与测试、更新文档）→ Step 4 验证 → Step 5 SELF-AUDIT/交付 → Step 6 复盘记录；同时按 dev-god 代码审查规则复核 WB 新提交 diff，未发现 beta65 发布说明与版本标签不一致，发现并修复 `compile_check.py` 0/0 假通过等门禁缺陷（详见 `docs/audit-R154-R155-beta65-followup.md`）。
 
 ### 3.1 环境与基线
 
-- 仓库：`/home/user/Doubao/chats/38459604496519170/beta23-src`
+- 仓库：`.`
 - 分支/HEAD：`coreelec-21-cpm` / `dfd9fccba4`（`git pull --ff-only` 合入 WB `8bd0cd2b75` R154 与 `dfd9fccba4` beta65）；本轮 R155 门禁补强为本工作区未提交改动（提交后以实际 commit 为准）
 - 工具：Python 3.12、g++ 11、cppcheck 2.13.0、clang-tidy 14.0.0、kdk 3.4.0、shellcheck、aarch64 gcc 11.4 交叉 root + qemu-aarch64；为运行 FastVFS harness 临时编译静态 libcurl 8.6.0 到 `/tmp/curl86`（仅测试环境，不入库）
 
@@ -85,15 +85,15 @@
 | 检查项 | 命令/环境 | 结果 |
 |---|---|---|
 | 代码基线 | `git fetch origin coreelec-21-cpm` + `git status --porcelain` | 拉取到 `8bd0cd2b75`（R154）与 `dfd9fccba4`（beta65）；当前基线 `dfd9fccba4` |
-| 全量静态门禁 | `PATH=/home/user/.local/crossbin:$PATH AARCH64_SYSROOT=/home/user/.local/crossroot/usr/aarch64-linux-gnu bash scripts/lint.sh -v` | `FAIL=0 SKIP=0`；Python 23 文件 `py_compile/pyflakes/flake8/pylint/black/mypy` 全过；Shell `bash -n/dash -n/shellcheck` 全过；C `cppcheck/clang-tidy/host ASan+UBSan 8 组/aarch64 cross+qemu ASan 8 组` 全过；kdk `errors=0 warnings=0 muted=513 PASS` |
+| 全量静态门禁 | `PATH=~/.local/crossbin:$PATH AARCH64_SYSROOT=~/.local/crossroot/usr/aarch64-linux-gnu bash scripts/lint.sh -v` | `FAIL=0 SKIP=0`；Python 23 文件 `py_compile/pyflakes/flake8/pylint/black/mypy` 全过；Shell `bash -n/dash -n/shellcheck` 全过；C `cppcheck/clang-tidy/host ASan+UBSan 8 组/aarch64 cross+qemu ASan 8 组` 全过；kdk `errors=0 warnings=0 muted=513 PASS` |
 | 全量冒烟 | `bash scripts/smoke-test-dune` | `PASS=251 FAIL=0 SKIP=112`；112 条均因无镜像产物 SKIP（非失败）；新增 34b `compile_check` 0/0 拒绝与正常编译回归 PASS |
 | 本地 CI 汇总 | `PATH=... AARCH64_SYSROOT=... bash scripts/ci-local.sh` | `FAIL=0 SKIP=5`：lint/aipq-bench/skin-audit/asan-aarch64/smoke PASS；默认环境 fastvfs-harness/fastvfs-builtin/emby/compile-check-all/ant 记 SKIP（前三项已按下表手动补环境执行） |
 | FastVFS 独立 harness | `CURL_CFLAGS="-I/tmp/curl86/include" CURL_LIBS="/tmp/curl86/lib/libcurl.a -lz -lssl -lcrypto" bash tools/fastvfs-harness/build_and_run.sh` | `PASS=36 FAIL=0`，退出码 0 |
 | FastVFS 内置层 harness | 同上 `build_and_run_builtin.sh` | `PASS=26 FAIL=0`，退出码 0 |
-| Emby 离线单测 | `EMBY_SRC_DIR=/home/user/audit-kodi/kodi-r148 EMBY_RAPIDJSON_INCLUDE=/home/user/audit-kodi/deps-headers/rapidjson/include bash tools/emby-r146/run_tests.sh` | `PASS=54 FAIL=0`，退出码 0 |
+| Emby 离线单测 | `EMBY_SRC_DIR=~/audit-kodi/kodi-r148 EMBY_RAPIDJSON_INCLUDE=~/audit-kodi/deps-headers/rapidjson/include bash tools/emby-r146/run_tests.sh` | `PASS=54 FAIL=0`，退出码 0 |
 | 构建后编译门禁 | `bash tools/emby-r146/compile_check_all.sh` | 本机 exit 3 SKIP（无权威 Kodi 基线 tar / `compile_commands.json`）；WB 在 beta65 发布说明中自报构建机 fresh 源码 `16/16` 通过（本机未独立复核） |
 | compile_check 假通过回归 | `python3 -B` smoke 34b（临时 build/src/compile_commands + 缺失源码 patch + 正常 cpp） | 缺失源码返回 exit 1 并打印拒绝 0/0；正常样本 `1/1 通过` exit 0；已纳入脚本回归 |
-| Emby 补丁编译检查（直接） | `python3 tools/emby-r146/compile_check.py --kodi-src /home/user/audit-kodi/kodi-r148` | 仍因缺少 `compile_commands.json` exit 2（环境阻塞）；需 WB 构建后通过 `compile_check_all.sh` 覆盖 16 个 cpp |
+| Emby 补丁编译检查（直接） | `python3 tools/emby-r146/compile_check.py --kodi-src ~/audit-kodi/kodi-r148` | 仍因缺少 `compile_commands.json` exit 2（环境阻塞）；需 WB 构建后通过 `compile_check_all.sh` 覆盖 16 个 cpp |
 | R152 模板合并校验 | `xml_merge.py config/guisettings.xml device/guisettings.xml` + ET 解析 | 直接子 `<setting>` 24 个，嵌套 setting 0，`locale.language=resource.language.zh_cn`、`audiooutput.guisoundmode=0`、`bluray.playerregion=4`、`filecache.buffermode=4`、`services.webserverpassword=kodi` |
 | `kodi-config` 语法/静态 | `sh -n` + `shellcheck -S warning projects/.../scripts/kodi-config` | 通过，无告警 |
 | 修改单元语法 | `systemd-analyze verify` 6 个单元 | 无语法告警；仅提示宿主缺少 `/usr/lib/kodi/kodi.sh`、`/usr/lib/coreelec/*.sh` 等目标机路径（预期） |

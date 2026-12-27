@@ -3,7 +3,7 @@ DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta59（皮肤 2.0.0~rc136，dune-co
 一、紧急修复：R142 / beta59（修复 beta58 真机 Kodi 无法启动）
   beta58 / R139 将 SQLite 升至 3.55.0 时，autosetup 构建默认不生成 SONAME，
   交叉链接时 Kodi 把构建机绝对路径写进 DT_NEEDED：
-  /workspace/.../sysroot/usr/lib/libsqlite3.so
+  .../sysroot/usr/lib/libsqlite3.so
   设备上该路径不存在，导致 kodi.bin 报 shared libraries 加载失败并持续重启；
   nfsdcld 受同一问题影响，boot-trace 因 Kodi 不存活一直未收尾（/flash 保持 rw）。
   修复：

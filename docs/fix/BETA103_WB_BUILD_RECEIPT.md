@@ -123,13 +123,13 @@
 |---|---|
 | 构建主机/操作人/日期 | WB 构建机 / builder / 2026-12-26 |
 | 拉取提交/工作树状态 | `1c2b4e1c3d`（含 `cc04556d49` 与本回执提交），快进合并后工作树干净；WB 审计加固另提交见下 |
-| release 日志路径、起止耗时、exit code | `/workspace/cache/beta103-build-20261226/release2.log`（干净解包全量，exit 0，约 22m38s）；`release3.log`（`CONFIG_DEBUG_ATOMIC_SLEEP=y` 修正后重编，exit 0，约 10m50s）；首次 `release.log` 因内核旧 `.image/.config` 复用导致 `silentoldconfig` 遇 `(NEW)` 项 abort（exit 1，已按第三节清除 `install_pkg/linux-.../.image` 后重建） |
-| mkimage 日志路径、耗时、exit code | `/workspace/cache/beta103-build-20261226/mkimage.log`，exit 0 |
+| release 日志路径、起止耗时、exit code | `cache/beta103-build-20261226/release2.log`（干净解包全量，exit 0，约 22m38s）；`release3.log`（`CONFIG_DEBUG_ATOMIC_SLEEP=y` 修正后重编，exit 0，约 10m50s）；首次 `release.log` 因内核旧 `.image/.config` 复用导致 `silentoldconfig` 遇 `(NEW)` 项 abort（exit 1，已按第三节清除 `install_pkg/linux-.../.image` 后重建） |
+| mkimage 日志路径、耗时、exit code | `cache/beta103-build-20261226/mkimage.log`，exit 0 |
 | 内核编译日志路径/Image/modules 数量/告警数 | `release3.log` 内含全量 `Image modules` 编译；`Image.lzo` 19,881,984 字节 SHA256 `0636bdc7dcc686027d52420ab7b3dc592f10874e46d8e1836dc1198ca07a26a1`；`System.map` 5,423,515 字节；`Module.symvers` 735,858 字节；模块 `*.ko` 901 个；`depmod` 无未知符号告警（仅既有无害 `modules.builtin.modinfo` 提示）；`vmlinux`/`System.map` 含 `T __might_sleep` 与 `___might_sleep` |
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta103.tar` 大小/SHA256 | 273,469,440 字节 / `896b257dc6e7529ea7aa1cb93781ed8c5a678761e2f8bb38b0fce9555adcbca3` |
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta103-Generic.img.gz` 大小/SHA256 | 249,733,389 字节 / `c0fc832395f4efeb85fd1b173b960b84fc1d80516696dfc3b0410ce08d423c9a` |
 | `DuneRemote-v1.5.0.apk` 站点发布校验（SHA256/大小/证书） | 站点无 App 专区，APK 不打包进镜像、由 `duneremote-app` 分支/tag `DuneRemote-v1.5.0`（commit `14d60123e1`）独立分发；核对远端 APK 2,401,996 字节、SHA256 `6029cfcfd91e0fe6708a97c5894a0e9583de6dc6ecb759ff58559a52a0cbab1e`，与第 0 节及 R255 文档一致，证书 SHA256 `e74864fbf5df744852fdf2b0c6f697388d0fca27bc582a944dd8e9b8b2644a19`（与 v1.4.3 同证书） |
-| 站点 `index.html` / 回归矩阵 / 更新日志 / selftest 文件更新与线上 HTTP/HTTPS 校验 | `index.html`、`log-paths.html`、`DuneHD-真机回归矩阵.md`（新增第 32 条，共 32 条）、`/workspace/DuneHD-ProVision4K-更新日志.md` 已同步 beta103 与产物 SHA256；自检脚本仍 v6.4（SHA256 `669aa288…26b6b`）；线上实测全部 HTTP 200 且字节数一致，beta97 旧包 404 |
+| 站点 `index.html` / 回归矩阵 / 更新日志 / selftest 文件更新与线上 HTTP/HTTPS 校验 | `index.html`、`log-paths.html`、`DuneHD-真机回归矩阵.md`（新增第 32 条，共 32 条）、`DuneHD-ProVision4K-更新日志.md` 已同步 beta103 与产物 SHA256；自检脚本仍 v6.4（SHA256 `669aa288…26b6b`）；线上实测全部 HTTP 200 且字节数一致，beta97 旧包 404 |
 | 门禁表（第四节）实际结果（逐项 PASS/FAIL/SKIP + 证据路径） | `compile_check_all.sh` 真实 PASS（30 补丁零 fuzz、46/46、rc=0，`compile_check.log`）；`fastvfs-harness` `RESULT PASS=68 FAIL=0`；`smoke-test-dune` `PASS=480 FAIL=0 SKIP=29`（`smoke.log`）；`lint.sh -v` `FAIL=0 SKIP=0`；`verify-kdk --strict` `errors=0 warnings=0 muted=0`；`verify-skin-clean.py` PASS（media 158/include 58）；`skin_button_contract.py` PASS（78 checks）；皮肤 `skin_audit.py` 全部通过（focus 203 失败 0）；`scripts/ci-local.sh` `FAIL=0 SKIP=0`（11 项全 PASS）；内核全量 `Image modules` exit 0、无未知符号（见上） |
 | 真机验收（第五节 #1–#20）实际结果 + 日志包名/路径 | 未执行（WB 无真机，须用户刷机后按第五节 #1–#20 与 `DuneHD-真机回归矩阵.md` 第 32 条逐项回填；异常连同 `dune-logs-v6.4-*.tar.gz`、`dmesg`、`journalctl -b`、`kodi.log` 回传） |
 | 未闭环项/已知问题/回滚结论 | 见第八节；其中阻断项 `__might_sleep` 已在 WB 构建期修复并复验，其余为真机验收项与内核侧边界 |

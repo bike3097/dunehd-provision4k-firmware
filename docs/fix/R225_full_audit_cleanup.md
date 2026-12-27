@@ -16,7 +16,7 @@
 
 ## 二、全量检查结果
 
-- C：`cppcheck --enable=all` 0 警告；`clang-tidy` 0 警告；host ASan+UBSan 8 组参数全过；aarch64 交叉 ASan（`AARCH64_SYSROOT=/home/user/.local/crossroot`）PASS。
+- C：`cppcheck --enable=all` 0 警告；`clang-tidy` 0 警告；host ASan+UBSan 8 组参数全过；aarch64 交叉 ASan（`AARCH64_SYSROOT=~/.local/crossroot`）PASS。
 - Python：46 个文件 py_compile / pyflakes / flake8 / pylint / black / mypy 全过；`audit-extra-scope.sh` 的 Python Ruff `FE9` PASS。
 - Shell：范围内全部脚本 `bash -n` / `dash -n` / `shellcheck` PASS（含新增的 3 个）。
 - XML / Ant：自研 XML 良构检查 PASS；Ant `validate audit kdk lint` PASS。

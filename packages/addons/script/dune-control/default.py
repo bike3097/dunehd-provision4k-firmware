@@ -34,6 +34,7 @@ import time
 import xml.etree.ElementTree as ET
 
 import dune_menu_log as LOG
+import state_store
 import xbmc
 import xbmcaddon
 import xbmcgui
@@ -1543,7 +1544,7 @@ PLAYBACK_COMMANDS = ("next", "prev", "back", "stop", "osdback", "episodes")
 # 无保护时快速连按会并发执行 Player.Stop/Player.Open/Dialog.Close/ReplaceWindow，
 # 造成脚本堆积、窗口切换竞态甚至 Kodi 界面卡死。用跨进程 flock 单实例锁 + 同类
 # 命令短时间内防抖，超出的连按直接丢弃；锁只覆盖单条短命令，不阻塞正常操作。
-_PLAYBACK_LOCK_DIR = os.environ.get("DUNE_CONTROL_LOCK_DIR") or "/tmp"
+_PLAYBACK_LOCK_DIR = os.environ.get("DUNE_CONTROL_LOCK_DIR") or state_store.temp_dir()
 _PLAYBACK_LOCK_PATH = os.path.join(_PLAYBACK_LOCK_DIR, "dune-control-playback.lock")
 _PLAYBACK_COOLDOWNS = {
     "next": 0.15,

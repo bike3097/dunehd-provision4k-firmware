@@ -78,7 +78,7 @@ cache：`cache/incremental-beta75-20261222/`（清理清单 `cleanup-manifest.tx
 - **自检脚本分发**：站点 `dune-selftest.txt` 替换为源码 v5.3（R214 后），SHA 实算 `0d839cfb...48275`，与页面标注一致。
 - **镜像包入下载区**：tar / img.gz / 各自 .sha256 复制到站点，SHA 三方一致（构建产物 / 站点文件 / 页面）。
 - **build.py**：R213 之前的旧生成器，运行会覆盖静态稿，已在文件头加显著说明「保留存档、发布前勿执行」，站点源以 R213 静态 HTML 为准。
-- **更新日志** `/workspace/DuneHD-ProVision4K-更新日志.md`：新增 beta75 段（用户视角、去 AI 味，讲开机日志/字体/自检，不写补丁与编译细节），beta74 归档；顶部版本口径与版本对应关系同步。
+- **更新日志** `DuneHD-ProVision4K-更新日志.md`：新增 beta75 段（用户视角、去 AI 味，讲开机日志/字体/自检，不写补丁与编译细节），beta74 归档；顶部版本口径与版本对应关系同步。
 - **真机回归矩阵** `DuneHD-真机回归矩阵.md`：扩到 23 条，新增第 23 条 R212/R214 验收。
 - 发布一致性核验：站点 index/log-paths 无 `beta74`/`v5.2`/旧 selftest SHA/`fa2d0ae5`/`全部 20 条`/`设计红线延续` 等旧口径；五个 tab 锚点齐全、sharecode 外链保留、内联 JS `node --check` 通过。rc138 仅存于 beta61 历史章节（当时皮肤升级事实），非当前口径。
 

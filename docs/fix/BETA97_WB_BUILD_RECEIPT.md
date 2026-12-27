@@ -1,7 +1,7 @@
 # beta97（1.0.1R1beta97）WB 干净解包构建、审计与发布回执
 
 日期：2026-12-25
-执行方：WB（本机沙箱 `/workspace/blu-ray-player-system-backup/CoreELEC-cpm`，builder 用户构建）
+执行方：WB（本机沙箱 `blu-ray-player-system-backup/CoreELEC-cpm`，builder 用户构建）
 分支：`coreelec-21-cpm`（`dunehd-provision4k-firmware`）
 对外版本：`1.0.1R1beta97`（`DUNE_RELEASE_TAG` 单点，由 R249+R250 并入同一版本，beta96 已发布不复用）
 镜像内组件口径：皮肤 `skin.bluray 2.0.0~rc174`、`script.dune-control 1.0.17`、`dune-features 1.0.12`、`dune-selftest v6.4`、TinyPPI `2.13.0`（补丁 0001 R249 原生 DV 元数据回退 + 0002）、`script.module.sidedata 1.6.0`（含 aarch64 `libdovi.so`）、`plugin.video.filteredmovies 1.6.8`（补丁 0001–0010）；Kodi 内置补丁 27 个（101.50 + 102~124 + 126 + 128 + dovi-cmv40-compat，删除 125/127，新增 128）。
@@ -27,7 +27,7 @@
 
 `runuser -u builder -- env CCACHE_DISABLE=1 PROJECT=Amlogic-ce DEVICE=Amlogic-ng scripts/image release` → `... scripts/image mkimage`
 
-结果：release exit=0（干净解包全量重编约 18 分钟，含 Kodi、TinyPPI 2.13.0、皮肤 rc174、dune-control 1.0.17），mkimage exit=0（1m16s）。证据日志在 `/workspace/cache/beta97-build-20261225/`（`compile_check.log`、`compile_check_final.log`、`release.log`、`mkimage.log`、`smoke.log`、`lint.log`、`verify-kdk.log`）。
+结果：release exit=0（干净解包全量重编约 18 分钟，含 Kodi、TinyPPI 2.13.0、皮肤 rc174、dune-control 1.0.17），mkimage exit=0（1m16s）。证据日志在 `cache/beta97-build-20261225/`（`compile_check.log`、`compile_check_final.log`、`release.log`、`mkimage.log`、`smoke.log`、`lint.log`、`verify-kdk.log`）。
 
 > 说明：干净解包后 Kodi 主编译数据库尚未生成时，`compile_check_all.sh` 曾误匹配 `kodi-platform` 的 `compile_commands.json` 报 3 个缺 cmake 生成头的假失败；Kodi 编译数据库与生成头重建后按字母序优先匹配主 Kodi 数据库，复跑为真实 PASS（46/46）。
 
@@ -52,7 +52,7 @@
 
 ## 四、发布产物与站点上线核对
 
-发布目录 `/workspace/firmware-site`（线上 `https://a306768c82f888957.app.workbuddy.host/?sharecode=VJLRPHHBVY`），beta96 旧包及其 `.sha256` 已从站点删除（线上 404）。
+发布目录 `firmware-site`（线上 `https://a306768c82f888957.app.workbuddy.host/?sharecode=VJLRPHHBVY`），beta96 旧包及其 `.sha256` 已从站点删除（线上 404）。
 
 | 产物 | 大小（字节） | SHA256 |
 |---|---|---|
@@ -64,7 +64,7 @@
 - `index.html`：标题/版本徽标/下载链接与 SHA256 改 beta97，新增 beta97 亮点区块、beta96 标历史版本，回归矩阵表补齐第 31 条（行号 1–31 连续）并注明第 29/30 条并行预取断言自 beta97 起不再适用；
 - `log-paths.html`：版本、自检脚本路径与 R249/R250 脚本核对口径同步至 beta97 / v6.4；
 - `DuneHD-真机回归矩阵.md`（站点）：新增第 31 条（beta97 R249/R250 日志复查修复验收），标题/判定统一 31 条；
-- `/workspace/DuneHD-ProVision4K-更新日志.md`：新增 beta97 用户视角段落（不含编译/测试/补丁内部词），beta96 标历史版本，交付表当前包与 SHA256 更新。
+- `DuneHD-ProVision4K-更新日志.md`：新增 beta97 用户视角段落（不含编译/测试/补丁内部词），beta96 标历史版本，交付表当前包与 SHA256 更新。
 - 线上实测（HTTPS + Range）：beta97 `.tar` / `.img.gz` 及各自 `.sha256`、`index.html`、`log-paths.html`、`DuneHD-真机回归矩阵.md`、`dune-selftest.txt` 全部 200 且字节数与本地一致；beta96 双包 GET 返回 404。
 
 ## 五、剧库独立交付说明（不进镜像）

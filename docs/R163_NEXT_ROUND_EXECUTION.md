@@ -50,7 +50,7 @@
 ### 阶段 0 · 拉取与基线冻结
 
 ```bash
-cd /home/user/Doubao/chats/38459604496519170/beta23-src
+cd .
 git status --short
 git fetch origin coreelec-21-cpm
 git pull --ff-only origin coreelec-21-cpm

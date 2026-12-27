@@ -61,6 +61,6 @@
 - `scripts/smoke-test-dune`：`PASS=339 FAIL=0 SKIP=113`（SKIP 为无构建产物的镜像级判据；含 R227–R233 全部新旧断言与 R233 新 mock）。
 - `scripts/lint.sh -v`：`FAIL=0 SKIP=1`（仅缺 aarch64 交叉工具链）；`scripts/verify-kdk --strict`：errors=0 warnings=0；`verify-skin-clean.py` PASS；`skin_audit.py --root packages/mediacenter/kodi-theme-bluray` 全部通过；`skin_button_contract.py` PASS（78 checks）。
 - `scripts/ci-local.sh`：`FAIL=0 SKIP=7`（环境依赖缺失项）。
-- `scripts/audit-extra-scope.sh`：脚本内 `python-ruff-FE9` 因本机缺 `python3 -m ruff` 模块、`dtb-consistency` 因 PATH 无 `dtc` 记 FAIL=2 SKIP=3；按同等命令改用 `/home/user/.local/bin/ruff check --select F,E9 $(sed -n 's/^py: //p' scripts/lint-scope.txt)` 输出 `All checks passed!`，改用 `/home/user/.build/dtc` 反编译并运行 `scripts/check-r219-dtb.py` 输出 `R219 六处 DTB 属性反编译核验 OK`（仅 dtc 自带 unit_address 警告）。
+- `scripts/audit-extra-scope.sh`：脚本内 `python-ruff-FE9` 因本机缺 `python3 -m ruff` 模块、`dtb-consistency` 因 PATH 无 `dtc` 记 FAIL=2 SKIP=3；按同等命令改用 `~/.local/bin/ruff check --select F,E9 $(sed -n 's/^py: //p' scripts/lint-scope.txt)` 输出 `All checks passed!`，改用 `~/.build/dtc` 反编译并运行 `scripts/check-r219-dtb.py` 输出 `R219 六处 DTB 属性反编译核验 OK`（仅 dtc 自带 unit_address 警告）。
 - `tools/emby-r146/compile_check_all.sh` 本机因缺 `sources/kodi/kodi-e0614*.tar.gz` 与含 `compile_commands.json` 的构建目录按设计 SKIP exit 3；真实交叉编译检查待 WB。
 - **尚未 WB 构建，未真机复测**；beta88 需与尚未构建的 beta83–beta87 一并进入镜像验收。

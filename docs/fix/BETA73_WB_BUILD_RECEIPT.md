@@ -20,7 +20,7 @@ cache：`cache/cleanbuild-beta73-20261222/`（清理清单 `cleanup-manifest.txt
 - 清理前证据留档 `cache/cleanbuild-beta73-20261222/cleanup-manifest.txt`。
 - 物理删除整个构建目录 `build.DuneHD-Amlogic-ng.arm-21`（27G），从零 clean build。
 - 物理删除老源码包 `sources/kodi/kodi-21.3-Omega.tar.gz` 及配套 `.sha256`/`.url`（上游原版，项目 `package.mk` 实际用 fork 基线 `e0614...`，compile_check 亦只认 e0614）。
-- 保留：`/root/.cache/ccache`（132M）、`sources/` 全部包（含在用的 `kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1.tar.gz`，SHA256 `a4dc38e5...d3b5`）。
+- 保留：`~/.cache/ccache`（132M）、`sources/` 全部包（含在用的 `kodi-e0614d7a6713369bbcfe42152223f1cdaec3dbf1.tar.gz`，SHA256 `a4dc38e5...d3b5`）。
 
 ## 三、编译
 
@@ -54,7 +54,7 @@ cache：`cache/cleanbuild-beta73-20261222/`（清理清单 `cleanup-manifest.txt
 
 门禁异常闭环：首次 lint/smoke 各出现 1 项 FAIL，均非代码问题——
 1) smoke「固件包缺失」：mkimage 前跑，镜像尚未生成；mkimage 后重跑即 PASS=434 FAIL=0。
-2) lint aarch64 ASan rc=255：`qemu-aarch64: Could not open '/lib/ld-linux-aarch64.so.1'`；根因是本次调用误传不存在的 `AARCH64_SYSROOT=/home/user/.local/crossroot/...`，而 `asan-aarch64.sh` 默认 `SYSROOT=/usr/aarch64-linux-gnu`（loader 实际在此）。按系统默认重跑两轮全过，非门禁/代码缺陷。
+2) lint aarch64 ASan rc=255：`qemu-aarch64: Could not open '/lib/ld-linux-aarch64.so.1'`；根因是本次调用误传不存在的 `AARCH64_SYSROOT=~/.local/crossroot/...`，而 `asan-aarch64.sh` 默认 `SYSROOT=/usr/aarch64-linux-gnu`（loader 实际在此）。按系统默认重跑两轮全过，非门禁/代码缺陷。
 
 ## 六、产物与发布
 
@@ -64,7 +64,7 @@ cache：`cache/cleanbuild-beta73-20261222/`（清理清单 `cleanup-manifest.txt
 | img.gz | `b18f554e147340a8665425488122ab4484547cafb59dc9f65c677f70d65d5ca7` |
 | dune-selftest.txt (v5.2) | `fa2d0ae5e661462fece8061cf2537539395238fea93724d0be790432b954893d`（不变） |
 
-站点 `/workspace/firmware-site/`：下载区双包 + SHA、标题/版本徽章/日期、日志路径版本标注、README 版本口径全部更新为 beta73；beta73 镜像包已复制到下载区，SHA 三方一致（构建产物 / 站点 .sha256 / 页面）。站点内嵌更新日志动态读取 `/workspace/DuneHD-ProVision4K-更新日志.md`，已新增 beta73 段（用户视角：音量条 0–100、皮肤清理；去 AI 味、不写编译测试内容），beta72 归档；真机回归矩阵扩到 21 条，新增第 21 条 R209–R210 验收。index.html / log-paths.html 已重生成：beta73 下载链接 4 处、beta72 旧链接 0、旧 SHA 0、新 SHA 各 1、selftest SHA 2 处。
+站点 `firmware-site/`：下载区双包 + SHA、标题/版本徽章/日期、日志路径版本标注、README 版本口径全部更新为 beta73；beta73 镜像包已复制到下载区，SHA 三方一致（构建产物 / 站点 .sha256 / 页面）。站点内嵌更新日志动态读取 `DuneHD-ProVision4K-更新日志.md`，已新增 beta73 段（用户视角：音量条 0–100、皮肤清理；去 AI 味、不写编译测试内容），beta72 归档；真机回归矩阵扩到 21 条，新增第 21 条 R209–R210 验收。index.html / log-paths.html 已重生成：beta73 下载链接 4 处、beta72 旧链接 0、旧 SHA 0、新 SHA 各 1、selftest SHA 2 处。
 
 ## 七、DuneRemote（按红线不处理）
 

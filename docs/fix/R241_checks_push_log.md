@@ -1,7 +1,7 @@
 # R241 全量门禁复测与推送日志
 
 日期：2026-12-25
-仓库：`/home/user/Doubao/chats/38459604496519170/beta23-src`
+仓库：`.`
 分支：`coreelec-21-cpm`（远端 `origin`：`github-dune:bike3097/dunehd-provision4k-firmware.git`）
 基线提交：`15f9000c43`（R241：皮肤 UI 布局加固，OSD 时间码防截断与全屏时间到秒）
 目标版本：固件 `1.0.1R1beta93`、`skin.bluray 2.0.0~rc170`
@@ -10,14 +10,14 @@
 
 | 工具 | 版本 / 路径 |
 | --- | --- |
-| Python | 3.11.9（`/home/user/.local/bin/python3`） |
+| Python | 3.11.9（`~/.local/bin/python3`） |
 | Bash | GNU bash 5.1.16 |
 | dash | `/bin/dash` 可用 |
 | ShellCheck | 0.11.0 |
-| ruff | 0.17.8（独立 CLI `/home/user/.local/bin/ruff`） |
-| Apache Ant | 1.10.18（`/home/user/tools/apache-ant-1.10.18/bin/ant`） |
+| ruff | 0.17.8（独立 CLI `~/.local/bin/ruff`） |
+| Apache Ant | 1.10.18（`~/tools/apache-ant-1.10.18/bin/ant`） |
 | JDK | OpenJDK 11.0.33.1（`JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64`） |
-| kdk | 3.4.0（Kodi Omega，`/home/user/.local/bin/kdk`） |
+| kdk | 3.4.0（Kodi Omega，`~/.local/bin/kdk`） |
 
 ## 二、Python 全家桶
 

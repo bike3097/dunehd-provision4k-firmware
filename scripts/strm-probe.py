@@ -52,7 +52,7 @@ UA = "strm-probe/1.0 (Kodi/21 CoreELEC)"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     """手动跟跳转，才能逐跳计时；urllib 默认会自动跟完，时间就混成一段。"""
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(self, _req, _fp, _code, _msg, _headers, _newurl):
         return None
 
 

@@ -11,7 +11,7 @@
 | 内核补丁零 fuzz 应用 | 在 pristine Amlogic 4.9.269（`/tmp/linux-r257`）执行 `patch -p1 --dry-run --fuzz=0 --batch`：`linux-15-r258-vrtc-probe-fix.patch`（1641 B）、`linux-16-r258-tca6507-ctl-gpio.patch`（1319 B）、`linux-17-r258-adc-keypad-remove-fix.patch`（455 B）均成功，0 fuzz、0 `.rej/.orig`；三补丁各只改 1 个文件 |
 | 内核对象编译 | `aarch64-linux-gnu-gcc 11.4.0`（`/tmp/crossbin`）`make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- drivers/amlogic/vrtc/aml_vrtc.o drivers/leds/leds-tca6507.o drivers/amlogic/input/keyboard/adc_keypad.o` exit 0，0 warning / 0 error |
 | 内核全量构建 | `/tmp/linux-r257-work` 叠加 R258 三补丁后 `make -j2 ARCH=arm64 CROSS_COMPILE=/tmp/crossbin/aarch64-linux-gnu- Image modules` exit 0；`Image` 30,994,440 B（SHA256 `8cddda2b32b7d224f3977959de6aa21a78ce3adee5f3ebac59520045ea61c3c3`）、`vmlinux` 38,174,280 B、866 个 `.ko`；全量告警 58 条均为既有 Amlogic 驱动，三个改动文件 0 warning / 0 error；增量重编 `adc_keypad.o` 后再次链接 `Image modules` exit 0 |
-| DTS/DTB | `/home/user/.build/dtc`（DTC 1.4.5）`-I dts -O dtb` exit 0（仅既有 simple_bus_reg/__symbols__ 类 warning）；新旧 DTB `dtc -I dtb -O dts` diff 仅 `rtc`、`dwc3@fde00000` 两属性、`tca6507@45` `ctl_gpio`、`adc_keypad` 四处；87972 B，SHA256 `6dd0e3a08519951638b0c74bff45ead233b0beec5660b9363112c253a00e3cd8`；`dtb.img` 与单板 DTB 字节一致 |
+| DTS/DTB | `~/.build/dtc`（DTC 1.4.5）`-I dts -O dtb` exit 0（仅既有 simple_bus_reg/__symbols__ 类 warning）；新旧 DTB `dtc -I dtb -O dts` diff 仅 `rtc`、`dwc3@fde00000` 两属性、`tca6507@45` `ctl_gpio`、`adc_keypad` 四处；87972 B，SHA256 `6dd0e3a08519951638b0c74bff45ead233b0beec5660b9363112c253a00e3cd8`；`dtb.img` 与单板 DTB 字节一致 |
 | 静态检查 | 见下节门禁 |
 
 ## 二、门禁复测

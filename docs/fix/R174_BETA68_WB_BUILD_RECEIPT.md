@@ -63,7 +63,7 @@ kodi.bin MD5：`e39dcc5bc5f97c0fdc014ee65c04f573`
 
 ## 七、发布
 
-- 新产物与 selftest 5.1 已复制到 `/workspace/firmware-site/`
+- 新产物与 selftest 5.1 已复制到 `firmware-site/`
 - `build.py` 三处 SHA 更新、selftest 说明 v5.0→v5.1、补充 R171–R174 用户视角说明
 - 真机回归矩阵第 16 条补 R173/R174 验收点，第 12 条 selftest 版本/SHA 同步
 - 更新日志 beta68 段补 Vivid+、Emby 窗口冲突、ISO 播放、播放日志、selftest v5.1 说明（去 AI 味，用户视角，不写编译测试内容）

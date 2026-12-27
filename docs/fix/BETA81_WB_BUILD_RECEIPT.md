@@ -59,7 +59,7 @@ HEAD：待提交（本回执与 R221 补丁/文档同批提交）
 3. **R219 DTB 两处根因性改动真机风险**：`io_hiu_base` 与 `aml-audio-card,effect` 生效后需回归 HDMI/HDR/DV、PCM/直通/模拟音频；异常按 `docs/wb-followup-R219.md` 回退。
 4. **保留的已知无害噪声**：T9015 DAPM route 8 条、TDM I2SIn CLK 重复注册、film grain、ion fb/secure、USB port2 重试、DHD/Pcie 首轮加载、systemd/udev/NFS 用户态噪声；selftest v5.3 已归类。
 5. **DuneRemote APK 未处理**：按红线「只搞固件、不搞 APK」，v1.3.11 APK 由用户自行发布。
-6. **站点与对外更新日志**：按本轮要求「最终增量编译推送源码」，仅推送源码与发布说明，未改 `/workspace/firmware-site` 与 `/workspace/DuneHD-ProVision4K-更新日志.md`；站点/更新日志 beta81 段留待授权发布后执行。
+6. **站点与对外更新日志**：按本轮要求「最终增量编译推送源码」，仅推送源码与发布说明，未改 `firmware-site` 与 `DuneHD-ProVision4K-更新日志.md`；站点/更新日志 beta81 段留待授权发布后执行。
 
 ## 五、移交豆包
 

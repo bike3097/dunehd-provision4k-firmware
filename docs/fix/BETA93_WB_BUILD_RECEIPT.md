@@ -1,7 +1,7 @@
 # beta93（1.0.1R1beta93）WB 构建、代码审计与发布回执
 
 日期：2026-12-25
-执行方：WB（本机沙箱 `/workspace/blu-ray-player-system-backup/CoreELEC-cpm`，builder 用户构建）
+执行方：WB（本机沙箱 `blu-ray-player-system-backup/CoreELEC-cpm`，builder 用户构建）
 分支：`coreelec-21-cpm`（`dunehd-provision4k-firmware`）
 对外版本：`1.0.1R1beta93`（`DUNE_RELEASE_TAG` 单点未改，未开 beta94）
 镜像内组件口径：皮肤 `skin.bluray 2.0.0~rc171`、`script.dune-control 1.0.16`、`dune-features 1.0.11`、`dune-selftest v6.3`、TinyPPI `2.13.0`、`plugin.video.filteredmovies 1.6.7`（补丁 0001–0009），Kodi 内置补丁 24 个。
@@ -46,7 +46,7 @@
 
 ## 四、发布产物与站点上线核对
 
-发布目录 `/workspace/firmware-site`（线上 `https://a306768c82f888957.app.workbuddy.host`），beta92 旧包及其 `.sha256` 已从站点删除（线上请求实测返回 404）。
+发布目录 `firmware-site`（线上 `https://a306768c82f888957.app.workbuddy.host`），beta92 旧包及其 `.sha256` 已从站点删除（线上请求实测返回 404）。
 
 | 产物 | 大小（字节） | SHA256 |
 |---|---|---|
@@ -58,7 +58,7 @@
 - `index.html`：标题/版本徽标/下载卡片与下载表链接和 SHA256 改为 beta93，新增 beta93 更新亮点区块并将 beta92 标为历史版本，自检卡片升级为 v6.3 与新 SHA256，回归矩阵表补齐第 25/26 条并新增第 27 条（行号 1–27 连续）。线上 GET 200、内容与哈希一致。
 - `log-paths.html`：版本、自检 v6.3 与 SHA256、文件名模板同步。线上 GET 200。
 - `DuneHD-真机回归矩阵.md`（站点）：新增第 27 条（beta93 真机验收），标题/判定/自检说明统一 27 条与 v6.3。
-- `/workspace/DuneHD-ProVision4K-更新日志.md`：新增 beta93 用户视角段落（含升级后音量变响的前置提醒、剧库独立安装说明），beta92 改历史版本，交付表当前包与 SHA256 更新；beta93 段无编译/测试/补丁内部细节词汇。
+- `DuneHD-ProVision4K-更新日志.md`：新增 beta93 用户视角段落（含升级后音量变响的前置提醒、剧库独立安装说明），beta92 改历史版本，交付表当前包与 SHA256 更新；beta93 段无编译/测试/补丁内部细节词汇。
 - 线上实测：`.tar` / `.img.gz` 及各自 `.sha256` HEAD 均 200，字节数与上表精确一致；自检脚本线上 GET 200 且下载内容 SHA256 与上表一致；旧 beta92 包 GET（含 Range）返回 404。
 
 ## 五、剧库独立交付说明（不进镜像）
@@ -67,7 +67,7 @@
 
 ## 六、证据目录与未闭环项
 
-- 构建与门禁证据日志：`/workspace/cache/beta93-build-20261225/`（`release-r245.log`、`mkimage-r245.log`、`compile_check.log`、`lint-postbuild.log`、`smoke.log`、`SHA256SUMS-target.txt`、`status-r245.txt`）；构建前基线检查日志在 `/workspace/cache/pre-beta93-20261225/`。
+- 构建与门禁证据日志：`cache/beta93-build-20261225/`（`release-r245.log`、`mkimage-r245.log`、`compile_check.log`、`lint-postbuild.log`、`smoke.log`、`SHA256SUMS-target.txt`、`status-r245.txt`）；构建前基线检查日志在 `cache/pre-beta93-20261225/`。
 - 未闭环项（需用户真机执行，已在回归矩阵第 27 条列出）：
   1. 双层杜比视界 FEL ISO（16193/15054/15085，含 STRM 302 转 ISO）按 DTS 配对后的长时间播放/切字幕 seek 实测不花屏、无 5s decoder timeout；MKV/HEVC 回归。
   2. 音量曲线（电视音量 33 下 50%/25%/10%/0%/100%）听感与 HDMI 透传；升级后首次播放先把音量调低。

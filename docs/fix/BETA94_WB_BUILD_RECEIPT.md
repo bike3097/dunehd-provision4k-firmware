@@ -1,7 +1,7 @@
 # beta94（1.0.1R1beta94）WB 构建、截屏花屏修复与发布回执
 
 日期：2026-12-25
-执行方：WB（本机沙箱 `/workspace/blu-ray-player-system-backup/CoreELEC-cpm`，builder 用户构建）
+执行方：WB（本机沙箱 `blu-ray-player-system-backup/CoreELEC-cpm`，builder 用户构建）
 分支：`coreelec-21-cpm`（`dunehd-provision4k-firmware`）
 对外版本：`1.0.1R1beta94`（`DUNE_RELEASE_TAG` 单点升至 beta94，beta93 已发布不复用）
 镜像内组件口径：皮肤 `skin.bluray 2.0.0~rc171`、`script.dune-control 1.0.16`、`dune-features 1.0.11`、`dune-selftest v6.3`、TinyPPI `2.13.0`、`plugin.video.filteredmovies 1.6.7`（补丁 0001–0009），Kodi 内置补丁 25 个（24→25）。
@@ -25,7 +25,7 @@
 命令（builder 用户，CCACHE_DISABLE=1）：
 `PROJECT=Amlogic-ce DEVICE=Amlogic-ng scripts/image release` → `... scripts/image mkimage`
 
-结果：release exit=0，mkimage exit=0，用时约 15m27s；25 补丁干净解包编译通过，变更包重编重打。证据日志在 `/workspace/cache/beta94-build-20261225/`（`release.log`、`mkimage.log`、`status.txt`、`compile_check.log`、`smoke.log`、`lint.log`、`kdk.log`、`skin_*.log`、`SHA256SUMS-target.txt`）。
+结果：release exit=0，mkimage exit=0，用时约 15m27s；25 补丁干净解包编译通过，变更包重编重打。证据日志在 `cache/beta94-build-20261225/`（`release.log`、`mkimage.log`、`status.txt`、`compile_check.log`、`smoke.log`、`lint.log`、`kdk.log`、`skin_*.log`、`SHA256SUMS-target.txt`）。
 
 ## 三、构建后全量门禁与静态核对（最终树实测）
 
@@ -42,7 +42,7 @@
 
 ## 四、发布产物与站点上线核对
 
-发布目录 `/workspace/firmware-site`（线上 `https://a306768c82f888957.app.workbuddy.host/?sharecode=VJLRPHHBVY`），beta93 旧包及其 `.sha256` 已从站点删除（线上 GET 含 Range 实测 404）。
+发布目录 `firmware-site`（线上 `https://a306768c82f888957.app.workbuddy.host/?sharecode=VJLRPHHBVY`），beta93 旧包及其 `.sha256` 已从站点删除（线上 GET 含 Range 实测 404）。
 
 | 产物 | 大小（字节） | SHA256 |
 |---|---|---|
@@ -54,7 +54,7 @@
 - `index.html`：标题/版本徽标/下载链接与 SHA256 改 beta94，新增 beta94 亮点区块、beta93 标历史版本，回归矩阵表补齐第 28 条（行号 1–28 连续）；线上 GET 200、内容与哈希一致。
 - `log-paths.html`：版本、路径核对范围同步至 beta94/R246；线上 GET 200。
 - `DuneHD-真机回归矩阵.md`（站点）：新增第 28 条（beta94 截屏验收），标题/判定统一 28 条。
-- `/workspace/DuneHD-ProVision4K-更新日志.md`：新增 beta94 用户视角段落（不含编译/测试/补丁内部词），beta93 标历史版本，交付表当前包与 SHA256 更新。
+- `DuneHD-ProVision4K-更新日志.md`：新增 beta94 用户视角段落（不含编译/测试/补丁内部词），beta93 标历史版本，交付表当前包与 SHA256 更新。
 - 线上实测：beta94 `.tar` / `.img.gz` 及各自 `.sha256` HEAD 均 200 且字节数精确一致；自检脚本线上 GET 200 且 SHA256 一致；旧 beta93 双包 GET（含 Range）返回 404。
 
 ## 五、剧库独立交付说明（不进镜像）

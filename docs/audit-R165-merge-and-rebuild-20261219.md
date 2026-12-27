@@ -33,7 +33,7 @@ SKIP=29 为无镜像构建树阶段的镜像级项，编译后复跑消除。
 
 - 清理：kodi build 目录 / `.stamps/kodi` / `install_pkg/kodi-e0614*` / sysroot 与 image 内 kodi.bin（清理后 kodi.bin 计数 4→0）。
 - 命令：`runuser -u builder -- env CCACHE_DISABLE=1 PROJECT=Amlogic-ce DEVICE=Amlogic-ng scripts/image release` + `scripts/image mkimage`。
-- 原始日志：`/workspace/cache/r164-evidence/r165-release.log`。
+- 原始日志：`cache/r164-evidence/r165-release.log`。
 
 终态：
 - `release RC=0`、`mkimage RC=0`，327/327 DONE、0 FAILED、零真实错误。
@@ -59,7 +59,7 @@ SKIP=29 为无镜像构建树阶段的镜像级项，编译后复跑消除。
 | `run_tests.sh`（Emby） | 54/54 |
 | `fastvfs-harness/build_and_run.sh` | 36/36 |
 
-日志：`docs/fix/logs/R165/`（lint/smoke 前后各一份）、`/workspace/cache/r164-evidence/r165-*.log`。
+日志：`docs/fix/logs/R165/`（lint/smoke 前后各一份）、`cache/r164-evidence/r165-*.log`。
 
 ## 七、待用户侧
 

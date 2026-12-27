@@ -28,8 +28,8 @@
 1. 拉取并快进合并 `6d416b9f6c`，工作树干净；复用 beta103 构建树 `build.DuneHD-Amlogic-ng.arm-21`，不做干净解包全量重建。
 2. 新增设备内核补丁 4 个（`linux-14`～`linux-17`）、media_modules 补丁 1 个（`004-r257`）、`dune-features package.mk` 变更均被 CoreELEC `calculate_stamp` 深哈希自动识别，触发 `linux`、`media_modules-aml`、`dune-features` 重编；Kodi 30 补丁、皮肤 rc175、zram 等其余 320+ 包 stamp 复用。
 3. 命令（`runuser -u builder`，`CCACHE_DISABLE=1`）：
-   - `PROJECT=Amlogic-ce DEVICE=Amlogic-ng scripts/image release` → exit 0，约 9m19s（构建计时 8m55s），日志 `/workspace/cache/beta105-build-20261226/release.log`
-   - `PROJECT=Amlogic-ce DEVICE=Amlogic-ng scripts/image mkimage` → exit 0，约 1m16s，日志 `/workspace/cache/beta105-build-20261226/mkimage.log`
+   - `PROJECT=Amlogic-ce DEVICE=Amlogic-ng scripts/image release` → exit 0，约 9m19s（构建计时 8m55s），日志 `cache/beta105-build-20261226/release.log`
+   - `PROJECT=Amlogic-ce DEVICE=Amlogic-ng scripts/image mkimage` → exit 0，约 1m16s，日志 `cache/beta105-build-20261226/mkimage.log`
 4. 补丁应用核对：`release.log` 中 `linux-14-r257-kernel-log-noise.patch`（14 文件）、`linux-15-r258-vrtc-probe-fix.patch`、`linux-16-r258-tca6507-ctl-gpio.patch`、`linux-17-r258-adc-keypad-remove-fix.patch` 与 `004-r257-media-clock-log-noise.patch` 全部零 fuzz 应用，零 `.rej/.orig`；无未知符号告警（仅既有 `modules.builtin.modinfo` 提示）。
 5. 内核源码痕迹核对：`aml_vrtc.c` 含 `if (!vinput_dev)`、`IS_ERR(vrtc)`、`rtc_device_unregister(vrtc)`；`leds-tca6507.c` 含 `tca6507_probe_ctl_gpio`、`GPIOF_OUT_INIT_HIGH`；`adc_keypad.c` remove 中仅保留 `input_unregister_device(kp->input);`，无紧随的重复 `input_free_device()`。
 6. 镜像内核对：`/etc/os-release` `VERSION="1.0.1R1beta105"`；`/etc/release-notes` 首行 `DuneHD / Tencent Aurora 4Pro 固件 1.0.1R1beta105（皮肤 2.0.0~rc175，dune-control 1.0.17，dune-features 1.0.14，dune-selftest v6.6）`（508 行）；`dune-selftest.sh` `SELFTEST_VER="6.6"` SHA256 `0af075c186608f166669755d44de08ae422a2d7020fa95113a061f5bbd2c7278`；`dtb.img` 与 `sc2_s905x4_tencent_aurora4pro.dtb` 字节一致且 SHA256 `6dd0e3a08519951638b0c74bff45ead233b0beec5660b9363112c253a00e3cd8`（87972 B）；`kodi.bin` SHA256 `458db626260075b4e0e053e2caa8a6d75556e1fb97b6ffad3a19adab17c6796c`（与 beta103 一致）；`zram-swap`、`/etc/zram.conf`、`vm.conf`/`network.conf`、`40-r256-io-tuning.rules`、`dhdpci.conf` 均在镜像内；内核配置含 `CONFIG_DEBUG_ATOMIC_SLEEP=y`、`BPF_UNPRIV_DEFAULT_OFF=y`、`SLAB_FREELIST_RANDOM=y`、`STRICT_DEVMEM=y`、`DEFAULT_BBR=y`、`DEFAULT_TCP_CONG="bbr"`。
@@ -57,11 +57,11 @@
 |---|---|
 | 构建主机/操作人/日期 | WB 构建机 / builder / 2026-12-26 |
 | 拉取提交/工作树状态 | `6d416b9f6c`（含 R257/R258/R259 及 beta104/beta105 发布说明），快进合并、工作树干净 |
-| release / mkimage 日志、耗时、exit code | `/workspace/cache/beta105-build-20261226/release.log`（exit 0，9m19s）；`mkimage.log`（exit 0，1m16s） |
+| release / mkimage 日志、耗时、exit code | `cache/beta105-build-20261226/release.log`（exit 0，9m19s）；`mkimage.log`（exit 0，1m16s） |
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta105.tar` 大小/SHA256 | 273,479,680 字节 / `bf8e8e9e8fa6489cee3b9c5dabf608a0c2ef4294af485be94fe46a71a25ce816` |
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta105-Generic.img.gz` 大小/SHA256 | 249,744,519 字节 / `51c7db8d531713913a6847a1be4b929eaeb1616a6f0643c0763209fdc60a0e49` |
 | tar 内 DTB 校验 | `3rdparty/bootloader/dtb.img` 与 `sc2_s905x4_tencent_aurora4pro.dtb` 均为 87972 B，SHA256 `6dd0e3a08519951638b0c74bff45ead233b0beec5660b9363112c253a00e3cd8` |
-| 站点发布与线上校验 | `/workspace/firmware-site` 更新为 beta105 双包与 SHA256、独立分发 `dune-selftest.txt` v6.6（SHA256 `0af075c186608f166669755d44de08ae422a2d7020fa95113a061f5bbd2c7278`）、`index.html`、`DuneHD-真机回归矩阵.md`（新增第 33 条，共 33 条）、`/workspace/DuneHD-ProVision4K-更新日志.md`；beta103 旧包从站点移除；线上 HTTP/HTTPS 实测全部 200、字节数一致 |
+| 站点发布与线上校验 | `firmware-site` 更新为 beta105 双包与 SHA256、独立分发 `dune-selftest.txt` v6.6（SHA256 `0af075c186608f166669755d44de08ae422a2d7020fa95113a061f5bbd2c7278`）、`index.html`、`DuneHD-真机回归矩阵.md`（新增第 33 条，共 33 条）、`DuneHD-ProVision4K-更新日志.md`；beta103 旧包从站点移除；线上 HTTP/HTTPS 实测全部 200、字节数一致 |
 | 真机验收（第六节 #1–#14 与回归矩阵第 33 条） | 未执行（WB 无真机，须用户刷机后逐项回填；异常连同 `dune-logs-v6.6-*.tar.gz`、`dmesg`、`journalctl -b`、`kodi.log` 回传） |
 | WB 最终结论 | **可发布 beta105**（增量构建、全量门禁与产物核对全绿）；真机验收待用户执行；顾全之（Gu）· 研究主编 / WB 构建编排 |
 

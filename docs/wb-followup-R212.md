@@ -30,7 +30,7 @@
    # Kodi 未改动，compile_check_all.sh 可按流水线常规复核，无需重编 Kodi
    ```
    预期基线：`smoke-test-dune` PASS=317+（开发机无镜像 SKIP=113；新增 30v R212 后开发机 PASS=319 FAIL=0 SKIP=113，WB 有镜像后 SKIP 减少）；其他门禁与 beta74 一致。
-4. **发布站检查与修复**（WB 站点源码位于构建机 `/workspace/firmware-site/`；主页面与独立 `log-paths.html` 均已复核，问题清单见 §四）。beta75 出包后必须同步：
+4. **发布站检查与修复**（WB 站点源码位于构建机 `firmware-site/`；主页面与独立 `log-paths.html` 均已复核，问题清单见 §四）。beta75 出包后必须同步：
    - 顶部版本/标题/徽章/日期/下载链接/SHA → beta75；beta74 归档；
    - `dune-selftest.txt` 替换为 v5.3（源码 `dune-selftest.sh` 当前 SHA-256 `9ccc348e8bcad2004180de06fe54accc4c3585947c120b6ee09011066e664309`，站点发布为 .txt 时内容保持一致即可），下载链接与文案同步；独立 `log-paths.html` 同步 v5.3 文件名、日志包名与 `/run/device-guard.*` 兜底路径；
    - 更新日志新增 beta75（R212 脚本/自检修复，用户视角），beta74 标归档并保留 R211 说明；
@@ -78,7 +78,7 @@
 
 ## 四、发布站检查结论（主页面 + `log-paths.html`）
 
-> 站点为 JS/静态单页，主页面约 117 KB 包含 download/changelog/features/guide/decision tree/regression matrix/dovi5 provenance/log paths 全部 tab；另有独立 `log-paths.html`。当前站点源码不在本 VM（`/workspace` 为空），需 WB 在构建机 `/workspace/firmware-site/` 修复并重新生成。以下为逐项复核结果：
+> 站点为 JS/静态单页，主页面约 117 KB 包含 download/changelog/features/guide/decision tree/regression matrix/dovi5 provenance/log paths 全部 tab；另有独立 `log-paths.html`。当前站点源码不在本 VM（`.` 为空），需 WB 在构建机 `firmware-site/` 修复并重新生成。以下为逐项复核结果：
 
 ### A. 首页（`index.html`）
 
@@ -112,7 +112,7 @@
 
 - 本机无交叉工具链/完整构建树/真机：**未重编镜像、未真机验证 beta75、未交叉编译 Kodi**；`compile_check_all.sh` 在开发机 SKIP（退出码 3），beta75 未改 Kodi，只需 WB 走现有流水线确认。
 - v5.3 mock 验证基于从日志包重建的最小 sysroot，不等价于真机 full image 验证；真机最终结论以 WB/用户回传的 v5.3 日志包为准。
-- 发布站源文件不在本 VM，无法直接部署；§四清单交 WB 在 `/workspace/firmware-site/` 修改并重建站点。当前站点仍是 beta74 + selftest v5.2，属已发布事实，不虚报为已更新。
+- 发布站源文件不在本 VM，无法直接部署；§四清单交 WB 在 `firmware-site/` 修改并重建站点。当前站点仍是 beta74 + selftest v5.2，属已发布事实，不虚报为已更新。
 - DuneRemote APK 仍按用户红线未处理；此前 beta72 遗留项（OTA 说明、保留影库恢复出厂、HDMI-CEC/休眠定时/家长锁、海报墙密度等）不在本轮范围。
 
 ## 五、WB 构建回填（2026-12-22，beta75 增量编译完成）

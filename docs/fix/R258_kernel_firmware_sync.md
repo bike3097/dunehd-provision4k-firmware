@@ -9,7 +9,7 @@
 
 本轮使用已经解包的原厂固件树与 4.9 官方参考 DTS 做交叉比对，而不是凭经验补节点：
 
-- 原厂 4 Pro（Android 11 / 内核 5.4.86）DTS：`dunehd-provision4k-firmware/firmware-analysis/4pro_dt.dts`；解包树 `/home/user/fw_research/{dune,tencent}`。
+- 原厂 4 Pro（Android 11 / 内核 5.4.86）DTS：`dunehd-provision4k-firmware/firmware-analysis/4pro_dt.dts`；解包树 `~/fw_research/{dune,tencent}`。
 - 原厂内核模块：`tencent/vendor/lib/modules/leds-tca6507.ko`（XiaopaiTech 私有 `tca6507_led` class），init 脚本 `vendor/etc/init/init.xiapaitech.tca6507.rc` 对 `/sys/class/tca6507_led/{led_light,led_state,led_bright,led_frequency}` 执行 chmod；另有 `hdr10_tmo.rc`、`lights.rc`、`power.rc`、`irblaster1.rc`。
 - 4.9 官方参考：`/tmp/linux-r257/arch/arm64/boot/dts/amlogic/mesonsc2.dtsi`、`sc2_s905x4_ah212.dts`；当前内核配置 `.config`：`CONFIG_AMLOGIC_VRTC=y`、`CONFIG_AMLOGIC_ADC_KEYPADS=y`、`CONFIG_AMLOGIC_INPUT_KEYBOARD=y`、`CONFIG_LEDS_TCA6507=m`、`CONFIG_AMLOGIC_MESON_REMOTE=m`、`CONFIG_IR_MESON=m`。
 - 关键结论：当前社区 DTB 唯一缺失的顶层节点是 `rtc`（VRTC）。R257 只是把 `hctosys: unable to open rtc device (rtc0)` 从 `pr_info` 降为 `pr_debug` 消噪；本轮追到根因：`CONFIG_AMLOGIC_VRTC=y` 没有设备可绑定，`rtc0` 从未存在，关机时间/闹钟唤醒无法经 SCPI 保存。原厂 5.4 DTS 保留 `rtc@0xfe010288` / `amlogic,meson-vrtc`，与 4.9 `mesonsc2.dtsi` 的 `rtc { compatible = "amlogic, aml_vrtc"; alarm_reg_addr = <0xfe010288>; timer_e_addr = <0xfe0100ec>; init_date = "2020/01/01"; }` 一一对应。
@@ -118,7 +118,7 @@ ctl_gpio = <0x16 0x28 0x00>;
 - 工作树 `/tmp/linux-r257-work` 使用本地交叉工具链 `aarch64-linux-gnu-gcc 11.4.0`（`/tmp/crossbin`）编译：
   - `make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- drivers/amlogic/vrtc/aml_vrtc.o drivers/leds/leds-tca6507.o drivers/amlogic/input/keyboard/adc_keypad.o` → rc=0，三目标 0 warning / 0 error。
   - 全量 `make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules`：rc=0；`Image` 30,994,440 字节（SHA256 `8cddda2b32b7d224f3977959de6aa21a78ce3adee5f3ebac59520045ea61c3c3`）、`vmlinux` 38,174,280 字节、866 个 `.ko`；全量告警 58 条均为 Amlogic 既有驱动，`aml_vrtc.c`/`leds-tca6507.c`/`adc_keypad.c` 0 告警，0 error。
-- DTS 使用 `/home/user/.build/dtc`（DTC 1.4.5）`-I dts -O dtb` 重编：exit 0，仅既有 `simple_bus_reg`/`__symbols__` 类 warning；新 DTB **87972 B**，SHA256 `6dd0e3a08519951638b0c74bff45ead233b0beec5660b9363112c253a00e3cd8`；已复制到 `sc2_s905x4_tencent_aurora4pro.dtb` 与 `dtb.img`，两者 SHA256 一致。
+- DTS 使用 `~/.build/dtc`（DTC 1.4.5）`-I dts -O dtb` 重编：exit 0，仅既有 `simple_bus_reg`/`__symbols__` 类 warning；新 DTB **87972 B**，SHA256 `6dd0e3a08519951638b0c74bff45ead233b0beec5660b9363112c253a00e3cd8`；已复制到 `sc2_s905x4_tencent_aurora4pro.dtb` 与 `dtb.img`，两者 SHA256 一致。
 - `dtc -I dtb -O dts` 新旧 DTB 反编译 diff 仅四块预期变化：新增 `rtc`、`dwc3@fde00000` 两属性、`tca6507@45` 的 `ctl_gpio`、新增 `adc_keypad`；其余节点/phandle 无漂移；`io-channels = <0xd3 0x00>` 确认 phandle `0xd3` 指向 `saradc@fe026000`。
 
 ## 6. 版本、自检与门禁

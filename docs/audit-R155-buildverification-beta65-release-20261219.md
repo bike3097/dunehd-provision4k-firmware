@@ -14,7 +14,7 @@
 | 项 | 结果 | 证据 |
 |---|---|---|
 | 权威基线零 fuzz 应用两补丁 | ✅ rej=0，零 fuzz | `patch -p1 --fuzz=0 --batch`，FastVFS + Emby 两补丁 |
-| 双补丁 fresh 源码编译检查 | ✅ **16/16 通过，exit 0** | `bash tools/emby-r146/compile_check_all.sh`，日志 `/workspace/compile-check-all-R155-20261219.log` |
+| 双补丁 fresh 源码编译检查 | ✅ **16/16 通过，exit 0** | `bash tools/emby-r146/compile_check_all.sh`，日志 `compile-check-all-R155-20261219.log` |
 | R155 0/0 假通过防护 | ✅ 受检 C/C++ 跳过/0 编译即失败 | 代码审计 `classify()` 区分 + smoke 34b 正反用例 |
 | kodi.bin 符号/SONAME | ✅ Emby 清密、缓存旁路、emby:// 特征齐；`DT_NEEDED libsqlite3.so.0` | readelf/strings/nm（beta58 故障未复现） |
 | guisettings v2 | ✅ 24 个根直接子 `<setting>` | ET 解析 |
@@ -43,9 +43,9 @@
 
 ## 6. 上线发布（workbuddy.host）
 
-- 站点目录 `/workspace/firmware-site/` 为实时映射目录、非 git 仓库。
+- 站点目录 `firmware-site/` 为实时映射目录、非 git 仓库。
 - 更新：`DuneHD-ProVision4K-更新日志.md`（头部+版本口径+beta65 发布说明+交付表双包）、`build.py`（12 处 beta63→beta65，下载链接/SHA/标题/页脚）、复制 beta65 双包+sha256、`python3 build.py` 重新生成 index.html/log-paths.html。
-- 发布前备份：`/workspace/cache/site-pre-beta65-20261219_065334/`。
+- 发布前备份：`cache/site-pre-beta65-20261219_065334/`。
 - 线上回读校验：
 
 | 校验 | 结果 |

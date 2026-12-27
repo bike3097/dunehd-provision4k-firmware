@@ -3,7 +3,7 @@
 版本：`1.0.1R1beta101`（源码修改，未 WB 构建）
 基线：`1.0.1R1beta100`（R253，提交 `a6167ebb61`）
 日期：2026-12-26（Asia/Shanghai）
-环境：本机 2 核 4GB 沙箱；aarch64 交叉工具链 `/tmp/crossbin/aarch64-linux-gnu-`（`aarch64-linux-gnu-gcc (Ubuntu 11.4.0-1ubuntu1~22.04.4) 11.4.0`，源 `/home/user/.local/crossroot`）
+环境：本机 2 核 4GB 沙箱；aarch64 交叉工具链 `/tmp/crossbin/aarch64-linux-gnu-`（`aarch64-linux-gnu-gcc (Ubuntu 11.4.0-1ubuntu1~22.04.4) 11.4.0`，源 `~/.local/crossroot`）
 
 ## 一、内核补丁与基线验证
 

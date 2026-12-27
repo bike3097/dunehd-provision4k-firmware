@@ -70,9 +70,9 @@ cache：`cache/incremental-beta74-20261222/`（清理清单 `cleanup-manifest.tx
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta74.kernel` | 19M | — |
 
 发布同步（2026-12-22）：
-- **站点** `/workspace/firmware-site`：下载链接、tar/img.gz SHA、标题、徽章、日期、日志路径全部 beta74；`index.html` / `log-paths.html` 重生成；beta73 旧下载链接与旧 SHA 均为 0；selftest v5.2 描述与 SHA 保持（脚本未升级）。
+- **站点** `firmware-site`：下载链接、tar/img.gz SHA、标题、徽章、日期、日志路径全部 beta74；`index.html` / `log-paths.html` 重生成；beta73 旧下载链接与旧 SHA 均为 0；selftest v5.2 描述与 SHA 保持（脚本未升级）。
 - **镜像包入下载区**：tar / img.gz / 各自 .sha256 复制到站点，SHA 三方一致（构建产物 / 站点文件 / 页面）。
-- **更新日志** `/workspace/DuneHD-ProVision4K-更新日志.md`：新增 beta74 段（用户视角、去 AI 味，讲打开快/播放顺/该出声，不写补丁与编译细节），beta73 归档；顶部版本口径、beta67/beta58 提示、版本对应关系同步。
+- **更新日志** `DuneHD-ProVision4K-更新日志.md`：新增 beta74 段（用户视角、去 AI 味，讲打开快/播放顺/该出声，不写补丁与编译细节），beta73 归档；顶部版本口径、beta67/beta58 提示、版本对应关系同步。
 - **真机回归矩阵** `DuneHD-真机回归矩阵.md`：扩到 22 条，新增第 22 条 R211 ISO/MKV 验收。
 
 ## 七、范围补充说明

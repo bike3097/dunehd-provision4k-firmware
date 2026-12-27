@@ -11,7 +11,7 @@
 
 ### 1. 补丁重建（2.7.6 → 2.13.0）
 
-- 在临时树 `/home/user/.doubao/agent_mode/workspace/r235-work/tinyppi-upstream` 将旧 Dune 补丁 rebase 到 2.13.0（父提交 `1cf129f`，合并提交 `31217fb`），逐项解决冲突。
+- 在临时树 `~/.doubao/agent_mode/workspace/r235-work/tinyppi-upstream` 将旧 Dune 补丁 rebase 到 2.13.0（父提交 `1cf129f`，合并提交 `31217fb`），逐项解决冲突。
 - 2.13.0 结构变化：上游已内置 `TinyPPI.Service` 属性（`_PROP_SERVICE = "TinyPPI.Service"`），删除旧 0005；`core/settings.py` 缓存 addon handle；`mode_select.py` 新增 `_switch`/`_staged_switch`/`_switch_through_sdr`/`_apply_mode() -> bool` 与 `core.display.reset`；新增 `_DOLBY_VISION_LL_DISABLE/_YUV422`、`_DV_STATUS`、`_DV_OUTPUT_FORMAT`；旧补丁合成 DV 字符串 32519–32528 与上游新字符串 32519–32588 冲突，统一重编号 32600–32609。
 - 保留的 Dune 能力与关键实现：
   - 内核为单节点未偏移枚举：bypass=5、IPT=0、TUNNEL=1、HDR10=2、SDR10=3、SDR8=4；`_DV_OUTPUT` 与 `_DVMODE` 均为 `/sys/module/amdolby_vision/parameters/dolby_vision_mode`；`_DV_OUTPUT_FORMAT` 保留 0/1=dv、2=hdr10、3/4=sdr；
@@ -58,11 +58,11 @@
 | 2.13.0 tarball SHA256 | `aa8dc61d...` 一致 | 一致 | `/tmp/tp2130.tar.gz`，与 package.mk `PKG_SHA256` 一致 |
 | 新鲜 2.13.0 + 两个补丁 `patch -p1` | dry-run 与真实应用成功，15 文件 | 同左 | 0 `.rej/.orig`；应用结果与临时合并树 `diff -rq`（排除 .git/__pycache__）一致；`compileall` 与 2 个 XML 良构通过 |
 | TinyPPI Python stub 测试 | `ALL OK` | `ALL OK` | 覆盖 mode_select 常量 5/0/1/2/3/4、播放中仅原生 Action 不写 sysfs、非播放 sysfs、LL 写值、DV_TYPE 探测、合成 DV、snapshot、8099 v1→v2 迁移与 v2 后尊重关闭；WebDashboard 在 18099 实际监听并返回 HTTP 200 |
-| `scripts/lint.sh -v` | `FAIL=0 SKIP=0` | `FAIL=0 SKIP=0` | Python 48（py_compile/pyflakes/flake8/pylint/black/mypy）、Shell（bash -n/dash -n/shellcheck）、C（cppcheck/clang-tidy/host 与 aarch64 ASan+UBSan 各 8 组）、kdk `errors=0 warnings=0 muted=0`；aarch64 使用 `/home/user/.local/crossroot` 临时 PATH wrapper，不改仓库 |
+| `scripts/lint.sh -v` | `FAIL=0 SKIP=0` | `FAIL=0 SKIP=0` | Python 48（py_compile/pyflakes/flake8/pylint/black/mypy）、Shell（bash -n/dash -n/shellcheck）、C（cppcheck/clang-tidy/host 与 aarch64 ASan+UBSan 各 8 组）、kdk `errors=0 warnings=0 muted=0`；aarch64 使用 `~/.local/crossroot` 临时 PATH wrapper，不改仓库 |
 | `scripts/smoke-test-dune` | `PASS=341 FAIL=0 SKIP=113` | `PASS=341 FAIL=0 SKIP=113` | 更新 selftest v6.1 mock（2.13.0 正/负、旧 2.7.6 与旧包/备份、仅 v1 标记判 FAIL）、R235 补丁/版本/文档门禁；SKIP 为无 WB 构建产物镜像级判据 |
 | 真实 aarch64 交叉编译 / 镜像 / 真机 | 未执行 | 未执行 | 本机无 WB 构建环境；`compile_check_all.sh` 等需 WB 完整树执行 |
 
-- 说明：当前开发机无系统 `aarch64-linux-gnu-gcc` / `qemu-aarch64` PATH，使用 `/home/user/.local/crossroot` 临时 wrapper 跑通 `scripts/lint.sh -v` 的 aarch64 ASan+UBSan 8 组参数；仓库脚本与镜像不依赖该 wrapper。
+- 说明：当前开发机无系统 `aarch64-linux-gnu-gcc` / `qemu-aarch64` PATH，使用 `~/.local/crossroot` 临时 wrapper 跑通 `scripts/lint.sh -v` 的 aarch64 ASan+UBSan 8 组参数；仓库脚本与镜像不依赖该 wrapper。
 - 说明：`scripts/lint.sh -v` 首次在未配置 wrapper 时 `SKIP=1`（仅缺 aarch64 交叉工具链）；配置后连续两轮 `FAIL=0 SKIP=0`。
 
 ## 覆盖边界与待 WB/真机确认

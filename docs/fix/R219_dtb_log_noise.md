@@ -29,7 +29,7 @@
 使用与仓库一致的 DTC：
 
 ```
-/home/user/.build/dtc -I dts -O dtb \
+~/.build/dtc -I dts -O dtb \
   -o 3rdparty/bootloader/sc2_s905x4_tencent_aurora4pro.dtb \
   3rdparty/bootloader/dts-source/sc2_s905x4_tencent_aurora_4pro.dts
 ```
@@ -55,4 +55,4 @@
   - `scripts/smoke-test-dune`：`PASS=325 FAIL=0 SKIP=113`；
   - `scripts/lint.sh -v`：`FAIL=0 SKIP=1`；
   - `scripts/verify-kdk --strict`：`errors=0 warnings=0`。
-- 本地日志：`/home/user/Doubao/chats/38459604496519170/smoke-r219.log`、`lint-r219.log`、`verify-kdk-r219.log`。
+- 本地日志：`../smoke-r219.log`、`lint-r219.log`、`verify-kdk-r219.log`。

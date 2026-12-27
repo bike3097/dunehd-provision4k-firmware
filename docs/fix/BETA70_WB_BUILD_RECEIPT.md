@@ -80,7 +80,7 @@ smoke 较 beta69（406）新增 4 条，为 R177–R182 界面断言（OSD 安�
 
 ## 七、发布
 
-- 新产物已复制到 `/workspace/firmware-site/`
+- 新产物已复制到 `firmware-site/`
 - `build.py`：下载区两处 beta69→beta70 + SHA、标题/版本徽章/日期 12-21、对外版本口径、日志路径版本标注、selftest SHA 全部更新
 - 更新日志：新增 beta70 段（R177–R182 用户视角说明，去 AI 味、不写编译测试内容），beta69 段改历史归档，头部版本口径/对应关系同步
 - 真机回归矩阵：新增第 18 条（R177–R182 界面验收），16/17 条→18 条，selftest SHA 更新

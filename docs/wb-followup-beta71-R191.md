@@ -3,7 +3,7 @@
 日期：2026-12-21
 关联：`docs/fix/BETA71_WB_BUILD_RECEIPT.md`、`docs/fix/logs/beta71/README.md`、`docs/fix/R191_BETA71_DOC_AUDIT.md`
 源码基线：`f9d0bb71d6` + R191 文档提交
-说明：以下两项在构建机/站点侧，本机 VM 无构建树、无固件产物、无 `/workspace/firmware-site/`，无法核实或生成原始证据，请 WB 补齐。**不涉及固件代码修改，不需要重新构建镜像。**
+说明：以下两项在构建机/站点侧，本机 VM 无构建树、无固件产物、无 `firmware-site/`，无法核实或生成原始证据，请 WB 补齐。**不涉及固件代码修改，不需要重新构建镜像。**
 
 > **状态：已关闭（2026-12-21，WB 提交 `a2ce07383b`）**。§一已补 7 份 `*-raw.log`，§二已补 `site-verify.log` 与 `site-beta71-diff.txt(.gz)`；关闭记录见文末 §五。以下原文保留作历史要求。
 
@@ -46,10 +46,10 @@ python3 scripts/verify-skin-clean.py > /tmp/verify-skin-clean.raw 2>&1; echo "rc
 
 ## 二、归档站点发布校验结果（P1）
 
-回执 §七 称 `/workspace/firmware-site/` 已同步 beta71（下载区两处、标题/版本徽章、日志路径、selftest SHA、`index.html`/`log-paths.html` 重生成、旧下载链接 0、旧 selftest SHA 0）。该目录不在 Git 仓库，本机无法验证。请补：
+回执 §七 称 `firmware-site/` 已同步 beta71（下载区两处、标题/版本徽章、日志路径、selftest SHA、`index.html`/`log-paths.html` 重生成、旧下载链接 0、旧 selftest SHA 0）。该目录不在 Git 仓库，本机无法验证。请补：
 
 ```bash
-SITE=/workspace/firmware-site
+SITE=firmware-site
 OUT=docs/fix/logs/beta71/site-verify.log
 {
   echo "time=$(date -Is) head=$(git rev-parse HEAD)"

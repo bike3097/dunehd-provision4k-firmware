@@ -54,7 +54,7 @@
 | `Dune-HD-Pro-Vision-4K_1.0.1R1beta92-Generic.img.gz` | `e74a8c3dad949c5ed14a76b6444f380dfd71c9d89bf2a28bb0c1b9a46e20f60d` |
 | `kodi.bin` | `4aba5fbdd10835611d50a546192228a9a454b90d6fdb925ef592a7250b7ae8e8` |
 
-站点 `/workspace/firmware-site` 已同步：双包及 `.sha256` 上架、移除 beta91 旧包，`index.html`（下载区、交付表、内嵌更新日志新增 beta92 段、版本口径 1.0.1R1beta92=R237）、`log-paths.html`、`DuneHD-真机回归矩阵.md`（新增第 26 条，全部 26 条）均已更新；对外更新日志 `/workspace/DuneHD-ProVision4K-更新日志.md` 新增 beta92 用户视角段落（去 AI 味、无编译测试内容），beta91 归档。线上站点已实时生效（beta92.tar 与首页均可访问）。
+站点 `firmware-site` 已同步：双包及 `.sha256` 上架、移除 beta91 旧包，`index.html`（下载区、交付表、内嵌更新日志新增 beta92 段、版本口径 1.0.1R1beta92=R237）、`log-paths.html`、`DuneHD-真机回归矩阵.md`（新增第 26 条，全部 26 条）均已更新；对外更新日志 `DuneHD-ProVision4K-更新日志.md` 新增 beta92 用户视角段落（去 AI 味、无编译测试内容），beta91 归档。线上站点已实时生效（beta92.tar 与首页均可访问）。
 
 ## 五、未闭环项（真机验收）
 

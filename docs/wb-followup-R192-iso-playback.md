@@ -17,7 +17,7 @@
 
 ## 二、WB 需要合入的 Kodi 源码补丁
 
-补丁文件：`docs/fix/patches/R192-iso-playback.patch`（基于本机 `/home/user/audit-kodi/kodi-dune` 快照生成，已 `patch -p1 --dry-run` 通过）。
+补丁文件：`docs/fix/patches/R192-iso-playback.patch`（基于本机 `~/audit-kodi/kodi-dune` 快照生成，已 `patch -p1 --dry-run` 通过）。
 
 在 WB 的 Kodi 构建源码根目录执行：
 

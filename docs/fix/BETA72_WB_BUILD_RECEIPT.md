@@ -60,7 +60,7 @@ smoke 较 beta71（414）增 20 条，为 R192–R208 新增断言；SKIP 29 为
 | img.gz | `0ae977008c747a197c0ec176c4c11652b33b1aa9a6e0066ba2a52fc276c46016` |
 | dune-selftest.txt (v5.2) | `fa2d0ae5e661462fece8061cf2537539395238fea93724d0be790432b954893d` |
 
-站点 `/workspace/firmware-site/`：beta72 下载区/SHA、标题/版本徽章/日期、日志路径版本标注、selftest v5.2 SHA 与文件名全部更新；对外更新日志新增 beta72 段（用户视角、去 AI 味、不写编译测试内容），beta71 归档；真机矩阵新增第 20 条（19→20 条）。index.html / log-paths.html 已重生成：beta72 下载链接 4 处、beta71 旧链接 0、旧 selftest SHA 0、新 SHA 2 处。
+站点 `firmware-site/`：beta72 下载区/SHA、标题/版本徽章/日期、日志路径版本标注、selftest v5.2 SHA 与文件名全部更新；对外更新日志新增 beta72 段（用户视角、去 AI 味、不写编译测试内容），beta71 归档；真机矩阵新增第 20 条（19→20 条）。index.html / log-paths.html 已重生成：beta72 下载链接 4 处、beta71 旧链接 0、旧 selftest SHA 0、新 SHA 2 处。
 
 ## 六、DuneRemote（按红线不处理）
 

@@ -14,7 +14,7 @@
 | 内核全量构建 | `make -j2 ARCH=arm64 CROSS_COMPILE=... Image modules` exit 0；生成 `Image` 30,994,440 字节（SHA256 `832fa58241241804fe53533c668564ee36c48ea1b69f985fb80351908c134fbc`）、`vmlinux` 38,174,360 字节、866 个 `.ko`；全量告警 58 条（Amlogic 原有驱动），改动文件中仅 `tdm.c:1325` 原文件既有 unused variable 告警（不在本轮 hunk） |
 | 内核对象编译 | `aarch64-linux-gnu-gcc 11.4.0`，`make -j2 ARCH=arm64 CROSS_COMPILE=...` 编译 14 个改动对象 exit 0；仅 `sound/soc/amlogic/auge/tdm.c` 出现原文件既有 `unused variable 'rtd'` 告警（非本轮新增） |
 | 媒体模块编译 | `make M=.../media_modules-aml/drivers/common/media_clock modules` exit 0，生成 `media_clock.ko`（含 clkg12/amports_gate），0 warning/error（仅外部模块无 Module.symvers 提示） |
-| DTS/DTB | `/home/user/.build/dtc`（DTC 1.4.5）`-I dts -O dtb` exit 0（仅既有 unit_address 类 warning）；新旧 DTB `dtc -I dtb -O dts` diff 仅 `dwc3@fde00000` 增加 `dr_mode = "host";`；87390 B，SHA256 `749912c18816469b587ca6d4c6e9c932cdd764d3bc4c8e0c1d2084fca94e4624`；`dtb.img` 与单板 DTB 字节一致 |
+| DTS/DTB | `~/.build/dtc`（DTC 1.4.5）`-I dts -O dtb` exit 0（仅既有 unit_address 类 warning）；新旧 DTB `dtc -I dtb -O dts` diff 仅 `dwc3@fde00000` 增加 `dr_mode = "host";`；87390 B，SHA256 `749912c18816469b587ca6d4c6e9c932cdd764d3bc4c8e0c1d2084fca94e4624`；`dtb.img` 与单板 DTB 字节一致 |
 | 静态检查 | 见下节门禁 |
 
 ## 二、门禁复测

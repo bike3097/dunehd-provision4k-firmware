@@ -9,7 +9,7 @@
 - [x] 1. 下载两套官方固件并校验 SHA256，确认可离线研究。
 - [x] 2. 用 `payload_dumper` 解开 OTA payload，得到全部逻辑分区镜像（两套各 13 个）。
 - [x] 3. 用 `debugfs` 只读递归提取 `system/vendor/product/system_ext/odm/odm_ext/oem` 到
-       `/home/user/fw_research/{dune,tencent}/`，不挂载、不修改镜像。
+       `~/fw_research/{dune,tencent}/`，不挂载、不修改镜像。
 - [x] 4. 对比真实分区树：build.prop、APK、init rc、权限 XML、内核模块、HAL 符号与
        Dune 自带 `system/dunehd/firmware` 配置/脚本。
 - [x] 5. 修复 `android-super.py features` 离线扫描缺陷：system-as-root 合并树路径、
@@ -107,13 +107,13 @@
 
 ## 五、真实固件扫描验证结果
 
-对 `/home/user/fw_research/{dune,tencent}` 合并树运行：
+对 `~/fw_research/{dune,tencent}` 合并树运行：
 
 ```sh
 python3 projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py \
-  features --root dune=/home/user/fw_research/dune --json
+  features --root dune=~/fw_research/dune --json
 python3 projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/android-super.py \
-  features --root tencent=/home/user/fw_research/tencent --json
+  features --root tencent=~/fw_research/tencent --json
 ```
 
 | 指标 | Dune r24 | 腾讯 4 Pro |
@@ -144,4 +144,4 @@ python3 projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/andr
 诚实边界：本机无 4 Pro 真机、无真实 super 块设备与 loop 挂载权限；离线树来自官方固件
 `payload.bin` + `debugfs` 提取，挂载用户态行为需在盒子上再跑 `android-super.py features`
 确认。HAL 符号扫描只证明导出符号存在，不等同于运行时 AIPQ 算法已启用；所有固件镜像与
-解包文件仅留存在本机 `/tmp/fw_research`、`/home/user/fw_research`，未进入仓库。
+解包文件仅留存在本机 `/tmp/fw_research`、`~/fw_research`，未进入仓库。

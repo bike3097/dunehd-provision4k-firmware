@@ -125,7 +125,9 @@ def find_videos_db(root=None):
 
 
 def default_lock_path():
-    return os.environ.get("DUNE_EMBY_LOCK_PATH") or "/tmp/dune-emby-writeback.lock"
+    return os.environ.get("DUNE_EMBY_LOCK_PATH") or state_store.temp_path(
+        "dune-emby-writeback.lock"
+    )
 
 
 def load_session(path=None):
