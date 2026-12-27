@@ -1135,8 +1135,8 @@ P69U="$ROOT/packages/multimedia/libudfread/patches/libudfread-01-case-insensitiv
 grep -q '_ascii_name_ieq' "$P69" 2>/dev/null && grep -q '_ascii_name_ieq' "$P69U" 2>/dev/null && \
   ok "R266 UDF 补丁含大小写不敏感回退实现" || ng "R266 UDF 补丁实现缺失"
 P134="$ROOT/projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-134-r266-bluray-iso-without-index.patch"
-[ -f "$P134" ] && grep -q 'HasIncompleteBlurayLayout' "$P134" 2>/dev/null && grep -q 'BDMV/PLAYLIST' "$P134" 2>/dev/null && \
-  ok "R266 Kodi 134 无 index 蓝光 ISO 检测补丁存在" || ng "R266 Kodi 134 补丁缺失或内容不符"
+[ -f "$P134" ] && grep -q 'HasBlurayPlaylist' "$P134" 2>/dev/null && grep -q 'BDMV/PLAYLIST' "$P134" 2>/dev/null && grep -q 'FindLargestBlurayM2ts' "$P134" 2>/dev/null && \
+  ok "R266 Kodi 134 无 index 蓝光 ISO 检测补丁存在（PLAYLIST + 最大 m2ts 兜底）" || ng "R266 Kodi 134 补丁缺失或内容不符"
 # 8c: 镜像回读版本号 + 补丁已套用(编译后)
 OSREL="$IMG/system/etc/os-release"
 if [ -f "$OSREL" ]; then

@@ -59,12 +59,12 @@
 
 真机日志发现《堕落2：死点 (2026)》（Emby 15045，73.9GB `.bluray.iso`）没有 `BDMV/index.bdmv`（非标 ISO），Kodi `DVDFactoryInputStream` 按 index 判断蓝光失败后误走 DVD 分支报 `VIDEO_TS.IFO failed`。仓库新增：
 
-- `projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-134-r266-bluray-iso-without-index.patch`（主修复：index 缺失但存在 `BDMV/PLAYLIST` 时交 libbluray 按 PLAYLIST 起播）
+- `projects/Amlogic-ce/packages/mediacenter/kodi/patches/kodi-134-r266-bluray-iso-without-index.patch`（主修复：index 缺失且存在 `BDMV/PLAYLIST/*.mpls` 时交 libbluray 按 PLAYLIST 起播；连 mpls 都没有时取最大 `BDMV/STREAM/*.m2ts` 走 CDVDInputStreamFile）
 - `packages/multimedia/libudfread/patches/libudfread-01-case-insensitive-bdmv.patch`
 - `packages/multimedia/libbluray/patches/libbluray-69-udfread-case-insensitive-bdmv.patch`
 
 因此 beta110 构建除 `ap6xxx-aml` 外，必须重新编译 **Kodi**（套用编号 134 补丁，确认补丁实际命中 `DVDFactoryInputStream.cpp`）、**libudfread** 与 **libbluray**（libbluray 使用内嵌 `contrib/libudfread`，两个包都要重编），并重新链接/打包镜像。真机复测项追加：
 
-1. 播放 Emby 15045《堕落2：死点 (2026)》：应出现 `DVDFactoryInputStream: BDMV/index.bdmv missing, using BDMV/PLAYLIST layout` 与 `CDVDInputStreamBluray::OpenStream - opening ISO stream`，libbluray 日志出现 `Possible incomplete BluRay image detected. No menu support.`（DEBUG 级），随后正常进入正片；不再出现 `DVDOpenFileUDF:UDFFindFile /VIDEO_TS/VIDEO_TS.IFO failed`。
+1. 播放 Emby 15045《堕落2：死点 (2026)》：有 `*.mpls` 时日志出现 `DVDFactoryInputStream: BDMV/index.bdmv missing, using BDMV/PLAYLIST layout` 与 `CDVDInputStreamBluray::OpenStream - opening ISO stream`（libbluray 日志 `Possible incomplete BluRay image detected. No menu support.`）；若只有 `*.m2ts`，日志出现 `DVDFactoryInputStream: no BDMV/PLAYLIST in ..., falling back to largest BDMV/STREAM m2ts <文件>` 并进入 mpegts 播放。两种情况都不再出现 `DVDOpenFileUDF:UDFFindFile /VIDEO_TS/VIDEO_TS.IFO failed`。
 2. 对照复测 15088《速度与激情8》标准蓝光 ISO 仍正常起播；再抽测一部 DVD ISO 确认仍走 dvdnav。
 3. 跑 `dune-selftest v6.9`，确认 R262 续播按钮显隐为 PASS、FAIL=0。

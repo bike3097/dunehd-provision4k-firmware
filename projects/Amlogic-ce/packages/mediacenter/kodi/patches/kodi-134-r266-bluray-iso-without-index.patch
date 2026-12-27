@@ -1,20 +1,25 @@
 diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
-index 1688b7f..f8fd6c8 100644
+index 1688b7f..02c82f3 100644
 --- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
 +++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.cpp
-@@ -27,17 +27,37 @@
+@@ -27,17 +27,101 @@
  #include "addons/AddonManager.h"
  #include "addons/addoninfo/AddonType.h"
  #include "cores/VideoPlayer/Interface/InputStreamConstants.h"
 +#include "filesystem/Directory.h"
  #include "filesystem/File.h"
  #include "filesystem/IFileTypes.h"
++#include "filesystem/UDFContext.h"
  #include "storage/MediaManager.h"
  #include "utils/FileUtils.h"
++#include "utils/StringUtils.h"
  #include "utils/URIUtils.h"
 +#include "utils/log.h"
++
++#include <udfread/udfread.h>
  #include "video/VideoFileItemClassify.h"
  
++#include <initializer_list>
  #include <memory>
  
  using namespace KODI;
@@ -22,17 +27,76 @@ index 1688b7f..f8fd6c8 100644
 +#ifdef HAVE_LIBBLURAY
 +namespace
 +{
-+// R266: 部分非标蓝光 ISO 缺失 BDMV/index.bdmv（以及 MovieObject.bdmv），
-+// 只保留 BDMV/PLAYLIST/*.mpls + CLIPINF/STREAM 结构（原厂蓝光机 VLC/BD-Lite
-+// 就是按 PLAYLIST 扫描播放列表，不依赖 index.bdmv）。libbluray 同样支持
-+// 这种无 index 的不完整蓝光镜像（自动按 PLAYLIST 扫描标题、no_menu_support），
-+// 这里只要 PLAYLIST 目录存在就交给蓝光输入流，避免被误判成 DVD 去读 VIDEO_TS.IFO。
-+bool HasIncompleteBlurayLayout(const std::string& file)
++// R266: 部分非标蓝光 ISO 缺失 BDMV/index.bdmv，只保留 BDMV/PLAYLIST/*.mpls
++// 或甚至只有 BDMV/STREAM/*.m2ts（原厂蓝光机 VLC/BD-Lite 不依赖 index.bdmv，
++// 有 PLAYLIST 时按 playlist id 扫描 *.mpls，否则可直接播最大的 m2ts）。
++// libbluray 支持无 index 的不完整蓝光镜像（nav_get_title_list 扫描 PLAYLIST）。
++// 这里先用 UDF 目录实际内容识别：有 *.mpls -> 交给 CDVDInputStreamBluray；
++// 无 *.mpls 但有 *.m2ts -> 直接取最大 m2ts 走文件输入流播放。
++bool FindLargestUdfFile(const std::string& image,
++                        const char* dirPath,
++                        std::initializer_list<const char*> extensions,
++                        std::string& outName);
++bool HasBlurayPlaylist(const std::string& file)
 +{
-+  CURL url("udf://");
-+  url.SetHostName(file);
-+  url.SetFileName("BDMV/PLAYLIST");
-+  return XFILE::CDirectory::Exists(url, false);
++  std::string name;
++  return FindLargestUdfFile(file, "BDMV/PLAYLIST/", {".mpls"}, name);
++}
++
++bool FindLargestUdfFile(const std::string& image,
++                        const char* dirPath,
++                        std::initializer_list<const char*> extensions,
++                        std::string& outName)
++{
++  outName.clear();
++  const auto context = XFILE::CUDFContext::Get(image);
++  if (!context)
++    return false;
++  udfread* udf = context->GetHandle();
++  if (!udf)
++    return false;
++  UDFDIR* dir = udfread_opendir(udf, dirPath);
++  if (!dir)
++    return false;
++
++  int64_t bestSize = -1;
++  struct udfread_dirent ent{};
++  while (udfread_readdir(dir, &ent))
++  {
++    if (ent.d_type == UDF_DT_DIR)
++      continue;
++    const std::string name(ent.d_name);
++    bool match = false;
++    for (const char* ext : extensions)
++    {
++      if (StringUtils::EndsWithNoCase(name, ext))
++      {
++        match = true;
++        break;
++      }
++    }
++    if (!match)
++      continue;
++
++    const std::string fullPath = std::string(dirPath) + name;
++    UDFFILE* udfFile = udfread_file_open(udf, fullPath.c_str());
++    if (!udfFile)
++      continue;
++    const int64_t size = udfread_file_size(udfFile);
++    udfread_file_close(udfFile);
++    if (size > bestSize)
++    {
++      bestSize = size;
++      outName = name;
++    }
++  }
++  udfread_closedir(dir);
++  return !outName.empty();
++}
++
++bool FindLargestBlurayM2ts(const std::string& file, std::string& outName)
++{
++  return FindLargestUdfFile(file, "BDMV/STREAM/", {".m2ts", ".mts"}, outName);
 +}
 +} // namespace
 +#endif
@@ -40,16 +104,34 @@ index 1688b7f..f8fd6c8 100644
  std::shared_ptr<CDVDInputStream> CDVDFactoryInputStream::CreateInputStream(
      IVideoPlayer* pPlayer,
      const CFileItem& fileitem,
-@@ -91,6 +111,13 @@ std::shared_ptr<CDVDInputStream> CDVDFactoryInputStream::CreateInputStream(
+@@ -91,6 +175,31 @@ std::shared_ptr<CDVDInputStream> CDVDFactoryInputStream::CreateInputStream(
      url.SetFileName("BDMV/INDEX.BDM");
      if (CFileUtils::Exists(url.Get()))
        return std::make_shared<CDVDInputStreamBluray>(pPlayer, fileitem);
-+    if (HasIncompleteBlurayLayout(file))
++    if (HasBlurayPlaylist(file))
 +    {
 +      CLog::Log(LOGINFO,
 +                "DVDFactoryInputStream: BDMV/index.bdmv missing, using BDMV/PLAYLIST layout for {}",
 +                CURL::GetRedacted(file));
 +      return std::make_shared<CDVDInputStreamBluray>(pPlayer, fileitem);
++    }
++
++    // 连 BDMV/PLAYLIST/*.mpls 都没有、仅有 BDMV/STREAM/*.m2ts 的非标蓝光 ISO：
++    // 选最大 m2ts 直接走 Kodi 文件输入流，由 FFmpeg 探测 mpegts 播放。
++    std::string largestM2ts;
++    if (FindLargestBlurayM2ts(file, largestM2ts))
++    {
++      CURL innerUrl("udf://");
++      innerUrl.SetHostName(file);
++      innerUrl.SetFileName("BDMV/STREAM/" + largestM2ts);
++      CLog::Log(LOGINFO,
++                "DVDFactoryInputStream: no BDMV/PLAYLIST in {}, falling back to largest BDMV/STREAM m2ts {}",
++                CURL::GetRedacted(file), largestM2ts);
++      CFileItem m2tsItem(fileitem);
++      m2tsItem.SetPath(innerUrl.Get());
++      m2tsItem.SetDynPath(innerUrl.Get());
++      return std::make_shared<CDVDInputStreamFile>(
++          m2tsItem, XFILE::READ_TRUNCATED | XFILE::READ_BITRATE | fileFlags);
 +    }
  #endif
  
