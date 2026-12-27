@@ -13,7 +13,7 @@
 #     -> set_wifi_power(1) -> 200ms -> pci_reinit()（bus rescan 最多 20 次）
 #   这一段就是软重启缺失的“低电平脉冲 + 链路重训”，且不会碰到 sysfs/DTB。
 #
-# 退出码：0 成功；2 设备节点不存在（aml_wifi 未启 / 非 PCIe 方案）；3 ioctl 失败。
+# 退出码：0 成功；2 设备节点不存在（aml_wifi 未启 / 非 PCIe 方案）；3 ioctl 失败或等待时间内未重新枚举。
 
 import errno
 import fcntl
@@ -106,7 +106,7 @@ def main():
             return 0
         time.sleep(0.5)
     print("WARN: BCM 14e4:449d not re-enumerated within %ds" % wait)
-    return 0
+    return 3
 
 
 if __name__ == "__main__":

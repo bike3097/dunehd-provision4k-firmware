@@ -93,7 +93,7 @@ for pf in /sys/module/dhdpci/parameters/allow_delay_fwdl \
           /sys/module/dhd/parameters/allow_delay_fwdl; do
   [ -r "$pf" ] && { ADF=$(cat "$pf" 2>/dev/null); break; }
 done
-log "info: allow_delay_fwdl=$ADF (1=治本延迟重载生效; NA=模块未驻留/参数不可读)"
+log "info: allow_delay_fwdl=$ADF (1=治本延迟重载生效; NA=模块未驻留或参数权限为 0，不可读不代表失败)"
 
 # [R55 核心] wlan0 已存在 -> allow_delay_fwdl 路径：驱动已注册接口但 bus 可能仍 DOWN。
 # 主动 up 一次，触发 dhd_open -> dhd_bus_start 重新下载固件（此时 dongle 已 ready）。
@@ -133,7 +133,7 @@ if [ -d "/sys/class/net/$IFACE" ]; then
       sleep 1
       w=$((w + 1))
     done
-    log "info: no fresh 'Firmware up' line after forced up (baseline line $DMARK); interface registered, leave link control to connman"
+    log "info: interface already registered after forced up (baseline line $DMARK); no extra 'Firmware up' log needed, leave link control to connman"
   else
     log "WARN: 'ip' command missing, cannot trigger delayed fwdl reload"
   fi

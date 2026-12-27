@@ -49,3 +49,35 @@
 - `scripts/lint.sh -v`：`FAIL=0 SKIP=1`（仅 aarch64 交叉 ASan 工具链未安装跳过）；Python/Shell/C/ASan+UBSan/kdk 均通过，kdk `errors=0 warnings=0 muted=0`。
 - `tools/kodi-r243/test_volume_curve.py`：通过。
 - 未能本地执行：WB 的完整 aarch64/armhf 交叉编译与真机播放（本机无 build 目录/工具链，且无 4Pro 真机）；需 WB 重建与真机回填。
+## 六、WiFi 专项复核（BCM43752A2 / AP6275P，PCIe 14e4:449d）
+
+### 6.1 beta110 镜像内核驱动与配置链路
+
+- `dhdpci.ko`：仍为 101 源码 c952e407 与 4.9.269 同树构建，模块版本 `101.10.591.33.20 (20230725-3)(gdbe2bd9)`；PCIE alias `pci:v000014E4d*sv*sd*bc02sc80i*` 保留，可由 udev 按设备匹配加载。
+- R251 防锁死三项均已在镜像中：
+  1. `dhdpci.conf` 唯一 options 行：`firmware_path=/usr/lib/firmware/brcm/pcie/ nvram_path=/usr/lib/firmware/brcm/pcie/ allow_delay_fwdl=1 dhd_dpc_prio=0`；模块 `.modinfo` 含 `parmtype=allow_delay_fwdl:int`、`parmtype=dhd_dpc_prio:int`，符号表含 `dhd_dpc_thread`、`dhd_dpc_kill`，确认编译进 kthread 分支。
+  2. `pcie/config.txt`：`ccode=CN`、`regrev=0`、`country_list=CN:CN/0`、`43752 2 nvram_ap6275p.txt`，末尾为 `dpc_cpucore=1`、`l1ss=0`、`aspm=0`。101 源码 `dhd_config.c` 能解析这三项，`dhd_set_bus_params()` 调用 `dhd_bus_aspm_enable_rc_ep(FALSE)` / `dhd_bus_l1ss_enable_rc_ep(FALSE)`；`dhd_dpc_thread` 用 `dpc_cpucore=1` 绑定 CPU1；`DHD_CONTROL_PCIE_ASPM_WIFI_TURNON` 未在 Makefile 定义，不存在 `dhd_open` 再把 ASPM 打开的问题。
+  3. `smp-affinity.sh`：`dhdpcie:*` → CPU1，`hdmi_aocec*/eth0/ir-meson/vdec-0` → CPU2，`vdec-1/pre_di/xhci-hcd:usb1/afifo0` → CPU3；`smp-affinity.service` 在 `kodi.service` 之前执行，镜像脚本与仓库一致。
+- 固件与 NVRAM：`kernel-overlays-setup` 挂载 `/usr/lib/kernel-overlays/base/lib/firmware` 到 `/usr/lib/firmware`；`fw_bcm43752a2_pcie_ag.bin`（980757 B）、`clm_bcm43752a2_pcie_ag.blob`（32053 B）、`nvram_ap6275p.txt`（7458 B）、`config.txt`（498 B）均在位。101 源码按 chip name 组装 `fw_bcm43752a2_pcie_ag.bin` / `clm_bcm43752a2_pcie_ag.blob`，按 `nv_by_chip` 选择 `nvram_ap6275p.txt`（`chip=0xaae8, chiprev=2`）。
+- 自愈：`wifi-selfheal.service` 已启用，脚本先做一次 `/dev/wifi_power` 预防性硬复位（需 `/dev/wifi_power` 存在），再等待 15s 检查 `wlan0`；假 MAC（`00:90:4c:*`）落入 5 级复位阶梯，真 MAC 走 `ip link set wlan0 up` 触发延迟固件加载。
+
+### 6.2 对照 hotfix2 日志（v6.8，仅作过渡态参考）
+
+- hotfix2 的 `dhdpci.ko` 是 103 预编译模块，dmesg 有 272 行 `disagrees about version of symbol`、`KERNEL_VERSION = 4.9.255` 和 1 次 `__local_bh_enable_ip` WARNING；最终 `Firmware up: MAC=10:2c:6b:fd:fa:0e`、`Register interface [wlan0]`、`wl_run_escan` 扫描均正常。`lsmod` 有 `dhdpci` 驻留。
+- `wlan0` 当时 `operstate=dormant`、无 IPv4；新镜像 `/storage` 尚未配置/连接 AP，没有发现驱动侧关联失败证据。换言之，hotfix2 的 WiFi 问题是 **103 模块符号不匹配 + 未连接 AP**，不是固件/NVRAM 缺失。
+- beta110 已改为同树 101 模块；上述 272 行版本不匹配与 `KERNEL_VERSION=4.9.255` 在镜像/源码层面都不会再出现（101 模块 vermagic 与 `module_layout` CRC 已对齐）。
+
+### 6.3 本次查到并修掉的小问题（源码，待下次 WB 重编进入镜像）
+
+- `wifi-power-cycle.py` 在等待 `BCM 14e4:449d` 重新枚举超时时原来打印 `WARN` 仍返回 0，调用方会误记为 OK；已改为返回 3，与文件头退出码说明一致。
+- `wifi-selfheal.sh` 三处日志降噪/纠偏：`allow_delay_fwdl=NA` 注明模块参数权限为 0 不可读、不代表失败；`ip link up` 后已注册但无新增 `Firmware up` 行时改为说明接口已注册、无需额外日志，不再让日志看起来像失败。
+- 未改动任何 WiFi 驱动/固件/配置行为；beta110 已发布镜像仍是旧脚本，需 WB 重编才带入日志/返回码修正。
+
+### 6.4 WiFi 结论与未验证边界
+
+- **静态结论**：beta110 的 WiFi 驱动、固件、NVRAM、国家码、DPC 线程化、L1SS/ASPM 关闭、CPU1 亲和性、自愈服务链路完整，没有发现会让 WiFi 起不来或必然触发此前 soft lockup 的硬缺陷。
+- **仍未验证**：beta110 尚未真机复测；无法从镜像静态确认 AP 连接、WPA 认证、DHCP 获取 IPv4、吞吐与长播稳定性。真机复测时请保存 `dmesg | grep -i dhd`、`wifi-selfheal.log`，并确认：
+  - `dmesg | grep -c 'disagrees about version of symbol'` = 0，`WARNING: CPU` / `__local_bh_enable_ip` / `Call trace` = 0；
+  - `wlan0` 为真实 MAC `10:2c:6b:*`；`dmesg` 出现 `Firmware up`、`Register interface [wlan0]`、`Country code: CN`；
+  - `dmesg` 出现 `dhd_dpc_thread: set dpc_cpucore 1` / `EP already disabled`（或等价 L1SS/ASPM disabled 日志）；
+  - `ip addr show wlan0` 获取到 IPv4、可访问网关，再长播高码率片源验证 SSH/CEC/解码不卡死。
