@@ -68,9 +68,10 @@
   - 优化中发现并修复：extplug 客户端与从设备未联动时 S32/FLOAT 可能协商出不同格式，transfer 返回 0 导致 `snd_pcm_writei` 死等；已对 FORMAT/CHANNELS 调用 `snd_pcm_extplug_set_param_link(..., 1)`，并把未知格式/通道异常收敛为直通。
 - ALSA 配置机制验证：
   - alsa-lib 1.2.11 配置补丁在干净 1.2.11 源码 `--fuzz=0` 应用通过；
-  - 用主机 alsa-lib 配置树验证：顶层 `@hooks` 加载的可选文件可覆盖后续 `pcm.hdmi` 别名；
-  - 用主机 alsa-lib 打开 `hdmi` 覆盖节点（`type vsurround` + `slave.pcm @func refer`）成功；
-  - stock `AML-AUGESOUND.conf` 经 alsa-lib 配置解析器语法验证通过。
+  - 用主机 alsa-lib 配置树验证：顶层 `@hooks` 加载的可选文件可覆盖后续 `pcm.hdmi` 别名；`test_config_override` 验证实际模板加载后 `pcm.hdmi.type=pcm.surround71.type=vsurround`、`pcm.iec958` 未被包装；
+  - 用主机 alsa-lib 打开 `hdmi` 覆盖节点（`type vsurround` + `slave.pcm @func refer`，含完整 `@args`/`hint`）成功；
+  - stock `AML-AUGESOUND.conf` 经 alsa-lib 配置解析器语法验证通过；
+  - `vsurround-ctl.sh` 状态转换回归（off→on→off、set enable=1→reset）通过。
 - 仓库门禁：`sh scripts/smoke-test-dune` R269 PASS；`bash scripts/lint.sh -v` PASS。真机听感与稳定性尚未验证。
 
 ## 5. 已知限制与调参建议

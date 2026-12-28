@@ -157,6 +157,36 @@ static void test_side_widening_and_bass_mono(void)
     CHECK(e_out < e_in * 0.1f, "60Hz anti-phase bass kept centered");
 }
 
+static void test_normal_stereo_effect(void)
+{
+    vsurround_state_t st;
+    vsurround_params_t p;
+    float l[4800], r[4800], l_in[4800], r_in[4800];
+    float e_in = 0.0f, e_out = 0.0f, p_in = 0.0f, p_out = 0.0f;
+    int i;
+
+    make_params(&p, 1, 1.45f, 0.30f, 180.0f, 0.35f, 0.95f);
+    CHECK(vsurround_init(&st, 48000, &p) == 0, "init normal stereo");
+    for (i = 0; i < 4800; i++) {
+        float lv = 0.2f * sinf(2.0f * 3.14159265f * 440.0f * i / 48000.0f);
+        float rv = 0.2f * sinf(2.0f * 3.14159265f * 440.0f * i / 48000.0f + 0.6f);
+        l[i] = l_in[i] = lv;
+        r[i] = r_in[i] = rv;
+    }
+    vsurround_process(&st, l, r, 4800);
+    for (i = 2400; i < 4800; i++) {
+        float s_in = 0.5f * (l_in[i] - r_in[i]);
+        float s_out = 0.5f * (l[i] - r[i]);
+        e_in += s_in * s_in;
+        e_out += s_out * s_out;
+        p_in += l_in[i] * l_in[i] + r_in[i] * r_in[i];
+        p_out += l[i] * l[i] + r[i] * r[i];
+    }
+    CHECK(e_out > e_in * 1.15f, "normal stereo side energy increases");
+    CHECK(p_out > p_in * 0.60f && p_out < p_in * 2.0f, "normal stereo loudness stays sane");
+    CHECK(l[3000] != l_in[3000] || r[3000] != r_in[3000], "normal stereo is actually processed");
+}
+
 static void test_limiter_and_stability(void)
 {
     vsurround_state_t st;
@@ -183,6 +213,7 @@ int main(void)
     test_disabled_bypass();
     test_center_anchor_and_mono();
     test_side_widening_and_bass_mono();
+    test_normal_stereo_effect();
     test_limiter_and_stability();
     if (failures) {
         fprintf(stderr, "vsurround tests: %d FAILED\n", failures);

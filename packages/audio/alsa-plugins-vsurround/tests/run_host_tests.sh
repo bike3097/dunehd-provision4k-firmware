@@ -58,4 +58,52 @@ for en in 0 1; do
     exit 1
   fi
 done
+echo "== optional ALSA override config load =="
+if [ -f /usr/share/alsa/alsa.conf ]; then
+  if gcc -std=gnu11 -O2 -Wall -Wextra "$HERE/tests/test_config_override.c" \
+       -lasound -o "$TMP/test_config_override"; then
+    cp "$HERE/config/vsurround-asound.conf" "$TMP/override.conf"
+    awk -v ov="$TMP/override.conf" '
+      { print }
+      /"~\/\.asoundrc"/ { print "\t\t\t\"" ov "\"" }
+    ' /usr/share/alsa/alsa.conf > "$TMP/alsa.conf"
+    if ALSA_CONFIG_PATH="$TMP/alsa.conf" "$TMP/test_config_override"; then
+      :
+    else
+      echo "FAIL: override config check"
+      exit 1
+    fi
+  else
+    echo "SKIP: override config checker compile"
+  fi
+else
+  echo "SKIP: host /usr/share/alsa/alsa.conf not available"
+fi
+
+echo "== control script state transitions =="
+CTL="$HERE/../../addons/script/dune-features/scripts/vsurround-ctl.sh"
+if [ -f "$CTL" ]; then
+  : > "$TMP/plugin.so"
+  cp "$HERE/config/vsurround-asound.conf" "$TMP/ctl-override-src.conf"
+  export VSURROUND_CONF="$TMP/ctl-vsurround.conf"
+  export VSURROUND_OVERRIDE="$TMP/ctl-override.conf"
+  export VSURROUND_OVERRIDE_SRC="$TMP/ctl-override-src.conf"
+  export VSURROUND_PLUGIN="$TMP/plugin.so"
+  sh "$CTL" status | grep -q '^vsurround: off'
+  sh "$CTL" on >/dev/null
+  [ -f "$TMP/ctl-override.conf" ]
+  sh "$CTL" status | grep -q '^vsurround: on'
+  sh "$CTL" off >/dev/null
+  [ ! -f "$TMP/ctl-override.conf" ]
+  sh "$CTL" set enable=1 >/dev/null
+  [ -f "$TMP/ctl-override.conf" ]
+  grep -q '^enable=1$' "$TMP/ctl-vsurround.conf"
+  sh "$CTL" reset >/dev/null
+  [ ! -f "$TMP/ctl-override.conf" ]
+  grep -q '^enable=0$' "$TMP/ctl-vsurround.conf"
+  echo "control script transitions OK"
+else
+  echo "SKIP: vsurround-ctl.sh not found"
+fi
+
 echo "vsurround host tests: all PASS"
