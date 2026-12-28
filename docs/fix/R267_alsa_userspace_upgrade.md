@@ -1,5 +1,8 @@
 # R267 ALSA 用户态升级（alsa-lib 1.2.16.1 / alsa-utils 1.2.16）
 
+> **R268 回退说明（2026-12-28）**：beta112 刷入后出现启动约 9～10 秒反复硬复位，当前已按本文件回退方案将 `alsa-lib`/`alsa-utils` 紧急回退到 1.2.11（见 `docs/fix/R268_beta112_bootloop_hotfix.md`）。本文件保留作为 1.2.16.x 升级与复测记录，后续重试时需先隔离 `soundconfig`/`amixer` 与 `libasound` 变量。
+
+
 > 范围：仅升级用户态 ALSA，不改内核 4.9.269 的 sound/ALSA 驱动；源码分支 `coreelec-21-cpm`。
 
 ## 一、改动

@@ -55,8 +55,6 @@ if [ -f "$COUNT_FILE" ]; then
   c=$(cat "$COUNT_FILE" 2>/dev/null)
   case "$c" in ''|*[!0-9]*) n=1 ;; *) n=$((c + 1)) ;; esac
 fi
-echo "$n" > "$COUNT_FILE" 2>/dev/null
-sync
 
 BOOTLOG="$TRACE_DIR/boot-$n.log"
 
@@ -66,6 +64,29 @@ stamp() {
     "$(cut -d' ' -f1 /proc/uptime 2>/dev/null)" \
     "$*"
 }
+
+# [R265] 捕获上一轮内核 panic/硬复位留下的 pstore(ramoops) 日志。
+# [R268] 提前到 header/计数落盘/sync 之前执行：beta112 在启动约 8.5~9.7s
+# 写完 header 后即硬复位，旧顺序的 sync 可能尚未返回就断电，导致 pstore 与
+# M1 全丢。这里仅依赖 /flash 已可写，先复制 pstore 与本次早期 dmesg 快照，
+# 再写启动头与 boot-count；即使随后立刻复位，也能在下次启动读到线索。
+capture_pstore() {
+  src_root="$1"
+  dst_root="$2"
+  [ -d "$src_root" ] || return 0
+  [ -n "$(ls -A "$src_root" 2>/dev/null)" ] || return 0
+  mkdir -p "$dst_root" 2>/dev/null
+  cp -a "$src_root"/. "$dst_root"/ 2>/dev/null
+  PSTORE_NOTES="${PSTORE_NOTES}${PSTORE_NOTES:+; }$src_root -> $dst_root ($(ls -A "$dst_root" 2>/dev/null | tr '\n' ' '))"
+}
+PSTORE_NOTES=""
+capture_pstore /sys/fs/pstore "$TRACE_DIR/pstore-$n"
+capture_pstore /var/lib/systemd/pstore "$TRACE_DIR/pstore-systemd-$n"
+{
+  stamp "early dmesg snapshot (pre-header)"
+  dmesg 2>/dev/null | tail -n 300
+} > "$TRACE_DIR/dmesg-$n.log" 2>/dev/null
+echo "$n" > "$COUNT_FILE" 2>/dev/null
 
 # 每次启动的头信息：一次性锁定内核/DTB/启动标志等关键证据
 ensure_flash_rw
@@ -79,23 +100,8 @@ ensure_flash_rw
   stamp "please_resize_me=$([ -f /storage/.please_resize_me ] && echo YES || echo no)"
   stamp "reset_hard=$([ -f /storage/.cache/reset_hard ] && echo YES || echo no)"
   stamp "reset_soft=$([ -f /storage/.cache/reset_soft ] && echo YES || echo no)"
+  stamp "early_pstore=${PSTORE_NOTES:-none}"
 } >> "$BOOTLOG" 2>/dev/null
-sync
-
-# [R265] 捕获上一轮内核 panic/硬复位留下的 pstore(ramoops) 日志。
-# beta109 在 M1 前约 9s 硬复位，普通 dmesg 全部丢失；ramoops 在下次启动仍可读。
-# 在 systemd-pstore 搬移/清理前尽早复制到 /flash，目标按启动次数独立目录保存。
-capture_pstore() {
-  src_root="$1"
-  dst_root="$2"
-  [ -d "$src_root" ] || return 0
-  [ -n "$(ls -A "$src_root" 2>/dev/null)" ] || return 0
-  mkdir -p "$dst_root" 2>/dev/null
-  cp -a "$src_root"/. "$dst_root"/ 2>/dev/null
-  stamp "pstore captured from $src_root -> $dst_root ($(ls -A "$dst_root" 2>/dev/null | tr '\n' ' '))" >> "$BOOTLOG" 2>/dev/null
-}
-capture_pstore /sys/fs/pstore "$TRACE_DIR/pstore-$n"
-capture_pstore /var/lib/systemd/pstore "$TRACE_DIR/pstore-systemd-$n"
 sync
 
 # [R51/beta11] 进桌面三里程碑耗时量化（全部用 /proc/uptime 秒，只读不改行为）
