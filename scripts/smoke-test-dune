@@ -11058,6 +11058,50 @@ else
   ng "R269 虚拟环绕门禁失败"
 fi
 
+# R270: 虚拟环绕运行时修复（pidof 重启判断、NaN/Inf 配置防护、ALSA file 端到端效果回归）
+if python3 -B - "$ROOT" <<'PYR270'
+import os
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+ctl = rd("packages/addons/script/dune-features/scripts/vsurround-ctl.sh")
+assert "pidof kodi.bin" in ctl
+assert "systemctl is-active --quiet kodi.service" not in ctl
+assert "systemctl restart kodi.service" in ctl
+assert "systemctl missing; restart Kodi manually" in ctl
+
+core = rd("packages/audio/alsa-plugins-vsurround/src/vsurround_core.c")
+assert "static int parse_float(" in core
+assert "isfinite(x)" in core
+assert "strtof(val, NULL)" not in core
+
+effect = rd("packages/audio/alsa-plugins-vsurround/tests/test_plugin_effect.c")
+for tok in ("SND_PCM_FORMAT_S16_LE", "snd_pcm_writei", "fwrite(buf", "sin(t"):
+    assert tok in effect, tok
+
+tests = rd("packages/audio/alsa-plugins-vsurround/tests/run_host_tests.sh")
+for tok in ("test_plugin_effect", "type file", "bit-exact bypass",
+            "output equals input (DSP had no effect)", "mockbin/pidof", "restart-called",
+            "control script transitions and restart scheduling OK"):
+    assert tok in tests, tok
+
+core_test = rd("packages/audio/alsa-plugins-vsurround/tests/test_vsurround.c")
+for tok in ("width=nan", "ambience=inf", "gain=0.5junk", "width finite/default on NaN"):
+    assert tok in core_test, tok
+
+for rel in ("docs/fix/R270_virtual_surround_runtime_fixes.md", "docs/wb-followup-R270.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+print("R270 virtual surround runtime fix assertions OK")
+PYR270
+then
+  ok "R270：虚拟环绕重启判断、配置防护与 ALSA file 端到端效果回归门禁通过"
+else
+  ng "R270 虚拟环绕运行时修复门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

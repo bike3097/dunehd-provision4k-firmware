@@ -59,6 +59,23 @@ static void test_config(void)
     CHECK(fabsf(p.bass_mono_hz - 250.0f) < 1e-3f, "bass parsed");
     CHECK(fabsf(p.decor_delay_ms - 0.6f) < 1e-5f, "delay parsed");
     CHECK(fabsf(p.gain - 0.9f) < 1e-5f, "gain parsed");
+
+    /* Invalid/non-finite values must be ignored, never propagated to DSP. */
+    fp = fopen(path, "w");
+    CHECK(fp != NULL, "write invalid config");
+    if (fp) {
+        fputs("enable=1\nwidth=nan\nambience=inf\nbass_mono_hz=abc\n"
+              "decor_delay_ms=-inf\ngain=0.5junk\n", fp);
+        fclose(fp);
+    }
+    vsurround_params_default(&p);
+    vsurround_params_load(&p, path);
+    CHECK(p.enable == 1, "invalid test keeps valid enable");
+    CHECK(isfinite(p.width) && p.width >= 0.50f && p.width <= 2.0f, "width finite/default on NaN");
+    CHECK(isfinite(p.ambience) && p.ambience >= 0.0f && p.ambience <= 1.0f, "ambience finite/default on inf");
+    CHECK(isfinite(p.bass_mono_hz), "bass finite/default on text");
+    CHECK(isfinite(p.decor_delay_ms), "delay finite/default on -inf");
+    CHECK(isfinite(p.gain) && p.gain >= 0.5f && p.gain <= 1.0f, "gain finite/default on junk");
     remove(path);
 }
 

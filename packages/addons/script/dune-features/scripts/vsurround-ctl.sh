@@ -92,10 +92,15 @@ remove_override() {
 }
 
 restart_kodi() {
-  if command -v systemctl >/dev/null 2>&1 && \
-     systemctl is-active --quiet kodi.service 2>/dev/null; then
-    ( sleep 1; systemctl restart kodi.service >/dev/null 2>&1 ) </dev/null >/dev/null 2>&1 &
-    echo "vsurround: Kodi restart scheduled (about 1s)"
+  # Use pidof (same check as boot-trace) instead of systemctl is-active:
+  # avoids D-Bus/is-active false negatives when called from inside Kodi.
+  if pidof kodi.bin >/dev/null 2>&1; then
+    if command -v systemctl >/dev/null 2>&1; then
+      ( sleep 1; systemctl restart kodi.service >/dev/null 2>&1 ) </dev/null >/dev/null 2>&1 &
+      echo "vsurround: Kodi restart scheduled (about 1s)"
+    else
+      echo "vsurround: systemctl missing; restart Kodi manually to apply"
+    fi
   else
     echo "vsurround: Kodi is not running; change applies on next Kodi start"
   fi

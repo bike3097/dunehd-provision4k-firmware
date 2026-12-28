@@ -58,6 +58,54 @@ for en in 0 1; do
     exit 1
   fi
 done
+echo "== plugin effect through ALSA file slave =="
+if command -v cmp >/dev/null 2>&1 && \
+   gcc -std=gnu11 -O2 -Wall -Wextra "$HERE/tests/test_plugin_effect.c" \
+     -lasound -lm -o "$TMP/test_plugin_effect"; then
+  cat > "$TMP/effect-alsa.conf" <<EOF
+</usr/share/alsa/alsa.conf>
+pcm.vseffect {
+    type vsurround
+    config "$TMP/effect-vsurround.conf"
+    slave.pcm {
+        type file
+        slave.pcm "null"
+        file "$TMP/effect-out.raw"
+        format "raw"
+    }
+}
+EOF
+  printf 'enable=0\n' > "$TMP/effect-vsurround.conf"
+  rm -f "$TMP/effect-out.raw" "$TMP/effect-in0.raw"
+  if ! ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
+       "$TMP/test_plugin_effect" vseffect "$TMP/effect-in0.raw"; then
+    echo "FAIL: effect enable=0"
+    exit 1
+  fi
+  if ! cmp -s "$TMP/effect-in0.raw" "$TMP/effect-out.raw"; then
+    echo "FAIL: enable=0 output is not bit-exact bypass"
+    exit 1
+  fi
+  printf 'enable=1\nwidth=1.45\nambience=0.30\n' > "$TMP/effect-vsurround.conf"
+  rm -f "$TMP/effect-out.raw" "$TMP/effect-in1.raw"
+  if ! ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
+       "$TMP/test_plugin_effect" vseffect "$TMP/effect-in1.raw"; then
+    echo "FAIL: effect enable=1"
+    exit 1
+  fi
+  if ! [ -s "$TMP/effect-out.raw" ]; then
+    echo "FAIL: enable=1 produced no output"
+    exit 1
+  fi
+  if cmp -s "$TMP/effect-in1.raw" "$TMP/effect-out.raw"; then
+    echo "FAIL: enable=1 output equals input (DSP had no effect)"
+    exit 1
+  fi
+  echo "plugin bypass bit-exact and enabled output differs OK"
+else
+  echo "SKIP: ALSA file-plugin effect test"
+fi
+
 echo "== optional ALSA override config load =="
 if [ -f /usr/share/alsa/alsa.conf ]; then
   if gcc -std=gnu11 -O2 -Wall -Wextra "$HERE/tests/test_config_override.c" \
@@ -101,7 +149,40 @@ if [ -f "$CTL" ]; then
   sh "$CTL" reset >/dev/null
   [ ! -f "$TMP/ctl-override.conf" ]
   grep -q '^enable=0$' "$TMP/ctl-vsurround.conf"
-  echo "control script transitions OK"
+
+  mkdir -p "$TMP/mockbin"
+  cat > "$TMP/mockbin/sleep" <<'EOS'
+#!/bin/sh
+exit 0
+EOS
+  cat > "$TMP/mockbin/systemctl" <<EOS
+#!/bin/sh
+if [ "\$1" = "restart" ]; then
+  printf '%s\n' "\$*" >> "$TMP/restart-called"
+fi
+exit 0
+EOS
+  cat > "$TMP/mockbin/pidof" <<'EOS'
+#!/bin/sh
+[ "$1" = "kodi.bin" ] && exit 0
+exit 1
+EOS
+  chmod +x "$TMP/mockbin/sleep" "$TMP/mockbin/systemctl" "$TMP/mockbin/pidof"
+  rm -f "$TMP/restart-called"
+  PATH="$TMP/mockbin:$PATH" sh "$CTL" on --restart >/dev/null 2>&1
+  i=0
+  while [ ! -f "$TMP/restart-called" ] && [ "$i" -lt 50 ]; do
+    /bin/sleep 0.02 2>/dev/null || sleep 1
+    i=$((i + 1))
+  done
+  grep -q '^restart kodi.service$' "$TMP/restart-called"
+  cat > "$TMP/mockbin/pidof" <<'EOS'
+#!/bin/sh
+exit 1
+EOS
+  chmod +x "$TMP/mockbin/pidof"
+  PATH="$TMP/mockbin:$PATH" sh "$CTL" off --restart 2>&1 | grep -q 'not running'
+  echo "control script transitions and restart scheduling OK"
 else
   echo "SKIP: vsurround-ctl.sh not found"
 fi

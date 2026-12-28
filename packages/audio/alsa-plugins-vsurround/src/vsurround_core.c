@@ -58,6 +58,20 @@ static char *trim(char *s)
     return s;
 }
 
+static int parse_float(const char *v, float *out)
+{
+    char *end = NULL;
+    float x;
+
+    if (!v || !out)
+        return -1;
+    x = strtof(v, &end);
+    if (end == v || !end || *end != '\0' || !isfinite(x))
+        return -1;
+    *out = x;
+    return 0;
+}
+
 static int parse_bool(const char *v)
 {
     if (!strcasecmp(v, "1") || !strcasecmp(v, "on") ||
@@ -109,16 +123,24 @@ int vsurround_params_load(vsurround_params_t *params, const char *path)
             int b = parse_bool(val);
             if (b >= 0)
                 params->enable = b;
-        } else if (!strcasecmp(key, "width")) {
-            params->width = clampf(strtof(val, NULL), 0.50f, 2.00f);
-        } else if (!strcasecmp(key, "ambience")) {
-            params->ambience = clampf(strtof(val, NULL), 0.0f, 1.0f);
-        } else if (!strcasecmp(key, "bass_mono_hz")) {
-            params->bass_mono_hz = clampf(strtof(val, NULL), 60.0f, 400.0f);
-        } else if (!strcasecmp(key, "decor_delay_ms")) {
-            params->decor_delay_ms = clampf(strtof(val, NULL), 0.0f, 1.5f);
-        } else if (!strcasecmp(key, "gain")) {
-            params->gain = clampf(strtof(val, NULL), 0.50f, 1.00f);
+        } else if (!strcasecmp(key, "width") ||
+                   !strcasecmp(key, "ambience") ||
+                   !strcasecmp(key, "bass_mono_hz") ||
+                   !strcasecmp(key, "decor_delay_ms") ||
+                   !strcasecmp(key, "gain")) {
+            float x;
+            if (parse_float(val, &x) < 0)
+                continue;
+            if (!strcasecmp(key, "width"))
+                params->width = clampf(x, 0.50f, 2.00f);
+            else if (!strcasecmp(key, "ambience"))
+                params->ambience = clampf(x, 0.0f, 1.0f);
+            else if (!strcasecmp(key, "bass_mono_hz"))
+                params->bass_mono_hz = clampf(x, 60.0f, 400.0f);
+            else if (!strcasecmp(key, "decor_delay_ms"))
+                params->decor_delay_ms = clampf(x, 0.0f, 1.5f);
+            else if (!strcasecmp(key, "gain"))
+                params->gain = clampf(x, 0.50f, 1.00f);
         }
     }
     fclose(fp);
