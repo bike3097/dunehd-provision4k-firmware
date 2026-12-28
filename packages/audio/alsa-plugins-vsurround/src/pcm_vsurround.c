@@ -147,6 +147,12 @@ static snd_pcm_sframes_t transfer_2ch(snd_pcm_extplug_t *ext,
     return (snd_pcm_sframes_t)size;
 }
 
+static int format_supported(snd_pcm_format_t fmt)
+{
+    return fmt == SND_PCM_FORMAT_S16_LE || fmt == SND_PCM_FORMAT_S32_LE ||
+           fmt == SND_PCM_FORMAT_FLOAT_LE;
+}
+
 static snd_pcm_sframes_t vsurround_transfer(snd_pcm_extplug_t *ext,
                                             const snd_pcm_channel_area_t *dst_areas,
                                             snd_pcm_uframes_t dst_offset,
@@ -156,8 +162,11 @@ static snd_pcm_sframes_t vsurround_transfer(snd_pcm_extplug_t *ext,
 {
     vsurround_t *v = (vsurround_t *)ext->private_data;
 
+    /* Fail-safe pass-through: any unexpected format/channel combination or
+     * disabled config must never fail playback. */
     if (ext->channels != 2 || ext->slave_channels != 2 ||
-        ext->format != ext->slave_format || !v->dsp.params.enable) {
+        ext->format != ext->slave_format || !v->dsp.params.enable ||
+        !format_supported(ext->format)) {
         if (ext->channels == ext->slave_channels &&
             ext->format == ext->slave_format) {
             snd_pcm_areas_copy(dst_areas, dst_offset, src_areas, src_offset,
@@ -336,6 +345,11 @@ SND_PCM_PLUGIN_DEFINE_FUNC(vsurround)
                                              sizeof(fmtlist) / sizeof(fmtlist[0]), fmtlist);
         snd_pcm_extplug_set_param_minmax(&v->ext, SND_PCM_EXTPLUG_HW_CHANNELS, 2, 8);
         snd_pcm_extplug_set_slave_param_minmax(&v->ext, SND_PCM_EXTPLUG_HW_CHANNELS, 2, 8);
+        /* This filter does not convert sample formats or channel counts:
+         * keep client and slave linked so negotiation can never pick a
+         * mismatched pair (which would stall snd_pcm_writei). */
+        snd_pcm_extplug_set_param_link(&v->ext, SND_PCM_EXTPLUG_HW_FORMAT, 1);
+        snd_pcm_extplug_set_param_link(&v->ext, SND_PCM_EXTPLUG_HW_CHANNELS, 1);
     }
 
     *pcmp = v->ext.pcm;

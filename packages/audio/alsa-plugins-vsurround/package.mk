@@ -35,9 +35,15 @@ make_target() {
 
 makeinstall_target() {
   mkdir -p "${INSTALL}/usr/lib/alsa" \
-           "${INSTALL}/usr/config"
+           "${INSTALL}/usr/config" \
+           "${INSTALL}/usr/share/vsurround"
   install -m 755 "${PKG_BUILD}/libasound_module_pcm_vsurround.so" \
     "${INSTALL}/usr/lib/alsa/libasound_module_pcm_vsurround.so"
+  # Default is stock ALSA: only the .sample is copied to /storage/.config;
+  # the override template below is NOT loaded unless vsurround-ctl.sh on
+  # explicitly copies it to /storage/.config/vsurround-asound.conf.
   install -m 644 "${PKG_DIR}/config/vsurround.conf.sample" \
     "${INSTALL}/usr/config/vsurround.conf.sample"
+  install -m 644 "${PKG_DIR}/config/vsurround-asound.conf" \
+    "${INSTALL}/usr/share/vsurround/vsurround-asound.conf"
 }

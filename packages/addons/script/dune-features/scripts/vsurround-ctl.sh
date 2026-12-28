@@ -4,20 +4,26 @@
 #
 # Usage:
 #   vsurround-ctl.sh on|off|status
+#   vsurround-ctl.sh on|off|reset [--restart]
 #   vsurround-ctl.sh set key=value     (width/ambience/bass_mono_hz/decor_delay_ms/gain)
 #   vsurround-ctl.sh reset             (defaults, disabled)
 #
-# The config file is read by the ALSA plugin when the PCM device is prepared;
-# restart Kodi playback or Kodi itself to apply a change.
+# Safety model: the stock ALSA configuration is never modified at install
+# time. "on" copies the opt-in override template to
+# /storage/.config/vsurround-asound.conf, which alsa.conf loads only when that
+# file exists; "off" removes it. Kodi caches ALSA config per process, so use
+# --restart (or restart Kodi/reboot) to switch immediately and reliably.
 
 set -u
 
 CONF="${VSURROUND_CONF:-/storage/.config/vsurround.conf}"
 SAMPLE="/usr/config/vsurround.conf.sample"
-PLUGIN="/usr/lib/alsa/libasound_module_pcm_vsurround.so"
+OVERRIDE="${VSURROUND_OVERRIDE:-/storage/.config/vsurround-asound.conf}"
+OVERRIDE_SRC="${VSURROUND_OVERRIDE_SRC:-/usr/share/vsurround/vsurround-asound.conf}"
+PLUGIN="${VSURROUND_PLUGIN:-/usr/lib/alsa/libasound_module_pcm_vsurround.so}"
 
 usage() {
-  echo "Usage: $0 on|off|status|reset|set key=value" >&2
+  echo "Usage: $0 on|off|status|reset|set key=value [--restart]" >&2
   exit 2
 }
 
@@ -67,34 +73,85 @@ current_enable() {
   fi
 }
 
+install_override() {
+  if [ ! -f "$PLUGIN" ]; then
+    echo "vsurround: plugin missing: $PLUGIN" >&2
+    return 1
+  fi
+  if [ ! -f "$OVERRIDE_SRC" ]; then
+    echo "vsurround: override template missing: $OVERRIDE_SRC" >&2
+    return 1
+  fi
+  mkdir -p "$(dirname "$OVERRIDE")" 2>/dev/null || return 1
+  cp "$OVERRIDE_SRC" "${OVERRIDE}.tmp" && chmod 644 "${OVERRIDE}.tmp" \
+    && mv "${OVERRIDE}.tmp" "$OVERRIDE"
+}
+
+remove_override() {
+  rm -f "$OVERRIDE" "${OVERRIDE}.tmp" 2>/dev/null || true
+}
+
+restart_kodi() {
+  if command -v systemctl >/dev/null 2>&1 && \
+     systemctl is-active --quiet kodi.service 2>/dev/null; then
+    ( sleep 1; systemctl restart kodi.service >/dev/null 2>&1 ) </dev/null >/dev/null 2>&1 &
+    echo "vsurround: Kodi restart scheduled (about 1s)"
+  else
+    echo "vsurround: Kodi is not running; change applies on next Kodi start"
+  fi
+}
+
 [ $# -ge 1 ] || usage
 
 case "$1" in
   on)
-    update_key enable 1
-    echo "vsurround: enabled (config $CONF; restart Kodi/playback to apply)"
+    RESTART=0
+    case "${2:-}" in --restart) RESTART=1 ;; '') ;; *) usage ;; esac
+    [ $# -le 2 ] || usage
+    if ! install_override; then
+      echo "vsurround: enable failed; stock ALSA remains active" >&2
+      exit 1
+    fi
+    update_key enable 1 || exit 1
+    echo "vsurround: enabled (override $OVERRIDE; restart Kodi/playback to apply)"
+    [ "$RESTART" = 1 ] && restart_kodi
     ;;
   off)
+    RESTART=0
+    case "${2:-}" in --restart) RESTART=1 ;; '') ;; *) usage ;; esac
+    [ $# -le 2 ] || usage
+    remove_override
     if [ -f "$CONF" ]; then
-      update_key enable 0
+      update_key enable 0 || exit 1
     fi
-    echo "vsurround: disabled (config $CONF; restart Kodi/playback to apply)"
+    echo "vsurround: disabled (stock ALSA restored; restart Kodi to reload config)"
+    [ "$RESTART" = 1 ] && restart_kodi
     ;;
   reset)
+    RESTART=0
+    case "${2:-}" in --restart) RESTART=1 ;; '') ;; *) usage ;; esac
+    [ $# -le 2 ] || usage
+    remove_override
     if [ -f "$SAMPLE" ]; then
       cp "$SAMPLE" "$CONF"
     else
       printf '%s\n' 'enable=0' 'width=1.45' 'ambience=0.30' \
         'bass_mono_hz=180' 'decor_delay_ms=0.35' 'gain=0.95' > "$CONF"
     fi
-    echo "vsurround: reset to defaults (disabled, config $CONF)"
+    echo "vsurround: reset to defaults (disabled, override removed)"
+    [ "$RESTART" = 1 ] && restart_kodi
     ;;
   status)
+    [ $# -eq 1 ] || usage
     _state="off"
-    [ "$(current_enable)" = "1" ] && _state="on"
+    if [ -f "$OVERRIDE" ] && [ "$(current_enable)" = "1" ]; then
+      _state="on"
+    fi
     _plug="missing"
     [ -f "$PLUGIN" ] && _plug="present"
-    echo "vsurround: $_state (plugin $_plug, config $CONF)"
+    _ov="absent"
+    [ -f "$OVERRIDE" ] && _ov="present"
+    echo "vsurround: $_state (plugin $_plug, override $_ov, config $CONF)"
     [ -f "$CONF" ] && sed -n '/^[[:space:]]*#/!p' "$CONF"
     ;;
   set)
@@ -111,8 +168,8 @@ case "$1" in
         ;;
       *) usage ;;
     esac
-    update_key "$_key" "$_val"
-    echo "vsurround: set $_key=$_val (config $CONF)"
+    update_key "$_key" "$_val" || exit 1
+    echo "vsurround: set $_key=$_val (config $CONF; restart Kodi/playback to apply)"
     ;;
   *)
     usage

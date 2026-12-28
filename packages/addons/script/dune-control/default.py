@@ -452,7 +452,9 @@ def _pick_vsurround():
         LOG.info("AUDIO", "用户取消虚拟环绕设置")
         return
     target, state_id = options[idx]
-    ok, out = _run("vsurround", [target], timeout=5)
+    # Kodi caches ALSA config per process: restart Kodi after switching the
+    # opt-in override so the stock/overridden PCM chain is reloaded.
+    ok, out = _run("vsurround", [target, "--restart"], timeout=5)
     LOG.info("AUDIO", f"设置虚拟环绕={target} -> {'成功' if ok else '失败'} | {out[:160]}")
     _notify(L(30523) % L(state_id) if ok else L(30004), error=not ok)
     if not ok:

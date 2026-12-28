@@ -11011,21 +11011,37 @@ for tok in ("snd_pcm_extplug", "SND_PCM_PLUGIN_DEFINE_FUNC(vsurround)",
             "SND_PCM_FORMAT_FLOAT_LE", "vsurround_config_path"):
     assert tok in plugin, tok
 
+# Safety: stock default ALSA card config must stay untouched; the plugin is
+# loaded only via the opt-in /storage/.config/vsurround-asound.conf override.
 alsa = rd("projects/Amlogic-ce/filesystem/usr/share/alsa/cards/AML-AUGESOUND.conf")
-assert alsa.count("type vsurround") == 2, alsa.count("type vsurround")
-assert "AML-AUGESOUND.pcm.hdmi.0" in alsa and "AML-AUGESOUND.pcm.surround71.0" in alsa
-assert "AML-AUGESOUND.pcm.iec958.0" in alsa
-# passthrough iec958 chain must stay untouched (no vsurround)
-iec = alsa.split("AML-AUGESOUND.pcm.iec958.0", 1)[1]
-assert "vsurround" not in iec
+assert "vsurround" not in alsa, "default AML-AUGESOUND.conf must stay stock"
+assert "AML-AUGESOUND.pcm.hdmi.0" in alsa and "AML-AUGESOUND.pcm.iec958.0" in alsa
+
+alsa_patch = rd("packages/audio/alsa-lib/patches/alsa-lib-asound.conf_configdir.patch")
+assert "/storage/.config/vsurround-asound.conf" in alsa_patch
+assert "+\t\t\t\"/storage/.config/vsurround-asound.conf\"" in alsa_patch
+
+ov = rd("packages/audio/alsa-plugins-vsurround/config/vsurround-asound.conf")
+assert ov.count("type vsurround") == 2, ov.count("type vsurround")
+for tok in ("pcm.!hdmi", "pcm.!surround71", "config \"/storage/.config/vsurround.conf\"",
+            "slave.pcm", "@func refer", "HDMI Audio Output", "7.1 Surround output"):
+    assert tok in ov, tok
+assert "pcm.!iec958" not in ov and "vsurround" not in ov.split("pcm.!surround71", 1)[1].split("slave.pcm", 1)[1].split("hint", 1)[0]
 
 ctl = rd("packages/addons/script/dune-features/scripts/vsurround-ctl.sh")
-for tok in ("VSURROUND_CONF", "on|off|status|reset|set", "/storage/.config/vsurround.conf"):
+for tok in ("VSURROUND_CONF", "on|off|status|reset|set", "/storage/.config/vsurround.conf",
+            "/storage/.config/vsurround-asound.conf", "install_override", "remove_override",
+            "--restart", "systemctl restart kodi.service"):
     assert tok in ctl, tok
 assert os.access(os.path.join(root, "packages/addons/script/dune-features/scripts/vsurround-ctl.sh"), os.X_OK)
 
+pkg_install = rd("packages/audio/alsa-plugins-vsurround/package.mk")
+assert "/usr/share/vsurround/vsurround-asound.conf" in pkg_install
+assert "INSTALL}/usr/config/vsurround-asound.conf" not in pkg_install
+
 dc = rd("packages/addons/script/dune-control/default.py")
-for tok in ('"vsurround": "vsurround-ctl.sh"', "def _pick_vsurround", "L(30520)", "L(30523)"):
+for tok in ('"vsurround": "vsurround-ctl.sh"', "def _pick_vsurround", "L(30520)", "L(30523)",
+            '_run("vsurround", [target, "--restart"]'):
     assert tok in dc, tok
 for lang in ("zh_cn", "en_gb"):
     po = rd("packages/addons/script/dune-control/resources/language/resource.language.%s/strings.po" % lang)
