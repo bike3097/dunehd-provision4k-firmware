@@ -26,4 +26,4 @@
 ## 四、后续
 
 1. 下次 WB 构建后检查镜像内 `libasound.so.2` 与 `aplay` 版本。
-2. 若虚拟环绕原型需要 `snd-aloop`，再单独评估回填 CVE-2026-139273 等 `aloop` 定向内核修复。
+2. 已核对 4.9.269 的 `sound/drivers/aloop.c`：不包含 5.15+ 的 shared sound-timer 实现，CVE-2026-139273 不适用于当前 4.9 aloop，无需为该 CVE 回填。
