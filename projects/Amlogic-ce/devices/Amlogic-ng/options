@@ -189,7 +189,7 @@
   #       未配置账号时 pppoe.service 直接退出，不影响普通网络。
   # [R256] zram = 1GiB lz4 压缩内存交换；4GB 机器可用内存约 3.0GiB（684MiB CMA），
   #   默认启用避免 OOM/闪存 swap，用户可在 /storage/.config/zram.conf 覆盖 ZRAM_ENABLED=no。
-    ADDITIONAL_PACKAGES+=" dune-features dune-control jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps audiodecoder.sacd pvr.iptvsimple ppp zram"
+    ADDITIONAL_PACKAGES+=" dune-features dune-control jre.zulu jre-zulu-builtin aurora4pro-led dovi5-prepare skin-deps audiodecoder.sacd pvr.iptvsimple ppp zram alsa-plugins-vsurround"
 
   # add OOTB support for IR remote
   # IR_REMOTE_KEYMAPS+=""

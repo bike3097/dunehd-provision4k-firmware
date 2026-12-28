@@ -218,6 +218,24 @@ msgid "AC3 transcoding: %s"
 msgstr "AC3 转码：%s"
 
 
+# --- R269 TV 立体声虚拟环绕开关（ALSA vsurround 插件） ---
+msgctxt "#30520"
+msgid "Virtual surround for TV stereo (PCM 2.0)"
+msgstr "TV 立体声虚拟环绕（PCM 2.0）"
+
+msgctxt "#30521"
+msgid "On (widen TV stereo soundstage)"
+msgstr "开启（扩展电视立体声声场）"
+
+msgctxt "#30522"
+msgid "Off (bit-exact bypass)"
+msgstr "关闭（原样直通）"
+
+msgctxt "#30523"
+msgid "Virtual surround: %s"
+msgstr "虚拟环绕：%s"
+
+
 # --- R78 PPPoE 备用宽带拨号（系统菜单入口） ---
 msgctxt "#30600"
 msgid "PPPoE broadband (backup)"

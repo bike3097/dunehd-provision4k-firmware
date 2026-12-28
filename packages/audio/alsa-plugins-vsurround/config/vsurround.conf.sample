@@ -1,0 +1,17 @@
+# [R269] Virtual surround for TV stereo speakers (ALSA PCM plugin "vsurround")
+# Copy to /storage/.config/vsurround.conf and set enable=1, or run:
+#   /usr/lib/coreelec/vsurround-ctl.sh on
+# The plugin is inserted in the default Amlogic HDMI / LPCM chains; when this
+# file is absent or enable=0 it is a bit-exact pass-through. Takes effect when
+# Kodi/ALSA reopens the PCM device (restart Kodi or start the next track).
+enable=0
+# Stereo side width: 1.0 = unchanged, 1.4~1.6 = moderate widening (0.5..2.0)
+width=1.45
+# Short delayed-side ambience mix (0.0..1.0); 0.25~0.35 is subtle
+ambience=0.30
+# Side low-cut corner: anti-phase bass below this stays centered (60..400 Hz)
+bass_mono_hz=180
+# Side-only decorrelation delay in ms (0.0..1.5)
+decor_delay_ms=0.35
+# Output gain (0.5..1.0); soft limiter guards peaks above 0.92
+gain=0.95

@@ -119,5 +119,7 @@ sh: projects/Amlogic-ce/packages/sysutils/dovi5-prepare/scripts/dovi5-notify
 sh: projects/Amlogic-ce/packages/sysutils/dovi5-prepare/scripts/dovi5-prepare
 sh: projects/Amlogic-ce/packages/sysutils/log-axis/scripts/log-axis
 sh: scripts/build-dune-dual
+sh: packages/audio/alsa-plugins-vsurround/tests/run_host_tests.sh
+sh: packages/addons/script/dune-features/scripts/vsurround-ctl.sh
 # --- C ---
 c: packages/sysutils/wait-time-sync/sources/wait-time-sync.c

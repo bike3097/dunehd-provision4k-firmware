@@ -54,6 +54,7 @@ SCRIPTS = {
     "guard": "device-guard.sh",
     "ess": "ess-hw-detect.sh",
     "pppoe": "pppoe-ctl.sh",
+    "vsurround": "vsurround-ctl.sh",
 }
 
 # [R88] 字幕编码选项：值来自 Kodi 21.3 g_charsets 表（无 UTF-8 项）。
@@ -439,9 +440,28 @@ def _pick_ac3_transcode():
         _show(30510, detail or L(30004))
 
 
+def _pick_vsurround():
+    """[R269] TV stereo virtual surround toggle (vsurround-ctl.sh)."""
+    ok, out = _run("vsurround", ["status"], timeout=5)
+    current = "on" if ok and out.startswith("vsurround: on") else "off"
+    LOG.info("AUDIO", f"当前虚拟环绕={current!r} ({out[:120]})")
+    options = [("on", 30521), ("off", 30522)]
+    labels = [_choice_label(tid, val == current) for val, tid in options]
+    idx = xbmcgui.Dialog().select(L(30520), labels)
+    if idx < 0:
+        LOG.info("AUDIO", "用户取消虚拟环绕设置")
+        return
+    target, state_id = options[idx]
+    ok, out = _run("vsurround", [target], timeout=5)
+    LOG.info("AUDIO", f"设置虚拟环绕={target} -> {'成功' if ok else '失败'} | {out[:160]}")
+    _notify(L(30523) % L(state_id) if ok else L(30004), error=not ok)
+    if not ok:
+        _show(30520, out or L(30004))
+
+
 def menu_audio():
-    """音频 → AC3 转码独立开关（Kodi 原生设置，不改 passthrough 策略）。"""
-    items = [L(30510)]
+    """音频 → AC3 转码 / TV 立体声虚拟环绕开关。"""
+    items = [L(30510), L(30520)]
     while True:
         idx = xbmcgui.Dialog().select(L(30104), items)  # 音频
         LOG.info("NAV", f"音频菜单选择 idx={idx}")
@@ -449,6 +469,8 @@ def menu_audio():
             return
         if idx == 0:
             _pick_ac3_transcode()
+        elif idx == 1:
+            _pick_vsurround()
 
 
 def menu_picture():

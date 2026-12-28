@@ -218,6 +218,24 @@ msgid "AC3 transcoding: %s"
 msgstr "AC3 transcoding: %s"
 
 
+# --- R269 TV stereo virtual surround toggle (ALSA vsurround plugin) ---
+msgctxt "#30520"
+msgid "Virtual surround for TV stereo (PCM 2.0)"
+msgstr "Virtual surround for TV stereo (PCM 2.0)"
+
+msgctxt "#30521"
+msgid "On (widen TV stereo soundstage)"
+msgstr "On (widen TV stereo soundstage)"
+
+msgctxt "#30522"
+msgid "Off (bit-exact bypass)"
+msgstr "Off (bit-exact bypass)"
+
+msgctxt "#30523"
+msgid "Virtual surround: %s"
+msgstr "Virtual surround: %s"
+
+
 # --- R78 PPPoE 备用宽带拨号（系统菜单入口） ---
 msgctxt "#30600"
 msgid "PPPoE broadband (backup)"
