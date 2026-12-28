@@ -4,7 +4,7 @@ R268（并入 beta113，beta112 启动循环紧急恢复与取证前移）：回
 1. 紧急回退 ALSA 用户态：alsa-lib 1.2.16.1 → 1.2.11、alsa-utils 1.2.16 → 1.2.11（等价 revert 049bd26bbe），恢复 topology version-script 路径补丁；仅用户态回退，内核 4.9.269、Image.lzo、DTB、dhdpci.ko、Kodi 均不变。目的是先恢复可启动镜像，并对 beta112 启动约 9～10 秒硬复位做一次干净 A/B（详见 docs/fix/R268_beta112_bootloop_hotfix.md、docs/wb-followup-R268.md）。
 2. boot-trace 取证顺序前移：读取 boot-count 后立刻复制 /sys/fs/pstore 与 /var/lib/systemd/pstore 到 /flash/boot-trace/pstore-<n>/、pstore-systemd-<n>/，立即保存早期 dmesg 尾 300 行到 dmesg-<n>.log，再写 boot-count、启动头（新增 early_pstore 行）并 sync；M1 仍在之后记录。即使随后 1 秒内硬复位，也能读回上一轮 pstore 或本轮 8.5s 前的内核日志，用于区分 panic 与硬复位并定位最后加载的驱动/服务。
 3. beta112 真机问题回顾：用户反馈刷入 beta112 后首次启动成功（无 HDMI EDID），随后带电视/HDMI 连续 6 次在约 8.5～9.7 秒硬复位，无 M1、无 kodi、无 pstore；与 beta109（R265）同为约 9～10 秒复位，但 beta112 相对 beta111 只改 ALSA 用户态，不能直接套用 DHD 结论。R268 回退 ALSA 后需按回归矩阵第 39 条做冷启动与连续 5 次重启验收；若仍循环须全量回传 /flash/boot-trace/（含 pstore-*、pstore-systemd-*、dmesg-*.log、boot-*.log、boot-count）。
-4. 本轮为 WB 增量编译发布（beta113）：beta112 已发布包不变；真机验收未执行，不冒充完成，仍按回归矩阵与回执逐项回填。
+4. 本轮为 WB 增量编译发布（beta113）：beta112 已撤下勿用（启动循环），beta113 为当前稳定回退版；beta113 已发布包不变；真机验收未执行，不冒充完成，仍按回归矩阵与回执逐项回填。
 
 R267 追加（并入 beta112，ALSA 用户态升级）：alsa-lib 1.2.16.1 / alsa-utils 1.2.16
 
