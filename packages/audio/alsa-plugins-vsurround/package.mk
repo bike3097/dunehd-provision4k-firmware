@@ -4,7 +4,7 @@
 # Provides /usr/lib/alsa/libasound_module_pcm_vsurround.so (plugin type
 # "vsurround"). The default Amlogic HDMI/LPCM PCM chains call it with a
 # bit-exact bypass when /storage/.config/vsurround.conf is absent or enable=0;
-# multichannel PCM (channels != 2) is also passed through bit-exact.
+# non-stereo PCM (mono or 3..8 channels) is also passed through bit-exact.
 #
 # Config/control: /usr/lib/coreelec/vsurround-ctl.sh on|off|status|set ...
 

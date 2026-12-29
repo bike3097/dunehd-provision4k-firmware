@@ -5,7 +5,7 @@
 # Usage:
 #   vsurround-ctl.sh on|off|status
 #   vsurround-ctl.sh on|off|reset [--restart]
-#   vsurround-ctl.sh set key=value     (width/ambience/bass_mono_hz/decor_delay_ms/gain)
+#   vsurround-ctl.sh set key=value [--restart]  (width/ambience/bass_mono_hz/decor_delay_ms/gain/enable)
 #   vsurround-ctl.sh reset             (defaults, disabled)
 #
 # Safety model: the stock ALSA configuration is never modified at install
@@ -21,9 +21,10 @@ SAMPLE="/usr/config/vsurround.conf.sample"
 OVERRIDE="${VSURROUND_OVERRIDE:-/storage/.config/vsurround-asound.conf}"
 OVERRIDE_SRC="${VSURROUND_OVERRIDE_SRC:-/usr/share/vsurround/vsurround-asound.conf}"
 PLUGIN="${VSURROUND_PLUGIN:-/usr/lib/alsa/libasound_module_pcm_vsurround.so}"
+KODI_GUI="${VSURROUND_KODI_GUI:-/storage/.kodi/userdata/guisettings.xml}"
 
 usage() {
-  echo "Usage: $0 on|off|status|reset|set key=value [--restart]" >&2
+  echo "Usage: $0 on|off|reset [--restart] | status | set key=value [--restart]" >&2
   exit 2
 }
 
@@ -63,7 +64,7 @@ update_key() {
 
 current_enable() {
   if [ -f "$CONF" ]; then
-    _v=$(awk -F= '/^[[:space:]]*enable[[:space:]]*=/{gsub(/[[:space:]]/,"",$2); print $2; exit}' "$CONF")
+    _v=$(awk -F= '/^[[:space:]]*enable[[:space:]]*=/{v=$2; sub(/#.*/,"",v); gsub(/[[:space:]]/,"",v); print v; exit}' "$CONF")
     case "$_v" in
       1|on|true|yes) echo 1 ;;
       *) echo 0 ;;
@@ -71,6 +72,28 @@ current_enable() {
   else
     echo 0
   fi
+}
+
+valid_number() {
+  case "$1" in
+    ''|*[!0-9.]*|.*|*.) return 1 ;;
+    *.*.*) return 1 ;;
+  esac
+  return 0
+}
+
+kodi_device_status() {
+  _dev="unknown"
+  _covered="unknown"
+  if [ -f "$KODI_GUI" ]; then
+    _dev=$(sed -n 's:.*<setting id="audiooutput\.audiodevice">\(.*\)</setting>.*:\1:p' "$KODI_GUI" | head -n 1)
+    [ -n "$_dev" ] || _dev="unset"
+    case "$_dev" in
+      ALSA:hdmi:*|ALSA:surround71:*) _covered="yes" ;;
+      *) _covered="no" ;;
+    esac
+  fi
+  echo "vsurround-kodi: device=$_dev covered=$_covered ($KODI_GUI)"
 }
 
 install_override() {
@@ -141,11 +164,15 @@ case "$1" in
     case "${2:-}" in --restart) RESTART=1 ;; '') ;; *) usage ;; esac
     [ $# -le 2 ] || usage
     remove_override
+    mkdir -p "$(dirname "$CONF")" 2>/dev/null || true
     if [ -f "$SAMPLE" ]; then
-      cp "$SAMPLE" "$CONF"
+      cp "$SAMPLE" "$CONF" || { echo "vsurround: reset failed (config write)" >&2; exit 1; }
     else
       printf '%s\n' 'enable=0' 'width=1.45' 'ambience=0.30' \
-        'bass_mono_hz=180' 'decor_delay_ms=0.35' 'gain=0.95' > "$CONF"
+        'bass_mono_hz=180' 'decor_delay_ms=0.35' 'gain=0.95' > "$CONF" || {
+          echo "vsurround: reset failed (config write)" >&2
+          exit 1
+        }
     fi
     echo "vsurround: reset to defaults (disabled, override removed)"
     [ "$RESTART" = 1 ] && restart_kodi
@@ -161,10 +188,22 @@ case "$1" in
     _ov="absent"
     [ -f "$OVERRIDE" ] && _ov="present"
     echo "vsurround: $_state (plugin $_plug, override $_ov, config $CONF)"
+    kodi_device_status
     [ -f "$CONF" ] && sed -n '/^[[:space:]]*#/!p' "$CONF"
     ;;
   set)
-    [ $# -eq 2 ] || usage
+    RESTART=0
+    case "$#" in
+      2) ;;
+      3)
+        if [ "$3" = "--restart" ]; then
+          RESTART=1
+        else
+          usage
+        fi
+        ;;
+      *) usage ;;
+    esac
     _key=${2%%=*}
     _val=${2#*=}
     [ "$_key" != "$2" ] || usage
@@ -173,7 +212,11 @@ case "$1" in
         case "$_val" in
           1|on|true|yes)
             install_override || exit 1
-            update_key enable 1 || exit 1
+            if ! update_key enable 1; then
+              remove_override
+              echo "vsurround: enable failed (config write); stock ALSA remains active" >&2
+              exit 1
+            fi
             echo "vsurround: enabled (config $CONF; restart Kodi/playback to apply)"
             ;;
           0|off|false|no)
@@ -187,12 +230,13 @@ case "$1" in
         esac
         ;;
       width|ambience|bass_mono_hz|decor_delay_ms|gain)
-        case "$_val" in ''|*[!0-9.]*) usage ;; esac
+        valid_number "$_val" || usage
         update_key "$_key" "$_val" || exit 1
         echo "vsurround: set $_key=$_val (config $CONF; restart Kodi/playback to apply)"
         ;;
       *) usage ;;
     esac
+    [ "$RESTART" = 1 ] && restart_kodi
     ;;
   *)
     usage

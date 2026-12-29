@@ -11029,7 +11029,8 @@ for tok in ("pcm.!hdmi", "pcm.!surround71", "config \"/storage/.config/vsurround
 assert "pcm.!iec958" not in ov and "vsurround" not in ov.split("pcm.!surround71", 1)[1].split("slave.pcm", 1)[1].split("hint", 1)[0]
 
 ctl = rd("packages/addons/script/dune-features/scripts/vsurround-ctl.sh")
-for tok in ("VSURROUND_CONF", "on|off|status|reset|set", "/storage/.config/vsurround.conf",
+for tok in ("VSURROUND_CONF", "on|off|reset [--restart]", "set key=value [--restart]",
+            "status)", "/storage/.config/vsurround.conf",
             "/storage/.config/vsurround-asound.conf", "install_override", "remove_override",
             "--restart", "systemctl restart kodi.service"):
     assert tok in ctl, tok
@@ -11100,6 +11101,52 @@ then
   ok "R270：虚拟环绕重启判断、配置防护与 ALSA file 端到端效果回归门禁通过"
 else
   ng "R270 虚拟环绕运行时修复门禁失败"
+fi
+
+# R271: 虚拟环绕声道兼容性（1..8，单声道直通）+ 控制脚本边界/诊断 + 三种格式效果回归
+if python3 -B - "$ROOT" <<'PYR271'
+import os
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+plugin = rd("packages/audio/alsa-plugins-vsurround/src/pcm_vsurround.c")
+for tok in ("SND_CHMAP_MONO", "SND_PCM_EXTPLUG_HW_CHANNELS, 1, 8",
+            "ext->channels < 1 || ext->channels > 8", "vsurround_chmap[8][8]"):
+    assert tok in plugin, tok
+
+load_test = rd("packages/audio/alsa-plugins-vsurround/tests/test_plugin_load.c")
+assert "SND_PCM_FORMAT_S16_LE, 1" in load_test
+
+effect = rd("packages/audio/alsa-plugins-vsurround/tests/test_plugin_effect.c")
+for tok in ("s16", "s32", "float", "SND_PCM_FORMAT_S32_LE",
+            "SND_PCM_FORMAT_FLOAT_LE"):
+    assert tok in effect, tok
+
+tests = rd("packages/audio/alsa-plugins-vsurround/tests/run_host_tests.sh")
+for tok in ("for EFFECT_FMT in s16 s32 float", "invalid width accepted",
+            "inline comment", "covered=yes", "covered=no",
+            "set width=1.60 --restart", "rollback-override.conf",
+            "control script transitions and restart scheduling OK"):
+    assert tok in tests, tok
+
+ctl = rd("packages/addons/script/dune-features/scripts/vsurround-ctl.sh")
+for tok in ("valid_number()", "kodi_device_status()", "VSURROUND_KODI_GUI",
+            "vsurround-kodi: device=", "on|off|reset [--restart]",
+            "set key=value [--restart]", "enable failed (config write)"):
+    assert tok in ctl, tok
+assert "systemctl is-active --quiet kodi.service" not in ctl
+
+for rel in ("docs/fix/R271_virtual_surround_compat_fixes.md", "docs/wb-followup-R271.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+print("R271 virtual surround compat assertions OK")
+PYR271
+then
+  ok "R271：虚拟环绕单声道兼容、控制脚本诊断与三格式效果回归门禁通过"
+else
+  ng "R271 虚拟环绕兼容性修复门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

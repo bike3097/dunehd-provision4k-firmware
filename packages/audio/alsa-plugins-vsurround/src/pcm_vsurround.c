@@ -5,8 +5,9 @@
  * Plugin name: vsurround
  * Install path: /usr/lib/alsa/libasound_module_pcm_vsurround.so
  *
- * Accepts 2..8 channel PCM (S16_LE / S32_LE / FLOAT_LE). Only 2-channel PCM is
- * processed; multichannel PCM is passed through bit-exact. When the config
+ * Accepts 1..8 channel PCM (S16_LE / S32_LE / FLOAT_LE). Only 2-channel PCM is
+ * processed; mono and multichannel PCM are passed through bit-exact so the plugin
+ * never narrows what the stock PCM chain can open. When the config
  * file (/storage/.config/vsurround.conf, default enable=0) is disabled or
  * absent, all channels are passed through bit-exact.
  */
@@ -214,7 +215,8 @@ static void vsurround_dump_cb(snd_pcm_extplug_t *ext, snd_output_t *out)
                       v->has_config_path ? v->config_path : vsurround_config_path());
 }
 
-static unsigned int vsurround_chmap[7][8] = {
+static unsigned int vsurround_chmap[8][8] = {
+    { SND_CHMAP_MONO },
     { SND_CHMAP_FL, SND_CHMAP_FR },
     { SND_CHMAP_FL, SND_CHMAP_FR, SND_CHMAP_FC },
     { SND_CHMAP_FL, SND_CHMAP_FR, SND_CHMAP_RL, SND_CHMAP_RR },
@@ -233,12 +235,12 @@ static snd_pcm_chmap_query_t **vsurround_query_chmaps(snd_pcm_extplug_t *ext)
     int i;
 
     (void)ext;
-    maps = calloc(8, sizeof(void *));
+    maps = calloc(9, sizeof(void *));
     if (!maps)
         return NULL;
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < 8; i++) {
         snd_pcm_chmap_query_t *p;
-        unsigned int channels = (unsigned int)(i + 2);
+        unsigned int channels = (unsigned int)(i + 1);
 
         p = maps[i] = calloc(2 + channels, sizeof(int));
         if (!p) {
@@ -256,13 +258,13 @@ static snd_pcm_chmap_t *vsurround_get_chmap(snd_pcm_extplug_t *ext)
 {
     snd_pcm_chmap_t *map;
 
-    if (ext->channels < 2 || ext->channels > 8)
+    if (ext->channels < 1 || ext->channels > 8)
         return NULL;
     map = malloc((ext->channels + 1) * sizeof(int));
     if (!map)
         return NULL;
     map->channels = ext->channels;
-    memcpy(map->pos, &vsurround_chmap[ext->channels - 2][0],
+    memcpy(map->pos, &vsurround_chmap[ext->channels - 1][0],
            ext->channels * sizeof(int));
     return map;
 }
@@ -343,8 +345,10 @@ SND_PCM_PLUGIN_DEFINE_FUNC(vsurround)
                                        sizeof(fmtlist) / sizeof(fmtlist[0]), fmtlist);
         snd_pcm_extplug_set_slave_param_list(&v->ext, SND_PCM_EXTPLUG_HW_FORMAT,
                                              sizeof(fmtlist) / sizeof(fmtlist[0]), fmtlist);
-        snd_pcm_extplug_set_param_minmax(&v->ext, SND_PCM_EXTPLUG_HW_CHANNELS, 2, 8);
-        snd_pcm_extplug_set_slave_param_minmax(&v->ext, SND_PCM_EXTPLUG_HW_CHANNELS, 2, 8);
+        /* Allow mono (bit-exact pass-through) so the wrapper never narrows the
+         * stock device's channel range; only 2ch is processed by the DSP. */
+        snd_pcm_extplug_set_param_minmax(&v->ext, SND_PCM_EXTPLUG_HW_CHANNELS, 1, 8);
+        snd_pcm_extplug_set_slave_param_minmax(&v->ext, SND_PCM_EXTPLUG_HW_CHANNELS, 1, 8);
         /* This filter does not convert sample formats or channel counts:
          * keep client and slave linked so negotiation can never pick a
          * mismatched pair (which would stall snd_pcm_writei). */

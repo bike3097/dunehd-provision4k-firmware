@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
  * [R269] Host smoke test: load libasound_module_pcm_vsurround through ALSA
- * with a "null" slave and write S16/S32/FLOAT, 2ch and 6ch frames.
+ * with a "null" slave and write S16/S32/FLOAT, 1ch/2ch/6ch frames.
  */
 #include <alsa/asoundlib.h>
 #include <stdio.h>
@@ -101,6 +101,8 @@ int main(int argc, char **argv)
         if (test_one(dev, fmts[i], 2) != 0)
             return 1;
     }
+    if (test_one(dev, SND_PCM_FORMAT_S16_LE, 1) != 0)
+        return 1;
     if (test_one(dev, SND_PCM_FORMAT_S16_LE, 6) != 0)
         return 1;
     return 0;

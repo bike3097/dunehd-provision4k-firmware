@@ -75,33 +75,36 @@ pcm.vseffect {
     }
 }
 EOF
-  printf 'enable=0\n' > "$TMP/effect-vsurround.conf"
-  rm -f "$TMP/effect-out.raw" "$TMP/effect-in0.raw"
-  if ! ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
-       "$TMP/test_plugin_effect" vseffect "$TMP/effect-in0.raw"; then
-    echo "FAIL: effect enable=0"
-    exit 1
-  fi
-  if ! cmp -s "$TMP/effect-in0.raw" "$TMP/effect-out.raw"; then
-    echo "FAIL: enable=0 output is not bit-exact bypass"
-    exit 1
-  fi
-  printf 'enable=1\nwidth=1.45\nambience=0.30\n' > "$TMP/effect-vsurround.conf"
-  rm -f "$TMP/effect-out.raw" "$TMP/effect-in1.raw"
-  if ! ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
-       "$TMP/test_plugin_effect" vseffect "$TMP/effect-in1.raw"; then
-    echo "FAIL: effect enable=1"
-    exit 1
-  fi
-  if ! [ -s "$TMP/effect-out.raw" ]; then
-    echo "FAIL: enable=1 produced no output"
-    exit 1
-  fi
-  if cmp -s "$TMP/effect-in1.raw" "$TMP/effect-out.raw"; then
-    echo "FAIL: enable=1 output equals input (DSP had no effect)"
-    exit 1
-  fi
-  echo "plugin bypass bit-exact and enabled output differs OK"
+  for EFFECT_FMT in s16 s32 float; do
+    printf 'enable=0\n' > "$TMP/effect-vsurround.conf"
+    rm -f "$TMP/effect-out.raw" "$TMP/effect-in0.raw"
+    if ! ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
+         "$TMP/test_plugin_effect" vseffect "$EFFECT_FMT" "$TMP/effect-in0.raw"; then
+      echo "FAIL: effect enable=0 ($EFFECT_FMT)"
+      exit 1
+    fi
+    if ! cmp -s "$TMP/effect-in0.raw" "$TMP/effect-out.raw"; then
+      echo "FAIL: enable=0 $EFFECT_FMT output is not bit-exact bypass"
+      exit 1
+    fi
+    printf 'enable=1\nwidth=1.45\nambience=0.30\n' > "$TMP/effect-vsurround.conf"
+    rm -f "$TMP/effect-out.raw" "$TMP/effect-in1.raw"
+    if ! ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
+         "$TMP/test_plugin_effect" vseffect "$EFFECT_FMT" "$TMP/effect-in1.raw"; then
+      echo "FAIL: effect enable=1 ($EFFECT_FMT)"
+      exit 1
+    fi
+    if ! [ -s "$TMP/effect-out.raw" ]; then
+      echo "FAIL: enable=1 $EFFECT_FMT produced no output"
+      exit 1
+    fi
+    if cmp -s "$TMP/effect-in1.raw" "$TMP/effect-out.raw"; then
+      echo "FAIL: enable=1 $EFFECT_FMT output equals input (DSP had no effect)"
+      exit 1
+    fi
+    echo "  $EFFECT_FMT: bypass bit-exact, enabled output differs OK"
+  done
+  echo "plugin bypass bit-exact and enabled output differs OK (S16/S32/FLOAT)"
 else
   echo "SKIP: ALSA file-plugin effect test"
 fi
@@ -150,6 +153,41 @@ if [ -f "$CTL" ]; then
   [ ! -f "$TMP/ctl-override.conf" ]
   grep -q '^enable=0$' "$TMP/ctl-vsurround.conf"
 
+  # inline comment on enable=1 must still be recognized as on
+  sh "$CTL" on >/dev/null
+  printf 'enable=1 # inline comment\n' > "$TMP/ctl-vsurround.conf"
+  sh "$CTL" status | grep -q '^vsurround: on'
+  sh "$CTL" status | grep -q '^vsurround-kodi: device=unknown covered=unknown'
+
+  # Kodi guisettings device coverage diagnostic
+  export VSURROUND_KODI_GUI="$TMP/guisettings.xml"
+  printf '<settings>\n  <setting id="audiooutput.audiodevice">ALSA:hdmi:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND</setting>\n</settings>\n' > "$TMP/guisettings.xml"
+  sh "$CTL" status | grep -q '^vsurround-kodi: device=ALSA:hdmi:.* covered=yes'
+  printf '<settings>\n  <setting id="audiooutput.audiodevice">ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND</setting>\n</settings>\n' > "$TMP/guisettings.xml"
+  sh "$CTL" status | grep -q '^vsurround-kodi: device=ALSA:surround71:.* covered=yes'
+  printf '<settings>\n  <setting id="audiooutput.audiodevice">ALSA:default</setting>\n</settings>\n' > "$TMP/guisettings.xml"
+  sh "$CTL" status | grep -q '^vsurround-kodi: device=ALSA:default covered=no'
+  unset VSURROUND_KODI_GUI
+
+  # invalid numeric value rejected before touching config
+  if sh "$CTL" set width=1.2.3 >/dev/null 2>&1; then
+    echo "FAIL: invalid width accepted"
+    exit 1
+  fi
+
+  # reset creates a missing config directory
+  VSURROUND_CONF="$TMP/newdir/sub/vsurround.conf" sh "$CTL" reset >/dev/null
+  grep -q '^enable=0$' "$TMP/newdir/sub/vsurround.conf"
+
+  # set enable=1 rolls back override when config write fails
+  if VSURROUND_CONF=/proc/vsurround-test/vsurround.conf \
+       VSURROUND_OVERRIDE="$TMP/rollback-override.conf" \
+       sh "$CTL" set enable=1 >/dev/null 2>&1; then
+    echo "FAIL: set enable=1 should fail on unwritable config"
+    exit 1
+  fi
+  [ ! -f "$TMP/rollback-override.conf" ]
+
   mkdir -p "$TMP/mockbin"
   cat > "$TMP/mockbin/sleep" <<'EOS'
 #!/bin/sh
@@ -176,6 +214,18 @@ EOS
     i=$((i + 1))
   done
   grep -q '^restart kodi.service$' "$TMP/restart-called"
+
+  # set key=value --restart also schedules Kodi restart
+  rm -f "$TMP/restart-called"
+  PATH="$TMP/mockbin:$PATH" sh "$CTL" set width=1.60 --restart >/dev/null 2>&1
+  i=0
+  while [ ! -f "$TMP/restart-called" ] && [ "$i" -lt 50 ]; do
+    /bin/sleep 0.02 2>/dev/null || sleep 1
+    i=$((i + 1))
+  done
+  grep -q '^restart kodi.service$' "$TMP/restart-called"
+  grep -q '^width=1.60$' "$TMP/ctl-vsurround.conf"
+
   cat > "$TMP/mockbin/pidof" <<'EOS'
 #!/bin/sh
 exit 1
