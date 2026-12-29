@@ -13,7 +13,7 @@
 | Kodi | 21.3 Omega（CPM / Dolby Vision 兼容补丁） |
 | Kodi 补丁序列 | `101.50 → 102 → 103 → 104 → 105 → 106 → 107 → 108 → 109 → 110 → 111 → 112 → 113 → 114 → 115 → 116 → 117 → 118 → 119 → 120 → 121 → 122 → 123 → 124 → 126 → dovi-cmv40-compat → 128 → 129 → 130 → 131 → 132 → 133 → 134`（共 33 个；134 R266 无 index 蓝光 ISO 识别（PLAYLIST/最大 m2ts 兜底）；132 R261 截屏只输出干净 GL 覆盖层彻底停用 amvideocap 视频层混入，133 R262 影片详情页续播按钮由 C++ 显式显隐） |
 | 皮肤 | `skin.bluray 2.0.0~rc175`（R255：DialogVideoInfo「继续播放」改用 `ListItem.IsResumable`，有断点显示并从 Kodi 书签续播，未播放/已看完隐藏；上一版 `2.0.0~rc174`：R249 MyVideoNav 返回主界面去除 180ms 关闭淡出等待，R250 移除底部导航自定义剧库入口恢复 7 槽×9 候选与原生视频库） |
-| 系统脚本 / 插件 | `script.dune-control 1.0.17`（R250 槽位选择器移除剧库项，Emby 总开关保留）；`plugin.video.filteredmovies 1.6.8 + 0010`；`script.tinyppi 2.13.0`（补丁 0001 R249 原生 DV 元数据标签回退，2.7.6 旧版物理移除）；`dune-features 1.0.14`；`dune-selftest v6.9`（v6.9 修正 R261 overlay 校验为按模块版本判定并新增 pstore 早抓取；dune-selftest v6.8 新增 R262 续播按钮显隐与 4Pro 硬件探测准确性检查） |
+| 系统脚本 / 插件 | `script.dune-control 1.0.17`（R250 槽位选择器移除剧库项，Emby 总开关保留）；`plugin.video.filteredmovies 1.6.8 + 0010`；`script.tinyppi 2.13.0`（补丁 0001 R249 原生 DV 元数据标签回退，2.7.6 旧版物理移除）；`dune-features 1.0.14`；`dune-selftest v6.10`（v6.10 新增 R272 虚拟环绕插件/覆盖模板/默认 stock/运行态/Kodi 输出设备与 2.0 声道只读核验与日志采集；v6.9 修正 R261 overlay 校验为按模块版本判定并新增 pstore 早抓取；dune-selftest v6.8 新增 R262 续播按钮显隐与 4Pro 硬件探测准确性检查） |
 
 > 版本唯一来源：`projects/Amlogic-ce/devices/Amlogic-ng/options` 的 `DUNE_RELEASE_TAG`。发布说明为同目录 `release-notes-${DUNE_RELEASE_TAG}`；镜像 tag、`/etc/os-release`、`/etc/release-notes` 均由该值同步生成。
 >

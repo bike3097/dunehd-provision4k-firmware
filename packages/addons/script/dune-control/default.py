@@ -464,9 +464,44 @@ def _pick_vsurround():
         _show(30520, out or L(30004))
 
 
+def _pick_vsurround_preset():
+    """[R272] Virtual surround listening preset (light/standard/strong)."""
+    ok, out = _run("vsurround", ["status"], timeout=5)
+    active = ok and out.startswith("vsurround: on")
+    ok_cur, cur_out = _run("vsurround", ["preset"], timeout=5)
+    current = "custom"
+    if ok_cur:
+        m = re.search(r"preset=([a-z]+)", cur_out)
+        if m:
+            current = m.group(1)
+    LOG.info("AUDIO", f"当前虚拟环绕预设={current!r} active={active}")
+    options = [("light", 30525), ("standard", 30526), ("strong", 30527)]
+    labels = [_choice_label(tid, val == current) for val, tid in options]
+    idx = xbmcgui.Dialog().select(L(30524), labels)
+    if idx < 0:
+        LOG.info("AUDIO", "用户取消虚拟环绕预设")
+        return
+    target, state_id = options[idx]
+    if target == current:
+        LOG.info("AUDIO", f"虚拟环绕预设保持 {target}（无需重启）")
+        return
+    args = ["preset", target]
+    if active:
+        args.append("--restart")
+    ok, out = _run("vsurround", args, timeout=5)
+    LOG.info("AUDIO", f"设置虚拟环绕预设={target} -> {'成功' if ok else '失败'} | {out[:160]}")
+    if ok:
+        message = (L(30528) % L(state_id)) if active else L(30529)
+    else:
+        message = L(30004)
+    _notify(message, error=not ok)
+    if not ok:
+        _show(30524, out or L(30004))
+
+
 def menu_audio():
-    """音频 → AC3 转码 / TV 立体声虚拟环绕开关。"""
-    items = [L(30510), L(30520)]
+    """音频 → AC3 转码 / TV 立体声虚拟环绕开关 / 虚拟环绕预设。"""
+    items = [L(30510), L(30520), L(30524)]
     while True:
         idx = xbmcgui.Dialog().select(L(30104), items)  # 音频
         LOG.info("NAV", f"音频菜单选择 idx={idx}")
@@ -476,6 +511,8 @@ def menu_audio():
             _pick_ac3_transcode()
         elif idx == 1:
             _pick_vsurround()
+        elif idx == 2:
+            _pick_vsurround_preset()
 
 
 def menu_picture():

@@ -167,7 +167,50 @@ if [ -f "$CTL" ]; then
   sh "$CTL" status | grep -q '^vsurround-kodi: device=ALSA:surround71:.* covered=yes'
   printf '<settings>\n  <setting id="audiooutput.audiodevice">ALSA:default</setting>\n</settings>\n' > "$TMP/guisettings.xml"
   sh "$CTL" status | grep -q '^vsurround-kodi: device=ALSA:default covered=no'
+
+  # enabling must refuse when Kodi device or channel layout is not covered
+  sh "$CTL" off >/dev/null
+  if sh "$CTL" on >/dev/null 2>&1; then
+    echo "FAIL: on should refuse uncovered Kodi device ALSA:default"
+    exit 1
+  fi
+  [ ! -f "$TMP/ctl-override.conf" ]
+  printf '<settings>\n  <setting id="audiooutput.audiodevice">ALSA:hdmi:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND</setting>\n  <setting id="audiooutput.channels">2</setting>\n</settings>\n' > "$TMP/guisettings.xml"
+  sh "$CTL" status | grep -q '^vsurround-kodi: device=ALSA:hdmi:.* covered=no channels=not-2.0(2)'
+  if sh "$CTL" on >/dev/null 2>&1; then
+    echo "FAIL: on should refuse non-2.0 Kodi channels"
+    exit 1
+  fi
+  [ ! -f "$TMP/ctl-override.conf" ]
+  printf '<settings>\n  <setting id="audiooutput.audiodevice">ALSA:hdmi:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND</setting>\n  <setting id="audiooutput.channels">1</setting>\n</settings>\n' > "$TMP/guisettings.xml"
+  sh "$CTL" status | grep -q '^vsurround-kodi: device=ALSA:hdmi:.* covered=yes channels=2.0'
+  sh "$CTL" on >/dev/null
+  [ -f "$TMP/ctl-override.conf" ]
+  sh "$CTL" off >/dev/null
+  printf '<settings>\n  <setting id="audiooutput.audiodevice">ALSA:surround71:CARD=AMLAUGESOUND,DEV=0|AML-AUGESOUND</setting>\n  <setting id="audiooutput.channels">1</setting>\n</settings>\n' > "$TMP/guisettings.xml"
+  sh "$CTL" on >/dev/null
+  [ -f "$TMP/ctl-override.conf" ]
+  sh "$CTL" off >/dev/null
   unset VSURROUND_KODI_GUI
+
+  # listening presets: query/apply/custom detection/reject unknown
+  sh "$CTL" reset >/dev/null
+  sh "$CTL" preset | grep -q '^vsurround: preset=standard'
+  sh "$CTL" preset light >/dev/null
+  grep -q '^width=1.20$' "$TMP/ctl-vsurround.conf"
+  grep -q '^ambience=0.15$' "$TMP/ctl-vsurround.conf"
+  sh "$CTL" preset | grep -q '^vsurround: preset=light'
+  sh "$CTL" preset strong >/dev/null
+  grep -q '^width=1.75$' "$TMP/ctl-vsurround.conf"
+  grep -q '^ambience=0.45$' "$TMP/ctl-vsurround.conf"
+  sh "$CTL" preset standard >/dev/null
+  grep -q '^width=1.45$' "$TMP/ctl-vsurround.conf"
+  sh "$CTL" set width=1.60 >/dev/null
+  sh "$CTL" preset | grep -q '^vsurround: preset=custom'
+  if sh "$CTL" preset turbo >/dev/null 2>&1; then
+    echo "FAIL: unknown preset accepted"
+    exit 1
+  fi
 
   # invalid numeric value rejected before touching config
   if sh "$CTL" set width=1.2.3 >/dev/null 2>&1; then
@@ -226,6 +269,17 @@ EOS
   grep -q '^restart kodi.service$' "$TMP/restart-called"
   grep -q '^width=1.60$' "$TMP/ctl-vsurround.conf"
 
+  # preset --restart schedules Kodi restart and writes preset values
+  rm -f "$TMP/restart-called"
+  PATH="$TMP/mockbin:$PATH" sh "$CTL" preset strong --restart >/dev/null 2>&1
+  i=0
+  while [ ! -f "$TMP/restart-called" ] && [ "$i" -lt 50 ]; do
+    /bin/sleep 0.02 2>/dev/null || sleep 1
+    i=$((i + 1))
+  done
+  grep -q '^restart kodi.service$' "$TMP/restart-called"
+  grep -q '^width=1.75$' "$TMP/ctl-vsurround.conf"
+
   cat > "$TMP/mockbin/pidof" <<'EOS'
 #!/bin/sh
 exit 1
@@ -235,6 +289,14 @@ EOS
   echo "control script transitions and restart scheduling OK"
 else
   echo "SKIP: vsurround-ctl.sh not found"
+fi
+
+echo "== dune-control preset menu (python stubs) =="
+if command -v python3 >/dev/null 2>&1 && \
+   [ -f "$HERE/../../../tools/dune-control-r272/test_vsurround_menu.py" ]; then
+  python3 "$HERE/../../../tools/dune-control-r272/test_vsurround_menu.py"
+else
+  echo "SKIP: python3 or dune-control menu test missing"
 fi
 
 echo "vsurround host tests: all PASS"

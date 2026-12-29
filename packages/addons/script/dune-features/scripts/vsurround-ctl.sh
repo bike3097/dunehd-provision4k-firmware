@@ -3,16 +3,20 @@
 # [R269] Control script for the lightweight virtual surround ALSA plugin.
 #
 # Usage:
-#   vsurround-ctl.sh on|off|status
 #   vsurround-ctl.sh on|off|reset [--restart]
-#   vsurround-ctl.sh set key=value [--restart]  (width/ambience/bass_mono_hz/decor_delay_ms/gain/enable)
-#   vsurround-ctl.sh reset             (defaults, disabled)
+#   vsurround-ctl.sh status
+#   vsurround-ctl.sh set key=value [--restart]   (width/ambience/bass_mono_hz/decor_delay_ms/gain/enable)
+#   vsurround-ctl.sh preset [light|standard|strong] [--restart]
 #
 # Safety model: the stock ALSA configuration is never modified at install
 # time. "on" copies the opt-in override template to
 # /storage/.config/vsurround-asound.conf, which alsa.conf loads only when that
-# file exists; "off" removes it. Kodi caches ALSA config per process, so use
-# --restart (or restart Kodi/reboot) to switch immediately and reliably.
+# file exists; "off" removes it. Before enabling, the script checks Kodi's
+# audiooutput.audiodevice (must be ALSA:hdmi / ALSA:surround71) and
+# audiooutput.channels (must be 2.0) because the override only wraps those
+# devices and 3..8 channel PCM is passed through bit-exact.
+# Kodi caches ALSA config per process, so use --restart (or restart Kodi/reboot)
+# to switch immediately and reliably.
 
 set -u
 
@@ -24,7 +28,7 @@ PLUGIN="${VSURROUND_PLUGIN:-/usr/lib/alsa/libasound_module_pcm_vsurround.so}"
 KODI_GUI="${VSURROUND_KODI_GUI:-/storage/.kodi/userdata/guisettings.xml}"
 
 usage() {
-  echo "Usage: $0 on|off|reset [--restart] | status | set key=value [--restart]" >&2
+  echo "Usage: $0 on|off|reset [--restart] | status | set key=value [--restart] | preset [light|standard|strong] [--restart]" >&2
   exit 2
 }
 
@@ -34,14 +38,14 @@ ensure_conf() {
     if [ -f "$SAMPLE" ]; then
       cp "$SAMPLE" "$CONF"
     else
-      cat > "$CONF" <<'EOF'
+      cat > "$CONF" <<'EOC'
 enable=0
 width=1.45
 ambience=0.30
 bass_mono_hz=180
 decor_delay_ms=0.35
 gain=0.95
-EOF
+EOC
     fi
   fi
 }
@@ -60,6 +64,20 @@ update_key() {
     { print }
     END { if (!done) print k "=" v }
   ' "$CONF" > "${CONF}.tmp" && mv "${CONF}.tmp" "$CONF"
+}
+
+config_get() {
+  [ -f "$CONF" ] || return 0
+  awk -v k="$1" '
+    $0 ~ "^[[:space:]]*" k "[[:space:]]*=" {
+      v = $0
+      sub(/^[^=]*=/, "", v)
+      sub(/#.*/, "", v)
+      gsub(/[[:space:]]/, "", v)
+      print v
+      exit
+    }
+  ' "$CONF"
 }
 
 current_enable() {
@@ -82,18 +100,137 @@ valid_number() {
   return 0
 }
 
-kodi_device_status() {
-  _dev="unknown"
-  _covered="unknown"
+kodi_audio_state() {
+  KODI_DEV="unknown"
+  KODI_CH_LABEL="unknown"
+  KODI_COVERED="unknown"
+  KODI_REASON="no-guisettings"
   if [ -f "$KODI_GUI" ]; then
-    _dev=$(sed -n 's:.*<setting id="audiooutput\.audiodevice">\(.*\)</setting>.*:\1:p' "$KODI_GUI" | head -n 1)
-    [ -n "$_dev" ] || _dev="unset"
-    case "$_dev" in
-      ALSA:hdmi:*|ALSA:surround71:*) _covered="yes" ;;
-      *) _covered="no" ;;
+    _kd=$(sed -n 's|.*<setting id="audiooutput\.audiodevice"[^>]*>\([^<]*\)</setting>.*|\1|p' "$KODI_GUI" | head -n 1)
+    if [ -z "$_kd" ]; then
+      _kd=$(sed -n 's|.*<setting id="audiooutput\.audiodevice"[^>]*value="\([^"]*\)".*|\1|p' "$KODI_GUI" | head -n 1)
+    fi
+    _kc=$(sed -n 's|.*<setting id="audiooutput\.channels"[^>]*>\([^<]*\)</setting>.*|\1|p' "$KODI_GUI" | head -n 1)
+    if [ -z "$_kc" ]; then
+      _kc=$(sed -n 's|.*<setting id="audiooutput\.channels"[^>]*value="\([^"]*\)".*|\1|p' "$KODI_GUI" | head -n 1)
+    fi
+    [ -n "$_kd" ] || _kd="unset"
+    KODI_DEV="$_kd"
+    case "$_kc" in
+      1) KODI_CH_LABEL="2.0" ;;
+      "") KODI_CH_LABEL="2.0" ;;
+      *) KODI_CH_LABEL="not-2.0($_kc)" ;;
     esac
+    _dev_ok=0
+    case "$_kd" in
+      ALSA:hdmi:*|ALSA:surround71:*) _dev_ok=1 ;;
+    esac
+    _ch_ok=0
+    case "$_kc" in
+      ""|1) _ch_ok=1 ;;
+    esac
+    if [ "$_dev_ok" = 1 ] && [ "$_ch_ok" = 1 ]; then
+      KODI_COVERED="yes"
+      KODI_REASON=""
+    elif [ "$_dev_ok" = 1 ]; then
+      KODI_COVERED="no"
+      KODI_REASON="channels"
+    else
+      KODI_COVERED="no"
+      KODI_REASON="device"
+    fi
   fi
-  echo "vsurround-kodi: device=$_dev covered=$_covered ($KODI_GUI)"
+}
+
+kodi_device_status() {
+  kodi_audio_state
+  echo "vsurround-kodi: device=$KODI_DEV covered=$KODI_COVERED channels=$KODI_CH_LABEL ($KODI_GUI)"
+  case "$KODI_REASON" in
+    device)
+      echo "vsurround-hint: Kodi 输出设备不在覆盖范围；虚拟环绕只包装 ALSA:hdmi / ALSA:surround71（当前 $KODI_DEV）"
+      ;;
+    channels)
+      echo "vsurround-hint: Kodi 声道设置为 $KODI_CH_LABEL（非 2.0）；3..8 声道 PCM 会直通不处理，请设为 2.0"
+      ;;
+    no-guisettings)
+      echo "vsurround-hint: 未找到 $KODI_GUI，无法确认 Kodi 输出；开启前请确认使用 hdmi/surround71 2.0"
+      ;;
+  esac
+}
+
+check_can_enable() {
+  kodi_audio_state
+  if [ "$KODI_COVERED" = "no" ]; then
+    echo "vsurround: 无法开启虚拟环绕：Kodi 当前输出不在覆盖范围（device=$KODI_DEV channels=$KODI_CH_LABEL）" >&2
+    case "$KODI_REASON" in
+      device)
+        echo "vsurround: 请将 Kodi 音频输出设为 hdmi 或 surround71（或恢复音频自愈默认）后重试" >&2
+        ;;
+      channels)
+        echo "vsurround: 请将 Kodi 声道数设为 2.0（当前 $KODI_CH_LABEL）；3..8 声道 PCM 会直通不处理虚拟环绕" >&2
+        ;;
+    esac
+    echo "vsurround: cannot enable: Kodi output is not covered (device=$KODI_DEV channels=$KODI_CH_LABEL)" >&2
+    return 1
+  fi
+  if [ "$KODI_COVERED" = "unknown" ]; then
+    echo "vsurround: warning: Kodi 音频配置未知（无 guisettings.xml），已继续开启；重启后请用 status 确认 covered=yes" >&2
+  fi
+  return 0
+}
+
+preset_values() {
+  case "$1" in
+    light)
+      P_WIDTH="1.20"; P_AMB="0.15"; P_BASS="180"; P_DELAY="0.25"; P_GAIN="0.98" ;;
+    standard)
+      P_WIDTH="1.45"; P_AMB="0.30"; P_BASS="180"; P_DELAY="0.35"; P_GAIN="0.95" ;;
+    strong)
+      P_WIDTH="1.75"; P_AMB="0.45"; P_BASS="180"; P_DELAY="0.45"; P_GAIN="0.92" ;;
+    *)
+      return 1 ;;
+  esac
+  return 0
+}
+
+current_preset() {
+  if [ ! -f "$CONF" ]; then
+    echo "standard"
+    return
+  fi
+  _w=$(config_get width)
+  _a=$(config_get ambience)
+  _b=$(config_get bass_mono_hz)
+  _d=$(config_get decor_delay_ms)
+  _g=$(config_get gain)
+  for _p in light standard strong; do
+    preset_values "$_p" || continue
+    if awk -v w="$_w" -v a="$_a" -v b="$_b" -v d="$_d" -v g="$_g" \
+         -v pw="$P_WIDTH" -v pa="$P_AMB" -v pb="$P_BASS" -v pd="$P_DELAY" -v pg="$P_GAIN" '
+         BEGIN {
+           if (w == "" || a == "" || b == "" || d == "" || g == "") exit 1
+           e = 1e-6
+           exit !((w-pw < e && pw-w < e) && (a-pa < e && pa-a < e) &&
+                  (b-pb < e && pb-b < e) && (d-pd < e && pd-d < e) &&
+                  (g-pg < e && pg-g < e))
+         }'; then
+      echo "$_p"
+      return
+    fi
+  done
+  echo "custom"
+}
+
+apply_preset() {
+  _name="$1"
+  preset_values "$_name" || return 2
+  ensure_conf
+  update_key width "$P_WIDTH" || return 1
+  update_key ambience "$P_AMB" || return 1
+  update_key bass_mono_hz "$P_BASS" || return 1
+  update_key decor_delay_ms "$P_DELAY" || return 1
+  update_key gain "$P_GAIN" || return 1
+  return 0
 }
 
 install_override() {
@@ -136,6 +273,7 @@ case "$1" in
     RESTART=0
     case "${2:-}" in --restart) RESTART=1 ;; '') ;; *) usage ;; esac
     [ $# -le 2 ] || usage
+    check_can_enable || exit 1
     if ! install_override; then
       echo "vsurround: enable failed; stock ALSA remains active" >&2
       exit 1
@@ -189,7 +327,36 @@ case "$1" in
     [ -f "$OVERRIDE" ] && _ov="present"
     echo "vsurround: $_state (plugin $_plug, override $_ov, config $CONF)"
     kodi_device_status
+    echo "vsurround-preset: $(current_preset) width=$(config_get width) ambience=$(config_get ambience) bass_mono_hz=$(config_get bass_mono_hz) decor_delay_ms=$(config_get decor_delay_ms) gain=$(config_get gain)"
     [ -f "$CONF" ] && sed -n '/^[[:space:]]*#/!p' "$CONF"
+    ;;
+  preset)
+    RESTART=0
+    if [ $# -eq 1 ]; then
+      echo "vsurround: preset=$(current_preset) width=$(config_get width) ambience=$(config_get ambience) bass_mono_hz=$(config_get bass_mono_hz) decor_delay_ms=$(config_get decor_delay_ms) gain=$(config_get gain)"
+      exit 0
+    fi
+    case "$#" in
+      2) _name="$2" ;;
+      3)
+        if [ "$3" = "--restart" ]; then
+          RESTART=1
+        else
+          usage
+        fi
+        _name="$2"
+        ;;
+      *) usage ;;
+    esac
+    if ! preset_values "$_name"; then
+      usage
+    fi
+    apply_preset "$_name" || {
+      echo "vsurround: preset failed (config write)" >&2
+      exit 1
+    }
+    echo "vsurround: preset=$_name applied (width=$P_WIDTH ambience=$P_AMB; config $CONF)"
+    [ "$RESTART" = 1 ] && restart_kodi
     ;;
   set)
     RESTART=0
@@ -211,6 +378,7 @@ case "$1" in
       enable)
         case "$_val" in
           1|on|true|yes)
+            check_can_enable || exit 1
             install_override || exit 1
             if ! update_key enable 1; then
               remove_override

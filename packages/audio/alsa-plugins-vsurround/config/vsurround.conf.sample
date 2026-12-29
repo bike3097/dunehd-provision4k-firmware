@@ -4,6 +4,16 @@
 # The plugin is inserted in the default Amlogic HDMI / LPCM chains; when this
 # file is absent or enable=0 it is a bit-exact pass-through. Takes effect when
 # Kodi/ALSA reopens the PCM device (restart Kodi or start the next track).
+#
+# Presets (vsurround-ctl.sh preset light|standard|strong, also in Dune menu):
+#   light    : width=1.20 ambience=0.15 decor_delay_ms=0.25 gain=0.98 (natural)
+#   standard : width=1.45 ambience=0.30 decor_delay_ms=0.35 gain=0.95 (default)
+#   strong   : width=1.75 ambience=0.45 decor_delay_ms=0.45 gain=0.92 (obvious)
+#
+# Listening tip: use stereo music or a movie with stereo effects and A/B the
+# menu toggle. Center dialogue is intentionally kept in the mid signal, so a
+# pure mono TV broadcast/dialogue will barely change; 1-channel and 3..8
+# channel PCM are passed through bit-exact (Kodi must output 2.0).
 enable=0
 # Stereo side width: 1.0 = unchanged, 1.4~1.6 = moderate widening (0.5..2.0)
 width=1.45

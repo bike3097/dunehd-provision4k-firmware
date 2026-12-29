@@ -46,7 +46,9 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.9"
+SELFTEST_VER="6.10"
+# [v6.10][R272 虚拟环绕完善] 新增 20t 只读核验：插件/覆盖模板/刷入安全/当前开关状态/
+#   Kodi 音频设备与 2.0 声道覆盖情况；日志包补采 vsurround 配置、状态输出与 guisettings。
 # [v6.8][R262 截图/续播复查] 20s 增补：详情页续播按钮改由 C++ 控制显隐（皮肤不再写
 #   ListItem.IsResumable）、ess-hw-detect 在 4Pro 上 fip_display=not_present /
 #   led_indicator=present（strip-blue/red/green 或 *-0045）。
@@ -3190,6 +3192,118 @@ elif [ -n "$SYSROOT" ]; then
   info "R262 硬件探测准确性" "mock 根未提供 ess-hw-detect.sh（运行时项跳过）"
 fi
 
+# ---------- 20t. R272 虚拟环绕配置与运行态只读核验 (v6.10，只读) ----------
+section "20t. R272 虚拟环绕配置与运行态只读核验 (只读；真机需升级 beta116 后复测)"
+_VS_SO="${ROOT}/usr/lib/alsa/libasound_module_pcm_vsurround.so"
+if [ -f "$_VS_SO" ] && [ -s "$_VS_SO" ]; then
+  if grep -aq 'Virtual Surround (TV stereo)' "$_VS_SO" 2>/dev/null; then
+    pass "虚拟环绕插件文件" "libasound_module_pcm_vsurround.so 存在且含插件标识"
+  else
+    fail "虚拟环绕插件文件" "libasound_module_pcm_vsurround.so 缺少 Virtual Surround 标识（损坏或非预期文件）"
+  fi
+elif [ -n "$SYSROOT" ]; then
+  info "虚拟环绕插件文件" "mock 根未提供 libasound_module_pcm_vsurround.so（运行时项跳过）"
+else
+  fail "虚拟环绕插件文件" "缺少 /usr/lib/alsa/libasound_module_pcm_vsurround.so"
+fi
+_VS_TPL="${ROOT}/usr/share/vsurround/vsurround-asound.conf"
+if [ -f "$_VS_TPL" ]; then
+  _VS_N="$(grep -c 'type vsurround' "$_VS_TPL" 2>/dev/null | head -n1)"
+  if [ "$_VS_N" = "2" ] && ! grep -q 'pcm\.!iec958' "$_VS_TPL" 2>/dev/null; then
+    pass "虚拟环绕覆盖模板" "vsurround-asound.conf 含 2 处 type vsurround 且未包装 pcm.iec958"
+  else
+    fail "虚拟环绕覆盖模板" "覆盖模板异常（type vsurround 命中=${_VS_N:-0}，pcm.iec958 不应出现）"
+  fi
+elif [ -n "$SYSROOT" ]; then
+  info "虚拟环绕覆盖模板" "mock 根未提供 vsurround-asound.conf（运行时项跳过）"
+else
+  fail "虚拟环绕覆盖模板" "缺少 /usr/share/vsurround/vsurround-asound.conf"
+fi
+if [ -f "${ROOT}/usr/config/vsurround-asound.conf" ]; then
+  fail "虚拟环绕刷入安全" "发现 /usr/config/vsurround-asound.conf（会被首次启动自动复制到 /storage/.config，导致默认启用）"
+elif [ -f "${ROOT}/usr/config/vsurround.conf.sample" ]; then
+  if grep -q '^enable=0' "${ROOT}/usr/config/vsurround.conf.sample" 2>/dev/null; then
+    pass "虚拟环绕刷入安全" "/usr/config 仅样例配置且默认 enable=0（无自动启用覆盖模板）"
+  else
+    fail "虚拟环绕刷入安全" "vsurround.conf.sample 默认不是 enable=0"
+  fi
+elif [ -n "$SYSROOT" ]; then
+  info "虚拟环绕刷入安全" "mock 根未提供 /usr/config/vsurround.conf.sample（运行时项跳过）"
+else
+  fail "虚拟环绕刷入安全" "缺少 /usr/config/vsurround.conf.sample"
+fi
+if [ -f "${ROOT}/usr/share/alsa/alsa.conf" ]; then
+  if grep -q '/storage/.config/vsurround-asound.conf' "${ROOT}/usr/share/alsa/alsa.conf" 2>/dev/null; then
+    pass "虚拟环绕 ALSA 接入" "alsa.conf 含可选加载 /storage/.config/vsurround-asound.conf"
+  else
+    fail "虚拟环绕 ALSA 接入" "alsa.conf 未包含 /storage/.config/vsurround-asound.conf 加载项"
+  fi
+elif [ -n "$SYSROOT" ]; then
+  info "虚拟环绕 ALSA 接入" "mock 根未提供 alsa.conf（运行时项跳过）"
+fi
+if [ -f "${ROOT}/usr/share/alsa/cards/AML-AUGESOUND.conf" ]; then
+  if grep -q 'vsurround' "${ROOT}/usr/share/alsa/cards/AML-AUGESOUND.conf" 2>/dev/null; then
+    fail "虚拟环绕 stock 隔离" "AML-AUGESOUND.conf 出现 vsurround（默认音频链路被改动）"
+  else
+    pass "虚拟环绕 stock 隔离" "AML-AUGESOUND.conf 保持 stock（不含 vsurround）"
+  fi
+elif [ -n "$SYSROOT" ]; then
+  info "虚拟环绕 stock 隔离" "mock 根未提供 AML-AUGESOUND.conf（运行时项跳过）"
+fi
+_VS_OV="${ROOT}/storage/.config/vsurround-asound.conf"
+_VS_CF="${ROOT}/storage/.config/vsurround.conf"
+_VS_EN=""
+if [ -f "$_VS_CF" ]; then
+  _VS_EN="$(awk -F= '/^[[:space:]]*enable[[:space:]]*=/{v=$2; sub(/#.*/,"",v); gsub(/[[:space:]]/,"",v); print v; exit}' "$_VS_CF" 2>/dev/null)"
+fi
+if [ -f "$_VS_OV" ]; then
+  case "$_VS_EN" in
+    1|on|true|yes)
+      pass "虚拟环绕运行态" "已开启（override present, enable=$_VS_EN；播放立体声时生效）"
+      ;;
+    *)
+      warn "虚拟环绕运行态" "override present 但 enable=${_VS_EN:-unset}；插件将旁路直通，建议 vsurround-ctl.sh off 或 on"
+      ;;
+  esac
+else
+  pass "虚拟环绕运行态" "默认未启用（override absent，stock ALSA 生效）"
+fi
+_VS_GS="${ROOT}/storage/.kodi/userdata/guisettings.xml"
+if [ -r "$_VS_GS" ]; then
+  _VS_DEV="$(gs_value audiooutput.audiodevice "$_VS_GS")"
+  _VS_CH="$(gs_value audiooutput.channels "$_VS_GS")"
+  _VS_DEV_OK=0
+  case "$_VS_DEV" in
+    ALSA:hdmi:*|ALSA:surround71:*) _VS_DEV_OK=1 ;;
+  esac
+  _VS_CH_OK=0
+  if [ -z "$_VS_CH" ] || [ "$_VS_CH" = "1" ]; then
+    _VS_CH_OK=1
+    _VS_CH_LABEL="2.0"
+  else
+    _VS_CH_LABEL="not-2.0($_VS_CH)"
+  fi
+  if [ "$_VS_DEV_OK" = 1 ] && [ "$_VS_CH_OK" = 1 ]; then
+    pass "虚拟环绕 Kodi 输出" "device=${_VS_DEV:-unset} channels=${_VS_CH_LABEL}（在覆盖范围）"
+  elif [ "$_VS_DEV_OK" = 0 ]; then
+    if [ -f "$_VS_OV" ]; then
+      warn "虚拟环绕 Kodi 输出" "device=${_VS_DEV:-unset} 不在覆盖范围（需 ALSA:hdmi / ALSA:surround71）；开启不会生效"
+    else
+      info "虚拟环绕 Kodi 输出" "device=${_VS_DEV:-unset} 非覆盖设备（当前未启用虚拟环绕，正常）"
+    fi
+  else
+    if [ -f "$_VS_OV" ]; then
+      warn "虚拟环绕 Kodi 输出" "channels=${_VS_CH_LABEL} 非 2.0；3..8 声道 PCM 会直通不处理虚拟环绕，请设为 2.0"
+    else
+      info "虚拟环绕 Kodi 输出" "channels=${_VS_CH_LABEL} 非 2.0（当前未启用虚拟环绕；开启前需设为 2.0）"
+    fi
+  fi
+elif [ -n "$SYSROOT" ]; then
+  info "虚拟环绕 Kodi 输出" "mock 根未提供 guisettings.xml（运行时项跳过）"
+else
+  info "虚拟环绕 Kodi 输出" "尚无 guisettings.xml（Kodi 尚未首次启动，无法确认输出设备）"
+fi
+
 # ---------- 21. AI PQ 真机节点与引擎探测 ----------
 section "21. AI PQ 真机节点与引擎探测"
 AIPQ_CORE=0; AIPQ_DET=""; AIPQ_POLICY_VAL=""
@@ -3588,6 +3702,12 @@ if [ "$BUNDLE" -eq 1 ]; then
     _lp_add_file "${ROOT}/storage/.kodi/temp/skin-selfheal.log"            skin-selfheal.log            "皮肤自愈"
     _lp_add_file "${ROOT}/storage/.kodi/temp/skin-selfheal.log.old"        skin-selfheal.log.old        "皮肤自愈(轮转)"
     _lp_add_file "${ROOT}/storage/.kodi/temp/audio-passthrough-policy.log" audio-passthrough-policy.log "音频透传策略"
+    # [R272/v6.10] 虚拟环绕配置/状态证据（可选，缺失不计入 MISS 噪音）
+    [ -r "${ROOT}/storage/.config/vsurround.conf" ] && \
+      _lp_add_file "${ROOT}/storage/.config/vsurround.conf" vsurround.conf "虚拟环绕配置(可选)"
+    [ -r "${ROOT}/storage/.config/vsurround-asound.conf" ] && \
+      _lp_add_file "${ROOT}/storage/.config/vsurround-asound.conf" vsurround-asound.conf "虚拟环绕覆盖(可选)"
+    _lp_add_cmd vsurround-status.txt sh /usr/lib/coreelec/vsurround-ctl.sh status
     # [R217] 仅在确有清理动作时存在，可选采集，缺失不计入 MISS 噪音
     [ -r "${ROOT}/storage/.kodi/temp/filteredmovies-stale-cleanup.log" ] && \
       _lp_add_file "${ROOT}/storage/.kodi/temp/filteredmovies-stale-cleanup.log" filteredmovies-stale-cleanup.log "旧版 filteredmovies 清理"

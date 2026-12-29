@@ -235,6 +235,30 @@ msgctxt "#30523"
 msgid "Virtual surround: %s"
 msgstr "Virtual surround: %s"
 
+msgctxt "#30524"
+msgid "Virtual surround preset"
+msgstr "Virtual surround preset"
+
+msgctxt "#30525"
+msgid "Light (subtle widening)"
+msgstr "Light (subtle widening)"
+
+msgctxt "#30526"
+msgid "Standard (recommended)"
+msgstr "Standard (recommended)"
+
+msgctxt "#30527"
+msgid "Strong (clearer widening)"
+msgstr "Strong (clearer widening)"
+
+msgctxt "#30528"
+msgid "Virtual surround preset: %s"
+msgstr "Virtual surround preset: %s"
+
+msgctxt "#30529"
+msgid "Preset saved; takes effect when virtual surround is enabled"
+msgstr "Preset saved; takes effect when virtual surround is enabled"
+
 
 # --- R78 PPPoE 备用宽带拨号（系统菜单入口） ---
 msgctxt "#30600"
