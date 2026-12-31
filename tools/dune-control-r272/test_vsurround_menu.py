@@ -28,7 +28,11 @@ def install_stubs(dialog):
 
     class Addon:
         def getLocalizedString(self, i):
-            return "预设：%s" if i == 30528 else f"T{i}"
+            if i == 30528:
+                return "预设：%s"
+            if i == 30523:
+                return "环绕：%s"
+            return f"T{i}"
 
         def getAddonInfo(self, k):
             return "/tmp/addon"
@@ -81,7 +85,8 @@ def main():
     mod._notify = lambda msg, error=False: notes.append((msg, error))
     mod._show = lambda tid, text: shows.append((tid, text))
 
-    # active: standard -> strong, schedules Kodi restart
+    # active: standard -> strong saves preset only, restart is deferred until
+    # the menu dialog is closed and the addon script is about to exit (R276)
     mod._run = fake_run(
         "vsurround: on (plugin present, override present, config x)",
         "vsurround: preset=standard width=1.45 ambience=0.30",
@@ -90,9 +95,36 @@ def main():
     calls.clear()
     notes.clear()
     shows.clear()
+    assert mod._DEFERRED_RESTART["pending"] is False
     mod._pick_vsurround_preset()
-    assert ("vsurround", ["preset", "strong", "--restart"]) in calls, calls
+    assert ("vsurround", ["preset", "strong"]) in calls, calls
+    assert ("vsurround", ["preset", "strong", "--restart"]) not in calls, calls
+    assert mod._DEFERRED_RESTART["pending"] is True
     assert notes and notes[0][0] == "预设：T30527", notes
+    calls.clear()
+    notes.clear()
+    mod._finish_deferred_restart()
+    assert ("vsurround", ["restart"]) in calls, calls
+    assert mod._DEFERRED_RESTART["pending"] is False
+    assert any(n[0] == "T30766" for n in notes), notes
+
+    # toggle on -> off: config is changed without --restart, restart deferred
+    mod._run = fake_run(
+        "vsurround: on (plugin present, override present, config x)",
+        "vsurround: preset=standard width=1.45 ambience=0.30",
+    )
+    dialog.selection = 1
+    calls.clear()
+    notes.clear()
+    mod._pick_vsurround()
+    assert ("vsurround", ["off"]) in calls, calls
+    assert mod._DEFERRED_RESTART["pending"] is True
+    assert notes and notes[0][0] == "环绕：T30522", notes
+    calls.clear()
+    notes.clear()
+    mod._finish_deferred_restart()
+    assert ("vsurround", ["restart"]) in calls, calls
+    assert mod._DEFERRED_RESTART["pending"] is False
 
     # inactive: light -> standard, no restart, must not crash on 30529 without %s
     mod._run = fake_run(
@@ -105,6 +137,7 @@ def main():
     shows.clear()
     mod._pick_vsurround_preset()
     assert ("vsurround", ["preset", "standard"]) in calls, calls
+    assert mod._DEFERRED_RESTART["pending"] is False
     assert notes and notes[0][0] == "T30529", notes
 
     # current selection: no second preset call, no notification
@@ -128,6 +161,7 @@ def main():
     mod._pick_vsurround_preset()
     assert shows and shows[0][0] == 30524, shows
     assert notes and notes[0][1] is True, notes
+    assert mod._DEFERRED_RESTART["pending"] is False
 
 
 if __name__ == "__main__":

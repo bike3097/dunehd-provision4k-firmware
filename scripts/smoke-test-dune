@@ -11049,7 +11049,7 @@ assert "INSTALL}/usr/config/vsurround-asound.conf" not in pkg_install
 
 dc = rd("packages/addons/script/dune-control/default.py")
 for tok in ('"vsurround": "vsurround-ctl.sh"', "def _pick_vsurround", "L(30520)", "L(30523)",
-            '_run("vsurround", [target, "--restart"]'):
+            '_run("vsurround", [target], timeout=5)'):
     assert tok in dc, tok
 for lang in ("zh_cn", "en_gb"):
     po = rd("packages/addons/script/dune-control/resources/language/resource.language.%s/strings.po" % lang)
@@ -11182,7 +11182,8 @@ for tok in ("Presets (vsurround-ctl.sh preset", "light", "standard", "strong",
 dc = rd("packages/addons/script/dune-control/default.py")
 for tok in ("def _pick_vsurround_preset", "L(30524)", "30525", "30526",
             "30527", "30528", "30529", '"preset", target',
-            'args.append("--restart")', "_pick_vsurround_preset()"):
+            "_defer_kodi_restart()", "_finish_deferred_restart()",
+            "_pick_vsurround_preset()"):
     assert tok in dc, tok
 for lang in ("zh_cn", "en_gb"):
     po = rd("packages/addons/script/dune-control/resources/language/resource.language.%s/strings.po" % lang)
@@ -11413,6 +11414,66 @@ then
   ok "R275：beta118 真机 SSH 动态复核 + selftest v6.12 修正 103 WARNING 块边界误报（正负 mock 含真实 end-trace→Call-trace 顺序）门禁通过"
 else
   ng "R275 beta118 真机复核与 selftest v6.12 门禁失败"
+fi
+
+# R276: beta118 真机开启虚拟环绕后自动重启 Kodi 黑屏约 34 秒——
+# Kodi 退出时强杀仍在模态对话框中的 dune-control 脚本，随后卡在退出清理，
+# systemd 等满 TimeoutStopSec=30 才 SIGKILL。修复：插件先关闭菜单/退出脚本，
+# 再由独立 systemd-run 瞬态定时器重启 Kodi；kodi.service 兜底超时 30s→15s。
+if python3 -B - "$ROOT" <<'PYR276'
+import os
+import subprocess
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+ctl = rd("packages/addons/script/dune-features/scripts/vsurround-ctl.sh")
+for tok in ("vsurround-ctl.sh restart", "  restart)", "vsurround-restart-$$",
+            'systemd-run --quiet --collect --unit="$_sr_unit" --on-active=2s',
+            "--timer-property=AccuracySec=100ms",
+            "/usr/bin/systemctl restart kodi.service", "vsurround: Kodi restart scheduled (about 2s, detached)",
+            "systemctl restart kodi.service >/dev/null 2>&1 ) </dev/null"):
+    assert tok in ctl, tok
+# systemd-run must fail closed into the legacy fallback, not print the detached message
+_sr = ctl.index('if systemd-run --quiet --collect --unit="$_sr_unit" --on-active=2s')
+_fb = ctl.index("( sleep 1; systemctl restart kodi.service", _sr)
+assert _sr < _fb, "direct systemctl fallback must come after systemd-run detection"
+
+dc = rd("packages/addons/script/dune-control/default.py")
+for tok in ('_DEFERRED_RESTART = {"pending": False}', "def _defer_kodi_restart", "def _finish_deferred_restart",
+            '_run("vsurround", [target], timeout=5)', '_run("vsurround", ["restart"], timeout=5)',
+            "_defer_kodi_restart()", 'if _DEFERRED_RESTART["pending"]:\n            return',
+            'if _DEFERRED_RESTART["pending"]:\n        _finish_deferred_restart()',
+            "L(30766)"):
+    assert tok in dc, tok
+assert 'args.append("--restart")' not in dc, "preset must not request restart inline"
+assert '[target, "--restart"]' not in dc, "toggle must not request restart inline"
+
+unit = rd("projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi.service")
+assert "TimeoutStopSec=15" in unit, "kodi.service stop timeout not tightened"
+assert "TimeoutStopSec=30" not in unit and "[R276]" in unit
+
+tests = rd("packages/audio/alsa-plugins-vsurround/tests/run_host_tests.sh")
+for tok in ("mockbin/systemd-run", "systemd-run-called", "vsurround-restart-.* --on-active=2s --timer-property=AccuracySec=100ms",
+            "explicit restart command also uses the detached timer", "failbin/systemd-run",
+            "fallback when systemd-run is unavailable/fails"):
+    assert tok in tests, tok
+
+menu_test = os.path.join(root, "tools/dune-control-r272/test_vsurround_menu.py")
+_r = subprocess.run([sys.executable, menu_test], capture_output=True, text=True, timeout=30)
+assert _r.returncode == 0, _r.stderr
+assert "_finish_deferred_restart" in open(menu_test, encoding="utf-8").read()
+
+for rel in ("docs/fix/R276_beta118_vsurround_restart_black_screen.md", "docs/wb-followup-R276.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+print("R276 vsurround deferred restart + detached timer + stop timeout gate OK")
+PYR276
+then
+  ok "R276：开启虚拟环绕后自动重启黑屏 34s 修复（菜单干净退出 + systemd-run 独立定时重启 + TimeoutStopSec 15s）门禁通过"
+else
+  ng "R276 虚拟环绕自动重启黑屏修复门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

@@ -243,24 +243,37 @@ if [ "\$1" = "restart" ]; then
 fi
 exit 0
 EOS
+  # [R276] preferred path: detached transient systemd timer outside Kodi cgroup
+  cat > "$TMP/mockbin/systemd-run" <<EOS
+#!/bin/sh
+printf '%s\n' "\$*" >> "$TMP/systemd-run-called"
+exit 0
+EOS
   cat > "$TMP/mockbin/pidof" <<'EOS'
 #!/bin/sh
 [ "$1" = "kodi.bin" ] && exit 0
 exit 1
 EOS
-  chmod +x "$TMP/mockbin/sleep" "$TMP/mockbin/systemctl" "$TMP/mockbin/pidof"
-  rm -f "$TMP/restart-called"
+  chmod +x "$TMP/mockbin/sleep" "$TMP/mockbin/systemctl" "$TMP/mockbin/systemd-run" "$TMP/mockbin/pidof"
+  rm -f "$TMP/systemd-run-called" "$TMP/restart-called"
   PATH="$TMP/mockbin:$PATH" sh "$CTL" on --restart >/dev/null 2>&1
-  i=0
-  while [ ! -f "$TMP/restart-called" ] && [ "$i" -lt 50 ]; do
-    /bin/sleep 0.02 2>/dev/null || sleep 1
-    i=$((i + 1))
-  done
-  grep -q '^restart kodi.service$' "$TMP/restart-called"
+  grep -q -- '--collect --unit=vsurround-restart-.* --on-active=2s --timer-property=AccuracySec=100ms /usr/bin/systemctl restart kodi.service' "$TMP/systemd-run-called"
+  [ ! -f "$TMP/restart-called" ]
 
-  # set key=value --restart also schedules Kodi restart
+  # explicit restart command also uses the detached timer
+  rm -f "$TMP/systemd-run-called"
+  PATH="$TMP/mockbin:$PATH" sh "$CTL" restart >/dev/null 2>&1
+  grep -q -- '--collect --unit=vsurround-restart-.* --on-active=2s --timer-property=AccuracySec=100ms /usr/bin/systemctl restart kodi.service' "$TMP/systemd-run-called"
+
+  # fallback when systemd-run is unavailable/fails: direct background systemctl
+  mkdir -p "$TMP/failbin"
+  cat > "$TMP/failbin/systemd-run" <<'EOS'
+#!/bin/sh
+exit 1
+EOS
+  chmod +x "$TMP/failbin/systemd-run"
   rm -f "$TMP/restart-called"
-  PATH="$TMP/mockbin:$PATH" sh "$CTL" set width=1.60 --restart >/dev/null 2>&1
+  PATH="$TMP/failbin:$TMP/mockbin:$PATH" sh "$CTL" set width=1.60 --restart >/dev/null 2>&1
   i=0
   while [ ! -f "$TMP/restart-called" ] && [ "$i" -lt 50 ]; do
     /bin/sleep 0.02 2>/dev/null || sleep 1
@@ -270,14 +283,9 @@ EOS
   grep -q '^width=1.60$' "$TMP/ctl-vsurround.conf"
 
   # preset --restart schedules Kodi restart and writes preset values
-  rm -f "$TMP/restart-called"
+  rm -f "$TMP/systemd-run-called"
   PATH="$TMP/mockbin:$PATH" sh "$CTL" preset strong --restart >/dev/null 2>&1
-  i=0
-  while [ ! -f "$TMP/restart-called" ] && [ "$i" -lt 50 ]; do
-    /bin/sleep 0.02 2>/dev/null || sleep 1
-    i=$((i + 1))
-  done
-  grep -q '^restart kodi.service$' "$TMP/restart-called"
+  grep -q -- '--collect --unit=vsurround-restart-.* --on-active=2s --timer-property=AccuracySec=100ms /usr/bin/systemctl restart kodi.service' "$TMP/systemd-run-called"
   grep -q '^width=1.75$' "$TMP/ctl-vsurround.conf"
 
   cat > "$TMP/mockbin/pidof" <<'EOS'

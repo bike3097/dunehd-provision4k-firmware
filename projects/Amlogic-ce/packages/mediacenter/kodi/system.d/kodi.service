@@ -16,7 +16,9 @@ ExecStartPre=-/usr/lib/kodi/kodi-config
 ExecStart=/usr/lib/kodi/kodi.sh --standalone -fs $KODI_ARGS $KODI_DEBUG
 ExecStop=/bin/kill -TERM $MAINPID
 ExecStopPost=-/usr/lib/kodi/kodi-safe-mode
-TimeoutStopSec=30
+# [R276] 30s -> 15s：正常退出/重启几秒内完成；若外部插件再次拖住 Kodi 退出，
+# 最多 15 秒就由 systemd 兜底结束并拉起，避免长时间黑屏。
+TimeoutStopSec=15
 Restart=always
 RestartSec=2
 StartLimitInterval=0

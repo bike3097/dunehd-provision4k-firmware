@@ -57,6 +57,11 @@ SCRIPTS = {
     "vsurround": "vsurround-ctl.sh",
 }
 
+# [R276] 延迟到菜单对话框关闭、插件脚本退出后再调度 Kodi 重启：避免 Kodi 关闭
+# 模态对话框时 5 秒内等不到 Python 脚本退出而强杀解释器线程，导致重启拖到
+# systemd TimeoutStopSec 才被 SIGKILL（真机表现：开启虚拟环绕后黑屏约 34 秒）。
+_DEFERRED_RESTART = {"pending": False}
+
 # [R88] 字幕编码选项：值来自 Kodi 21.3 g_charsets 表（无 UTF-8 项）。
 # 默认 DEFAULT 让 Kodi 自动检测（覆盖绝大多数现代 UTF-8 字幕）；
 # 仅老 GBK/BIG5 字幕需要手动切到对应编码。
@@ -457,11 +462,34 @@ def _pick_vsurround():
         return
     # Kodi caches ALSA config per process: restart Kodi after switching the
     # opt-in override so the stock/overridden PCM chain is reloaded.
-    ok, out = _run("vsurround", [target, "--restart"], timeout=5)
+    # [R276] 先只改配置，重启延后到菜单关闭、脚本退出后再调度。
+    ok, out = _run("vsurround", [target], timeout=5)
     LOG.info("AUDIO", f"设置虚拟环绕={target} -> {'成功' if ok else '失败'} | {out[:160]}")
+    if ok:
+        _defer_kodi_restart()
     _notify(L(30523) % L(state_id) if ok else L(30004), error=not ok)
     if not ok:
         _show(30520, out or L(30004))
+
+
+def _defer_kodi_restart():
+    """[R276] 标记需要重启 Kodi，由 main 在菜单脚本干净退出前统一调度。"""
+    _DEFERRED_RESTART["pending"] = True
+
+
+def _finish_deferred_restart():
+    """[R276] 菜单/对话框已关闭后，再调用 vsurround-ctl.sh restart 安排重启。
+
+    vsurround-ctl.sh 会通过 systemd-run 的瞬态定时器（独立于 kodi.service cgroup）
+    在约 2 秒后执行 systemctl restart，避免 Python 插件被 Kodi 强杀、关机阶段
+    卡在解释器线程清理。
+    """
+    _DEFERRED_RESTART["pending"] = False
+    _notify(L(30766))
+    ok, out = _run("vsurround", ["restart"], timeout=5)
+    LOG.info("AUDIO", f"Kodi 重启调度 -> {'成功' if ok else '失败'} | {(out or '').strip()[:160]}")
+    if not ok:
+        _notify(L(30004), error=True)
 
 
 def _pick_vsurround_preset():
@@ -486,12 +514,14 @@ def _pick_vsurround_preset():
         LOG.info("AUDIO", f"虚拟环绕预设保持 {target}（无需重启）")
         return
     args = ["preset", target]
-    if active:
-        args.append("--restart")
     ok, out = _run("vsurround", args, timeout=5)
     LOG.info("AUDIO", f"设置虚拟环绕预设={target} -> {'成功' if ok else '失败'} | {out[:160]}")
     if ok:
-        message = (L(30528) % L(state_id)) if active else L(30529)
+        if active:
+            _defer_kodi_restart()
+            message = L(30528) % L(state_id)
+        else:
+            message = L(30529)
     else:
         message = L(30004)
     _notify(message, error=not ok)
@@ -513,6 +543,8 @@ def menu_audio():
             _pick_vsurround()
         elif idx == 2:
             _pick_vsurround_preset()
+        if _DEFERRED_RESTART["pending"]:
+            return
 
 
 def menu_picture():
@@ -2507,6 +2539,9 @@ def main():
         menu_system()
     elif idx == 3:
         menu_advanced()
+    # [R276] 菜单对话框和脚本已收尾，最后再调度 Kodi 重启。
+    if _DEFERRED_RESTART["pending"]:
+        _finish_deferred_restart()
 
 
 if __name__ == "__main__":

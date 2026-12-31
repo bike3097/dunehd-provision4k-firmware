@@ -5,6 +5,7 @@
 # Usage:
 #   vsurround-ctl.sh on|off|reset [--restart]
 #   vsurround-ctl.sh status
+#   vsurround-ctl.sh restart
 #   vsurround-ctl.sh set key=value [--restart]   (width/ambience/bass_mono_hz/decor_delay_ms/gain/enable)
 #   vsurround-ctl.sh preset [light|standard|strong] [--restart]
 #
@@ -255,6 +256,20 @@ restart_kodi() {
   # Use pidof (same check as boot-trace) instead of systemctl is-active:
   # avoids D-Bus/is-active false negatives when called from inside Kodi.
   if pidof kodi.bin >/dev/null 2>&1; then
+    # [R276] Run the restart from a transient systemd timer unit outside the
+    # kodi.service cgroup. Calling systemctl restart directly from inside the
+    # Kodi cgroup gets the client SIGTERM'd by its own stop job (and restart was
+    # issued while dune-control's modal menu was still active, so Kodi killed
+    # the Python script after 5s and then hung in teardown until TimeoutStopSec).
+    if command -v systemd-run >/dev/null 2>&1; then
+      _sr_unit="vsurround-restart-$$"
+      if systemd-run --quiet --collect --unit="$_sr_unit" --on-active=2s \
+           --timer-property=AccuracySec=100ms \
+           /usr/bin/systemctl restart kodi.service >/dev/null 2>&1; then
+        echo "vsurround: Kodi restart scheduled (about 2s, detached)"
+        return 0
+      fi
+    fi
     if command -v systemctl >/dev/null 2>&1; then
       ( sleep 1; systemctl restart kodi.service >/dev/null 2>&1 ) </dev/null >/dev/null 2>&1 &
       echo "vsurround: Kodi restart scheduled (about 1s)"
@@ -269,6 +284,11 @@ restart_kodi() {
 [ $# -ge 1 ] || usage
 
 case "$1" in
+  restart)
+    [ $# -eq 1 ] || usage
+    restart_kodi
+    exit 0
+    ;;
   on)
     RESTART=0
     case "${2:-}" in --restart) RESTART=1 ;; '') ;; *) usage ;; esac
