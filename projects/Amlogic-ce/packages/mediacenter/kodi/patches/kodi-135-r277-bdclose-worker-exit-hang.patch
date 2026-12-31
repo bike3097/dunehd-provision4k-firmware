@@ -1,0 +1,20 @@
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+@@ -178,8 +178,14 @@
+ public:
+   static BdCloseWorker& Instance()
+   {
+-    static BdCloseWorker instance;
+-    return instance;
++    // [R277] Intentionally allocate the process-lifetime singleton on the heap
++    // and never destroy it. The worker thread is detached and blocks forever in
++    // m_cv.wait(); a function-local static object would be destroyed during C++
++    // static teardown at Kodi exit, calling pthread_cond_destroy() on m_cv while
++    // the worker still waits on it and deadlocking the main thread. Process exit
++    // reclaims the allocation and terminates the detached worker.
++    static BdCloseWorker* instance = new BdCloseWorker();
++    return *instance;
+   }
+ 
+   void Submit(BLURAY* bd)
