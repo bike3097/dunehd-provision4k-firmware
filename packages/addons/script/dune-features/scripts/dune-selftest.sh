@@ -46,7 +46,11 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.10"
+SELFTEST_VER="6.11"
+# [v6.11][R274 beta117 启动循环] 4Pro 回退已知可启动 103.20.56.42 预编译 dhdpci.ko：
+#   自检识别运行态 DHD 版本；仅对 103 已知非致命的版本符号告警（<=400 行）与单个
+#   __local_bh_enable_ip WARNING 块做白名单归类（不掩盖其它 WARNING/Oops/panic），
+#   20s 核验 overlay 必须为 103.20.56.42 已知可启动模块；101 源码模块不得再装入镜像。
 # [v6.10][R272 虚拟环绕完善] 新增 20t 只读核验：插件/覆盖模板/刷入安全/当前开关状态/
 #   Kodi 音频设备与 2.0 声道覆盖情况；日志包补采 vsurround 配置、状态输出与 guisettings。
 # [v6.8][R262 截图/续播复查] 20s 增补：详情页续播按钮改由 C++ 控制显隐（皮肤不再写
@@ -892,7 +896,32 @@ R257_FIXED_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film
 # 必须带冒号/首字母大写，避免误伤正常的 ramoops/mtdoops（持久日志设备名含小写 oops）。
 CRASH_SIG='Call Trace:|Call trace:|Oops:|Kernel panic|BUG:|Out of memory|oom-kill|Segmentation fault|WARNING: CPU:'
 
-ALL_ERR="$(printf '%s\n' "$DMESG" | grep -iE 'error|failed|call trace|oops|panic|BUG:' 2>/dev/null)"
+# [v6.11][R274] 103.20.56.42 预编译模块是当前 4Pro 已知可启动配置；它在 4.9.269 上会打印
+# 版本符号告警，并在 ISR 首次触发 1 次 __local_bh_enable_ip WARNING（beta109-hotfix2 真机
+# 已进桌面并长期运行）。仅当运行态 DHD 版本确为 103.20.56.42 且该 WARNING 恰好 1 次时，
+# 从崩溃扫描输入中剥离该 WARNING 块（最多 80 行）；其余任何 WARNING/Oops/panic/BUG 仍 FAIL。
+DHD_RUNTIME_VER="$(printf '%s\n' "$DMESG" | sed -n 's/.*Dongle Host Driver, version \([^ ]*\).*/\1/p' 2>/dev/null | head -n 1)"
+DHD_FALLBACK_103=0
+case "$DHD_RUNTIME_VER" in
+  103.20.56.42*) DHD_FALLBACK_103=1 ;;
+esac
+DHD103_WARN_N=0
+DMESG_CRASH_SRC="$DMESG"
+if [ "$DHD_FALLBACK_103" -eq 1 ]; then
+  DHD103_WARN_N="$(printf '%s\n' "$DMESG" | grep -cE 'WARNING: CPU: .*__local_bh_enable_ip' 2>/dev/null)"
+  case "${DHD103_WARN_N:-0}" in
+    ''|*[!0-9]*) DHD103_WARN_N=9 ;;
+  esac
+  if [ "$DHD103_WARN_N" -le 1 ]; then
+    DMESG_CRASH_SRC="$(printf '%s\n' "$DMESG" | awk '
+      /WARNING: CPU: .*__local_bh_enable_ip/ { skip=1; left=80; next }
+      skip { if (/---\[ end trace/ || left <= 0) { skip=0; next } left--; next }
+      { print }
+    ')"
+  fi
+fi
+
+ALL_ERR="$(printf '%s\n' "$DMESG_CRASH_SRC" | grep -iE 'error|failed|call trace|oops|panic|BUG:' 2>/dev/null)"
 CRASH_HIT="$(printf '%s\n' "$ALL_ERR" | grep -E "$CRASH_SIG" 2>/dev/null)"
 
 # [R87/v3.2] 自愈联动降噪：WiFi 首载失败是"失败后已被 step0 硬件复位救回"的历史 error，
@@ -953,10 +982,19 @@ else
 fi
 R261_DHD_ERR='disagrees about version of symbol|KERNEL_VERSION = 4\.9\.255|dhdpci: module verification failed|__local_bh_enable_ip'
 R261_DHD_N="$(printf '%s\n' "$DMESG" | grep -iE "$R261_DHD_ERR" 2>/dev/null | grep -c . 2>/dev/null)"
-if [ "${R261_DHD_N:-0}" -eq 0 ]; then
-  pass "R261 DHD 驱动匹配" "dmesg 无 103 预编译 overlay 版本符号不匹配/WARNING: CPU（101 源码模块与 4.9.269 vermagic 一致）"
+R261_MISMATCH_N="$(printf '%s\n' "$DMESG" | grep -ic 'disagrees about version of symbol' 2>/dev/null)"
+if [ "$DHD_FALLBACK_103" -eq 1 ]; then
+  if [ "${R261_MISMATCH_N:-0}" -ge 1 ] && [ "${R261_MISMATCH_N:-0}" -le 400 ] && \
+     [ "${DHD103_WARN_N:-9}" -le 1 ] && [ "${R261_DHD_N:-0}" -le $((R261_MISMATCH_N + 12)) ]; then
+    info "R261 DHD 驱动匹配" "R274 启动优先回退：运行态 DHD=${DHD_RUNTIME_VER}（已知可启动 103.20.56.42）；版本符号告警 ${R261_MISMATCH_N} 行 + __local_bh_enable_ip WARNING ${DHD103_WARN_N:-0} 次均属该模块已知非致命副作用（beta109-hotfix2 已实测进桌面），不计 FAIL；其它崩溃信号仍全量扫描"
+  else
+    fail "R261 DHD 驱动匹配" "103 回退模块告警超出已知基线：mismatch=${R261_MISMATCH_N:-0} warning=${DHD103_WARN_N:-0} DHD相关行=${R261_DHD_N:-0}（预期 mismatch 1..400、warning<=1）"
+    printf '%s\n' "$DMESG" | grep -iE "$R261_DHD_ERR" | tail -n 20 >> "$LOG" 2>/dev/null
+  fi
+elif [ "${R261_DHD_N:-0}" -eq 0 ]; then
+  pass "R261 DHD 驱动匹配" "dmesg 无 DHD 版本符号不匹配/WARNING（非 103 回退模块且与 4.9.269 内核匹配）"
 else
-  fail "R261 DHD 驱动匹配" "仍有 ${R261_DHD_N} 行 DHD 版本不匹配/内核 WARNING（ap6xxx-aml 103 overlay 或旧模块残留）"
+  fail "R261 DHD 驱动匹配" "仍有 ${R261_DHD_N} 行 DHD 版本不匹配/内核 WARNING（运行态版本=${DHD_RUNTIME_VER:-未知}，检查是否残留 103/旧模块）"
   printf '%s\n' "$DMESG" | grep -iE "$R261_DHD_ERR" | tail -n 20 >> "$LOG" 2>/dev/null
 fi
 
@@ -3144,9 +3182,17 @@ fi
 _DHD_R261_KO="${ROOT}/usr/lib/kernel-overlays/base/lib/modules/4.9.269/ap6xxx-aml/dhdpci.ko"
 if [ -f "$_DHD_R261_KO" ]; then
   _DHD_R261_VER="$(modinfo -F version "$_DHD_R261_KO" 2>/dev/null | head -n 1)"
+  if [ -z "$_DHD_R261_VER" ]; then
+    _DHD_R261_SHA="$(sha256sum "$_DHD_R261_KO" 2>/dev/null | cut -d' ' -f1)"
+    [ "$_DHD_R261_SHA" = "d18b81e649bbf40547b422a510f22e303dc5328d8269449c24ea9ef83d380a67" ] && \
+      _DHD_R261_VER="103.20.56.42"
+  fi
   case "$_DHD_R261_VER" in
-    103.*)
-      fail "R261 DHD overlay 清理" "检测到 103 预编译 overlay dhdpci.ko（${_DHD_R261_VER}），会引入版本符号不匹配"
+   103.20.56.42*)
+      pass "R274 DHD 启动优先回退" "dhdpci.ko overlay 为 ${_DHD_R261_VER} 已知可启动预编译模块（beta105/hotfix2 真机进桌面）；101 源码模块已由 ap6xxx-aml 安装阶段剔除，不再装入镜像"
+      ;;
+   103.*|101.*)
+      fail "R274 DHD 启动优先回退" "dhdpci.ko 为 ${_DHD_R261_VER}，不是 R274 指定的已知可启动 103.20.56.42（101 源码模块在 beta117 固件下载阶段触发自动重启）"
       ;;
     "")
       if [ -n "$SYSROOT" ]; then
@@ -3156,7 +3202,7 @@ if [ -f "$_DHD_R261_KO" ]; then
       fi
       ;;
     *)
-      pass "R261 DHD overlay 清理" "dhdpci.ko 为 ${_DHD_R261_VER} 源码构建模块（非 103 预编译 overlay）"
+      fail "R274 DHD 启动优先回退" "dhdpci.ko 为未知版本 ${_DHD_R261_VER}（无法确认可启动性）"
       ;;
   esac
 elif [ -n "$SYSROOT" ]; then

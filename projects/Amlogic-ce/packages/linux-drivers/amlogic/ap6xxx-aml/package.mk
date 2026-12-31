@@ -58,6 +58,13 @@ makeinstall_target() {
 
   find ${PKG_BUILD}/ -name \*.ko -not -path '*/\.*' \
     -exec cp {} ${INSTALL}/$(get_full_module_dir)/${PKG_NAME} \;
+
+  # [R274] 4Pro/Amlogic-ng 统一使用 kernel-overlays 中已验证可启动的 103.20.56.42 预编译
+  # dhdpci.ko（beta105/hotfix2 真机进桌面）；101 源码构建的 dhdpci.ko 在固件下载阶段
+  # 触发硬复位，不再装入镜像，避免全量构建覆盖或并存导致启动循环回归。
+  if [ "$DEVICE" = "Amlogic-ng" ]; then
+    rm -f ${INSTALL}/$(get_full_module_dir)/${PKG_NAME}/dhdpci.ko
+  fi
 }
 
 post_install() {

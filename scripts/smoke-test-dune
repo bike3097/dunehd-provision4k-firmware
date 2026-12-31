@@ -4558,7 +4558,7 @@ import sys
 
 root = sys.argv[1]
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-for tok in ('SELFTEST_VER="6.10"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
+for tok in ('SELFTEST_VER="6.11"', "dhd_conf_set_country", "升级前旧日志", "fzltdhk.ttf", "immutable=1", "boot-trace"):
     assert tok in st, tok
 dg = open(os.path.join(root, "packages/addons/script/dune-features/scripts/device-guard.sh"), encoding="utf-8").read()
 for tok in ("STATUS_FALLBACK", "MODEL_FALLBACK", "FALLBACK_DIR", "do_status", "do_reset"):
@@ -7921,7 +7921,7 @@ from pathlib import Path
 root = sys.argv[1]
 st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
 st = open(st_path, encoding="utf-8").read()
-assert re.search(r'SELFTEST_VER="6\.10"', st), "selftest version not 6.7"
+assert re.search(r'SELFTEST_VER="6\.11"', st), "selftest version not 6.7"
 for tok in (
     "20i. beta82 六项真机验收只读证据",
     "验收1 旧插件残留",
@@ -8371,7 +8371,7 @@ osd = open(os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080
 assert "Window(home).Property(TinyPPI.Service)" in osd and "Control.IsVisible(70023)" not in osd
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 for tok in (r"tr '\n' ' ' <", "20j. R228 beta82 日志复查回归", "R228 向导 InstallAddon",
             "R228 播放记忆RPC", "R228 字幕扫描404", "R228 evrepeat规则",
             "R228 TinyPPI服务属性", "R228 插件信息简介高度", "R228 插件设置说明布局",
@@ -8437,7 +8437,7 @@ assert p2.index("<default>true</default>") < p2.index("<control type=\"toggle\""
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.14"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 for tok in ("R229 TinyPPI 8099默认值", "R229 TinyPPI 8099迁移", "R229 TinyPPI 8099用户配置", "R229 TinyPPI 8099监听", ".dune_web_default_v2"):
     assert tok in st, tok
 notes = open(os.path.join(
@@ -8526,7 +8526,7 @@ for tok in (
     assert tok in cc, tok
 assert cc.index("P_R222=") < cc.index("P_R230_SCREEN=") < cc.index("P_R230_POWER=") < cc.index("P_R230_PYTHON=") < cc.index("P_CMV40=")
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 assert "_cnt_timeout_effective" in st and "decoder timeout - elf:" in st
 assert "CAMLCodec::GetPicture.*timeout|decoder timeout" not in st
 assert "OpenDecoder decoder timeout: 5s" in st
@@ -8621,7 +8621,7 @@ assert 'DUNE_RELEASE_TAG="1.0.1R1beta117"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.14"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 for tok in ("20k. R231 beta82 日志复查回归", "R231 默认图标", "R231 观看标签",
             "R231 点击回退补丁", "R231 皮肤贴图日志",
             "CGUIWindowVideoBase::OnMessage: Action(Info) on navigation item",
@@ -8684,7 +8684,7 @@ assert 'DUNE_RELEASE_TAG="1.0.1R1beta117"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.14"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 for tok in ("20l. R232 beta82 日志噪声收口回归", "R232 JSONRPC枚举日志", "R232 libinput重复键日志",
             "R232 默认媒体源标签", "R232 用户媒体源标签",
             "JSONRPC: Value does not match any of the enum values|JSONRPC: Array element at index",
@@ -8776,7 +8776,7 @@ assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"') < cc.index('patc
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.10"',
+    'SELFTEST_VER="6.11"',
     "R233 审计修复",
     "_ttp229_user_off=0",
     "_ttp229_user_off=1",
@@ -8865,7 +8865,7 @@ assert 'DUNE_RELEASE_TAG="1.0.1R1beta117"' in options
 pkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk"), encoding="utf-8").read()
 assert 'PKG_VERSION="1.0.14"' in pkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 
 notes_path = os.path.join(
     root, "projects/Amlogic-ce/devices/Amlogic-ng/release-notes-" + os.environ["REL"]
@@ -8957,7 +8957,7 @@ dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk
 assert 'PKG_VERSION="1.0.14"' in dfpkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.10"',
+    'SELFTEST_VER="6.11"',
     "20m. R235 TinyPPI 2.13.0 升级与旧版残留清理",
     "R235 TinyPPI 版本",
     "R235 TinyPPI 内核适配",
@@ -9016,7 +9016,7 @@ dfpkg = open(os.path.join(root, "packages/addons/script/dune-features/package.mk
 assert 'PKG_VERSION="1.0.14"' in dfpkg
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.10"',
+    'SELFTEST_VER="6.11"',
     "20n. R236 腾讯极光 4Pro 硬件树与 DuneRemote 配套",
     "4Pro 硬件节点",
     "Avahi mDNS 打包",
@@ -9230,7 +9230,7 @@ assert "_ensure_dashboard_default" in tiny and "show_synth_dv_details" in tiny
 
 st = open(os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh"), encoding="utf-8").read()
 for tok in (
-    'SELFTEST_VER="6.10"',
+    'SELFTEST_VER="6.11"',
     "20o. R238 双轨 ISO 花屏、TinyPPI 行与时间码",
     "R238 OSD 行距与时间码",
     "R238 双轨 DTS 配对补丁",
@@ -10442,7 +10442,7 @@ assert dtb1.read_bytes() == dtb2.read_bytes()
 assert hashlib.sha256(dtb1.read_bytes()).hexdigest() == "6dd0e3a08519951638b0c74bff45ead233b0beec5660b9363112c253a00e3cd8"
 
 st = rd("packages/addons/script/dune-features/scripts/dune-selftest.sh")
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 m = re.search(r"KNOWN_NOISE='([^']*)'", st)
 assert m, "KNOWN_NOISE not found"
 known = m.group(1)
@@ -10559,7 +10559,7 @@ assert dtb1.stat().st_size == 87972, dtb1.stat().st_size
 assert hashlib.sha256(dtb1.read_bytes()).hexdigest() == "6dd0e3a08519951638b0c74bff45ead233b0beec5660b9363112c253a00e3cd8"
 
 st = rd("packages/addons/script/dune-features/scripts/dune-selftest.sh")
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 for tok in ("20r. R258 原厂固件内核/DTS 对齐", "R258 VRTC rtc0", "R258 ADC keypad 输入",
             "R258 TCA6507 LED 注册", "R258 原厂固件 DTB 节点", "tca6507-ctl_gpio",
             "dwc3-maximum-speed", 'grep -q \'Name="adc_keypad"\''):
@@ -10637,7 +10637,7 @@ fi
 
 # R261: beta105 真机日志一次性修复（快进快退步进、截屏 overlay-only、R260 启动、AC3 fallback）
 if python3 -B - "$ROOT" <<'PYR261'
-import os, re, sys
+import hashlib, os, re, sys
 root = sys.argv[1]
 def rd(rel):
     return open(os.path.join(root, rel), encoding="utf-8").read()
@@ -10688,8 +10688,14 @@ for tok in ("amvideocap", "CAP_FLAG_AT_END", "GE2D", "ioctl("):
     assert tok in removed, tok
 assert "open(\"/dev/amvideocap0\"" not in added and "AMVIDEOCAP_" not in added
 
-# R260 启动修复
-assert not os.path.exists(os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/kernel-overlays/base/lib/modules/4.9.269/ap6xxx-aml/dhdpci.ko"))
+# R260 启动修复 → R274 启动优先回退：恢复已验证可启动的 103.20.56.42 预编译 overlay，
+# 同时要求 ap6xxx-aml 安装阶段剔除 101 源码构建的 dhdpci.ko，避免全量构建覆盖或并存。
+_dhd103 = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/kernel-overlays/base/lib/modules/4.9.269/ap6xxx-aml/dhdpci.ko")
+assert os.path.isfile(_dhd103), "R274: 103 dhdpci.ko overlay missing"
+assert hashlib.sha256(open(_dhd103, "rb").read()).hexdigest() == "d18b81e649bbf40547b422a510f22e303dc5328d8269449c24ea9ef83d380a67"
+pkgmk = rd("projects/Amlogic-ce/packages/linux-drivers/amlogic/ap6xxx-aml/package.mk")
+for tok in ("R274", 'if [ "$DEVICE" = "Amlogic-ng" ]', "dhdpci.ko"):
+    assert tok in pkgmk, tok
 aff = rd("projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/coreelec/smp-affinity.sh")
 assert 'dirname "$action"' in aff and '[ -f "$irqdir/smp_affinity" ]' in aff
 assert 'echo "echo ' not in aff and '2>/dev/null || true' in aff
@@ -10709,9 +10715,10 @@ for tok in ("import xml.etree.ElementTree as ET", "GUISETTINGS_XML", "DUNE_GUISE
 
 # selftest v6.7
 st = rd("packages/addons/script/dune-features/scripts/dune-selftest.sh")
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 for tok in ("Call trace:", "WARNING: CPU:", "R261 DHD 驱动匹配", "disagrees about version of symbol",
-            "20s. R261", "R261 快进/快退让步进", "R261 截屏路径", "R261 clean overlay screenshot"):
+            "20s. R261", "R261 快进/快退让步进", "R261 截屏路径", "R261 clean overlay screenshot",
+            "R274", "DHD_FALLBACK_103", "103.20.56.42", "R274 DHD 启动优先回退"):
     assert tok in st, tok
 
 # 文档
@@ -10819,7 +10826,7 @@ finally:
     shutil.rmtree(base, ignore_errors=True)
 
 st = rd("packages/addons/script/dune-features/scripts/dune-selftest.sh")
-assert 'SELFTEST_VER="6.10"' in st
+assert 'SELFTEST_VER="6.11"' in st
 for tok in ("R262 续播按钮显隐", "R262 硬件探测准确性", "ListItem.IsResumable", "strip-blue"):
     assert tok in st, tok
 
@@ -11149,7 +11156,7 @@ else
   ng "R271 虚拟环绕兼容性修复门禁失败"
 fi
 
-# R272: 虚拟环绕覆盖/声道检查、预设与试听说明、selftest v6.10 20t 与日志采集
+# R272: 虚拟环绕覆盖/声道检查、预设与试听说明、selftest v6.11 20t 与日志采集
 if python3 -B - "$ROOT" <<'PYR272'
 import os
 import subprocess
@@ -11183,7 +11190,7 @@ for lang in ("zh_cn", "en_gb"):
         assert ('msgctxt "#%d"' % sid) in po, (lang, sid)
 
 st = rd("packages/addons/script/dune-features/scripts/dune-selftest.sh")
-for tok in ('SELFTEST_VER="6.10"', "20t. R272 虚拟环绕配置与运行态只读核验",
+for tok in ('SELFTEST_VER="6.11"', "20t. R272 虚拟环绕配置与运行态只读核验",
             "虚拟环绕插件文件", "虚拟环绕覆盖模板", "虚拟环绕刷入安全",
             "虚拟环绕 ALSA 接入", "虚拟环绕 stock 隔离", "虚拟环绕运行态",
             "虚拟环绕 Kodi 输出", "vsurround-status.txt"):
@@ -11200,7 +11207,7 @@ assert os.path.isfile(menu_test), "missing R272 dune-control menu regression tes
 _r = subprocess.run([sys.executable, menu_test], capture_output=True, text=True, timeout=30)
 assert _r.returncode == 0, _r.stderr
 
-# Run selftest v6.10 20t in a mock root: positive and negative evidence.
+# Run selftest v6.11 20t in a mock root: positive and negative evidence.
 with tempfile.TemporaryDirectory(prefix="r272-vs-") as base:
     for d in ("usr/lib/alsa", "usr/share/vsurround", "usr/share/alsa/cards",
               "usr/config", "storage/.kodi/userdata", "storage/.config", "etc"):
@@ -11256,7 +11263,7 @@ for rel in ("docs/fix/R272_virtual_surround_ux_selftest.md", "docs/wb-followup-R
 print("R272 virtual surround UX/presets/selftest assertions OK")
 PYR272
 then
-  ok "R272：虚拟环绕覆盖/声道检查、预设菜单、selftest v6.10 20t 与日志采集门禁通过"
+  ok "R272：虚拟环绕覆盖/声道检查、预设菜单、selftest v6.11 20t 与日志采集门禁通过"
 else
   ng "R272 虚拟环绕完善功能门禁失败"
 fi
@@ -11294,6 +11301,83 @@ then
   ok "R273：默认关闭 smp-affinity 亲和改写 + boot-trace 挂载 pstore/实时日志/早抓 Kodi 日志门禁通过"
 else
   ng "R273 启动循环修复与取证补强门禁失败"
+fi
+
+# R274: beta117 仍启动循环——实时日志锁定 DHD 101 源码模块固件下载阶段硬复位；
+# 恢复 beta105/hotfix2 已验证可启动的 103.20.56.42 预编译 overlay，并让包安装阶段不再装入 101 dhdpci.ko。
+if python3 -B - "$ROOT" <<'PYR274'
+import os, shutil, subprocess, sys, tempfile
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+pkg = rd("projects/Amlogic-ce/packages/linux-drivers/amlogic/ap6xxx-aml/package.mk")
+for tok in ("R274", 'if [ "$DEVICE" = "Amlogic-ng" ]',
+            "rm -f ${INSTALL}/$(get_full_module_dir)/${PKG_NAME}/dhdpci.ko"):
+    assert tok in pkg, tok
+st = rd("packages/addons/script/dune-features/scripts/dune-selftest.sh")
+for tok in ('SELFTEST_VER="6.11"', "R274", "DHD_FALLBACK_103",
+            "103.20.56.42", "R274 DHD 启动优先回退", "DHD_RUNTIME_VER"):
+    assert tok in st, tok
+for rel in ("docs/fix/R274_beta117_bootloop_dhd101_firmware_download.md",
+            "docs/wb-followup-R274.md", "docs/fix/R274_checks_push_log.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+
+mod_path = os.path.join(root, "projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/kernel-overlays/base/lib/modules/4.9.269/ap6xxx-aml/dhdpci.ko")
+st_path = os.path.join(root, "packages/addons/script/dune-features/scripts/dune-selftest.sh")
+
+def run_selftest(dmesg_text, include_mod=True):
+    with tempfile.TemporaryDirectory(prefix="r274-") as base:
+        for d in ("usr/lib/alsa", "usr/share/vsurround", "usr/share/alsa/cards",
+                  "usr/config", "storage/.kodi/userdata", "storage/.config", "etc",
+                  "proc", "usr/lib/kernel-overlays/base/lib/modules/4.9.269/ap6xxx-aml"):
+            os.makedirs(os.path.join(base, d), exist_ok=True)
+        open(os.path.join(base, "etc/os-release"), "w").write('VERSION="1.0.1R1beta117"\n')
+        open(os.path.join(base, "proc/dmesg"), "w").write(dmesg_text)
+        if include_mod:
+            shutil.copyfile(mod_path, os.path.join(
+                base, "usr/lib/kernel-overlays/base/lib/modules/4.9.269/ap6xxx-aml/dhdpci.ko"))
+        out = os.path.join(base, "selftest.txt")
+        subprocess.run(["sh", st_path, "--sysroot", base, "--out", out, "--no-bundle"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
+        return open(out, encoding="utf-8", errors="replace").read()
+
+known103 = """
+[    9.000000] [dhd] _dhd_module_init: in Dongle Host Driver, version 103.20.56.42 (20260506-3)(ab62e2f)
+[    9.100000] dhdpci: disagrees about version of symbol module_layout
+[    9.110000] dhdpci: disagrees about version of symbol __local_bh_enable_ip
+[    9.200000] [dhd] KERNEL_VERSION = 4.9.255 (ab62e2f)
+[    9.300000] WARNING: CPU: 0 PID: 3882 at __local_bh_enable_ip+0x94/0xdc
+[    9.300001] Modules linked in: dhdpci
+[    9.300002] CPU: 0 PID: 3882 Comm: kworker
+[    9.300003] Call trace:
+[    9.300004]  osl_spin_unlock [dhdpci]
+[    9.300005]  dhd_sched_dpc [dhdpci]
+[    9.300006]  dhdpcie_bus_isr [dhdpci]
+[    9.300007] ---[ end trace 0000000000000000 ]---
+[    9.400000] [dhd] Firmware up: op_mode=0x0005
+"""
+ok_txt = run_selftest(known103)
+assert "FAIL=0" in ok_txt, ok_txt[-2000:]
+assert "[PASS] R274 DHD 启动优先回退" in ok_txt
+assert "R274 启动优先回退：运行态 DHD=103.20.56.42" in ok_txt
+
+# 负向 1：除 103 已知单次警告外再出现一条真实 WARNING/Oops，必须仍判内核崩溃 FAIL
+bad_txt = run_selftest(known103 + "\n[ 10.0] WARNING: CPU: 1 PID: 99 at aml_test+0x1/0x2\n[ 10.1] Call trace:\n[ 10.2] ---[ end trace 1 ]---\n")
+assert "[FAIL] 内核崩溃信号" in bad_txt, bad_txt[-2000:]
+
+# 负向 2：101 模块运行态残留符号不匹配时必须判 DHD 驱动匹配 FAIL
+bad101 = known103.replace("version 103.20.56.42", "version 101.10.591.33.20")
+bad101_txt = run_selftest(bad101)
+assert "[FAIL] R261 DHD 驱动匹配" in bad101_txt, bad101_txt[-2000:]
+
+print("R274 103-overlay boot-first rollback + selftest v6.11 mock gates OK")
+PYR274
+then
+  ok "R274：恢复 103.20.56.42 可启动 dhdpci.ko overlay + 101 模块不装入镜像 + selftest v6.11 正负 mock 门禁通过"
+else
+  ng "R274 启动循环回退与自检正负门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
