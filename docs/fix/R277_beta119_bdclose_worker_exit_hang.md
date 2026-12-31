@@ -62,7 +62,7 @@ Thread 11 (Thread 0xcecfa180 (LWP 11831) "VideoPlayer"):
 - 构造函数：`m_thread(&BdCloseWorker::Run, this) { m_thread.detach(); }`，`Run()` 是 `for (;;)` 死循环，任务队列为空时永久阻塞在 `m_cv.wait(lock, [this]{ return !m_queue.empty(); })`。
 - `Instance()` 原实现为函数局部静态对象 `static BdCloseWorker instance;`；`CDVDInputStreamBluray::Open()` 入口调用 `BdCloseWorker::Instance().WaitForIdle()`，因此**只要本次 Kodi 进程打开过蓝光（ISO/BD），该单例必然构造**；`Close()` 把 `bd_close` 投递到队列后由 detached 线程异步关闭。
 - Kodi 退出时，`__cxa_atexit` 触发 `~BdCloseWorker()`：没有自定义析构去通知 worker 退出并 join，编译器内联析构成员时依次销毁 `m_idleCv`、`m_cv`；此时 worker 仍阻塞在 `m_cv.wait()` 上，glibc 的 `pthread_cond_destroy()` 无法完成，主线程永远停在这里，systemd 只能等到 `TimeoutStopSec=15` 后 SIGKILL。
-- 另有一个残留线程 TID 11830 也阻塞在 `pthread_cond_wait`（`0x015ccaf0`，同属播放/异步关闭链），但主线程死锁点已由 `Thread 1` 的 `pthread_cond_destroy` 与 `Thread 11` 的 `m_cv.wait` 直接闭合。
+- 另有一个残留线程 TID 11830 也阻塞在 `pthread_cond_wait`（`0x015ccaf0`）。经 R278 日志复查：该地址位于 `CFastCurlFile`/FastVFS `DeferredSessions` 的清理线程 `CleanupLoop()`（`m_cv.wait(lock)`），并非第二个静态析构死锁；`~DeferredSessions()` 会先置 `m_running=false`、`notify_all()` 再 `join()`，R277 让主线程越过 `~BdCloseWorker` 后可正常唤醒并 join 该线程。真机验证 beta120 时仍应确认退出耗时正常。
 
 这解释了 beta118 与 beta119 两轮的现象差异：beta118 是 30s 超时且还叠加强杀插件脚本，约 34s；beta119 修掉了脚本层并把超时降为 15s，所以约 17s，但 `BdCloseWorker` 的静态析构死锁一直在，只要之前播过蓝光就会卡。
 
