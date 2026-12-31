@@ -38,7 +38,10 @@ static void test_config(void)
 
     vsurround_params_default(&p);
     CHECK(p.enable == 0, "default disabled");
-    CHECK(p.width > 1.0f && p.width <= 2.0f, "default width in range");
+    CHECK(fabsf(p.width - 2.00f) < 1e-5f, "default width 2.00");
+    CHECK(fabsf(p.ambience - 0.70f) < 1e-5f, "default ambience 0.70");
+    CHECK(fabsf(p.decor_delay_ms - 14.0f) < 1e-5f, "default delay 14 ms");
+    CHECK(fabsf(p.gain - 0.90f) < 1e-5f, "default gain 0.90");
 
     remove(path);
     vsurround_params_load(&p, path);
@@ -48,7 +51,7 @@ static void test_config(void)
     CHECK(fp != NULL, "write temp config");
     if (fp) {
         fputs("# comment\nenable = on\nwidth=1.8\nambience=0.5\n"
-              "bass_mono_hz=250\ndecor_delay_ms=0.6\ngain=0.9\n"
+              "bass_mono_hz=250\ndecor_delay_ms=6.5\ngain=0.9\n"
               "width=99\n", fp);
         fclose(fp);
     }
@@ -57,7 +60,7 @@ static void test_config(void)
     CHECK(p.width >= 1.99f && p.width <= 2.0f, "width clamped to 2.0");
     CHECK(fabsf(p.ambience - 0.5f) < 1e-5f, "ambience parsed");
     CHECK(fabsf(p.bass_mono_hz - 250.0f) < 1e-3f, "bass parsed");
-    CHECK(fabsf(p.decor_delay_ms - 0.6f) < 1e-5f, "delay parsed");
+    CHECK(fabsf(p.decor_delay_ms - 6.5f) < 1e-5f, "delay parsed");
     CHECK(fabsf(p.gain - 0.9f) < 1e-5f, "gain parsed");
 
     /* Invalid/non-finite values must be ignored, never propagated to DSP. */
@@ -76,7 +79,83 @@ static void test_config(void)
     CHECK(isfinite(p.bass_mono_hz), "bass finite/default on text");
     CHECK(isfinite(p.decor_delay_ms), "delay finite/default on -inf");
     CHECK(isfinite(p.gain) && p.gain >= 0.5f && p.gain <= 1.0f, "gain finite/default on junk");
+
+    /* [R279] exact legacy presets (beta119 /storage config after OTA) migrate
+     * to the new audible presets; custom values stay untouched. */
+    fp = fopen(path, "w");
+    CHECK(fp != NULL, "write legacy standard config");
+    if (fp) {
+        fputs("enable=1\nwidth=1.45\nambience=0.30\nbass_mono_hz=180\n"
+              "decor_delay_ms=0.35\ngain=0.95\n", fp);
+        fclose(fp);
+    }
+    vsurround_params_load(&p, path);
+    CHECK(p.enable == 1, "legacy config keeps enable");
+    CHECK(fabsf(p.width - 2.00f) < 1e-5f && fabsf(p.ambience - 0.70f) < 1e-5f &&
+          fabsf(p.decor_delay_ms - 14.0f) < 1e-5f && fabsf(p.gain - 0.90f) < 1e-5f,
+          "legacy standard preset migrates to new standard");
+
+    fp = fopen(path, "w");
+    CHECK(fp != NULL, "write legacy light config");
+    if (fp) {
+        fputs("enable=1\nwidth=1.20\nambience=0.15\nbass_mono_hz=180\n"
+              "decor_delay_ms=0.25\ngain=0.98\n", fp);
+        fclose(fp);
+    }
+    vsurround_params_load(&p, path);
+    CHECK(fabsf(p.width - 1.50f) < 1e-5f && fabsf(p.ambience - 0.35f) < 1e-5f &&
+          fabsf(p.decor_delay_ms - 8.0f) < 1e-5f && fabsf(p.gain - 0.95f) < 1e-5f,
+          "legacy light preset migrates to new light");
+
+    fp = fopen(path, "w");
+    CHECK(fp != NULL, "write legacy strong config");
+    if (fp) {
+        fputs("enable=1\nwidth=1.75\nambience=0.45\nbass_mono_hz=180\n"
+              "decor_delay_ms=0.45\ngain=0.92\n", fp);
+        fclose(fp);
+    }
+    vsurround_params_load(&p, path);
+    CHECK(fabsf(p.width - 2.00f) < 1e-5f && fabsf(p.ambience - 1.00f) < 1e-5f &&
+          fabsf(p.decor_delay_ms - 18.0f) < 1e-5f && fabsf(p.gain - 0.86f) < 1e-5f,
+          "legacy strong preset migrates to new strong");
+
+    fp = fopen(path, "w");
+    CHECK(fp != NULL, "write custom config");
+    if (fp) {
+        fputs("enable=1\nwidth=1.50\nambience=0.40\nbass_mono_hz=180\n"
+              "decor_delay_ms=8.0\ngain=0.92\n", fp);
+        fclose(fp);
+    }
+    vsurround_params_load(&p, path);
+    CHECK(fabsf(p.width - 1.50f) < 1e-5f && fabsf(p.ambience - 0.40f) < 1e-5f &&
+          fabsf(p.decor_delay_ms - 8.0f) < 1e-5f && fabsf(p.gain - 0.92f) < 1e-5f,
+          "custom config is not migrated");
     remove(path);
+}
+
+static void test_delay_clamp_and_buffer(void)
+{
+    vsurround_state_t st;
+    vsurround_params_t p;
+    const char *path = "/tmp/vsurround_delay_test.conf";
+    FILE *fp = fopen(path, "w");
+
+    CHECK(fp != NULL, "write delay config");
+    if (fp) {
+        fputs("enable=1\ndecor_delay_ms=99\n", fp);
+        fclose(fp);
+    }
+    vsurround_params_load(&p, path);
+    CHECK(fabsf(p.decor_delay_ms - 30.0f) < 1e-5f, "delay clamped to 30 ms");
+    remove(path);
+
+    make_params(&p, 1, 2.00f, 0.70f, 180.0f, 14.0f, 0.90f);
+    CHECK(vsurround_init(&st, 48000, &p) == 0, "init delay 14ms");
+    CHECK(st.delay_len == 672, "14ms delay is 672 samples at 48k");
+
+    make_params(&p, 1, 2.00f, 0.70f, 180.0f, 30.0f, 0.90f);
+    CHECK(vsurround_init(&st, 192000, &p) == 0, "init delay 30ms at 192k");
+    CHECK(st.delay_len == 5760, "30ms delay fits buffer at 192k");
 }
 
 static void test_disabled_bypass(void)
@@ -86,7 +165,7 @@ static void test_disabled_bypass(void)
     float l[64], r[64], l0[64], r0[64];
     int i;
 
-    make_params(&p, 0, 1.45f, 0.3f, 180.0f, 0.35f, 0.95f);
+    make_params(&p, 0, 2.00f, 0.70f, 180.0f, 14.0f, 0.90f);
     CHECK(vsurround_init(&st, 48000, &p) == 0, "init disabled");
     for (i = 0; i < 64; i++) {
         l[i] = sinf(0.1f * i);
@@ -108,7 +187,7 @@ static void test_center_anchor_and_mono(void)
     int i;
 
     /* gain=1 keeps center level exactly; use low amplitude below limiter. */
-    make_params(&p, 1, 1.6f, 0.4f, 180.0f, 0.35f, 1.0f);
+    make_params(&p, 1, 2.00f, 0.70f, 180.0f, 14.0f, 1.0f);
     CHECK(vsurround_init(&st, 48000, &p) == 0, "init center");
     for (i = 0; i < 2048; i++) {
         float x = 0.2f * sinf(2.0f * 3.14159265f * 440.0f * i / 48000.0f);
@@ -143,7 +222,7 @@ static void test_side_widening_and_bass_mono(void)
     float e_in, e_out;
     int i;
 
-    make_params(&p, 1, 1.5f, 0.3f, 180.0f, 0.35f, 1.0f);
+    make_params(&p, 1, 2.00f, 0.70f, 180.0f, 14.0f, 1.0f);
 
     /* Anti-phase high-frequency side signal should be widened. */
     CHECK(vsurround_init(&st, 48000, &p) == 0, "init widen");
@@ -157,7 +236,7 @@ static void test_side_widening_and_bass_mono(void)
     vsurround_process(&st, l, r, 4800);
     e_in = side_energy(l_in, r_in, 4800);
     e_out = side_energy(l, r, 4800);
-    CHECK(e_out > e_in * 1.1f, "high-frequency side widened");
+    CHECK(e_out > e_in * 1.8f, "high-frequency side strongly widened");
 
     /* Anti-phase 60Hz bass should be mostly removed from the side path. */
     CHECK(vsurround_init(&st, 48000, &p) == 0, "init bass");
@@ -182,7 +261,7 @@ static void test_normal_stereo_effect(void)
     float e_in = 0.0f, e_out = 0.0f, p_in = 0.0f, p_out = 0.0f;
     int i;
 
-    make_params(&p, 1, 1.45f, 0.30f, 180.0f, 0.35f, 0.95f);
+    make_params(&p, 1, 2.00f, 0.70f, 180.0f, 14.0f, 0.90f);
     CHECK(vsurround_init(&st, 48000, &p) == 0, "init normal stereo");
     for (i = 0; i < 4800; i++) {
         float lv = 0.2f * sinf(2.0f * 3.14159265f * 440.0f * i / 48000.0f);
@@ -199,7 +278,7 @@ static void test_normal_stereo_effect(void)
         p_in += l_in[i] * l_in[i] + r_in[i] * r_in[i];
         p_out += l[i] * l[i] + r[i] * r[i];
     }
-    CHECK(e_out > e_in * 1.15f, "normal stereo side energy increases");
+    CHECK(e_out > e_in * 1.8f, "normal stereo side energy clearly increases");
     CHECK(p_out > p_in * 0.60f && p_out < p_in * 2.0f, "normal stereo loudness stays sane");
     CHECK(l[3000] != l_in[3000] || r[3000] != r_in[3000], "normal stereo is actually processed");
 }
@@ -211,7 +290,7 @@ static void test_limiter_and_stability(void)
     float l[1024], r[1024];
     int i;
 
-    make_params(&p, 1, 2.0f, 1.0f, 180.0f, 1.5f, 1.0f);
+    make_params(&p, 1, 2.0f, 1.0f, 180.0f, 30.0f, 1.0f);
     CHECK(vsurround_init(&st, 48000, &p) == 0, "init limiter");
     for (i = 0; i < 1024; i++) {
         l[i] = 1.0f;
@@ -227,6 +306,7 @@ static void test_limiter_and_stability(void)
 int main(void)
 {
     test_config();
+    test_delay_clamp_and_buffer();
     test_disabled_bypass();
     test_center_anchor_and_mono();
     test_side_widening_and_bass_mono();

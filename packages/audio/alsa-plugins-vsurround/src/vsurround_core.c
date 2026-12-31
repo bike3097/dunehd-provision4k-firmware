@@ -28,14 +28,17 @@ void vsurround_params_default(vsurround_params_t *params)
 {
     if (!params)
         return;
-    /* Conservative defaults tuned for a 32-inch TV with closely spaced
-     * bottom/rear stereo speakers: moderate widening, little delay. */
+    /* [R279] Standard profile tuned for clearly audible virtual surround on
+     * TV stereo speakers: width 2.0 adds +6 dB of side signal, ambience 0.70
+     * feeds a 14 ms dual-tap side reflection (7 ms + 14 ms) and gain 0.90
+     * leaves headroom for the stronger side signal. Mid (dialogue) is still
+     * untouched. */
     params->enable = 0;
-    params->width = 1.45f;
-    params->ambience = 0.30f;
+    params->width = 2.00f;
+    params->ambience = 0.70f;
     params->bass_mono_hz = 180.0f;
-    params->decor_delay_ms = 0.35f;
-    params->gain = 0.95f;
+    params->decor_delay_ms = 14.0f;
+    params->gain = 0.90f;
 }
 
 const char *vsurround_config_path(void)
@@ -81,6 +84,48 @@ static int parse_bool(const char *v)
         !strcasecmp(v, "false") || !strcasecmp(v, "no"))
         return 0;
     return -1;
+}
+
+static int param_close(float a, float b)
+{
+    return fabsf(a - b) < 1.0e-4f;
+}
+
+static int params_are(const vsurround_params_t *p, float width, float ambience,
+                      float delay, float gain)
+{
+    return param_close(p->width, width) &&
+           param_close(p->ambience, ambience) &&
+           param_close(p->bass_mono_hz, 180.0f) &&
+           param_close(p->decor_delay_ms, delay) &&
+           param_close(p->gain, gain);
+}
+
+/* [R279] Configs written by beta119 and earlier store the old conservative
+ * preset values verbatim. Upgrade exact legacy preset tuples in place (in
+ * memory) so an already-enabled config also gets the clearly audible profile
+ * immediately after firmware upgrade; custom values are left untouched. The
+ * control script performs the same migration on disk. */
+static void upgrade_legacy_preset(vsurround_params_t *p)
+{
+    if (!p)
+        return;
+    if (params_are(p, 1.20f, 0.15f, 0.25f, 0.98f)) {
+        p->width = 1.50f;
+        p->ambience = 0.35f;
+        p->decor_delay_ms = 8.0f;
+        p->gain = 0.95f;
+    } else if (params_are(p, 1.45f, 0.30f, 0.35f, 0.95f)) {
+        p->width = 2.00f;
+        p->ambience = 0.70f;
+        p->decor_delay_ms = 14.0f;
+        p->gain = 0.90f;
+    } else if (params_are(p, 1.75f, 0.45f, 0.45f, 0.92f)) {
+        p->width = 2.00f;
+        p->ambience = 1.00f;
+        p->decor_delay_ms = 18.0f;
+        p->gain = 0.86f;
+    }
 }
 
 int vsurround_params_load(vsurround_params_t *params, const char *path)
@@ -138,12 +183,13 @@ int vsurround_params_load(vsurround_params_t *params, const char *path)
             else if (!strcasecmp(key, "bass_mono_hz"))
                 params->bass_mono_hz = clampf(x, 60.0f, 400.0f);
             else if (!strcasecmp(key, "decor_delay_ms"))
-                params->decor_delay_ms = clampf(x, 0.0f, 1.5f);
+                params->decor_delay_ms = clampf(x, 0.0f, VSURROUND_DELAY_MAX_MS);
             else if (!strcasecmp(key, "gain"))
                 params->gain = clampf(x, 0.50f, 1.00f);
         }
     }
     fclose(fp);
+    upgrade_legacy_preset(params);
     return 0;
 }
 
@@ -170,7 +216,8 @@ int vsurround_init(vsurround_state_t *state, uint32_t rate,
     state->params.width = clampf(state->params.width, 0.50f, 2.00f);
     state->params.ambience = clampf(state->params.ambience, 0.0f, 1.0f);
     state->params.bass_mono_hz = clampf(state->params.bass_mono_hz, 60.0f, 400.0f);
-    state->params.decor_delay_ms = clampf(state->params.decor_delay_ms, 0.0f, 1.5f);
+    state->params.decor_delay_ms = clampf(state->params.decor_delay_ms, 0.0f,
+                                          VSURROUND_DELAY_MAX_MS);
     state->params.gain = clampf(state->params.gain, 0.50f, 1.00f);
 
     state->lp_alpha = 1.0f - expf(-2.0f * (float)M_PI *
@@ -264,14 +311,26 @@ void vsurround_process(vsurround_state_t *state, float *left, float *right,
         state->ap2_x1 = ap1;
         state->ap2_y1 = ap2;
 
-        /* Short side-only delay adds spatial diffusion. It never leaks into
-         * the mid signal, so mono/dialog content is not smeared. */
+        /* [R279] Side-only dual-tap decorrelation: before overwriting the
+         * ring slot, delay[delay_pos] is the full-delay sample and
+         * delay[(delay_pos + len/2) % len] is the half-delay sample. Blending
+         * 65% + 35% gives two early lateral reflections (e.g. 7 ms and 14 ms
+         * with the standard preset) instead of one short comb-filter delay.
+         * It never leaks into the mid signal, so mono/dialog content is not
+         * smeared. */
         if (state->delay_len > 0) {
-            delayed = state->delay[state->delay_pos];
-            state->delay[state->delay_pos] = shp;
-            state->delay_pos++;
-            if (state->delay_pos >= state->delay_len)
-                state->delay_pos = 0;
+            uint32_t pos = state->delay_pos;
+            uint32_t len = state->delay_len;
+            uint32_t half = len / 2;
+            float far = state->delay[pos];
+            float near = state->delay[(pos + half) % len];
+
+            state->delay[pos] = shp;
+            pos++;
+            if (pos >= len)
+                pos = 0;
+            state->delay_pos = pos;
+            delayed = 0.65f * far + 0.35f * near;
         } else {
             delayed = shp;
         }

@@ -6,22 +6,25 @@
 # Kodi/ALSA reopens the PCM device (restart Kodi or start the next track).
 #
 # Presets (vsurround-ctl.sh preset light|standard|strong, also in Dune menu):
-#   light    : width=1.20 ambience=0.15 decor_delay_ms=0.25 gain=0.98 (natural)
-#   standard : width=1.45 ambience=0.30 decor_delay_ms=0.35 gain=0.95 (default)
-#   strong   : width=1.75 ambience=0.45 decor_delay_ms=0.45 gain=0.92 (obvious)
+#   light    : width=1.50 ambience=0.35 decor_delay_ms=8.0 gain=0.95 (natural)
+#   standard : width=2.00 ambience=0.70 decor_delay_ms=14.0 gain=0.90 (default, clearly audible)
+#   strong   : width=2.00 ambience=1.00 decor_delay_ms=18.0 gain=0.86 (widest)
 #
-# Listening tip: use stereo music or a movie with stereo effects and A/B the
-# menu toggle. Center dialogue is intentionally kept in the mid signal, so a
-# pure mono TV broadcast/dialogue will barely change; 1-channel and 3..8
-# channel PCM are passed through bit-exact (Kodi must output 2.0).
+# Listening tip: A/B the menu toggle with a movie scene or stereo music that
+# has stereo effects. Each delay is applied as two side-only early reflections
+# (full delay and half delay, 65% + 35%). Center dialogue is intentionally kept
+# untouched, so a pure mono TV broadcast/dialogue will stay anchored; 1-channel
+# and 3..8 channel PCM are passed through bit-exact (Kodi must output 2.0).
+# [R279] Beta119 and earlier configs containing an exact old preset tuple
+# (1.45/0.30/0.35/0.95 etc.) are upgraded to the new presets automatically.
 enable=0
-# Stereo side width: 1.0 = unchanged, 1.4~1.6 = moderate widening (0.5..2.0)
-width=1.45
-# Short delayed-side ambience mix (0.0..1.0); 0.25~0.35 is subtle
-ambience=0.30
+# Stereo side width: 1.0 = unchanged, 1.8 = +5 dB widening (0.5..2.0)
+width=2.00
+# Delayed-side ambience mix (0.0..1.0); 0.55 is clearly spacious on TV speakers
+ambience=0.70
 # Side low-cut corner: anti-phase bass below this stays centered (60..400 Hz)
 bass_mono_hz=180
-# Side-only decorrelation delay in ms (0.0..1.5)
-decor_delay_ms=0.35
+# Side-only decorrelation delay in ms (0.0..30.0); taps at full and half delay
+decor_delay_ms=14.0
 # Output gain (0.5..1.0); soft limiter guards peaks above 0.92
-gain=0.95
+gain=0.90

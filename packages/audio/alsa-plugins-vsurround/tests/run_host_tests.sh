@@ -87,7 +87,7 @@ EOF
       echo "FAIL: enable=0 $EFFECT_FMT output is not bit-exact bypass"
       exit 1
     fi
-    printf 'enable=1\nwidth=1.45\nambience=0.30\n' > "$TMP/effect-vsurround.conf"
+    printf 'enable=1\nwidth=2.00\nambience=0.70\ndecor_delay_ms=14.0\ngain=0.90\n' > "$TMP/effect-vsurround.conf"
     rm -f "$TMP/effect-out.raw" "$TMP/effect-in1.raw"
     if ! ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
          "$TMP/test_plugin_effect" vseffect "$EFFECT_FMT" "$TMP/effect-in1.raw"; then
@@ -152,6 +152,12 @@ if [ -f "$CTL" ]; then
   sh "$CTL" reset >/dev/null
   [ ! -f "$TMP/ctl-override.conf" ]
   grep -q '^enable=0$' "$TMP/ctl-vsurround.conf"
+  for kv in width=2.00 ambience=0.70 bass_mono_hz=180 decor_delay_ms=14.0 gain=0.90; do
+    if ! grep -q "^${kv}$" "$TMP/ctl-vsurround.conf"; then
+      echo "FAIL: reset default missing $kv"
+      exit 1
+    fi
+  done
 
   # inline comment on enable=1 must still be recognized as on
   sh "$CTL" on >/dev/null
@@ -197,16 +203,54 @@ if [ -f "$CTL" ]; then
   sh "$CTL" reset >/dev/null
   sh "$CTL" preset | grep -q '^vsurround: preset=standard'
   sh "$CTL" preset light >/dev/null
-  grep -q '^width=1.20$' "$TMP/ctl-vsurround.conf"
-  grep -q '^ambience=0.15$' "$TMP/ctl-vsurround.conf"
-  sh "$CTL" preset | grep -q '^vsurround: preset=light'
+  grep -q '^width=1.50$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: light width"; exit 1; }
+  grep -q '^ambience=0.35$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: light ambience"; exit 1; }
+  grep -q '^decor_delay_ms=8.0$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: light delay"; exit 1; }
+  grep -q '^gain=0.95$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: light gain"; exit 1; }
+  sh "$CTL" preset | grep -q '^vsurround: preset=light' || { echo "FAIL: light preset report"; exit 1; }
   sh "$CTL" preset strong >/dev/null
-  grep -q '^width=1.75$' "$TMP/ctl-vsurround.conf"
-  grep -q '^ambience=0.45$' "$TMP/ctl-vsurround.conf"
+  grep -q '^width=2.00$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: strong width"; exit 1; }
+  grep -q '^ambience=1.00$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: strong ambience"; exit 1; }
+  grep -q '^decor_delay_ms=18.0$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: strong delay"; exit 1; }
+  grep -q '^gain=0.86$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: strong gain"; exit 1; }
   sh "$CTL" preset standard >/dev/null
-  grep -q '^width=1.45$' "$TMP/ctl-vsurround.conf"
+  grep -q '^width=2.00$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: standard width"; exit 1; }
+  grep -q '^ambience=0.70$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: standard ambience"; exit 1; }
+  grep -q '^decor_delay_ms=14.0$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: standard delay"; exit 1; }
+  grep -q '^gain=0.90$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: standard gain"; exit 1; }
   sh "$CTL" set width=1.60 >/dev/null
-  sh "$CTL" preset | grep -q '^vsurround: preset=custom'
+  sh "$CTL" preset | grep -q '^vsurround: preset=custom' || { echo "FAIL: custom preset report"; exit 1; }
+
+  # [R279] legacy preset tuples in an OTA-persisted config migrate on disk
+  for legacy in light standard strong; do
+    case "$legacy" in
+      light)    lw=1.20; la=0.15; ld=0.25; lg=0.98; nw=1.50; na=0.35; nd=8.0; ng=0.95 ;;
+      standard) lw=1.45; la=0.30; ld=0.35; lg=0.95; nw=2.00; na=0.70; nd=14.0; ng=0.90 ;;
+      strong)   lw=1.75; la=0.45; ld=0.45; lg=0.92; nw=2.00; na=1.00; nd=18.0; ng=0.86 ;;
+    esac
+    printf 'enable=1\nwidth=%s\nambience=%s\nbass_mono_hz=180\ndecor_delay_ms=%s\ngain=%s\n' \
+      "$lw" "$la" "$ld" "$lg" > "$TMP/ctl-vsurround.conf"
+    sh "$CTL" preset | grep -q "^vsurround: preset=$legacy " || {
+      echo "FAIL: legacy $legacy preset not recognized/migrated"
+      exit 1
+    }
+    for kv in "width=$nw" "ambience=$na" "decor_delay_ms=$nd" "gain=$ng"; do
+      grep -q "^${kv}$" "$TMP/ctl-vsurround.conf" || {
+        echo "FAIL: legacy $legacy migration missing $kv"
+        exit 1
+      }
+    done
+    grep -q '^enable=1$' "$TMP/ctl-vsurround.conf" || {
+      echo "FAIL: legacy $legacy migration changed enable"
+      exit 1
+    }
+  done
+
+  # non-legacy custom values must not be rewritten
+  printf 'enable=1\nwidth=1.50\nambience=0.40\nbass_mono_hz=180\ndecor_delay_ms=8.0\ngain=0.92\n' > "$TMP/ctl-vsurround.conf"
+  sh "$CTL" preset | grep -q '^vsurround: preset=custom' || { echo "FAIL: custom preset misdetected"; exit 1; }
+  grep -q '^width=1.50$' "$TMP/ctl-vsurround.conf" || { echo "FAIL: custom width rewritten"; exit 1; }
+  sh "$CTL" reset >/dev/null
   if sh "$CTL" preset turbo >/dev/null 2>&1; then
     echo "FAIL: unknown preset accepted"
     exit 1
@@ -286,7 +330,7 @@ EOS
   rm -f "$TMP/systemd-run-called"
   PATH="$TMP/mockbin:$PATH" sh "$CTL" preset strong --restart >/dev/null 2>&1
   grep -q -- '--collect --unit=vsurround-restart-.* --on-active=2s --timer-property=AccuracySec=100ms /usr/bin/systemctl restart kodi.service' "$TMP/systemd-run-called"
-  grep -q '^width=1.75$' "$TMP/ctl-vsurround.conf"
+  grep -q '^width=2.00$' "$TMP/ctl-vsurround.conf"
 
   cat > "$TMP/mockbin/pidof" <<'EOS'
 #!/bin/sh

@@ -11171,7 +11171,7 @@ ctl = rd("packages/addons/script/dune-features/scripts/vsurround-ctl.sh")
 for tok in ("check_can_enable", "preset_values", "current_preset", "apply_preset",
             "KODI_CH_LABEL", "not-2.0(", "vsurround-hint:", "vsurround-preset:",
             "preset [light|standard|strong] [--restart]", "无法开启虚拟环绕",
-            "P_WIDTH=\"1.20\"", "P_WIDTH=\"1.45\"", "P_WIDTH=\"1.75\""):
+            "P_WIDTH=\"1.50\"", "P_WIDTH=\"2.00\"", "P_DELAY=\"14.0\"", "P_AMB=\"1.00\""):
     assert tok in ctl, tok
 
 sample = rd("packages/audio/alsa-plugins-vsurround/config/vsurround.conf.sample")
@@ -11249,7 +11249,7 @@ with tempfile.TemporaryDirectory(prefix="r272-vs-") as base:
         '<setting id="audiooutput.channels">2</setting>\n'
         '</settings>\n')
     open(os.path.join(base, "storage/.config/vsurround.conf"), "w").write(
-        "enable=1\nwidth=1.45\nambience=0.30\nbass_mono_hz=180\ndecor_delay_ms=0.35\ngain=0.95\n")
+        "enable=1\nwidth=2.00\nambience=0.70\nbass_mono_hz=180\ndecor_delay_ms=14.0\ngain=0.90\n")
     open(os.path.join(base, "storage/.config/vsurround-asound.conf"), "w").write("type vsurround\n")
     out_bad = os.path.join(base, "selftest-bad.txt")
     subprocess.run(["sh", st_path, "--sysroot", base, "--out", out_bad, "--no-bundle"],
@@ -11522,6 +11522,85 @@ then
   ok "R277：蓝光播放后 Kodi 退出 pthread_cond_destroy 挂死修复（BdCloseWorker 进程级单例不析构 + 34 补丁门禁）通过"
 else
   ng "R277 BdCloseWorker 退出挂死修复门禁失败"
+fi
+
+# R279: beta119 真机实测默认 standard 虚拟环绕效果不明显——
+# 插件已加载并处理 S16_LE/2ch PCM，根因是 DSP 原型参数过于保守（width 1.45 /
+# ambience 0.30 / 延迟 0.35ms≈17 采样）。R279 强化 DSP：延迟缓冲 512→6144（30ms@192k）、
+# 双抽头侧向早期反射（全长 65% + 半延迟 35%）、标准默认 width=2.00 ambience=0.70
+# delay=14ms gain=0.90；控制脚本与插件解析器自动迁移旧预设配置。
+if python3 -B - "$ROOT" <<'PYR279'
+import os
+import subprocess
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+hdr = rd("packages/audio/alsa-plugins-vsurround/src/vsurround_core.h")
+for tok in ("VSURROUND_DELAY_MAX 6144", "VSURROUND_DELAY_MAX_MS 30.0f", "dual-tap"):
+    assert tok in hdr, tok
+
+core = rd("packages/audio/alsa-plugins-vsurround/src/vsurround_core.c")
+for tok in ("params->width = 2.00f;", "params->ambience = 0.70f;",
+            "params->decor_delay_ms = 14.0f;", "params->gain = 0.90f;",
+            "VSURROUND_DELAY_MAX_MS", "upgrade_legacy_preset", "params_are(",
+            "0.65f * far + 0.35f * near", "clampf(x, 0.0f, VSURROUND_DELAY_MAX_MS)",
+            "upgrade_legacy_preset(params);"):
+    assert tok in core, tok
+
+sample = rd("packages/audio/alsa-plugins-vsurround/config/vsurround.conf.sample")
+for tok in ("width=1.50 ambience=0.35 decor_delay_ms=8.0 gain=0.95",
+            "width=2.00 ambience=0.70 decor_delay_ms=14.0 gain=0.90",
+            "width=2.00 ambience=1.00 decor_delay_ms=18.0 gain=0.86",
+            "0.0..30.0", "full delay and", "half delay", "width=2.00\n",
+            "ambience=0.70\n", "decor_delay_ms=14.0\n", "gain=0.90"):
+    assert tok in sample, tok
+
+ctl = rd("packages/addons/script/dune-features/scripts/vsurround-ctl.sh")
+for tok in ("P_WIDTH=\"1.50\"", "P_WIDTH=\"2.00\"", "P_AMB=\"0.70\"",
+            "P_DELAY=\"14.0\"", "P_GAIN=\"0.90\"", "P_AMB=\"1.00\"",
+            "P_DELAY=\"18.0\"", "P_GAIN=\"0.86\"",
+            "migrate_legacy_preset()", "migrate_legacy_preset || true",
+            "for _p in light standard strong", "_lw=\"1.20\"", "_lw=\"1.45\"",
+            "_lw=\"1.75\"", "_lg=\"0.92\""):
+    assert tok in ctl, tok
+assert ctl.index("preset_values()") < ctl.index("migrate_legacy_preset()")
+assert ctl.index("migrate_legacy_preset || true") < ctl.rindex('case "$1" in')
+
+tests = rd("packages/audio/alsa-plugins-vsurround/tests/run_host_tests.sh")
+for tok in ("light)    lw=1.20; la=0.15; ld=0.25; lg=0.98; nw=1.50; na=0.35; nd=8.0; ng=0.95",
+            "standard) lw=1.45; la=0.30; ld=0.35; lg=0.95; nw=2.00; na=0.70; nd=14.0; ng=0.90",
+            "strong)   lw=1.75; la=0.45; ld=0.45; lg=0.92; nw=2.00; na=1.00; nd=18.0; ng=0.86",
+            "legacy $legacy preset not recognized/migrated", "custom width rewritten"):
+    assert tok in tests, tok
+
+core_test = rd("packages/audio/alsa-plugins-vsurround/tests/test_vsurround.c")
+for tok in ("default width 2.00", "default ambience 0.70", "default delay 14 ms",
+            "legacy standard preset migrates to new standard",
+            "legacy light preset migrates to new light",
+            "legacy strong preset migrates to new strong",
+            "custom config is not migrated", "delay clamped to 30 ms",
+            "st.delay_len == 5760", "nowrap"):
+    if tok == "nowrap":
+        continue
+    assert tok in core_test, tok
+
+if os.environ.get("DUNE_SKIP_HOST_TESTS") != "1":
+    _r = subprocess.run(["sh", os.path.join(root, "packages/audio/alsa-plugins-vsurround/tests/run_host_tests.sh")],
+                        capture_output=True, text=True, timeout=120)
+    assert _r.returncode == 0, _r.stdout + _r.stderr
+    assert "vsurround host tests: all PASS" in _r.stdout, _r.stdout
+
+for rel in ("docs/fix/R279_virtual_surround_effect_stronger.md", "docs/wb-followup-R279.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+print("R279 virtual surround audibility enhancement assertions OK")
+PYR279
+then
+  ok "R279：虚拟环绕默认标准明显增强（width 2.0/ambience 0.70/14ms 双抽头 + 30ms 缓冲 + 旧预设自动迁移）门禁通过"
+else
+  ng "R279 虚拟环绕效果增强门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

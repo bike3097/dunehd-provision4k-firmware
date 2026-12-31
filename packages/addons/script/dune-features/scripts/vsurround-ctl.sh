@@ -41,11 +41,11 @@ ensure_conf() {
     else
       cat > "$CONF" <<'EOC'
 enable=0
-width=1.45
-ambience=0.30
+width=2.00
+ambience=0.70
 bass_mono_hz=180
-decor_delay_ms=0.35
-gain=0.95
+decor_delay_ms=14.0
+gain=0.90
 EOC
     fi
   fi
@@ -183,14 +183,52 @@ check_can_enable() {
 preset_values() {
   case "$1" in
     light)
-      P_WIDTH="1.20"; P_AMB="0.15"; P_BASS="180"; P_DELAY="0.25"; P_GAIN="0.98" ;;
+      P_WIDTH="1.50"; P_AMB="0.35"; P_BASS="180"; P_DELAY="8.0"; P_GAIN="0.95" ;;
     standard)
-      P_WIDTH="1.45"; P_AMB="0.30"; P_BASS="180"; P_DELAY="0.35"; P_GAIN="0.95" ;;
+      P_WIDTH="2.00"; P_AMB="0.70"; P_BASS="180"; P_DELAY="14.0"; P_GAIN="0.90" ;;
     strong)
-      P_WIDTH="1.75"; P_AMB="0.45"; P_BASS="180"; P_DELAY="0.45"; P_GAIN="0.92" ;;
+      P_WIDTH="2.00"; P_AMB="1.00"; P_BASS="180"; P_DELAY="18.0"; P_GAIN="0.86" ;;
     *)
       return 1 ;;
   esac
+  return 0
+}
+
+# [R279] beta119 and earlier wrote the old conservative preset tuples to
+# /storage/.config/vsurround.conf. /storage survives an OTA, so upgrade exact
+# legacy tuples to the new, clearly audible presets before any command runs.
+# User-modified custom values are left untouched.
+migrate_legacy_preset() {
+  [ -f "$CONF" ] || return 0
+  _w=$(config_get width)
+  _a=$(config_get ambience)
+  _b=$(config_get bass_mono_hz)
+  _d=$(config_get decor_delay_ms)
+  _g=$(config_get gain)
+  [ -n "$_w" ] && [ -n "$_a" ] && [ -n "$_b" ] && [ -n "$_d" ] && [ -n "$_g" ] || return 0
+  for _p in light standard strong; do
+    case "$_p" in
+      light)    _lw="1.20"; _la="0.15"; _ld="0.25"; _lg="0.98" ;;
+      standard) _lw="1.45"; _la="0.30"; _ld="0.35"; _lg="0.95" ;;
+      strong)   _lw="1.75"; _la="0.45"; _ld="0.45"; _lg="0.92" ;;
+    esac
+    if awk -v w="$_w" -v a="$_a" -v b="$_b" -v d="$_d" -v g="$_g" \
+         -v lw="$_lw" -v la="$_la" -v ld="$_ld" -v lg="$_lg" '
+         BEGIN {
+           if (b != 180) exit 1
+           e = 1e-6
+           exit !((w-lw < e && lw-w < e) && (a-la < e && la-a < e) &&
+                  (d-ld < e && ld-d < e) && (g-lg < e && lg-g < e))
+         }'; then
+      preset_values "$_p" || return 0
+      update_key width "$P_WIDTH" || return 0
+      update_key ambience "$P_AMB" || return 0
+      update_key bass_mono_hz "$P_BASS" || return 0
+      update_key decor_delay_ms "$P_DELAY" || return 0
+      update_key gain "$P_GAIN" || return 0
+      return 0
+    fi
+  done
   return 0
 }
 
@@ -282,6 +320,7 @@ restart_kodi() {
 }
 
 [ $# -ge 1 ] || usage
+migrate_legacy_preset || true
 
 case "$1" in
   restart)
@@ -326,8 +365,8 @@ case "$1" in
     if [ -f "$SAMPLE" ]; then
       cp "$SAMPLE" "$CONF" || { echo "vsurround: reset failed (config write)" >&2; exit 1; }
     else
-      printf '%s\n' 'enable=0' 'width=1.45' 'ambience=0.30' \
-        'bass_mono_hz=180' 'decor_delay_ms=0.35' 'gain=0.95' > "$CONF" || {
+      printf '%s\n' 'enable=0' 'width=2.00' 'ambience=0.70' \
+        'bass_mono_hz=180' 'decor_delay_ms=14.0' 'gain=0.90' > "$CONF" || {
           echo "vsurround: reset failed (config write)" >&2
           exit 1
         }

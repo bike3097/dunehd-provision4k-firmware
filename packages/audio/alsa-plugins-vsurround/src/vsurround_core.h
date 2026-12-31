@@ -6,9 +6,11 @@
  *   1. Mid/side split: center (mid) is kept untouched, so dialog stays anchored.
  *   2. Side low frequencies below bass_mono_hz are removed from the side path
  *      (keeps bass centered on closely spaced TV speakers).
- *   3. Two first-order all-pass sections and a short decorrelation delay
- *      rotate/spread the side signal, giving a wider surround impression
- *      without adding a synthetic reverb tail.
+ *   3. Two first-order all-pass sections and a dual-tap decorrelation delay
+ *      (full delay + half delay) rotate/spread the side signal, giving an
+ *      enveloping surround impression without a synthetic reverb tail.
+ *      [R279] The delay buffer supports up to 30 ms so early lateral
+ *      reflections are long enough to be clearly perceived on TV speakers.
  *   4. A smooth soft limiter protects TV speakers and avoids PCM clipping.
  *
  * This is a psychoacoustic stereo-widening/ambience prototype, not a true
@@ -21,7 +23,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define VSURROUND_DELAY_MAX 512
+/* 192 kHz * 30 ms = 5760 samples; keep headroom for rounding. */
+#define VSURROUND_DELAY_MAX 6144
+#define VSURROUND_DELAY_MAX_MS 30.0f
 
 typedef struct {
     int enable;
