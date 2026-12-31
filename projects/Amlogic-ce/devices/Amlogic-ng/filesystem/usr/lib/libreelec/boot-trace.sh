@@ -65,6 +65,28 @@ stamp() {
     "$*"
 }
 
+# [R273] 早抓上一轮 Kodi/自愈日志：panic/复位前 Kodi 可能已写启动日志；
+# 本次 Kodi 一旦拉起会覆盖 kodi.log，必须在 Kodi 启动前保存到 /flash。
+for _prev_pair in \
+  "/storage/.kodi/temp/kodi.log:prev-kodi-$n.log" \
+  "/storage/.kodi/temp/kodi_crash.log:prev-kodi-crash-$n.log" \
+  "/storage/.kodi/temp/wifi-selfheal.log:prev-wifi-selfheal-$n.log"; do
+  _prev_src=${_prev_pair%%:*}
+  _prev_dst=${_prev_pair#*:}
+  [ -s "$_prev_src" ] || continue
+  tail -n 2000 "$_prev_src" > "$TRACE_DIR/$_prev_dst" 2>/dev/null || true
+done
+
+# [R273] CoreELEC 不会自动挂载 pstore 文件系统：/sys/fs/pstore 只是空目录，
+# 旧 capture_pstore 读空目录导致无论是否有 ramoops 日志都报 early_pstore=none。
+# 先 mount -t pstore pstore /sys/fs/pstore 再复制，才能拿到上一轮 panic 现场。
+PSTORE_MOUNT_STATE="unmounted"
+if mountpoint -q /sys/fs/pstore 2>/dev/null; then
+  PSTORE_MOUNT_STATE="mounted"
+elif mount -t pstore pstore /sys/fs/pstore 2>/dev/null; then
+  PSTORE_MOUNT_STATE="mounted-now"
+fi
+
 # [R265] 捕获上一轮内核 panic/硬复位留下的 pstore(ramoops) 日志。
 # [R268] 提前到 header/计数落盘/sync 之前执行：beta112 在启动约 8.5~9.7s
 # 写完 header 后即硬复位，旧顺序的 sync 可能尚未返回就断电，导致 pstore 与
@@ -74,18 +96,27 @@ capture_pstore() {
   src_root="$1"
   dst_root="$2"
   [ -d "$src_root" ] || return 0
-  [ -n "$(ls -A "$src_root" 2>/dev/null)" ] || return 0
+  if [ -z "$(ls -A "$src_root" 2>/dev/null)" ]; then
+    PSTORE_NOTES="${PSTORE_NOTES}${PSTORE_NOTES:+; }$src_root empty"
+    return 0
+  fi
   mkdir -p "$dst_root" 2>/dev/null
   cp -a "$src_root"/. "$dst_root"/ 2>/dev/null
   PSTORE_NOTES="${PSTORE_NOTES}${PSTORE_NOTES:+; }$src_root -> $dst_root ($(ls -A "$dst_root" 2>/dev/null | tr '\n' ' '))"
 }
-PSTORE_NOTES=""
+PSTORE_NOTES="pstore_fs=$PSTORE_MOUNT_STATE"
 capture_pstore /sys/fs/pstore "$TRACE_DIR/pstore-$n"
 capture_pstore /var/lib/systemd/pstore "$TRACE_DIR/pstore-systemd-$n"
+if [ -s /proc/last_kmsg ]; then
+  cp /proc/last_kmsg "$TRACE_DIR/last_kmsg-$n.log" 2>/dev/null || true
+  PSTORE_NOTES="${PSTORE_NOTES}${PSTORE_NOTES:+; }/proc/last_kmsg copied"
+fi
 {
   stamp "early dmesg snapshot (pre-header)"
   dmesg 2>/dev/null | tail -n 300
 } > "$TRACE_DIR/dmesg-$n.log" 2>/dev/null
+DMESG_MARK=$(dmesg 2>/dev/null | wc -l | tr -d ' ')
+case "$DMESG_MARK" in ''|*[!0-9]*) DMESG_MARK=0 ;; esac
 echo "$n" > "$COUNT_FILE" 2>/dev/null
 
 # 每次启动的头信息：一次性锁定内核/DTB/启动标志等关键证据
@@ -102,7 +133,6 @@ ensure_flash_rw
   stamp "reset_soft=$([ -f /storage/.cache/reset_soft ] && echo YES || echo no)"
   stamp "early_pstore=${PSTORE_NOTES:-none}"
 } >> "$BOOTLOG" 2>/dev/null
-sync
 
 # [R51/beta11] 进桌面三里程碑耗时量化（全部用 /proc/uptime 秒，只读不改行为）
 #   M1 = trace_start：boot-trace 服务启动（≈systemd late，userspace 可达的最早点）
@@ -115,7 +145,14 @@ case "$TRACE_START_UP" in ''|*[!0-9]*) TRACE_START_UP=0 ;; esac
 KODI_FIRST_UP=""
 UP_M3=""
 elapsed() { awk -v a="$1" -v b="$2" 'BEGIN{if(a==""||b=="")print "NA";else printf "%.1f",b-a}' 2>/dev/null; }
+# [R273] 先写 M1 + 首次快照再 sync：旧顺序 sync 慢时 panic/复位会吞掉 M1，
+# 新顺序让 M1 与启动头同批落盘（不依赖 dbus/systemctl，避免早期启动阻塞）。
 stamp "MILESTONE M1 trace_start(systemd) up=${UP_M1}s" >> "$BOOTLOG" 2>/dev/null
+_init_kodi=0
+pidof kodi.bin >/dev/null 2>&1 && _init_kodi=1
+_init_mem=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)
+stamp "initial kodi_alive=${_init_kodi} crashes=0 boot_status=$(cat /storage/.config/boot.status 2>/dev/null) memfree=${_init_mem:-?}" >> "$BOOTLOG" 2>/dev/null
+sync
 
 kodi_was_alive=0
 crash_n=0
@@ -125,6 +162,29 @@ loop_n=0
 
 while :; do
   ensure_flash_rw
+
+  # [R273] 实时 dmesg 增量落盘（只在前 60 秒）：旧 dmesg-N.log 是启动时抓的
+  # tail 300，panic 前 1~3 秒的新内核日志完全没有记录；每次有新增行就追加到
+  # live-N.log 并单文件 fsync，确保复现复位时能拿到最后一屏内核日志。
+  NOW_UP=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
+  case "$NOW_UP" in ''|*[!0-9]*) NOW_UP=0 ;; esac
+  if [ "$NOW_UP" -lt 60 ] && [ "$DMESG_MARK" -gt 0 ]; then
+    _new_dmesg=$(dmesg 2>/dev/null | tail -n +$((DMESG_MARK + 1)) 2>/dev/null)
+    if [ -n "$_new_dmesg" ]; then
+      {
+        stamp "--- live dmesg delta (from line $((DMESG_MARK + 1))) ---"
+        printf '%s\n' "$_new_dmesg"
+      } >> "$TRACE_DIR/live-$n.log" 2>/dev/null
+      DMESG_MARK=$(dmesg 2>/dev/null | wc -l | tr -d ' ')
+      case "$DMESG_MARK" in ''|*[!0-9]*) DMESG_MARK=0 ;; esac
+      # 只 fsync live 文件本身，避免每 1 秒全局 sync 拖慢启动/挤占 U 盘 I/O
+      if command -v python3 >/dev/null 2>&1; then
+        python3 -c 'import os,sys; fd=os.open(sys.argv[1], os.O_RDWR|os.O_APPEND); os.fsync(fd); os.close(fd)' \
+          "$TRACE_DIR/live-$n.log" 2>/dev/null || true
+      fi
+    fi
+  fi
+
   if pidof kodi.bin >/dev/null 2>&1; then
     kodi_alive=1
   else
@@ -213,8 +273,14 @@ while :; do
   # 把冷启动拖到 20~30s 增加进桌面失败概率）；每 4 轮 alive（约 12s）落盘一次，
   # 崩溃/退出事件、M1/M2/M3、超时收尾仍有独立同步。
   loop_n=$((loop_n + 1))
-  if [ $((loop_n % 4)) -eq 0 ]; then
+  if [ "$NOW_UP" -ge 30 ] && [ $((loop_n % 4)) -eq 0 ]; then
     sync
   fi
-  sleep "$INTERVAL"
+  # [R273] 启动前 30 秒每 1 秒采样一次（旧 3 秒间隔在 12~15s 复位的机器上
+  # 最多只留下 1 条 alive）；30 秒后恢复 3 秒，避免进桌面后增加 I/O。
+  if [ "$NOW_UP" -lt 30 ]; then
+    sleep 1
+  else
+    sleep "$INTERVAL"
+  fi
 done

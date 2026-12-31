@@ -11261,6 +11261,41 @@ else
   ng "R272 虚拟环绕完善功能门禁失败"
 fi
 
+# R273: beta116 仍启动循环——默认关闭 R261 才真正生效的 smp-affinity IRQ 亲和改写 + 取证补强
+if python3 -B - "$ROOT" <<'PYR273'
+import os
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+aff = rd("projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/coreelec/smp-affinity.sh")
+for tok in ("R273", "SMP_AFFINITY_ENABLE", '!= "yes"', "exit 0",
+            "SMP_AFFINITY_CONF", "assign_irq 'dhdpcie:*' 1",
+            "assign_irq 'xhci-hcd:usb1' 3", 'dirname "$action"'):
+    assert tok in aff, tok
+# 默认闸门必须位于第一条 assign_irq 调用之前
+assert aff.index("SMP_AFFINITY_ENABLE") < aff.index("assign_irq 'dhdpcie:*' 1")
+
+bt = rd("projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/boot-trace.sh")
+for tok in ("R273", "mount -t pstore pstore /sys/fs/pstore", "pstore_fs=",
+            "prev-kodi-$n.log", "live-$n.log", "fsync(fd)", "sleep 1",
+            "MILESTONE M1 trace_start", "DMESG_MARK"):
+    assert tok in bt, tok
+assert bt.index("capture_pstore /sys/fs/pstore") and bt.index("mount -t pstore") < bt.index("capture_pstore /sys/fs/pstore")
+assert bt.index("MILESTONE M1 trace_start") < bt.index("sync", bt.index("MILESTONE M1 trace_start"))
+
+for rel in ("docs/fix/R273_beta116_bootloop_smp_affinity.md", "docs/wb-followup-R273.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+print("R273 bootloop smp-affinity gate + pstore/live-trace assertions OK")
+PYR273
+then
+  ok "R273：默认关闭 smp-affinity 亲和改写 + boot-trace 挂载 pstore/实时日志/早抓 Kodi 日志门禁通过"
+else
+  ng "R273 启动循环修复与取证补强门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

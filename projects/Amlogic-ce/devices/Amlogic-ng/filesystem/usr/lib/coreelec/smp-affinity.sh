@@ -26,6 +26,23 @@ assign_irq() {
         done
 }
 
+# [R273] 默认关闭 IRQ 亲和改写，恢复 beta105 的启动行为：
+#   beta105 及以前 $SMP 未定义，本脚本实际未写入任何 smp_affinity；
+#   beta107(R261) 修正路径后，脚本第一次真正生效，而 beta107 起每次启动失败
+#   （约 8.5~12s 起写入/读数后中断，约 5s 后硬复位）都正好落在
+#   graphical.target → smp-affinity.service → kodi.service 的启动顺序点上。
+#   先默认不写亲和性（不影响 WiFi 功能，只撤销 CPU 隔离优化），用真机确认
+#   是否恢复进桌面；确认后再用配置开关做受控 A/B 验证。
+#   需要启用时：echo 'SMP_AFFINITY_ENABLE=yes' > /storage/.config/smp-affinity.conf
+SMP_AFFINITY_CONF="${SMP_AFFINITY_CONF:-/storage/.config/smp-affinity.conf}"
+if [ -r "$SMP_AFFINITY_CONF" ]; then
+    # shellcheck source=/dev/null
+    . "$SMP_AFFINITY_CONF"
+fi
+if [ "${SMP_AFFINITY_ENABLE:-no}" != "yes" ]; then
+    exit 0
+fi
+
 assign_irq 'dhdpcie:*' 1
 assign_irq 'hdmi_aocec*' 2
 assign_irq 'eth0' 2
