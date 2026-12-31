@@ -46,7 +46,14 @@ ROOT="${SYSROOT:-}"
 # [R128/v4.2] 自检脚本自身版本提前到文件名生成之前定义，使报告与日志包文件名
 #   直接带 v<版本号>，一眼即可区分是哪个脚本版本跑出来的，避免新旧报告混淆。
 #   唯一真源仍在此处（下方版本说明块不再重复赋值）。
-SELFTEST_VER="6.11"
+SELFTEST_VER="6.12"
+# [v6.12][R275 beta118 真机动态调试] 修正 103 回退模块已知 WARNING 块剥离边界：
+#   4.9.269 arm64 会把 `---[ end trace ]---` 打印在栈回溯之前，其后还有第二个
+#   `Call trace:` 与 `Exception stack`；v6.11 在 end trace 就结束剥离，导致真机
+#   把 103 已知非致命的 __local_bh_enable_ip WARNING 误判为独立内核崩溃 FAIL。
+#   改为识别 Amlogic printk 硬中断前缀 `]h`：命中该 WARNING 后跳过整段 `]h` 硬中断
+#   栈（含 end trace 后的 Call trace，最多 600 行），直到下一条正常内核日志；
+#   其它任何 WARNING/Oops/panic/BUG 仍 FAIL。
 # [v6.11][R274 beta117 启动循环] 4Pro 回退已知可启动 103.20.56.42 预编译 dhdpci.ko：
 #   自检识别运行态 DHD 版本；仅对 103 已知非致命的版本符号告警（<=400 行）与单个
 #   __local_bh_enable_ip WARNING 块做白名单归类（不掩盖其它 WARNING/Oops/panic），
@@ -896,10 +903,15 @@ R257_FIXED_NOISE='cvbsout_clktree_probe|cvbs_out: error|ion-dev: failed get|film
 # 必须带冒号/首字母大写，避免误伤正常的 ramoops/mtdoops（持久日志设备名含小写 oops）。
 CRASH_SIG='Call Trace:|Call trace:|Oops:|Kernel panic|BUG:|Out of memory|oom-kill|Segmentation fault|WARNING: CPU:'
 
-# [v6.11][R274] 103.20.56.42 预编译模块是当前 4Pro 已知可启动配置；它在 4.9.269 上会打印
+# [v6.12][R275] 103.20.56.42 预编译模块是当前 4Pro 已知可启动配置；它在 4.9.269 上会打印
 # 版本符号告警，并在 ISR 首次触发 1 次 __local_bh_enable_ip WARNING（beta109-hotfix2 真机
 # 已进桌面并长期运行）。仅当运行态 DHD 版本确为 103.20.56.42 且该 WARNING 恰好 1 次时，
-# 从崩溃扫描输入中剥离该 WARNING 块（最多 80 行）；其余任何 WARNING/Oops/panic/BUG 仍 FAIL。
+# 从崩溃扫描输入中剥离该 WARNING 块；其余任何 WARNING/Oops/panic/BUG 仍 FAIL。
+# 真机 4.9.269 arm64 的输出顺序是：WARNING → 寄存器 dump → `---[ end trace ]---` →
+# `Call trace:` + `Exception stack`，且整段硬中断上下文日志都带 Amlogic `]h` 前缀
+# （如 `[   10.146833@0]h WARNING: ...`）。v6.11 在 end trace 提前停止，漏掉后面的
+# Call trace 造成误报；v6.12 命中该 WARNING 后跳过连续的 `]h` 行（上限 600 行）直到
+# 下一条正常内核日志。无 `]h` 前缀的旧格式/mock 仍回退到 end trace 结束。
 DHD_RUNTIME_VER="$(printf '%s\n' "$DMESG" | sed -n 's/.*Dongle Host Driver, version \([^ ]*\).*/\1/p' 2>/dev/null | head -n 1)"
 DHD_FALLBACK_103=0
 case "$DHD_RUNTIME_VER" in
@@ -914,8 +926,21 @@ if [ "$DHD_FALLBACK_103" -eq 1 ]; then
   esac
   if [ "$DHD103_WARN_N" -le 1 ]; then
     DMESG_CRASH_SRC="$(printf '%s\n' "$DMESG" | awk '
-      /WARNING: CPU: .*__local_bh_enable_ip/ { skip=1; left=80; next }
-      skip { if (/---\[ end trace/ || left <= 0) { skip=0; next } left--; next }
+      /WARNING: CPU: .*__local_bh_enable_ip/ {
+        skip=1
+        hardirq = ($0 ~ /\]h[ \t]/)
+        left=600
+        next
+      }
+      skip {
+        if (hardirq) {
+          if ($0 ~ /\]h[ \t]/ && left > 0) { left--; next }
+          skip=0; hardirq=0
+        } else {
+          if (/---\[ end trace/ || left <= 0) { skip=0; next }
+          left--; next
+        }
+      }
       { print }
     ')"
   fi
