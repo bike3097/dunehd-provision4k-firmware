@@ -1,6 +1,6 @@
 # BETA127 WB 专属处理回执（R293：全量代码审计修复、vsurround C/脚本去重、lint 全覆盖与 compile_check 补 R291 + 增量编译发布）
 
-> 版本：`1.0.1R1beta127`（分支 `coreelec-21-cpm`；远端基线 `8916a60d1e`，WB 主提交 HEAD 见推送记录）
+> 版本：`1.0.1R1beta127`（分支 `coreelec-21-cpm`；远端基线 `8916a60d1e`，WB 主提交 `ab0ba5e403` / 修正提交见推送记录）
 > 构建机：WB 本地增量编译（builder 用户，`CCACHE_DISABLE=1`），日期 2027-01-01
 > 对应交接：`docs/wb-followup-R293.md`、`docs/fix/R293_code_audit.md`、`docs/fix/R293_checks_push_log.md`、`docs/fix/BETA126_WB_BUILD_RECEIPT.md`
 
