@@ -143,22 +143,23 @@
     </control>
 
     <control type="grouplist" id="20">
+      <!-- R285：与频道列表同步：视图 230 / 排序 190 / 频道组 280，避免「视图：切换视图」截断 -->
       <posx>360</posx><posy>836</posy><width>1490</width><height>64</height>
       <orientation>horizontal</orientation><itemgap>10</itemgap>
       <onup>10</onup><ondown>9990</ondown><onleft>20</onleft><onright>20</onright>
 
       <include content="DlgActionButton">
-        <param name="id" value="28"/><param name="w" value="260"/><param name="h" value="56"/>
+        <param name="id" value="28"/><param name="w" value="280"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[19042]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
       <include content="DlgActionButton">
-        <param name="id" value="3"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="id" value="3"/><param name="w" value="190"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[31590]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
       <include content="DlgActionButton">
-        <param name="id" value="2"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="id" value="2"/><param name="w" value="230"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[457]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>

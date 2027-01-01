@@ -11806,6 +11806,71 @@ else
   ng "R284 PVR 滚动条焦点门禁失败"
 fi
 
+# R285: beta123 真机 PVR 底部工具条「视图：切换视图」（Small 字体 23px 实测 161px）
+# 放在 170px 按钮里被截断成省略号。按实测字宽重排 4 个 PVR 窗口的 grouplist id=20，
+# 视图按钮扩到 230px，并校验整排子控件 + itemgap 不超过 grouplist 宽。
+if python3 -B - "$ROOT" <<'PYR285'
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+base = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p")
+want_widths = {
+    "MyPVRChannels.xml": {"28": "280", "31": "130", "6": "250", "2": "230", "3": "190", "4": "120", "9901": "170"},
+    "MyPVRGuide.xml": {"28": "280", "3": "190", "2": "230"},
+    "MyPVRRecordings.xml": {"3": "190", "2": "230", "4": "120"},
+    "MyPVRTimers.xml": {"3": "190", "2": "230"},
+}
+for fn, want in want_widths.items():
+    raw = open(os.path.join(base, fn), encoding="utf-8").read()
+    assert "R285" in raw, fn + " R285 marker missing"
+    r = ET.fromstring(raw)
+    grouplists = [c for c in r.iter("control") if c.get("id") == "20"]
+    assert len(grouplists) == 1, "%s grouplist id=20 count=%d" % (fn, len(grouplists))
+    g = grouplists[0]
+    assert g.get("type") == "grouplist", fn + " id=20 is not grouplist"
+    gw = int(g.findtext("width"))
+    gap = int((g.findtext("itemgap") or "0").strip())
+    got = {}
+    total = 0
+    n = 0
+    for ch in g:
+        if ch.tag == "include":
+            p = {x.get("name"): x.get("value") for x in ch.findall("param")}
+            if "w" not in p:
+                continue
+            w, cid = p["w"], p.get("id")
+        elif ch.tag == "control":
+            w, cid = (ch.findtext("width") or "").strip(), ch.get("id")
+            if not w:
+                continue
+        else:
+            continue
+        if cid in want:
+            got[cid] = w
+        total += int(w)
+        n += 1
+    assert got == want, "%s grouplist id=20 widths=%r want=%r" % (fn, got, want)
+    row = total + gap * max(0, n - 1)
+    assert row <= gw, "%s toolbar row width %d > grouplist width %d" % (fn, row, gw)
+
+doc = open(os.path.join(root, "docs/fix/R285_pvr_toolbar_button_truncated.md"), encoding="utf-8").read()
+for tok in ("R285", "视图：切换视图", "MyPVRChannels.xml", "MyPVRGuide.xml", "MyPVRRecordings.xml",
+            "MyPVRTimers.xml", "161", "230", "真机动态复测", "beta123", "返回"):
+    assert tok in doc, tok
+wb = open(os.path.join(root, "docs/wb-followup-R285.md"), encoding="utf-8").read()
+for tok in ("R285", "R283", "R284", "beta124", "kodi-theme-bluray", "不需要重新编译 `kodi.bin`",
+            "真机验收", "MyPVRChannels.xml", "视图：切换视图"):
+    assert tok in wb, tok
+print("R285 PVR toolbar button width assertions OK")
+PYR285
+then
+  ok "R285：PVR 底部工具条按实测字宽重排、视图按钮 230px 不截断且整排不溢出容器门禁通过"
+else
+  ng "R285 PVR 底部工具条按钮宽度门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

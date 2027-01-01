@@ -141,18 +141,20 @@
 
     <!-- 底部工具条：全部走 C++ 的 GUI_MSG_CLICKED -->
     <control type="grouplist" id="20">
+      <!-- R285：底部工具条按实际文字长度重排宽度（总宽仍 1370+60 gap <= 1470），
+           「视图：切换视图」230px 不再截断省略；频道组/排序加宽，短词按钮收窄。 -->
       <posx>380</posx><posy>836</posy><width>1470</width><height>64</height>
       <orientation>horizontal</orientation>
       <itemgap>10</itemgap>
       <onup>50</onup><ondown>9990</ondown><onleft>20</onleft><onright>20</onright>
 
       <include content="DlgActionButton">
-        <param name="id" value="28"/><param name="w" value="230"/><param name="h" value="56"/>
+        <param name="id" value="28"/><param name="w" value="280"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[19042]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
       <include content="DlgActionButton">
-        <param name="id" value="31"/><param name="w" value="200"/><param name="h" value="56"/>
+        <param name="id" value="31"/><param name="w" value="130"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[587]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
@@ -164,23 +166,23 @@
         <label>$LOCALIZE[19051]</label>
       </control>
       <include content="DlgActionButton">
-        <param name="id" value="2"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="id" value="2"/><param name="w" value="230"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[457]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
       <include content="DlgActionButton">
-        <param name="id" value="3"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="id" value="3"/><param name="w" value="190"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[31590]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
       <include content="DlgActionButton">
-        <param name="id" value="4"/><param name="w" value="150"/><param name="h" value="56"/>
+        <param name="id" value="4"/><param name="w" value="120"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[584]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
       <!-- R207：直播助手入口（频道号直输/分组切换/节目详情/录制提示） -->
       <include content="DuneControlButton">
-        <param name="id" value="9901"/><param name="w" value="200"/><param name="h" value="56"/>
+        <param name="id" value="9901"/><param name="w" value="170"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[31860]"/><param name="cmd" value="live"/>
       </include>
     </control>

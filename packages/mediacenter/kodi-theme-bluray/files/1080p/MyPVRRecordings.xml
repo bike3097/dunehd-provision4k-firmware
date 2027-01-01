@@ -101,6 +101,7 @@
     </control>
 
     <control type="grouplist" id="20">
+      <!-- R285：视图 230 / 排序 190 / 升降序 120，避免「视图：切换视图」截断 -->
       <posx>70</posx><posy>836</posy><width>1780</width><height>64</height>
       <orientation>horizontal</orientation><itemgap>10</itemgap>
       <onup>50</onup><ondown>9990</ondown><onleft>20</onleft><onright>20</onright>
@@ -125,17 +126,17 @@
         <label>$LOCALIZE[19168]</label>
       </control>
       <include content="DlgActionButton">
-        <param name="id" value="3"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="id" value="3"/><param name="w" value="190"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[31590]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
       <include content="DlgActionButton">
-        <param name="id" value="2"/><param name="w" value="170"/><param name="h" value="56"/>
+        <param name="id" value="2"/><param name="w" value="230"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[457]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
       <include content="DlgActionButton">
-        <param name="id" value="4"/><param name="w" value="150"/><param name="h" value="56"/>
+        <param name="id" value="4"/><param name="w" value="120"/><param name="h" value="56"/>
         <param name="label" value="$LOCALIZE[584]"/><param name="font" value="Small"/>
         <param name="align" value="center"/>
       </include>
