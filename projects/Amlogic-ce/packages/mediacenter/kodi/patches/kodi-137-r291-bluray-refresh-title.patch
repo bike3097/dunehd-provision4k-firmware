@@ -1,0 +1,29 @@
+diff --git a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+index 56a89a1564..0aea67f36a 100644
+--- a/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
++++ b/xbmc/cores/VideoPlayer/DVDInputStreams/DVDInputStreamBluray.cpp
+@@ -1118,6 +1118,8 @@ void CDVDInputStreamBluray::Close()
+   CloseMVCDemux();
+   ReplaceTitleInfo(nullptr);
+   FreePrevTitleInfo();
++  m_playlist = MAX_PLAYLIST_ID + 1;
++  m_angle = 0;
+   m_crossPlaylistPending = false;
+   m_videoCompatBoundary = false;
+   m_naturalChainBoundary = false;
+@@ -4964,5 +4966,12 @@ bool CDVDInputStreamBluray::SetState(const std::string& xmlstate)
+     return false;
+   }
+ 
++  if (!m_navmode)
++  {
++    // The active playlist can have additional stream information after selection.
++    if (auto* activeTitle = bd_get_playlist_info(m_bd, playlist, 0))
++      ReplaceTitleInfo(activeTitle);
++  }
++
+   return true;
+ }
+-- 
+2.43.0
+

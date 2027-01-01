@@ -2,11 +2,13 @@
 # Copyright (C) 2018-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="CoreELEC-settings"
-PKG_VERSION="533453227da6930d7f192788c602a6a14553defa"
-PKG_SHA256="30556fbfc3083ca9004e985b1ea95ce1fd83576f7ff306adbfbb269b9d4ca947"
+PKG_VERSION="5628110ccb65846ac82350920096b09bd6f5b2ad"
+PKG_SHA256="9bc94cf0b8387becc5b855aec0cabad4068acb34f2e8f08f25fc64dae4c5be7f"
 PKG_LICENSE="GPL"
 PKG_SITE="https://coreelec.org"
-PKG_URL="https://github.com/avdvplus/service.coreelec.settings/archive/${PKG_VERSION}.tar.gz"
+# [R291] 兼容移植 bxy007/CoreELEC X10.6.1 的 settings 上游增量（已合入 R26/R0001 guard，
+# 仅启用时检查更新、非 ASCII 更新通道加固、仅用配置 feed、取消超时 D-Bus 调用等）
+PKG_URL="https://github.com/bxy007/service.coreelec.settings/archive/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain Python3 connman dbussy"
 PKG_LONGDESC="CoreELEC-settings: is a settings dialog for CoreELEC"
 
