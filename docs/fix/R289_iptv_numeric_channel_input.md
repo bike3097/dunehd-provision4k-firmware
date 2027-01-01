@@ -98,8 +98,9 @@ JSON-RPC 实测结果：
 `/storage/.kodi/userdata/advancedsettings.xml`，重启 Kodi 回主界面。真机 5 个皮肤文件 MD5
 恢复为镜像原值（`Includes.xml f60b7e0a...`、`VideoFullScreen.xml e10d387690...`、
 `MyPVRChannels.xml 8bc99994...`、`MyPVRGuide.xml b94875c4...`、
-`DialogPVRChannelsOSD.xml 11b6e60f...`），`mount | grep skin.bluray` 无残留，Kodi active，
-`systemctl --failed` 无新增失败项。当前 beta123 运行态未改变，正式生效需随 beta124 打包。
+`DialogPVRChannelsOSD.xml 11b6e60f...`），`mount | grep skin.bluray` 无残留，
+`systemctl is-active kodi.service` 为 active。当前 beta123 运行态未改变，正式生效需随
+beta124 打包。
 
 ## 边界与后续
 
