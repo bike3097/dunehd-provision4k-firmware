@@ -1,6 +1,6 @@
 # BETA125 WB 专属处理回执（R291：bxy007/CoreELEC X10.6.1 兼容移植与不兼容隔离 + 增量编译发布）
 
-> 版本：`1.0.1R1beta125`（分支 `coreelec-21-cpm`；远端基线 `3cbaad9c6a`，WB 提交 HEAD 见推送记录）
+> 版本：`1.0.1R1beta125`（分支 `coreelec-21-cpm`；远端基线 `3cbaad9c6a`，WB 主提交 HEAD `bb135be483` / 修正提交见推送记录）
 > 构建机：WB 本地增量编译（builder 用户，`CCACHE_DISABLE=1`），日期 2027-01-01
 > 对应交接：`docs/fix/R291_x1061_compat_port.md`、`docs/fix/BETA124_WB_BUILD_RECEIPT.md`、`bxy007-X10.6.1_vs_beta124_差异对比.md`（工作区根目录）
 
@@ -71,7 +71,7 @@
 - beta125 双包及各自 `.sha256`、页面与自检脚本均 HTTP 200；beta124 旧包（`.tar` / `-Generic.img.gz` 与 `.sha256`）已撤下并返回 404；页面旧 SHA 命中 0 次。
 - 发布脚本首次执行时 `selftest` SHA 常量抄漏 18 位触发断言，已修正为完整 64 位 SHA 后发布成功；站点落盘 SHA 与构建产物一致。
 
-推送记录：见文末本轮最终提交与双端 HEAD 核对。
+推送记录：主提交 `bb135be483`（10 文件，+1064/-52）与回执 HEAD 修正提交均已推送 GitHub / Gitee 的 `coreelec-21-cpm` 分支，最终双端 HEAD 一致、工作树干净。
 
 ## 六、当前遇到的问题与后续如何处理
 
