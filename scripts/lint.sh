@@ -180,7 +180,14 @@ if [ -n "$C_PLUGIN_FILES" ]; then
     else SKIP=$((SKIP + 1)); note "cppcheck 未安装，跳过 vsurround"; fi
     if have clang-tidy; then
         for f in $C_PLUGIN_FILES; do
-            clang-tidy "$f" --quiet -- \
+            # host 测试仅用常量格式串向 stderr 打印诊断；LLVM 18 的 clang-analyzer
+            # 对 fprintf 的 insecureAPI 告警与旧版工具链口径不同，仅对测试文件豁免该项，
+            # 生产插件源文件仍保持全量 clang-tidy 检查。
+            TIDY_CHECKS=""
+            case "$f" in
+                */tests/*) TIDY_CHECKS="-checks=-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling" ;;
+            esac
+            clang-tidy "$f" --quiet $TIDY_CHECKS -- \
                 -std=gnu11 -Wall -Wextra \
                 -Ipackages/audio/alsa-plugins-vsurround/src \
                 -isystem /usr/lib/gcc/x86_64-linux-gnu/11/include \
