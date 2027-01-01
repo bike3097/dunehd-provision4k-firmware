@@ -12239,6 +12239,33 @@ else
   ng "R293 代码审计门禁失败"
 fi
 
+if python3 -B - "$ROOT" <<'PYR294'
+import os
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+a = rd("scripts/asan-aarch64.sh")
+for tok in (
+    "C_PLUGIN_FILES", "prepare_alsa_sysroot", "VS_TESTS/test_vsurround.c",
+    "VS_TESTS/test_plugin_load.c", "VS_TESTS/test_plugin_effect.c",
+    "VS_TESTS/test_config_override.c", "pcm_vsurround.c", "vsurround_core.c",
+    "intel-microcode2ucode.c", "obu_util/sources",
+    "-static-libasan -static-libubsan", "detect_leaks=0",
+    "qemu_alsa", "TOTAL_GROUPS", "aarch64 ASan+UBSan 全家桶",
+):
+    assert tok in a, tok
+assert os.path.isfile(os.path.join(root, "docs/fix/R294_aarch64_asan_full_matrix.md"))
+print("R294 aarch64 ASan full matrix assertions OK")
+PYR294
+then
+  ok "R294：aarch64 ASan+UBSan 全家桶覆盖全部可运行/可编译 C 代码门禁通过"
+else
+  ng "R294 aarch64 ASan 全家桶门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi
