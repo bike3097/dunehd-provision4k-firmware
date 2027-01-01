@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- R124：覆盖全屏播放的遥控返回/上下集键；R261：快进/快退改为单次步进 30 秒。
+     R290：直播全屏遥控上下键直接切台、左右键调音量（回放/录像保留左右键快进快退）。
      文件名以 zz- 开头，确保按 Kodi 的字母序加载在 system/keymaps/remote.xml 与
      keyboard.xml 之后，可覆盖默认的 FastForward/Rewind（持续倍速 1→2→4…32x）。
      - forward/reverse（遥控）与 f/r（键盘）统一走 PlayerControl(SmallSkipForward/Backward)，
        按一次立即前后跳 30 秒并回到 1x，不再进入持续倍速状态，也不需要按暂停解锁。
      - back（纯净全屏）：交给 script.dune-control back，停止播放后按片源返回电影库/剧集库。
      - back（OSD 打开）：交给 script.dune-control osdback 逐级返回。
-     - skipplus/skipminus/pageplus/pageminus：剧集切上一集/下一集；电影走原生下一首/上一首。 -->
+     - skipplus/skipminus/pageplus/pageminus：剧集切上一集/下一集；电影走原生下一首/上一首。
+     - FullscreenLiveTV（仅直播频道 10800，含数字输入/频道预览虚拟窗口回退）：
+       上下键→ChannelUp/ChannelDown（绕开 confirmchannelswitch=true 时 Up/Down 的
+       NO_SWITCH 预览模式，按一下直接切台，不再需要按 OK）；
+       左右键→VolumeDown/VolumeUp（直播不再 StepBack/StepForward 快进快退）。
+     - 录像/回放/本地视频仍走 FullscreenVideo：左右键保持 Kodi StepBack/StepForward 快进快退。 -->
 <keymap>
   <FullscreenVideo>
     <remote>
@@ -25,6 +31,16 @@
       <rewind>PlayerControl(SmallSkipBackward)</rewind>
     </keyboard>
   </FullscreenVideo>
+  <!-- R290：只覆盖直播全屏；Kodi keymap 不支持单键条件，按窗口拆分由核心保证
+       FullscreenVideo 录像/回放左右键 Seek 不受影响。 -->
+  <FullscreenLiveTV>
+    <remote>
+      <left>VolumeDown</left>
+      <right>VolumeUp</right>
+      <up>ChannelUp</up>
+      <down>ChannelDown</down>
+    </remote>
+  </FullscreenLiveTV>
   <VideoOSD>
     <remote>
       <forward>PlayerControl(SmallSkipForward)</forward>

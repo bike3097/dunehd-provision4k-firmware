@@ -12068,6 +12068,54 @@ else
   ng "R289 IPTV 数字键提示门禁失败"
 fi
 
+# R290: IPTV 直播全屏遥控键位。默认 remote.xml 的 FullscreenLiveTV 左右键是
+# StepBack/StepForward、上下键是 Up/Down（confirmchannelswitch=true 时只预览不切台）；
+# keymap 不支持条件/单键多动作，故新增 FullscreenLiveTV 节：左右→音量、上下→ChannelUp/Down。
+# FullscreenVideo 保持原样，录像/回放/本地视频左右键仍为默认快进快退。
+if python3 -B - "$ROOT" <<'PYR290'
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+km_rel = "packages/mediacenter/kodi-theme-bluray/keymaps/zz-bluray-playback.xml"
+raw = open(os.path.join(root, km_rel), encoding="utf-8").read()
+assert "R290" in raw, "keymap R290 marker missing"
+assert os.path.basename(km_rel).startswith("zz-"), "keymap must keep zz- load order"
+kr = ET.fromstring(raw)
+assert kr.tag == "keymap", "root must be keymap"
+sections = {}
+for sec in kr.findall("*"):
+    remote = sec.find("remote")
+    sections[sec.tag] = {} if remote is None else {c.tag: (c.text or "").strip() for c in remote}
+for name in ("FullscreenVideo", "FullscreenLiveTV", "VideoOSD"):
+    assert name in sections, "missing section " + name
+live = sections["FullscreenLiveTV"]
+for key, action in (("left", "VolumeDown"), ("right", "VolumeUp"),
+                    ("up", "ChannelUp"), ("down", "ChannelDown")):
+    assert live.get(key) == action, "FullscreenLiveTV %s=%r want %s" % (key, live.get(key), action)
+assert "left" not in sections["FullscreenVideo"] and "right" not in sections["FullscreenVideo"], \
+    "FullscreenVideo must not override left/right (recordings/VOD keep StepBack/StepForward)"
+assert "up" not in sections["FullscreenVideo"] and "down" not in sections["FullscreenVideo"], \
+    "FullscreenVideo must not override up/down"
+doc = open(os.path.join(root, "docs/fix/R290_iptv_live_tv_remote_keys.md"), encoding="utf-8").read()
+for tok in ("R290", "FullscreenLiveTV", "FullscreenVideo", "VolumeDown", "VolumeUp",
+            "ChannelUp", "ChannelDown", "confirmchannelswitch", "NO_SWITCH",
+            "SwitchToPreviousChannel", "数字 `0`", "beta123", "beta124",
+            "真机动态复测", "81af1ba2fec0a9fe462ed76802307ed0", "2f4ea2381292113dadf2bbdce8c61f1e"):
+    assert tok in doc, tok
+wb = open(os.path.join(root, "docs/wb-followup-R290.md"), encoding="utf-8").read()
+for tok in ("R290", "beta124", "FullscreenLiveTV", "FullscreenVideo", "VolumeDown", "VolumeUp",
+            "ChannelUp", "ChannelDown", "不需要重新编译 `kodi.bin`", "真机验收"):
+    assert tok in wb, tok
+print("R290 IPTV live TV remote key assertions OK")
+PYR290
+then
+  ok "R290：IPTV 直播上下键 ChannelUp/Down、左右键 VolumeDown/Up，回放 FullscreenVideo 不覆盖门禁通过"
+else
+  ng "R290 IPTV 直播遥控键位门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi
