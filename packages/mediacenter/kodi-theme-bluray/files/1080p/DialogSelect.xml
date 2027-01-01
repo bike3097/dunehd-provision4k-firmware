@@ -42,6 +42,11 @@
       <onright condition="Control.IsVisible(8)">8</onright>
       <onright condition="!Control.IsVisible(8) + Control.IsVisible(7)">7</onright>
       <onright condition="!Control.IsVisible(8) + !Control.IsVisible(7) + Control.IsVisible(5)">5</onright>
+      <!-- R283：遥控器下键在列表末项后必须落到底部按钮，否则 Kodi 列表默认回绕到首项，
+           用户永远到不了“取消”；条件与 onright 同步，短列表与长列表滚动均不受影响。 -->
+      <ondown condition="Control.IsVisible(8)">8</ondown>
+      <ondown condition="!Control.IsVisible(8) + Control.IsVisible(7)">7</ondown>
+      <ondown condition="!Control.IsVisible(8) + !Control.IsVisible(7) + Control.IsVisible(5)">5</ondown>
       <scrolltime>200</scrolltime>
       <itemlayout width="900" height="56">
         <include content="SimpleListItem">
@@ -62,6 +67,10 @@
       <onright condition="Control.IsVisible(8)">8</onright>
       <onright condition="!Control.IsVisible(8) + Control.IsVisible(7)">7</onright>
       <onright condition="!Control.IsVisible(8) + !Control.IsVisible(7) + Control.IsVisible(5)">5</onright>
+      <!-- R283：同简表，下键到底部最左可见按钮（取消/确定），不再列表内回绕 -->
+      <ondown condition="Control.IsVisible(8)">8</ondown>
+      <ondown condition="!Control.IsVisible(8) + Control.IsVisible(7)">7</ondown>
+      <ondown condition="!Control.IsVisible(8) + !Control.IsVisible(7) + Control.IsVisible(5)">5</ondown>
       <scrolltime>200</scrolltime>
       <itemlayout width="900" height="56">
         <control type="label">

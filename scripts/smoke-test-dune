@@ -2849,6 +2849,10 @@ for lid in ('3', '6'):
     rs = ctrls[lid].findall('onright')
     assert any(x.text == '5' and x.get('condition') for x in rs), 'list %s cannot move right to OK' % lid
     assert any(x.text == '7' and x.get('condition') for x in rs), 'list %s cannot move right to Cancel' % lid
+    ds = ctrls[lid].findall('ondown')
+    assert any(x.text == '8' and x.get('condition') for x in ds), 'list %s cannot move down to extra button' % lid
+    assert any(x.text == '7' and x.get('condition') for x in ds), 'list %s cannot move down to Cancel' % lid
+    assert any(x.text == '5' and x.get('condition') for x in ds), 'list %s cannot move down to OK' % lid
 b7 = ctrls['7']
 assert any((x.text or '') in ('3', '6', '8') for x in b7.findall('onleft')), 'Cancel cannot move left back'
 assert any((x.text or '') in ('5', '7') for x in b7.findall('onright')), 'Cancel cannot move right'
@@ -11681,6 +11685,53 @@ then
   ok "R282：播放后 Kodi 退出 CancelJobs 等待 AVChange 定时休眠任务超时（可取消短睡眠 + 35 补丁门禁）通过"
 else
   ng "R282 AVChange 退出挂起修复门禁失败"
+fi
+
+# R283: beta122/beta123 真机 IPTV Simple Client「插件配置和设置」选择框，
+# 遥控器下键在列表末项回绕首项，永远到不了底部「取消」（只有右键可达）。
+# 根因：DialogSelect.xml 的 list id=3/6 只有 onright 没有 ondown。
+if python3 -B - "$ROOT" <<'PYR283'
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+rel = "packages/mediacenter/kodi-theme-bluray/files/1080p/DialogSelect.xml"
+xml_text = rd(rel)
+assert "R283" in xml_text, "R283 marker missing"
+r = ET.fromstring(xml_text)
+ctrls = {c.get("id"): c for c in r.iter("control") if c.get("id")}
+want = [
+    ("8", "Control.IsVisible(8)"),
+    ("7", "!Control.IsVisible(8) + Control.IsVisible(7)"),
+    ("5", "!Control.IsVisible(8) + !Control.IsVisible(7) + Control.IsVisible(5)"),
+]
+for lid in ("3", "6"):
+    lst = ctrls.get(lid)
+    assert lst is not None, "missing list " + lid
+    downs = [(x.text, x.get("condition")) for x in lst.findall("ondown")]
+    rights = [(x.text, x.get("condition")) for x in lst.findall("onright")]
+    for target, cond in want:
+        assert (target, cond) in downs, "list %s ondown %s missing/wrong: %r" % (lid, target, downs)
+        assert (target, cond) in rights, "list %s onright %s missing/wrong: %r" % (lid, target, rights)
+    assert all(c for _, c in downs), "list %s has unconditional ondown (would block scrolling)" % lid
+
+doc = rd("docs/fix/R283_dialogselect_down_cancel_unreachable.md")
+for tok in ("DialogSelect", "R283", "onright", "ondown", "Control.IsVisible(7)", "CGUIBaseContainer::OnDown",
+            "IPTV Simple Client", "beta122", "beta123", "取消"):
+    assert tok in doc, tok
+wb = rd("docs/wb-followup-R283.md")
+for tok in ("R283", "beta124", "DialogSelect.xml", "kodi-theme-bluray", "不需要重新编译 `kodi.bin`", "真机验收"):
+    assert tok in wb, tok
+print("R283 DialogSelect down-to-cancel assertions OK")
+PYR283
+then
+  ok "R283：DialogSelect 列表末项按下键落到取消/底部按钮（不再回绕首项）门禁通过"
+else
+  ng "R283 DialogSelect 下键到取消门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
