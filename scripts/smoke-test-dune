@@ -11871,6 +11871,136 @@ else
   ng "R285 PVR 底部工具条按钮宽度门禁失败"
 fi
 
+# R287: beta123 boot #6 偶发重启未进桌面：connmand 在 dhd 驱动 _dhd_register_if()
+# 注册 wlan0 窗口内抢先 dhd_open 触发 NULL pointer Oops，connmand 卡死后
+# Type=dbus 的 connman.service 永久阻塞启动链。新增 dhd-wait-ready.service 轮询
+# /sys/module/dhdpci/initstate=live 再放行 connman（15s 有界超时也 exit 0），
+# 并给 connman.service 加 Wants/After drop-in。
+if python3 -B - "$ROOT" <<'PYR287'
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+script_rel = "projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/dhd-wait-ready.sh"
+unit_rel = "projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/systemd/system/dhd-wait-ready.service"
+drop_rel = "projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/systemd/system/connman.service.d/10-dhd-wait-ready.conf"
+script = os.path.join(root, script_rel)
+assert os.path.isfile(script), "R287 dhd-wait-ready.sh missing"
+assert os.access(script, os.X_OK), "R287 dhd-wait-ready.sh not executable"
+r = subprocess.run(["sh", "-n", script], capture_output=True, text=True)
+assert r.returncode == 0, r.stderr
+
+st = rd(script_rel)
+for tok in ("/sys/module", "dhdpci", "initstate", '"live"', "DHD_WAIT_TIMEOUT", "sleep 0.1",
+            "dhd-wait-ready.log", "exit 0", "continue boot"):
+    assert tok in st, tok
+
+unit = rd(unit_rel)
+for tok in ("R287/beta124", "Type=oneshot", "ExecStart=/usr/lib/libreelec/dhd-wait-ready.sh",
+            "RemainAfterExit=yes", "TimeoutStartSec=25", "After=basic.target"):
+    assert tok in unit, tok
+assert "[Install]" not in "\n".join(l for l in unit.splitlines() if not l.strip().startswith("#"))
+assert "WantedBy=" not in unit, "dhd-wait-ready should not be enabled directly"
+
+drop = rd(drop_rel)
+for tok in ("R287/beta124", "Wants=dhd-wait-ready.service", "After=dhd-wait-ready.service"):
+    assert tok in drop, tok
+
+# 真机脚本逻辑仿真：live 立即通过、coming->live 轮询、缺失超时也退出 0
+with tempfile.TemporaryDirectory() as td:
+    sd = os.path.join(td, "sys1")
+    ld = os.path.join(td, "log1")
+    os.makedirs(os.path.join(sd, "dhdpci"))
+    with open(os.path.join(sd, "dhdpci", "initstate"), "w") as f:
+        f.write("live\n")
+    env = dict(os.environ, DHD_WAIT_SYSFS=sd, DHD_WAIT_LOG_DIR=ld, DHD_WAIT_TIMEOUT="15")
+    r = subprocess.run(["sh", script], env=env, capture_output=True, text=True, timeout=10)
+    assert r.returncode == 0
+    lg = open(os.path.join(ld, "dhd-wait-ready.log"), encoding="utf-8").read()
+    assert "OK: dhdpci initstate=live" in lg
+
+    sd2 = os.path.join(td, "sys2")
+    ld2 = os.path.join(td, "log2")
+    os.makedirs(os.path.join(sd2, "dhdpci"))
+    with open(os.path.join(sd2, "dhdpci", "initstate"), "w") as f:
+        f.write("coming\n")
+    env2 = dict(os.environ, DHD_WAIT_SYSFS=sd2, DHD_WAIT_LOG_DIR=ld2, DHD_WAIT_TIMEOUT="15")
+    p = subprocess.Popen(["sh", script], env=env2)
+    time.sleep(0.45)
+    with open(os.path.join(sd2, "dhdpci", "initstate"), "w") as f:
+        f.write("live\n")
+    assert p.wait(timeout=10) == 0
+    lg2 = open(os.path.join(ld2, "dhd-wait-ready.log"), encoding="utf-8").read()
+    assert "OK: dhdpci initstate=live after " in lg2 and "after 0ms" not in lg2, lg2
+
+    ld3 = os.path.join(td, "log3")
+    env3 = dict(os.environ, DHD_WAIT_SYSFS=os.path.join(td, "missing"),
+                DHD_WAIT_LOG_DIR=ld3, DHD_WAIT_TIMEOUT="1")
+    r = subprocess.run(["sh", script], env=env3, capture_output=True, text=True, timeout=10)
+    assert r.returncode == 0, "timeout must not block boot"
+    lg3 = open(os.path.join(ld3, "dhd-wait-ready.log"), encoding="utf-8").read()
+    assert "WARN: dhdpci not live after 1s" in lg3 and "continue boot" in lg3, lg3
+
+doc = rd("docs/fix/R287_dhd_connman_boot_race.md")
+for tok in ("R287", "boot #6", "0x00000000000008c0", "dhd_get_pub", "wl_ext_autochannel",
+            "_dhd_register_if", "Type=dbus", "dhd-wait-ready.service", "initstate", "15s",
+            "PASS=202 WARN=1 FAIL=0", "真机"):
+    assert tok in doc, tok
+wb = rd("docs/wb-followup-R287.md")
+for tok in ("R287", "beta124", "dhd-wait-ready.sh", "dhd-wait-ready.service",
+            "connman.service.d/10-dhd-wait-ready.conf", "不需要重新编译", "kodi.bin", "真机验收"):
+    assert tok in wb, tok
+print("R287 dhd-wait-ready boot race assertions OK")
+PYR287
+then
+  ok "R287：ConnMan 等 dhdpci initstate=live 再启动（15s 有界超时、脚本仿真、unit/drop-in 门禁）通过"
+else
+  ng "R287 DHD/ConnMan 启动竞态修复门禁失败"
+fi
+
+# R288: beta123 播放 UHD ISO 后 Application.Quit，Kodi 优雅退出约 10.27s 未超时，
+# 但 systemd ExecStop=/bin/kill -TERM $MAINPID 在 MAINPID 已空时报
+# "kill: you need to specify whom to kill" 并标 Failed with result 'exit-code'。
+# 改为 sh 条件包装：空 MAINPID 跳过，正常 stop/restart 仍发 TERM。
+if python3 -B - "$ROOT" <<'PYR288'
+import os
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+unit = rd("projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi.service")
+needle = """ExecStop=-/bin/sh -c 'if [ -n "$$MAINPID" ]; then exec /bin/kill -TERM "$$MAINPID"; fi'"""
+assert needle in unit, "R288 conditional ExecStop missing"
+assert "ExecStop=/bin/kill -TERM $MAINPID" not in unit, "bare kill ExecStop still present"
+assert "R288/beta124" in unit
+assert "TimeoutStopSec=15" in unit and "Restart=always" in unit and "RestartSec=2" in unit
+assert "ExecStopPost=-/usr/lib/kodi/kodi-safe-mode" in unit
+
+doc = rd("docs/fix/R288_kodi_execstop_nonfatal.md")
+for tok in ("R288", "emby://play/15044.iso", "Application.Quit", "10.27s", "SIGKILL",
+            "kill: you need to specify whom to kill", "Failed with result 'exit-code'",
+            "Deactivated successfully", "ExecStop", "2027-01-01"):
+    assert tok in doc, tok
+wb = rd("docs/wb-followup-R288.md")
+for tok in ("R288", "beta124", "kodi.service", "$$MAINPID", "不需要重新编译",
+            "kodi.bin", "真机验收"):
+    assert tok in wb, tok
+print("R288 kodi.service ExecStop nonfatal assertions OK")
+PYR288
+then
+  ok "R288：Kodi 自然退出时 ExecStop 空 MAINPID 不再报错/标 Failed（条件包装门禁）通过"
+else
+  ng "R288 kodi.service ExecStop 门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

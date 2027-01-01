@@ -1,0 +1,18 @@
+[Unit]
+Description=Wait for BCM43752A2 dhdpci module init before ConnMan starts
+# [R287/beta124] 2027-01-01 beta123 boot #6 实测：connmand 在 dhd 驱动
+# _dhd_register_if() 注册 wlan0 的窗口内抢先 dhd_open()，触发内核 NULL pointer
+# Oops；connmand 卡死后 Type=dbus 的 connman.service 永久阻塞开机链（偶发重启
+# 不进桌面）。本单元只等 /sys/module/dhdpci/initstate 变为 live 再放行 ConnMan，
+# 最多 15s 有界兜底，超时也 exit 0 不阻塞开机。
+# 不放进 [Install]：只通过 connman.service.d/10-dhd-wait-ready.conf 的 Wants/After
+# 拉起，避免 connman 被 ConditionPathExists 跳过时本单元反而拖慢桌面。
+After=basic.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/libreelec/dhd-wait-ready.sh
+RemainAfterExit=yes
+TimeoutStartSec=25
+StandardOutput=null
+StandardError=null

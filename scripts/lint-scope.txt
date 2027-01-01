@@ -90,6 +90,7 @@ sh: packages/sysutils/kodi-tmpfs-log/scripts/kodi-tmpfs-log-down.sh
 sh: packages/sysutils/kodi-tmpfs-log/scripts/kodi-tmpfs-log-sync.sh
 sh: packages/sysutils/kodi-tmpfs-log/scripts/kodi-tmpfs-log-up.sh
 sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/boot-trace.sh
+sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/dhd-wait-ready.sh
 sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/skin-selfheal.sh
 sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/libreelec/sshd-default-on.sh
 sh: projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/coreelec/smp-affinity.sh

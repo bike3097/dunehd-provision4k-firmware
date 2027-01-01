@@ -14,7 +14,13 @@ EnvironmentFile=-/run/libreelec/debug/kodi.conf
 ExecStartPre=-/usr/lib/kodi/aml-wait-for-dispcap.sh
 ExecStartPre=-/usr/lib/kodi/kodi-config
 ExecStart=/usr/lib/kodi/kodi.sh --standalone -fs $KODI_ARGS $KODI_DEBUG
-ExecStop=/bin/kill -TERM $MAINPID
+# [R288/beta124] Kodi 自然退出（JSON-RPC Application.Quit / 播放 ISO 后退出等）时
+# systemd 运行 ExecStop 但 MAINPID 已为空，裸 /bin/kill 会报
+# "kill: you need to specify whom to kill" 并以 status=1 失败，服务被标成
+# Failed with result 'exit-code'。改用 sh 条件判断（$$MAINPID 原样交给 shell，
+# 避免 MAINPID 为空时 systemd 展开告警），空时直接成功跳过，正常
+# systemctl stop/restart 时 MAINPID 存在，仍向 Kodi 发 TERM；外层 '-' 双保险。
+ExecStop=-/bin/sh -c 'if [ -n "$$MAINPID" ]; then exec /bin/kill -TERM "$$MAINPID"; fi'
 ExecStopPost=-/usr/lib/kodi/kodi-safe-mode
 # [R276] 30s -> 15s：正常退出/重启几秒内完成；若外部插件再次拖住 Kodi 退出，
 # 最多 15 秒就由 systemd 兜底结束并拉起，避免长时间黑屏。
