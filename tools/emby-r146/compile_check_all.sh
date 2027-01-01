@@ -59,7 +59,8 @@ P_R261="$PATCH_DIR/kodi-132-r261-screenshot-overlay-only.patch"
 P_R262="$PATCH_DIR/kodi-133-r262-resume-button-visibility.patch"
 P_R266="$PATCH_DIR/kodi-134-r266-bluray-iso-without-index.patch"
 P_R277="$PATCH_DIR/kodi-135-r277-bdclose-worker-exit-hang.patch"
-for p in "$P_FAST" "$P_EMBY" "$P_DV_L5" "$P_DOVI_U64" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215" "$P_R218" "$P_R221" "$P_R222" "$P_R230_SCREEN" "$P_R230_POWER" "$P_R230_PYTHON" "$P_R231" "$P_R232" "$P_R233_NAV" "$P_R233_DEL" "$P_R237" "$P_R238" "$P_R243" "$P_R246" "$P_R248_PROBE" "$P_CMV40" "$P_R249" "$P_R251" "$P_R252" "$P_R253" "$P_R261" "$P_R262" "$P_R266" "$P_R277"; do
+P_R282="$PATCH_DIR/kodi-136-r282-avchange-job-exit-hang.patch"
+for p in "$P_FAST" "$P_EMBY" "$P_DV_L5" "$P_DOVI_U64" "$P_NAV" "$P_CONCERT" "$P_RULES" "$P_VOLUME" "$P_ISO" "$P_R215" "$P_R218" "$P_R221" "$P_R222" "$P_R230_SCREEN" "$P_R230_POWER" "$P_R230_PYTHON" "$P_R231" "$P_R232" "$P_R233_NAV" "$P_R233_DEL" "$P_R237" "$P_R238" "$P_R243" "$P_R246" "$P_R248_PROBE" "$P_CMV40" "$P_R249" "$P_R251" "$P_R252" "$P_R253" "$P_R261" "$P_R262" "$P_R266" "$P_R277" "$P_R282"; do
   [ -f "$p" ] || { echo "FAIL: 补丁不存在 $p"; exit 1; }
   if awk 'prev ~ /^\+\+\+ / && $0 ~ /^--- / { bad = 1 } { prev = $0 } END { exit bad }' "$p"; then
     :
@@ -76,7 +77,7 @@ tar -xzf "$TAR" -C "$TMP" || { echo "FAIL: 解包权威基线失败"; exit 1; }
 SRC=$(find "$TMP" -maxdepth 1 -type d -name 'xbmc-*' | head -1)
 [ -n "$SRC" ] || { echo "FAIL: 解包后找不到 xbmc 源码目录"; exit 1; }
 
-echo "== 干净基线零 fuzz 应用三十四个内置补丁（含 R222 移除重复缓存、R230 截图/关机、R231/R233 点击回退、R232 输入噪声、R237 Annex-B extradata、R238 双轨 DTS 配对/参数集去重、R243 音量曲线、R246 截屏花屏修复、R248 Emby 后台探测跳过、R249 移除并行预取恢复单 Worker 与缓存状态抖动守卫、R251 修复 FEL ISO 片尾 EOF render-drain 超时循环、R252 按 CoreELEC 22 截图源码改用帧尾回调抓帧修复截屏花屏、R253 播放热路径审计优化：FastVFS 日志早退/热路径降噪/DeferredSessions 锁外回收/Stat URL 校验、ActiveArea 原子手动比例/L5 稳定跳过周期扫描、EOF decoder-drain watchdog、R261 截屏只输出干净 GL 覆盖层彻底移除不可靠 amvideocap 视频层混入、R262 影片详情页续播按钮由 CGUIDialogVideoInfo 按书签显式显隐、R266 无 index 蓝光 ISO 识别与 m2ts 兜底、R277 BdCloseWorker 常驻单例改为进程级堆分配避免退出时析构等待中条件变量挂死） =="
+echo "== 干净基线零 fuzz 应用三十五个内置补丁（含 R222 移除重复缓存、R230 截图/关机、R231/R233 点击回退、R232 输入噪声、R237 Annex-B extradata、R238 双轨 DTS 配对/参数集去重、R243 音量曲线、R246 截屏花屏修复、R248 Emby 后台探测跳过、R249 移除并行预取恢复单 Worker 与缓存状态抖动守卫、R251 修复 FEL ISO 片尾 EOF render-drain 超时循环、R252 按 CoreELEC 22 截图源码改用帧尾回调抓帧修复截屏花屏、R253 播放热路径审计优化：FastVFS 日志早退/热路径降噪/DeferredSessions 锁外回收/Stat URL 校验、ActiveArea 原子手动比例/L5 稳定跳过周期扫描、EOF decoder-drain watchdog、R261 截屏只输出干净 GL 覆盖层彻底移除不可靠 amvideocap 视频层混入、R262 影片详情页续播按钮由 CGUIDialogVideoInfo 按书签显式显隐、R266 无 index 蓝光 ISO 识别与 m2ts 兜底、R277 BdCloseWorker 常驻单例改为进程级堆分配避免退出时析构等待中条件变量挂死） =="
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_FAST" --no-backup-if-mismatch) || { echo "FAIL: FastVFS 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_EMBY" --no-backup-if-mismatch) || { echo "FAIL: Emby 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_DV_L5" --no-backup-if-mismatch) || { echo "FAIL: R103 DV L5 字幕信号补丁应用失败"; exit 1; }
@@ -111,13 +112,14 @@ echo "== 干净基线零 fuzz 应用三十四个内置补丁（含 R222 移除�
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R262" --no-backup-if-mismatch) || { echo "FAIL: R262 续播按钮显隐补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R266" --no-backup-if-mismatch) || { echo "FAIL: R266 无 index 蓝光 ISO 补丁应用失败"; exit 1; }
 (cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R277" --no-backup-if-mismatch) || { echo "FAIL: R277 BdCloseWorker 退出挂死补丁应用失败"; exit 1; }
+(cd "$SRC" && patch -p1 --fuzz=0 --batch < "$ROOT/$P_R282" --no-backup-if-mismatch) || { echo "FAIL: R282 AVChange 退出挂起补丁应用失败"; exit 1; }
 REJ=$(find "$SRC" \( -name '*.rej' -o -name '*.orig' \) | wc -l)
 [ "$REJ" -eq 0 ] || { echo "FAIL: 检测到 $REJ 个 .rej/.orig"; exit 1; }
 
-echo "== 三十四补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
+echo "== 三十五补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
 python3 tools/emby-r146/compile_check.py \
   --build-dir "$BUILD_DIR" --kodi-src "$SRC" \
   --outdir "$TMP/obj" \
   --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME" --patch "$P_ISO" --patch "$P_R215" --patch "$P_R218" --patch "$P_R221" --patch "$P_R222" \
-  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_R231" --patch "$P_R232" --patch "$P_R233_NAV" --patch "$P_R233_DEL" --patch "$P_R237" --patch "$P_R238" --patch "$P_R243" --patch "$P_R246" --patch "$P_R248_PROBE" --patch "$P_CMV40" --patch "$P_R249" --patch "$P_R251" --patch "$P_R252" --patch "$P_R253" --patch "$P_R261" --patch "$P_R262" --patch "$P_R266" --patch "$P_R277"
+  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_R231" --patch "$P_R232" --patch "$P_R233_NAV" --patch "$P_R233_DEL" --patch "$P_R237" --patch "$P_R238" --patch "$P_R243" --patch "$P_R246" --patch "$P_R248_PROBE" --patch "$P_CMV40" --patch "$P_R249" --patch "$P_R251" --patch "$P_R252" --patch "$P_R253" --patch "$P_R261" --patch "$P_R262" --patch "$P_R266" --patch "$P_R277" --patch "$P_R282"
 exit $?

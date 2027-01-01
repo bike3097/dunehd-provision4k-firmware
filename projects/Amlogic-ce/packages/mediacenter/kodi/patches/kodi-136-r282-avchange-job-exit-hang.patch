@@ -1,0 +1,98 @@
+diff --git a/xbmc/utils/JobManager.h b/xbmc/utils/JobManager.h
+--- a/xbmc/utils/JobManager.h
++++ b/xbmc/utils/JobManager.h
+@@ -12,6 +12,7 @@
+ #include "threads/CriticalSection.h"
+ #include "threads/Thread.h"
+ 
++#include <atomic>
+ #include <queue>
+ #include <string>
+ #include <vector>
+@@ -285,6 +286,13 @@
+   void CancelJobs();
+ 
+   /*!
++   \brief Returns true after CancelJobs() has requested shutdown, until Restart().
++   Long-running jobs can poll this to stop waiting promptly so CancelJobs() does not block.
++   \sa CancelJobs(), Restart()
++   */
++  bool IsCancelling() const { return m_cancelRequested.load(std::memory_order_acquire); }
++
++  /*!
+    \brief Re-start accepting jobs again
+    Called after calling CancelJobs() to allow this manager to accept more jobs
+    \throws std::logic_error if the manager was not previously cancelled
+@@ -378,4 +386,5 @@
+   mutable CCriticalSection m_section;
+   CEvent           m_jobEvent;
+   bool             m_running;
++  std::atomic<bool> m_cancelRequested{false};
+ };
+diff --git a/xbmc/utils/JobManager.cpp b/xbmc/utils/JobManager.cpp
+--- a/xbmc/utils/JobManager.cpp
++++ b/xbmc/utils/JobManager.cpp
+@@ -186,6 +186,7 @@
+   m_jobCounter = 0;
+   m_running = true;
+   m_pauseJobs = false;
++  m_cancelRequested = false;
+ }
+ 
+ void CJobManager::Restart()
+@@ -194,6 +195,7 @@
+ 
+   if (m_running)
+     throw std::logic_error("CJobManager already running");
++  m_cancelRequested = false;
+   m_running = true;
+ }
+ 
+@@ -201,6 +203,7 @@
+ {
+   std::unique_lock lock(m_section);
+ 
++  m_cancelRequested = true;
+   m_running = false;
+ 
+   // clear any pending jobs
+diff --git a/xbmc/cores/VideoPlayer/VideoPlayer.cpp b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+--- a/xbmc/cores/VideoPlayer/VideoPlayer.cpp
++++ b/xbmc/cores/VideoPlayer/VideoPlayer.cpp
+@@ -718,13 +718,32 @@
+ 
+   // Schedule set to false after the configured timeout in advanced settings - user can dial-in as preferred.
+   CServiceBroker::GetJobManager()->Submit([from = std::move(from), timeout, generation]() {
+-    std::this_thread::sleep_for(std::chrono::seconds(timeout));
+-    if (!CServiceBroker::GetDataCacheCore().IsAVChangeGeneration(generation))
++    // [R282] Sleep in short slices and stop as soon as the job manager is cancelling
++    // (Kodi shutdown) or a newer AV change supersedes this job. CJobManager::CancelJobs()
++    // waits for every worker, so a monolithic sleep_for(timeout) kept Kodi from exiting
++    // past systemd's 15s TimeoutStopSec and got it SIGKILLed after playback.
++    const auto cancelled = [generation]() {
++      return CServiceBroker::GetJobManager()->IsCancelling() ||
++             !CServiceBroker::GetDataCacheCore().IsAVChangeGeneration(generation);
++    };
++    const auto waitFor = [&cancelled](std::chrono::milliseconds duration) {
++      const auto deadline = std::chrono::steady_clock::now() + duration;
++      while (std::chrono::steady_clock::now() < deadline)
++      {
++        if (cancelled())
++          return false;
++        const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
++            deadline - std::chrono::steady_clock::now());
++        std::this_thread::sleep_for(std::min(remaining, 100ms));
++      }
++      return !cancelled();
++    };
++
++    if (!waitFor(std::chrono::seconds(timeout)))
+       return;
+     CServiceBroker::GetDataCacheCore().SetAVChange(false);
+     CLog::Log(LOGDEBUG, "VideoPlayer::SetAVChange false [{}] after [{}] seconds", from, timeout);
+-    std::this_thread::sleep_for(2s);
+-    if (!CServiceBroker::GetDataCacheCore().IsAVChangeGeneration(generation))
++    if (!waitFor(2s))
+       return;
+     CServiceBroker::GetDataCacheCore().SetAVChangeExtended(false);
+   });
