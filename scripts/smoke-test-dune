@@ -11734,6 +11734,78 @@ else
   ng "R283 DialogSelect 下键到取消门禁失败"
 fi
 
+# R284: beta123 真机电视频道列表按右键后焦点进入滚动条 60，滚动条没有任何方向键
+# 导航，用户按左/右无反应、回不到频道列表和底部「返回」。修复给 PVR 5 个窗口的
+# scrollbar id=60 补 onleft/onright=50；并全局防止「控件指向滚动条但滚动条无出口」。
+if python3 -B - "$ROOT" <<'PYR284'
+import glob
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+base = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p")
+pvr_files = [
+    "MyPVRChannels.xml",
+    "MyPVRRecordings.xml",
+    "MyPVRSearch.xml",
+    "MyPVRTimers.xml",
+    "MyPVRProviders.xml",
+]
+for fn in pvr_files:
+    path = os.path.join(base, fn)
+    xml_text = open(path, encoding="utf-8").read()
+    assert "R284" in xml_text, fn + " R284 marker missing"
+    r = ET.fromstring(xml_text)
+    ctrls = {c.get("id"): c for c in r.iter("control") if c.get("id")}
+    sb = ctrls.get("60")
+    assert sb is not None and sb.get("type") == "scrollbar", fn + " missing scrollbar 60"
+    lefts = [(x.text or "").strip() for x in sb.findall("onleft")]
+    rights = [(x.text or "").strip() for x in sb.findall("onright")]
+    assert lefts == ["50"], "%s scrollbar 60 onleft=%r (want 50)" % (fn, lefts)
+    assert rights == ["50"], "%s scrollbar 60 onright=%r (want 50)" % (fn, rights)
+
+for path in sorted(glob.glob(os.path.join(base, "*.xml"))):
+    raw = open(path, encoding="utf-8").read()
+    no_comments = re.sub(r"<!--.*?-->", "", raw, flags=re.S)
+    r = ET.fromstring(no_comments)
+    ctrls = {c.get("id"): c for c in r.iter("control") if c.get("id")}
+    scroll_ids = {cid for cid, c in ctrls.items() if c.get("type") == "scrollbar"}
+    for cid, c in ctrls.items():
+        if c.get("type") == "scrollbar":
+            continue
+        for tag in ("onleft", "onright", "onup", "ondown"):
+            for action in c.findall(tag):
+                tgt = (action.text or "").strip()
+                if tgt not in scroll_ids:
+                    continue
+                sb = ctrls[tgt]
+                outs = []
+                for otag in ("onleft", "onright", "onup", "ondown"):
+                    for oa in sb.findall(otag):
+                        v = (oa.text or "").strip()
+                        if v in ctrls and v not in scroll_ids and v != tgt:
+                            outs.append((otag, v))
+                assert outs, (
+                    "%s: %s#%s %s -> scrollbar#%s has no outbound nav (focus trap)"
+                    % (os.path.basename(path), c.get("type"), cid, tag, tgt)
+                )
+
+doc = open(os.path.join(root, "docs/fix/R284_pvr_list_scrollbar_focus_trap.md"), encoding="utf-8").read()
+for tok in ("R284", "MyPVRChannels.xml", "onleft", "onright", "8/18", "真机动态复测", "返回", "beta123"):
+    assert tok in doc, tok
+wb = open(os.path.join(root, "docs/wb-followup-R284.md"), encoding="utf-8").read()
+for tok in ("R284", "R283", "beta124", "kodi-theme-bluray", "不需要重新编译 `kodi.bin`", "真机验收", "MyPVRChannels.xml"):
+    assert tok in wb, tok
+print("R284 PVR scrollbar focus-trap assertions OK")
+PYR284
+then
+  ok "R284：PVR 列表滚动条左右可回列表、无滚动条焦点死胡同门禁通过"
+else
+  ng "R284 PVR 滚动条焦点门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

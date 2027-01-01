@@ -92,6 +92,9 @@
     </control>
 
     <control type="scrollbar" id="60">
+      <!-- R284：列表右键会聚焦滚动条，滚动条必须能左右返回列表 id=50；
+           否则焦点困在滚动条上（左右无反应、下键到不了底部工具条/返回）。 -->
+      <onleft>50</onleft><onright>50</onright>
       <posx>1772</posx><posy>180</posy><width>12</width><height>640</height>
       <texturesliderbackground colordiffuse="$VAR[ThemeScrollTrackVar]">solid.png</texturesliderbackground>
       <textureslidernib colordiffuse="$VAR[ThemeScrollNibVar]">solid.png</textureslidernib>
