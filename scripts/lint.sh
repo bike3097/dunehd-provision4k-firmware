@@ -12,6 +12,7 @@
 #   Python : py_compile / pyflakes / flake8 / pylint(scripts/pylintrc) / black / mypy
 #   Shell  : bash -n / dash -n（仅 /bin/sh 脚本）/ shellcheck（bash 或 busybox 方言，-S warning）
 #   C      : cppcheck / clang-tidy / ASan+UBSan（gcc 编译跑参数矩阵；可选 aarch64 交叉+qemu）
+#            c-plugin 段的 ALSA vsurround 插件与主机测试也跑 cppcheck/clang-tidy/ASan+UBSan
 #   皮肤   : scripts/verify-kdk（kdk 未安装时其自身打 SKIP 返回 0）
 
 set -u
@@ -30,6 +31,7 @@ pymod() { python3 -c "import $1" 2>/dev/null; }
 PY_FILES=$(sed -n 's/^py: //p' "$SCOPE")
 SH_FILES=$(sed -n 's/^sh: //p' "$SCOPE")
 C_FILES=$(sed -n 's/^c: //p' "$SCOPE")
+C_PLUGIN_FILES=$(sed -n 's/^c-plugin: //p' "$SCOPE")
 
 # ---------- Python ----------
 echo "== Python =="
@@ -100,7 +102,7 @@ echo "== C =="
 if [ -n "$C_FILES" ]; then
     if have cppcheck; then
         for f in $C_FILES; do
-            cppcheck --enable=all --inconclusive --std=c11 --language=c \
+            cppcheck --enable=all --inconclusive --inline-suppr --std=c11 --language=c \
                 --suppress=missingIncludeSystem --suppress=checkersReport -q "$f" 2>&1 \
                 | grep -v '^$' && fail "cppcheck: $f" || true
         done
@@ -167,6 +169,35 @@ if [ -n "$C_FILES" ]; then
     else
         SKIP=$((SKIP + 1)); note "aarch64-linux-gnu-gcc/qemu-aarch64 未安装，跳过交叉 ASan"
     fi
+fi
+if [ -n "$C_PLUGIN_FILES" ]; then
+    if have cppcheck; then
+        cppcheck --enable=all --inconclusive --inline-suppr --std=c11 --language=c \
+            --suppress=missingIncludeSystem --suppress=checkersReport \
+            -Ipackages/audio/alsa-plugins-vsurround/src -q $C_PLUGIN_FILES 2>&1 \
+            | grep -v '^$' && fail "cppcheck: vsurround plugin" || true
+        note "cppcheck (vsurround) ok"
+    else SKIP=$((SKIP + 1)); note "cppcheck 未安装，跳过 vsurround"; fi
+    if have clang-tidy; then
+        for f in $C_PLUGIN_FILES; do
+            clang-tidy "$f" --quiet -- \
+                -std=gnu11 -Wall -Wextra \
+                -Ipackages/audio/alsa-plugins-vsurround/src \
+                -isystem /usr/lib/gcc/x86_64-linux-gnu/11/include \
+                -isystem /usr/include/x86_64-linux-gnu \
+                2>&1 | grep -E 'warning:|error:' && fail "clang-tidy: $f" || true
+        done
+        note "clang-tidy (vsurround) ok"
+    else SKIP=$((SKIP + 1)); note "clang-tidy 未安装，跳过 vsurround"; fi
+    if have gcc && [ -f /usr/include/alsa/asoundlib.h ]; then
+        VSR_LOG=$(mktemp)
+        if sh packages/audio/alsa-plugins-vsurround/tests/run_host_tests.sh >"$VSR_LOG" 2>&1; then
+            note "vsurround ASan+UBSan host tests ok"
+        else
+            fail "vsurround ASan+UBSan host tests 失败: $(tail -5 "$VSR_LOG")"
+        fi
+        rm -f "$VSR_LOG"
+    else SKIP=$((SKIP + 1)); note "gcc/ALSA headers 未安装，跳过 vsurround ASan"; fi
 fi
 
 # ---------- 皮肤（kdk 官方校验） ----------

@@ -28,6 +28,21 @@ typedef struct {
     int has_config_path;
 } vsurround_t;
 
+/* Copy a bounded config path and reject truncation instead of silently
+ * opening a different file; avoids non-checked C string APIs and keeps the
+ * error path explicit. */
+static int copy_config_path(char *dst, size_t size, const char *src)
+{
+    size_t len = strlen(src);
+    size_t i;
+
+    if (len >= size)
+        return -1;
+    for (i = 0; i <= len; i++)
+        dst[i] = src[i];
+    return 0;
+}
+
 static inline void *area_addr(const snd_pcm_channel_area_t *area,
                               snd_pcm_uframes_t offset)
 {
@@ -161,7 +176,7 @@ static snd_pcm_sframes_t vsurround_transfer(snd_pcm_extplug_t *ext,
                                             snd_pcm_uframes_t src_offset,
                                             snd_pcm_uframes_t size)
 {
-    vsurround_t *v = (vsurround_t *)ext->private_data;
+    const vsurround_t *v = (const vsurround_t *)ext->private_data;
 
     /* Fail-safe pass-through: any unexpected format/channel combination or
      * disabled config must never fail playback. */
@@ -203,7 +218,7 @@ static int vsurround_close_cb(snd_pcm_extplug_t *ext)
 
 static void vsurround_dump_cb(snd_pcm_extplug_t *ext, snd_output_t *out)
 {
-    vsurround_t *v = (vsurround_t *)ext->private_data;
+    const vsurround_t *v = (const vsurround_t *)ext->private_data;
 
     snd_output_printf(out, "Virtual Surround (TV stereo) plugin\n");
     snd_output_printf(out, "  enable=%d width=%.2f ambience=%.2f bass_mono_hz=%.0f "
@@ -235,37 +250,47 @@ static snd_pcm_chmap_query_t **vsurround_query_chmaps(snd_pcm_extplug_t *ext)
     int i;
 
     (void)ext;
-    maps = calloc(9, sizeof(void *));
+    maps = calloc(9, sizeof(*maps));
     if (!maps)
         return NULL;
     for (i = 0; i < 8; i++) {
         snd_pcm_chmap_query_t *p;
         unsigned int channels = (unsigned int)(i + 1);
+        unsigned int c;
 
-        p = maps[i] = calloc(2 + channels, sizeof(int));
+        p = maps[i] = calloc(1, sizeof(*p) +
+                  channels * sizeof(p->map.pos[0]));
         if (!p) {
-            snd_pcm_free_chmaps(maps);
+            int j;
+
+            for (j = 0; j < i; j++)
+                free(maps[j]);
+            free(maps);
             return NULL;
         }
         p->type = SND_CHMAP_TYPE_FIXED;
         p->map.channels = channels;
-        memcpy(p->map.pos, &vsurround_chmap[i][0], channels * sizeof(int));
+        for (c = 0; c < channels; c++)
+            p->map.pos[c] = vsurround_chmap[i][c];
     }
     return maps;
 }
 
+/* ALSA extplug callback ABI fixes the non-const parameter type; ext is only read. */
+// cppcheck-suppress constParameterCallback
 static snd_pcm_chmap_t *vsurround_get_chmap(snd_pcm_extplug_t *ext)
 {
     snd_pcm_chmap_t *map;
+    unsigned int c;
 
     if (ext->channels < 1 || ext->channels > 8)
         return NULL;
-    map = malloc((ext->channels + 1) * sizeof(int));
+    map = malloc(sizeof(*map) + ext->channels * sizeof(map->pos[0]));
     if (!map)
         return NULL;
     map->channels = ext->channels;
-    memcpy(map->pos, &vsurround_chmap[ext->channels - 1][0],
-           ext->channels * sizeof(int));
+    for (c = 0; c < ext->channels; c++)
+        map->pos[c] = vsurround_chmap[ext->channels - 1][c];
     return map;
 }
 
@@ -309,7 +334,11 @@ SND_PCM_PLUGIN_DEFINE_FUNC(vsurround)
                 free(v);
                 return -EINVAL;
             }
-            snprintf(v->config_path, sizeof(v->config_path), "%s", path);
+            if (copy_config_path(v->config_path, sizeof(v->config_path), path) < 0) {
+                SNDERR("vsurround: config path too long");
+                free(v);
+                return -EINVAL;
+            }
             v->has_config_path = 1;
             continue;
         }

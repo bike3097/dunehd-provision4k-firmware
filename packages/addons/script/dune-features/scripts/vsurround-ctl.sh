@@ -22,7 +22,7 @@
 set -u
 
 CONF="${VSURROUND_CONF:-/storage/.config/vsurround.conf}"
-SAMPLE="/usr/config/vsurround.conf.sample"
+SAMPLE="${VSURROUND_SAMPLE:-/usr/config/vsurround.conf.sample}"
 OVERRIDE="${VSURROUND_OVERRIDE:-/storage/.config/vsurround-asound.conf}"
 OVERRIDE_SRC="${VSURROUND_OVERRIDE_SRC:-/usr/share/vsurround/vsurround-asound.conf}"
 PLUGIN="${VSURROUND_PLUGIN:-/usr/lib/alsa/libasound_module_pcm_vsurround.so}"
@@ -35,26 +35,20 @@ usage() {
 
 ensure_conf() {
   if [ ! -f "$CONF" ]; then
-    mkdir -p "$(dirname "$CONF")" 2>/dev/null || true
+    mkdir -p "$(dirname "$CONF")" 2>/dev/null || return 1
     if [ -f "$SAMPLE" ]; then
-      cp "$SAMPLE" "$CONF"
+      cp "$SAMPLE" "$CONF" || return 1
     else
-      cat > "$CONF" <<'EOC'
-enable=0
-width=2.00
-ambience=0.70
-bass_mono_hz=180
-decor_delay_ms=14.0
-gain=0.90
-EOC
+      write_default_conf "$CONF" || return 1
     fi
   fi
+  return 0
 }
 
 update_key() {
   _k="$1"
   _v="$2"
-  ensure_conf
+  ensure_conf || return 1
   awk -v k="$_k" -v v="$_v" '
     BEGIN { done = 0 }
     $0 ~ "^[[:space:]]*" k "[[:space:]]*=" {
@@ -82,15 +76,11 @@ config_get() {
 }
 
 current_enable() {
-  if [ -f "$CONF" ]; then
-    _v=$(awk -F= '/^[[:space:]]*enable[[:space:]]*=/{v=$2; sub(/#.*/,"",v); gsub(/[[:space:]]/,"",v); print v; exit}' "$CONF")
-    case "$_v" in
-      1|on|true|yes) echo 1 ;;
-      *) echo 0 ;;
-    esac
-  else
-    echo 0
-  fi
+  _v=$(config_get enable)
+  case "$_v" in
+    1|on|true|yes) echo 1 ;;
+    *) echo 0 ;;
+  esac
 }
 
 valid_number() {
@@ -194,6 +184,33 @@ preset_values() {
   return 0
 }
 
+# Single fallback writer used by ensure_conf/reset when the installed sample is
+# absent; the standard preset is the one source of truth for default values.
+write_default_conf() {
+  preset_values standard || return 1
+  {
+    echo "enable=0"
+    echo "width=$P_WIDTH"
+    echo "ambience=$P_AMB"
+    echo "bass_mono_hz=$P_BASS"
+    echo "decor_delay_ms=$P_DELAY"
+    echo "gain=$P_GAIN"
+  } > "$1"
+}
+
+# Numeric tuple comparison shared by legacy migration and current preset query.
+params_equal() {
+  awk -v w="$1" -v a="$2" -v b="$3" -v d="$4" -v g="$5" \
+      -v pw="$6" -v pa="$7" -v pb="$8" -v pd="$9" -v pg="${10}" '
+    BEGIN {
+      if (w == "" || a == "" || b == "" || d == "" || g == "") exit 1
+      e = 1e-6
+      exit !((w-pw < e && pw-w < e) && (a-pa < e && pa-a < e) &&
+             (b-pb < e && pb-b < e) && (d-pd < e && pd-d < e) &&
+             (g-pg < e && pg-g < e))
+    }'
+}
+
 # [R279] beta119 and earlier wrote the old conservative preset tuples to
 # /storage/.config/vsurround.conf. /storage survives an OTA, so upgrade exact
 # legacy tuples to the new, clearly audible presets before any command runs.
@@ -212,14 +229,8 @@ migrate_legacy_preset() {
       standard) _lw="1.45"; _la="0.30"; _ld="0.35"; _lg="0.95" ;;
       strong)   _lw="1.75"; _la="0.45"; _ld="0.45"; _lg="0.92" ;;
     esac
-    if awk -v w="$_w" -v a="$_a" -v b="$_b" -v d="$_d" -v g="$_g" \
-         -v lw="$_lw" -v la="$_la" -v ld="$_ld" -v lg="$_lg" '
-         BEGIN {
-           if (b != 180) exit 1
-           e = 1e-6
-           exit !((w-lw < e && lw-w < e) && (a-la < e && la-a < e) &&
-                  (d-ld < e && ld-d < e) && (g-lg < e && lg-g < e))
-         }'; then
+    if params_equal "$_w" "$_a" "$_b" "$_d" "$_g" \
+                    "$_lw" "$_la" 180 "$_ld" "$_lg"; then
       preset_values "$_p" || return 0
       update_key width "$P_WIDTH" || return 0
       update_key ambience "$P_AMB" || return 0
@@ -244,15 +255,8 @@ current_preset() {
   _g=$(config_get gain)
   for _p in light standard strong; do
     preset_values "$_p" || continue
-    if awk -v w="$_w" -v a="$_a" -v b="$_b" -v d="$_d" -v g="$_g" \
-         -v pw="$P_WIDTH" -v pa="$P_AMB" -v pb="$P_BASS" -v pd="$P_DELAY" -v pg="$P_GAIN" '
-         BEGIN {
-           if (w == "" || a == "" || b == "" || d == "" || g == "") exit 1
-           e = 1e-6
-           exit !((w-pw < e && pw-w < e) && (a-pa < e && pa-a < e) &&
-                  (b-pb < e && pb-b < e) && (d-pd < e && pd-d < e) &&
-                  (g-pg < e && pg-g < e))
-         }'; then
+    if params_equal "$_w" "$_a" "$_b" "$_d" "$_g" \
+                    "$P_WIDTH" "$P_AMB" "$P_BASS" "$P_DELAY" "$P_GAIN"; then
       echo "$_p"
       return
     fi
@@ -288,6 +292,30 @@ install_override() {
 
 remove_override() {
   rm -f "$OVERRIDE" "${OVERRIDE}.tmp" 2>/dev/null || true
+}
+
+enable_vsurround() {
+  if ! check_can_enable; then
+    return 1
+  fi
+  if ! install_override; then
+    echo "vsurround: enable failed; stock ALSA remains active" >&2
+    return 1
+  fi
+  if ! update_key enable 1; then
+    remove_override
+    echo "vsurround: enable failed (config write); stock ALSA remains active" >&2
+    return 1
+  fi
+  return 0
+}
+
+disable_vsurround() {
+  remove_override
+  if [ -f "$CONF" ]; then
+    update_key enable 0 || return 1
+  fi
+  return 0
 }
 
 restart_kodi() {
@@ -332,16 +360,7 @@ case "$1" in
     RESTART=0
     case "${2:-}" in --restart) RESTART=1 ;; '') ;; *) usage ;; esac
     [ $# -le 2 ] || usage
-    check_can_enable || exit 1
-    if ! install_override; then
-      echo "vsurround: enable failed; stock ALSA remains active" >&2
-      exit 1
-    fi
-    if ! update_key enable 1; then
-      remove_override
-      echo "vsurround: enable failed (config write); stock ALSA remains active" >&2
-      exit 1
-    fi
+    enable_vsurround || exit 1
     echo "vsurround: enabled (override $OVERRIDE; restart Kodi/playback to apply)"
     [ "$RESTART" = 1 ] && restart_kodi
     ;;
@@ -349,10 +368,7 @@ case "$1" in
     RESTART=0
     case "${2:-}" in --restart) RESTART=1 ;; '') ;; *) usage ;; esac
     [ $# -le 2 ] || usage
-    remove_override
-    if [ -f "$CONF" ]; then
-      update_key enable 0 || exit 1
-    fi
+    disable_vsurround || exit 1
     echo "vsurround: disabled (stock ALSA restored; restart Kodi to reload config)"
     [ "$RESTART" = 1 ] && restart_kodi
     ;;
@@ -364,12 +380,9 @@ case "$1" in
     mkdir -p "$(dirname "$CONF")" 2>/dev/null || true
     if [ -f "$SAMPLE" ]; then
       cp "$SAMPLE" "$CONF" || { echo "vsurround: reset failed (config write)" >&2; exit 1; }
-    else
-      printf '%s\n' 'enable=0' 'width=2.00' 'ambience=0.70' \
-        'bass_mono_hz=180' 'decor_delay_ms=14.0' 'gain=0.90' > "$CONF" || {
-          echo "vsurround: reset failed (config write)" >&2
-          exit 1
-        }
+    elif ! write_default_conf "$CONF"; then
+      echo "vsurround: reset failed (config write)" >&2
+      exit 1
     fi
     echo "vsurround: reset to defaults (disabled, override removed)"
     [ "$RESTART" = 1 ] && restart_kodi
@@ -437,20 +450,11 @@ case "$1" in
       enable)
         case "$_val" in
           1|on|true|yes)
-            check_can_enable || exit 1
-            install_override || exit 1
-            if ! update_key enable 1; then
-              remove_override
-              echo "vsurround: enable failed (config write); stock ALSA remains active" >&2
-              exit 1
-            fi
+            enable_vsurround || exit 1
             echo "vsurround: enabled (config $CONF; restart Kodi/playback to apply)"
             ;;
           0|off|false|no)
-            remove_override
-            if [ -f "$CONF" ]; then
-              update_key enable 0 || exit 1
-            fi
+            disable_vsurround || exit 1
             echo "vsurround: disabled (stock ALSA restored; restart Kodi/playback to apply)"
             ;;
           *) usage ;;

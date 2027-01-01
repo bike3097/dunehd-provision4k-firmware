@@ -40,7 +40,7 @@ def _log(_msg, _level=1):
 
 
 xbmc.log = _log
-xbmc.sleep = lambda ms: None
+xbmc.sleep = lambda _ms: None
 xbmc.getSkinDir = lambda: state["skin"]
 
 
@@ -78,7 +78,7 @@ class WindowXML:
 
 xbmcgui.WindowXML = WindowXML
 xbmcgui.WindowXMLDialog = WindowXML
-xbmcgui.Window = lambda wid: FakeWindow()
+xbmcgui.Window = lambda _wid: FakeWindow()
 
 
 class ListItem:

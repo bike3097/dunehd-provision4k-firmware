@@ -125,3 +125,10 @@ sh: packages/audio/alsa-plugins-vsurround/tests/run_host_tests.sh
 sh: packages/addons/script/dune-features/scripts/vsurround-ctl.sh
 # --- C ---
 c: packages/sysutils/wait-time-sync/sources/wait-time-sync.c
+# --- C (ALSA vsurround plugin + host tests) ---
+c-plugin: packages/audio/alsa-plugins-vsurround/src/pcm_vsurround.c
+c-plugin: packages/audio/alsa-plugins-vsurround/src/vsurround_core.c
+c-plugin: packages/audio/alsa-plugins-vsurround/tests/test_vsurround.c
+c-plugin: packages/audio/alsa-plugins-vsurround/tests/test_plugin_load.c
+c-plugin: packages/audio/alsa-plugins-vsurround/tests/test_plugin_effect.c
+c-plugin: packages/audio/alsa-plugins-vsurround/tests/test_config_override.c

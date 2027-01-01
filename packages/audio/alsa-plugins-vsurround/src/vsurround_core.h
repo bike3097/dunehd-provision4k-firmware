@@ -58,7 +58,6 @@ const char *vsurround_config_path(void);
 int vsurround_params_load(vsurround_params_t *params, const char *path);
 int vsurround_init(vsurround_state_t *state, uint32_t rate,
                    const vsurround_params_t *params);
-void vsurround_reset(vsurround_state_t *state);
 void vsurround_process(vsurround_state_t *state, float *left, float *right,
                        size_t frames);
 

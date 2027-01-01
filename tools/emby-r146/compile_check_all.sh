@@ -1,6 +1,6 @@
 #!/bin/bash
 # 构建后门禁：在干净 Kodi 基线上零 fuzz 应用全部内置补丁，再用真实交叉编译
-# flags 检查补丁改到的每一个 cpp（Emby + 内置 FastVFS + R185/R203/R207/R209/R211/R231/R233 修复）。
+# flags 检查全部内置补丁改到的每一个 cpp（自研 Emby/FastVFS 与内置 Kodi 补丁）。
 #
 # 为什么单独解包+打补丁而不直接查 build 树：build 树的源码可能是更早轮次的
 # 补丁状态，直接查会对“当前补丁”产生误导；本脚本保证受检树 = 权威基线 + 当前补丁。
@@ -122,10 +122,10 @@ echo "== 干净基线零 fuzz 应用三十八个内置补丁（原三十五个�
 REJ=$(find "$SRC" \( -name '*.rej' -o -name '*.orig' \) | wc -l)
 [ "$REJ" -eq 0 ] || { echo "FAIL: 检测到 $REJ 个 .rej/.orig"; exit 1; }
 
-echo "== 三十五补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
+echo "== 三十八补丁全量编译检查（fresh 源码 + 真实交叉 flags） =="
 python3 tools/emby-r146/compile_check.py \
   --build-dir "$BUILD_DIR" --kodi-src "$SRC" \
   --outdir "$TMP/obj" \
   --patch "$P_FAST" --patch "$P_EMBY" --patch "$P_NAV" --patch "$P_CONCERT" --patch "$P_RULES" --patch "$P_VOLUME" --patch "$P_ISO" --patch "$P_R215" --patch "$P_R218" --patch "$P_R221" --patch "$P_R222" \
-  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_R231" --patch "$P_R232" --patch "$P_R233_NAV" --patch "$P_R233_DEL" --patch "$P_R237" --patch "$P_R238" --patch "$P_R243" --patch "$P_R246" --patch "$P_R248_PROBE" --patch "$P_CMV40" --patch "$P_R249" --patch "$P_R251" --patch "$P_R252" --patch "$P_R253" --patch "$P_R261" --patch "$P_R262" --patch "$P_R266" --patch "$P_R277" --patch "$P_R282" --patch "$P_R292"
+  --patch "$P_DV_L5" --patch "$P_DOVI_U64" --patch "$P_R230_SCREEN" --patch "$P_R230_POWER" --patch "$P_R230_PYTHON" --patch "$P_R231" --patch "$P_R232" --patch "$P_R233_NAV" --patch "$P_R233_DEL" --patch "$P_R237" --patch "$P_R238" --patch "$P_R243" --patch "$P_R246" --patch "$P_R248_PROBE" --patch "$P_CMV40" --patch "$P_R249" --patch "$P_R251" --patch "$P_R252" --patch "$P_R253" --patch "$P_R261" --patch "$P_R262" --patch "$P_R266" --patch "$P_R277" --patch "$P_R282" --patch "$P_R291_A" --patch "$P_R291_B" --patch "$P_R292"
 exit $?

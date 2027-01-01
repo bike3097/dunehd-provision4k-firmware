@@ -7642,7 +7642,7 @@ for tok in (
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R222"',
     '--patch "$P_R222"',
     "三十五个内置补丁",
-    "三十五补丁全量编译检查",
+    "三十八补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R221=") < cc.index("P_R222="), "R222 patch order"
@@ -8520,7 +8520,7 @@ for tok in (
     "kodi-115-r230-powerdown-shutdown.patch",
     "kodi-116-r230-xbpythonshutdown.patch",
     "三十五个内置补丁",
-    "三十五补丁全量编译检查",
+    "三十八补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_SCREEN"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_POWER"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R230_PYTHON"',
@@ -8578,7 +8578,7 @@ for tok in (
     "P_R231=",
     "kodi-117-r231-video-nav-click-fallback.patch",
     "三十五个内置补丁",
-    "三十五补丁全量编译检查",
+    "三十八补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R231"',
     '--patch "$P_R231"',
 ):
@@ -8677,7 +8677,7 @@ for tok in (
     "P_R232=",
     "kodi-118-r232-libinput-repeat-noise.patch",
     "三十五个内置补丁",
-    "三十五补丁全量编译检查",
+    "三十八补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R232"',
     '--patch "$P_R232"',
 ):
@@ -8769,7 +8769,7 @@ for tok in (
     "kodi-119-r233-video-group-nav-fallback.patch",
     "kodi-120-r233-screenshot-delete-array.patch",
     "三十五个内置补丁",
-    "三十五补丁全量编译检查",
+    "三十八补丁全量编译检查",
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_NAV"',
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R233_DEL"',
     '--patch "$P_R233_NAV"',
@@ -9125,7 +9125,7 @@ for tok in (
     'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R237"',
     '--patch "$P_R237"',
     "三十五个内置补丁",
-    "三十五补丁全量编译检查",
+    "三十八补丁全量编译检查",
 ):
     assert tok in cc, tok
 assert cc.index("P_R233_DEL=") < cc.index("P_R237="), "R237 patch order"
@@ -9258,7 +9258,7 @@ for tok in ("R238_dt_dl_dts_pairing.md", "wb-followup-R238.md", "release-notes-1
             "1.0.1R1beta93", "共 24 个", "2.0.0~rc170", "dune-selftest v6.3", "dune-features 1.0.11"):
     assert tok in readme, tok
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "三十五个内置补丁", "三十五补丁全量编译检查"):
+for tok in ("P_R238=", "kodi-122-r238-dt-dl-dts-pairing.patch", "P_R237", "三十五个内置补丁", "三十八补丁全量编译检查"):
     assert tok in cc, tok
 fh = open(os.path.join(root, "tools/fastvfs-harness/build_and_run_builtin.sh"), encoding="utf-8").read()
 assert "PATCH_R238" in fh and "EXTRA_PATCHES" in fh and '"$PATCH_R238"' in fh
@@ -9711,7 +9711,7 @@ for tok in ("AMVIDEOCAP_IOR_GET_FRAME_FORMAT", "AMVIDEOCAP_IOR_GET_FRAME_WIDTH",
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
 for tok in ('P_R246="$PATCH_DIR/kodi-124-r246-screenshot-capture-fix.patch"',
             'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R246"', '--patch "$P_R246"',
-            "三十五个内置补丁", "三十五补丁全量编译检查"):
+            "三十五个内置补丁", "三十八补丁全量编译检查"):
     assert tok in cc, tok
 assert cc.index("P_R243=") < cc.index("P_R246=") < cc.index("P_CMV40=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R243"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R246"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_CMV40"')
@@ -9780,7 +9780,7 @@ mvn = rd(skin + "/files/1080p/MyVideoNav.xml")
 assert '<include content="AnimWindowSlide">' in mvn and '<param name="out" value="0"/>' in mvn
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R249=", "kodi-128-r249-fix-cache-state-churn.patch", "三十五个内置补丁", "三十五补丁全量编译检查",
+for tok in ("P_R249=", "kodi-128-r249-fix-cache-state-churn.patch", "三十五个内置补丁", "三十八补丁全量编译检查",
             '--patch "$P_R249"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R249"'):
     assert tok in cc, tok
 for bad in ("P_R247", "P_R248_FASTVFS", "kodi-125-", "kodi-127-", "二十七个内置补丁", "二十七补丁全量编译检查", "二十八个内置补丁", "二十八补丁全量编译检查"):
@@ -9845,7 +9845,7 @@ assert "+      return false;" in p129
 assert patch_files.index("kodi-128-r249-fix-cache-state-churn.patch") < patch_files.index("kodi-129-r251-fix-eof-render-drain-loop.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R251=", "kodi-129-r251-fix-eof-render-drain-loop.patch", "三十五个内置补丁", "三十五补丁全量编译检查",
+for tok in ("P_R251=", "kodi-129-r251-fix-eof-render-drain-loop.patch", "三十五个内置补丁", "三十八补丁全量编译检查",
             '--patch "$P_R251"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R251"'):
     assert tok in cc, tok
 for bad in ("二十七个内置补丁", "二十七补丁全量编译检查"):
@@ -9938,7 +9938,7 @@ assert "pread(captureFd" in added
 assert patch_files.index("kodi-129-r251-fix-eof-render-drain-loop.patch") < patch_files.index("kodi-130-r252-screenshot-at-end.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R252=", "kodi-130-r252-screenshot-at-end.patch", "三十五个内置补丁", "三十五补丁全量编译检查",
+for tok in ("P_R252=", "kodi-130-r252-screenshot-at-end.patch", "三十五个内置补丁", "三十八补丁全量编译检查",
             '--patch "$P_R252"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R252"'):
     assert tok in cc, tok
 for bad in ("二十八个内置补丁", "二十八补丁全量编译检查"):
@@ -9946,7 +9946,7 @@ for bad in ("二十八个内置补丁", "二十八补丁全量编译检查"):
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R251"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R252"')
 
 vc = rd("tools/kodi-r243/test_volume_curve.py")
-assert "P_R252" in vc and "三十五个内置补丁" in vc and "三十五补丁全量编译检查" in vc
+assert "P_R252" in vc and "三十五个内置补丁" in vc and "三十八补丁全量编译检查" in vc
 
 for rel in ("docs/fix/R252_screenshot_at_end_fix.md", "docs/wb-followup-R252.md",
             "docs/fix/R252_checks_push_log.md"):
@@ -10015,7 +10015,7 @@ for tok in ("FastVFS: Read() requested", "FastVFS: LRU hit Block#", "FastVFS: Se
 assert patch_files.index("kodi-130-r252-screenshot-at-end.patch") < patch_files.index("kodi-131-r253-player-hotpath-audit.patch") < patch_files.index("kodi-dovi-cmv40-compat.patch")
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
-for tok in ("P_R253=", "kodi-131-r253-player-hotpath-audit.patch", "三十五个内置补丁", "三十五补丁全量编译检查",
+for tok in ("P_R253=", "kodi-131-r253-player-hotpath-audit.patch", "三十五个内置补丁", "三十八补丁全量编译检查",
             '--patch "$P_R253"', 'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R253"'):
     assert tok in cc, tok
 for bad in ("二十九个内置补丁", "二十九补丁全量编译检查"):
@@ -10023,7 +10023,7 @@ for bad in ("二十九个内置补丁", "二十九补丁全量编译检查"):
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R252"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R253"')
 
 vc = rd("tools/kodi-r243/test_volume_curve.py")
-assert "P_R253" in vc and "三十五个内置补丁" in vc and "三十五补丁全量编译检查" in vc
+assert "P_R253" in vc and "三十五个内置补丁" in vc and "三十八补丁全量编译检查" in vc
 
 harness = rd("tools/fastvfs-harness/build_and_run_builtin.sh")
 for tok in ("PATCH_R253", "PATCH_R222", "PATCH_R237", "kodi-131-r253-player-hotpath-audit.patch",
@@ -10747,7 +10747,7 @@ for tok in ("1.0.1R1beta106", "R261", "kodi-132-r261-screenshot-overlay-only.pat
 # compile_check 31 补丁
 cc = rd("tools/emby-r146/compile_check_all.sh")
 for tok in ("P_R261=", "kodi-132-r261-screenshot-overlay-only.patch", "三十五个内置补丁",
-            "三十五补丁全量编译检查", '--patch "$P_R261"',
+            "三十八补丁全量编译检查", '--patch "$P_R261"',
             'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R261"'):
     assert tok in cc, tok
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R253"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R261"')
@@ -10854,7 +10854,7 @@ for tok in ("1.0.1R1beta126", "R262", "kodi-133-r262-resume-button-visibility.pa
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
 for tok in ("P_R262=", "kodi-133-r262-resume-button-visibility.patch", "三十五个内置补丁",
-            "三十五补丁全量编译检查", '--patch "$P_R262"',
+            "三十八补丁全量编译检查", '--patch "$P_R262"',
             'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R262"'):
     assert tok in cc, tok
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R261"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R262"')
@@ -11507,7 +11507,7 @@ assert "static BdCloseWorker instance;" in removed and "static BdCloseWorker ins
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
 for tok in ('P_R277="$PATCH_DIR/kodi-135-r277-bdclose-worker-exit-hang.patch"', '--patch "$P_R277"',
-            'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R277"', "三十五个内置补丁", "三十五补丁全量编译检查"):
+            'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R277"', "三十五个内置补丁", "三十八补丁全量编译检查"):
     assert tok in cc, tok
 assert cc.index("P_R266=") < cc.index("P_R277=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R266"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R277"')
@@ -11665,7 +11665,7 @@ assert "IsCancelling()" in added and "m_cancelRequested = true;" in added
 
 cc = rd("tools/emby-r146/compile_check_all.sh")
 for tok in ('P_R282="$PATCH_DIR/kodi-136-r282-avchange-job-exit-hang.patch"', '--patch "$P_R282"',
-            'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R282"', "三十五个内置补丁", "三十五补丁全量编译检查"):
+            'patch -p1 --fuzz=0 --batch < "$ROOT/$P_R282"', "三十五个内置补丁", "三十八补丁全量编译检查"):
     assert tok in cc, tok
 assert cc.index("P_R277=") < cc.index("P_R282=")
 assert cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R277"') < cc.index('patch -p1 --fuzz=0 --batch < "$ROOT/$P_R282"')
@@ -12125,7 +12125,8 @@ assert len(patches) == 38, len(patches)
 assert "kodi-137-r291-bluray-refresh-title.patch" in patches
 assert "kodi-138-r291-stereo-gui-thread.patch" in patches
 cc = open(os.path.join(root, "tools/emby-r146/compile_check_all.sh"), encoding="utf-8").read()
-for tok in ("P_R291_A", "P_R291_B", "三十八个内置补丁"):
+for tok in ("P_R291_A", "P_R291_B", "三十八个内置补丁",
+            '--patch "$P_R291_A"', '--patch "$P_R291_B"'):
     assert tok in cc, tok
 mk = open(os.path.join(root, "projects/Amlogic-ce/packages/mediacenter/CoreELEC-settings/package.mk"), encoding="utf-8").read()
 for tok in ("5628110ccb65846ac82350920096b09bd6f5b2ad",
@@ -12183,6 +12184,59 @@ then
   ok "R292：IPTV 插件设置隐藏空入口、实例 1 直开与 38 补丁门禁通过"
 else
   ng "R292 IPTV 插件设置门禁失败"
+fi
+
+if python3 -B - "$ROOT" <<'PYR293'
+import os
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+hdr = rd("packages/audio/alsa-plugins-vsurround/src/vsurround_core.h")
+core = rd("packages/audio/alsa-plugins-vsurround/src/vsurround_core.c")
+plugin = rd("packages/audio/alsa-plugins-vsurround/src/pcm_vsurround.c")
+assert "vsurround_reset" not in hdr and "vsurround_reset" not in core
+assert "*state = (vsurround_state_t){0};" in core
+assert "memset(" not in core and "memcpy(" not in plugin and "snprintf(" not in plugin
+for tok in ("copy_config_path(", "sizeof(*p)", "sizeof(*map)",
+            "for (j = 0; j < i; j++)", "config path too long",
+            "constParameterCallback"):
+    assert tok in plugin, tok
+ctl = rd("packages/addons/script/dune-features/scripts/vsurround-ctl.sh")
+for tok in ("VSURROUND_SAMPLE", "write_default_conf()", "params_equal()",
+            "enable_vsurround()", "disable_vsurround()",
+            'params_equal "$_w" "$_a" "$_b" "$_d" "$_g" \\'):
+    assert tok in ctl, tok
+scope = rd("scripts/lint-scope.txt")
+for tok in ("c-plugin: packages/audio/alsa-plugins-vsurround/src/pcm_vsurround.c",
+            "c-plugin: packages/audio/alsa-plugins-vsurround/tests/test_plugin_load.c"):
+    assert tok in scope, tok
+lint = rd("scripts/lint.sh")
+for tok in ("C_PLUGIN_FILES", "--inline-suppr", "clang-tidy (vsurround)",
+            "vsurround ASan+UBSan host tests"):
+    assert tok in lint, tok
+host = rd("packages/audio/alsa-plugins-vsurround/tests/run_host_tests.sh")
+for tok in ('SAN="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"',
+            "ASAN_OPTIONS=detect_leaks=0", "VSURROUND_SAMPLE",
+            "sample-vsurround.conf"):
+    assert tok in host, tok
+cc = rd("tools/emby-r146/compile_check_all.sh")
+for tok in ('--patch "$P_R291_A"', '--patch "$P_R291_B"',
+            "三十八补丁全量编译检查"):
+    assert tok in cc, tok
+vc = rd("tools/kodi-r243/test_volume_curve.py")
+assert "三十八补丁全量编译检查" in vc
+for rel in ("docs/fix/R293_code_audit.md", "docs/wb-followup-R293.md",
+            "docs/fix/R293_checks_push_log.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+print("R293 code audit assertions OK")
+PYR293
+then
+  ok "R293：vsurround C/脚本去重、lint 全覆盖、compile_check 补 R291 与检查日志门禁通过"
+else
+  ng "R293 代码审计门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then

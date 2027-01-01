@@ -28,15 +28,16 @@ if [ ! -f /usr/include/alsa/asoundlib.h ]; then
   exit 0
 fi
 
-echo "== plugin compile + ALSA null-slave load =="
-if ! gcc -std=gnu11 -DPIC -fPIC -shared -Wall -Wextra -I"$HERE/src" \
+echo "== plugin compile + ALSA null-slave load (ASan/UBSan) =="
+SAN="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
+if ! gcc -std=gnu11 $SAN -DPIC -fPIC -shared -Wall -Wextra -I"$HERE/src" \
      -Wl,-soname,libasound_module_pcm_vsurround.so \
      -o "$TMP/libasound_module_pcm_vsurround.so" \
      "$HERE/src/pcm_vsurround.c" "$HERE/src/vsurround_core.c" -lasound -lm; then
   echo "FAIL: plugin compile"
   exit 1
 fi
-if ! gcc -std=gnu11 -O2 -Wall -Wextra "$HERE/tests/test_plugin_load.c" \
+if ! gcc -std=gnu11 $SAN -Wall -Wextra "$HERE/tests/test_plugin_load.c" \
      -lasound -o "$TMP/test_plugin_load"; then
   echo "FAIL: loader compile"
   exit 1
@@ -52,7 +53,7 @@ pcm.vstest {
 EOF
 for en in 0 1; do
   printf 'enable=%s\nwidth=1.5\nambience=0.3\n' "$en" > "$TMP/vsurround.conf"
-  if ! ALSA_CONFIG_PATH="$TMP/alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
+  if ! ASAN_OPTIONS=detect_leaks=0 ALSA_CONFIG_PATH="$TMP/alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
        "$TMP/test_plugin_load" vstest; then
     echo "FAIL: plugin load enable=$en"
     exit 1
@@ -60,7 +61,7 @@ for en in 0 1; do
 done
 echo "== plugin effect through ALSA file slave =="
 if command -v cmp >/dev/null 2>&1 && \
-   gcc -std=gnu11 -O2 -Wall -Wextra "$HERE/tests/test_plugin_effect.c" \
+   gcc -std=gnu11 $SAN -Wall -Wextra "$HERE/tests/test_plugin_effect.c" \
      -lasound -lm -o "$TMP/test_plugin_effect"; then
   cat > "$TMP/effect-alsa.conf" <<EOF
 </usr/share/alsa/alsa.conf>
@@ -78,7 +79,7 @@ EOF
   for EFFECT_FMT in s16 s32 float; do
     printf 'enable=0\n' > "$TMP/effect-vsurround.conf"
     rm -f "$TMP/effect-out.raw" "$TMP/effect-in0.raw"
-    if ! ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
+    if ! ASAN_OPTIONS=detect_leaks=0 ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
          "$TMP/test_plugin_effect" vseffect "$EFFECT_FMT" "$TMP/effect-in0.raw"; then
       echo "FAIL: effect enable=0 ($EFFECT_FMT)"
       exit 1
@@ -89,7 +90,7 @@ EOF
     fi
     printf 'enable=1\nwidth=2.00\nambience=0.70\ndecor_delay_ms=14.0\ngain=0.90\n' > "$TMP/effect-vsurround.conf"
     rm -f "$TMP/effect-out.raw" "$TMP/effect-in1.raw"
-    if ! ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
+    if ! ASAN_OPTIONS=detect_leaks=0 ALSA_CONFIG_PATH="$TMP/effect-alsa.conf" ALSA_PLUGIN_DIR="$TMP" \
          "$TMP/test_plugin_effect" vseffect "$EFFECT_FMT" "$TMP/effect-in1.raw"; then
       echo "FAIL: effect enable=1 ($EFFECT_FMT)"
       exit 1
@@ -265,6 +266,12 @@ if [ -f "$CTL" ]; then
   # reset creates a missing config directory
   VSURROUND_CONF="$TMP/newdir/sub/vsurround.conf" sh "$CTL" reset >/dev/null
   grep -q '^enable=0$' "$TMP/newdir/sub/vsurround.conf"
+
+  # reset copies the installed sample when VSURROUND_SAMPLE is provided
+  VSURROUND_CONF="$TMP/sample-vsurround.conf" \
+    VSURROUND_SAMPLE="$HERE/config/vsurround.conf.sample" sh "$CTL" reset >/dev/null
+  grep -q '^enable=0$' "$TMP/sample-vsurround.conf"
+  grep -q '^width=2.00$' "$TMP/sample-vsurround.conf"
 
   # set enable=1 rolls back override when config write fails
   if VSURROUND_CONF=/proc/vsurround-test/vsurround.conf \

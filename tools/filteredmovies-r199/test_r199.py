@@ -27,7 +27,7 @@ xbmc.LOGINFO = 1
 xbmc.LOGWARNING = 2
 xbmc.LOGERROR = 3
 xbmc.log = lambda *args, **kwargs: None
-xbmc.sleep = lambda ms: None
+xbmc.sleep = lambda _ms: None
 xbmc.Monitor = FakeMonitor
 xbmc.Player = object
 xbmc.getInfoLabel = lambda label: ""
@@ -49,7 +49,7 @@ class FakeDialog:
 xbmcgui = types.ModuleType("xbmcgui")
 xbmcgui.WindowXML = object
 xbmcgui.WindowXMLDialog = object
-xbmcgui.Window = lambda wid: None
+xbmcgui.Window = lambda _wid: None
 xbmcgui.ListItem = object
 xbmcgui.Dialog = FakeDialog
 

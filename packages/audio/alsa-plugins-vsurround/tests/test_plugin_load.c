@@ -17,7 +17,7 @@ static int test_one(const char *dev, snd_pcm_format_t fmt, unsigned int ch)
     snd_pcm_uframes_t buffer = 1920;
     unsigned int rate = 48000;
     size_t bps = (size_t)snd_pcm_format_width(fmt) / 8;
-    unsigned char *buf;
+    void *buf;
     int err;
 
     buf = calloc((size_t)frames * ch, bps);

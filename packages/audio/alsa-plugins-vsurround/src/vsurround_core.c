@@ -69,7 +69,7 @@ static int parse_float(const char *v, float *out)
     if (!v || !out)
         return -1;
     x = strtof(v, &end);
-    if (end == v || !end || *end != '\0' || !isfinite(x))
+    if (end == v || *end != '\0' || !isfinite(x))
         return -1;
     *out = x;
     return 0;
@@ -145,7 +145,7 @@ int vsurround_params_load(vsurround_params_t *params, const char *path)
     while (fgets(line, sizeof(line), fp)) {
         char *p = line;
         char *key;
-        char *val;
+        const char *val;
         char *eq;
         char *hash;
 
@@ -210,7 +210,7 @@ int vsurround_init(vsurround_state_t *state, uint32_t rate,
 
     if (!state || !params || rate < 8000 || rate > 192000)
         return -1;
-    memset(state, 0, sizeof(*state));
+    *state = (vsurround_state_t){0};
     state->rate = rate;
     state->params = *params;
     state->params.width = clampf(state->params.width, 0.50f, 2.00f);
@@ -233,20 +233,6 @@ int vsurround_init(vsurround_state_t *state, uint32_t rate,
     state->delay_len = (uint32_t)(delay_samples + 0.5f);
     state->delay_pos = 0;
     return 0;
-}
-
-void vsurround_reset(vsurround_state_t *state)
-{
-    if (!state)
-        return;
-    state->lp_state = 0.0f;
-    state->lp2_state = 0.0f;
-    state->ap1_x1 = 0.0f;
-    state->ap1_y1 = 0.0f;
-    state->ap2_x1 = 0.0f;
-    state->ap2_y1 = 0.0f;
-    memset(state->delay, 0, sizeof(state->delay));
-    state->delay_pos = 0;
 }
 
 static float soft_limit(float x)
