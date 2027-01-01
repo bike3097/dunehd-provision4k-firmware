@@ -1,6 +1,6 @@
 # BETA124 WB 专属处理回执（R283/R284/R285/R287/R288/R289/R290 界面焦点与文字、开机竞态、退出状态与 IPTV 直播交互修复 + 增量编译发布）
 
-> 版本：`1.0.1R1beta124`（分支 `coreelec-21-cpm`，远端合并 HEAD `dbe4295827`，WB 提交后 HEAD 见推送记录）
+> 版本：`1.0.1R1beta124`（分支 `coreelec-21-cpm`，远端合并最终 HEAD `9508215b73`，WB 提交后 HEAD `1d4eb37e2e` / 修正提交见推送记录）
 > 构建机：WB 本地增量编译（builder 用户，`CCACHE_DISABLE=1`），日期 2027-01-01
 > 对应交接：`docs/wb-followup-R283.md`、`docs/wb-followup-R284.md`、`docs/wb-followup-R285.md`、`docs/wb-followup-R287.md`、`docs/wb-followup-R288.md`、`docs/wb-followup-R289.md`、`docs/wb-followup-R290.md`、`docs/fix/BETA123_WB_BUILD_RECEIPT.md`
 
@@ -19,12 +19,12 @@
 | R290（远端已提交） | `packages/mediacenter/kodi-theme-bluray/keymaps/zz-bluray-playback.xml` 新增 `FullscreenLiveTV` 节：`<left>VolumeDown</left>`、`<right>VolumeUp</right>`、`<up>ChannelUp</up>`、`<down>ChannelDown</down>`，直播上下键直接切台（绕开 `confirmchannelswitch=true` 的 `NO_SWITCH` 预览需 OK 流程）、左右键调音量而非快进快退；`FullscreenVideo`/`VideoOSD` 不变，录像/回放/本地视频左右键仍是 `StepBack/StepForward`；不改 Kodi 核心、`guisettings.xml` 与数字键 `0` 的 Kodi 原生上一台切换特例。 |
 | 门禁同步（远端已提交） | `scripts/smoke-test-dune` 补强 R127 断言并新增 R283/R284/R285/R287/R288/R289/R290 专项门禁（含 `dhd-wait-ready.sh` live/coming→live/缺失超时三条仿真路径）；`scripts/lint-scope.txt` 纳入 `dhd-wait-ready.sh`。 |
 | 范围约束 | 不改任何 Kodi C++ 源码与 35 个 Kodi 内置补丁、R282 AVChange 可取消等待、R281 `kodi-waitonnetwork.service`、R280 两项启动日志清理、R277 `BdCloseWorker` 补丁、R279 虚拟环绕强化与预设迁移、DHD 103 overlay、内核 4.9.269、Image.lzo、DTB、ALSA 1.2.11、虚拟环绕插件与默认 stock 配置、`dune-selftest.sh`（保持 v6.12）。 |
-| 版本同步（WB） | `options` 升 `DUNE_RELEASE_TAG=1.0.1R1beta124`；新增 `release-notes-1.0.1R1beta124`（R283/R284/R285/R287/R288 段 + beta123 及以下历史归档）；`scripts/smoke-test-dune` 当前版本断言同步，保留历史 release-notes 引用与历史文档名；README 当前版本行与回执指向更新。 |
+| 版本同步（WB） | `options` 升 `DUNE_RELEASE_TAG=1.0.1R1beta124`；新增 `release-notes-1.0.1R1beta124`（R283/R284/R285/R287/R288/R289/R290 段 + beta123 及以下历史归档）；`scripts/smoke-test-dune` 当前版本断言同步，保留历史 release-notes 引用与历史文档名；README 当前版本行与回执指向更新。 |
 
 ## 二、重要口径
 
 - 内核仍为 Amlogic **4.9.269**；Kodi 内置补丁 **35 个**（不变）；设备内核补丁 13 个、media_modules-aml 2 个；`CONFIG_DEBUG_ATOMIC_SLEEP=y`、`CONFIG_PANIC_TIMEOUT=5` 保留。
-- 镜像内 `kodi.bin` 29,535,504 B，SHA256 `ccc93c4ac2aab318a29b6aa35688017643356a110e21437a5eddeb51c7009c51`。因 R288 修改的 `kodi.service` 归属 `kodi` 包，触发 `kodi.bin` 重新 stamp；与 beta123（`e74dc357509320345241079bc855cecb017a2645d56ba6dd36bf06025eaaf227`）**仅偏移 27231901–27231905 区间内的 4 字节内嵌构建时间戳不同**（`13902` → `44957`），功能字节完全等价，无 Kodi C++ 改动。
+- 镜像内 `kodi.bin` 29,535,504 B，SHA256 `ccc93c4ac2aab318a29b6aa35688017643356a110e21437a5eddeb51c7009c51`。因 R288 修改的 `kodi.service` 归属 `kodi` 包，触发 `kodi.bin` 重新 stamp；与 beta123（`e74dc357509320345241079bc855cecb017a2645d56ba6dd36bf06025eaaf227`）**仅偏移 27231901–27231905 区间内的 4 字节内嵌构建时间戳不同**（`20270101113902` → `20270101144957`），功能字节完全等价，无 Kodi C++ 改动。
 - `kodi-waitonnetwork.service` `611828cf…`、`vsurround.so` `d9bd88a0…`、`vsurround-ctl.sh` `8b6b438b…`、`vsurround.conf.sample` `85924c6d…`、`dune-control/default.py`、`90-alsa-restore.rules` `79febb58…`、`kodi.conf` `a59af3b7…`、`kodi.sh` `1f7c5370…`、`libasound.so.2.0.0` `473f5dda…`、`dune-selftest.sh` v6.12 `d4650154…`、`Image.lzo` `bfd1bc46…`、`dtb.img` `6dd0e3a0…` 与 beta123 完全一致；唯一 103 `dhdpci.ko`（`d18b81e6…`）不变；`smp-affinity.sh` 默认关闭与 `boot-trace.sh` 取证脚本保留。
 - 对外更新日志为用户视角，不写编译/测试/补丁内部词；beta124 真机验收未执行，不冒充完成。
 
