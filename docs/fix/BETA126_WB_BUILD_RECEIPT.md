@@ -1,6 +1,6 @@
 # BETA126 WB 专属处理回执（R292：多实例插件隐藏空设置入口、IPTV 源设置直开实例 1 + 增量编译发布）
 
-> 版本：`1.0.1R1beta126`（分支 `coreelec-21-cpm`；远端基线 `658d42d040`，WB 提交 HEAD 见推送记录）
+> 版本：`1.0.1R1beta126`（分支 `coreelec-21-cpm`；远端基线 `658d42d040`，WB 主提交 HEAD `6e62d156af` / 修正提交见推送记录）
 > 构建机：WB 本地增量编译（builder 用户，`CCACHE_DISABLE=1`），日期 2027-01-01
 > 对应交接：`docs/wb-followup-R292.md`、`docs/fix/R292_iptv_addon_settings_empty_visible.md`、`docs/fix/BETA125_WB_BUILD_RECEIPT.md`
 
