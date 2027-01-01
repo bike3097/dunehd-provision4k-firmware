@@ -180,23 +180,9 @@ if [ -x /usr/lib/coreelec/skin-avdvplus-migration ] && \
   /usr/lib/coreelec/skin-avdvplus-migration
 fi
 
-if [ -n "$KODI_AE_SINK" ]; then
-
-  echo "KODI_AE_SINK env variable is deprecated and will be removed in the future."
-  echo "Use the --audio-backend command line switch instead."
-
-  if [ "$KODI_AE_SINK" = "PIPEWIRE" ]; then
-    ENV_ARGS="--audio-backend=pipewire"
-  elif [ "$KODI_AE_SINK" = "PULSE" ]; then
-    ENV_ARGS="--audio-backend=pulseaudio"
-  elif [ "$KODI_AE_SINK" = "ALSA" ]; then
-    ENV_ARGS="--audio-backend=alsa"
-  elif [ "$KODI_AE_SINK" = "SNDIO" ]; then
-    ENV_ARGS="--audio-backend=sndio"
-  elif [ "$KODI_AE_SINK" = "ALSA+PULSE" ]; then
-    ENV_ARGS="--audio-backend=alsa+pulseaudio"
-  fi
-fi
+# [R280] 本项目固定 ALSA 1.2.11 + vsurround 音频透传链路，直接以命令行开关
+# 指定音频后端，替代已废弃的 KODI_AE_SINK 环境变量及其两行 deprecated 提示。
+ENV_ARGS="--audio-backend=alsa"
 
 # [R164/R214] 冷启动 EDID 缺失时 Kodi 会以 0 TTF / ProbeResolutions failed 启动，
 # 即便稍后 HDMI 热插拔 disp_cap 恢复，已加载的字体也不会自动重建（真机 beta67
