@@ -1,0 +1,145 @@
+diff --git a/xbmc/addons/gui/GUIDialogAddonSettings.h b/xbmc/addons/gui/GUIDialogAddonSettings.h
+--- a/xbmc/addons/gui/GUIDialogAddonSettings.h
++++ b/xbmc/addons/gui/GUIDialogAddonSettings.h
+@@ -22,6 +22,14 @@
+   bool OnAction(const CAction& action) override;
+ 
+   static bool ShowForAddon(const ADDON::AddonPtr& addon, bool saveToDisk = true);
++  /*!
++   * \brief Open the settings dialog for a specific add-on instance.
++   * \param addon The add-on.
++   * \param instanceId The add-on instance id.
++   * \return True if the dialog was opened, false if the instance does not exist or has no
++   *         settings visible at any setting level.
++   */
++  static bool ShowForInstance(const ADDON::AddonPtr& addon, ADDON::AddonInstanceId instanceId);
+   static void SaveAndClose();
+ 
+   std::string GetCurrentAddonID() const;
+diff --git a/xbmc/addons/gui/GUIDialogAddonSettings.cpp b/xbmc/addons/gui/GUIDialogAddonSettings.cpp
+--- a/xbmc/addons/gui/GUIDialogAddonSettings.cpp
++++ b/xbmc/addons/gui/GUIDialogAddonSettings.cpp
+@@ -33,11 +33,47 @@
+ #include "utils/log.h"
+ #include "view/ViewStateSettings.h"
+ 
++#include <algorithm>
++
+ #define CONTROL_BTN_LEVELS 20
+ 
+ using namespace ADDON;
+ using namespace KODI::MESSAGING;
+ 
++namespace
++{
++/*!
++ * \brief Check whether an add-on or one of its instances has settings visible at any
++ *        user-selectable setting level (Basic..Expert).
++ *
++ * Some multi-instance add-ons keep only hidden/internal settings (level 4) in their
++ * add-on level settings.xml for migration purposes. HasSettings() is true for those,
++ * but the settings dialog would open with no visible categories. Only offer or open
++ * settings when there is at least one category visible at the highest user level.
++ */
++bool HasVisibleSettings(const ADDON::AddonPtr& addon, ADDON::AddonInstanceId instanceId)
++{
++  if (!addon || !addon->HasSettings(instanceId))
++    return false;
++
++  const auto settings = addon->GetSettings(instanceId);
++  if (!settings)
++    return false;
++
++  const auto* settingsManager = settings->GetSettingsManager();
++  if (!settingsManager)
++    return false;
++
++  for (const auto& section : settingsManager->GetSections())
++  {
++    if (section && !section->GetCategories(SettingLevel::Expert).empty())
++      return true;
++  }
++
++  return false;
++}
++} // namespace
++
+ CGUIDialogAddonSettings::CGUIDialogAddonSettings()
+   : CGUIDialogSettingsManagerBase(WINDOW_DIALOG_ADDON_SETTINGS, "DialogAddonSettings.xml")
+ {
+@@ -163,12 +199,26 @@
+     return ShowForSingleInstance(addon, saveToDisk);
+ }
+ 
++bool CGUIDialogAddonSettings::ShowForInstance(const ADDON::AddonPtr& addon,
++                                              ADDON::AddonInstanceId instanceId)
++{
++  if (!addon || instanceId == ADDON_SETTINGS_ID)
++    return false;
++
++  const auto ids = addon->GetKnownInstanceIds();
++  if (std::find(ids.begin(), ids.end(), instanceId) == ids.end() ||
++      !HasVisibleSettings(addon, instanceId))
++    return false;
++
++  return ShowForSingleInstance(addon, true, instanceId);
++}
++
+ bool CGUIDialogAddonSettings::ShowForSingleInstance(
+     const ADDON::AddonPtr& addon,
+     bool saveToDisk,
+     ADDON::AddonInstanceId instanceId /* = ADDON::ADDON_SETTINGS_ID */)
+ {
+-  if (!addon->HasSettings(instanceId))
++  if (!addon || !HasVisibleSettings(addon, instanceId))
+   {
+     // addon does not support settings, inform user
+     HELPERS::ShowOKDialogText(CVariant{24000}, CVariant{24030});
+@@ -268,7 +318,7 @@
+       itemsGeneral.Add(item);
+     }
+ 
+-    if (addon->HasSettings(ADDON_SETTINGS_ID))
++    if (HasVisibleSettings(addon, ADDON_SETTINGS_ID))
+     {
+       item = std::make_shared<CFileItem>(g_localizeStrings.Get(10013)); // Edit Add-on settings
+       item->SetProperty("id", ADDON_SETTINGS_ID);
+diff --git a/xbmc/interfaces/builtins/AddonBuiltins.cpp b/xbmc/interfaces/builtins/AddonBuiltins.cpp
+--- a/xbmc/interfaces/builtins/AddonBuiltins.cpp
++++ b/xbmc/interfaces/builtins/AddonBuiltins.cpp
+@@ -33,6 +33,7 @@
+ #include "utils/URIUtils.h"
+ #include "utils/log.h"
+ 
++#include <cstdlib>
+ #include <memory>
+ 
+ #if defined(TARGET_DARWIN)
+@@ -327,13 +328,25 @@
+ /*! \brief Open the settings for a given add-on.
+  *  \param params The parameters.
+  *  \details params[0] = The add-on ID.
++ *           params[1] = Optional add-on instance ID to open directly. If it does not exist
++ *                       or has no visible settings, fall back to the normal add-on settings UI.
+  */
+ static int AddonSettings(const std::vector<std::string>& params)
+ {
+   AddonPtr addon;
+-  if (CServiceBroker::GetAddonMgr().GetAddon(params[0], addon, OnlyEnabled::CHOICE_YES))
+-    CGUIDialogAddonSettings::ShowForAddon(addon);
++  if (!CServiceBroker::GetAddonMgr().GetAddon(params[0], addon, OnlyEnabled::CHOICE_YES))
++    return 0;
+ 
++  if (params.size() > 1 && StringUtils::IsInteger(params[1]))
++  {
++    const int instanceId = std::atoi(params[1].c_str());
++    if (instanceId > 0 &&
++        CGUIDialogAddonSettings::ShowForInstance(
++            addon, static_cast<AddonInstanceId>(instanceId)))
++      return 0;
++  }
++
++  CGUIDialogAddonSettings::ShowForAddon(addon);
+   return 0;
+ }
+ 

@@ -422,8 +422,9 @@
         <!-- R207：直播助手（频道号直输/分组/上次频道/EPG/录制提示/直播流信息） -->
         <item><label>$LOCALIZE[31860]</label><onclick condition="System.AddonIsEnabled(script.dune-control)">RunScript(script.dune-control,live)</onclick><onclick condition="!System.AddonIsEnabled(script.dune-control)">Notification($LOCALIZE[31047],$LOCALIZE[31631],5000)</onclick></item>
         <item><label>$LOCALIZE[31629]</label><onclick>ActivateWindow(TVChannels)</onclick></item>
+        <!-- R292：IPTV Simple 为多实例插件，直接打开第一个实例的真实设置；实例不存在时核心回退到插件设置选择框 -->
         <!-- IPTV Simple 是预装客户端；未安装/未启用时打开插件浏览器，避免确认键死键 -->
-        <item><label>$LOCALIZE[31622]</label><onclick condition="System.AddonIsEnabled(pvr.iptvsimple)">Addon.OpenSettings(pvr.iptvsimple)</onclick><onclick condition="!System.AddonIsEnabled(pvr.iptvsimple)">ActivateWindow(AddonBrowser)</onclick></item>
+        <item><label>$LOCALIZE[31622]</label><onclick condition="System.AddonIsEnabled(pvr.iptvsimple)">Addon.OpenSettings(pvr.iptvsimple,1)</onclick><onclick condition="!System.AddonIsEnabled(pvr.iptvsimple)">ActivateWindow(AddonBrowser)</onclick></item>
         <item><label>$LOCALIZE[31623]</label><onclick>ActivateWindow(PvrSettings)</onclick></item>
         <item><label>$LOCALIZE[31624]</label><onclick>ActivateWindow(PVRChannelManager)</onclick></item>
         <item><label>$LOCALIZE[31625]</label><onclick>ActivateWindow(PVRGroupManager)</onclick></item>
