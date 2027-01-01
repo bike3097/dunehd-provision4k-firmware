@@ -1532,4 +1532,36 @@
       <aspectratio>stretch</aspectratio>
     </control>
   </include>
+
+  <!-- R289：IPTV 数字键直接调台时显示已输入频道号。
+       Kodi 核心把遥控器数字写入 $INFO[PVR.ChannelNumberInput]，但原皮肤所有窗口都未引用
+       该 infolabel，按数字键完全无反馈；无唯一匹配时核心等待 numericchannelswitchtimeout
+       （默认 2000ms）后切台，有唯一匹配立即切台，按 OK 也可立即执行当前输入。
+       仅在有输入缓冲时显示，不抢焦点、不绑定动作；全屏播放用 x=1500，PVR 列表/指南用默认
+       x=800 顶部居中（避开左侧标题与右侧页头文本，y=4..128 不压金色分隔线）。 -->
+  <include name="PVRChannelNumberInput">
+    <param name="x">800</param>
+    <param name="y">4</param>
+    <definition>
+      <control type="group">
+        <posx>$PARAM[x]</posx><posy>$PARAM[y]</posy>
+        <width>300</width><height>124</height>
+        <visible>!String.IsEmpty(PVR.ChannelNumberInput)</visible>
+        <include content="SolidRect">
+          <param name="x" value="0"/><param name="y" value="0"/>
+          <param name="w" value="300"/><param name="h" value="124"/><param name="color" value="scrim"/>
+        </include>
+        <control type="image">
+          <posx>0</posx><posy>0</posy><width>5</width><height>124</height>
+          <texture colordiffuse="$VAR[ThemeAccentVar]">solid.png</texture>
+        </control>
+        <control type="label">
+          <posx>20</posx><posy>0</posy><width>260</width><height>124</height>
+          <font>Clock</font><textcolor>$VAR[ThemeBrightVar]</textcolor>
+          <align>center</align><aligny>center</aligny>
+          <label>$INFO[PVR.ChannelNumberInput]</label>
+        </control>
+      </control>
+    </definition>
+  </include>
 </includes>

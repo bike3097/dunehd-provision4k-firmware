@@ -50,5 +50,7 @@
         </control>
       </focusedlayout>
     </control>
+    <!-- R289：频道 OSD 内按数字键显示已输入频道号 -->
+    <include content="PVRChannelNumberInput"/>
   </controls>
 </window>

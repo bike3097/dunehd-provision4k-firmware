@@ -12001,6 +12001,73 @@ else
   ng "R288 kodi.service ExecStop 门禁失败"
 fi
 
+# R289: beta123 IPTV 数字键直接调台时屏幕不显示输入数字（skin.bluray 全皮肤无
+# PVR.ChannelNumberInput 引用），且 Kodi 默认 numericchannelswitchtimeout=2000ms，
+# 单数字同前缀候选需等待 2 秒或按 OK 立即执行。皮肤新增只读数字提示 include 并用于
+# 4 个窗口，advancedsettings.xml 默认超时调为 1000ms。
+if python3 -B - "$ROOT" <<'PYR289'
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+base = os.path.join(root, "packages/mediacenter/kodi-theme-bluray/files/1080p")
+
+inc_raw = open(os.path.join(base, "Includes.xml"), encoding="utf-8").read()
+assert "R289" in inc_raw, "Includes.xml R289 marker missing"
+inc_root = ET.fromstring(inc_raw)
+defs = [i for i in inc_root.findall("include") if i.get("name") == "PVRChannelNumberInput"]
+assert len(defs) == 1, "PVRChannelNumberInput definition count=%d" % len(defs)
+grp = defs[0].find("definition/control")
+assert grp is not None and grp.get("type") == "group", "PVRChannelNumberInput must be a group"
+assert "!String.IsEmpty(PVR.ChannelNumberInput)" in (grp.findtext("visible") or ""), "missing visible condition"
+assert (grp.findtext("width") or "").strip() == "300" and (grp.findtext("height") or "").strip() == "124"
+assert "id" not in grp.attrib, "digit hint group must stay non-focusable (no id)"
+lbls = [c for c in grp.iter("control") if c.get("type") == "label"]
+assert len(lbls) == 1, "digit hint label count=%d" % len(lbls)
+assert (lbls[0].findtext("label") or "").strip() == "$INFO[PVR.ChannelNumberInput]"
+assert (lbls[0].findtext("font") or "").strip() == "Clock"
+params = {p.get("name"): (p.text or "").strip() for p in defs[0].findall("param")}
+assert params.get("x") == "800" and params.get("y") == "4", "include default pos=%r" % (params,)
+
+want_windows = {
+    "VideoFullScreen.xml": {"x": "1500", "y": "48"},
+    "MyPVRChannels.xml": {},
+    "MyPVRGuide.xml": {},
+    "DialogPVRChannelsOSD.xml": {},
+}
+for fn, want in want_windows.items():
+    raw = open(os.path.join(base, fn), encoding="utf-8").read()
+    assert "R289" in raw, fn + " R289 marker missing"
+    wr = ET.fromstring(raw)
+    uses = [i for i in wr.findall(".//include") if i.get("content") == "PVRChannelNumberInput"]
+    assert len(uses) == 1, "%s PVRChannelNumberInput use count=%d" % (fn, len(uses))
+    got = {p.get("name"): p.get("value") for p in uses[0].findall("param")}
+    assert got == want, "%s include params=%r want=%r" % (fn, got, want)
+
+adv_rel = "projects/Amlogic-ce/packages/mediacenter/kodi/config/advancedsettings.xml"
+adv = ET.parse(os.path.join(root, adv_rel)).getroot()
+assert adv.tag == "advancedsettings" and adv.get("version") == "1.0"
+assert (adv.findtext("pvr/numericchannelswitchtimeout") or "").strip() == "1000", \
+    "R289 numericchannelswitchtimeout missing/not 1000"
+
+doc = open(os.path.join(root, "docs/fix/R289_iptv_numeric_channel_input.md"), encoding="utf-8").read()
+for tok in ("R289", "PVR.ChannelNumberInput", "PVRChannelNumberInput", "numericchannelswitchtimeout",
+            "1000", "2000", "真机动态复测", "beta123", "MyPVRChannels.xml", "MyPVRGuide.xml",
+            "DialogPVRChannelsOSD.xml", "VideoFullScreen.xml", "按 OK"):
+    assert tok in doc, tok
+wb = open(os.path.join(root, "docs/wb-followup-R289.md"), encoding="utf-8").read()
+for tok in ("R289", "beta124", "PVRChannelNumberInput", "numericchannelswitchtimeout", "1000",
+            "不需要重新编译 `kodi.bin`", "真机验收", "MyPVRChannels.xml"):
+    assert tok in wb, tok
+print("R289 IPTV numeric channel input assertions OK")
+PYR289
+then
+  ok "R289：IPTV 数字键提示 include 覆盖 4 窗口、advancedsettings 数字调台超时 1000ms 门禁通过"
+else
+  ng "R289 IPTV 数字键提示门禁失败"
+fi
+
 if [ "$BUILD_OK" -eq 0 ]; then
   echo "  （未检测到构建产物 $IMG 与 target/*.tar：$SKIP 条镜像级判据记为 SKIP）"
 fi

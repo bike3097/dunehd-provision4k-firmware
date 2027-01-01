@@ -168,5 +168,7 @@
     <include content="BottomNav">
       <param name="up" value="20"/>
     </include>
+    <!-- R289：EPG 指南内按数字键显示已输入频道号 -->
+    <include content="PVRChannelNumberInput"/>
   </controls>
 </window>

@@ -12,5 +12,12 @@
   <samba>
     <clienttimeout>30</clienttimeout>
   </samba>
+  <!-- R289：数字键直接调台等待时间从 Kodi 默认 2000ms 调为 1000ms。
+       单按 1~9 等带同前缀候选（如 1 与 10~17）时，电视式约 1 秒无后续数字即自动切台；
+       输入唯一完整频道号（如 13）仍立即切台，不需要按 OK。范围 50~60000，由
+       CAdvancedSettings 读取 <pvr><numericchannelswitchtimeout>。 -->
+  <pvr>
+    <numericchannelswitchtimeout>1000</numericchannelswitchtimeout>
+  </pvr>
   <splash>false</splash>
 </advancedsettings>

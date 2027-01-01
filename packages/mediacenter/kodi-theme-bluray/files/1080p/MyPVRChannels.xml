@@ -205,5 +205,7 @@
     <include content="BottomNav">
       <param name="up" value="20"/>
     </include>
+    <!-- R289：频道列表内按数字键显示已输入频道号 -->
+    <include content="PVRChannelNumberInput"/>
   </controls>
 </window>

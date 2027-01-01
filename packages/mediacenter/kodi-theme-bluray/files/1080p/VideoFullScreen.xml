@@ -20,5 +20,10 @@
         <label>$INFO[VideoPlayer.Time(hh:mm:ss)] / $INFO[VideoPlayer.Duration(hh:mm:ss)]</label>
       </control>
     </control>
+    <!-- R289：数字键输入频道号提示（右上角，避开左上播放信息条） -->
+    <include content="PVRChannelNumberInput">
+      <param name="x" value="1500"/>
+      <param name="y" value="48"/>
+    </include>
   </controls>
 </window>
