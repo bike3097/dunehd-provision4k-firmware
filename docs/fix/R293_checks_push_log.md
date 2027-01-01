@@ -23,4 +23,5 @@
 
 ## 推送记录
 
-待最终推送后填入远端引用核验。
+- 主提交：`ece08b747e`（R293 代码/门禁/文档，16 文件）。
+- 本文档回填提交 hash 的后续文档提交与主提交一并推送 `origin/coreelec-21-cpm`；远端核验以 `git ls-remote --heads origin coreelec-21-cpm` 与 `git fetch origin` 后的远端树包含 `docs/fix/R293_code_audit.md`、`ece08b747e` 为准（见最终回执）。
