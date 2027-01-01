@@ -17,7 +17,11 @@ EnvironmentFile=/storage/.cache/coreelec/network_wait
 ExecStart=/usr/sbin/connmand-wait-online --timeout=${WAIT_NETWORK_TIME}
 StandardOutput=tty
 RemainAfterExit=yes
-SuccessExitStatus=1
+# [R281] connmand-wait-online 1.44 超时返回 -ETIMEDOUT（main 返回 110）；
+# 旧配置只有 SuccessExitStatus=1，开机网络 10s 内未就绪就把本单元标成 failed，
+# 进而让 systemctl --failed / dune-selftest 报失败。110 属设计内超时兜底，按成功处理；
+# 其它异常退出码（如 D-Bus/参数错误）仍保留失败状态便于定位。
+SuccessExitStatus=1 110
 
 [Install]
 WantedBy=network-online.target

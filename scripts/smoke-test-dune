@@ -5876,6 +5876,7 @@ auto_unit = open(os.path.join(proj_kodi, 'system.d/kodi-autostart.service'), enc
 assert all('network-online.target' not in l for l in after_line(auto_unit)), 'project kodi-autostart still After network-online'
 wait_unit = open(os.path.join(proj_kodi, 'system.d/kodi-waitonnetwork.service'), encoding='utf-8').read()
 assert 'Environment=WAIT_NETWORK_TIME=3' in wait_unit, 'project kodi-waitonnetwork lacks WAIT_NETWORK_TIME=3 fallback'
+assert 'SuccessExitStatus=1 110' in wait_unit, 'project kodi-waitonnetwork must accept connmand-wait-online timeout exit 110'
 
 skin_unit = open(os.path.join(root, 'projects/Amlogic-ce/devices/Amlogic-ng/filesystem/usr/lib/systemd/system/skin-selfheal.service'), encoding='utf-8').read()
 assert 'Conflicts=shutdown.target' in skin_unit and 'Before=kodi.service shutdown.target' in skin_unit, 'skin-selfheal missing shutdown ordering'
@@ -11601,6 +11602,34 @@ then
   ok "R279：虚拟环绕默认标准明显增强（width 2.0/ambience 0.70/14ms 双抽头 + 30ms 缓冲 + 旧预设自动迁移）门禁通过"
 else
   ng "R279 虚拟环绕效果增强门禁失败"
+fi
+
+# R281: beta121 真机出现 kodi-waitonnetwork.service failed；ConnMan 1.44 的
+# connmand-wait-online 超时返回 110，而单元只把 1 视为成功。补 110 为可接受超时码。
+if python3 -B - "$ROOT" <<'PYR281'
+import os
+import sys
+
+root = sys.argv[1]
+def rd(rel):
+    return open(os.path.join(root, rel), encoding="utf-8").read()
+
+unit_path = "projects/Amlogic-ce/packages/mediacenter/kodi/system.d/kodi-waitonnetwork.service"
+unit = rd(unit_path)
+assert "ExecStart=/usr/sbin/connmand-wait-online --timeout=${WAIT_NETWORK_TIME}" in unit
+assert "Environment=WAIT_NETWORK_TIME=3" in unit
+success_lines = [l.strip() for l in unit.splitlines() if l.strip().startswith("SuccessExitStatus=")]
+assert len(success_lines) == 1, success_lines
+codes = success_lines[0].split("=", 1)[1].split()
+assert "110" in codes and "1" in codes, success_lines
+for rel in ("docs/fix/R281_kodi_waitonnetwork_timeout_failed.md", "docs/wb-followup-R281.md"):
+    assert os.path.isfile(os.path.join(root, rel)), rel
+print("R281 kodi-waitonnetwork timeout exit 110 assertions OK")
+PYR281
+then
+  ok "R281：kodi-waitonnetwork 接受 connmand-wait-online 超时退出码 110（不再误报 failed）门禁通过"
+else
+  ng "R281 kodi-waitonnetwork 超时退出码门禁失败"
 fi
 
 if [ "$BUILD_OK" -eq 0 ]; then
