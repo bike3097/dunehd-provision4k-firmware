@@ -1,0 +1,139 @@
+--- a/xbmc/platform/posix/filesystem/SMBWSDiscoveryListener.cpp
++++ b/xbmc/platform/posix/filesystem/SMBWSDiscoveryListener.cpp
+@@ -9,6 +9,7 @@
+ #include "SMBWSDiscoveryListener.h"
+ 
+ #include "ServiceBroker.h"
++#include "URL.h"
+ #include "filesystem/CurlFile.h"
+ #include "settings/Settings.h"
+ #include "settings/SettingsComponent.h"
+@@ -21,6 +22,7 @@
+ #include <array>
+ #include <chrono>
+ #include <mutex>
++#include <sstream>
+ #include <stdio.h>
+ #include <string>
+ #include <utility>
+@@ -36,6 +38,54 @@
+ namespace WSDiscovery
+ {
+ 
++namespace
++{
++/*!
++ * \brief Check whether a WS-Discovery Types value advertises a computer.
++ *
++ * A probe for wsdp:Device is also answered by printers and scanners. Their Types
++ * value has no Computer type, so they must not be queried as SMB servers.
++ */
++bool HasComputerType(const std::string& types)
++{
++  std::istringstream list(types);
++  std::string type;
++  while (list >> type)
++  {
++    const size_t colon = type.rfind(':');
++    if (type.substr(colon == std::string::npos ? 0 : colon + 1) == "Computer")
++      return true;
++  }
++  return false;
++}
++
++/*!
++ * \brief Select the first IPv4 HTTP transport address from a WS-Discovery XAddrs list.
++ *
++ * XAddrs is a whitespace-separated list of transport URLs (one per device address).
++ * CCurlFile accepts a single URL only, so the raw list fails with CURLE_URL_MALFORMAT.
++ * This listener uses an IPv4 socket, so IPv6 and non-HTTP entries are skipped.
++ */
++std::string SelectIPv4XAddr(const std::string& xaddrs, std::string& host)
++{
++  std::istringstream list(xaddrs);
++  std::string candidate;
++  while (list >> candidate)
++  {
++    const CURL url(candidate);
++    if (!url.IsProtocol("http") && !url.IsProtocol("https"))
++      continue;
++    const std::string& urlHost = url.GetHostName();
++    in_addr address;
++    if (urlHost.empty() || inet_pton(AF_INET, urlHost.c_str(), &address) != 1)
++      continue;
++    host = urlHost;
++    return candidate;
++  }
++  return {};
++}
++} // namespace
++
+ // Templates for SOAPXML messages for WS-Discovery messages
+ static const std::string soap_msg_templ =
+     "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+@@ -419,12 +469,19 @@
+   info.types = types;
+   std::string address = wsd_tag_find(buffer, address_tag);
+   info.address = address;
+-  std::string xaddrs = wsd_tag_find(buffer, xaddrs_tag);
+-  info.xaddrs = xaddrs;
+ 
+-  if (xaddrs.empty() && (action != WSD_ACT_BYE))
++  if (action != WSD_ACT_BYE && !types.empty() && !HasComputerType(types))
++  {
++    CLog::Log(LOGDEBUG, LOGWSDISCOVERY,
++              "CWSDiscoveryListenerUDP::ParseBuffer - Ignoring non-computer device");
++    PrintWSDInfo(info);
++    return;
++  }
++
++  const std::string rawXAddrs = wsd_tag_find(buffer, xaddrs_tag);
++  if (rawXAddrs.empty() && (action != WSD_ACT_BYE))
+   {
+-    // Do a resolve against address to hopefully receive an xaddrs field=
++    // Do a resolve against address to hopefully receive an xaddrs field
+     CLog::Log(LOGDEBUG, LOGWSDISCOVERY,
+               "CWSDiscoveryListenerUDP::ParseBuffer - Resolve Action dispatched");
+     AddCommand(WSD_ACT_RESOLVE, address);
+@@ -433,17 +490,19 @@
+     return;
+   }
+ 
+-  const std::string delim1 = "://";
+-  const std::string delim2 = ":";
+-  size_t found = info.xaddrs.find(delim1);
+-  if (found != std::string::npos)
++  if (!rawXAddrs.empty())
+   {
+-    std::string tmpxaddrs = info.xaddrs.substr(found + delim1.size());
+-    if (tmpxaddrs[0] != '[')
++    std::string xaddrsHost;
++    info.xaddrs = SelectIPv4XAddr(rawXAddrs, xaddrsHost);
++    if (info.xaddrs.empty())
+     {
+-      found = std::min(tmpxaddrs.find(delim2), tmpxaddrs.find('/'));
+-      info.xaddrs_host = tmpxaddrs.substr(0, found);
++      CLog::Log(LOGDEBUG, LOGWSDISCOVERY,
++                "CWSDiscoveryListenerUDP::ParseBuffer - No usable IPv4 HTTP XAddr in {}",
++                rawXAddrs);
++      PrintWSDInfo(info);
++      return;
+     }
++    info.xaddrs_host = xaddrsHost;
+   }
+ 
+   {
+@@ -461,6 +520,13 @@
+         CLog::Log(LOGDEBUG, LOGWSDISCOVERY,
+                   "CWSDiscoveryListenerUDP::ParseBuffer - Actionable message");
+         UnicastGet(info);
++        if (info.computer.empty() && !HasComputerType(info.types))
++        {
++          CLog::Log(LOGDEBUG, LOGWSDISCOVERY,
++                    "CWSDiscoveryListenerUDP::ParseBuffer - No computer metadata; ignoring device");
++          PrintWSDInfo(info);
++          return;
++        }
+         m_vecWSDInfo.emplace_back(info);
+         WSInstance.SetItems(m_vecWSDInfo);
+         PrintWSDInfo(info);
