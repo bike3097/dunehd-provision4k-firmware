@@ -23,4 +23,6 @@
 
 ## 推送记录
 
-待最终推送后填入远端引用核验。
+- 主提交：`f4ca659b64`（R295 补丁、门禁脚本 3 个、文档 3 份，7 文件，+361/-48）。
+- 已推送 `origin/coreelec-21-cpm`：`a9f89f730a..f4ca659b64`；`git ls-remote --heads origin coreelec-21-cpm` 返回 `f4ca659b64f81eadff898972464ae4e78e210ff6 refs/heads/coreelec-21-cpm`。
+- 本检查日志回填提交后再次推送；远端最终 HEAD 以 `git ls-remote` 与 `git fetch origin` 后远端树包含 `docs/fix/R295_checks_push_log.md`、`kodi-140-r295-wsd-xaddrs-computer-filter.patch` 为准。
