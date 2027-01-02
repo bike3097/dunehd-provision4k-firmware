@@ -41,7 +41,7 @@
 
 | 项目 | 实测结果 |
 |---|---|
-| 源码 HEAD 与版本提交 | `coreelec-21-cpm` 拉取远端 `5de152219c` 并 fast-forward 并入；`DUNE_RELEASE_TAG="1.0.1R1"`，`release-notes-1.0.1R1` 存在；WB 最终提交 HEAD 见第六节 |
+| 源码 HEAD 与版本提交 | `coreelec-21-cpm` 拉取远端 `5de152219c` 并 fast-forward 并入；`DUNE_RELEASE_TAG="1.0.1R1"`，`release-notes-1.0.1R1` 存在；WB 主提交 `81d2cd43ac`，最终 HEAD 见第六节 |
 | 构建时间 / 用户 / 日志 | 2027-01-02，`runuser -u builder`，`CCACHE_DISABLE=1`；`scripts/image release` rc=0、`scripts/image mkimage` rc=0；清理旧 Kodi 解压目录与 `image/.stamps/kodi` 后应用 39 补丁（含 `kodi-140-r295-wsd-xaddrs-computer-filter.patch`） |
 | `compile_check_all.sh` | rc=0：39 个 Kodi 内置补丁零 fuzz 应用 + 53/53 真实交叉编译通过；`SMBWSDiscoveryListener.cpp`（R295）、`DVDInputStreamBluray.cpp`（R291）、`StereoscopicsManager.cpp`（R291）均 OK，0 错误 0 警告 |
 | `run_gates.sh` 全量门禁 | 构建前 `GATES FAILS=0`（smoke 508/0/32、harness 68/0、lint 0/0 SKIP=0、verify-kdk 0/0、皮肤三项、ci-local 0/0、audit-extra 0/0、dtb-selftest OK、`.orig/.rej` 0）；构建后 `GATES FAILS=0`（smoke 515/0/29、其余同上全绿，含 `PASS aarch64-asan`） |
@@ -62,3 +62,9 @@
 3. **基础健康**：`systemctl --failed` 0 项；`sh /usr/lib/coreelec/dune-selftest.sh --no-bundle` 为 FAIL=0 WARN=0；确认 `skin.bluray`、103 overlay `dhdpci.ko`（3,009,968 B）、内置 `dovi5-blob.ko` 均保留。
 4. **稳定版回归**：连续重启 3–5 次均进入主桌面；本地/Emby/蓝光 ISO 播放与退出正常；R261 长片 ±30 秒跳转正常；IPTV 数字键、回切、上下切台、左右音量正常；虚拟环绕菜单开关/预设与重启 Kodi 正常，无新增崩溃、花屏、卡死、SIGKILL。
 5. **放行/回滚**：上述全部通过后才将 `1.0.1R1` 标为正式稳定版；若 R295 日志复现或出现播放/重启/IPTV 回归，不回退为稳定版，保留 beta127 并记录日志/复现步骤交给源码侧继续处理。App（DuneRemote）本轮不纳入真机验收。
+
+## 六、WB 提交与推送记录
+
+- 远端基线：`5de152219c`（R295 修复与 `1.0.1R1` 稳定版切换、回执模板与检查日志）。
+- WB 主提交：`81d2cd43ac`（README、本回执第四节实测值与站点发布结果回填）；随后补充本节 HEAD 与推送口径并提交。
+- 推送记录：主提交与本节口径修正提交均已推送 GitHub / Gitee 的 `coreelec-21-cpm` 分支，最终双端 HEAD 一致、工作树干净、临时凭据已清除。
