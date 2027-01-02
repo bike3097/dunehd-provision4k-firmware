@@ -1,8 +1,8 @@
 # STABLE 1.0.1R1 WB 专属处理回执（稳定版构建发布、门禁与真机验收回填）
 
-> 版本：`1.0.1R1`（稳定版，分支 `coreelec-21-cpm`；源码基线 `007c034a62`，本次版本/回执提交见推送记录）
-> 构建机：WB 本地增量编译（待 WB 回填日期、构建用户、耗时）
-> 状态：**源码侧稳定版准备完成，待 WB 重编 `kodi.bin`、构建镜像、跑全量门禁并在真机复测后回填本回执**
+> 版本：`1.0.1R1`（正式稳定版，分支 `coreelec-21-cpm`；源码基线 `5de152219c`，本次版本/回执提交见推送记录）
+> 构建机：WB 本地增量编译（2027-01-02，`builder` 用户，清理旧 Kodi 解压目录与 `image/.stamps/kodi` 后 `release` 约 17 分钟 + `mkimage`；日志保留在 WB 缓存目录）
+> 状态：**WB 增量编译、镜像必检、构建前后全量门禁与站点发布全部完成；真机稳定版验收待用户按第五节回填**
 > 对应交接：`docs/wb-followup-R295.md`、`docs/fix/R295_wsd_xaddrs_multi_url_printer_filter.md`、`docs/fix/R295_checks_push_log.md`、`docs/fix/BETA127_WB_BUILD_RECEIPT.md`
 
 ## 一、稳定性判断与发布范围
@@ -37,23 +37,25 @@
 6. **站点上线**：发布页与更新日志切到 `1.0.1R1`（稳定版），新增用户视角更新说明（重点：启动日志清理、SMB 网络列表不显示打印机、原有播放/IPTV/虚拟环绕不变）；按站点规则保留 beta127 作为历史回滚版本；双包与 `.sha256` HTTP 200、旧 beta127 包按现有规则撤下或标记历史。
 7. **完成本回执**：将第四、五节所有 `待 WB 回填` 替换为实测值与证据路径，并同步修正 README 当前版本描述中“发布准备完成，待 WB 构建回填”字样（若 WB 发布提交统一改 README，则按既有流程执行）。
 
-## 四、WB 实测回执（待 WB 回填）
+## 四、WB 实测回执
 
-| 项目 | 实测结果（待填） |
+| 项目 | 实测结果 |
 |---|---|
-| 源码 HEAD 与版本提交 | 待 WB 填（`coreelec-21-cpm` HEAD、`DUNE_RELEASE_TAG="1.0.1R1"`） |
-| 构建时间 / 用户 / 日志 | 待 WB 填 |
-| `compile_check_all.sh` | 待 WB 填：39 补丁零 fuzz + 真实交叉编译 rc=0，列出 `SMBWSDiscoveryListener.cpp`、`DVDInputStreamBluray.cpp`、`StereoscopicsManager.cpp` 结果 |
-| `run_gates.sh` 全量门禁 | 待 WB 填：`GATES FAILS=0` 及 smoke/lint/kdk/harness/ci-local/audit-extra 分项数字 |
-| `verify_image.py` | 待 WB 填：`X/X PASS` 与 R295/版本号断言结果 |
-| `kodi.bin` 指纹 | 待 WB 填：大小与 SHA256（应与 beta127 的 `d4b1a1ab…` 不同，说明 R295 已编入） |
-| `libasound_module_pcm_vsurround.so` / `vsurround-ctl.sh` | 待 WB 填：应与 beta127 一致（未改动） |
-| `dhdpci.ko` / `dtb.img` / `Image.lzo` / `dune-selftest.sh` | 待 WB 填：应与 beta127 一致（未改动） |
-| `Dune-HD-Pro-Vision-4K_1.0.1R1.tar` | 待 WB 填：大小、SHA256 |
-| `Dune-HD-Pro-Vision-4K_1.0.1R1-Generic.img.gz` | 待 WB 填：大小、SHA256 |
-| 站点与旧包处理 | 待 WB 填：首页/更新日志/HTTP 200/旧包 404 或历史状态 |
+| 源码 HEAD 与版本提交 | `coreelec-21-cpm` 拉取远端 `5de152219c` 并 fast-forward 并入；`DUNE_RELEASE_TAG="1.0.1R1"`，`release-notes-1.0.1R1` 存在；WB 最终提交 HEAD 见第六节 |
+| 构建时间 / 用户 / 日志 | 2027-01-02，`runuser -u builder`，`CCACHE_DISABLE=1`；`scripts/image release` rc=0、`scripts/image mkimage` rc=0；清理旧 Kodi 解压目录与 `image/.stamps/kodi` 后应用 39 补丁（含 `kodi-140-r295-wsd-xaddrs-computer-filter.patch`） |
+| `compile_check_all.sh` | rc=0：39 个 Kodi 内置补丁零 fuzz 应用 + 53/53 真实交叉编译通过；`SMBWSDiscoveryListener.cpp`（R295）、`DVDInputStreamBluray.cpp`（R291）、`StereoscopicsManager.cpp`（R291）均 OK，0 错误 0 警告 |
+| `run_gates.sh` 全量门禁 | 构建前 `GATES FAILS=0`（smoke 508/0/32、harness 68/0、lint 0/0 SKIP=0、verify-kdk 0/0、皮肤三项、ci-local 0/0、audit-extra 0/0、dtb-selftest OK、`.orig/.rej` 0）；构建后 `GATES FAILS=0`（smoke 515/0/29、其余同上全绿，含 `PASS aarch64-asan`） |
+| `verify_image.py` | **83/83 PASS**：`/etc/os-release VERSION="1.0.1R1"`、`/etc/release-notes` 首行、39 补丁与 R295 断言、`kodi.bin` R295 变化、tar 内 `SYSTEM.md5`/`KERNEL.md5` 与历史防回归全部通过 |
+| `kodi.bin` 指纹 | 29,539,600 B，SHA256 `0eaebd440923883ec6b1b4f76bad1153e3ee946f316c2a41710a0982bfe3f7a2`（beta127 为 29,535,504 B / `d4b1a1ab…`，R295 已编入且与构建产物一致） |
+| `libasound_module_pcm_vsurround.so` / `vsurround-ctl.sh` | 与 beta127 逐字节一致：`6044e63deb490acfa29116bab59d1019978759614006ac1b7586c95239ae8c3c`（13,988 B，ELF32/EM_ARM）、`8881559670d53275d97607d1e75976da11fa66c682c80556c814bc4e5882a145`（14,898 B） |
+| `dhdpci.ko` / `dtb.img` / `Image.lzo` / `dune-selftest.sh` | 与 beta127 一致：103 overlay `dhdpci.ko` 3,009,968 B / `d18b81e649bbf40547b422a510f22e303dc5328d8269449c24ea9ef83d380a67`；`dtb.img` `6dd0e3a0…`；`Image.lzo` `bfd1bc46…`；`dune-selftest v6.12` `d46501544f3cd262e7df598bda998e6df9a860906dbdc98e6df44b64667d6472` |
+| `Dune-HD-Pro-Vision-4K_1.0.1R1.tar` | 274,370,560 B，SHA256 `cfa2810f6718a2eb7f9c13dbc2c8d336eaea841a66a31973fb030ab4ea63ab2f` |
+| `Dune-HD-Pro-Vision-4K_1.0.1R1-Generic.img.gz` | 250,598,234 B，SHA256 `53ae2bc37d639a188ad6497405db78e4a94e7e77e542708a78f30375ca2054b5` |
+| 站点与旧包处理 | 发布页与更新日志切至 `1.0.1R1`（正式稳定版），新增用户视角说明（启动日志清理、SMB 列表不再显示打印机、原有播放/IPTV/虚拟环绕不变），回归矩阵新增第 52 条；1.0.1R1 双包、`.sha256`、页面与自检脚本 HTTP 200，页面旧 SHA 命中 0 次；beta127 双包保留为历史回滚版本（HTTP 200） |
 
-## 五、真机稳定版验收清单（待 WB/用户回填）
+## 五、真机稳定版验收清单（真机项待 WB 回填）
+
+> 以下为真机验收项，WB 代理未执行真机刷机与实测，**待 WB 回填**（请用户按回归矩阵第 52 条逐项确认后填写）。
 
 1. 刷入 `1.0.1R1` 后确认 `/etc/os-release` 为 `VERSION="1.0.1R1"`，Kodi「关于」/系统信息版本与 `release-notes` 首行一致；`cat /etc/release-notes | head -1` 含 `1.0.1R1`。
 2. **R295 专测**：冷启动进入 Kodi 桌面后查 `/storage/.kodi/temp/kodi.log`，`grep -E '192\.168\.1\.15|3911|bad/illegal format|CURLE_URL'` 0 命中；文件源浏览 SMB 网络列表不出现打印机 `192.168.1.15`；局域网 Windows 主机（`pub:Computer`）仍能发现并进入共享。
