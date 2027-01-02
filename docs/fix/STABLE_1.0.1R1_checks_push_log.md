@@ -17,4 +17,6 @@
 
 ## 推送记录
 
-待最终推送后填入远端引用核验。
+- 主提交：`2c145ea894`（稳定版版本切换、`release-notes-1.0.1R1`、README、smoke 门禁、WB 构建回执模板与检查日志，6 文件）。
+- 已推送 `origin/coreelec-21-cpm`：`007c034a62..2c145ea894`；`git ls-remote --heads origin coreelec-21-cpm` 返回 `2c145ea894a388eaf6bb3c9cc66a3ac495e8df45 refs/heads/coreelec-21-cpm`。
+- 本检查日志回填提交后再次推送；远端最终 HEAD 与远端树中的 `release-notes-1.0.1R1`、`STABLE_1.0.1R1_WB_BUILD_RECEIPT.md` 以最终核验为准。
